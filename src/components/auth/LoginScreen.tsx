@@ -173,7 +173,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                   THINK · CODE · CREATE
                 </p>
                 <p className="font-display text-sm font-bold text-[#111827]">
-                  {SCHOOL_INFO.schoolName}
+                  KS2 Computing Studio · Years 3–6
                 </p>
                 <div className="pt-0.5">
                   <EducatorAttribution compact />
@@ -209,12 +209,12 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
               </div>
             </div>
 
-            <div className="border-t border-[#111827]/12 pt-2.5 text-xs text-[#475467] leading-relaxed">
-              <span>Weekly Learning Packs</span>
-              <span className="mx-1.5 text-[#111827]/25">·</span>
-              <span>Teacher-only messaging</span>
-              <span className="mx-1.5 text-[#111827]/25">·</span>
-              <span>Auto-locks after 10 min</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#111827]/12 pt-2.5 text-[11.5px] font-medium text-[#475467]">
+              <span className="whitespace-nowrap">Weekly Packs</span>
+              <span className="text-[#111827]/25" aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">Teacher-only chat</span>
+              <span className="text-[#111827]/25" aria-hidden="true">·</span>
+              <span className="whitespace-nowrap">10-min auto-lock</span>
             </div>
           </motion.div>
 

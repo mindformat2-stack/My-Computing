@@ -546,32 +546,32 @@ export function TeacherCommandCentre({
         <span className="bg-[#D98A16]" />
       </div>
       {/* Brand Header (Single clean school label, no clipped duplicate text) */}
-      <div className="shrink-0 border-b border-slate-200 px-3.5 py-2">
+      <div className="shrink-0 border-b border-slate-200 px-3 py-1.5">
         <div className="flex items-center justify-between gap-2">
           <SchoolBrandMark compact showTagline={false} subtitle="" />
           <button
             type="button"
             onClick={() => setMobileNavOpen(false)}
-            className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            className="lg:hidden rounded-lg p-1 text-slate-500 hover:bg-slate-100"
             aria-label="Close navigation menu"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-1 text-[10.5px] font-semibold text-[#475467] leading-tight">
+        <p className="mt-0.5 text-[10px] font-semibold tracking-tight text-[#475467] whitespace-nowrap truncate">
           {SCHOOL_INFO.schoolName}
         </p>
       </div>
 
       {/* Educator Identity Card */}
-      <div className="shrink-0 border-b border-slate-100 bg-[#F7F6F2]/70 px-3 py-2">
+      <div className="shrink-0 border-b border-slate-100 bg-[#F7F6F2]/70 px-3 py-1.5">
         <button
           type="button"
           onClick={() => {
             setActiveTab('profile');
             setMobileNavOpen(false);
           }}
-          className={`flex w-full items-center gap-2 rounded-xl border p-1.5 text-left transition-all min-w-0 ${
+          className={`flex w-full items-center gap-2 rounded-xl border p-1 text-left transition-all min-w-0 ${
             activeTab === 'profile'
               ? 'border-[#2554D4] bg-blue-50/70'
               : 'border-slate-200/80 bg-white hover:border-[#2554D4]/40'
@@ -592,7 +592,7 @@ export function TeacherCommandCentre({
             />
           </div>
         </button>
-        <div className="mt-1.5 flex items-center justify-between px-1 font-mono text-[10px] font-bold text-slate-500">
+        <div className="mt-1 flex items-center justify-between px-1 font-mono text-[10px] font-bold text-slate-500">
           <span>{activePupilCount} pupils</span>
           <span>·</span>
           <span>{activeUnitCount} units</span>
@@ -601,11 +601,11 @@ export function TeacherCommandCentre({
         </div>
       </div>
 
-      {/* Grouped Navigation Sections (Compacted so SLT Reports fits cleanly above 712px fold) */}
-      <nav aria-label="Teacher Command Centre navigation" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2 space-y-2.5">
+      {/* Grouped Navigation Sections (Compacted so SLT Reports fits cleanly above 712px fold with zero scrollbar) */}
+      <nav aria-label="Teacher Command Centre navigation" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-1.5 space-y-1.5">
         {navGroups.map((group) => (
           <div key={group.heading} className="space-y-0.5">
-            <div className={`px-2.5 text-[9.5px] font-black uppercase tracking-[0.12em] ${group.accent}`}>
+            <div className={`px-2 text-[9px] font-black uppercase tracking-[0.12em] ${group.accent}`}>
               {group.heading}
             </div>
             {group.items.map((item) => {
@@ -619,7 +619,7 @@ export function TeacherCommandCentre({
                     setActiveTab(item.id);
                     setMobileNavOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-bold transition-all min-w-0 ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-xs font-bold transition-all min-w-0 ${
                     active
                       ? 'bg-[#2554D4] text-white shadow-xs'
                       : 'text-slate-700 hover:bg-slate-100 hover:text-[#111827]'
@@ -646,7 +646,7 @@ export function TeacherCommandCentre({
       </nav>
 
       {/* Quick Tools Footer */}
-      <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2.5 space-y-1.5">
+      <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2 space-y-1">
         <button
           type="button"
           onClick={() => {
@@ -659,14 +659,14 @@ export function TeacherCommandCentre({
           <span className="truncate">Pupil Codes &amp; Print</span>
         </button>
 
-        <div className={`grid gap-1.5 ${role === 'admin' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className={`grid gap-1 ${role === 'admin' ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button
             type="button"
             onClick={() => {
               closeAllModals();
               setShowBrandStudio(true);
             }}
-            className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
             title="Brand Studio"
           >
             <Palette className="h-3.5 w-3.5 text-[#0F8B6D]" />
@@ -680,7 +680,7 @@ export function TeacherCommandCentre({
               }
               closeAllModals();
             }}
-            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1.5 text-[10px] font-bold ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1 text-[10px] font-bold ${
               activeTab === 'profile'
                 ? 'border-[#2554D4] bg-[#2554D4] text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -694,7 +694,7 @@ export function TeacherCommandCentre({
             <button
               type="button"
               onClick={openSettingsModal}
-              className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+              className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
               title="Settings, Cloud Sync & Backup"
             >
               <Settings className="h-3.5 w-3.5 text-slate-600" />

@@ -215,7 +215,12 @@ export function GameHubView({
       btnClass: 'aaa-btn-blue',
       rewardLabel: '+25–55 Coins & 1 Gem',
       bestScore: gamification.gameHighScores.mazeRunner ?? 0,
-      worldArt: GAME_WORLD_CROPS.skyDash,
+      worldArt: {
+        ...GAME_WORLD_CROPS.skyDash,
+        image: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E3A8A"/><stop offset="55%" stop-color="#2554D4"/><stop offset="100%" stop-color="#0F8B6D"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><g stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"><path d="M80 40V320M160 40V320M240 40V320M320 40V320M400 40V320M480 40V320M560 40V320M80 40H560M80 110H560M80 180H560M80 250H560M80 320H560"/></g><path d="M120 285H280V145H440V75H520" fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16 12"/><rect x="92" y="257" width="56" height="56" rx="14" fill="#FFFFFF"/><text x="120" y="294" text-anchor="middle" font-family="monospace" font-size="28" font-weight="900" fill="#2554D4">E</text><polygon points="280,126 296,145 280,164 264,145" fill="#FDE047"/><polygon points="440,126 456,145 440,164 424,145" fill="#34D399"/><circle cx="520" cy="75" r="24" fill="#0F8B6D" stroke="#FFFFFF" stroke-width="5"/><text x="520" y="83" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="900" fill="#FFFFFF">GO</text></svg>`
+        )}`,
+      },
     },
     {
       id: 'phish-guard',
@@ -226,7 +231,12 @@ export function GameHubView({
       btnClass: 'aaa-btn-red',
       rewardLabel: '+15–40 Coins & Cyber Gem',
       bestScore: gamification.gameHighScores.phishGuard ?? 0,
-      worldArt: GAME_WORLD_CROPS.vaultHeist,
+      worldArt: {
+        ...GAME_WORLD_CROPS.vaultHeist,
+        image: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7F1D1D"/><stop offset="55%" stop-color="#E04E32"/><stop offset="100%" stop-color="#D98A16"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><circle cx="320" cy="160" r="120" fill="#FFFFFF" fill-opacity="0.08"/><path d="M320 56L412 94V174C412 232 372 276 320 298C268 276 228 232 228 174V94L320 56Z" fill="#111827" fill-opacity="0.72" stroke="#FEF08A" stroke-width="6"/><path d="M286 172L310 196L358 140" fill="none" stroke="#34D399" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="76" width="128" height="44" rx="12" fill="#FFFFFF" fill-opacity="0.16"/><rect x="442" y="216" width="128" height="44" rx="12" fill="#FFFFFF" fill-opacity="0.16"/><text x="134" y="104" text-anchor="middle" font-family="monospace" font-size="18" font-weight="800" fill="#FEF08A">HTTPS ✓</text><text x="506" y="244" text-anchor="middle" font-family="monospace" font-size="16" font-weight="800" fill="#FFFFFF">PHISH !</text></svg>`
+        )}`,
+      },
     },
     {
       id: 'binary-blitz',
@@ -237,7 +247,12 @@ export function GameHubView({
       btnClass: 'aaa-btn-green',
       rewardLabel: '+10 Coins per Binary Solve',
       bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
-      worldArt: GAME_WORLD_CROPS.bugBuster,
+      worldArt: {
+        ...GAME_WORLD_CROPS.bugBuster,
+        image: `data:image/svg+xml;utf8,${encodeURIComponent(
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#064E3B"/><stop offset="55%" stop-color="#0F8B6D"/><stop offset="100%" stop-color="#2554D4"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><g font-family="monospace" font-weight="900" text-anchor="middle"><rect x="64" y="96" width="108" height="128" rx="18" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/><text x="118" y="128" font-size="18" fill="#ECFDF5">+8</text><text x="118" y="190" font-size="54" fill="#FFFFFF">1</text><rect x="196" y="96" width="108" height="128" rx="18" fill="#0F172A" fill-opacity="0.5" stroke="#94A3B8" stroke-width="3"/><text x="250" y="128" font-size="18" fill="#CBD5E1">+4</text><text x="250" y="190" font-size="54" fill="#CBD5E1">0</text><rect x="328" y="96" width="108" height="128" rx="18" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/><text x="382" y="128" font-size="18" fill="#ECFDF5">+2</text><text x="382" y="190" font-size="54" fill="#FFFFFF">1</text><rect x="460" y="96" width="108" height="128" rx="18" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/><text x="514" y="128" font-size="18" fill="#ECFDF5">+1</text><text x="514" y="190" font-size="54" fill="#FFFFFF">1</text></g><text x="320" y="270" text-anchor="middle" font-family="monospace" font-size="24" font-weight="900" fill="#FEF08A">1011₂ = 11₁₀</text></svg>`
+        )}`,
+      },
     },
   ];
 
@@ -289,10 +304,10 @@ export function GameHubView({
                 <span>Lesson First · Game Hub Unlocks After Lesson Completion</span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827]">
-                Finish Lesson {lesson?.lessonNumber ?? 1} to Unlock All 4 Games!
+                Finish Lesson {lesson?.lessonNumber ?? 1} to Unlock All {games.length} Games!
               </h2>
               <p className="text-sm font-medium text-[#475467] max-w-2xl">
-                Complete the 3 quick steps in <strong>{lesson?.title ?? 'today’s lesson'}</strong> first. Every step gives you Coins &amp; XP — and as soon as all 3 are ticked, the entire Game Hub bursts open!
+                Complete the 3 quick steps in <strong>{lesson?.title ?? 'today’s lesson'}</strong> first. Every step gives you Coins &amp; XP — and as soon as all 3 are ticked, all {games.length} Computing arcade worlds burst open!
               </p>
             </div>
 
@@ -378,21 +393,23 @@ export function GameHubView({
           </div>
         </section>
 
-        {/* Preview Teaser Strip of the 4 Locked Worlds */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 opacity-80">
-          {games.map((g) => (
+        {/* Balanced Preview Teaser Strip of All 7 Locked Worlds (Featured + 3x2, Zero Orphans) */}
+        <section className="grid grid-cols-2 sm:grid-cols-6 gap-3.5 opacity-85">
+          {games.map((g, idx) => (
             <div
               key={g.id}
-              className={`${g.houseCard} relative overflow-hidden bg-slate-900`}
+              className={`${g.houseCard} relative overflow-hidden bg-slate-900 ${
+                idx === 0 ? 'col-span-2 sm:col-span-6' : 'col-span-1 sm:col-span-2'
+              }`}
             >
-              <div className="relative h-36 overflow-hidden">
+              <div className={`relative overflow-hidden ${idx === 0 ? 'h-32 sm:h-36' : 'h-32'}`}>
                 <img
                   src={g.worldArt.image}
                   alt={g.title}
-                  className="h-full w-full object-cover grayscale-[40%] brightness-75"
+                  className="h-full w-full object-cover grayscale-[35%] brightness-75"
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/55 p-3 text-center text-white">
-                  <Lock className="h-7 w-7 text-amber-300 mb-1" />
+                  <Lock className="h-6 w-6 text-amber-300 mb-1" />
                   <p className="font-display text-sm font-extrabold">{g.title}</p>
                   <p className="text-[10px] font-semibold text-amber-200">
                     Unlocks after lesson
@@ -417,7 +434,7 @@ export function GameHubView({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 rounded-lg bg-[#0F8B6D]/12 px-3 py-1 text-xs font-extrabold text-[#065F46]">
               <Sparkles className="h-4 w-4" />
-              <span>Ready to Play · Game Hub Open!</span>
+              <span>Ready to Play · All {games.length} Arcade Worlds Open!</span>
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827]">
               KS2 Computing Adventure Games
@@ -496,14 +513,16 @@ export function GameHubView({
         </div>
       </section>
 
-      {/* 4 High-Definition Game World Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {games.map((g) => (
+      {/* Balanced 7-World Grid (Featured Hero Banner + Symmetrical 3x2 Arcade Grid, Zero Orphan Cards) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5">
+        {games.map((g, idx) => (
           <div
             key={g.id}
-            className={`${g.houseCard} group overflow-hidden bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1`}
+            className={`${g.houseCard} group overflow-hidden bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1 ${
+              idx === 0 ? 'md:col-span-2 lg:col-span-6' : 'lg:col-span-2'
+            }`}
           >
-            <div className="relative h-52 sm:h-56 overflow-hidden">
+            <div className={`relative overflow-hidden ${idx === 0 ? 'h-48 sm:h-52' : 'h-44 sm:h-48'}`}>
               <img
                 src={g.worldArt.image}
                 alt={g.title}
@@ -524,28 +543,28 @@ export function GameHubView({
               </div>
 
               <div className="absolute bottom-3 left-4 right-4 text-white">
-                <h3 className="font-display text-xl sm:text-2xl font-extrabold drop-shadow">
+                <h3 className={`font-display font-extrabold drop-shadow ${idx === 0 ? 'text-2xl' : 'text-lg'}`}>
                   {g.title}
                 </h3>
                 <p className="text-xs font-semibold text-slate-200 line-clamp-2">{g.tagline}</p>
               </div>
             </div>
 
-            <div className="p-4 bg-white flex items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <span className="block text-xs font-extrabold text-[#111827]">
-                  Starts Easy → Climbs to Expert
+            <div className="p-3.5 bg-white flex items-center justify-between gap-2.5">
+              <div className="min-w-0 space-y-0.5">
+                <span className="block text-xs font-extrabold text-[#111827] truncate">
+                  {idx === 0 ? 'Featured Quest · Easy → Expert' : 'Interactive KS2 Arcade'}
                 </span>
                 <span className="block text-[11px] font-semibold text-[#475467]">
-                  Opens in a scrollable game window · Best: {g.bestScore} pts
+                  Best: {g.bestScore} pts
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => openGame(g.id)}
-                className={`aaa-bevel-btn ${g.btnClass} px-6 py-2.5 text-sm shrink-0`}
+                className={`aaa-bevel-btn ${g.btnClass} px-4 py-2 text-xs shrink-0`}
               >
-                <Play className="h-4 w-4 fill-current" />
+                <Play className="h-3.5 w-3.5 fill-current" />
                 <span>PLAY</span>
               </button>
             </div>

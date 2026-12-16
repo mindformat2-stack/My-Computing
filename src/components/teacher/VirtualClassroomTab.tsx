@@ -388,9 +388,9 @@ export function VirtualClassroomTab() {
         </div>
 
         {/* Session Scope, Title & Microsoft Teams Link */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
           <div className="md:col-span-4">
-            <label htmlFor="vc-title" className="block font-bold text-slate-700 mb-1">
+            <label htmlFor="vc-title" className="block font-bold text-slate-700 mb-1 whitespace-nowrap">
               Live Session Title
             </label>
             <input
@@ -403,7 +403,7 @@ export function VirtualClassroomTab() {
           </div>
 
           <div className="md:col-span-4">
-            <label htmlFor="vc-scope" className="block font-bold text-slate-700 mb-1">
+            <label htmlFor="vc-scope" className="block font-bold text-slate-700 mb-1 whitespace-nowrap">
               Target Students
             </label>
             <div className="flex gap-1.5">
@@ -451,15 +451,15 @@ export function VirtualClassroomTab() {
           </div>
 
           <div className="md:col-span-4">
-            <label htmlFor="vc-meeting-url" className="block font-bold text-slate-700 mb-1">
-              Microsoft Teams / Online Call Link (Optional HTTPS)
+            <label htmlFor="vc-meeting-url" className="block font-bold text-slate-700 mb-1 whitespace-nowrap">
+              Teams / Online Call Link (HTTPS)
             </label>
             <div className="relative">
               <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 id="vc-meeting-url"
                 type="url"
-                placeholder="https://teams.microsoft.com/l/meetup-join/..."
+                placeholder="https://teams.microsoft.com/..."
                 value={meetingUrlDraft}
                 onChange={(e) => {
                   setMeetingUrlDraft(e.target.value);
@@ -520,7 +520,7 @@ export function VirtualClassroomTab() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="space-y-2.5 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Curriculum Unit (All 24 Units)</label>
                 <select

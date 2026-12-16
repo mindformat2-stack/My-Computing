@@ -646,7 +646,7 @@ export function SltReportsTab() {
             </>
           ) : null}
 
-          {mode !== 'bulk' && (
+          {(mode === 'slt' || mode === 'dossier') && (
             <button
               type="button"
               onClick={() =>
@@ -667,13 +667,13 @@ export function SltReportsTab() {
       </div>
 
       {/* Admin & Parent Export Suite (SIMS 7 / Microsoft Outlook / ClassDojo / Passports) */}
-      <div className="no-print studio-card p-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-[#F7F6F2]/70">
+      <div className="no-print studio-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[#F7F6F2]/70">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
           <span className="rounded-md bg-[#2554D4]/10 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
             Admin &amp; Parent Suite
           </span>
-          <span className="hidden sm:inline text-slate-500 font-medium">
-            SIMS 7 · Microsoft Outlook · ClassDojo · Digital Passports
+          <span className="hidden xl:inline text-slate-500 font-medium">
+            SIMS 7 · Outlook · ClassDojo · Passports
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">

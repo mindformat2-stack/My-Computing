@@ -800,20 +800,19 @@ export function HeatmapTab({
             <table className="w-full border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold text-slate-600">
-                  <th className="sticky left-0 z-10 bg-slate-100 px-5 py-3 min-w-[175px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.1)]">
+                  <th className="sticky left-0 z-10 bg-slate-100 px-3.5 py-2.5 min-w-[145px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.1)]">
                     Pupil
                   </th>
                   {activeLesson.objectives.map((obj, idx) => (
-                    <th key={obj.id} className="px-3 py-3 text-center min-w-[115px]" title={obj.text}>
-                      <div>Obj {idx + 1}</div>
-                      <div className="mt-0.5 max-w-[140px] mx-auto truncate font-normal text-[11px] text-slate-400">
-                        {obj.text.replace(/^I can\s+/i, '')}
-                      </div>
+                    <th key={obj.id} className="px-2 py-2.5 text-center w-[76px]" title={obj.text}>
+                      <span className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-700">
+                        Obj {idx + 1}
+                      </span>
                     </th>
                   ))}
-                  <th className="px-4 py-3 text-center whitespace-nowrap">First / Best</th>
-                  <th className="px-4 py-3 min-w-[185px]">AfL Status</th>
-                  <th className="sticky right-0 z-10 bg-slate-100 px-5 py-3 text-right whitespace-nowrap shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.1)]">
+                  <th className="px-2.5 py-2.5 text-center whitespace-nowrap">First / Best</th>
+                  <th className="px-2.5 py-2.5 min-w-[130px]">AfL Status</th>
+                  <th className="sticky right-0 z-10 bg-slate-100 px-3 py-2.5 text-right whitespace-nowrap shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.1)]">
                     Quick Actions
                   </th>
                 </tr>
@@ -844,10 +843,10 @@ export function HeatmapTab({
                       }`}
                     >
                       <td
-                        className={`sticky left-0 z-10 ${stickyCellBg} px-5 py-3 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
+                        className={`sticky left-0 z-10 ${stickyCellBg} px-3.5 py-2.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
                       >
-                        <div className="flex items-center gap-2">
-                          <span className="font-semibold text-slate-900">{pupil.displayName}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-slate-900 text-xs sm:text-sm whitespace-nowrap">{pupil.displayName}</span>
                           {hasSilentHand && (
                             <span
                               className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-white animate-pulse shrink-0"
@@ -866,7 +865,7 @@ export function HeatmapTab({
                       {activeLesson.objectives.map((obj) => {
                         const rec = pupilLessonAssessments.find((a) => a.objectiveId === obj.id);
                         return (
-                          <td key={obj.id} className="px-3 py-3 text-center">
+                          <td key={obj.id} className="px-2 py-2.5 text-center">
                             {isAbsent ? (
                               <span className="text-xs text-slate-400">Absent</span>
                             ) : (
@@ -883,11 +882,11 @@ export function HeatmapTab({
                       })}
 
                       {/* Mini-Game First% / Best% */}
-                      <td className="px-4 py-3 text-center tabular-nums">
+                      <td className="px-2.5 py-2.5 text-center tabular-nums">
                         {isAbsent ? (
                           <span className="text-xs text-slate-400">—</span>
                         ) : score ? (
-                          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800">
+                          <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">
                             <span>{score.firstScorePct}%</span>
                             <span className="text-slate-400">/</span>
                             <span
@@ -909,33 +908,33 @@ export function HeatmapTab({
                             )}
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400">Not played</span>
+                          <span className="text-xs text-slate-400 whitespace-nowrap">Not played</span>
                         )}
                       </td>
 
                       {/* Auto-Flagged Status Badges */}
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                      <td className="px-2.5 py-2.5">
+                        <div className="flex flex-wrap items-center gap-1">
                           {isAbsent && (
-                            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
-                              Catch-Up Flagged
+                            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                              Catch-Up
                             </span>
                           )}
                           {misconception.flagged && (
                             <span
                               title={misconception.label}
-                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800"
                             >
-                              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                              Misconception Alert
+                              <AlertTriangle className="h-3 w-3 text-amber-600 shrink-0" />
+                              Misconception
                             </span>
                           )}
                           {mentor && (
                             <span
                               title="Verified Green + Exceeding Boss Challenge complete — ready to help peers"
-                              className="inline-flex items-center gap-1 rounded-lg exceeding-gradient px-2.5 py-0.5 text-xs font-semibold shadow-xs"
+                              className="inline-flex items-center gap-1 rounded-lg exceeding-gradient px-2 py-0.5 text-[11px] font-semibold shadow-xs"
                             >
-                              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                              <ShieldCheck className="h-3 w-3 shrink-0" />
                               Lab Mentor
                             </span>
                           )}
@@ -956,7 +955,7 @@ export function HeatmapTab({
                             );
                           })()}
                           {!isAbsent && !misconception.flagged && !mentor && (
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-slate-400 whitespace-nowrap">
                               {score ? 'On track' : 'In progress'}
                             </span>
                           )}
@@ -965,21 +964,21 @@ export function HeatmapTab({
 
                       {/* Quick Actions: Send Help Aid, Absent Toggle & Quick Note */}
                       <td
-                        className={`sticky right-0 z-10 ${stickyCellBg} px-5 py-3 text-right shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
+                        className={`sticky right-0 z-10 ${stickyCellBg} px-3 py-2.5 text-right shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
                       >
-                        <div className="inline-flex items-center justify-end gap-1.5">
+                        <div className="inline-flex items-center justify-end gap-1">
                           {activeLesson.teachingAids && (
                             <button
                               type="button"
                               onClick={() => handleQuickSendStarterAid(pupil.code, pupil.className)}
                               title="Send this lesson’s Starter Help Sheet straight to this pupil’s portal"
-                              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
                                 sentAidCode === pupil.code
                                   ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                                   : 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
                               }`}
                             >
-                              <Gift className="h-3.5 w-3.5" />
+                              <Gift className="h-3 w-3" />
                               {sentAidCode === pupil.code ? 'Sent!' : 'Aid'}
                             </button>
                           )}
@@ -995,14 +994,14 @@ export function HeatmapTab({
                               })
                             }
                             title={isAbsent ? 'Mark pupil present' : 'Mark pupil absent (Catch-Up)'}
-                            className={`inline-flex items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
                               isAbsent
                                 ? 'border-amber-500 bg-amber-100 text-amber-950 hover:bg-amber-200'
-                                : 'border-slate-400 bg-slate-100 text-slate-900 hover:border-slate-700 hover:bg-slate-200'
+                                : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-slate-600 hover:bg-slate-200'
                             }`}
                           >
-                            <UserX className="h-3.5 w-3.5" />
-                            {isAbsent ? 'Absent' : 'Mark Absent'}
+                            <UserX className="h-3 w-3" />
+                            Absent
                           </button>
 
                           <button
@@ -1013,13 +1012,13 @@ export function HeatmapTab({
                                 ? `Teacher Note: ${teacherNote.note}`
                                 : 'Add observation note'
                             }
-                            className={`inline-flex items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
                               teacherNote?.note || reflection
-                                ? 'border-indigo-600 bg-indigo-100 text-indigo-950 hover:bg-indigo-200'
-                                : 'border-slate-400 bg-slate-100 text-slate-900 hover:border-slate-700 hover:bg-slate-200'
+                                ? 'border-indigo-500 bg-indigo-100 text-indigo-950 hover:bg-indigo-200'
+                                : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-slate-600 hover:bg-slate-200'
                             }`}
                           >
-                            <MessageSquare className="h-3.5 w-3.5" />
+                            <MessageSquare className="h-3 w-3" />
                             Note
                           </button>
                         </div>

@@ -193,15 +193,15 @@ export function UnitAndTermReportsPanel() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Controls & Switcher */}
-      <div className="house-card-blue rounded-2xl bg-white p-5 shadow-xs space-y-4 no-print">
+      <div className="house-card-blue rounded-2xl bg-white p-4 shadow-xs space-y-3 no-print">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
               Parent-Ready Computing Reporting Suite
             </p>
-            <h2 className="font-display text-xl font-extrabold text-[#111827]">
+            <h2 className="font-display text-lg font-extrabold text-[#111827]">
               Unit Summary Reports &amp; End-of-Term Official Reports
             </h2>
           </div>
@@ -241,15 +241,15 @@ export function UnitAndTermReportsPanel() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+          <div className="lg:col-span-2">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Year Group
             </label>
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value as YearGroup)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
             >
               {YEAR_GROUPS.map((y) => (
                 <option key={y} value={y}>
@@ -259,14 +259,14 @@ export function UnitAndTermReportsPanel() {
             </select>
           </div>
 
-          <div>
+          <div className="lg:col-span-2">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Class
             </label>
             <select
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
             >
               {classesInYear.map((c) => (
                 <option key={c} value={c}>
@@ -276,14 +276,14 @@ export function UnitAndTermReportsPanel() {
             </select>
           </div>
 
-          <div>
+          <div className="lg:col-span-4">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Pupil
             </label>
             <select
               value={selectedStudentCode}
               onChange={(e) => setSelectedStudentCode(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
             >
               {studentsInClass.map((s) => (
                 <option key={s.code} value={s.code}>
@@ -294,31 +294,31 @@ export function UnitAndTermReportsPanel() {
           </div>
 
           {reportKind === 'unit' ? (
-            <div>
+            <div className="lg:col-span-4">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Computing Unit
               </label>
               <select
                 value={selectedUnitId}
                 onChange={(e) => setSelectedUnitId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
               >
                 {unitsInYear.map((u) => (
                   <option key={u.id} value={u.id}>
-                    U{u.unitNumber ?? 1}: {u.title}
+                    {/^unit\s+\d+/i.test(u.title) ? u.title : `Unit ${u.unitNumber ?? 1} · ${u.title}`}
                   </option>
                 ))}
               </select>
             </div>
           ) : (
-            <div>
+            <div className="lg:col-span-4">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Academic Term
               </label>
               <select
                 value={selectedTerm}
                 onChange={(e) => setSelectedTerm(e.target.value as TermId)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
               >
                 {TERMS.map((t) => (
                   <option key={t} value={t}>
@@ -447,7 +447,10 @@ export function UnitAndTermReportsPanel() {
             {/* Unit Details & L1-L6 Table */}
             <div>
               <p className="text-xs font-extrabold text-[#111827] mb-2">
-                Unit {unitReport.unit.unitNumber ?? 1}: {unitReport.unit.title} ({unitReport.unit.term} · {unitReport.unit.softwareTool ?? 'KS2 Computing'})
+                {/^unit\s+\d+/i.test(unitReport.unit.title)
+                  ? unitReport.unit.title
+                  : `Unit ${unitReport.unit.unitNumber ?? 1}: ${unitReport.unit.title}`}{' '}
+                ({unitReport.unit.term} · {unitReport.unit.softwareTool ?? 'KS2 Computing'})
               </p>
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
@@ -567,7 +570,7 @@ export function UnitAndTermReportsPanel() {
                     key={u.id}
                     className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-800"
                   >
-                    Unit {u.unitNumber ?? 1}: {u.title} ({u.softwareTool ?? 'KS2 Computing'})
+                    {/^unit\s+\d+/i.test(u.title) ? u.title : `Unit ${u.unitNumber ?? 1}: ${u.title}`} ({u.softwareTool ?? 'KS2 Computing'})
                   </span>
                 ))}
               </div>

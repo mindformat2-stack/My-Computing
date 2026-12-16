@@ -774,7 +774,7 @@ export function PupilPortal({
               </button>
 
               {showMoreMenu && (
-                <div className="absolute right-0 top-11 z-50 w-60 rounded-2xl border-[3px] border-[#2554D4] bg-white p-2 shadow-xl space-y-1">
+                <div className="absolute right-0 top-11 z-50 w-64 rounded-2xl border-[3px] border-[#2554D4] bg-white p-2 shadow-xl space-y-1">
                   {(
                     [
                       { id: 'studio' as const, label: 'Creative Studio & Qatar Lab', icon: Palette },
@@ -791,14 +791,14 @@ export function PupilPortal({
                         key={item.id}
                         type="button"
                         onClick={() => openSecondaryTab(item.id)}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-colors whitespace-nowrap ${
                           active
                             ? 'bg-[#2554D4] text-white'
                             : 'text-slate-800 hover:bg-slate-100'
                         }`}
                       >
                         <Icon className="h-4 w-4 shrink-0" />
-                        <span className="truncate">{item.label}</span>
+                        <span>{item.label}</span>
                       </button>
                     );
                   })}
@@ -819,7 +819,7 @@ export function PupilPortal({
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
                 title="Reading & Accessibility Settings (Aa)"
-                className={`inline-flex h-8 items-center gap-1 rounded-xl border-2 px-2 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex h-9 items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
                     ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
                     : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4]'
@@ -913,7 +913,7 @@ export function PupilPortal({
                   stopSpeech();
                   onReturnToTeacher();
                 }}
-                className="studio-btn-secondary text-[11px] sm:text-xs px-2 sm:px-2.5 py-1.5 whitespace-nowrap shrink-0"
+                className="studio-btn-secondary h-9 text-[11px] sm:text-xs px-2.5 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Teacher</span>
@@ -923,7 +923,7 @@ export function PupilPortal({
             <button
               type="button"
               onClick={handleFinishAndLock}
-              className="studio-btn-primary text-[11px] sm:text-xs px-2.5 sm:px-3 py-1.5 whitespace-nowrap shrink-0"
+              className="studio-btn-primary h-9 text-[11px] sm:text-xs px-3 whitespace-nowrap shrink-0"
             >
               <Lock className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Finish &amp; Lock</span>
@@ -1235,23 +1235,26 @@ export function PupilPortal({
         </div>
       </div>
 
-      {/* Main Content Container (extra bottom padding for Visual Badges Dock) */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-7 pb-24 sm:px-6">
-        {/* First-Login 3-Step Guided Onboarding Tour */}
+      {/* Main Content Container */}
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-6 sm:px-6">
+        {/* Compact First-Login 3-Step Guided Onboarding Ribbon */}
         {!liveStudent.profile?.onboardingTourSeen && !isTeacherPreview && (
-          <section className="mb-5 house-card-blue bg-white p-4 sm:p-5 no-print">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <HouseStyleIcon id="verified-green" className="h-10 w-10 mt-0.5 hidden sm:block" />
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-                    <Sparkles className="h-3 w-3" />
-                    Welcome to MyComputing · Quick 3-Step Tour
-                  </span>
-                  <h2 className="mt-1.5 font-display text-base sm:text-lg font-extrabold text-[#111827]">
-                    How to earn Verified Green stars &amp; hatch Qatar Aviary birds
-                  </h2>
-                </div>
+          <section className="mb-4 house-card-blue bg-white px-4 py-2.5 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shrink-0">
+                  <Sparkles className="h-3 w-3" />
+                  Quick 3-Step Tour
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#2554D4]/20 bg-[#EEF3FF] px-2 py-0.5 font-bold text-[#1A3DA0]">
+                  1. Lesson &amp; Simulators
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#0F8B6D]/20 bg-[#ECFBF6] px-2 py-0.5 font-bold text-[#0B6650]">
+                  2. Check-In &amp; Quiz
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#D98A16]/25 bg-[#FFF8EB] px-2 py-0.5 font-bold text-[#9A5D0A]">
+                  3. Aviary &amp; 7 Games
+                </span>
               </div>
               <button
                 type="button"
@@ -1261,31 +1264,11 @@ export function PupilPortal({
                     onboardingTourSeen: true,
                   })
                 }
-                className="studio-btn-primary text-xs px-3.5 py-1.5 shrink-0"
+                className="studio-btn-primary text-xs px-3 py-1 shrink-0"
               >
                 <Check className="h-3.5 w-3.5" />
-                Got It, Let&apos;s Code!
+                Got It!
               </button>
-            </div>
-            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
-              <div className="rounded-xl border border-slate-200 bg-white/90 p-3">
-                <p className="font-extrabold text-[#2554D4]">1. My Lesson &amp; Simulators</p>
-                <p className="mt-0.5 text-slate-600">
-                  Read the guide, explore the interactive visual aids, and test the hands-on simulator.
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white/90 p-3">
-                <p className="font-extrabold text-[#0F8B6D]">2. Check-In &amp; Mini-Game</p>
-                <p className="mt-0.5 text-slate-600">
-                  Rate your &ldquo;I can…&rdquo; goals, prove your Green in the quiz, and try Brain Boost!
-                </p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white/90 p-3">
-                <p className="font-extrabold text-[#D98A16]">3. Rewards &amp; Creative Studio</p>
-                <p className="mt-0.5 text-slate-600">
-                  Hatch Qatar birds in Aviary, weave Digital Sadu patterns, or play Binary &amp; Cyber Escape!
-                </p>
-              </div>
             </div>
           </section>
         )}
