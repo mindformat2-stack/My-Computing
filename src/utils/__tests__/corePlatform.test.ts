@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import { NIS_KS2_STUDENTS } from '../../data/nisStudents';
@@ -74,4 +76,49 @@ test('sanitiseStudentProfile preserves accessibility, Arabic glossary, and portf
   assert.equal(clean.cyberSafetyAmbassadorEarned, true);
   assert.equal(clean.binaryLabMastered, true);
   assert.equal(clean.evidencePortfolio?.length, 1);
+});
+
+test('Default Specialist Admin PIN is 2361 and firestore.rules allows all StudentProfile & supportFlags fields', () => {
+  const db = createSeedDatabase();
+  assert.equal(db.settings.teacherPin, '2361');
+
+  const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
+  const rulesText = fs.readFileSync(rulesPath, 'utf8');
+
+  const fullProfile = sanitiseStudentProfile({
+    preferredName: 'Nadia',
+    houseTeam: 'Cobalt',
+    favouriteTopic: 'Scratch',
+    favouriteTool: 'Micro:bit',
+    codingGoal: 'Build a game',
+    aboutMe: 'Love robotics',
+    avatarDataUrl: 'data:image/png;base64,AA==',
+    avatarPresetId: 'bitbot',
+    profileThemeId: 'cobalt-spark',
+    textEffectId: 'gold-foil',
+    buttonEffectId: 'emerald-jewel',
+    saduBannerSvg: 'data:image/svg+xml;charset=utf-8,%3Csvg%2F%3E',
+    codeDoctorStamps: 3,
+    aiFactCheckerEarned: true,
+    unearthedMinerals: ['quartz'],
+    kudosReceived: [
+      { id: 'k1', stampId: 'Great Debugger', fromFirstName: 'Ali', fromClassName: '3A', sentAt: '2026-12-16T10:00:00Z' },
+    ],
+    kudosSentDates: ['2026-12-16'],
+    accessibility: { readingFriendly: true, highContrast: false, reducedMotion: false, arabicGlossary: true },
+    cyberSafetyAmbassadorEarned: true,
+    binaryLabMastered: true,
+    onboardingTourSeen: true,
+    evidencePortfolio: [
+      { id: 'ev1', title: 'Binary Art', kind: 'simulator', summary: '8x8 grid', savedAt: '2026-12-16T10:00:00Z' },
+    ],
+  });
+
+  for (const key of Object.keys(fullProfile)) {
+    assert.ok(
+      rulesText.includes(`'${key}'`),
+      `Expected firestore.rules isValidStudentProfile to allow key '${key}'`
+    );
+  }
+  assert.ok(rulesText.includes("'supportFlags'"), 'Expected firestore.rules to allow supportFlags on students');
 });

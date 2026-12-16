@@ -356,7 +356,7 @@ class AfLDataService {
           ownerUid: uid,
           schoolName: tp.schoolName || 'Newton International School West Bay',
           teacherName: tp.displayName || 'Mr. Mohammed Omar',
-          teacherPin: local.settings.teacherPin || '1234',
+          teacherPin: local.settings.teacherPin || '2361',
           schedule: local.settings.schedule,
           teacherProfile: tp,
           createdAt: serverTimestamp(),
@@ -615,13 +615,19 @@ class AfLDataService {
           let mutated = false;
           if (!parsed.settings || !parsed.settings.teacherPin) {
             parsed.settings = {
-              teacherPin: '1234',
+              teacherPin: '2361',
               schedule: createDefaultScheduleSettings(),
             };
             mutated = true;
-          } else if (!parsed.settings.schedule) {
-            parsed.settings.schedule = createDefaultScheduleSettings();
-            mutated = true;
+          } else {
+            if (parsed.settings.teacherPin === '1234') {
+              parsed.settings.teacherPin = '2361';
+              mutated = true;
+            }
+            if (!parsed.settings.schedule) {
+              parsed.settings.schedule = createDefaultScheduleSettings();
+              mutated = true;
+            }
           }
           if (!Array.isArray(parsed.sprintScores)) {
             parsed.sprintScores = [];
@@ -767,7 +773,7 @@ class AfLDataService {
         teacherNotes: Array.isArray(candidate.teacherNotes) ? candidate.teacherNotes : [],
         assignedAids: Array.isArray(candidate.assignedAids) ? candidate.assignedAids : [],
         settings: {
-          teacherPin: candidate.settings?.teacherPin || '1234',
+          teacherPin: candidate.settings?.teacherPin || '2361',
           schedule: candidate.settings?.schedule
             ? { ...createDefaultScheduleSettings(), ...candidate.settings.schedule }
             : createDefaultScheduleSettings(),

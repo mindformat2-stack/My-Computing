@@ -87,7 +87,35 @@ service cloud.firestore {
 
     function isValidStudentProfile(p) {
       return p is map
-        && p.keys().hasOnly(['preferredName', 'houseTeam', 'favouriteTopic', 'favouriteTool', 'codingGoal', 'aboutMe', 'avatarDataUrl', 'avatarPresetId', 'updatedAt'])
+        && p.keys().hasOnly([
+          'preferredName',
+          'houseTeam',
+          'favouriteTopic',
+          'favouriteTool',
+          'codingGoal',
+          'aboutMe',
+          'avatarDataUrl',
+          'avatarPresetId',
+          'profileThemeId',
+          'textEffectId',
+          'buttonEffectId',
+          'frameEffectId',
+          'seenUnlockIds',
+          'classroomPoints',
+          'classroomPointHistory',
+          'saduBannerSvg',
+          'codeDoctorStamps',
+          'aiFactCheckerEarned',
+          'unearthedMinerals',
+          'kudosReceived',
+          'kudosSentDates',
+          'accessibility',
+          'cyberSafetyAmbassadorEarned',
+          'binaryLabMastered',
+          'onboardingTourSeen',
+          'evidencePortfolio',
+          'updatedAt'
+        ])
         && (!('preferredName' in p) || (p.preferredName is string && p.preferredName.size() <= 60))
         && (!('houseTeam' in p) || (p.houseTeam is string && p.houseTeam.size() <= 40))
         && (!('favouriteTopic' in p) || (p.favouriteTopic is string && p.favouriteTopic.size() <= 80))
@@ -96,7 +124,34 @@ service cloud.firestore {
         && (!('aboutMe' in p) || (p.aboutMe is string && p.aboutMe.size() <= 220))
         && (!('avatarDataUrl' in p) || (p.avatarDataUrl is string && p.avatarDataUrl.size() <= 45000))
         && (!('avatarPresetId' in p) || (p.avatarPresetId is string && p.avatarPresetId.size() <= 40))
+        && (!('profileThemeId' in p) || (p.profileThemeId is string && p.profileThemeId.size() <= 40))
+        && (!('textEffectId' in p) || (p.textEffectId is string && p.textEffectId.size() <= 40))
+        && (!('buttonEffectId' in p) || (p.buttonEffectId is string && p.buttonEffectId.size() <= 40))
+        && (!('frameEffectId' in p) || (p.frameEffectId is string && p.frameEffectId.size() <= 40))
+        && (!('seenUnlockIds' in p) || (p.seenUnlockIds is list && p.seenUnlockIds.size() <= 60))
+        && (!('classroomPoints' in p) || (p.classroomPoints is int && p.classroomPoints >= 0 && p.classroomPoints <= 99999))
+        && (!('classroomPointHistory' in p) || (p.classroomPointHistory is list && p.classroomPointHistory.size() <= 50))
+        && (!('saduBannerSvg' in p) || (p.saduBannerSvg is string && p.saduBannerSvg.size() <= 28000))
+        && (!('codeDoctorStamps' in p) || (p.codeDoctorStamps is int && p.codeDoctorStamps >= 0 && p.codeDoctorStamps <= 999))
+        && (!('aiFactCheckerEarned' in p) || p.aiFactCheckerEarned is bool)
+        && (!('unearthedMinerals' in p) || (p.unearthedMinerals is list && p.unearthedMinerals.size() <= 20))
+        && (!('kudosReceived' in p) || (p.kudosReceived is list && p.kudosReceived.size() <= 40))
+        && (!('kudosSentDates' in p) || (p.kudosSentDates is list && p.kudosSentDates.size() <= 40))
+        && (!('accessibility' in p) || p.accessibility is map)
+        && (!('cyberSafetyAmbassadorEarned' in p) || p.cyberSafetyAmbassadorEarned is bool)
+        && (!('binaryLabMastered' in p) || p.binaryLabMastered is bool)
+        && (!('onboardingTourSeen' in p) || p.onboardingTourSeen is bool)
+        && (!('evidencePortfolio' in p) || (p.evidencePortfolio is list && p.evidencePortfolio.size() <= 30))
         && (!('updatedAt' in p) || (p.updatedAt is string && p.updatedAt.size() <= 40));
+    }
+
+    function isValidSupportFlags(sf) {
+      return sf is map
+        && sf.keys().hasOnly(['send', 'eal', 'greaterDepth', 'privateNote'])
+        && (!('send' in sf) || sf.send is bool)
+        && (!('eal' in sf) || sf.eal is bool)
+        && (!('greaterDepth' in sf) || sf.greaterDepth is bool)
+        && (!('privateNote' in sf) || (sf.privateNote is string && sf.privateNote.size() <= 200));
     }
 
     function isValidSchool(data) {
@@ -115,7 +170,7 @@ service cloud.firestore {
 
     function isValidStudent(data) {
       return data.keys().hasAll(['ownerUid', 'code', 'displayName', 'className', 'yearGroup', 'active', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'code', 'firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'code', 'firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'supportFlags', 'createdAt', 'updatedAt'])
         && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
         && (data.ownerUid == request.auth.uid || isAdmin())
         && data.code is string && data.code.size() >= 3 && data.code.size() <= 24 && data.code.matches('^[a-zA-Z0-9_\\-]+$')
@@ -126,6 +181,7 @@ service cloud.firestore {
         && isValidYearGroup(data.yearGroup)
         && data.active is bool
         && (!('profile' in data) || isValidStudentProfile(data.profile))
+        && (!('supportFlags' in data) || isValidSupportFlags(data.supportFlags))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -314,7 +370,7 @@ service cloud.firestore {
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'supportFlags', 'updatedAt']);
         allow delete: if isValidId(studentId) && isSchoolOwner(schoolId);
       }
 
