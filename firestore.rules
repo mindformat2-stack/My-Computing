@@ -1,5 +1,38 @@
 rules_version = '2';
 
+// =========================================================================
+// Assumed Data Model — MyComputing (Newton International School West Bay)
+// =========================================================================
+// Collection: /schools/{schoolId}
+//   Document ID: Teacher Firebase Auth UID (alphanumeric, _, -)
+//   Fields: ownerUid (string, immutable), schoolName (string <= 160),
+//     teacherName (string <= 120), teacherPin (string 4..6),
+//     schedule (bounded ScheduleSettings map), teacherProfile (bounded map),
+//     createdAt (timestamp, immutable), updatedAt (timestamp)
+//
+// Subcollections under /schools/{schoolId}:
+//   - students/{studentId}: Pupil records + sanitised StudentProfile + private supportFlags
+//   - units/{unitId}: KS2 curriculum units & word walls
+//   - lessons/{lessonId}: KS2 lessons, objectives, gameData, visualPreview, homePack, teachingAids
+//   - classStates/{classStateId}: Active unit/lesson per class
+//   - assessments/{assessmentId}: AfL RAG check-ins, verifiedGreen, needsHelp, absent, reflections
+//   - gameScores/{gameScoreId}: Lesson mini-game scores (firstScorePct immutable after create)
+//   - sprintScores/{sprintScoreId}: Unit vocabulary sprint high scores
+//   - teacherNotes/{noteId}: Private teacher observations & practical moderation levels
+//   - assignedAids/{assignedAidId}: Differentiated teaching aids assigned to pupils/classes
+//
+// =========================================================================
+// Access Matrix
+// =========================================================================
+// - Default catch-all: deny all read/write
+// - All reads & writes require verified Firebase Auth email (email_verified == true)
+// - Tenant isolation: each teacher accesses ONLY /schools/{request.auth.uid} and its
+//   subcollections where resource.data.ownerUid == request.auth.uid
+// - Platform admin: verified email == 'mind.format2@gmail.com'
+// - All writes enforce strict schema allowlists, type/int checks, immutable ownerUid/createdAt,
+//   server timestamps (request.time), and storage bounds against DoS/resource exhaustion.
+// =========================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
     // 1. Global Safety Net — default deny catch-all
@@ -11,7 +44,7 @@ service cloud.firestore {
     // GLOBAL HARDENED PRIMITIVES
     // =========================================================================
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
     }
 
     function incoming() {
@@ -31,10 +64,7 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isVerifiedUser() && (
-        request.auth.token.email == 'mind.format2@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return isVerifiedUser() && request.auth.token.email == 'mind.format2@gmail.com';
     }
 
     function isValidYearGroup(yg) {
@@ -58,7 +88,7 @@ service cloud.firestore {
     }
 
     function isSchoolOwner(schoolId) {
-      return isVerifiedUser() && (
+      return isVerifiedUser() && isValidId(schoolId) && (
         isAdmin() ||
         (schoolId == request.auth.uid &&
           exists(/databases/$(database)/documents/schools/$(schoolId)) &&
@@ -66,11 +96,19 @@ service cloud.firestore {
       );
     }
 
+    function canListSchoolSubcollection(schoolId) {
+      return isVerifiedUser() && isValidId(schoolId) && (
+        isAdmin() ||
+        (schoolId == request.auth.uid && resource.data.ownerUid == request.auth.uid)
+      );
+    }
+
     // =========================================================================
-    // ENTITY VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // NESTED MAP VALIDATORS (SCHEMA & DOS BOUNDS)
     // =========================================================================
     function isValidTeacherProfile(tp) {
       return tp is map
+        && tp.size() <= 11
         && tp.keys().hasOnly(['displayName', 'roleTitle', 'schoolName', 'email', 'roomNumber', 'officeHours', 'bio', 'welcomeMessage', 'avatarDataUrl', 'avatarPresetId', 'updatedAt'])
         && (!('displayName' in tp) || (tp.displayName is string && tp.displayName.size() >= 1 && tp.displayName.size() <= 120))
         && (!('roleTitle' in tp) || (tp.roleTitle is string && tp.roleTitle.size() <= 100))
@@ -85,8 +123,19 @@ service cloud.firestore {
         && (!('updatedAt' in tp) || (tp.updatedAt is string && tp.updatedAt.size() <= 40));
     }
 
+    function isValidAccessibility(acc) {
+      return acc is map
+        && acc.size() <= 4
+        && acc.keys().hasOnly(['readingFriendly', 'highContrast', 'reducedMotion', 'arabicGlossary'])
+        && (!('readingFriendly' in acc) || acc.readingFriendly is bool)
+        && (!('highContrast' in acc) || acc.highContrast is bool)
+        && (!('reducedMotion' in acc) || acc.reducedMotion is bool)
+        && (!('arabicGlossary' in acc) || acc.arabicGlossary is bool);
+    }
+
     function isValidStudentProfile(p) {
       return p is map
+        && p.size() <= 27
         && p.keys().hasOnly([
           'preferredName',
           'houseTeam',
@@ -137,7 +186,7 @@ service cloud.firestore {
         && (!('unearthedMinerals' in p) || (p.unearthedMinerals is list && p.unearthedMinerals.size() <= 20))
         && (!('kudosReceived' in p) || (p.kudosReceived is list && p.kudosReceived.size() <= 40))
         && (!('kudosSentDates' in p) || (p.kudosSentDates is list && p.kudosSentDates.size() <= 40))
-        && (!('accessibility' in p) || p.accessibility is map)
+        && (!('accessibility' in p) || isValidAccessibility(p.accessibility))
         && (!('cyberSafetyAmbassadorEarned' in p) || p.cyberSafetyAmbassadorEarned is bool)
         && (!('binaryLabMastered' in p) || p.binaryLabMastered is bool)
         && (!('onboardingTourSeen' in p) || p.onboardingTourSeen is bool)
@@ -147,6 +196,7 @@ service cloud.firestore {
 
     function isValidSupportFlags(sf) {
       return sf is map
+        && sf.size() <= 4
         && sf.keys().hasOnly(['send', 'eal', 'greaterDepth', 'privateNote'])
         && (!('send' in sf) || sf.send is bool)
         && (!('eal' in sf) || sf.eal is bool)
@@ -154,6 +204,123 @@ service cloud.firestore {
         && (!('privateNote' in sf) || (sf.privateNote is string && sf.privateNote.size() <= 200));
     }
 
+    function isValidSchedule(sc) {
+      return sc is map
+        && sc.size() <= 35
+        && sc.keys().hasOnly([
+          'activeTerm',
+          'unlockMode',
+          'simulatedDate',
+          'manualUnlockedWeekByTerm',
+          'weekOverrides',
+          'weeklyLessonOrder',
+          'teacherAwards',
+          'labSeatingPlans',
+          'labPcFaults',
+          'shortTermPlans',
+          'termMarkOverrides',
+          'directMessages',
+          'notifications',
+          'allowStudentMessages',
+          'lessonReflections',
+          'starOfTheWeekHistory',
+          'termPointsArchives',
+          'activeExitPoll',
+          'pupilGamification',
+          'birdTradeOffers',
+          'allowBirdTrading',
+          'teacherControls',
+          'forcedLessonsByClass',
+          'forcedLessonsByYear',
+          'platformActivityLog',
+          'unitBirdScarcity',
+          'teacherAutoLockMinutes',
+          'classroomFocusLight',
+          'virtualClassroom',
+          'plenaryRace',
+          'customQuestionsByLesson',
+          'coverPin',
+          'sltPin'
+        ])
+        && (!('activeTerm' in sc) || (sc.activeTerm is string && sc.activeTerm in ['Term 1', 'Term 2', 'Term 3']))
+        && (!('unlockMode' in sc) || (sc.unlockMode is string && sc.unlockMode in ['calendar-auto', 'manual']))
+        && (!('simulatedDate' in sc) || sc.simulatedDate == null || (sc.simulatedDate is string && sc.simulatedDate.size() <= 20))
+        && (!('manualUnlockedWeekByTerm' in sc) || (sc.manualUnlockedWeekByTerm is map && sc.manualUnlockedWeekByTerm.size() <= 30))
+        && (!('weekOverrides' in sc) || (sc.weekOverrides is map && sc.weekOverrides.size() <= 200))
+        && (!('weeklyLessonOrder' in sc) || (sc.weeklyLessonOrder is map && sc.weeklyLessonOrder.size() <= 30))
+        && (!('teacherAwards' in sc) || (sc.teacherAwards is list && sc.teacherAwards.size() <= 200))
+        && (!('labSeatingPlans' in sc) || (sc.labSeatingPlans is map && sc.labSeatingPlans.size() <= 40))
+        && (!('labPcFaults' in sc) || (sc.labPcFaults is map && sc.labPcFaults.size() <= 30))
+        && (!('shortTermPlans' in sc) || (sc.shortTermPlans is map && sc.shortTermPlans.size() <= 200))
+        && (!('termMarkOverrides' in sc) || (sc.termMarkOverrides is map && sc.termMarkOverrides.size() <= 2000))
+        && (!('directMessages' in sc) || (sc.directMessages is list && sc.directMessages.size() <= 300))
+        && (!('notifications' in sc) || (sc.notifications is list && sc.notifications.size() <= 300))
+        && (!('allowStudentMessages' in sc) || sc.allowStudentMessages is bool)
+        && (!('lessonReflections' in sc) || (sc.lessonReflections is map && sc.lessonReflections.size() <= 200))
+        && (!('starOfTheWeekHistory' in sc) || (sc.starOfTheWeekHistory is list && sc.starOfTheWeekHistory.size() <= 120))
+        && (!('termPointsArchives' in sc) || (sc.termPointsArchives is list && sc.termPointsArchives.size() <= 30))
+        && (!('activeExitPoll' in sc) || sc.activeExitPoll == null || (sc.activeExitPoll is map && sc.activeExitPoll.size() <= 12))
+        && (!('pupilGamification' in sc) || (sc.pupilGamification is map && sc.pupilGamification.size() <= 600))
+        && (!('birdTradeOffers' in sc) || (sc.birdTradeOffers is list && sc.birdTradeOffers.size() <= 100))
+        && (!('allowBirdTrading' in sc) || sc.allowBirdTrading is bool)
+        && (!('teacherControls' in sc) || (sc.teacherControls is map && sc.teacherControls.size() <= 25))
+        && (!('forcedLessonsByClass' in sc) || (sc.forcedLessonsByClass is map && sc.forcedLessonsByClass.size() <= 40))
+        && (!('forcedLessonsByYear' in sc) || (sc.forcedLessonsByYear is map && sc.forcedLessonsByYear.size() <= 10))
+        && (!('platformActivityLog' in sc) || (sc.platformActivityLog is list && sc.platformActivityLog.size() <= 250))
+        && (!('unitBirdScarcity' in sc) || (sc.unitBirdScarcity is map && sc.unitBirdScarcity.size() <= 40))
+        && (!('teacherAutoLockMinutes' in sc) || (sc.teacherAutoLockMinutes is int && sc.teacherAutoLockMinutes in [5, 10, 15]))
+        && (!('classroomFocusLight' in sc) || (sc.classroomFocusLight is string && sc.classroomFocusLight in ['green', 'amber', 'red']))
+        && (!('virtualClassroom' in sc) || sc.virtualClassroom == null || (sc.virtualClassroom is map && sc.virtualClassroom.size() <= 20))
+        && (!('plenaryRace' in sc) || sc.plenaryRace == null || (sc.plenaryRace is map && sc.plenaryRace.size() <= 12))
+        && (!('customQuestionsByLesson' in sc) || (sc.customQuestionsByLesson is map && sc.customQuestionsByLesson.size() <= 200))
+        && (!('coverPin' in sc) || (sc.coverPin is string && sc.coverPin.size() >= 4 && sc.coverPin.size() <= 6))
+        && (!('sltPin' in sc) || (sc.sltPin is string && sc.sltPin.size() >= 4 && sc.sltPin.size() <= 6));
+    }
+
+    function isValidExceedingChallenge(ec) {
+      return ec is map
+        && ec.size() <= 4
+        && ec.keys().hasAll(['prompt', 'options', 'correctIndex', 'explanation'])
+        && ec.keys().hasOnly(['prompt', 'options', 'correctIndex', 'explanation'])
+        && ec.prompt is string && ec.prompt.size() <= 600
+        && ec.options is list && ec.options.size() >= 2 && ec.options.size() <= 6
+        && ec.correctIndex is int && ec.correctIndex >= 0 && ec.correctIndex < 6
+        && ec.explanation is string && ec.explanation.size() <= 800;
+    }
+
+    function isValidVisualPreview(vp) {
+      return vp is map
+        && vp.size() <= 10
+        && 'kind' in vp
+        && vp.kind is string
+        && vp.kind in ['scratch', 'frames', 'tree', 'spreadsheet', 'network'];
+    }
+
+    function isValidHomePack(hp) {
+      return hp is map
+        && hp.size() <= 6
+        && hp.keys().hasOnly(['bigIdea', 'stepByStep', 'workedExample', 'tryAtHome', 'quickRescue', 'externalResources'])
+        && (!('bigIdea' in hp) || (hp.bigIdea is string && hp.bigIdea.size() <= 1000))
+        && (!('stepByStep' in hp) || (hp.stepByStep is list && hp.stepByStep.size() <= 15))
+        && (!('workedExample' in hp) || (hp.workedExample is map && hp.workedExample.size() <= 5))
+        && (!('tryAtHome' in hp) || (hp.tryAtHome is map && hp.tryAtHome.size() <= 6))
+        && (!('quickRescue' in hp) || (hp.quickRescue is list && hp.quickRescue.size() <= 12))
+        && (!('externalResources' in hp) || (hp.externalResources is list && hp.externalResources.size() <= 20));
+    }
+
+    function isValidTeachingAids(ta) {
+      return ta is map
+        && ta.size() <= 4
+        && ta.keys().hasOnly(['liveDemoScript', 'commonMisconceptions', 'plenaryQuestion', 'assignableCards'])
+        && (!('liveDemoScript' in ta) || (ta.liveDemoScript is string && ta.liveDemoScript.size() <= 1500))
+        && (!('commonMisconceptions' in ta) || (ta.commonMisconceptions is list && ta.commonMisconceptions.size() <= 12))
+        && (!('plenaryQuestion' in ta) || (ta.plenaryQuestion is string && ta.plenaryQuestion.size() <= 600))
+        && (!('assignableCards' in ta) || (ta.assignableCards is list && ta.assignableCards.size() <= 15));
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // =========================================================================
     function isValidSchool(data) {
       return data.keys().hasAll(['ownerUid', 'schoolName', 'teacherName', 'teacherPin', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['ownerUid', 'schoolName', 'teacherName', 'teacherPin', 'schedule', 'teacherProfile', 'createdAt', 'updatedAt'])
@@ -162,7 +329,7 @@ service cloud.firestore {
         && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 160
         && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120
         && data.teacherPin is string && data.teacherPin.size() >= 4 && data.teacherPin.size() <= 6
-        && (!('schedule' in data) || data.schedule is map)
+        && (!('schedule' in data) || isValidSchedule(data.schedule))
         && (!('teacherProfile' in data) || isValidTeacherProfile(data.teacherProfile))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -173,7 +340,7 @@ service cloud.firestore {
         && data.keys().hasOnly(['ownerUid', 'code', 'firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'supportFlags', 'createdAt', 'updatedAt'])
         && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
         && (data.ownerUid == request.auth.uid || isAdmin())
-        && data.code is string && data.code.size() >= 3 && data.code.size() <= 24 && data.code.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.code is string && data.code.size() >= 3 && data.code.size() <= 24 && data.code.matches('^[a-zA-Z0-9_-]+$')
         && (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 60))
         && (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 60))
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
@@ -194,7 +361,7 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidYearGroup(data.yearGroup)
         && data.term is string && data.term.size() >= 1 && data.term.size() <= 40
-        && (!('unitNumber' in data) || (data.unitNumber is number && data.unitNumber >= 1 && data.unitNumber <= 12))
+        && (!('unitNumber' in data) || (data.unitNumber is int && data.unitNumber >= 1 && data.unitNumber <= 12))
         && (!('strand' in data) || (data.strand is string && data.strand.size() <= 120))
         && (!('softwareTool' in data) || (data.softwareTool is string && data.softwareTool.size() <= 120))
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
@@ -212,16 +379,16 @@ service cloud.firestore {
         && (data.ownerUid == request.auth.uid || isAdmin())
         && isValidId(data.id)
         && isValidId(data.unitId)
-        && data.lessonNumber is number && data.lessonNumber >= 1 && data.lessonNumber <= 50
+        && data.lessonNumber is int && data.lessonNumber >= 1 && data.lessonNumber <= 50
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.learningObjective is string && data.learningObjective.size() <= 400
         && data.objectives is list && data.objectives.size() >= 1 && data.objectives.size() <= 10 && data.objectives[0] is map
         && isValidGameType(data.gameType)
         && data.gameData is list && data.gameData.size() >= 1 && data.gameData.size() <= 30 && data.gameData[0] is map
-        && (!('visualPreview' in data) || data.visualPreview is map || data.visualPreview == null)
-        && (!('homePack' in data) || data.homePack is map || data.homePack == null)
-        && (!('teachingAids' in data) || data.teachingAids is map || data.teachingAids == null)
-        && data.exceedingChallenge is map
+        && (!('visualPreview' in data) || data.visualPreview == null || isValidVisualPreview(data.visualPreview))
+        && (!('homePack' in data) || data.homePack == null || isValidHomePack(data.homePack))
+        && (!('teachingAids' in data) || data.teachingAids == null || isValidTeachingAids(data.teachingAids))
+        && isValidExceedingChallenge(data.exceedingChallenge)
         && data.quickTip is string && data.quickTip.size() <= 600
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -274,7 +441,7 @@ service cloud.firestore {
         && isValidId(data.lessonId)
         && data.firstScorePct is number && data.firstScorePct >= 0 && data.firstScorePct <= 100
         && data.bestScorePct is number && data.bestScorePct >= 0 && data.bestScorePct <= 100
-        && data.attempts is number && data.attempts >= 1 && data.attempts <= 1000
+        && data.attempts is int && data.attempts >= 1 && data.attempts <= 1000
         && data.exceedingComplete is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -291,8 +458,8 @@ service cloud.firestore {
         && data.className is string && data.className.size() >= 1 && data.className.size() <= 60
         && isValidId(data.unitId)
         && data.bestSprintScore is number && data.bestSprintScore >= 0 && data.bestSprintScore <= 500
-        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 500
-        && data.attempts is number && data.attempts >= 1 && data.attempts <= 1000
+        && data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 500
+        && data.attempts is int && data.attempts >= 1 && data.attempts <= 1000
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -346,7 +513,7 @@ service cloud.firestore {
       allow update: if isVerifiedUser()
         && isValidId(schoolId)
         && isValidSchool(incoming())
-        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && ((schoolId == request.auth.uid && existing().ownerUid == request.auth.uid) || isAdmin())
         && incoming().ownerUid == existing().ownerUid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
@@ -356,7 +523,7 @@ service cloud.firestore {
       // 1. Students
       match /students/{studentId} {
         allow get: if isValidId(studentId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(studentId)
           && isValidStudent(incoming())
@@ -377,7 +544,7 @@ service cloud.firestore {
       // 2. Units
       match /units/{unitId} {
         allow get: if isValidId(unitId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(unitId)
           && isValidUnit(incoming())
@@ -398,7 +565,7 @@ service cloud.firestore {
       // 3. Lessons
       match /lessons/{lessonId} {
         allow get: if isValidId(lessonId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(lessonId)
           && isValidLesson(incoming())
@@ -419,7 +586,7 @@ service cloud.firestore {
       // 4. Class States (Timetable Drift)
       match /classStates/{classStateId} {
         allow get: if isValidId(classStateId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(classStateId)
           && isValidClassState(incoming())
@@ -440,7 +607,7 @@ service cloud.firestore {
       // 5. Assessments
       match /assessments/{assessmentId} {
         allow get: if isValidId(assessmentId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(assessmentId)
           && isValidAssessment(incoming())
@@ -461,7 +628,7 @@ service cloud.firestore {
       // 6. Game Scores
       match /gameScores/{gameScoreId} {
         allow get: if isValidId(gameScoreId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(gameScoreId)
           && isValidGameScore(incoming())
@@ -483,7 +650,7 @@ service cloud.firestore {
       // 7. Sprint Scores
       match /sprintScores/{sprintScoreId} {
         allow get: if isValidId(sprintScoreId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(sprintScoreId)
           && isValidSprintScore(incoming())
@@ -504,7 +671,7 @@ service cloud.firestore {
       // 8. Teacher Notes
       match /teacherNotes/{noteId} {
         allow get: if isValidId(noteId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(noteId)
           && isValidTeacherNote(incoming())
@@ -525,7 +692,7 @@ service cloud.firestore {
       // 9. Assigned Teaching Aids
       match /assignedAids/{assignedAidId} {
         allow get: if isValidId(assignedAidId) && isSchoolOwner(schoolId);
-        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create: if isVerifiedUser()
           && isValidId(assignedAidId)
           && isValidAssignedAid(incoming())

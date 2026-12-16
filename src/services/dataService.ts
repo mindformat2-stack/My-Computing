@@ -1662,7 +1662,9 @@ class AfLDataService {
   public assignTeachingAid(params: Omit<AssignedAid, 'id' | 'assignedAt'>): AssignedAid {
     const db = this.load();
     const now = new Date().toISOString();
-    const deterministicId = `aid_${params.lessonId}_${params.aidId}_${params.targetType}_${params.targetId}`;
+    const deterministicId = toFirestoreId(
+      `aid_${params.lessonId}_${params.aidId}_${params.targetType}_${params.targetId}`
+    );
     const existing = db.assignedAids.find((a) => a.id === deterministicId);
     const record: AssignedAid = {
       ...params,
