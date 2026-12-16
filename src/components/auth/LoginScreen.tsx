@@ -226,6 +226,12 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
             className="order-first lg:order-last lg:col-span-7 flex flex-col justify-start"
           >
             <div className="studio-card overflow-hidden shadow-[0_8px_30px_rgba(17,24,39,0.06)]">
+              <div className="grid grid-cols-4 h-1 w-full" aria-hidden="true">
+                <span className="bg-[#2554D4]" />
+                <span className="bg-[#E04E32]" />
+                <span className="bg-[#0F8B6D]" />
+                <span className="bg-[#D98A16]" />
+              </div>
               <div className="relative h-36 sm:h-40 w-full overflow-hidden border-b border-[#111827]/12 bg-[#F7F6F2]">
                 <img
                   src={HOUSE_STYLE_VISUALS.heroAtelier}

@@ -9,6 +9,7 @@ import {
   Printer,
   ShieldCheck,
   Sparkles,
+  Star,
   Users,
   WifiOff,
 } from 'lucide-react';
@@ -17,7 +18,7 @@ import { HOUSE_STYLE_CRESTS } from '../../data/houseStyleAssets';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { CustomTeacherQuestion, Unit, YearGroup } from '../../types/afl';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
-import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { FourStrandBar, HouseStyleIcon, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
 type SchemesSubTab = 'nc-matrix' | 'spiral-unplugged' | 'question-bank' | 'pathways';
 
@@ -259,15 +260,19 @@ export function SchemesAndQuestionsHub() {
   );
 
   return (
-    <section className="studio-card p-5 sm:p-6 space-y-5">
+    <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
-            Schemes of Work · Inspection Evidence · Question Bank · Inclusion
-          </p>
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
-            BSO / QNSA Schemes, Unplugged Kits &amp; Question Bank
-          </h2>
+        <div className="flex items-start gap-3">
+          <HouseStyleIcon id="afl-grid" className="h-10 w-10 mt-0.5" />
+          <div>
+            <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
+            <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+              Schemes of Work · Inspection Evidence · Question Bank · Inclusion
+            </p>
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
+              BSO / QNSA Schemes, Unplugged Kits &amp; Question Bank
+            </h2>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -530,11 +535,11 @@ export function SchemesAndQuestionsHub() {
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-800">
+                      <span className="rounded bg-[#EEF3FF] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1A3DA0]">
                         {q.bloomLevel}
                       </span>
                       {q.misconceptionTag && (
-                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                        <span className="rounded bg-[#FFF8EB] px-1.5 py-0.5 text-[10px] font-bold text-[#9A5D0A]">
                           Tag: {q.misconceptionTag}
                         </span>
                       )}
@@ -549,7 +554,7 @@ export function SchemesAndQuestionsHub() {
                     onClick={() => dataService.toggleCustomTeacherQuestion(effectiveQbLesson.id, q.id)}
                     className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
                       q.active
-                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        ? 'border-[#0F8B6D]/40 bg-[#ECFBF6] text-[#0B6650]'
                         : 'border-slate-300 bg-slate-100 text-slate-500'
                     }`}
                   >
@@ -565,9 +570,9 @@ export function SchemesAndQuestionsHub() {
       {/* TAB 4: PRIVATE TEACHER SEND / EAL / GREATER DEPTH PATHWAYS */}
       {subTab === 'pathways' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-xs text-amber-950">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D98A16]/40 bg-[#FFF8EB] p-3 text-xs text-[#9A5D0A]">
             <span className="inline-flex items-center gap-1.5 font-semibold">
-              <ShieldCheck className="h-4 w-4 text-amber-700 shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-[#D98A16] shrink-0" />
               Private Teacher Inclusion Flags (never displayed to pupils). Use these to track SEND scaffolds, EAL Arabic Glossary support, and Greater Depth stretch.
             </span>
             <select
@@ -600,9 +605,9 @@ export function SchemesAndQuestionsHub() {
                   <div className="flex items-center gap-1 shrink-0">
                     {(
                       [
-                        { key: 'send' as const, label: 'SEND', activeCls: 'border-rose-400 bg-rose-100 text-rose-900' },
-                        { key: 'eal' as const, label: 'EAL', activeCls: 'border-blue-400 bg-blue-100 text-[#1E3A8A]' },
-                        { key: 'greaterDepth' as const, label: 'GD ★', activeCls: 'border-emerald-400 bg-emerald-100 text-emerald-900' },
+                        { key: 'send' as const, label: 'SEND', activeCls: 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]' },
+                        { key: 'eal' as const, label: 'EAL', activeCls: 'border-[#2554D4] bg-[#EEF3FF] text-[#1A3DA0]' },
+                        { key: 'greaterDepth' as const, label: 'GD', activeCls: 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650]' },
                       ] as const
                     ).map((f) => {
                       const on = Boolean(flags[f.key]);
@@ -616,10 +621,11 @@ export function SchemesAndQuestionsHub() {
                               [f.key]: !on,
                             })
                           }
-                          className={`rounded-lg border px-2 py-1 text-[10px] font-extrabold transition-colors ${
+                          className={`inline-flex items-center gap-0.5 rounded-lg border px-2 py-1 text-[10px] font-extrabold transition-colors ${
                             on ? f.activeCls : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
                           }`}
                         >
+                          {f.key === 'greaterDepth' && <Star className="h-2.5 w-2.5 fill-current" />}
                           {f.label}
                         </button>
                       );

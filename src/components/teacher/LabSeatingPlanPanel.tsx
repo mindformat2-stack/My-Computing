@@ -1,5 +1,6 @@
 import {
   Activity,
+  AlertTriangle,
   ArrowLeftRight,
   CheckCircle2,
   Hand,
@@ -736,8 +737,9 @@ export function LabSeatingPlanPanel({
                           )}
 
                           {pcFault && faultPickerPc !== pcNumber && (
-                            <div className="mt-1 rounded-md bg-amber-500/15 border border-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950 flex items-center justify-between gap-1">
-                              <span className="truncate">⚠ {pcFault.issue}</span>
+                            <div className="mt-1 rounded-md bg-[#FFF8EB] border border-[#D98A16] px-1.5 py-0.5 text-[10px] font-extrabold text-[#9A5D0A] flex items-center gap-1">
+                              <AlertTriangle className="h-3 w-3 shrink-0 text-[#D98A16]" />
+                              <span className="truncate">{pcFault.issue}</span>
                             </div>
                           )}
 

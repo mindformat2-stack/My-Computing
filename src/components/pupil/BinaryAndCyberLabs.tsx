@@ -15,6 +15,7 @@ import {
 import { useMemo, useState } from 'react';
 import { dataService } from '../../services/dataService';
 import type { Student } from '../../types/afl';
+import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 
 type LogicGateType = 'AND' | 'OR' | 'NOT';
 
@@ -144,18 +145,22 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border-2 border-[#2554D4]/25 bg-gradient-to-r from-[#EFF6FF] via-white to-[#ECFDF5] p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-            <Binary className="h-3 w-3" />
-            Binary &amp; Logic Gate Lab · KS2 Computer Science
-          </span>
-          <h3 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
-            Build Logic Circuits &amp; Paint with 0s and 1s
-          </h3>
-          <p className="text-xs text-[#475467]">
-            Every picture, sound, and game inside a computer runs on tiny switches called bits (0 = OFF, 1 = ON).
-          </p>
+      <div className="house-card-blue bg-white p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3.5">
+          <HouseStyleIcon id="microbit-matrix" className="h-11 w-11 mt-0.5 hidden sm:block" />
+          <div>
+            <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+              <Binary className="h-3 w-3" />
+              Binary &amp; Logic Gate Lab · KS2 Computer Science
+            </span>
+            <h3 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+              Build Logic Circuits &amp; Paint with 0s and 1s
+            </h3>
+            <p className="text-xs text-[#475467]">
+              Every picture, sound, and game inside a computer runs on tiny switches called bits (0 = OFF, 1 = ON).
+            </p>
+          </div>
         </div>
         <button
           type="button"
@@ -423,22 +428,26 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border-2 border-emerald-500/30 bg-gradient-to-r from-emerald-50 via-white to-sky-50 p-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-            <ShieldCheck className="h-3 w-3" />
-            Cyber-Safety Escape Room · NIS Digital Citizenship
-          </span>
-          <h3 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
-            Unlock All 4 Digital Safety Vaults ({unlockedCount}/4 Open)
-          </h3>
-          <p className="text-xs text-[#475467]">
-            Solve all 4 online-safety challenges to earn your official <strong>Online Safety Ambassador</strong> badge!
-          </p>
+      <div className="house-card-green bg-white p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-3.5">
+          <HouseStyleIcon id="cyber-smart" className="h-11 w-11 mt-0.5 hidden sm:block" />
+          <div>
+            <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F8B6D] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+              <ShieldCheck className="h-3 w-3" />
+              Cyber-Safety Escape Room · NIS Digital Citizenship
+            </span>
+            <h3 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+              Unlock All 4 Digital Safety Vaults ({unlockedCount}/4 Open)
+            </h3>
+            <p className="text-xs text-[#475467]">
+              Solve all 4 online-safety challenges to earn your official <strong>Online Safety Ambassador</strong> badge!
+            </p>
+          </div>
         </div>
         {badgeClaimed ? (
-          <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2 text-xs font-extrabold text-amber-950">
-            <Award className="h-4 w-4 text-amber-600" />
+          <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#D98A16] bg-[#FFF8EB] px-3.5 py-2 text-xs font-extrabold text-[#9A5D0A]">
+            <Award className="h-4 w-4 text-[#D98A16]" />
             Online Safety Ambassador Earned!
           </span>
         ) : allSolved ? (
@@ -451,7 +460,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
             Claim Ambassador Badge!
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-mono text-xs font-extrabold text-slate-700">
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F7F6F2] px-3 py-1.5 font-mono text-xs font-extrabold text-slate-700">
             <Lock className="h-3.5 w-3.5 text-slate-500" />
             {4 - unlockedCount} lock{4 - unlockedCount === 1 ? '' : 's'} remaining
           </span>
@@ -462,16 +471,16 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
         {/* LOCK 1: Phishing Detective */}
         <div
           className={`studio-card p-5 space-y-3 ${
-            lock1Solved ? 'border-emerald-400 bg-emerald-50/40' : 'bg-white'
+            lock1Solved ? 'border-[#0F8B6D] bg-[#ECFBF6]/50' : 'bg-white'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-rose-800">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-[#B2361F]">
               <ShieldAlert className="h-4 w-4" />
               Lock 1 · Spot the Phishing Trap
             </span>
             {lock1Solved ? (
-              <LockOpen className="h-4 w-4 text-emerald-600" />
+              <LockOpen className="h-4 w-4 text-[#0F8B6D]" />
             ) : (
               <Lock className="h-4 w-4 text-slate-400" />
             )}
@@ -508,14 +517,14 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
                     setLock1Feedback('Look closer — real teachers never ask for passwords or promise urgent free coins!');
                   }
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]/50"
               >
                 {item.text}
               </button>
             ))}
           </div>
           {lock1Feedback && (
-            <p className={`text-xs font-bold ${lock1Solved ? 'text-emerald-800' : 'text-amber-800'}`}>
+            <p className={`text-xs font-bold ${lock1Solved ? 'text-[#0B6650]' : 'text-[#9A5D0A]'}`}>
               {lock1Feedback}
             </p>
           )}
@@ -524,11 +533,11 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
         {/* LOCK 2: Passphrase Forge */}
         <div
           className={`studio-card p-5 space-y-3 ${
-            lock2Solved ? 'border-emerald-400 bg-emerald-50/40' : 'bg-white'
+            lock2Solved ? 'border-[#0F8B6D] bg-[#ECFBF6]/50' : 'bg-white'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-indigo-800">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-[#1A3DA0]">
               <KeyRound className="h-4 w-4" />
               Lock 2 · Forge a Super-Strong Practice Passphrase
             </span>

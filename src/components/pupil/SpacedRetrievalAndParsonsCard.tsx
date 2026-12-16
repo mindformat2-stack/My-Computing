@@ -1,9 +1,7 @@
 import {
   ArrowDown,
   ArrowUp,
-  Brain,
   CheckCircle2,
-  Code2,
   RotateCcw,
   Sparkles,
   XCircle,
@@ -12,6 +10,7 @@ import { useMemo, useState } from 'react';
 import { useAfLDatabase } from '../../services/dataService';
 import type { Lesson, QuizQuestion, Student, Unit } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
+import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 
 interface Props {
   student: Student;
@@ -30,10 +29,10 @@ const PARSONS_BY_YEAR: Record<string, { title: string; predictPrompt: string; or
     title: 'Sequence Puzzle — Scratch Sprite Greeting',
     predictPrompt: 'Arrange the blocks in the exact order so the sprite starts, moves forward, plays a note, and says hello.',
     ordered: [
-      { id: 'y3-1', label: 'when [green flag] clicked', tone: 'bg-amber-100 border-amber-400 text-amber-950' },
-      { id: 'y3-2', label: 'move (20) steps', tone: 'bg-blue-100 border-blue-400 text-blue-950' },
-      { id: 'y3-3', label: 'play sound [Chime] until done', tone: 'bg-purple-100 border-purple-400 text-purple-950' },
-      { id: 'y3-4', label: 'say [Hello NIS West Bay!] for (2) secs', tone: 'bg-emerald-100 border-emerald-400 text-emerald-950' },
+      { id: 'y3-1', label: 'when [green flag] clicked', tone: 'bg-[#FFF8EB] border-[#D98A16] text-[#9A5D0A]' },
+      { id: 'y3-2', label: 'move (20) steps', tone: 'bg-[#EEF3FF] border-[#2554D4] text-[#1A3DA0]' },
+      { id: 'y3-3', label: 'play sound [Chime] until done', tone: 'bg-[#FFF1EE] border-[#E04E32] text-[#B2361F]' },
+      { id: 'y3-4', label: 'say [Hello NIS West Bay!] for (2) secs', tone: 'bg-[#ECFBF6] border-[#0F8B6D] text-[#0B6650]' },
     ],
     scrambledOrder: [2, 0, 3, 1],
   },
@@ -41,10 +40,10 @@ const PARSONS_BY_YEAR: Record<string, { title: string; predictPrompt: string; or
     title: 'Count-Controlled Loop — Drawing a Square in Logo',
     predictPrompt: 'Order the steps so the turtle clears the screen, drops the pen, repeats 4 sides, and finishes cleanly.',
     ordered: [
-      { id: 'y4-1', label: 'CS  (Clear Screen & reset turtle home)', tone: 'bg-amber-100 border-amber-400 text-amber-950' },
-      { id: 'y4-2', label: 'PD  (Pen Down so lines appear)', tone: 'bg-blue-100 border-blue-400 text-blue-950' },
-      { id: 'y4-3', label: 'REPEAT 4 [ FD 100 RT 90 ]', tone: 'bg-emerald-100 border-emerald-400 text-emerald-950' },
-      { id: 'y4-4', label: 'PU  (Pen Up after square completes)', tone: 'bg-purple-100 border-purple-400 text-purple-950' },
+      { id: 'y4-1', label: 'CS  (Clear Screen & reset turtle home)', tone: 'bg-[#FFF8EB] border-[#D98A16] text-[#9A5D0A]' },
+      { id: 'y4-2', label: 'PD  (Pen Down so lines appear)', tone: 'bg-[#EEF3FF] border-[#2554D4] text-[#1A3DA0]' },
+      { id: 'y4-3', label: 'REPEAT 4 [ FD 100 RT 90 ]', tone: 'bg-[#ECFBF6] border-[#0F8B6D] text-[#0B6650]' },
+      { id: 'y4-4', label: 'PU  (Pen Up after square completes)', tone: 'bg-[#FFF1EE] border-[#E04E32] text-[#B2361F]' },
     ],
     scrambledOrder: [1, 3, 0, 2],
   },
@@ -173,27 +172,27 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
       {retrievalItem && (
         <div className="studio-card lesson-frame-cobalt p-5 space-y-3 bg-white">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-indigo-900">
-              <Brain className="h-3.5 w-3.5" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] border border-[#2554D4]/25 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#1A3DA0]">
+              <HouseStyleIcon id="revision-hub" className="h-4 w-4" />
               Brain Boost · Memory Retrieval
             </span>
-            <span className="text-[11px] font-bold text-slate-500 truncate">
+            <span className="text-[11px] font-bold text-[#475467] truncate">
               {retrievalItem.sourceLabel}
             </span>
           </div>
-          <p className="text-sm font-extrabold text-slate-900 leading-snug">
+          <p className="text-sm font-extrabold text-[#111827] leading-snug">
             {retrievalItem.prompt}
           </p>
           <div className="space-y-1.5">
             {retrievalItem.options.map((opt, idx) => {
               const isSelected = selectedChoice === idx;
               const isCorrect = idx === retrievalItem.correctIndex;
-              let btnCls = 'border-slate-200 bg-slate-50 text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40';
+              let btnCls = 'border-slate-200 bg-[#F7F6F2] text-[#111827] hover:border-[#2554D4] hover:bg-[#EEF3FF]/60';
               if (selectedChoice !== null) {
                 if (isCorrect) {
-                  btnCls = 'border-emerald-500 bg-emerald-50 text-emerald-950 font-bold';
+                  btnCls = 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650] font-bold';
                 } else if (isSelected) {
-                  btnCls = 'border-rose-400 bg-rose-50 text-rose-900';
+                  btnCls = 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]';
                 } else {
                   btnCls = 'border-slate-200 bg-white text-slate-400';
                 }
@@ -210,10 +209,10 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
                     {opt}
                   </span>
                   {selectedChoice !== null && isCorrect && (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F8B6D]" />
                   )}
                   {selectedChoice !== null && isSelected && !isCorrect && (
-                    <XCircle className="h-4 w-4 shrink-0 text-rose-500" />
+                    <XCircle className="h-4 w-4 shrink-0 text-[#E04E32]" />
                   )}
                 </button>
               );
@@ -223,8 +222,8 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
             <div
               className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                 selectedChoice === retrievalItem.correctIndex
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                  : 'border-amber-300 bg-amber-50 text-amber-950'
+                  ? 'border-[#0F8B6D]/40 bg-[#ECFBF6] text-[#0B6650]'
+                  : 'border-[#D98A16]/40 bg-[#FFF8EB] text-[#9A5D0A]'
               }`}
             >
               <Sparkles className="inline h-3.5 w-3.5 mr-1" />
@@ -237,8 +236,8 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
       {/* Parsons Code Ordering / PRIMM Predict Card */}
       <div className="studio-card lesson-frame-emerald p-5 space-y-3 bg-white">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-emerald-900">
-            <Code2 className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFBF6] border border-[#0F8B6D]/25 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#0B6650]">
+            <HouseStyleIcon id="loop-selection" className="h-4 w-4" />
             Parsons Code Puzzle · {student.yearGroup}
           </span>
           <button

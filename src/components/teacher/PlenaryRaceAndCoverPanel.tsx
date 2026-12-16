@@ -16,7 +16,7 @@ import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { LivePlenaryRace, QuizQuestion } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
-import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { FourStrandBar, HouseStyleIcon, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
 const HOUSES: Array<{
   id: 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold';
@@ -292,16 +292,20 @@ export function PlenaryRaceAndCoverPanel() {
   return (
     <div className="space-y-5">
       {/* 1. LIVE HOUSE PLENARY RACE + 4-HOUSE COMPUTING CUP */}
-      <section className="house-card-amber bg-white p-5 space-y-4">
+      <section className="house-card-yellow bg-white p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-950">
-              <Trophy className="h-3 w-3 text-amber-700" />
-              Live House-Team Plenary Race &amp; 4-House Computing Cup
-            </span>
-            <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
-              Run a 3-Question Timed House Plenary &amp; Track Campus House Cup Points
-            </h3>
+          <div className="flex items-start gap-3">
+            <HouseStyleIcon id="star-of-week" className="h-10 w-10 mt-0.5" />
+            <div>
+              <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8EB] border border-[#D98A16]/35 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#9A5D0A]">
+                <Trophy className="h-3 w-3 text-[#D98A16]" />
+                Live House-Team Plenary Race &amp; 4-House Computing Cup
+              </span>
+              <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+                Run a 3-Question Timed House Plenary &amp; Track Campus House Cup Points
+              </h3>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!race?.active ? (
@@ -350,7 +354,7 @@ export function PlenaryRaceAndCoverPanel() {
                 <button
                   type="button"
                   onClick={handleEndRace}
-                  className="inline-flex items-center gap-1 rounded-xl bg-rose-600 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-rose-700"
+                  className="inline-flex items-center gap-1 rounded-xl bg-[#E04E32] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#B2361F]"
                 >
                   <Square className="h-3 w-3 fill-current" />
                   End Race
@@ -362,7 +366,7 @@ export function PlenaryRaceAndCoverPanel() {
 
         {/* Active Race Question Preview */}
         {race?.active && race.questions[race.currentQuestionIdx] && (
-          <div className="rounded-xl border-2 border-[#2554D4] bg-blue-50/50 p-4 space-y-2">
+          <div className="rounded-xl border-2 border-[#2554D4] bg-[#EEF3FF]/60 p-4 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-black uppercase text-[#2554D4]">
               <span>
                 <Flag className="inline h-3.5 w-3.5 mr-1" />
@@ -372,7 +376,7 @@ export function PlenaryRaceAndCoverPanel() {
                 {Object.keys(race.answeredByStudent).length} pupil response(s)
               </span>
             </div>
-            <p className="font-display text-sm font-extrabold text-slate-900">
+            <p className="font-display text-sm font-extrabold text-[#111827]">
               {race.questions[race.currentQuestionIdx].prompt}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
@@ -381,7 +385,7 @@ export function PlenaryRaceAndCoverPanel() {
                   key={idx}
                   className={`rounded-lg border px-2.5 py-1.5 font-semibold ${
                     idx === race.questions[race.currentQuestionIdx].correctIndex
-                      ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
+                      ? 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650]'
                       : 'border-slate-200 bg-white text-slate-700'
                   }`}
                 >
@@ -426,16 +430,19 @@ export function PlenaryRaceAndCoverPanel() {
       {/* 2. COVER TEACHER 1-CLICK LESSON PACK + AUTOMATED ABSENTEE CATCH-UP QUEUE */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <section className="lg:col-span-5 house-card-blue bg-white p-5 space-y-3">
-          <div>
-            <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
-              Emergency Cover Support
-            </span>
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
-              Cover Teacher 1-Click Lesson Pack (A4)
-            </h3>
-            <p className="text-xs text-[#475467]">
-              Print a complete 1-page supply-teacher sheet with lesson objectives, 45-minute timing, vocabulary, 25-PC seating &amp; hardware alerts.
-            </p>
+          <div className="flex items-start gap-3">
+            <HouseStyleIcon id="bulk-printer" className="h-9 w-9 mt-0.5" />
+            <div>
+              <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                Emergency Cover Support
+              </span>
+              <h3 className="font-display text-base font-extrabold text-[#111827]">
+                Cover Teacher 1-Click Lesson Pack (A4)
+              </h3>
+              <p className="text-xs text-[#475467]">
+                Print a complete 1-page supply-teacher sheet with lesson objectives, 45-minute timing, vocabulary, 25-PC seating &amp; hardware alerts.
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <select
@@ -461,16 +468,19 @@ export function PlenaryRaceAndCoverPanel() {
           </div>
         </section>
 
-        <section className="lg:col-span-7 house-card-emerald bg-white p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
-                Automated Catch-Up Workflow
-              </span>
-              <h3 className="font-display text-base font-extrabold text-[#111827] flex items-center gap-1.5">
-                <UserX className="h-4 w-4 text-[#0F8B6D]" />
-                Absentee Catch-Up Queue ({absenteeQueue.length})
-              </h3>
+        <section className="lg:col-span-7 house-card-green bg-white p-5 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-3">
+              <HouseStyleIcon id="revision-hub" className="h-9 w-9 mt-0.5" />
+              <div>
+                <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+                  Automated Catch-Up Workflow
+                </span>
+                <h3 className="font-display text-base font-extrabold text-[#111827] flex items-center gap-1.5">
+                  <UserX className="h-4 w-4 text-[#0F8B6D]" />
+                  Absentee Catch-Up Queue ({absenteeQueue.length})
+                </h3>
+              </div>
             </div>
           </div>
 

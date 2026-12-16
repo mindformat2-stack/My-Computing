@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Star,
   Stethoscope,
   Trophy,
   Wand2,
@@ -26,6 +27,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PeerKudosStamp, Student, YearGroup } from '../../types/afl';
 import { sanitiseStudentProfile } from '../../utils/profileHelpers';
+import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { BinaryAndLogicGateLab, CyberSafetyEscapeRoom } from './BinaryAndCyberLabs';
 
 type StudioTabId =
@@ -776,16 +778,20 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
       {/* Studio Banner & Concise Tab Navigation (2027 Quest never truncates) */}
       <section className="house-card-blue bg-white p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
-              Creative Studio &amp; Qatar Heritage Lab · {liveStudent.yearGroup}
-            </p>
-            <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold text-[#111827]">
-              Think · Code · Create Studio
-            </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#475467]">
-              Weave digital Sadu textiles, train for the 2027 Heritage Quest, route network packets, debug code, and fact-check AI!
-            </p>
+          <div className="flex items-start gap-3.5">
+            <HouseStyleIcon id="digital-creator-pledge" className="h-11 w-11 mt-0.5 hidden sm:block" />
+            <div>
+              <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
+              <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                Creative Studio &amp; Qatar Heritage Lab · {liveStudent.yearGroup}
+              </p>
+              <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold text-[#111827]">
+                Think · Code · Create Studio
+              </h1>
+              <p className="mt-1 text-xs sm:text-sm text-[#475467]">
+                Weave digital Sadu textiles, train for the 2027 Heritage Quest, route network packets, debug code, explore Binary &amp; Cyber Escape, and fact-check AI!
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
             <span className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-amber-900">
@@ -1642,9 +1648,11 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
                   {(profile.kudosReceived ?? []).slice(0, 8).map((k) => (
                     <span
                       key={k.id}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-950"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#D98A16]/45 bg-[#FFF8EB] px-3 py-1.5 text-xs font-bold text-[#9A5D0A]"
                     >
-                      ★ {k.stampId} <span className="font-normal text-amber-800">from {k.fromFirstName}</span>
+                      <Star className="h-3.5 w-3.5 shrink-0 fill-[#D98A16] text-[#D98A16]" />
+                      <span>{k.stampId}</span>
+                      <span className="font-normal text-[#9A5D0A]/80">from {k.fromFirstName}</span>
                     </span>
                   ))}
                 </div>

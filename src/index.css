@@ -10,6 +10,7 @@
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
   --font-editorial: "Cormorant Garamond", Georgia, serif;
+  --font-arabic: "Noto Sans Arabic", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 
   --color-canvas: #f7f6f2;
   --color-surface: #ffffff;
@@ -19,20 +20,26 @@
   --color-strand-media: #e04e32;
   --color-strand-programming: #0f8b6d;
   --color-strand-data: #d98a16;
+  --color-brass: #b8893a;
 }
 
 :root {
   --studio-canvas: #f7f6f2;
   --studio-surface: #ffffff;
-  --studio-subtle: #f1efe9;
+  --studio-subtle: #efece5;
   --studio-hairline: rgba(17, 24, 39, 0.12);
   --studio-hairline-strong: rgba(17, 24, 39, 0.22);
   --ink-primary: #111827;
   --ink-secondary: #475467;
   --strand-systems: #2554d4;
+  --strand-systems-tint: #eef3ff;
   --strand-media: #e04e32;
+  --strand-media-tint: #fff1ee;
   --strand-programming: #0f8b6d;
+  --strand-programming-tint: #ecfbf6;
   --strand-data: #d98a16;
+  --strand-data-tint: #fff8eb;
+  --mc-brass: #b8893a;
 
   /* School House Style CSS Variables */
   --house-red: #e04e32;
@@ -110,6 +117,15 @@
     font-family: var(--font-editorial);
   }
 
+  /* Crisp RTL Arabic typography (prevents Reading-Friendly letter-spacing from breaking cursive ligatures) */
+  [lang='ar'],
+  .font-arabic {
+    font-family: var(--font-arabic);
+    letter-spacing: 0 !important;
+    word-spacing: normal;
+    line-height: 1.75;
+  }
+
   button:not(:disabled),
   select:not(:disabled) {
     cursor: pointer;
@@ -181,7 +197,8 @@
   }
 
   /* Modular House-Style Divided Cards mapped to --house-* variables with AAA 3D Bevel & Glow */
-  .house-card-red {
+  .house-card-red,
+  .house-card-vermilion {
     background-color: #ffffff;
     border: 3px solid var(--house-red);
     border-top-width: 7px;
@@ -191,7 +208,8 @@
     overflow-wrap: break-word;
   }
 
-  .house-card-blue {
+  .house-card-blue,
+  .house-card-cobalt {
     background-color: #ffffff;
     border: 3px solid var(--house-blue);
     border-top-width: 7px;
@@ -201,7 +219,8 @@
     overflow-wrap: break-word;
   }
 
-  .house-card-green {
+  .house-card-green,
+  .house-card-emerald {
     background-color: #ffffff;
     border: 3px solid var(--house-green);
     border-top-width: 7px;
@@ -211,7 +230,9 @@
     overflow-wrap: break-word;
   }
 
-  .house-card-yellow {
+  .house-card-yellow,
+  .house-card-marigold,
+  .house-card-amber {
     background-color: #ffffff;
     border: 3px solid var(--house-yellow);
     border-top-width: 7px;
@@ -501,7 +522,7 @@
 }
 
 .fancy-glass-banner {
-  background: linear-gradient(135deg, #171247 0%, #271b6d 45%, #0f2c59 100%);
+  background: linear-gradient(135deg, #111827 0%, #1a3da0 52%, #0b6650 100%);
 }
 
 /* Gamification & AAA Cinematic Hatch Micro-Animations (Compositor-only: transform & opacity) */
@@ -906,14 +927,30 @@
 }
 
 [data-high-contrast='true'] .studio-card,
+[data-high-contrast='true'] .studio-card-interactive,
 [data-high-contrast='true'] .studio-panel,
+[data-high-contrast='true'] .lesson-frame-cobalt,
+[data-high-contrast='true'] .lesson-frame-vermilion,
+[data-high-contrast='true'] .lesson-frame-emerald,
+[data-high-contrast='true'] .lesson-frame-marigold,
+[data-high-contrast='true'] .lesson-frame-ink,
 [data-high-contrast='true'] .house-card-blue,
+[data-high-contrast='true'] .house-card-cobalt,
 [data-high-contrast='true'] .house-card-red,
+[data-high-contrast='true'] .house-card-vermilion,
 [data-high-contrast='true'] .house-card-green,
-[data-high-contrast='true'] .house-card-yellow {
+[data-high-contrast='true'] .house-card-emerald,
+[data-high-contrast='true'] .house-card-yellow,
+[data-high-contrast='true'] .house-card-marigold,
+[data-high-contrast='true'] .house-card-amber {
   border-color: #111827 !important;
   background-color: #ffffff !important;
   color: #000000 !important;
+}
+
+[data-high-contrast='true'] .text-slate-500,
+[data-high-contrast='true'] .text-slate-600 {
+  color: #111827 !important;
 }
 
 [data-high-contrast='true'] button:focus-visible,

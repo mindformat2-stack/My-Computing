@@ -539,8 +539,14 @@ export function TeacherCommandCentre({
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col bg-white">
+      <div className="grid grid-cols-4 h-[3px] w-full shrink-0" aria-hidden="true">
+        <span className="bg-[#2554D4]" />
+        <span className="bg-[#E04E32]" />
+        <span className="bg-[#0F8B6D]" />
+        <span className="bg-[#D98A16]" />
+      </div>
       {/* Brand Header (Single clean school label, no clipped duplicate text) */}
-      <div className="shrink-0 border-b border-slate-200 px-3.5 py-2.5">
+      <div className="shrink-0 border-b border-slate-200 px-3.5 py-2">
         <div className="flex items-center justify-between gap-2">
           <SchoolBrandMark compact showTagline={false} subtitle="" />
           <button

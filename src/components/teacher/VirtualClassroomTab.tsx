@@ -34,6 +34,7 @@ import {
   InteractiveVisualAidsDeck,
   type VisualAidId,
 } from '../shared/InteractiveVisualAidsDeck';
+import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { PlenaryRaceAndCoverPanel } from './PlenaryRaceAndCoverPanel';
 
 const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -304,35 +305,39 @@ export function VirtualClassroomTab() {
           TOP ONLINE SESSION CONTROL & MICROSOFT TEAMS LAUNCH BAR
           ==================================================================== */}
       <section
-        className={`studio-card p-5 sm:p-6 space-y-4 border-2 ${
-          session?.active ? 'border-emerald-500 bg-emerald-50/25' : 'border-slate-200 bg-white'
-        }`}
+        className={`${
+          session?.active ? 'house-card-green bg-[#ECFBF6]/30' : 'house-card-blue bg-white'
+        } p-5 sm:p-6 space-y-4`}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-wider ${
-                  session?.active
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-200 text-slate-700'
-                }`}
-              >
-                <Radio className={`h-3.5 w-3.5 ${session?.active ? 'animate-pulse' : ''}`} />
-                {session?.active ? 'Virtual Classroom LIVE' : 'Virtual Classroom Offline'}
-              </span>
-              {session?.active && (
-                <span className="text-xs font-bold text-emerald-800">
-                  Syncing live via Firebase &amp; local session
+          <div className="flex items-start gap-3.5">
+            <HouseStyleIcon id="live-demo" className="h-11 w-11 mt-0.5 hidden sm:block" />
+            <div className="space-y-1">
+              <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
+              <div className="flex items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-wider ${
+                    session?.active
+                      ? 'bg-[#0F8B6D] text-white'
+                      : 'bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  <Radio className={`h-3.5 w-3.5 ${session?.active ? 'animate-pulse' : ''}`} />
+                  {session?.active ? 'Virtual Classroom LIVE' : 'Virtual Classroom Offline'}
                 </span>
-              )}
+                {session?.active && (
+                  <span className="text-xs font-bold text-[#0B6650]">
+                    Syncing live via Firebase &amp; local session
+                  </span>
+                )}
+              </div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
+                Online Teaching &amp; Live Activity Pusher
+              </h2>
+              <p className="text-xs sm:text-sm text-[#475467]">
+                Teach remotely or in hybrid lab mode: broadcast a live whiteboard, link your Microsoft Teams call, push zero-install simulators &amp; visual aids, and run live assessments.
+              </p>
             </div>
-            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
-              Online Teaching &amp; Live Activity Pusher
-            </h2>
-            <p className="text-xs sm:text-sm text-[#475467]">
-              Teach remotely or in hybrid lab mode: broadcast a live whiteboard, link your Microsoft Teams call, push zero-install simulators &amp; visual aids, and run live assessments.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -613,7 +618,7 @@ export function VirtualClassroomTab() {
               <button
                 type="button"
                 onClick={() => handlePushActivity('visual-aid')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#2554D4]/40 bg-[#EEF3FF] px-3 py-2 text-xs font-extrabold text-[#1A3DA0] hover:bg-[#2554D4]/15"
               >
                 <Eye className="h-3.5 w-3.5 shrink-0" />
                 Push Visual Aid

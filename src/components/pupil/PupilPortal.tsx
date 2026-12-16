@@ -1233,16 +1233,19 @@ export function PupilPortal({
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-7 pb-24 sm:px-6">
         {/* First-Login 3-Step Guided Onboarding Tour */}
         {!liveStudent.profile?.onboardingTourSeen && !isTeacherPreview && (
-          <section className="mb-5 rounded-2xl border-2 border-[#2554D4]/30 bg-gradient-to-r from-[#2554D4]/8 via-white to-[#0F8B6D]/8 p-4 sm:p-5 shadow-xs no-print">
+          <section className="mb-5 house-card-blue bg-white p-4 sm:p-5 no-print">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-                  <Sparkles className="h-3 w-3" />
-                  Welcome to MyComputing · Quick 3-Step Tour
-                </span>
-                <h2 className="mt-1.5 font-display text-base sm:text-lg font-extrabold text-slate-900">
-                  How to earn Verified Green stars &amp; hatch Qatar Aviary birds
-                </h2>
+              <div className="flex items-start gap-3">
+                <HouseStyleIcon id="verified-green" className="h-10 w-10 mt-0.5 hidden sm:block" />
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                    <Sparkles className="h-3 w-3" />
+                    Welcome to MyComputing · Quick 3-Step Tour
+                  </span>
+                  <h2 className="mt-1.5 font-display text-base sm:text-lg font-extrabold text-[#111827]">
+                    How to earn Verified Green stars &amp; hatch Qatar Aviary birds
+                  </h2>
+                </div>
               </div>
               <button
                 type="button"
