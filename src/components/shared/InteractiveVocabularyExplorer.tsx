@@ -290,6 +290,8 @@ export function InteractiveVocabularyExplorer({
           {words.map((w, idx) => {
             const active = idx === selectedIdx;
             const isDone = mastered.includes(w.term);
+            const hideInSpell = mode === 'spell' && !isDone;
+            const displayLabel = hideInSpell ? `Word #${idx + 1}` : w.term;
             return (
               <motion.button
                 key={w.term}
@@ -297,7 +299,7 @@ export function InteractiveVocabularyExplorer({
                 whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => handleSelectIdx(idx)}
-                title={w.term}
+                title={hideInSpell ? `Mystery term #${idx + 1} — forge it to reveal!` : w.term}
                 className={`relative h-10 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap overflow-hidden ${
                   active
                     ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
@@ -313,7 +315,7 @@ export function InteractiveVocabularyExplorer({
                     }`}
                   />
                 )}
-                <span className="truncate">{w.term}</span>
+                <span className="truncate">{displayLabel}</span>
               </motion.button>
             );
           })}

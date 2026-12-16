@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
+import { dataService } from '../../services/dataService';
 import type { Lesson, Unit } from '../../types/afl';
 import { printDomElement } from '../../utils/printHelper';
 import { ComputingToolSpotlight } from '../shared/ComputingToolStudio';
@@ -60,6 +61,17 @@ interface HomeLearningPackViewProps {
   onOpenToolsGuide?: () => void;
 }
 
+function loadCheckedStepsMap(studentCode: string | undefined, lessonId: string): Record<number, boolean> {
+  if (!studentCode) return {};
+  const gam = dataService.getPupilGamification(studentCode);
+  const saved = gam.lessonStepsCompleted?.[lessonId]?.checkedGuideSteps ?? [];
+  const map: Record<number, boolean> = {};
+  for (const idx of saved) {
+    map[idx] = true;
+  }
+  return map;
+}
+
 export function HomeLearningPackView({
   lesson,
   unit,
@@ -70,7 +82,9 @@ export function HomeLearningPackView({
   onOpenScratchGuide,
   onOpenToolsGuide,
 }: HomeLearningPackViewProps) {
-  const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
+  const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>(() =>
+    loadCheckedStepsMap(studentCode, lesson.id)
+  );
   const [activeCategory, setActiveCategory] = useState<PackCategory>('steps');
   const [selectedTier, setSelectedTier] = useState<'support' | 'core' | 'stretch'>('core');
   const packRef = useRef<HTMLDivElement | null>(null);
@@ -80,11 +94,32 @@ export function HomeLearningPackView({
   useEffect(() => {
     setActiveCategory('steps');
     setSelectedTier('core');
-    setCheckedSteps({});
-  }, [lesson.id]);
+    setCheckedSteps(loadCheckedStepsMap(studentCode, lesson.id));
+  }, [lesson.id, studentCode]);
+
+  const handleSelectCategory = (cat: PackCategory) => {
+    setActiveCategory(cat);
+    if (cat === 'presentation' && studentCode) {
+      dataService.markLessonStepCompleted(studentCode, lesson.id, 'slidesViewed');
+    }
+  };
 
   const toggleStep = (idx: number) => {
-    setCheckedSteps((prev) => ({ ...prev, [idx]: !prev[idx] }));
+    setCheckedSteps((prev) => {
+      const next = { ...prev, [idx]: !prev[idx] };
+      if (studentCode) {
+        const checkedIndices = Object.entries(next)
+          .filter(([, val]) => Boolean(val))
+          .map(([k]) => Number(k));
+        dataService.saveCheckedGuideSteps(
+          studentCode,
+          lesson.id,
+          checkedIndices,
+          pack?.stepByStep.length ?? 0
+        );
+      }
+      return next;
+    });
   };
 
   const handlePrintCard = () => {
@@ -140,7 +175,7 @@ export function HomeLearningPackView({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <button
             type="button"
-            onClick={() => setActiveCategory('steps')}
+            onClick={() => handleSelectCategory('steps')}
             title={`1. Big Idea & Steps (${completedCount}/${pack.stepByStep.length})`}
             className={`${
               activeCategory === 'steps' ? 'studio-tab-active' : 'studio-tab-inactive'
@@ -152,7 +187,7 @@ export function HomeLearningPackView({
 
           <button
             type="button"
-            onClick={() => setActiveCategory('presentation')}
+            onClick={() => handleSelectCategory('presentation')}
             title="2. Lesson Presentation"
             className={`${
               activeCategory === 'presentation' ? 'studio-tab-active' : 'studio-tab-inactive'
@@ -164,7 +199,7 @@ export function HomeLearningPackView({
 
           <button
             type="button"
-            onClick={() => setActiveCategory('studio')}
+            onClick={() => handleSelectCategory('studio')}
             title={`3. ${scratchLesson ? 'Scratch Block Guide' : 'Software Visual Guide'}`}
             className={`${
               activeCategory === 'studio' ? 'studio-tab-active' : 'studio-tab-inactive'
@@ -381,7 +416,7 @@ export function HomeLearningPackView({
             <div className="mt-5 flex justify-end border-t border-slate-200 pt-4 no-print">
               <button
                 type="button"
-                onClick={() => setActiveCategory('presentation')}
+                onClick={() => handleSelectCategory('presentation')}
                 className="studio-btn-accent text-xs px-4 py-2"
               >
                 Next: 2. Lesson Presentation
@@ -400,14 +435,14 @@ export function HomeLearningPackView({
           <div className="grid grid-cols-2 gap-2.5 no-print">
             <button
               type="button"
-              onClick={() => setActiveCategory('steps')}
+              onClick={() => handleSelectCategory('steps')}
               className="studio-btn-secondary h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
             >
               <span className="truncate">← Back to Big Idea</span>
             </button>
             <button
               type="button"
-              onClick={() => setActiveCategory('studio')}
+              onClick={() => handleSelectCategory('studio')}
               className="studio-btn-accent h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
             >
               <span className="truncate">Next: 3. {scratchLesson ? 'Scratch Guide' : 'Visual Guide'}</span>
@@ -434,14 +469,14 @@ export function HomeLearningPackView({
           <div className="grid grid-cols-2 gap-2.5 no-print">
             <button
               type="button"
-              onClick={() => setActiveCategory('steps')}
+              onClick={() => handleSelectCategory('steps')}
               className="studio-btn-secondary h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
             >
               <span className="truncate">← Back to Big Idea</span>
             </button>
             <button
               type="button"
-              onClick={() => setActiveCategory('practice')}
+              onClick={() => handleSelectCategory('practice')}
               className="studio-btn-accent h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
             >
               <span className="truncate">Next: 4. Example &amp; Task</span>
@@ -451,7 +486,7 @@ export function HomeLearningPackView({
         )}
       </div>
 
-      {/* ======================== CATEGORY 3: WORKED EXAMPLE & TRY AT HOME ======================== */}
+      {/* ======================== CATEGORY 4: WORKED EXAMPLE & TRY AT HOME ======================== */}
       <div className={showPractice ? 'space-y-6' : 'hidden print:block print:space-y-6'}>
         {/* Worked Example + Visual Preview */}
         <section className="studio-card lesson-frame-emerald p-6 sm:p-7 space-y-5">
@@ -459,7 +494,7 @@ export function HomeLearningPackView({
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
                 <Lightbulb className="h-4 w-4 text-amber-500" />
-                <span>Section 3 · Example to Follow</span>
+                <span>Section 4 · Example to Follow</span>
               </div>
               <h2 className="mt-1 font-display text-lg font-bold text-slate-900">
                 {pack.workedExample.title}

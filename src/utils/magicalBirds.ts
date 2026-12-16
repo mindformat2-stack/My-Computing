@@ -278,6 +278,100 @@ export function rollBirdRarity(
   return 'normal';
 }
 
+export interface QatarSanctuaryBirdTemplate {
+  id: string;
+  name: string;
+  speciesTitle: string;
+  rarity: BirdRarity;
+  bodyShape: BirdBodyShape;
+  wingStyle: BirdWingStyle;
+  crestStyle: BirdCrestStyle;
+  tailStyle: BirdTailStyle;
+  paletteId: string;
+  ecoFact: string;
+}
+
+export const QATAR_SANCTUARY_BIRDS: QatarSanctuaryBirdTemplate[] = [
+  {
+    id: 'qatar-desert-wheatear',
+    name: 'Desert Wheatear',
+    speciesTitle: 'Qatar Desert Plains Songbird',
+    rarity: 'normal',
+    bodyShape: 'songbird',
+    wingStyle: 'feather',
+    crestStyle: 'tuft',
+    tailStyle: 'fan',
+    paletteId: 'marigold-sun',
+    ecoFact:
+      'Spotted across Qatar’s desert plains and coastal dunes, the Desert Wheatear perches upright on low acacia shrubs to watch for insects.',
+  },
+  {
+    id: 'qatar-white-cheeked-bulbul',
+    name: 'White-Cheeked Bulbul',
+    speciesTitle: 'Doha Garden Songbird',
+    rarity: 'normal',
+    bodyShape: 'round',
+    wingStyle: 'leaf',
+    crestStyle: 'tuft',
+    tailStyle: 'ribbon',
+    paletteId: 'emerald-grove',
+    ecoFact:
+      'A lively resident of Doha’s parks and school gardens, known for its cheerful whistling call and crisp white cheek patches.',
+  },
+  {
+    id: 'qatar-eurasian-hoopoe',
+    name: 'Eurasian Hoopoe',
+    speciesTitle: 'Crowned Gulf Visitor',
+    rarity: 'rare',
+    bodyShape: 'songbird',
+    wingStyle: 'feather',
+    crestStyle: 'plume',
+    tailStyle: 'fan',
+    paletteId: 'vermilion-ember',
+    ecoFact:
+      'Recognised by its fan-like crown of feathers, the Eurasian Hoopoe probes Doha lawns with its curved beak to find beetles and grubs.',
+  },
+  {
+    id: 'qatar-al-thakira-flamingo',
+    name: 'Al Thakira Greater Flamingo',
+    speciesTitle: 'Al Thakira Mangrove Wader',
+    rarity: 'rare',
+    bodyShape: 'phoenix',
+    wingStyle: 'crystal',
+    crestStyle: 'plume',
+    tailStyle: 'ribbon',
+    paletteId: 'coral-berry',
+    ecoFact:
+      'Every winter, flocks of Greater Flamingos gather in Qatar’s Al Thakira Mangroves, filtering tiny algae and shrimp that give them their pink glow.',
+  },
+  {
+    id: 'qatar-socotra-cormorant',
+    name: 'Socotra Cormorant',
+    speciesTitle: 'Arabian Gulf Sea Diver',
+    rarity: 'super-rare',
+    bodyShape: 'swift',
+    wingStyle: 'cyber',
+    crestStyle: 'antenna',
+    tailStyle: 'comet',
+    paletteId: 'cobalt-sky',
+    ecoFact:
+      'A skilled Arabian Gulf diver that forms huge swirling flocks offshore, plunging up to 15 metres deep to catch small fish.',
+  },
+  {
+    id: 'qatar-al-hurr-saker-falcon',
+    name: 'Al-Hurr the Saker Falcon',
+    speciesTitle: 'Qatar Heritage Sky Sovereign',
+    rarity: 'legendary',
+    bodyShape: 'swift',
+    wingStyle: 'star',
+    crestStyle: 'crown',
+    tailStyle: 'flame',
+    paletteId: 'solar-gold',
+    ecoFact:
+      'Treasured in Qatari heritage and falconry for centuries, Al-Hurr the Saker Falcon can stoop across desert skies at over 150 km/h with razor-sharp vision.',
+  },
+];
+
 export function generateProceduralBird(options?: {
   forcedRarity?: BirdRarity;
   boostRare?: boolean;
@@ -294,6 +388,27 @@ export function generateProceduralBird(options?: {
       guaranteeSparkTier: options?.guaranteeSparkTier,
     });
   const rarityMeta = RARITY_CONFIG[rarity];
+
+  // 42% chance to hatch a real Qatar & Arabian Gulf Sanctuary bird matching this rarity tier
+  const qatarCandidates = QATAR_SANCTUARY_BIRDS.filter((b) => b.rarity === rarity);
+  if (qatarCandidates.length > 0 && Math.random() < 0.42) {
+    const template = pickRandom(qatarCandidates);
+    return {
+      id: `bird_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      name: template.name,
+      speciesTitle: template.speciesTitle,
+      rarity: template.rarity,
+      bodyShape: template.bodyShape,
+      wingStyle: template.wingStyle,
+      crestStyle: template.crestStyle,
+      tailStyle: template.tailStyle,
+      paletteId: template.paletteId,
+      coinValue: rarityMeta.coinValue,
+      gemValue: rarityMeta.gemValue,
+      hatchedAt: new Date().toISOString(),
+      ecoFact: template.ecoFact,
+    };
+  }
 
   const bodyShape: BirdBodyShape =
     rarity === 'legendary'
@@ -362,6 +477,7 @@ export function createDefaultGamificationState(): PupilGamificationState {
       skyDash: 0,
       bugBuster: 0,
       vaultHeist: 0,
+      packetPost: 0,
     },
     seenQuestionIds: [],
     abilityTier: 'core',

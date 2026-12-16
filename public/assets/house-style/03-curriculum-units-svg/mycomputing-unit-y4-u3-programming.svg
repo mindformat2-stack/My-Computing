@@ -20,29 +20,27 @@
   <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
   <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: TURTLE ACADEMY / LOGO</text>
   <g transform="translate(80, 0)">
-    
-        
-          
-          <rect x="64" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="164" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">WHEN START</text>
-          <text x="164" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Event</text>
-        
-          <line x1="264" y1="382" x2="288" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="288" y="346" width="200" height="72" rx="14" fill="#0F8B6D" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="388" y="378" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">REPEAT × 4</text>
-          <text x="388" y="400" text-anchor="middle" fill="#D9F7EE" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Loop</text>
-        
-          <line x1="488" y1="382" x2="512" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="512" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="612" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">IF SENSOR > 1</text>
-          <text x="612" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Selection</text>
-        
-          <line x1="712" y1="382" x2="736" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="736" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="836" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">LED + SCORE</text>
-          <text x="836" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Output</text>
-        
-      
+    <!-- Logo Text Command Box -->
+    <rect x="38" y="306" width="440" height="148" rx="14" fill="#111827"/>
+    <text x="60" y="332" fill="#6EE7B7" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">LOGO TEXT COMMANDS · RULE OF 360°</text>
+    <text x="60" y="366" fill="#FFFFFF" font-size="20" font-weight="700" font-family="IBM Plex Mono, monospace">REPEAT 6 [ FD 80 RT 60 ]</text>
+    <text x="60" y="398" fill="#93C5FD" font-size="13" font-family="IBM Plex Mono, monospace">Sides (6) × Exterior Turn (60°) = 360°</text>
+    <text x="60" y="426" fill="#FCD34D" font-size="12" font-family="IBM Plex Mono, monospace">FD · BK · RT · LT · PU · PD · CS · [ ]</text>
+
+    <!-- Hexagon Turtle Diagram -->
+    <rect x="514" y="306" width="452" height="148" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
+    <polygon points="642,324 700,352 700,408 642,436 584,408 584,352" fill="#0F8B6D" fill-opacity="0.14" stroke="#0F8B6D" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="642" cy="324" r="5" fill="#2554D4"/>
+    <circle cx="700" cy="352" r="5" fill="#2554D4"/>
+    <circle cx="700" cy="408" r="5" fill="#2554D4"/>
+    <circle cx="642" cy="436" r="5" fill="#2554D4"/>
+    <circle cx="584" cy="408" r="5" fill="#2554D4"/>
+    <circle cx="584" cy="352" r="5" fill="#2554D4"/>
+    <text x="742" y="352" fill="#111827" font-size="14" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">Regular Hexagon</text>
+    <text x="742" y="376" fill="#0F8B6D" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">360° ÷ 6 sides = 60°</text>
+    <text x="742" y="400" fill="#475467" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Square: 4 × 90° = 360°</text>
+    <text x="742" y="422" fill="#475467" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Triangle: 3 × 120° = 360°</text>
+  
   </g>
 
   <!-- Vocabulary Bar -->

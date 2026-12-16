@@ -1,12 +1,11 @@
-import { ArrowRight, ExternalLink, KeyRound, Lock, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Lock, ShieldCheck, X } from 'lucide-react';
 import { motion } from 'motion/react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import { sanitiseLoginCode } from '../../utils/aflHelpers';
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
-import { BrandStudioModal } from '../shared/BrandStudioModal';
 import {
   EducatorAttribution,
   LogicPrismLogo,
@@ -25,11 +24,23 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
   const [codeInput, setCodeInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
-  const [showBrandStudio, setShowBrandStudio] = useState(false);
   const [pinInput, setPinInput] = useState('');
+  const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
 
   useLockBodyScroll(showTeacherModal);
+
+  useEffect(() => {
+    if (!showTeacherModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowTeacherModal(false);
+        setShowPin(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showTeacherModal]);
 
   const handlePupilSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -51,9 +62,14 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
 
   const handleTeacherSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (!pinInput.trim()) {
+      setPinError('Please enter your Teacher PIN.');
+      return;
+    }
     if (dataService.authenticateTeacher(pinInput)) {
       setPinError(null);
       setPinInput('');
+      setShowPin(false);
       setShowTeacherModal(false);
       onTeacherLogin();
     } else {
@@ -71,20 +87,13 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => setShowBrandStudio(true)}
-              className="hidden md:inline-flex items-center gap-1.5 text-xs font-medium text-[#475467] hover:text-[#2554D4] transition-colors whitespace-nowrap"
-            >
-              <span>Brand Studio</span>
-              <ExternalLink className="h-3 w-3" />
-            </button>
-            <button
-              type="button"
               onClick={() => {
                 setPinError(null);
                 setPinInput('');
+                setShowPin(false);
                 setShowTeacherModal(true);
               }}
-              className="studio-btn-secondary text-[11px] sm:text-xs px-2.5 sm:px-4 py-1.5 sm:py-2 whitespace-nowrap shrink-0"
+              className="studio-btn-secondary min-h-[44px] sm:min-h-0 text-xs px-3 sm:px-4 py-2 whitespace-nowrap shrink-0"
             >
               <Lock className="h-3.5 w-3.5 text-[#475467] shrink-0" />
               <span className="hidden sm:inline">Teacher Login</span>
@@ -95,74 +104,74 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       </header>
 
       {/* Main Daylight Atelier Workspace */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 items-start lg:items-center justify-center px-4 sm:px-6 pt-3 sm:pt-6 pb-8">
-        <div className="grid w-full grid-cols-1 items-start lg:items-center gap-6 lg:gap-10 lg:grid-cols-12">
-          {/* Left Editorial Identity Column */}
+      <main className="mx-auto flex w-full max-w-5xl flex-1 items-start lg:items-center justify-center px-4 sm:px-6 pt-3 sm:pt-4 pb-6">
+        <div className="grid w-full grid-cols-1 items-start lg:items-center gap-5 lg:gap-8 lg:grid-cols-12">
+          {/* Left Editorial Identity Column (second on mobile/tablet so Pupil Sign In is above the fold) */}
           <motion.div
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col justify-start lg:col-span-5 space-y-4 sm:space-y-5"
+            className="order-last lg:order-first flex flex-col justify-start lg:col-span-5 space-y-3 sm:space-y-3.5"
           >
-            <div className="flex flex-col items-start gap-3">
-              <div className="flex items-center gap-4">
+            <div className="flex flex-col items-start gap-2.5">
+              <div className="flex items-center gap-3.5">
                 <LogicPrismLogo
                   variant="emblem"
-                  size="xl"
-                  className="h-28 w-28 sm:h-36 sm:w-36 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
+                  size="lg"
+                  className="h-20 w-20 sm:h-24 sm:w-24 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
                 />
                 <img
                   src={SCHOOL_INFO.schoolCrestUrl}
                   alt={`${SCHOOL_INFO.schoolName} official school crest`}
-                  className="h-24 w-24 sm:h-28 sm:w-28 object-contain select-none drop-shadow-[0_6px_14px_rgba(17,24,39,0.12)]"
+                  className="h-18 w-18 sm:h-22 sm:w-22 object-contain select-none drop-shadow-[0_6px_14px_rgba(17,24,39,0.12)]"
                   draggable={false}
                 />
               </div>
-              <div className="space-y-1.5 max-w-full">
-                <div className="font-display text-3xl sm:text-5xl font-black tracking-tight text-[#111827] leading-none">
+              <div className="space-y-1 max-w-full">
+                <div className="font-display text-3xl sm:text-4xl font-black tracking-tight text-[#111827] leading-none">
                   {SCHOOL_INFO.platformName}
                 </div>
-                <p className="font-mono text-xs sm:text-sm font-extrabold uppercase tracking-[0.2em] text-[#2554D4]">
+                <p className="font-mono text-xs font-extrabold uppercase tracking-[0.2em] text-[#2554D4]">
                   THINK · CODE · CREATE
                 </p>
-                <p className="font-display text-sm sm:text-base font-bold text-[#111827]">
+                <p className="font-display text-sm font-bold text-[#111827]">
                   {SCHOOL_INFO.schoolName}
                 </p>
-                <div className="pt-1">
-                  <EducatorAttribution />
+                <div className="pt-0.5">
+                  <EducatorAttribution compact />
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2.5">
-              <h1 className="font-display text-2xl sm:text-4xl font-extrabold tracking-tight text-[#111827] leading-[1.12]">
+            <div className="space-y-1.5">
+              <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-[#111827] leading-[1.14]">
                 Your weekly Computing studio, in class and at home.
               </h1>
-              <p className="text-sm sm:text-[15px] leading-relaxed text-[#475467]">
+              <p className="text-xs sm:text-sm leading-relaxed text-[#475467]">
                 Sign in with your personal passcode to open this term’s lessons, explore key vocabulary, and track your individual progress.
               </p>
             </div>
 
-            {/* Four-Strand Curriculum Architecture Strip (No Pills) */}
-            <div className="border-t border-[#111827]/12 pt-4 space-y-2">
+            {/* Four-Strand Curriculum Architecture Strip (No Clipping) */}
+            <div className="border-t border-[#111827]/12 pt-3 space-y-2">
               <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#475467]">
                 Four Computing Strands · Years 3–6
               </p>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-medium text-[#111827]">
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-[#111827]">
                 {Object.values(STRAND_PALETTE).map((strand) => (
-                  <div key={strand.name} className="flex items-center gap-2 min-w-0">
+                  <div key={strand.name} className="inline-flex items-center gap-2">
                     <span
                       className="h-2.5 w-2.5 rounded-[3px] shrink-0"
                       style={{ backgroundColor: strand.hex }}
                       aria-hidden="true"
                     />
-                    <span className="truncate">{strand.name}</span>
+                    <span className="leading-snug">{strand.name}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="border-t border-[#111827]/12 pt-3.5 text-xs text-[#475467] leading-relaxed">
+            <div className="border-t border-[#111827]/12 pt-2.5 text-xs text-[#475467] leading-relaxed">
               <span>Weekly Learning Packs</span>
               <span className="mx-1.5 text-[#111827]/25">·</span>
               <span>Teacher-only messaging</span>
@@ -171,15 +180,15 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
             </div>
           </motion.div>
 
-          {/* Right Pupil Code Login Card */}
+          {/* Right Pupil Code Login Card (first on < lg so tablet/mobile pupils sign in above the fold) */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 flex flex-col justify-start"
+            className="order-first lg:order-last lg:col-span-7 flex flex-col justify-start"
           >
             <div className="studio-card overflow-hidden shadow-[0_8px_30px_rgba(17,24,39,0.06)]">
-              <div className="relative h-40 sm:h-48 w-full overflow-hidden border-b border-[#111827]/12 bg-[#F7F6F2]">
+              <div className="relative h-36 sm:h-40 w-full overflow-hidden border-b border-[#111827]/12 bg-[#F7F6F2]">
                 <img
                   src={HOUSE_STYLE_VISUALS.heroAtelier}
                   alt="MyComputing Daylight Atelier hardware and curriculum studio"
@@ -187,8 +196,8 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111827]/60 via-[#111827]/15 to-transparent" />
                 {/* Official Newton International School West Bay Transparent Crest Overlay */}
-                <div className="absolute inset-x-3.5 sm:inset-x-5 bottom-3 sm:bottom-4 flex items-center gap-3">
-                  <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center bg-transparent">
+                <div className="absolute inset-x-3.5 sm:inset-x-5 bottom-3 flex items-center gap-3">
+                  <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center bg-transparent">
                     <img
                       src={SCHOOL_INFO.schoolCrestUrl}
                       alt={`${SCHOOL_INFO.schoolName} official school logo`}
@@ -196,7 +205,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                       draggable={false}
                     />
                   </div>
-                  <div className="min-w-0 rounded-xl border border-white/70 bg-white/92 px-3.5 py-2 shadow-sm backdrop-blur-xs">
+                  <div className="min-w-0 rounded-xl border border-white/70 bg-white/92 px-3 py-1.5 shadow-sm backdrop-blur-xs">
                     <div className="grid grid-cols-4 gap-1 w-20 mb-1" aria-hidden="true">
                       <span className="h-[2.5px] rounded-full bg-[#2554D4]" />
                       <span className="h-[2.5px] rounded-full bg-[#E04E32]" />
@@ -213,19 +222,19 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 </div>
               </div>
 
-              <div className="p-5 sm:p-8">
+              <div className="p-5 sm:p-6">
               {lockMessage && (
-                <div className="mb-5 rounded-xl border border-[#D98A16]/40 bg-[#D98A16]/10 px-4 py-3 text-sm text-[#111827]">
+                <div className="mb-4 rounded-xl border border-[#D98A16]/40 bg-[#D98A16]/10 px-4 py-2.5 text-sm text-[#111827]">
                   {lockMessage}
                 </div>
               )}
 
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <h2 className="font-display text-2xl font-extrabold text-[#111827]">
+                  <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
                     Pupil Sign In
                   </h2>
-                  <p className="mt-1 text-sm text-[#475467]">
+                  <p className="mt-0.5 text-sm text-[#475467]">
                     Enter the private passcode provided by your teacher.
                   </p>
                 </div>
@@ -234,7 +243,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 </div>
               </div>
 
-              <form onSubmit={handlePupilSubmit} className="mt-6 space-y-5">
+              <form onSubmit={handlePupilSubmit} className="mt-5 space-y-4">
                 <div>
                   <label htmlFor="pupil-code-input" className="block text-sm font-semibold text-[#111827]">
                     Your Pupil Code
@@ -252,11 +261,14 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                       setCodeInput(sanitised);
                       if (loginError) setLoginError(null);
                     }}
-                    className="mt-2 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-5 py-4 text-center font-mono text-3xl font-bold tracking-[0.22em] text-[#111827] placeholder:text-[#111827]/20 focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-5 py-3.5 text-center font-mono text-2xl sm:text-3xl font-bold tracking-[0.22em] text-[#111827] placeholder:text-[#6B7280] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
                   />
-                  <p className="mt-2 text-xs text-[#475467]">
-                    Spaces are removed automatically and letters capitalise as you type.
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-[#475467]">
+                    <span>Spaces are removed automatically and letters capitalise as you type.</span>
+                    <span className="font-semibold text-[#111827]">
+                      Forgot your code? Ask Mr. Mohammed Omar in class.
+                    </span>
+                  </div>
                 </div>
 
                 {loginError && (
@@ -268,28 +280,15 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                   </div>
                 )}
 
-                <button type="submit" className="studio-btn-primary w-full py-3.5 text-base">
+                <button type="submit" className="studio-btn-primary w-full py-3 text-base">
                   Open My Weekly Pack
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
 
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#111827]/12 pt-5 text-xs text-[#475467]">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-4 w-4 text-[#0F8B6D] shrink-0" />
-                  Pupil records and passcodes are private to the Teacher Panel.
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPinError(null);
-                    setPinInput('');
-                    setShowTeacherModal(true);
-                  }}
-                  className="studio-btn-secondary text-xs px-3.5 py-2 whitespace-nowrap"
-                >
-                  Teacher Panel →
-                </button>
+              <div className="mt-5 flex items-center gap-2 border-t border-[#111827]/12 pt-4 text-xs text-[#475467]">
+                <ShieldCheck className="h-4 w-4 text-[#0F8B6D] shrink-0" />
+                <span>Pupil records and passcodes are private to the Teacher Panel.</span>
               </div>
               </div>
             </div>
@@ -301,7 +300,10 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       {showTeacherModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-2 sm:p-4 backdrop-blur-xs"
-          onClick={() => setShowTeacherModal(false)}
+          onClick={() => {
+            setShowTeacherModal(false);
+            setShowPin(false);
+          }}
           role="dialog"
           aria-modal="true"
           aria-label="Teacher Panel Sign In"
@@ -319,7 +321,10 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
               </div>
               <button
                 type="button"
-                onClick={() => setShowTeacherModal(false)}
+                onClick={() => {
+                  setShowTeacherModal(false);
+                  setShowPin(false);
+                }}
                 aria-label="Close teacher login"
                 className="studio-btn-secondary p-1.5 shrink-0"
               >
@@ -335,19 +340,29 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 <label htmlFor="teacher-pin-input" className="block text-sm font-semibold text-[#111827]">
                   Teacher PIN
                 </label>
-                <input
-                  id="teacher-pin-input"
-                  type="password"
-                  inputMode="numeric"
-                  autoFocus
-                  placeholder="••••"
-                  value={pinInput}
-                  onChange={(e) => {
-                    setPinInput(e.target.value);
-                    if (pinError) setPinError(null);
-                  }}
-                  className="mt-2 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
-                />
+                <div className="relative mt-2">
+                  <input
+                    id="teacher-pin-input"
+                    type={showPin ? 'text' : 'password'}
+                    inputMode="numeric"
+                    autoFocus
+                    placeholder="••••"
+                    value={pinInput}
+                    onChange={(e) => {
+                      setPinInput(e.target.value);
+                      if (pinError) setPinError(null);
+                    }}
+                    className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((prev) => !prev)}
+                    aria-label={showPin ? 'Hide Teacher PIN' : 'Show Teacher PIN'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#475467] hover:bg-[#111827]/5 hover:text-[#111827]"
+                  >
+                    {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
 
               {pinError && (
@@ -362,7 +377,10 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setShowTeacherModal(false)}
+                  onClick={() => {
+                    setShowTeacherModal(false);
+                    setShowPin(false);
+                  }}
                   className="studio-btn-secondary"
                 >
                   Cancel
@@ -375,7 +393,6 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
           </div>
         </div>
       )}
-      <BrandStudioModal open={showBrandStudio} onClose={() => setShowBrandStudio(false)} />
     </div>
   );
 }

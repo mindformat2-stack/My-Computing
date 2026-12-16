@@ -416,7 +416,7 @@ export function AviaryAndMarketView({
       />
 
       <CinematicRewardModal
-        payload={cinematicReward}
+        payload={hatchedHero ? null : cinematicReward}
         onClose={() => setCinematicReward(null)}
       />
 
@@ -886,7 +886,8 @@ export function AviaryAndMarketView({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-xl font-extrabold text-[#111827]">
-                  My Magical Aviary ({gamification.hatchedBirds.length} Birds)
+                  My Magical Aviary ({gamification.hatchedBirds.length}{' '}
+                  {gamification.hatchedBirds.length === 1 ? 'Bird' : 'Birds'})
                 </h3>
                 <p className="text-xs font-medium text-[#475467]">
                   Equip a Companion Bird or exchange duplicates for Coins &amp; Gems.
@@ -928,11 +929,18 @@ export function AviaryAndMarketView({
                       <div className="flex items-center gap-3">
                         <ProceduralBirdSvg bird={bird} size={84} interactive3d />
                         <div className="min-w-0 space-y-1">
-                          <span
-                            className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${rm.bgClass} ${rm.borderClass} ${rm.textClass}`}
-                          >
-                            {rm.label}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span
+                              className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${rm.bgClass} ${rm.borderClass} ${rm.textClass}`}
+                            >
+                              {rm.label}
+                            </span>
+                            {bird.ecoFact && (
+                              <span className="inline-block rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-900">
+                                Qatar Sanctuary
+                              </span>
+                            )}
+                          </div>
                           <h4 className="font-display text-base font-extrabold text-[#111827] truncate">
                             {bird.name}
                           </h4>
@@ -942,6 +950,13 @@ export function AviaryAndMarketView({
                           </p>
                         </div>
                       </div>
+
+                      {bird.ecoFact && (
+                        <p className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] font-medium leading-relaxed text-emerald-950">
+                          <strong className="font-extrabold text-emerald-900">Qatar Wildlife Fact: </strong>
+                          {bird.ecoFact}
+                        </p>
+                      )}
 
                       <div className="flex items-center gap-2 pt-2 border-t border-[#111827]/10">
                         <button

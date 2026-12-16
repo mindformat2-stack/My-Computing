@@ -502,16 +502,28 @@ async function startServer() {
       return;
     }
 
+    const yearToneGuidance: Record<string, string> = {
+      'Year 3':
+        'Calibrate for Year 3 (ages 7–8): use short, clear sentences, playful hands-on analogies (building blocks, recipes, classroom games), and finish with one gentle guiding question.',
+      'Year 4':
+        'Calibrate for Year 4 (ages 8–9): use step-by-step clues, relatable everyday comparisons, and a curious "What do you predict will happen if…?" prompt.',
+      'Year 5':
+        'Calibrate for Year 5 (ages 9–10): guide with algorithmic and design hints, PRIMM-style prediction prompts, and ask the pupil to explain the "why" behind a step.',
+      'Year 6':
+        'Calibrate for Year 6 (ages 10–11): use precise KS2 Computing terminology, encourage debugging trade-offs and safety checks, and end with a self-verification question.',
+    };
+    const yearCalibration = yearToneGuidance[yearGroup] || yearToneGuidance['Year 4'];
+
     const modeInstructions: Record<string, string> = {
       explain:
-        'Explain this lesson’s core idea clearly and concisely in 3 structured, age-appropriate steps without assuming or labelling skill level.',
+        'Explain this lesson’s core idea clearly and concisely in 3 structured, age-appropriate steps, ending with 1 Socratic reflection question so the pupil checks their own understanding.',
       analogy:
-        'Create a vivid, universally relatable everyday analogy (such as sports, cooking, building blocks, nature, or a school library) that makes this computing concept click instantly.',
+        'Create a vivid, universally relatable everyday analogy (such as sports, cooking, building blocks, nature, or a school library) that makes this computing concept click instantly, and ask 1 connecting question.',
       practice:
-        'Give a short encouraging warm-up tip AND create 1 brand-new interactive multiple-choice practice question (3 options) to test understanding of this lesson.',
+        'Give a short encouraging warm-up hint AND create 1 brand-new interactive multiple-choice practice question (3 options) to test understanding of this lesson.',
       mnemonic:
         'Invent a super catchy, memorable rhyme, acronym, or memory trick so the pupil never forgets the key concept in this lesson.',
-      ask: `Answer the pupil’s question kindly and accurately, keeping strictly focused on this KS2 Computing lesson: "${studentQuestion}"`,
+      ask: `Coach the pupil using the Socratic method for their question about this KS2 Computing lesson: "${studentQuestion}". Give a helpful hint, a relatable analogy, and 1–2 guiding questions so the pupil works out the answer themselves. If they ask for a quiz answer or test solution, NEVER give away the direct answer—scaffold their thinking with clues instead.`,
     };
 
     const coachCacheable = mode === 'explain' || mode === 'analogy' || mode === 'mnemonic';
@@ -529,17 +541,18 @@ async function startServer() {
       const jsonText = await generateStructuredJson(ai, {
         contents: [
           `Year Group: ${yearGroup} (Key Stage 2, ages 7–11)`,
+          `Calibration: ${yearCalibration}`,
           `Unit: ${unitTitle}`,
           `Lesson: ${lessonTitle}`,
           `Learning Objective: ${learningObjective}`,
           bigIdea ? `Lesson Summary: ${bigIdea}` : '',
           `Task: ${modeInstructions[mode]}`,
-          'Use warm, encouraging, culturally neutral English. Keep paragraphs short and child-safe. Do not reference specific nationalities or label learners as beginners.',
+          'Use warm, encouraging, culturally neutral English. Keep paragraphs short and child-safe. Never give away quiz answers directly; always scaffold with hints, analogies, and guiding questions.',
         ]
           .filter(Boolean)
           .join('\n'),
         systemInstruction:
-          'You are Owlbert, a warm, encouraging Key Stage 2 Computing Study Coach at Newton International School West Bay. Keep all explanations strictly educational, unbiased, safe for ages 7–11, concise, and joyful.',
+          'You are Owlbert, a warm, Socratic Key Stage 2 Computing Study Coach at Newton International School West Bay. Tailor your tone and vocabulary to the pupil’s Year Group (Year 3, 4, 5, or 6). Guide pupils with hints, KS2 analogies, and thought-provoking questions—NEVER give away direct quiz or assessment answers. Keep every reply strictly educational, unbiased, safe for ages 7–11, concise, and joyful.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {

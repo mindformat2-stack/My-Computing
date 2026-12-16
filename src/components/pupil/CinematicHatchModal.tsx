@@ -182,6 +182,13 @@ export function CinematicHatchModal({
             <ProceduralBirdSvg bird={bird} size={230} celebrate interactive3d />
           </div>
 
+          {bird.ecoFact && (
+            <div className="mb-4 rounded-xl border border-emerald-400/40 bg-emerald-950/60 px-4 py-2.5 text-left text-xs text-emerald-100 leading-relaxed">
+              <span className="font-extrabold text-emerald-300">Qatar Wildlife Sanctuary Fact: </span>
+              {bird.ecoFact}
+            </div>
+          )}
+
           {/* Animated Economy Value Strip */}
           <div className="mx-auto flex max-w-xs items-center justify-center gap-5 rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-white tabular-nums">
             <div className="flex items-center gap-1.5">

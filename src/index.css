@@ -879,3 +879,57 @@
     border: 1.5px dashed #334155 !important;
   }
 }
+
+/* ============================================================================
+   EAL / SEND PUPIL ACCESSIBILITY TOOLBAR MODES (PERSISTED PER PUPIL)
+   ============================================================================ */
+[data-reading-friendly='true'] {
+  letter-spacing: 0.03em;
+  word-spacing: 0.1em;
+  line-height: 1.75;
+}
+
+[data-reading-friendly='true'] p,
+[data-reading-friendly='true'] li,
+[data-reading-friendly='true'] label {
+  line-height: 1.78;
+}
+
+[data-high-contrast='true'] {
+  --studio-canvas: #ffffff;
+  --studio-surface: #ffffff;
+  --ink-primary: #000000;
+  --ink-secondary: #111827;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  color: #000000 !important;
+}
+
+[data-high-contrast='true'] .studio-card,
+[data-high-contrast='true'] .studio-panel,
+[data-high-contrast='true'] .house-card-blue,
+[data-high-contrast='true'] .house-card-red,
+[data-high-contrast='true'] .house-card-green,
+[data-high-contrast='true'] .house-card-yellow {
+  border-color: #111827 !important;
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+[data-high-contrast='true'] button:focus-visible,
+[data-high-contrast='true'] a:focus-visible,
+[data-high-contrast='true'] input:focus-visible,
+[data-high-contrast='true'] select:focus-visible {
+  outline: 3px solid #d98a16 !important;
+  outline-offset: 2px !important;
+}
+
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+

@@ -1,6 +1,8 @@
 import {
+  Activity,
   ArrowLeftRight,
   CheckCircle2,
+  Hand,
   ListChecks,
   Monitor,
   Printer,
@@ -12,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { YearGroup } from '../../types/afl';
+import type { RagRating, YearGroup } from '../../types/afl';
 import { printDomElement } from '../../utils/printHelper';
 import { EducatorAttribution, FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
@@ -47,6 +49,7 @@ export function LabSeatingPlanPanel({
   const [yearFilter, setYearFilter] = useState<'All Years' | YearGroup>('All Years');
   const [selectedClass, setSelectedClass] = useState<string>(initialClassName ?? '');
   const [viewMode, setViewMode] = useState<'map' | 'roster'>('map');
+  const [showAfLOverlay, setShowAfLOverlay] = useState<boolean>(true);
   const [swapSourcePc, setSwapSourcePc] = useState<number | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const printAreaRef = useRef<HTMLDivElement | null>(null);
@@ -142,6 +145,44 @@ export function LabSeatingPlanPanel({
 
   const assignedCount = useMemo(() => seats.filter(Boolean).length, [seats]);
   const openCount = 25 - assignedCount;
+
+  // Live AfL Desk Overlay status per pupil for this class's active lesson
+  const activeClassLessonId = useMemo(() => {
+    const cs = db.classStates.find((c) => c.className === selectedClass);
+    return cs?.activeLessonId ?? null;
+  }, [db.classStates, selectedClass]);
+
+  const livePupilStatusMap = useMemo(() => {
+    const map = new Map<string, { worstRag: RagRating | null; hasSilentHand: boolean; isAbsent: boolean }>();
+    if (!activeClassLessonId) return map;
+    for (const pupil of classPupils) {
+      const recs = db.assessments.filter(
+        (a) => a.studentCode === pupil.code && a.lessonId === activeClassLessonId
+      );
+      if (recs.length === 0) continue;
+      const isAbsent = recs.some((a) => a.absent);
+      const hasSilentHand = recs.some((a) => a.needsHelp && !a.absent);
+      let worstRag: RagRating | null = null;
+      if (!isAbsent) {
+        if (recs.some((a) => a.currentRating === 'red')) worstRag = 'red';
+        else if (recs.some((a) => a.currentRating === 'amber')) worstRag = 'amber';
+        else if (recs.some((a) => a.currentRating === 'green')) worstRag = 'green';
+      }
+      map.set(pupil.code, { worstRag, hasSilentHand, isAbsent });
+    }
+    return map;
+  }, [activeClassLessonId, classPupils, db.assessments]);
+
+  // Automatic Overflow / Partner Share (PC 26+) when a class exceeds 25 workstations
+  const overflowPartnerPupils = useMemo(() => {
+    if (classPupils.length <= 25) return [];
+    const overflowList = unassignedPupils.length > 0 ? unassignedPupils : classPupils.slice(25);
+    return overflowList.map((pupil, idx) => ({
+      pupil,
+      slotNumber: 26 + idx,
+      suggestedPartnerPc: (idx % 25) + 1,
+    }));
+  }, [classPupils, unassignedPupils]);
 
   const handleAssignPc = (pcNumber: number, studentCode: string) => {
     if (!selectedClass) return;
@@ -330,7 +371,19 @@ export function LabSeatingPlanPanel({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 w-full lg:w-auto">
+              <button
+                type="button"
+                onClick={() => setShowAfLOverlay((prev) => !prev)}
+                className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                  showAfLOverlay
+                    ? 'border-[#0F8B6D] bg-emerald-50 text-[#065F46]'
+                    : 'border-[#111827]/15 bg-[#F7F6F2] text-[#475467] hover:bg-white'
+                }`}
+              >
+                <Activity className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Live AfL: {showAfLOverlay ? 'ON' : 'OFF'}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleAutoFillAZ}
@@ -441,6 +494,26 @@ export function LabSeatingPlanPanel({
               <EducatorAttribution compact />
             </div>
 
+            {showAfLOverlay && (
+              <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[11px] font-semibold text-slate-600">
+                <span className="font-extrabold uppercase tracking-wider text-slate-700">
+                  Live AfL Desk Overlay:
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                  Red / Silent Hand
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                  Amber (Growing)
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                  Green (Confident)
+                </span>
+              </div>
+            )}
+
             {/* Front of Lab Banner */}
             <div className="rounded-xl border border-[#1B3FA8] bg-[#111827] px-4 py-2.5 text-center text-white">
               <p className="font-display text-xs sm:text-sm font-extrabold tracking-wide uppercase">
@@ -463,6 +536,15 @@ export function LabSeatingPlanPanel({
                       const assignedCode = seats[seatIdx];
                       const pupil = assignedCode ? pupilByCode.get(assignedCode) ?? null : null;
                       const isSwapSelected = swapSourcePc === pcNumber;
+                      const liveStatus = pupil && showAfLOverlay ? livePupilStatusMap.get(pupil.code) : undefined;
+                      const overlayRingClass =
+                        liveStatus?.hasSilentHand || liveStatus?.worstRag === 'red'
+                          ? 'border-2 border-rose-500 bg-rose-50/45 shadow-xs'
+                          : liveStatus?.worstRag === 'amber'
+                            ? 'border-2 border-amber-400 bg-amber-50/45 shadow-xs'
+                            : liveStatus?.worstRag === 'green'
+                              ? 'border-2 border-emerald-500 bg-emerald-50/35 shadow-xs'
+                              : 'border-[#111827]/18 bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)]';
 
                       return (
                         <div
@@ -471,11 +553,11 @@ export function LabSeatingPlanPanel({
                             isSwapSelected
                               ? 'border-[#2554D4] bg-[#2554D4]/10 ring-2 ring-[#2554D4]'
                               : pupil
-                                ? 'border-[#111827]/18 bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)]'
+                                ? overlayRingClass
                                 : 'border-dashed border-[#111827]/20 bg-[#F7F6F2]/75'
                           }`}
                         >
-                          {/* Card Header: PC Number + Swap / Clear Controls */}
+                          {/* Card Header: PC Number + Live AfL / Swap / Clear Controls */}
                           <div className="flex items-center justify-between gap-1">
                             <span
                               className={`inline-flex items-center gap-1 font-mono text-xs font-extrabold ${
@@ -484,6 +566,14 @@ export function LabSeatingPlanPanel({
                             >
                               <Monitor className="h-3.5 w-3.5 shrink-0" />
                               {pcLabel}
+                              {liveStatus?.hasSilentHand && (
+                                <span
+                                  className="no-print inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white animate-pulse"
+                                  title="Silent Hand raised"
+                                >
+                                  <Hand className="h-2.5 w-2.5" />
+                                </span>
+                              )}
                             </span>
 
                             <div className="flex items-center gap-1 no-print">
@@ -526,9 +616,24 @@ export function LabSeatingPlanPanel({
                                 <p className="text-xs font-bold text-[#111827] leading-snug truncate">
                                   {pupil.displayName}
                                 </p>
-                                <p className="font-mono text-[10px] font-semibold text-[#475467] truncate">
-                                  {pupil.code}
-                                </p>
+                                <div className="flex items-center justify-between gap-1">
+                                  <p className="font-mono text-[10px] font-semibold text-[#475467] truncate">
+                                    {pupil.code}
+                                  </p>
+                                  {liveStatus?.worstRag && (
+                                    <span
+                                      className={`no-print rounded px-1.5 py-0.2 text-[9px] font-extrabold uppercase ${
+                                        liveStatus.worstRag === 'red'
+                                          ? 'bg-rose-100 text-rose-800'
+                                          : liveStatus.worstRag === 'amber'
+                                            ? 'bg-amber-100 text-amber-900'
+                                            : 'bg-emerald-100 text-emerald-800'
+                                      }`}
+                                    >
+                                      {liveStatus.worstRag}
+                                    </span>
+                                  )}
+                                </div>
                               </>
                             ) : (
                               <p className="text-[11px] font-medium text-[#475467]/75">
@@ -566,6 +671,38 @@ export function LabSeatingPlanPanel({
                 </div>
               ))}
             </div>
+
+            {/* Automatic Overflow / Partner Share (PC 26+) when a class has >25 pupils */}
+            {overflowPartnerPupils.length > 0 && (
+              <div className="rounded-xl border-2 border-amber-300 bg-amber-50/70 p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-display text-sm font-extrabold text-amber-950">
+                      Overflow / Partner Share (PC 26+) — {overflowPartnerPupils.length}{' '}
+                      {overflowPartnerPupils.length === 1 ? 'Pupil' : 'Pupils'}
+                    </h4>
+                    <p className="text-xs text-amber-900">
+                      Class {selectedClass} has {classPupils.length} active pupils (more than 25 lab PCs). Pair-programming workstation suggestions below:
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
+                  {overflowPartnerPupils.map(({ pupil, slotNumber, suggestedPartnerPc }) => (
+                    <div
+                      key={pupil.code}
+                      className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-mono text-[10px] font-extrabold text-amber-800">
+                        <span>PC {slotNumber} (Partner)</span>
+                        <span>Share PC {String(suggestedPartnerPc).padStart(2, '0')}</span>
+                      </div>
+                      <p className="mt-0.5 font-bold text-[#111827] truncate">{pupil.displayName}</p>
+                      <p className="font-mono text-[10px] text-[#475467]">{pupil.code}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* VIEW B: ASSIGN PC NUMBERS STRAIGHT FROM THE UPLOADED CLASS LIST */}

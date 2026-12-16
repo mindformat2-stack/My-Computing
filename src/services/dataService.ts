@@ -2856,6 +2856,50 @@ class AfLDataService {
     return nextState;
   }
 
+  public saveCheckedGuideSteps(
+    studentCode: string,
+    lessonId: string,
+    checkedIndices: number[],
+    totalSteps = 0
+  ): PupilGamificationState {
+    const prev = this.getPupilGamification(studentCode);
+    const current = prev.lessonStepsCompleted?.[lessonId] ?? {};
+    const cleaned = Array.from(
+      new Set(
+        checkedIndices
+          .filter((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n < 50)
+      )
+    ).sort((a, b) => a - b);
+
+    const allChecked = totalSteps > 0 && cleaned.length >= totalSteps;
+    const nextSteps = {
+      ...(prev.lessonStepsCompleted ?? {}),
+      [lessonId]: {
+        ...current,
+        checkedGuideSteps: cleaned,
+        ...(allChecked ? { guideStudied: true } : {}),
+      },
+    };
+    const nextState: PupilGamificationState = {
+      ...prev,
+      lessonStepsCompleted: nextSteps,
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+
+    if (allChecked && !current.guideStudied) {
+      return this.awardActivityReward(studentCode, {
+        activityKey: `guideStudied_${lessonId}`,
+        label: 'Completed Lesson Study Guide',
+        coins: 12,
+        gems: 0,
+        xpBonus: 15,
+      }).nextState;
+    }
+
+    return nextState;
+  }
+
   public getLessonUnlockStatus(
     studentCode: string,
     lessonId: string | null
@@ -3381,6 +3425,7 @@ class AfLDataService {
       skyDash: 'Sky Dash',
       bugBuster: 'Bug Buster Defence',
       vaultHeist: 'Vault Heist',
+      packetPost: 'Packet Post Office',
     };
     const safeCoins = Math.max(0, Math.round(coinsDelta));
     const safeGems = Math.max(0, Math.round(gemsDelta));

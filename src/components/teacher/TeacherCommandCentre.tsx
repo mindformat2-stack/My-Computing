@@ -4,9 +4,11 @@ import {
   Bell,
   BookOpenCheck,
   CalendarDays,
+  Clock,
   Cloud,
   CloudOff,
   Download,
+  Eye,
   EyeOff,
   FolderOpen,
   Laptop,
@@ -30,12 +32,13 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { type ChangeEvent, type FormEvent, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase, useCloudSyncStatus } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { BrandStudioModal } from '../shared/BrandStudioModal';
+import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import {
@@ -86,7 +89,7 @@ type TeacherTab =
   | 'profile';
 
 interface TeacherCommandCentreProps {
-  onExit: () => void;
+  onExit: (reason?: string) => void;
   onPreviewPupil?: (student: Student) => void;
 }
 
@@ -148,6 +151,74 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
   },
 };
 
+function TeacherAutoLockCountdown({
+  minutes,
+  onExpire,
+}: {
+  minutes: 5 | 10 | 15;
+  onExpire: () => void;
+}) {
+  const limitSeconds = minutes * 60;
+  const [secondsLeft, setSecondsLeft] = useState(limitSeconds);
+  const lastActivityRef = useRef<number>(Date.now());
+  const onExpireRef = useRef(onExpire);
+
+  useEffect(() => {
+    onExpireRef.current = onExpire;
+  }, [onExpire]);
+
+  useEffect(() => {
+    lastActivityRef.current = Date.now();
+    setSecondsLeft(limitSeconds);
+
+    const resetTimer = () => {
+      lastActivityRef.current = Date.now();
+      setSecondsLeft(limitSeconds);
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'keydown',
+      'scroll',
+      'touchstart',
+    ];
+    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
+
+    const interval = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - lastActivityRef.current) / 1000);
+      const remaining = Math.max(0, limitSeconds - elapsed);
+      setSecondsLeft(remaining);
+      if (remaining === 0) {
+        onExpireRef.current();
+      }
+    }, 1000);
+
+    return () => {
+      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
+      window.clearInterval(interval);
+    };
+  }, [limitSeconds]);
+
+  const formatted = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(
+    secondsLeft % 60
+  ).padStart(2, '0')}`;
+
+  return (
+    <span
+      className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap ${
+        secondsLeft <= 60
+          ? 'border-rose-300 bg-rose-50 text-rose-700'
+          : 'border-slate-200 bg-[#F7F6F2] text-slate-600'
+      }`}
+      title={`Teacher session auto-locks after ${minutes} minutes of inactivity (configurable in Settings)`}
+    >
+      <Clock className="h-3.5 w-3.5 shrink-0" />
+      <span className="hidden xl:inline">Lock</span>
+      <span>{formatted}</span>
+    </span>
+  );
+}
+
 export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandCentreProps) {
   const db = useAfLDatabase();
   const cloudSync = useCloudSyncStatus();
@@ -167,6 +238,43 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
   const [showBrandStudio, setShowBrandStudio] = useState(false);
 
   const classroomTimer = useClassroomTimer(5);
+  const autoLockMinutes: 5 | 10 | 15 =
+    db.settings.schedule.teacherAutoLockMinutes === 5 ||
+    db.settings.schedule.teacherAutoLockMinutes === 15
+      ? db.settings.schedule.teacherAutoLockMinutes
+      : 10;
+
+  const closeAllModals = useCallback(() => {
+    setMobileNavOpen(false);
+    setShowSettings(false);
+    setShowPupilAccessModal(false);
+    setShowTimerModal(false);
+    setShowTimerFullscreen(false);
+    setShowMessagesModal(false);
+    setShowNotificationsModal(false);
+    setShowBrandStudio(false);
+  }, []);
+
+  const anyModalOpen =
+    mobileNavOpen ||
+    showSettings ||
+    showPupilAccessModal ||
+    showTimerModal ||
+    showTimerFullscreen ||
+    showMessagesModal ||
+    showNotificationsModal ||
+    showBrandStudio;
+
+  useEffect(() => {
+    if (!anyModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        closeAllModals();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [anyModalOpen, closeAllModals]);
 
   const unreadStudentMessagesCount = useMemo(
     () =>
@@ -192,12 +300,16 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
   useLockBodyScroll(showSettings || showPupilAccessModal || showTimerModal || mobileNavOpen);
 
   // Settings modal states
-  const [pinDraft, setPinDraft] = useState(db.settings.teacherPin);
-  const [pinSavedMsg, setPinSavedMsg] = useState<string | null>(null);
+  const [currentPinDraft, setCurrentPinDraft] = useState('');
+  const [newPinDraft, setNewPinDraft] = useState('');
+  const [showCurrentPin, setShowCurrentPin] = useState(false);
+  const [showNewPin, setShowNewPin] = useState(false);
+  const [pinSavedMsg, setPinSavedMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [cloudMsg, setCloudMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
   const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
   const [resetDoneMsg, setResetDoneMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -206,7 +318,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
       const next = !prev;
       if (next) {
         setActiveTab('heatmap');
-        setMobileNavOpen(false);
+        closeAllModals();
       }
       return next;
     });
@@ -214,14 +326,22 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
 
   const handleSavePin = (e: FormEvent) => {
     e.preventDefault();
-    const cleaned = pinDraft.trim();
+    if (!dataService.authenticateTeacher(currentPinDraft)) {
+      setPinSavedMsg({ ok: false, text: 'Current PIN does not match. Please try again.' });
+      return;
+    }
+    const cleaned = newPinDraft.trim();
     if (!/^\d{4,6}$/.test(cleaned)) {
-      setPinSavedMsg('PIN must be 4 to 6 digits.');
+      setPinSavedMsg({ ok: false, text: 'New PIN must be 4 to 6 digits.' });
       return;
     }
     dataService.updateTeacherPin(cleaned);
-    setPinSavedMsg(`Teacher PIN updated to ${cleaned}.`);
-    window.setTimeout(() => setPinSavedMsg(null), 2600);
+    setCurrentPinDraft('');
+    setNewPinDraft('');
+    setShowCurrentPin(false);
+    setShowNewPin(false);
+    setPinSavedMsg({ ok: true, text: 'Teacher PIN updated securely.' });
+    window.setTimeout(() => setPinSavedMsg(null), 3000);
   };
 
   const handleConnectCloud = async () => {
@@ -276,23 +396,31 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
   };
 
   const handleResetDemo = () => {
+    if (resetConfirmText.trim().toUpperCase() !== 'RESET') return;
+    handleExportBackup();
     dataService.resetDemoData();
-    setPinDraft('1234');
+    setCurrentPinDraft('');
+    setNewPinDraft('');
     setConfirmReset(false);
+    setResetConfirmText('');
     setResetDoneMsg(
-      'Restored all 24 Term 1, Term 2 & Term 3 units (144 lessons), the 4 sample year-group accounts, the full school roster, live 2026–2027 academic schedule, cleared all badges/AfL records, and reset PIN (1234).'
+      'Automatic JSON backup downloaded first. Restored all 24 Term 1, Term 2 & Term 3 units (144 lessons), the 4 preview year-group accounts, live 2026–2027 academic schedule, and cleared AfL records.'
     );
-    window.setTimeout(() => setResetDoneMsg(null), 3600);
+    window.setTimeout(() => setResetDoneMsg(null), 4500);
   };
 
   const openSettingsModal = () => {
-    setPinDraft(db.settings.teacherPin);
+    closeAllModals();
+    setCurrentPinDraft('');
+    setNewPinDraft('');
+    setShowCurrentPin(false);
+    setShowNewPin(false);
     setPinSavedMsg(null);
     setCloudMsg(null);
     setBackupMsg(null);
     setConfirmReset(false);
+    setResetConfirmText('');
     setResetDoneMsg(null);
-    setMobileNavOpen(false);
     setShowSettings(true);
   };
 
@@ -354,28 +482,33 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col bg-white">
-      {/* Brand Header */}
-      <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3.5">
-        <SchoolBrandMark compact showTagline={false} subtitle={SCHOOL_INFO.shortSchoolName} />
-        <button
-          type="button"
-          onClick={() => setMobileNavOpen(false)}
-          className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-          aria-label="Close navigation menu"
-        >
-          <X className="h-4 w-4" />
-        </button>
+      {/* Brand Header (Single clean school label, no clipped duplicate text) */}
+      <div className="shrink-0 border-b border-slate-200 px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <SchoolBrandMark compact showTagline={false} subtitle="" />
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            aria-label="Close navigation menu"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="mt-1 text-[10.5px] font-semibold text-[#475467] leading-tight">
+          {SCHOOL_INFO.schoolName}
+        </p>
       </div>
 
       {/* Educator Identity Card */}
-      <div className="shrink-0 border-b border-slate-100 bg-[#F7F6F2]/70 px-4 py-3">
+      <div className="shrink-0 border-b border-slate-100 bg-[#F7F6F2]/70 px-3 py-2">
         <button
           type="button"
           onClick={() => {
             setActiveTab('profile');
             setMobileNavOpen(false);
           }}
-          className={`flex w-full items-center gap-2.5 rounded-xl border p-2 text-left transition-all min-w-0 ${
+          className={`flex w-full items-center gap-2 rounded-xl border p-1.5 text-left transition-all min-w-0 ${
             activeTab === 'profile'
               ? 'border-[#2554D4] bg-blue-50/70'
               : 'border-slate-200/80 bg-white hover:border-[#2554D4]/40'
@@ -396,7 +529,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
             />
           </div>
         </button>
-        <div className="mt-2 flex items-center justify-between px-1 font-mono text-[10px] font-bold text-slate-500">
+        <div className="mt-1.5 flex items-center justify-between px-1 font-mono text-[10px] font-bold text-slate-500">
           <span>{activePupilCount} pupils</span>
           <span>·</span>
           <span>{activeUnitCount} units</span>
@@ -405,11 +538,11 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
         </div>
       </div>
 
-      {/* Grouped Navigation Sections */}
-      <nav aria-label="Teacher Command Centre navigation" className="min-h-0 flex-1 overflow-y-auto px-3 py-3 space-y-4">
+      {/* Grouped Navigation Sections (Compacted so SLT Reports fits cleanly above 712px fold) */}
+      <nav aria-label="Teacher Command Centre navigation" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-2 space-y-2.5">
         {navGroups.map((group) => (
-          <div key={group.heading} className="space-y-1">
-            <div className={`px-2.5 text-[10px] font-black uppercase tracking-[0.12em] ${group.accent}`}>
+          <div key={group.heading} className="space-y-0.5">
+            <div className={`px-2.5 text-[9.5px] font-black uppercase tracking-[0.12em] ${group.accent}`}>
               {group.heading}
             </div>
             {group.items.map((item) => {
@@ -423,19 +556,19 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                     setActiveTab(item.id);
                     setMobileNavOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs font-bold transition-all min-w-0 ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-bold transition-all min-w-0 ${
                     active
                       ? 'bg-[#2554D4] text-white shadow-xs'
                       : 'text-slate-700 hover:bg-slate-100 hover:text-[#111827]'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
                     <span className="truncate">{item.label}</span>
                   </span>
                   {item.badge > 0 && (
                     <span
-                      className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-extrabold ${
+                      className={`inline-flex h-4 min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 font-mono text-[10px] font-extrabold ${
                         active ? 'bg-white text-[#2554D4]' : item.badgeTone
                       }`}
                     >
@@ -450,16 +583,16 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
       </nav>
 
       {/* Quick Tools Footer */}
-      <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-3 space-y-1.5">
+      <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2.5 space-y-1.5">
         <button
           type="button"
           onClick={() => {
-            setMobileNavOpen(false);
+            closeAllModals();
             setShowPupilAccessModal(true);
           }}
-          className="flex w-full items-center gap-2.5 rounded-xl border-2 border-[#2554D4]/30 bg-blue-50 px-3 py-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 transition-colors"
+          className="flex w-full items-center gap-2 rounded-xl border-2 border-[#2554D4]/30 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 transition-colors"
         >
-          <Users className="h-4 w-4 shrink-0 text-[#2554D4]" />
+          <Users className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
           <span className="truncate">Pupil Codes &amp; Print</span>
         </button>
 
@@ -467,10 +600,10 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
           <button
             type="button"
             onClick={() => {
-              setMobileNavOpen(false);
+              closeAllModals();
               setShowBrandStudio(true);
             }}
-            className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-2 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
             title="Brand Studio"
           >
             <Palette className="h-3.5 w-3.5 text-[#0F8B6D]" />
@@ -480,9 +613,9 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
             type="button"
             onClick={() => {
               setActiveTab('profile');
-              setMobileNavOpen(false);
+              closeAllModals();
             }}
-            className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[10px] font-bold ${
+            className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1.5 text-[10px] font-bold ${
               activeTab === 'profile'
                 ? 'border-[#2554D4] bg-[#2554D4] text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -495,7 +628,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
           <button
             type="button"
             onClick={openSettingsModal}
-            className="flex flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-2 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+            className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
             title="Settings, Cloud Sync & Backup"
           >
             <Settings className="h-3.5 w-3.5 text-slate-600" />
@@ -574,7 +707,10 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                   <div className="hidden xl:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
                     <button
                       type="button"
-                      onClick={() => setShowTimerModal(true)}
+                      onClick={() => {
+                        closeAllModals();
+                        setShowTimerModal(true);
+                      }}
                       className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#111827] px-2.5 text-[11px] font-bold text-white hover:bg-[#2554D4] transition-colors whitespace-nowrap"
                       title="Open Classroom Focus Timer"
                     >
@@ -595,6 +731,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                           type="button"
                           onClick={() => {
                             classroomTimer.selectPreset(preset.minutes, true);
+                            closeAllModals();
                             setShowTimerModal(true);
                           }}
                           title={`Start ${preset.title}`}
@@ -613,7 +750,10 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                   {/* Mobile/Tablet Single Timer Button */}
                   <button
                     type="button"
-                    onClick={() => setShowTimerModal(true)}
+                    onClick={() => {
+                      closeAllModals();
+                      setShowTimerModal(true);
+                    }}
                     className="xl:hidden studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
                     title="Open Classroom Timer"
                   >
@@ -653,7 +793,10 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                   {/* Notifications */}
                   <button
                     type="button"
-                    onClick={() => setShowNotificationsModal(true)}
+                    onClick={() => {
+                      closeAllModals();
+                      setShowNotificationsModal(true);
+                    }}
                     className="relative studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
                     title="Notifications & Pupil Notices"
                   >
@@ -670,6 +813,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                   <button
                     type="button"
                     onClick={() => {
+                      closeAllModals();
                       setMessagesInitialStudentCode(null);
                       setShowMessagesModal(true);
                     }}
@@ -686,6 +830,16 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                   </button>
                 </>
               )}
+
+              {/* Visible Teacher Inactivity Auto-Lock Countdown */}
+              <TeacherAutoLockCountdown
+                minutes={autoLockMinutes}
+                onExpire={() =>
+                  onExit(
+                    `Teacher Command Centre auto-locked after ${autoLockMinutes} minutes of inactivity to protect pupil data.`
+                  )
+                }
+              />
 
               {/* Projector Mode */}
               <button
@@ -709,7 +863,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
               {/* Log Out */}
               <button
                 type="button"
-                onClick={onExit}
+                onClick={() => onExit()}
                 className="studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
                 title="Log Out"
               >
@@ -720,49 +874,65 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
           </div>
         </header>
 
-        {/* Main Workspace — All Existing Tab Components Preserved Exactly As Is */}
+        {/* Main Workspace + Projector Wrapped in Recoverable ErrorBoundary */}
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
-          <StageReveal stageKey={activeTab}>
-            {activeTab === 'planning' && (
-              <TeacherPlanningTab
-                jumpTarget={planningJump}
-                onOpenResourcesLibrary={(filter) => {
-                  setResourcesFilterPreset({ ...filter, nonce: Date.now() });
-                  setActiveTab('resources');
-                }}
-              />
-            )}
-            {activeTab === 'resources' && (
-              <ResourcesLibraryTab
-                initialFilter={resourcesFilterPreset}
-                onJumpToPlanning={(params) => {
-                  setPlanningJump({ ...params, nonce: Date.now() });
-                  setActiveTab('planning');
-                }}
-              />
-            )}
-            {activeTab === 'heatmap' && (
-              <HeatmapTab
-                projectorMode={projectorMode}
-                onToggleProjector={handleToggleProjector}
-                sharedTimer={classroomTimer}
-                onOpenFullscreenTimer={() => setShowTimerFullscreen(true)}
-              />
-            )}
-            {activeTab === 'lab' && (
-              <ClassroomLabMagicTab
-                sharedTimer={classroomTimer}
-                onOpenFullscreenTimer={() => setShowTimerFullscreen(true)}
-              />
-            )}
-            {activeTab === 'admin' && <TeacherAdminHubTab />}
-            {activeTab === 'controls' && <TeacherControlsAndLogsTab />}
-            {activeTab === 'awards' && <AwardsCertificatesTab />}
-            {activeTab === 'curriculum' && <CurriculumTab />}
-            {activeTab === 'analytics' && <AnalyticsRosterTab />}
-            {activeTab === 'slt' && <SltReportsTab />}
-            {activeTab === 'profile' && <TeacherProfileTab />}
-          </StageReveal>
+          <ErrorBoundary
+            inline
+            sectionLabel={projectorMode ? 'Projector Mode' : currentTabMeta.title}
+            resetKey={`${activeTab}-${projectorMode}`}
+            onReset={() => {
+              setProjectorMode(false);
+              setActiveTab('planning');
+            }}
+          >
+            <StageReveal stageKey={activeTab}>
+              {activeTab === 'planning' && (
+                <TeacherPlanningTab
+                  jumpTarget={planningJump}
+                  onOpenResourcesLibrary={(filter) => {
+                    setResourcesFilterPreset({ ...filter, nonce: Date.now() });
+                    setActiveTab('resources');
+                  }}
+                />
+              )}
+              {activeTab === 'resources' && (
+                <ResourcesLibraryTab
+                  initialFilter={resourcesFilterPreset}
+                  onJumpToPlanning={(params) => {
+                    setPlanningJump({ ...params, nonce: Date.now() });
+                    setActiveTab('planning');
+                  }}
+                />
+              )}
+              {activeTab === 'heatmap' && (
+                <HeatmapTab
+                  projectorMode={projectorMode}
+                  onToggleProjector={handleToggleProjector}
+                  sharedTimer={classroomTimer}
+                  onOpenFullscreenTimer={() => {
+                    closeAllModals();
+                    setShowTimerFullscreen(true);
+                  }}
+                />
+              )}
+              {activeTab === 'lab' && (
+                <ClassroomLabMagicTab
+                  sharedTimer={classroomTimer}
+                  onOpenFullscreenTimer={() => {
+                    closeAllModals();
+                    setShowTimerFullscreen(true);
+                  }}
+                />
+              )}
+              {activeTab === 'admin' && <TeacherAdminHubTab />}
+              {activeTab === 'controls' && <TeacherControlsAndLogsTab />}
+              {activeTab === 'awards' && <AwardsCertificatesTab />}
+              {activeTab === 'curriculum' && <CurriculumTab />}
+              {activeTab === 'analytics' && <AnalyticsRosterTab />}
+              {activeTab === 'slt' && <SltReportsTab />}
+              {activeTab === 'profile' && <TeacherProfileTab />}
+            </StageReveal>
+          </ErrorBoundary>
         </main>
       </div>
 
@@ -884,7 +1054,36 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                 )}
               </div>
 
-              {/* 2. Full JSON Backup Export & Restore */}
+              {/* 2. Teacher Inactivity Auto-Lock */}
+              <div className="border-t border-slate-200 pt-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Clock className="h-4 w-4 text-[#2554D4]" />
+                  <span>Teacher Inactivity Auto-Lock</span>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-500">
+                  Automatically locks the Teacher Command Centre if the lab PC is left unattended.
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  {([5, 10, 15] as const).map((mins) => (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() =>
+                        dataService.updateScheduleSettings({ teacherAutoLockMinutes: mins })
+                      }
+                      className={`rounded-xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+                        autoLockMinutes === mins
+                          ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                          : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:border-[#2554D4]/50'
+                      }`}
+                    >
+                      {mins} minutes
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 3. Full JSON Backup Export & Restore */}
               <div className="border-t border-slate-200 pt-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <Download className="h-4 w-4 text-indigo-800" />
@@ -931,41 +1130,111 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                 )}
               </div>
 
-              {/* 3. Editable Teacher PIN */}
+              {/* 4. Masked Teacher Access PIN Update */}
               <form onSubmit={handleSavePin} className="border-t border-slate-200 pt-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <ShieldCheck className="h-4 w-4 text-indigo-800" />
                   <span>Teacher Access PIN</span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Default PIN is <span className="font-mono font-semibold">1234</span>. Enter 4–6 digits to update it.
+                  Enter your current PIN and choose a new 4–6 digit PIN to update teacher access.
                 </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="settings-current-pin"
+                      className="block text-[11px] font-bold text-slate-600 mb-1"
+                    >
+                      Current PIN
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="settings-current-pin"
+                        type={showCurrentPin ? 'text' : 'password'}
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="••••"
+                        value={currentPinDraft}
+                        onChange={(e) => {
+                          setCurrentPinDraft(e.target.value.replace(/\D/g, ''));
+                          if (pinSavedMsg) setPinSavedMsg(null);
+                        }}
+                        className="studio-input w-full pr-10 font-mono text-base font-bold tracking-[0.2em]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPin((prev) => !prev)}
+                        aria-label={showCurrentPin ? 'Hide current PIN' : 'Show current PIN'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      >
+                        {showCurrentPin ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="settings-new-pin"
+                      className="block text-[11px] font-bold text-slate-600 mb-1"
+                    >
+                      New PIN (4–6 digits)
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="settings-new-pin"
+                        type={showNewPin ? 'text' : 'password'}
+                        inputMode="numeric"
+                        maxLength={6}
+                        placeholder="••••"
+                        value={newPinDraft}
+                        onChange={(e) => {
+                          setNewPinDraft(e.target.value.replace(/\D/g, ''));
+                          if (pinSavedMsg) setPinSavedMsg(null);
+                        }}
+                        className="studio-input w-full pr-10 font-mono text-base font-bold tracking-[0.2em]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPin((prev) => !prev)}
+                        aria-label={showNewPin ? 'Hide new PIN' : 'Show new PIN'}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                      >
+                        {showNewPin ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
                 <div className="flex items-center gap-3">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={pinDraft}
-                    onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, ''))}
-                    className="studio-input w-40 font-mono text-base font-bold tracking-[0.2em]"
-                  />
-                  <button type="submit" className="studio-btn-primary text-xs px-4 py-2.5">
+                  <button type="submit" className="studio-btn-primary text-xs px-4 py-2">
                     Update PIN
                   </button>
+                  {pinSavedMsg && (
+                    <p
+                      className={`text-xs font-semibold ${
+                        pinSavedMsg.ok ? 'text-emerald-700' : 'text-rose-700'
+                      }`}
+                    >
+                      {pinSavedMsg.text}
+                    </p>
+                  )}
                 </div>
-                {pinSavedMsg && (
-                  <p className="text-xs font-semibold text-indigo-800">{pinSavedMsg}</p>
-                )}
               </form>
 
-              {/* 4. Reset Demo Data */}
+              {/* 5. Guarded Reset Clean Slate with Typed RESET & Automatic JSON Backup */}
               <div className="border-t border-slate-200 pt-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <RotateCcw className="h-4 w-4 text-rose-700" />
-                  <span>Reset Demo Data</span>
+                  <span>Reset Clean Slate</span>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-500">
-                  Restores the full Years 3–6 Term 1, Term 2 &amp; Term 3 curriculum (24 units, 144 lessons), the 4 sample year-group students and school roster, the 2026–2027 academic calendar schedule, clears all badges and AfL choices, and resets the Teacher PIN to <span className="font-mono font-semibold">1234</span>.
+                  Automatically downloads a safety JSON backup first, then restores all 24 Term 1–3 units (144 lessons), the 4 preview accounts, and the 2026–2027 schedule while clearing local AfL records.
                 </p>
 
                 {resetDoneMsg && (
@@ -977,28 +1246,43 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                 {!confirmReset ? (
                   <button
                     type="button"
-                    onClick={() => setConfirmReset(true)}
+                    onClick={() => {
+                      setResetConfirmText('');
+                      setConfirmReset(true);
+                    }}
                     className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     Reset Clean Slate
                   </button>
                 ) : (
-                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-rose-300 bg-rose-50 p-3.5">
-                    <span className="text-xs font-semibold text-rose-900">
-                      Clear all badges &amp; AfL choices and restore defaults?
-                    </span>
-                    <div className="flex items-center gap-2">
+                  <div className="space-y-3 rounded-xl border border-rose-300 bg-rose-50 p-3.5">
+                    <p className="text-xs font-semibold text-rose-900">
+                      Type <span className="font-mono font-black">RESET</span> below to download an automatic JSON backup and restore a clean slate:
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={resetConfirmText}
+                        onChange={(e) => setResetConfirmText(e.target.value)}
+                        placeholder="Type RESET"
+                        aria-label="Type RESET to confirm clean slate"
+                        className="studio-input w-36 py-1.5 font-mono text-xs font-bold uppercase tracking-wider"
+                      />
                       <button
                         type="button"
+                        disabled={resetConfirmText.trim().toUpperCase() !== 'RESET'}
                         onClick={handleResetDemo}
-                        className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+                        className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
-                        Yes, Restore Clean Slate
+                        Backup &amp; Restore Clean Slate
                       </button>
                       <button
                         type="button"
-                        onClick={() => setConfirmReset(false)}
+                        onClick={() => {
+                          setConfirmReset(false);
+                          setResetConfirmText('');
+                        }}
                         className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                       >
                         Cancel
@@ -1034,7 +1318,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
               timer={classroomTimer}
               onClose={() => setShowTimerModal(false)}
               onExpandFullscreen={() => {
-                setShowTimerModal(false);
+                closeAllModals();
                 setShowTimerFullscreen(true);
               }}
             />
@@ -1061,6 +1345,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
         open={showNotificationsModal}
         onClose={() => setShowNotificationsModal(false)}
         onOpenStudentThread={(studentCode) => {
+          closeAllModals();
           setMessagesInitialStudentCode(studentCode);
           setShowMessagesModal(true);
         }}

@@ -23,6 +23,12 @@ import {
   normaliseStrand,
 } from '../../utils/awardsAndLabHelpers';
 import { InteractiveVocabularyExplorer } from './InteractiveVocabularyExplorer';
+import {
+  InteractiveAudioPodcastLab,
+  InteractiveMicrobitSimulator,
+  InteractiveVideoStoryboardLab,
+  InteractiveWebpageHtmlLab,
+} from './Ks2InteractiveLabs';
 import { CelebrationBurst } from './MotionPrimitives';
 
 const STRAND_POSTERS: Record<
@@ -340,6 +346,14 @@ function InteractiveSystemsLab({ unit, lesson }: { unit: Unit; lesson: Lesson })
  * 2. PROGRAMMING — INTERACTIVE SEQUENCE / LOOP / SELECTION / VARIABLE SANDBOX
  * ============================================================================ */
 function InteractiveProgrammingLab({ unit, lesson }: { unit: Unit; lesson: Lesson }) {
+  const unitKey = `${unit.id} ${unit.title} ${unit.softwareTool ?? ''}`.toLowerCase();
+  const isMicrobitOrPhysical =
+    unitKey.includes('physical') ||
+    unitKey.includes('sensing') ||
+    unitKey.includes('micro:bit') ||
+    unitKey.includes('microbit') ||
+    unitKey.includes('crumble');
+
   const isLogo =
     unit.title.toLowerCase().includes('shape') ||
     unit.softwareTool?.toLowerCase().includes('logo') ||
@@ -354,6 +368,10 @@ function InteractiveProgrammingLab({ unit, lesson }: { unit: Unit; lesson: Lesso
   const [highScore, setHighScore] = useState(5);
   // Year 3 Sequence step-through trace
   const [seqStep, setSeqStep] = useState(0);
+
+  if (isMicrobitOrPhysical) {
+    return <InteractiveMicrobitSimulator />;
+  }
 
   const seqSteps = [
     { block: 'when green flag clicked', state: 'Sprite wakes up at starting position (x: 0, y: 0).' },
@@ -847,6 +865,20 @@ function InteractiveMediaLab({ unit }: { unit: Unit; lesson: Lesson }) {
   const [frame, setFrame] = useState(1);
   const [topLayer, setTopLayer] = useState<'front' | 'back'>('front');
   const [carveHole, setCarveHole] = useState(false);
+
+  const unitKey = `${unit.id} ${unit.title} ${unit.softwareTool ?? ''}`.toLowerCase();
+
+  if (unitKey.includes('audio') || unitKey.includes('podcast') || unitKey.includes('audacity')) {
+    return <InteractiveAudioPodcastLab />;
+  }
+
+  if (unitKey.includes('video') || unitKey.includes('clipchamp') || unitKey.includes('imovie')) {
+    return <InteractiveVideoStoryboardLab />;
+  }
+
+  if (unitKey.includes('webpage') || unitKey.includes('web page') || unitKey.includes('google sites')) {
+    return <InteractiveWebpageHtmlLab />;
+  }
 
   if (unit.yearGroup === 'Year 6') {
     return (

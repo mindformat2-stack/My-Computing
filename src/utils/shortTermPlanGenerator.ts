@@ -349,7 +349,11 @@ export function generateShortTermPlan(params: {
 
   const generatedData: ShortTermPlanData = {
     subject: SCHOOL_INFO.subject,
-    topic: `Unit ${unit.unitNumber ?? ''}: ${unit.title} — Lesson ${lesson.lessonNumber}: ${lesson.title}`,
+    topic: `${
+      /^unit\s+\d+/i.test(unit.title.trim())
+        ? unit.title
+        : `Unit ${unit.unitNumber ?? ''}: ${unit.title}`
+    } — Lesson ${lesson.lessonNumber}: ${lesson.title}`,
     newtonValue: valueCycle.newtonValue,
     britishValue: valueCycle.britishValue,
     qatarIdentityValue: valueCycle.qatarIdentityValue,

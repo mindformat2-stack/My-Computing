@@ -20,25 +20,30 @@
   <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
   <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: TINKERCAD 3D</text>
   <g transform="translate(80, 0)">
-    
-        
-          <rect x="64" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="116" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="162" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 01</text>
-        
-          <rect x="288" y="338" width="196" height="90" rx="14" fill="#FFFFFF" stroke="#E04E32" stroke-width="3"/>
-          <circle cx="358" cy="366" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="386" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 02</text>
-        
-          <rect x="512" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="600" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="610" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 03</text>
-        
-          <rect x="736" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="842" cy="366" r="18" fill="#E04E32" fill-opacity="0.35"/>
-          <text x="834" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 04</text>
-        
-      
+    <!-- Solid + Hole = Hollow 3D Object on Workplane -->
+    <rect x="34" y="302" width="268" height="156" rx="14" fill="#EFF6FF" stroke="#2554D4" stroke-width="2"/>
+    <polygon points="56,422 280,422 254,444 82,444" fill="#BFDBFE" stroke="#2554D4" stroke-width="1.5"/>
+    <rect x="116" y="338" width="104" height="84" rx="10" fill="#2554D4" stroke="#1E3A8A" stroke-width="2"/>
+    <text x="168" y="326" text-anchor="middle" fill="#1E3A8A" font-size="12" font-weight="800" font-family="IBM Plex Mono, monospace">1. SOLID SHAPE (Z=0mm)</text>
+    <text x="168" y="384" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" font-family="IBM Plex Mono, monospace">SOLID</text>
+
+    <text x="328" y="388" text-anchor="middle" fill="#111827" font-size="28" font-weight="800" font-family="IBM Plex Mono, monospace">+</text>
+
+    <rect x="354" y="302" width="268" height="156" rx="14" fill="#FEF3C7" stroke="#D98A16" stroke-width="2"/>
+    <polygon points="376,422 600,422 574,444 402,444" fill="#FDE68A" stroke="#D98A16" stroke-width="1.5"/>
+    <rect x="448" y="330" width="80" height="76" rx="8" fill="#FFFFFF" fill-opacity="0.7" stroke="#E04E32" stroke-width="2.5" stroke-dasharray="6 4"/>
+    <text x="488" y="322" text-anchor="middle" fill="#92400E" font-size="12" font-weight="800" font-family="IBM Plex Mono, monospace">2. HOLE (+3mm LIFT)</text>
+    <text x="488" y="372" text-anchor="middle" fill="#B91C1C" font-size="13" font-weight="800" font-family="IBM Plex Mono, monospace">HOLE</text>
+
+    <text x="648" y="388" text-anchor="middle" fill="#111827" font-size="28" font-weight="800" font-family="IBM Plex Mono, monospace">=</text>
+
+    <rect x="674" y="302" width="292" height="156" rx="14" fill="#ECFDF5" stroke="#0F8B6D" stroke-width="2.5"/>
+    <polygon points="696,422 944,422 918,444 722,444" fill="#A7F3D0" stroke="#0F8B6D" stroke-width="1.5"/>
+    <rect x="768" y="338" width="104" height="84" rx="10" fill="#0F8B6D" stroke="#065F46" stroke-width="2"/>
+    <rect x="784" y="336" width="72" height="66" rx="6" fill="#ECFDF5" stroke="#065F46" stroke-width="2"/>
+    <text x="820" y="326" text-anchor="middle" fill="#065F46" font-size="12" font-weight="800" font-family="IBM Plex Mono, monospace">3. GROUP (CTRL+G) · HOLLOW!</text>
+    <text x="820" y="438" text-anchor="middle" fill="#065F46" font-size="10" font-weight="700" font-family="IBM Plex Mono, monospace">PRESS D TO DROP · CHECK 6 VIEWS</text>
+  
   </g>
 
   <!-- Vocabulary Bar -->

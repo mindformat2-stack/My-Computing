@@ -209,9 +209,11 @@ export function SchoolBrandMark({
             </>
           )}
         </div>
-        <div className="text-[9.5px] sm:text-[11px] font-medium text-[#475467] whitespace-nowrap leading-tight tracking-[-0.01em]">
-          {subtitle ?? SCHOOL_INFO.schoolName}
-        </div>
+        {(subtitle ?? SCHOOL_INFO.schoolName) !== '' && (
+          <div className="text-[9.5px] sm:text-[11px] font-medium text-[#475467] whitespace-nowrap leading-tight tracking-[-0.01em]">
+            {subtitle ?? SCHOOL_INFO.schoolName}
+          </div>
+        )}
       </div>
     </div>
   );
