@@ -534,6 +534,63 @@ export interface UnitBirdScarcityConfig {
   >; // key: `${unitId}::${className}` -> { [studentCode]: tier }
 }
 
+export type VirtualPushActivityKind =
+  | 'simulator'
+  | 'slides'
+  | 'guide'
+  | 'checkin'
+  | 'studio'
+  | 'visual-aid';
+
+export interface VirtualLivePoll {
+  id: string;
+  question: string;
+  options: string[];
+  correctIndex?: number | null;
+  pushedAt: string;
+  closed?: boolean;
+  responses: Record<
+    string,
+    { optionIndex: number; answeredAt: string; displayName: string }
+  >;
+}
+
+export interface VirtualPushedActivity {
+  id: string;
+  kind: VirtualPushActivityKind;
+  title: string;
+  instruction: string;
+  unitId?: string;
+  lessonId?: string;
+  visualAidId?: string;
+  pushedAt: string;
+}
+
+export interface VirtualPupilStatus {
+  studentCode: string;
+  displayName: string;
+  className: string;
+  status: 'ready' | 'working' | 'needs-hint';
+  updatedAt: string;
+}
+
+export interface VirtualClassroomSession {
+  active: boolean;
+  sessionId: string;
+  title: string;
+  targetScope: 'all' | 'year' | 'class';
+  targetYearGroup?: YearGroup;
+  targetClassName?: string;
+  meetingUrl?: string;
+  whiteboardNote: string;
+  whiteboardChecklist: string[];
+  pushedActivity?: VirtualPushedActivity | null;
+  livePoll?: VirtualLivePoll | null;
+  pupilStatuses: Record<string, VirtualPupilStatus>;
+  startedAt?: string;
+  updatedAt: string;
+}
+
 export interface ScheduleSettings {
   activeTerm: TermId;
   unlockMode: 'calendar-auto' | 'manual';
@@ -562,6 +619,7 @@ export interface ScheduleSettings {
   unitBirdScarcity?: UnitBirdScarcityConfig; // Unit-wide scarce Super Rare & Legendary bird rules + Golden Sparks
   teacherAutoLockMinutes?: 5 | 10 | 15; // Configurable Teacher inactivity auto-lock (default 10 min)
   classroomFocusLight?: 'green' | 'amber' | 'red'; // Synced Lab / Partner / Eyes on Board classroom signal
+  virtualClassroom?: VirtualClassroomSession | null; // Live Online Virtual Classroom session, whiteboard & pushed assessments
 }
 
 export interface AssignedAid {

@@ -1,0 +1,931 @@
+import {
+  BarChart3,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  Cpu,
+  Eye,
+  Hand,
+  Layers,
+  Link2,
+  Palette,
+  Plus,
+  Presentation,
+  Radio,
+  Send,
+  Sparkles,
+  Square,
+  Trash2,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type {
+  QuizQuestion,
+  VirtualClassroomSession,
+  VirtualPushActivityKind,
+  YearGroup,
+} from '../../types/afl';
+import {
+  INTERACTIVE_VISUAL_AIDS,
+  InteractiveVisualAidsDeck,
+  type VisualAidId,
+} from '../shared/InteractiveVisualAidsDeck';
+
+const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
+
+function sanitiseMeetingUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^https:\/\//i.test(trimmed)) return trimmed;
+  return '';
+}
+
+export function VirtualClassroomTab() {
+  const db = useAfLDatabase();
+  const session = db.settings.schedule.virtualClassroom ?? null;
+  const focusLight = db.settings.schedule.classroomFocusLight ?? 'green';
+
+  const activeUnits = useMemo(
+    () => db.units.filter((u) => !u.isArchived),
+    [db.units]
+  );
+
+  const availableClasses = useMemo(() => {
+    const map = new Map<string, YearGroup>();
+    db.classStates.forEach((c) => map.set(c.className, c.yearGroup));
+    db.students.forEach((s) => {
+      if (s.active) map.set(s.className, s.yearGroup);
+    });
+    return Array.from(map.entries())
+      .map(([className, yearGroup]) => ({ className, yearGroup }))
+      .sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }));
+  }, [db.classStates, db.students]);
+
+  // Session setup draft state
+  const [titleDraft, setTitleDraft] = useState(
+    session?.title || 'Live KS2 Computing Virtual Lesson'
+  );
+  const [targetScope, setTargetScope] = useState<'all' | 'year' | 'class'>(
+    session?.targetScope ?? 'all'
+  );
+  const [targetYear, setTargetYear] = useState<YearGroup>(
+    session?.targetYearGroup ?? 'Year 4'
+  );
+  const [targetClass, setTargetClass] = useState<string>(
+    session?.targetClassName ?? availableClasses[0]?.className ?? ''
+  );
+  const [meetingUrlDraft, setMeetingUrlDraft] = useState(session?.meetingUrl ?? '');
+  const [meetingUrlError, setMeetingUrlError] = useState<string | null>(null);
+
+  // Live Whiteboard state
+  const [whiteboardDraft, setWhiteboardDraft] = useState(
+    session?.whiteboardNote ??
+      'Welcome to our live Computing session! Follow the steps below and tap "I’m Ready ✓" once your simulator is open.'
+  );
+  const [checklistDraft, setChecklistDraft] = useState<string[]>(
+    session?.whiteboardChecklist?.length
+      ? session.whiteboardChecklist
+      : [
+          'Open the pushed Interactive Simulator or Slides',
+          'Test at least 2 changes and check your prediction',
+          'Complete the Live Quick Assessment when pushed',
+        ]
+  );
+  const [newStepInput, setNewStepInput] = useState('');
+
+  // Push Activity state
+  const [selectedUnitId, setSelectedUnitId] = useState<string>(activeUnits[0]?.id ?? '');
+  const unitLessons = useMemo(
+    () =>
+      db.lessons
+        .filter((l) => l.unitId === selectedUnitId)
+        .sort((a, b) => a.lessonNumber - b.lessonNumber),
+    [db.lessons, selectedUnitId]
+  );
+  const [selectedLessonId, setSelectedLessonId] = useState<string>('');
+  const effectiveLesson = useMemo(
+    () => unitLessons.find((l) => l.id === selectedLessonId) ?? unitLessons[0] ?? null,
+    [unitLessons, selectedLessonId]
+  );
+  const effectiveUnit = useMemo(
+    () => activeUnits.find((u) => u.id === selectedUnitId) ?? activeUnits[0] ?? null,
+    [activeUnits, selectedUnitId]
+  );
+  const [selectedVisualAidId, setSelectedVisualAidId] = useState<VisualAidId>('microbit-hardware');
+  const [pushInstruction, setPushInstruction] = useState('');
+
+  // Push Live Poll / Quick Assessment state
+  const [pollQuestion, setPollQuestion] = useState(
+    'Which programming structure makes a micro:bit choose between two actions?'
+  );
+  const [pollOptions, setPollOptions] = useState<string[]>([
+    'Selection (IF / THEN / ELSE)',
+    'A fixed image file',
+    'Turning off the monitor',
+  ]);
+  const [pollCorrectIdx, setPollCorrectIdx] = useState<number | null>(0);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const flashNotice = (msg: string) => {
+    setNotice(msg);
+    window.setTimeout(() => setNotice((prev) => (prev === msg ? null : prev)), 3200);
+  };
+
+  const ensureSessionBase = (
+    current: VirtualClassroomSession | null
+  ): VirtualClassroomSession => {
+    const now = new Date().toISOString();
+    return (
+      current ?? {
+        active: true,
+        sessionId: `vc_${Date.now()}`,
+        title: titleDraft.trim() || 'Live KS2 Computing Virtual Lesson',
+        targetScope,
+        targetYearGroup: targetScope === 'year' ? targetYear : undefined,
+        targetClassName: targetScope === 'class' ? targetClass : undefined,
+        meetingUrl: sanitiseMeetingUrl(meetingUrlDraft) || undefined,
+        whiteboardNote: whiteboardDraft.trim(),
+        whiteboardChecklist: checklistDraft.filter(Boolean),
+        pushedActivity: null,
+        livePoll: null,
+        pupilStatuses: {},
+        startedAt: now,
+        updatedAt: now,
+      }
+    );
+  };
+
+  const handleToggleGoLive = () => {
+    if (session?.active) {
+      dataService.updateVirtualClassroom((curr) =>
+        curr
+          ? {
+              ...curr,
+              active: false,
+              updatedAt: new Date().toISOString(),
+            }
+          : null
+      );
+      flashNotice('Virtual Classroom session ended cleanly.');
+      return;
+    }
+
+    if (meetingUrlDraft.trim() && !sanitiseMeetingUrl(meetingUrlDraft)) {
+      setMeetingUrlError('Online meeting link must start with https:// (e.g. Microsoft Teams link).');
+      return;
+    }
+    setMeetingUrlError(null);
+
+    const now = new Date().toISOString();
+    dataService.updateVirtualClassroom((curr) => ({
+      ...ensureSessionBase(curr),
+      active: true,
+      sessionId: curr?.sessionId || `vc_${Date.now()}`,
+      title: titleDraft.trim() || 'Live KS2 Computing Virtual Lesson',
+      targetScope,
+      targetYearGroup: targetScope === 'year' ? targetYear : undefined,
+      targetClassName: targetScope === 'class' ? targetClass : undefined,
+      meetingUrl: sanitiseMeetingUrl(meetingUrlDraft) || undefined,
+      whiteboardNote: whiteboardDraft.trim(),
+      whiteboardChecklist: checklistDraft.filter(Boolean),
+      startedAt: curr?.startedAt ?? now,
+      updatedAt: now,
+    }));
+    flashNotice('Virtual Classroom is now LIVE! Targeted pupils see your live banner immediately.');
+  };
+
+  const handleBroadcastWhiteboard = () => {
+    const now = new Date().toISOString();
+    dataService.updateVirtualClassroom((curr) => ({
+      ...ensureSessionBase(curr),
+      whiteboardNote: whiteboardDraft.trim(),
+      whiteboardChecklist: checklistDraft.filter(Boolean),
+      updatedAt: now,
+    }));
+    flashNotice('Live Whiteboard & step checklist broadcasted to students!');
+  };
+
+  const handlePushActivity = (kind: VirtualPushActivityKind) => {
+    const now = new Date().toISOString();
+    const aidObj = INTERACTIVE_VISUAL_AIDS.find((a) => a.id === selectedVisualAidId);
+    const title =
+      kind === 'visual-aid'
+        ? `Visual Diagram: ${aidObj?.title ?? 'Hardware Anatomy'}`
+        : kind === 'studio'
+          ? 'Creative Studio & Qatar Heritage Lab'
+          : effectiveUnit && effectiveLesson
+            ? `${effectiveUnit.title} — L${effectiveLesson.lessonNumber}: ${effectiveLesson.title}`
+            : 'Computing Lab Activity';
+
+    const defaultInstruction: Record<VirtualPushActivityKind, string> = {
+      simulator: 'Open the zero-install interactive simulator and complete today’s mission!',
+      slides: 'Follow along with Mr. Mohammed Omar on these lesson slides.',
+      guide: 'Work through each step in the Step-by-Step Guide and tick them off as you go.',
+      checkin: 'Complete your RAG Confidence Check and Quick Check-In now.',
+      studio: 'Explore the Creative Studio & Qatar Heritage Lab challenge.',
+      'visual-aid': 'Tap every numbered hotspot on this diagram to inspect how the hardware works.',
+    };
+
+    dataService.updateVirtualClassroom((curr) => ({
+      ...ensureSessionBase(curr),
+      active: true,
+      pushedActivity: {
+        id: `act_${Date.now()}`,
+        kind,
+        title,
+        instruction: pushInstruction.trim() || defaultInstruction[kind],
+        unitId: effectiveUnit?.id,
+        lessonId: effectiveLesson?.id,
+        visualAidId: kind === 'visual-aid' ? selectedVisualAidId : undefined,
+        pushedAt: now,
+      },
+      updatedAt: now,
+    }));
+    flashNotice(`Pushed "${title}" directly to pupils' Virtual Classroom bar!`);
+  };
+
+  const handlePullLessonQuestion = () => {
+    if (!effectiveLesson) return;
+    const quizItem = effectiveLesson.gameData.find(
+      (item): item is QuizQuestion => 'options' in item && 'correctIndex' in item
+    );
+    if (!quizItem) {
+      flashNotice('No multiple-choice question found in this lesson—type your own custom question below.');
+      return;
+    }
+    setPollQuestion(quizItem.prompt);
+    setPollOptions(quizItem.options.slice(0, 4));
+    setPollCorrectIdx(quizItem.correctIndex);
+    flashNotice(`Loaded Check-In question from L${effectiveLesson.lessonNumber}: ${effectiveLesson.title}.`);
+  };
+
+  const handlePushLivePoll = () => {
+    const cleanQ = pollQuestion.trim();
+    const cleanOpts = pollOptions.map((o) => o.trim()).filter(Boolean);
+    if (!cleanQ || cleanOpts.length < 2) {
+      flashNotice('Please enter a question and at least 2 answer options.');
+      return;
+    }
+    const now = new Date().toISOString();
+    dataService.updateVirtualClassroom((curr) => ({
+      ...ensureSessionBase(curr),
+      active: true,
+      livePoll: {
+        id: `poll_${Date.now()}`,
+        question: cleanQ,
+        options: cleanOpts,
+        correctIndex:
+          pollCorrectIdx !== null && pollCorrectIdx < cleanOpts.length ? pollCorrectIdx : null,
+        pushedAt: now,
+        closed: false,
+        responses: {},
+      },
+      updatedAt: now,
+    }));
+    flashNotice('Live Assessment Question pushed! Responses will appear in real time below.');
+  };
+
+  const liveResponses = Object.values(session?.livePoll?.responses ?? {});
+  const pupilStatuses = Object.values(session?.pupilStatuses ?? {}).sort((a, b) => {
+    const rank = { 'needs-hint': 0, working: 1, ready: 2 };
+    return rank[a.status] - rank[b.status] || a.displayName.localeCompare(b.displayName);
+  });
+  const readyCount = pupilStatuses.filter((p) => p.status === 'ready').length;
+  const hintCount = pupilStatuses.filter((p) => p.status === 'needs-hint').length;
+
+  return (
+    <div className="space-y-6">
+      {/* ====================================================================
+          TOP ONLINE SESSION CONTROL & MICROSOFT TEAMS LAUNCH BAR
+          ==================================================================== */}
+      <section
+        className={`studio-card p-5 sm:p-6 space-y-4 border-2 ${
+          session?.active ? 'border-emerald-500 bg-emerald-50/25' : 'border-slate-200 bg-white'
+        }`}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-wider ${
+                  session?.active
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-200 text-slate-700'
+                }`}
+              >
+                <Radio className={`h-3.5 w-3.5 ${session?.active ? 'animate-pulse' : ''}`} />
+                {session?.active ? 'Virtual Classroom LIVE' : 'Virtual Classroom Offline'}
+              </span>
+              {session?.active && (
+                <span className="text-xs font-bold text-emerald-800">
+                  Syncing live via Firebase &amp; local session
+                </span>
+              )}
+            </div>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
+              Online Teaching &amp; Live Activity Pusher
+            </h2>
+            <p className="text-xs sm:text-sm text-[#475467]">
+              Teach remotely or in hybrid lab mode: broadcast a live whiteboard, link your Microsoft Teams call, push zero-install simulators &amp; visual aids, and run live assessments.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Synced Classroom Focus Light Quick Pills */}
+            <div className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1">
+              {(
+                [
+                  { id: 'green', label: 'Lab', active: 'bg-emerald-600 text-white' },
+                  { id: 'amber', label: 'Partner', active: 'bg-amber-500 text-white' },
+                  { id: 'red', label: 'Eyes on Board', active: 'bg-rose-600 text-white' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => dataService.updateScheduleSettings({ classroomFocusLight: opt.id })}
+                  className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                    focusLight === opt.id ? opt.active : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleToggleGoLive}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold shadow-sm transition-colors ${
+                session?.active
+                  ? 'bg-rose-600 text-white hover:bg-rose-700'
+                  : 'bg-[#2554D4] text-white hover:bg-[#1B3FA8]'
+              }`}
+            >
+              {session?.active ? (
+                <>
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  End Live Class
+                </>
+              ) : (
+                <>
+                  <Video className="h-4 w-4" />
+                  Go Live Online
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Session Scope, Title & Microsoft Teams Link */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+          <div className="md:col-span-4">
+            <label htmlFor="vc-title" className="block font-bold text-slate-700 mb-1">
+              Live Session Title
+            </label>
+            <input
+              id="vc-title"
+              type="text"
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+            />
+          </div>
+
+          <div className="md:col-span-4">
+            <label htmlFor="vc-scope" className="block font-bold text-slate-700 mb-1">
+              Target Students
+            </label>
+            <div className="flex gap-1.5">
+              <select
+                id="vc-scope"
+                value={targetScope}
+                onChange={(e) => setTargetScope(e.target.value as 'all' | 'year' | 'class')}
+                className="studio-input py-1.5 px-2.5 text-xs font-bold"
+              >
+                <option value="all">All KS2 Classes</option>
+                <option value="year">Specific Year</option>
+                <option value="class">Specific Class</option>
+              </select>
+
+              {targetScope === 'year' && (
+                <select
+                  aria-label="Select target year group"
+                  value={targetYear}
+                  onChange={(e) => setTargetYear(e.target.value as YearGroup)}
+                  className="studio-input flex-1 py-1.5 px-2.5 text-xs font-bold"
+                >
+                  {YEAR_OPTIONS.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {targetScope === 'class' && (
+                <select
+                  aria-label="Select target class"
+                  value={targetClass}
+                  onChange={(e) => setTargetClass(e.target.value)}
+                  className="studio-input flex-1 py-1.5 px-2.5 text-xs font-bold"
+                >
+                  {availableClasses.map((c) => (
+                    <option key={c.className} value={c.className}>
+                      Class {c.className} ({c.yearGroup})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          </div>
+
+          <div className="md:col-span-4">
+            <label htmlFor="vc-meeting-url" className="block font-bold text-slate-700 mb-1">
+              Microsoft Teams / Online Call Link (Optional HTTPS)
+            </label>
+            <div className="relative">
+              <Link2 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                id="vc-meeting-url"
+                type="url"
+                placeholder="https://teams.microsoft.com/l/meetup-join/..."
+                value={meetingUrlDraft}
+                onChange={(e) => {
+                  setMeetingUrlDraft(e.target.value);
+                  setMeetingUrlError(null);
+                }}
+                className="studio-input w-full pl-8 py-1.5 px-3 text-xs font-semibold"
+              />
+            </div>
+            {meetingUrlError && (
+              <p className="mt-1 text-[11px] font-bold text-rose-700">{meetingUrlError}</p>
+            )}
+          </div>
+        </div>
+
+        {notice && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900">
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="h-4 w-4 text-emerald-700" />
+              {notice}
+            </span>
+            <button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notice">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* ====================================================================
+          2-COLUMN LIVE TEACHING CONSOLE: PUSH ACTIVITIES & LIVE ASSESSMENTS
+          ==================================================================== */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN (7 cols): PUSH ACTIVITIES/SIMULATORS + LIVE WHITEBOARD */}
+        <div className="xl:col-span-7 space-y-6">
+          {/* 1-Click Activity, Simulator & Visual Aid Pusher */}
+          <section className="studio-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
+                  <Send className="h-4 w-4 text-[#2554D4]" />
+                  Push Activity, Simulator or Visual Aid to Students
+                </h3>
+                <p className="text-xs text-[#475467]">
+                  Push any of the 24 unit simulators, slides, guides, or hardware diagrams directly to every pupil’s screen.
+                </p>
+              </div>
+              {session?.pushedActivity && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    dataService.updateVirtualClassroom((curr) =>
+                      curr ? { ...curr, pushedActivity: null, updatedAt: new Date().toISOString() } : null
+                    )
+                  }
+                  className="text-xs font-bold text-rose-700 hover:underline"
+                >
+                  Clear Active Push
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Curriculum Unit (All 24 Units)</label>
+                <select
+                  value={selectedUnitId}
+                  onChange={(e) => {
+                    setSelectedUnitId(e.target.value);
+                    setSelectedLessonId('');
+                  }}
+                  className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                >
+                  {activeUnits.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.yearGroup} · {u.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Lesson (L1–L6)</label>
+                <select
+                  value={effectiveLesson?.id ?? ''}
+                  onChange={(e) => setSelectedLessonId(e.target.value)}
+                  className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                >
+                  {unitLessons.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      L{l.lessonNumber}: {l.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Hardware / Concept Visual Aid</label>
+                <select
+                  value={selectedVisualAidId}
+                  onChange={(e) => setSelectedVisualAidId(e.target.value as VisualAidId)}
+                  className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                >
+                  {INTERACTIVE_VISUAL_AIDS.map((aid) => (
+                    <option key={aid.id} value={aid.id}>
+                      {aid.shortLabel} — {aid.strandTag}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Optional Custom Pupil Instruction</label>
+                <input
+                  type="text"
+                  value={pushInstruction}
+                  onChange={(e) => setPushInstruction(e.target.value)}
+                  placeholder="e.g. Test the Crumble motor at 80% speed then tap Ready!"
+                  className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handlePushActivity('simulator')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#1B3FA8]"
+              >
+                <Cpu className="h-3.5 w-3.5 shrink-0" />
+                Push Simulator
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePushActivity('slides')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+              >
+                <Presentation className="h-3.5 w-3.5 shrink-0" />
+                Push Slides
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePushActivity('guide')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
+              >
+                <BookOpen className="h-3.5 w-3.5 shrink-0" />
+                Push Guide
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePushActivity('checkin')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+              >
+                <ClipboardCheck className="h-3.5 w-3.5 shrink-0" />
+                Push Check-In
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePushActivity('visual-aid')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-extrabold text-indigo-900 hover:bg-indigo-100"
+              >
+                <Eye className="h-3.5 w-3.5 shrink-0" />
+                Push Visual Aid
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePushActivity('studio')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-900 hover:bg-rose-100"
+              >
+                <Palette className="h-3.5 w-3.5 shrink-0" />
+                Push Studio
+              </button>
+            </div>
+
+            {session?.pushedActivity && (
+              <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs">
+                <div className="font-mono text-[10px] font-extrabold uppercase text-[#2554D4]">
+                  Currently Pushed to Pupils ({session.pushedActivity.kind})
+                </div>
+                <div className="mt-0.5 font-extrabold text-slate-900">{session.pushedActivity.title}</div>
+                <p className="mt-0.5 text-slate-600">{session.pushedActivity.instruction}</p>
+              </div>
+            )}
+          </section>
+
+          {/* Live Teaching Whiteboard & Step Checklist */}
+          <section className="studio-card p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
+                <Layers className="h-4 w-4 text-[#0F8B6D]" />
+                Live Whiteboard Note &amp; Step Checklist
+              </h3>
+              <button
+                type="button"
+                onClick={handleBroadcastWhiteboard}
+                className="studio-btn-primary text-xs px-3 py-1.5"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Broadcast Board
+              </button>
+            </div>
+
+            <textarea
+              rows={2}
+              value={whiteboardDraft}
+              onChange={(e) => setWhiteboardDraft(e.target.value)}
+              placeholder="Write a live instruction, worked example, or learning reminder…"
+              className="studio-input w-full py-2 px-3 text-xs font-medium"
+            />
+
+            <div className="space-y-1.5">
+              {checklistDraft.map((step, idx) => (
+                <div
+                  key={`${step}-${idx}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F7F6F2] px-3 py-1.5 text-xs"
+                >
+                  <span className="font-semibold text-slate-800">
+                    {idx + 1}. {step}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setChecklistDraft((prev) => prev.filter((_, i) => i !== idx))}
+                    className="text-slate-400 hover:text-rose-600"
+                    aria-label="Remove whiteboard step"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={newStepInput}
+                  onChange={(e) => setNewStepInput(e.target.value)}
+                  placeholder="Add a live step to the board…"
+                  className="studio-input flex-1 py-1.5 px-3 text-xs"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && newStepInput.trim()) {
+                      e.preventDefault();
+                      setChecklistDraft((prev) => [...prev, newStepInput.trim()]);
+                      setNewStepInput('');
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newStepInput.trim()) return;
+                    setChecklistDraft((prev) => [...prev, newStepInput.trim()]);
+                    setNewStepInput('');
+                  }}
+                  className="studio-btn-secondary text-xs px-3 py-1.5"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Step
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* RIGHT COLUMN (5 cols): LIVE QUICK ASSESSMENT POLL + PUPIL PULSE */}
+        <div className="xl:col-span-5 space-y-6">
+          {/* Push Live Assessment Question & Real-Time Bar Chart */}
+          <section className="studio-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#D98A16]" />
+                Push Live Assessment / Quick Poll
+              </h3>
+              <button
+                type="button"
+                onClick={handlePullLessonQuestion}
+                className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100"
+              >
+                Pull from Selected Lesson
+              </button>
+            </div>
+
+            <div className="space-y-2.5 text-xs">
+              <input
+                type="text"
+                value={pollQuestion}
+                onChange={(e) => setPollQuestion(e.target.value)}
+                placeholder="Type your live question…"
+                className="studio-input w-full py-1.5 px-3 text-xs font-bold"
+              />
+              <div className="space-y-1.5">
+                {pollOptions.map((opt, idx) => (
+                  <div key={idx} className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPollCorrectIdx(pollCorrectIdx === idx ? null : idx)}
+                      title="Mark as correct answer (optional for graded check)"
+                      className={`h-7 w-7 rounded-lg border font-mono text-[11px] font-extrabold shrink-0 ${
+                        pollCorrectIdx === idx
+                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          : 'border-slate-300 bg-slate-50 text-slate-500'
+                      }`}
+                    >
+                      {String.fromCharCode(65 + idx)}
+                    </button>
+                    <input
+                      type="text"
+                      value={opt}
+                      onChange={(e) =>
+                        setPollOptions((prev) =>
+                          prev.map((item, i) => (i === idx ? e.target.value : item))
+                        )
+                      }
+                      className="studio-input flex-1 py-1 px-2.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handlePushLivePoll}
+                  className="studio-btn-primary text-xs px-3.5 py-2 flex-1"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Push Live Question
+                </button>
+                {session?.livePoll && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      dataService.updateVirtualClassroom((curr) =>
+                        curr ? { ...curr, livePoll: null, updatedAt: new Date().toISOString() } : null
+                      )
+                    }
+                    className="studio-btn-secondary text-xs px-3 py-2"
+                  >
+                    Clear Poll
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Real-Time Response Tally */}
+            {session?.livePoll && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-amber-950">
+                    Live Responses ({liveResponses.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      dataService.updateVirtualClassroom((curr) =>
+                        curr?.livePoll
+                          ? {
+                              ...curr,
+                              livePoll: { ...curr.livePoll, closed: !curr.livePoll.closed },
+                              updatedAt: new Date().toISOString(),
+                            }
+                          : curr
+                      )
+                    }
+                    className="rounded-md bg-white border border-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-amber-900"
+                  >
+                    {session.livePoll.closed ? 'Reopen Voting' : 'Lock Answers'}
+                  </button>
+                </div>
+                <p className="font-bold text-slate-900">{session.livePoll.question}</p>
+                <div className="space-y-1.5">
+                  {session.livePoll.options.map((opt, idx) => {
+                    const count = liveResponses.filter((r) => r.optionIndex === idx).length;
+                    const pct =
+                      liveResponses.length > 0
+                        ? Math.round((count / liveResponses.length) * 100)
+                        : 0;
+                    const isCorrect = session.livePoll?.correctIndex === idx;
+                    return (
+                      <div key={`${opt}-${idx}`} className="space-y-0.5">
+                        <div className="flex justify-between text-[11px] font-bold">
+                          <span className={isCorrect ? 'text-emerald-800' : 'text-slate-700'}>
+                            {String.fromCharCode(65 + idx)}. {opt} {isCorrect ? '✓' : ''}
+                          </span>
+                          <span className="font-mono">
+                            {count} ({pct}%)
+                          </span>
+                        </div>
+                        <div className="h-2.5 w-full rounded-full bg-white border border-slate-200 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full transition-all ${
+                              isCorrect ? 'bg-emerald-500' : 'bg-[#2554D4]'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Live Online Pupil Pulse Roster */}
+          <section className="studio-card p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
+                <Users className="h-4 w-4 text-[#0F8B6D]" />
+                Live Pupil Check-In Pulse
+              </h3>
+              <div className="flex items-center gap-1.5 font-mono text-[11px] font-extrabold">
+                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-800">
+                  ✓ {readyCount} Ready
+                </span>
+                <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-800">
+                  ✋ {hintCount} Hint
+                </span>
+              </div>
+            </div>
+
+            {pupilStatuses.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-[#F7F6F2] p-4 text-xs text-slate-600">
+                When pupils are signed in during a live Virtual Classroom session, their <strong>I’m Ready ✓</strong> and <strong>Need a Hint ✋</strong> pulses appear here instantly!
+              </p>
+            ) : (
+              <div className="space-y-1.5 max-h-52 overflow-y-auto">
+                {pupilStatuses.map((ps) => (
+                  <div
+                    key={ps.studentCode}
+                    className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+                      ps.status === 'needs-hint'
+                        ? 'border-rose-300 bg-rose-50'
+                        : ps.status === 'ready'
+                          ? 'border-emerald-200 bg-emerald-50/60'
+                          : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div>
+                      <span className="font-bold text-slate-900">{ps.displayName}</span>
+                      <span className="ml-1.5 font-mono text-[10px] text-slate-500">
+                        {ps.className}
+                      </span>
+                    </div>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${
+                        ps.status === 'needs-hint'
+                          ? 'bg-rose-600 text-white'
+                          : ps.status === 'ready'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {ps.status === 'needs-hint' ? (
+                        <>
+                          <Hand className="h-3 w-3" /> Needs Hint
+                        </>
+                      ) : ps.status === 'ready' ? (
+                        <>
+                          <CheckCircle2 className="h-3 w-3" /> Ready
+                        </>
+                      ) : (
+                        'Working'
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      {/* Interactive Hardware & Visual Aids Previewer (Teacher Can Present Live) */}
+      <InteractiveVisualAidsDeck initialAidId={selectedVisualAidId} />
+    </div>
+  );
+}

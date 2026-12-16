@@ -54,6 +54,7 @@ import type {
   Student,
   TeachingAidCard,
   TermId,
+  VirtualPushedActivity,
 } from '../../types/afl';
 import { getGameTypeLabel, getPupilFirstName, stopSpeech } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
@@ -82,6 +83,7 @@ import { PupilHelpHubView } from './PupilHelpHubView';
 import { PupilBadgeDock } from './PupilBadgeDock';
 import { PupilProfileView } from './PupilProfileView';
 import { PupilTrophyRoom } from './PupilTrophyRoom';
+import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
 import { CinematicRewardModal } from './CinematicRewardModal';
 import { BugBusterDefenseGame } from './games/BugBusterDefenseGame';
 import { GameChildWindow } from './games/GameChildWindow';
@@ -939,6 +941,27 @@ export function PupilPortal({
           </p>
         </div>
       )}
+
+      {/* Synced Live Virtual Classroom Bar (Whiteboard, Online Call, Pushed Simulators/Visual Aids & Live Assessments) */}
+      <PupilVirtualClassroomBar
+        student={liveStudent}
+        onLaunchActivity={(activity: VirtualPushedActivity) => {
+          setShowMoreMenu(false);
+          setShowAccessibilityMenu(false);
+          if (activity.kind === 'studio') {
+            setActiveTab('studio');
+            return;
+          }
+          setActiveTab('pack');
+          if (activity.kind === 'slides') {
+            setLessonSubTab('presentation');
+          } else if (activity.kind === 'checkin') {
+            setLessonSubTab('checkin');
+          } else {
+            setLessonSubTab('learn');
+          }
+        }}
+      />
 
       {/* Mobile/iPad Streamlined Navigation Bar */}
       <nav

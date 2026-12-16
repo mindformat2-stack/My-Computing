@@ -30,6 +30,7 @@ import {
   Upload,
   UserCircle2,
   Users,
+  Video,
   X,
 } from 'lucide-react';
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -74,10 +75,12 @@ import {
   TeacherPlanningTab,
 } from './TeacherPlanningTab';
 import { TeacherProfileTab } from './TeacherProfileTab';
+import { VirtualClassroomTab } from './VirtualClassroomTab';
 
 type TeacherTab =
   | 'planning'
   | 'resources'
+  | 'virtual'
   | 'heatmap'
   | 'lab'
   | 'admin'
@@ -108,6 +111,11 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
     group: 'Teach & Plan',
     title: 'Curriculum & Units',
     subtitle: 'Years 3–6 units, objectives, and Computing vocabulary',
+  },
+  virtual: {
+    group: 'Live Classroom',
+    title: 'Virtual Classroom (Online Hub)',
+    subtitle: 'Teach online, broadcast live instructions, and push simulators or assessments',
   },
   heatmap: {
     group: 'Live Classroom',
@@ -425,6 +433,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
   };
 
   const totalSilentHands = db.assessments.filter((a) => a.needsHelp && !a.absent).length;
+  const virtualClassroomLive = Boolean(db.settings.schedule.virtualClassroom?.active);
   const activePupilCount = db.students.filter((s) => s.active).length;
   const activeUnitCount = db.units.filter((u) => !u.isArchived).length;
   const teacherProfile = useMemo(
@@ -447,6 +456,13 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
         heading: 'Live Classroom',
         accent: 'text-[#0F8B6D]',
         items: [
+          {
+            id: 'virtual' as const,
+            label: 'Virtual Classroom',
+            icon: Video,
+            badge: virtualClassroomLive ? 1 : 0,
+            badgeTone: 'bg-emerald-600 text-white',
+          },
           {
             id: 'heatmap' as const,
             label: 'Live Heatmap',
@@ -475,7 +491,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
         ],
       },
     ],
-    [totalSilentHands, activeForcedLessonsCount]
+    [totalSilentHands, activeForcedLessonsCount, virtualClassroomLive]
   );
 
   const currentTabMeta = TAB_META[activeTab];
@@ -904,6 +920,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                   }}
                 />
               )}
+              {activeTab === 'virtual' && <VirtualClassroomTab />}
               {activeTab === 'heatmap' && (
                 <HeatmapTab
                   projectorMode={projectorMode}

@@ -39,6 +39,7 @@ import type {
   ProjectorExitPoll,
   StarOfTheWeekRecord,
   TermPointsArchive,
+  VirtualClassroomSession,
   AidCategory,
   AppNotification,
   Assessment,
@@ -831,6 +832,64 @@ class AfLDataService {
       ...patch,
     };
     this.persistSchedule(nextSchedule);
+  }
+
+  public updateVirtualClassroom(
+    updater: (current: VirtualClassroomSession | null) => VirtualClassroomSession | null
+  ): void {
+    const db = this.load();
+    const current = db.settings.schedule.virtualClassroom ?? null;
+    const nextSession = updater(current);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      virtualClassroom: nextSession,
+    });
+  }
+
+  public submitVirtualPollResponse(student: Student, optionIndex: number): void {
+    this.updateVirtualClassroom((current) => {
+      if (!current || !current.livePoll || current.livePoll.closed) return current;
+      const now = new Date().toISOString();
+      return {
+        ...current,
+        updatedAt: now,
+        livePoll: {
+          ...current.livePoll,
+          responses: {
+            ...current.livePoll.responses,
+            [student.code]: {
+              optionIndex,
+              answeredAt: now,
+              displayName: student.displayName,
+            },
+          },
+        },
+      };
+    });
+  }
+
+  public setVirtualPupilStatus(
+    student: Student,
+    status: 'ready' | 'working' | 'needs-hint'
+  ): void {
+    this.updateVirtualClassroom((current) => {
+      if (!current || !current.active) return current;
+      const now = new Date().toISOString();
+      return {
+        ...current,
+        updatedAt: now,
+        pupilStatuses: {
+          ...current.pupilStatuses,
+          [student.code]: {
+            studentCode: student.code,
+            displayName: student.displayName,
+            className: student.className,
+            status,
+            updatedAt: now,
+          },
+        },
+      };
+    });
   }
 
   public setManualUnlockedWeek(yearGroup: YearGroup, term: TermId, weekNumber: number): void {
