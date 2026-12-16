@@ -1213,6 +1213,40 @@ export function SltReportsTab() {
           {/* Deep-Dive Strand Radar, Term Timeline & Parent Snapshot */}
           <IndividualPupilDeepDivePanel db={db} student={selectedPupil} />
 
+          {/* Pupil Computing Evidence Portfolio (Practical Moderation Evidence) */}
+          {(selectedPupil.profile?.evidencePortfolio?.length ?? 0) > 0 && (
+            <section className="space-y-2.5 border-t border-slate-200 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-extrabold text-slate-900">
+                  Saved Computing Evidence Portfolio ({selectedPupil.profile?.evidencePortfolio?.length ?? 0} artefacts)
+                </h2>
+                <span className="font-mono text-[10px] font-bold text-slate-500">
+                  Practical /25 Moderation Evidence
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {(selectedPupil.profile?.evidencePortfolio ?? []).slice(0, 6).map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5"
+                  >
+                    {item.dataUrl && (
+                      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center max-h-20">
+                        <img
+                          src={item.dataUrl}
+                          alt={item.title}
+                          className="max-h-16 w-auto object-contain"
+                        />
+                      </div>
+                    )}
+                    <div className="text-xs font-extrabold text-slate-900 truncate">{item.title}</div>
+                    <p className="text-[11px] text-slate-600 leading-snug">{item.summary}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Footer Sign-Off for Parents / SLT */}
           <footer className="grid grid-cols-2 gap-6 border-t border-slate-200 pt-4 text-xs text-slate-600">
             <div>

@@ -6,10 +6,10 @@
     "educatorName": "Mr. Mohammed Omar",
     "educatorRole": "Computing Teacher",
     "targetWebsite": "https://mycomputing.ai.studio/",
-    "studioUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app",
-    "downloadAllZipUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?download=all#link-directory",
-    "downloadCssTokensUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?download=css#link-directory",
-    "downloadManifestUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?download=json#link-directory"
+    "studioUrl": "https://mycomputing.ai.studio/",
+    "downloadAllZipUrl": "https://mycomputing.ai.studio/?download=all#link-directory",
+    "downloadCssTokensUrl": "https://mycomputing.ai.studio/?download=css#link-directory",
+    "downloadManifestUrl": "https://mycomputing.ai.studio/?download=json#link-directory"
   },
   "palette": [
     {

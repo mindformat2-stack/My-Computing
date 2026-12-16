@@ -33,6 +33,7 @@ import {
   isSequenceQuestion,
   validateUnitImportJson,
 } from '../../utils/aflHelpers';
+import { SchemesAndQuestionsHub } from './SchemesAndQuestionsHub';
 
 const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -360,6 +361,9 @@ export function CurriculumTab() {
           {editorToast}
         </div>
       )}
+
+      {/* ======================== SPRINT 6: SCHEMES, COVERAGE MATRIX, UNPLUGGED KITS & QUESTION BANK ======================== */}
+      <SchemesAndQuestionsHub />
 
       {/* ======================== SECTION 1: TIMETABLE DRIFT CONTROL ======================== */}
       <section className="studio-card overflow-hidden">

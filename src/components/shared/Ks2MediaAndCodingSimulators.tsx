@@ -374,9 +374,9 @@ export function InteractiveVectorCanvasLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/35 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-[#E04E32]/30 bg-[#FFF1EE]/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-950">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#B2361F]">
           <Layers className="h-4 w-4 text-[#2554D4]" />
           <span>Interactive Vector Drawing &amp; Layer Stack Studio</span>
         </div>
@@ -1072,9 +1072,9 @@ export function InteractiveVariablesGameLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-[#0F8B6D]/30 bg-[#ECFBF6]/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-950">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B6650]">
           <Sliders className="h-4 w-4 text-[#2554D4]" />
           <span>Multi-Variable Watch Table &amp; Initialisation Bug Lab</span>
         </div>

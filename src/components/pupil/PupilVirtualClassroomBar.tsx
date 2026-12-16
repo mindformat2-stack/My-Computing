@@ -31,23 +31,26 @@ export function PupilVirtualClassroomBar({
 }: PupilVirtualClassroomBarProps) {
   const db = useAfLDatabase();
   const session = db.settings.schedule.virtualClassroom ?? null;
+  const plenaryRace = db.settings.schedule.plenaryRace ?? null;
   const [collapsed, setCollapsed] = useState(false);
   const [openInlineSimulator, setOpenInlineSimulator] = useState(false);
+  const [answeredRaceQuestions, setAnsweredRaceQuestions] = useState<Record<string, number>>({});
 
-  if (!session || !session.active) return null;
-
-  // Scope filter: only show to targeted pupils
+  // Scope filter: only show virtual session to targeted pupils
   const isTargeted =
-    session.targetScope === 'all' ||
-    (session.targetScope === 'year' && session.targetYearGroup === student.yearGroup) ||
-    (session.targetScope === 'class' && session.targetClassName === student.className);
+    Boolean(session && session.active) &&
+    (session!.targetScope === 'all' ||
+      (session!.targetScope === 'year' && session!.targetYearGroup === student.yearGroup) ||
+      (session!.targetScope === 'class' && session!.targetClassName === student.className));
 
-  if (!isTargeted) return null;
+  const showRace = Boolean(plenaryRace && plenaryRace.active);
 
-  const myStatus = session.pupilStatuses?.[student.code]?.status ?? 'working';
-  const livePoll = session.livePoll ?? null;
+  if (!isTargeted && !showRace) return null;
+
+  const myStatus = session?.pupilStatuses?.[student.code]?.status ?? 'working';
+  const livePoll = session?.livePoll ?? null;
   const myPollAnswer = livePoll?.responses?.[student.code] ?? null;
-  const pushed = session.pushedActivity ?? null;
+  const pushed = session?.pushedActivity ?? null;
 
   const pushedUnit = pushed?.unitId
     ? db.units.find((u) => u.id === pushed.unitId) ?? null
@@ -56,7 +59,83 @@ export function PupilVirtualClassroomBar({
     ? db.lessons.find((l) => l.id === pushed.lessonId) ?? null
     : null;
 
+  const activeRaceQuestion = showRace
+    ? plenaryRace!.questions[plenaryRace!.currentQuestionIdx] ?? null
+    : null;
+  const raceQuestionKey = showRace
+    ? `${plenaryRace!.id}::${plenaryRace!.currentQuestionIdx}`
+    : '';
+  const chosenRaceIdx = answeredRaceQuestions[raceQuestionKey];
+
   return (
+    <div className="no-print">
+      {showRace && activeRaceQuestion && (
+        <section
+          aria-label="Live House Plenary Race"
+          className="border-b-2 border-amber-500 bg-gradient-to-r from-amber-50 via-white to-blue-50 shadow-xs"
+        >
+          <div className="mx-auto max-w-6xl px-3 sm:px-5 py-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
+                  <Sparkles className="h-3 w-3 animate-pulse" />
+                  Live House Plenary Race · Q{plenaryRace!.currentQuestionIdx + 1}/{plenaryRace!.questions.length}
+                </span>
+                <span className="font-display text-sm font-extrabold text-[#111827]">
+                  {plenaryRace!.title}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-black">
+                <span className="rounded-md bg-blue-100 px-2 py-0.5 text-blue-900">Cobalt: {plenaryRace!.houseScores.Cobalt}</span>
+                <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-900">Vermilion: {plenaryRace!.houseScores.Vermilion}</span>
+                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-900">Emerald: {plenaryRace!.houseScores.Emerald}</span>
+                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900">Marigold: {plenaryRace!.houseScores.Marigold}</span>
+              </div>
+            </div>
+
+            <p className="font-display text-sm font-extrabold text-slate-900">
+              {activeRaceQuestion.prompt}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              {activeRaceQuestion.options.map((opt, idx) => {
+                const alreadyPicked = chosenRaceIdx !== undefined;
+                const isSelected = chosenRaceIdx === idx;
+                const isCorrect = idx === activeRaceQuestion.correctIndex;
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    disabled={alreadyPicked}
+                    onClick={() => {
+                      setAnsweredRaceQuestions((prev) => ({ ...prev, [raceQuestionKey]: idx }));
+                      dataService.recordPlenaryRaceAnswer(student, isCorrect);
+                    }}
+                    className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-all disabled:cursor-default ${
+                      alreadyPicked && isCorrect
+                        ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
+                        : isSelected && !isCorrect
+                          ? 'border-rose-400 bg-rose-50 text-rose-900'
+                          : 'border-slate-200 bg-white text-slate-800 hover:border-amber-500'
+                    }`}
+                  >
+                    <span className="font-mono mr-1.5">{String.fromCharCode(65 + idx)}.</span>
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+            {chosenRaceIdx !== undefined && (
+              <p className="text-xs font-extrabold text-emerald-800">
+                {chosenRaceIdx === activeRaceQuestion.correctIndex
+                  ? '+10 House Points scored for your House!'
+                  : '+2 Participation Points scored for your House — keep going!'}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {isTargeted && session && (
     <section
       aria-label="Live Virtual Classroom"
       className="no-print border-b-2 border-[#0F8B6D] bg-gradient-to-r from-[#EFF6FF] via-white to-[#ECFDF5] shadow-xs"
@@ -269,5 +348,7 @@ export function PupilVirtualClassroomBar({
         )}
       </div>
     </section>
+      )}
+    </div>
   );
 }

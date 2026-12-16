@@ -36,7 +36,7 @@ import {
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase, useCloudSyncStatus } from '../../services/dataService';
-import type { Student } from '../../types/afl';
+import type { Student, TeacherRole } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { BrandStudioModal } from '../shared/BrandStudioModal';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
@@ -92,6 +92,7 @@ type TeacherTab =
   | 'profile';
 
 interface TeacherCommandCentreProps {
+  role?: TeacherRole;
   onExit: (reason?: string) => void;
   onPreviewPupil?: (student: Student) => void;
 }
@@ -227,10 +228,20 @@ function TeacherAutoLockCountdown({
   );
 }
 
-export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandCentreProps) {
+export function TeacherCommandCentre({
+  role = 'admin',
+  onExit,
+  onPreviewPupil,
+}: TeacherCommandCentreProps) {
   const db = useAfLDatabase();
   const cloudSync = useCloudSyncStatus();
-  const [activeTab, setActiveTab] = useState<TeacherTab>('planning');
+  const [activeTab, setActiveTab] = useState<TeacherTab>(() =>
+    role === 'slt' ? 'slt' : role === 'cover' ? 'virtual' : 'planning'
+  );
+  const [rolloverMsg, setRolloverMsg] = useState<string | null>(null);
+  const [coverPinDraft, setCoverPinDraft] = useState(db.settings.schedule.coverPin || '2468');
+  const [sltPinDraft, setSltPinDraft] = useState(db.settings.schedule.sltPin || '7890');
+  const [rbacPinSaved, setRbacPinSaved] = useState(false);
   const [planningJump, setPlanningJump] = useState<PlanningJumpTarget | null>(null);
   const [resourcesFilterPreset, setResourcesFilterPreset] =
     useState<ResourcesLibraryFilterPreset | null>(null);
@@ -418,6 +429,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
   };
 
   const openSettingsModal = () => {
+    if (role !== 'admin') return;
     closeAllModals();
     setCurrentPinDraft('');
     setNewPinDraft('');
@@ -441,65 +453,100 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
     [db.settings.teacherProfile]
   );
 
+  const allowedTabsForRole = useMemo<Set<TeacherTab>>(() => {
+    if (role === 'cover') {
+      return new Set<TeacherTab>(['virtual', 'heatmap', 'lab', 'resources', 'planning']);
+    }
+    if (role === 'slt') {
+      return new Set<TeacherTab>(['slt', 'analytics', 'curriculum', 'resources']);
+    }
+    return new Set<TeacherTab>([
+      'planning',
+      'resources',
+      'curriculum',
+      'virtual',
+      'heatmap',
+      'lab',
+      'controls',
+      'admin',
+      'awards',
+      'analytics',
+      'slt',
+      'profile',
+    ]);
+  }, [role]);
+
   const navGroups = useMemo(
-    () => [
-      {
-        heading: 'Teach & Plan',
-        accent: 'text-[#2554D4]',
-        items: [
-          { id: 'planning' as const, label: 'Planning', icon: CalendarDays, badge: 0, badgeTone: '' },
-          { id: 'resources' as const, label: 'Resources', icon: FolderOpen, badge: 0, badgeTone: '' },
-          { id: 'curriculum' as const, label: 'Curriculum', icon: BookOpenCheck, badge: 0, badgeTone: '' },
-        ],
-      },
-      {
-        heading: 'Live Classroom',
-        accent: 'text-[#0F8B6D]',
-        items: [
-          {
-            id: 'virtual' as const,
-            label: 'Virtual Classroom',
-            icon: Video,
-            badge: virtualClassroomLive ? 1 : 0,
-            badgeTone: 'bg-emerald-600 text-white',
-          },
-          {
-            id: 'heatmap' as const,
-            label: 'Live Heatmap',
-            icon: LayoutGrid,
-            badge: totalSilentHands,
-            badgeTone: 'bg-[#E04E32] text-white',
-          },
-          { id: 'lab' as const, label: '25-PC Lab', icon: Laptop, badge: 0, badgeTone: '' },
-          {
-            id: 'controls' as const,
-            label: 'Controls & Log',
-            icon: SlidersHorizontal,
-            badge: activeForcedLessonsCount,
-            badgeTone: 'bg-[#2554D4] text-white',
-          },
-        ],
-      },
-      {
-        heading: 'Pupils & Awards',
-        accent: 'text-[#D98A16]',
-        items: [
-          { id: 'admin' as const, label: 'Admin & Stars', icon: Sparkles, badge: 0, badgeTone: '' },
-          { id: 'awards' as const, label: 'Awards & Certs', icon: Award, badge: 0, badgeTone: '' },
-          { id: 'analytics' as const, label: 'Class Roster', icon: Users, badge: 0, badgeTone: '' },
-          { id: 'slt' as const, label: 'SLT Reports', icon: BarChart3, badge: 0, badgeTone: '' },
-        ],
-      },
-    ],
-    [totalSilentHands, activeForcedLessonsCount, virtualClassroomLive]
+    () =>
+      [
+        {
+          heading: 'Teach & Plan',
+          accent: 'text-[#2554D4]',
+          items: [
+            { id: 'planning' as const, label: 'Planning', icon: CalendarDays, badge: 0, badgeTone: '' },
+            { id: 'resources' as const, label: 'Resources', icon: FolderOpen, badge: 0, badgeTone: '' },
+            { id: 'curriculum' as const, label: 'Curriculum', icon: BookOpenCheck, badge: 0, badgeTone: '' },
+          ],
+        },
+        {
+          heading: 'Live Classroom',
+          accent: 'text-[#0F8B6D]',
+          items: [
+            {
+              id: 'virtual' as const,
+              label: 'Virtual Classroom',
+              icon: Video,
+              badge: virtualClassroomLive ? 1 : 0,
+              badgeTone: 'bg-emerald-600 text-white',
+            },
+            {
+              id: 'heatmap' as const,
+              label: 'Live Heatmap',
+              icon: LayoutGrid,
+              badge: totalSilentHands,
+              badgeTone: 'bg-[#E04E32] text-white',
+            },
+            { id: 'lab' as const, label: '25-PC Lab', icon: Laptop, badge: 0, badgeTone: '' },
+            {
+              id: 'controls' as const,
+              label: 'Controls & Log',
+              icon: SlidersHorizontal,
+              badge: activeForcedLessonsCount,
+              badgeTone: 'bg-[#2554D4] text-white',
+            },
+          ],
+        },
+        {
+          heading: 'Pupils & Awards',
+          accent: 'text-[#D98A16]',
+          items: [
+            { id: 'admin' as const, label: 'Admin & Stars', icon: Sparkles, badge: 0, badgeTone: '' },
+            { id: 'awards' as const, label: 'Awards & Certs', icon: Award, badge: 0, badgeTone: '' },
+            { id: 'analytics' as const, label: 'Class Roster', icon: Users, badge: 0, badgeTone: '' },
+            { id: 'slt' as const, label: 'SLT Reports', icon: BarChart3, badge: 0, badgeTone: '' },
+          ],
+        },
+      ]
+        .map((group) => ({
+          ...group,
+          items: group.items.filter((item) => allowedTabsForRole.has(item.id)),
+        }))
+        .filter((group) => group.items.length > 0),
+    [totalSilentHands, activeForcedLessonsCount, virtualClassroomLive, allowedTabsForRole]
   );
 
   const currentTabMeta = TAB_META[activeTab];
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col bg-white">
+      <div className="grid grid-cols-4 h-[3px] w-full shrink-0" aria-hidden="true">
+        <span className="bg-[#2554D4]" />
+        <span className="bg-[#E04E32]" />
+        <span className="bg-[#0F8B6D]" />
+        <span className="bg-[#D98A16]" />
+      </div>
       {/* Brand Header (Single clean school label, no clipped duplicate text) */}
-      <div className="shrink-0 border-b border-slate-200 px-3.5 py-2.5">
+      <div className="shrink-0 border-b border-slate-200 px-3.5 py-2">
         <div className="flex items-center justify-between gap-2">
           <SchoolBrandMark compact showTagline={false} subtitle="" />
           <button
@@ -612,7 +659,7 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
           <span className="truncate">Pupil Codes &amp; Print</span>
         </button>
 
-        <div className="grid grid-cols-3 gap-1.5">
+        <div className={`grid gap-1.5 ${role === 'admin' ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button
             type="button"
             onClick={() => {
@@ -628,7 +675,9 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
           <button
             type="button"
             onClick={() => {
-              setActiveTab('profile');
+              if (allowedTabsForRole.has('profile')) {
+                setActiveTab('profile');
+              }
               closeAllModals();
             }}
             className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1.5 text-[10px] font-bold ${
@@ -641,15 +690,17 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
             <UserCircle2 className="h-3.5 w-3.5" />
             <span className="truncate">Profile</span>
           </button>
-          <button
-            type="button"
-            onClick={openSettingsModal}
-            className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
-            title="Settings, Cloud Sync & Backup"
-          >
-            <Settings className="h-3.5 w-3.5 text-slate-600" />
-            <span className="truncate">Settings</span>
-          </button>
+          {role === 'admin' && (
+            <button
+              type="button"
+              onClick={openSettingsModal}
+              className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
+              title="Settings, Cloud Sync & Backup"
+            >
+              <Settings className="h-3.5 w-3.5 text-slate-600" />
+              <span className="truncate">Settings</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -705,8 +756,22 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                 </div>
               ) : (
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
                     <span>{currentTabMeta.group}</span>
+                    {role !== 'admin' && (
+                      <span className="rounded bg-amber-100 border border-amber-300 px-1.5 py-0.2 text-amber-900">
+                        {role === 'cover' ? 'Cover Teacher Mode' : 'SLT Observer (Read-Only)'}
+                      </span>
+                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.2 font-mono text-[9.5px] ${
+                        cloudSync.connected
+                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-600 border border-slate-200'
+                      }`}
+                    >
+                      {cloudSync.connected ? '● Cloud Synced' : '● Local Offline Safe'}
+                    </span>
                   </div>
                   <h1 className="font-display text-sm sm:text-base font-black text-[#111827] truncate leading-tight">
                     {currentTabMeta.title}
@@ -1243,6 +1308,103 @@ export function TeacherCommandCentre({ onExit, onPreviewPupil }: TeacherCommandC
                   )}
                 </div>
               </form>
+
+              {/* 4b. RBAC Staff Role PINs (Cover Teacher & SLT Observer) */}
+              <div className="border-t border-slate-200 pt-5 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <ShieldCheck className="h-4 w-4 text-[#0F8B6D]" />
+                  <span>Staff Role Access PINs (Cover Teacher &amp; SLT Observer)</span>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-500">
+                  Cover Teachers get live teaching, Virtual Classroom, Heatmap &amp; Seating only. SLT Observers get read-only Reports, Analytics &amp; Coverage Matrix.
+                </p>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="settings-cover-pin" className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Cover Teacher PIN (4–6 digits)
+                    </label>
+                    <input
+                      id="settings-cover-pin"
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={coverPinDraft}
+                      onChange={(e) => {
+                        setCoverPinDraft(e.target.value.replace(/\D/g, ''));
+                        setRbacPinSaved(false);
+                      }}
+                      className="studio-input w-full font-mono text-sm font-bold tracking-[0.2em]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="settings-slt-pin" className="block text-[11px] font-bold text-slate-600 mb-1">
+                      SLT Observer PIN (4–6 digits)
+                    </label>
+                    <input
+                      id="settings-slt-pin"
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={sltPinDraft}
+                      onChange={(e) => {
+                        setSltPinDraft(e.target.value.replace(/\D/g, ''));
+                        setRbacPinSaved(false);
+                      }}
+                      className="studio-input w-full font-mono text-sm font-bold tracking-[0.2em]"
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (coverPinDraft.length >= 4 && sltPinDraft.length >= 4) {
+                        dataService.updateScheduleSettings({
+                          coverPin: coverPinDraft,
+                          sltPin: sltPinDraft,
+                        });
+                        setRbacPinSaved(true);
+                      }
+                    }}
+                    className="studio-btn-secondary text-xs px-3.5 py-1.5"
+                  >
+                    Save Role PINs
+                  </button>
+                  {rbacPinSaved && (
+                    <span className="text-xs font-bold text-emerald-700">Role PINs updated!</span>
+                  )}
+                </div>
+              </div>
+
+              {/* 4c. End-of-Year Rollover & Archival Wizard (Y3→Y4→Y5→Y6 + Auto JSON Backup) */}
+              <div className="border-t border-slate-200 pt-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <RefreshCw className="h-4 w-4 text-[#2554D4]" />
+                  <span>End-of-Year Academic Rollover Wizard</span>
+                </div>
+                <p className="text-xs leading-relaxed text-slate-500">
+                  Downloads a full JSON archive automatically, promotes active Year 3→4, Year 4→5, and Year 5→6 rosters (preserving badges &amp; birds), and archives graduating Year 6 pupils.
+                </p>
+                {rolloverMsg && (
+                  <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900">
+                    {rolloverMsg}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleExportBackup();
+                    const res = dataService.runEndOfYearRollover();
+                    setRolloverMsg(
+                      `Backup saved! Promoted ${res.promoted} pupils to next Year Group and archived ${res.archivedY6} Year 6 leavers.`
+                    );
+                  }}
+                  className="studio-btn-secondary text-xs px-4 py-2"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Backup &amp; Promote Cohorts (Y3 → Y6)
+                </button>
+              </div>
 
               {/* 5. Guarded Reset Clean Slate with Typed RESET & Automatic JSON Backup */}
               <div className="border-t border-slate-200 pt-5 space-y-3">

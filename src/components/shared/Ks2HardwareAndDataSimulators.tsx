@@ -1053,9 +1053,9 @@ export function InteractivePacketReassemblyLab() {
     : [...PACKETS_SCRAMBLED];
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-[#2554D4]/30 bg-[#EEF3FF]/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-950">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#1A3DA0]">
           <Network className="h-4 w-4 text-[#2554D4]" />
           <span>IP Packet Switching &amp; Out-of-Order Reassembly Simulator</span>
         </div>

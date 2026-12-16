@@ -249,6 +249,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                   <span className="font-editorial italic text-sm font-semibold text-[#111827]">
                     Cormorant Garamond Italic
                   </span>
+                  <span>·</span>
+                  <span lang="ar" dir="rtl" className="font-bold text-[#111827]">
+                    Noto Sans Arabic (خوارزمية)
+                  </span>
                 </div>
               </section>
 

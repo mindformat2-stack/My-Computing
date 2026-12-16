@@ -18,10 +18,13 @@ export interface ClassroomPointAward {
   awardedAt: string;
 }
 
+export type TeacherRole = 'admin' | 'cover' | 'slt';
+
 export interface PupilAccessibilityPrefs {
   readingFriendly?: boolean;
   highContrast?: boolean;
   reducedMotion?: boolean;
+  arabicGlossary?: boolean;
 }
 
 export interface PeerKudosStamp {
@@ -30,6 +33,24 @@ export interface PeerKudosStamp {
   fromFirstName: string;
   fromClassName: string;
   sentAt: string;
+}
+
+export interface PupilEvidenceSnapshot {
+  id: string;
+  title: string;
+  unitId?: string;
+  lessonId?: string;
+  kind: 'sadu' | 'simulator' | 'badge' | 'note';
+  dataUrl?: string;
+  summary: string;
+  savedAt: string;
+}
+
+export interface PupilSupportFlags {
+  send?: boolean;
+  eal?: boolean;
+  greaterDepth?: boolean;
+  privateNote?: string;
 }
 
 export interface StudentProfile {
@@ -52,9 +73,13 @@ export interface StudentProfile {
   saduBannerSvg?: string;
   codeDoctorStamps?: number;
   aiFactCheckerEarned?: boolean;
+  cyberSafetyAmbassadorEarned?: boolean;
+  binaryLabMastered?: boolean;
+  onboardingTourSeen?: boolean;
   unearthedMinerals?: string[];
   kudosReceived?: PeerKudosStamp[];
   kudosSentDates?: string[];
+  evidencePortfolio?: PupilEvidenceSnapshot[];
   updatedAt?: string;
 }
 
@@ -67,6 +92,8 @@ export interface Student {
   yearGroup: YearGroup;
   active: boolean;
   profile?: StudentProfile;
+  /** Strictly Teacher-only private SEND / EAL / Greater Depth flags (never shown to pupils) */
+  supportFlags?: PupilSupportFlags;
 }
 
 export interface WordWallItem {
@@ -591,6 +618,36 @@ export interface VirtualClassroomSession {
   updatedAt: string;
 }
 
+export interface LabPcFault {
+  pcNumber: number;
+  issue: string;
+  reportedAt: string;
+  notes?: string;
+}
+
+export interface CustomTeacherQuestion {
+  id: string;
+  lessonId: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  bloomLevel: 'Remember' | 'Understand' | 'Apply' | 'Analyse' | 'Create';
+  misconceptionTag?: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface LivePlenaryRace {
+  id: string;
+  title: string;
+  active: boolean;
+  startedAt: string;
+  currentQuestionIdx: number;
+  questions: Array<{ prompt: string; options: string[]; correctIndex: number }>;
+  houseScores: Record<'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold', number>;
+  answeredByStudent: Record<string, { score: number; house: 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold' }>;
+}
+
 export interface ScheduleSettings {
   activeTerm: TermId;
   unlockMode: 'calendar-auto' | 'manual';
@@ -600,6 +657,7 @@ export interface ScheduleSettings {
   weeklyLessonOrder: Record<string, string[]>; // key: `${yearGroup}::${term}` -> ordered lessonIds (length 12)
   teacherAwards?: TeacherAward[]; // Persisted Teacher Custom Star Awards & Shout-Outs
   labSeatingPlans?: Record<string, string[]>; // key: className -> 25-PC array of studentCode | ''
+  labPcFaults?: Record<string, LabPcFault>; // key: String(pcNumber 1..25) -> active IT hardware fault
   shortTermPlans?: Record<string, ShortTermPlanOverride>; // key: lessonId -> teacher-edited NIS Short Term Plan fields
   termMarkOverrides?: Record<string, number>; // key: `${studentCode}::${term}` -> teacher-moderated practical term mark (0..25, no written exams)
   directMessages?: DirectMessage[]; // Private 1-to-1 Student <-> Teacher messages only (never peer-to-peer)
@@ -620,6 +678,10 @@ export interface ScheduleSettings {
   teacherAutoLockMinutes?: 5 | 10 | 15; // Configurable Teacher inactivity auto-lock (default 10 min)
   classroomFocusLight?: 'green' | 'amber' | 'red'; // Synced Lab / Partner / Eyes on Board classroom signal
   virtualClassroom?: VirtualClassroomSession | null; // Live Online Virtual Classroom session, whiteboard & pushed assessments
+  plenaryRace?: LivePlenaryRace | null; // Live House-Team Plenary Race synced across 25-PC Lab
+  customQuestionsByLesson?: Record<string, CustomTeacherQuestion[]>; // Teacher Question Bank custom questions
+  coverPin?: string; // Optional RBAC Cover Teacher PIN (default '2468')
+  sltPin?: string; // Optional RBAC SLT Observer PIN (default '7890')
 }
 
 export interface AssignedAid {

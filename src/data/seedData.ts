@@ -232,7 +232,7 @@ export function createSeedDatabase(): AfLDatabase {
     teacherNotes: [],
     assignedAids: [],
     settings: {
-      teacherPin: '1234',
+      teacherPin: '2361',
       schedule: {
         ...schedule,
         teacherAwards: [],

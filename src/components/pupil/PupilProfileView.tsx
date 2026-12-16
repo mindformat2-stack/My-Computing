@@ -721,6 +721,65 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
           </div>
         </form>
       </div>
+
+      {/* Computing Evidence Portfolio & Special Studio Badges */}
+      <section className="studio-card p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h2 className="font-display text-base font-extrabold text-slate-900">
+              My Computing Evidence Portfolio ({liveStudent.profile?.evidencePortfolio?.length ?? 0}{' '}
+              Saved {(liveStudent.profile?.evidencePortfolio?.length ?? 0) === 1 ? 'Creation' : 'Creations'})
+            </h2>
+            <p className="text-xs text-slate-500">
+              Save Digital Sadu patterns, 8×8 Binary Pixel Art, and Cyber-Safety badges from Creative Studio to showcase your work!
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-extrabold">
+            {liveStudent.profile?.cyberSafetyAmbassadorEarned && (
+              <span className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-emerald-900">
+                Online Safety Ambassador
+              </span>
+            )}
+            {liveStudent.profile?.binaryLabMastered && (
+              <span className="rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-indigo-900">
+                Binary &amp; Logic Master
+              </span>
+            )}
+          </div>
+        </div>
+
+        {(liveStudent.profile?.evidencePortfolio?.length ?? 0) === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-xs text-slate-500">
+            No portfolio snapshots yet — visit <strong>Creative Studio</strong> to weave a Sadu banner, decode 8×8 Binary Pixel Art, or complete the Cyber Escape Room!
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(liveStudent.profile?.evidencePortfolio ?? []).map((item) => (
+              <div
+                key={item.id}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2"
+              >
+                {item.dataUrl && (
+                  <div className="overflow-hidden rounded-lg border border-slate-200 bg-white p-1.5 flex items-center justify-center max-h-28">
+                    <img
+                      src={item.dataUrl}
+                      alt={item.title}
+                      className="max-h-24 w-auto object-contain"
+                    />
+                  </div>
+                )}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-slate-900 truncate">{item.title}</span>
+                  <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                    {item.savedAt.slice(0, 10)}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-600 leading-snug">{item.summary}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
