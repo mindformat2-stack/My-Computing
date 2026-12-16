@@ -1,0 +1,1407 @@
+import {
+  ArrowDown,
+  ArrowUp,
+  Award,
+  Bug,
+  Check,
+  CheckCircle2,
+  Diamond,
+  HelpCircle,
+  Lightbulb,
+  Link2,
+  ListOrdered,
+  Play,
+  RotateCcw,
+  Sparkles,
+  XCircle,
+  Zap,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { dataService } from '../../services/dataService';
+import type {
+  Assessment,
+  BugQuestion,
+  GameScore,
+  Lesson,
+  MatchPair,
+  QuizQuestion,
+  SequenceQuestion,
+  Student,
+  Unit,
+} from '../../types/afl';
+import {
+  getConfidenceVsRealityFeedback,
+  isBugQuestion,
+  isMatchPair,
+  isQuizQuestion,
+  isSequenceQuestion,
+} from '../../utils/aflHelpers';
+import { SpeechButton } from '../shared/SpeechButton';
+import { ComputingSprint } from './ComputingSprint';
+import { VisualCodePreview } from './VisualCodePreview';
+
+interface MiniGameEngineProps {
+  student: Student;
+  unit: Unit;
+  unitLessons: Lesson[];
+  lesson: Lesson;
+  lessonAssessments: Assessment[];
+  existingScore: GameScore | undefined;
+}
+
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+/**
+ * Ensures jumbled Sequence Builder steps never start already solved!
+ */
+function shuffleDeranged(steps: string[]): string[] {
+  if (steps.length <= 1) return [...steps];
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const candidate = shuffleArray(steps);
+    if (candidate.some((val, idx) => val !== steps[idx])) {
+      return candidate;
+    }
+  }
+  return [...steps.slice(1), steps[0]];
+}
+
+/**
+ * Shuffles multiple-choice options and remaps the correct answer index so
+ * pupils cannot guess by fixed option position (e.g., always picking Option A).
+ */
+function shuffleOptionsWithAnswer(
+  options: string[],
+  correctIndex: number
+): { options: string[]; correctIndex: number } {
+  if (options.length <= 1) {
+    return { options: [...options], correctIndex: 0 };
+  }
+  const indexed = options.map((text, origIdx) => ({ text, isCorrect: origIdx === correctIndex }));
+  const shuffled = shuffleArray(indexed);
+  const nextCorrect = shuffled.findIndex((item) => item.isCorrect);
+  return {
+    options: shuffled.map((item) => item.text),
+    correctIndex: nextCorrect >= 0 ? nextCorrect : 0,
+  };
+}
+
+export function MiniGameEngine({
+  student,
+  unit,
+  unitLessons,
+  lesson,
+  lessonAssessments,
+  existingScore,
+}: MiniGameEngineProps) {
+  const [isPlaying, setIsPlaying] = useState(!existingScore);
+  const [lastAttemptScore, setLastAttemptScore] = useState<number | null>(
+    existingScore ? existingScore.bestScorePct : null
+  );
+  const [playNonce, setPlayNonce] = useState(0);
+
+  // Exceeding Boss Challenge state
+  const [bossSelected, setBossSelected] = useState<number | null>(null);
+  const [bossSubmitted, setBossSubmitted] = useState(false);
+
+  // Memoise filtered datasets so child runners never receive unstable references
+  const quizQuestions = useMemo(
+    () => lesson.gameData.filter(isQuizQuestion),
+    [lesson.gameData]
+  );
+  const matchPairs = useMemo(
+    () => lesson.gameData.filter(isMatchPair),
+    [lesson.gameData]
+  );
+  const bugQuestions = useMemo(
+    () => lesson.gameData.filter(isBugQuestion),
+    [lesson.gameData]
+  );
+  const sequenceQuestions = useMemo(
+    () => lesson.gameData.filter(isSequenceQuestion),
+    [lesson.gameData]
+  );
+
+  // Reset playing state when lesson changes
+  useEffect(() => {
+    setIsPlaying(!existingScore);
+    setLastAttemptScore(existingScore ? existingScore.bestScorePct : null);
+    setBossSelected(null);
+    setBossSubmitted(false);
+    setPlayNonce((n) => n + 1);
+  }, [lesson.id]);
+
+  const handleFinishGame = (scorePct: number) => {
+    dataService.recordGameScore({
+      studentCode: student.code,
+      className: student.className,
+      unitId: unit.id,
+      term: unit.term,
+      lessonId: lesson.id,
+      scorePct,
+    });
+    if (scorePct >= 60) {
+      dataService.recordGamifiedCorrectAnswer(student.code, {
+        bonusCoins: scorePct >= 80 ? 25 : 15,
+        bonusGems: scorePct >= 90 ? 2 : 0,
+        crackEgg: true,
+      });
+    }
+    setLastAttemptScore(scorePct);
+    setIsPlaying(false);
+  };
+
+  const handleReplay = () => {
+    setPlayNonce((n) => n + 1);
+    setIsPlaying(true);
+  };
+
+  const effectiveBestScore = existingScore?.bestScorePct ?? lastAttemptScore ?? 0;
+  const hasRedRating = lessonAssessments.some((a) => a.currentRating === 'red');
+  const showQuickTip = hasRedRating || (existingScore !== undefined && effectiveBestScore < 60);
+  // Aligned with Verified Green (80%+) and Greater Depth rubric (80%+ with Exceeding Challenge)
+  const bossUnlocked = existingScore !== undefined && existingScore.bestScorePct >= 80;
+  const exceedingComplete = Boolean(existingScore?.exceedingComplete);
+
+  // Shuffle Boss Challenge options once per lesson so the right answer is not locked to Option A
+  const shuffledBoss = useMemo(
+    () =>
+      shuffleOptionsWithAnswer(
+        lesson.exceedingChallenge.options,
+        lesson.exceedingChallenge.correctIndex
+      ),
+    [lesson.id, lesson.exceedingChallenge]
+  );
+
+  const feedback =
+    existingScore !== undefined
+      ? getConfidenceVsRealityFeedback(lessonAssessments, lastAttemptScore ?? existingScore.bestScorePct)
+      : null;
+
+  const gameMeta = {
+    quiz: {
+      label: 'Lightning Quiz',
+      icon: Zap,
+      subtitle: 'Answer each question and read the instant explanation.',
+    },
+    match: {
+      label: 'Match-Up Challenge',
+      icon: Link2,
+      subtitle: 'Select one item on the left, then click its matching pair on the right.',
+    },
+    bug: {
+      label: 'Spot the Bug',
+      icon: Bug,
+      subtitle: 'Click the exact buggy line in the code, then explain why it fails.',
+    },
+    sequence: {
+      label: 'Sequence Builder',
+      icon: ListOrdered,
+      subtitle: 'Arrange the computing steps into exact logical order, then run & trace.',
+    },
+  }[lesson.gameType];
+
+  const GameIcon = gameMeta.icon;
+
+  const handleBossSubmit = () => {
+    if (bossSelected === null) return;
+    setBossSubmitted(true);
+    if (bossSelected === shuffledBoss.correctIndex) {
+      dataService.completeExceedingChallenge(student.code, lesson.id);
+      dataService.recordGamifiedCorrectAnswer(student.code, {
+        bonusCoins: 20,
+        bonusGems: 3,
+        crackEgg: true,
+      });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Mini-game surface */}
+      <div className="studio-card lesson-frame-emerald p-6 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-800 text-white shadow-xs">
+              <GameIcon className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                <span>Step 2 · Prove Your Green</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-indigo-800 font-semibold">{gameMeta.label}</span>
+              </div>
+              <h3 className="mt-0.5 font-display text-xl font-bold text-slate-900">
+                {lesson.title}
+              </h3>
+              <p className="text-sm leading-relaxed text-slate-600">{gameMeta.subtitle}</p>
+            </div>
+          </div>
+
+          {existingScore && (
+            <div className="flex items-center gap-4 rounded-xl bg-slate-100/70 px-4 py-2 text-right text-xs text-slate-500">
+              <div>
+                <div>First Attempt</div>
+                <div className="font-mono text-base font-bold text-slate-700 tabular-nums">
+                  {existingScore.firstScorePct}%
+                </div>
+              </div>
+              <div className="h-7 w-px bg-slate-200" />
+              <div>
+                <div>Best Score</div>
+                <div className="font-mono text-base font-bold text-indigo-800 tabular-nums">
+                  {existingScore.bestScorePct}%
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Visual Computing Preview Stage (Logo / Scratch / Spreadsheet / Network) */}
+        {lesson.visualPreview && (
+          <div className="mt-5">
+            <VisualCodePreview preview={lesson.visualPreview} />
+          </div>
+        )}
+
+        <div className="mt-6">
+          {isPlaying ? (
+            <>
+              {lesson.gameType === 'quiz' && (
+                <LightningQuizRunner
+                  key={`quiz-${lesson.id}-${playNonce}`}
+                  questions={quizQuestions}
+                  onComplete={handleFinishGame}
+                />
+              )}
+              {lesson.gameType === 'match' && (
+                <MatchUpRunner
+                  key={`match-${lesson.id}-${playNonce}`}
+                  pairs={matchPairs}
+                  onComplete={handleFinishGame}
+                />
+              )}
+              {lesson.gameType === 'bug' && (
+                <SpotTheBugRunner
+                  key={`bug-${lesson.id}-${playNonce}`}
+                  questions={bugQuestions}
+                  onComplete={handleFinishGame}
+                />
+              )}
+              {lesson.gameType === 'sequence' && (
+                <SequenceBuilderRunner
+                  key={`seq-${lesson.id}-${playNonce}`}
+                  questions={sequenceQuestions}
+                  onComplete={handleFinishGame}
+                />
+              )}
+            </>
+          ) : (
+            <div className="space-y-5">
+              {/* Confidence vs Reality Feedback Banner */}
+              {feedback && (
+                <div
+                  className={`rounded-xl border p-5 ${
+                    feedback.tone === 'emerald'
+                      ? 'border-emerald-300 bg-emerald-50/80'
+                      : feedback.tone === 'amber'
+                        ? 'border-amber-300 bg-amber-50/80'
+                        : feedback.tone === 'indigo'
+                          ? 'border-indigo-200 bg-indigo-50/70'
+                          : 'border-rose-300 bg-rose-50/80'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Award
+                          className={`h-5 w-5 shrink-0 ${
+                            feedback.tone === 'emerald'
+                              ? 'text-emerald-700'
+                              : feedback.tone === 'amber'
+                                ? 'text-amber-800'
+                                : feedback.tone === 'indigo'
+                                  ? 'text-indigo-800'
+                                  : 'text-rose-700'
+                          }`}
+                        />
+                        <h4 className="font-display text-base font-bold text-slate-900">
+                          {feedback.headline}
+                        </h4>
+                      </div>
+                      <p className="text-sm leading-relaxed text-slate-700">{feedback.body}</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleReplay}
+                      className="studio-btn-secondary whitespace-nowrap shrink-0"
+                    >
+                      <RotateCcw className="h-4 w-4" />
+                      Replay to Beat Best
+                    </button>
+                  </div>
+
+                  {existingScore && (
+                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200/80 pt-3 text-xs text-slate-600 tabular-nums">
+                      <span>
+                        Latest Score:{' '}
+                        <strong className="font-mono text-slate-900">
+                          {lastAttemptScore ?? existingScore.bestScorePct}%
+                        </strong>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        First Diagnostic Score (Locked):{' '}
+                        <strong className="font-mono text-slate-900">
+                          {existingScore.firstScorePct}%
+                        </strong>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Attempts: <strong className="font-mono text-slate-900">{existingScore.attempts}</strong>
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Adaptive Quick Tip Scaffold Card (score < 60% or any Red rating) */}
+      {showQuickTip && (
+        <div className="studio-card lesson-frame-marigold bg-[#D98A16]/8 p-5">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/30 text-amber-900">
+                <Lightbulb className="h-5 w-5" />
+              </div>
+              <div>
+                <h4 className="font-display text-sm font-bold text-amber-950">
+                  Quick Tip Scaffold
+                </h4>
+                <p className="mt-1 text-sm leading-relaxed text-amber-900">
+                  {lesson.quickTip}
+                </p>
+              </div>
+            </div>
+            <SpeechButton text={`Quick Tip. ${lesson.quickTip}`} label="Read quick tip aloud" />
+          </div>
+        </div>
+      )}
+
+      {/* Adaptive Exceeding Boss Challenge (Royal Violet / Indigo Accent — unlocked at >= 85%) */}
+      {bossUnlocked && (
+        <div className="studio-card lesson-frame-cobalt overflow-hidden">
+          <div className="exceeding-gradient px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-cyan-200 backdrop-blur-xs">
+                  <Diamond className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-medium text-indigo-100">
+                    <span>Unlocked at 80%+</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Exceeding Boss Challenge</span>
+                  </div>
+                  <h4 className="font-display text-lg font-bold text-white">
+                    {exceedingComplete
+                      ? 'Diamond Badge Earned!'
+                      : 'Prove Deeper Mastery for a Diamond Badge'}
+                  </h4>
+                </div>
+              </div>
+              <SpeechButton
+                text={`Exceeding Boss Challenge. ${lesson.exceedingChallenge.prompt}`}
+                label="Read Boss Challenge aloud"
+              />
+            </div>
+          </div>
+
+          <div className="p-6">
+            {exceedingComplete ? (
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-indigo-50/70 p-4">
+                <div className="flex items-start gap-3">
+                  <Sparkles className="mt-0.5 h-5 w-5 text-violet-700 shrink-0" />
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">
+                      Outstanding computational thinking — Exceeding Diamond logged!
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-slate-700">
+                      {lesson.exceedingChallenge.explanation}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-base font-medium leading-relaxed text-slate-900">
+                  {lesson.exceedingChallenge.prompt}
+                </p>
+
+                <div className="space-y-2.5">
+                  {shuffledBoss.options.map((opt, idx) => {
+                    const isSelected = bossSelected === idx;
+                    const isCorrect = idx === shuffledBoss.correctIndex;
+                    let style =
+                      'border-slate-200 bg-white text-slate-800 hover:border-indigo-300 hover:bg-slate-50';
+                    if (bossSubmitted && isCorrect) {
+                      style = 'border-emerald-500 bg-emerald-50 text-emerald-950';
+                    } else if (bossSubmitted && isSelected && !isCorrect) {
+                      style = 'border-rose-400 bg-rose-50 text-rose-950';
+                    } else if (isSelected) {
+                      style = 'border-indigo-700 bg-indigo-50/80 text-indigo-950 ring-2 ring-indigo-600/20';
+                    }
+
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        disabled={bossSubmitted && bossSelected === shuffledBoss.correctIndex}
+                        onClick={() => {
+                          setBossSelected(idx);
+                          if (bossSubmitted) setBossSubmitted(false);
+                        }}
+                        className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all duration-150 active:scale-[0.99] ${style}`}
+                      >
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
+                          {String.fromCharCode(65 + idx)}
+                        </span>
+                        <span className="leading-relaxed">{opt}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {bossSubmitted && bossSelected !== shuffledBoss.correctIndex && (
+                  <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                    Not quite yet — think carefully about what each instruction actually does and try another option!
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={bossSelected === null}
+                    onClick={handleBossSubmit}
+                    className="inline-flex items-center gap-2 rounded-xl exceeding-gradient px-5 py-2.5 text-sm font-semibold shadow-sm hover:opacity-95 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 transition-all"
+                  >
+                    <Sparkles className="h-4 w-4" />
+                    Submit Boss Answer
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Step 3: Optional Post-Diagnostic 60-Second Computing Sprint */}
+      {existingScore && !isPlaying && (
+        <ComputingSprint student={student} unit={unit} unitLessons={unitLessons} />
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// PROGRESSIVE HINT TOGGLE (Non-punitive scaffold for KS2 pupils)
+// ============================================================================
+function ProgressiveHint({ hint }: { hint?: string }) {
+  const [open, setOpen] = useState(false);
+  if (!hint) return null;
+
+  return (
+    <div>
+      {!open ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 transition-colors"
+        >
+          <HelpCircle className="h-3.5 w-3.5" />
+          Need a Hint?
+        </button>
+      ) : (
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-950">
+          <Lightbulb className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+          <span>
+            <strong>Hint:</strong> {hint}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// MODE 1: LIGHTNING QUIZ
+// ============================================================================
+function LightningQuizRunner({
+  questions,
+  onComplete,
+}: {
+  questions: QuizQuestion[];
+  onComplete: (scorePct: number) => void;
+}) {
+  // Shuffle each question's answer options once on mount so the correct choice varies across A–D
+  const [shuffledQuestions] = useState<QuizQuestion[]>(() =>
+    questions.map((q) => {
+      const mixed = shuffleOptionsWithAnswer(q.options, q.correctIndex);
+      return { ...q, options: mixed.options, correctIndex: mixed.correctIndex };
+    })
+  );
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [autoAdvancePending, setAutoAdvancePending] = useState(false);
+
+  const total = shuffledQuestions.length;
+  const answeredCount = Object.keys(answers).length;
+  const furthestReachable = Math.min(total - 1, answeredCount);
+  const selected = answers[index] ?? null;
+  const answered = selected !== null;
+
+  // Automatically move to the next question ~1.8s after answering the current frontier question
+  useEffect(() => {
+    if (!autoAdvancePending) return;
+    const timer = window.setTimeout(() => {
+      setAutoAdvancePending(false);
+      if (index + 1 >= total) {
+        const right = shuffledQuestions.reduce(
+          (acc, q, idx) => acc + (answers[idx] === q.correctIndex ? 1 : 0),
+          0
+        );
+        onComplete(Math.round((right / Math.max(1, total)) * 100));
+      } else {
+        setIndex((i) => Math.min(total - 1, i + 1));
+      }
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [autoAdvancePending, index, total, answers, shuffledQuestions, onComplete]);
+
+  if (total === 0) {
+    return <p className="text-sm text-slate-500">No quiz questions have been added to this lesson yet.</p>;
+  }
+
+  const current = shuffledQuestions[index];
+  const isCorrect = selected === current.correctIndex;
+  const progressPct = Math.round((answeredCount / total) * 100);
+
+  const handleChoose = (optIdx: number) => {
+    if (answered) return;
+    setAnswers((prev) => ({ ...prev, [index]: optIdx }));
+    setAutoAdvancePending(true);
+  };
+
+  const handleGoPrev = () => {
+    if (index <= 0) return;
+    setAutoAdvancePending(false);
+    setIndex((i) => i - 1);
+  };
+
+  const handleGoNext = () => {
+    setAutoAdvancePending(false);
+    if (index + 1 >= total) {
+      if (answeredCount < total) return;
+      const right = shuffledQuestions.reduce(
+        (acc, q, idx) => acc + (answers[idx] === q.correctIndex ? 1 : 0),
+        0
+      );
+      onComplete(Math.round((right / total) * 100));
+    } else if (index < furthestReachable) {
+      setIndex((i) => i + 1);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-slate-600 tabular-nums">
+          <span>
+            Question {index + 1} of {total}
+          </span>
+          <span>
+            {answeredCount}/{total} answered ({progressPct}%)
+          </span>
+        </div>
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-[#2554D4] transition-all duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        {/* Question Step Dots — Jump Back & Forward to Any Answered Question */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {shuffledQuestions.map((q, qIdx) => {
+            const ans = answers[qIdx];
+            const isAns = ans !== undefined;
+            const isRight = isAns && ans === q.correctIndex;
+            const canJump = qIdx <= furthestReachable;
+            const isActive = qIdx === index;
+            return (
+              <button
+                key={q.id}
+                type="button"
+                disabled={!canJump}
+                onClick={() => {
+                  setAutoAdvancePending(false);
+                  setIndex(qIdx);
+                }}
+                aria-label={`Go to question ${qIdx + 1}`}
+                className={`flex h-7 min-w-[28px] items-center justify-center rounded-lg border-2 px-1.5 font-mono text-xs font-extrabold transition-all ${
+                  isActive
+                    ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs scale-105'
+                    : isAns
+                      ? isRight
+                        ? 'border-[#0F8B6D] bg-emerald-50 text-[#065F46] hover:bg-emerald-100'
+                        : 'border-[#E04E32] bg-rose-50 text-[#991B1B] hover:bg-rose-100'
+                      : canJump
+                        ? 'border-slate-300 bg-white text-slate-700 hover:border-[#2554D4]'
+                        : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                }`}
+              >
+                {isAns ? (isRight ? '✓' : '✗') : qIdx + 1}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="flex items-start justify-between gap-4">
+        <h4 className="font-display text-base font-bold leading-snug text-slate-900 sm:text-lg">
+          {current.prompt}
+        </h4>
+        <SpeechButton
+          text={`${current.prompt}. ${current.options.map((o, i) => `Option ${String.fromCharCode(65 + i)}: ${o}`).join('. ')}`}
+          label="Read question aloud"
+        />
+      </div>
+
+      {!answered && <ProgressiveHint key={current.id} hint={current.hint} />}
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {current.options.map((option, optIdx) => {
+          let cls =
+            'border-slate-400 bg-slate-50 text-slate-900 hover:border-[#2554D4] hover:bg-blue-50/70 hover:shadow-sm';
+          if (answered) {
+            if (optIdx === current.correctIndex) {
+              cls = 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-500/25';
+            } else if (optIdx === selected) {
+              cls = 'border-rose-500 bg-rose-50 text-rose-950 ring-2 ring-rose-400/20';
+            } else {
+              cls = 'border-slate-300 bg-slate-100/60 text-slate-400';
+            }
+          }
+
+          return (
+            <button
+              key={optIdx}
+              type="button"
+              disabled={answered}
+              onClick={() => handleChoose(optIdx)}
+              className={`flex items-start gap-3 rounded-xl border-2 px-4 py-3.5 text-left text-sm font-semibold transition-all duration-150 active:scale-[0.99] ${cls}`}
+            >
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-current font-mono text-xs font-bold">
+                {String.fromCharCode(65 + optIdx)}
+              </span>
+              <span className="leading-relaxed">{option}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {answered && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 p-4 ${
+            isCorrect ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50'
+          }`}
+        >
+          <div className="flex items-start gap-3 max-w-2xl">
+            {isCorrect ? (
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            ) : (
+              <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+            )}
+            <div className="text-sm">
+              <p className={`font-extrabold ${isCorrect ? 'text-emerald-900' : 'text-rose-900'}`}>
+                {isCorrect ? 'Right answer! Brilliant work!' : 'Not quite right — here is why:'}
+              </p>
+              <p className="mt-0.5 leading-relaxed text-slate-700">{current.explanation}</p>
+              {autoAdvancePending && (
+                <p className="mt-1.5 font-mono text-[11px] font-bold text-[#2554D4]">
+                  {index + 1 >= total
+                    ? 'Moving to your score automatically…'
+                    : 'Moving to the next question automatically… (or tap Previous to review)'}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Back & Forward Question Navigation Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 pt-3">
+        <button
+          type="button"
+          disabled={index === 0}
+          onClick={handleGoPrev}
+          className="studio-btn-secondary text-xs px-4 py-2 disabled:opacity-40"
+        >
+          ← Previous Question
+        </button>
+
+        <div className="flex items-center gap-2">
+          {index < furthestReachable ? (
+            <button
+              type="button"
+              onClick={handleGoNext}
+              className="studio-btn-primary text-xs px-4 py-2"
+            >
+              Next Question →
+            </button>
+          ) : answered && index + 1 >= total ? (
+            <button
+              type="button"
+              onClick={handleGoNext}
+              className="studio-btn-primary text-xs px-5 py-2"
+            >
+              See My Score →
+            </button>
+          ) : (
+            <span className="text-xs font-semibold text-slate-400">
+              Choose an answer above to continue
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// MODE 2: MATCH-UP CHALLENGE (Shuffled ONCE on mount, rock-solid stable order!)
+// ============================================================================
+function MatchUpRunner({
+  pairs,
+  onComplete,
+}: {
+  pairs: MatchPair[];
+  onComplete: (scorePct: number) => void;
+}) {
+  const [shuffledRight] = useState<MatchPair[]>(() => shuffleArray(pairs));
+  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
+  const [matchedIds, setMatchedIds] = useState<Set<string>>(() => new Set());
+  const [wrongFlash, setWrongFlash] = useState<{ leftId: string; rightId: string } | null>(null);
+  const [attempts, setAttempts] = useState(0);
+
+  if (pairs.length === 0) {
+    return <p className="text-sm text-slate-500">No matching pairs have been added to this lesson yet.</p>;
+  }
+
+  const handleRightClick = (rightPairId: string) => {
+    if (!selectedLeftId || matchedIds.has(rightPairId)) return;
+    const nextAttempts = attempts + 1;
+    setAttempts(nextAttempts);
+
+    if (selectedLeftId === rightPairId) {
+      const nextMatched = new Set(matchedIds);
+      nextMatched.add(rightPairId);
+      setMatchedIds(nextMatched);
+      setSelectedLeftId(null);
+      setWrongFlash(null);
+
+      if (nextMatched.size === pairs.length) {
+        const accuracy = Math.min(100, Math.round((pairs.length / nextAttempts) * 100));
+        window.setTimeout(() => onComplete(accuracy), 350);
+      }
+    } else {
+      setWrongFlash({ leftId: selectedLeftId, rightId: rightPairId });
+      window.setTimeout(() => {
+        setWrongFlash(null);
+      }, 650);
+    }
+  };
+
+  const currentAccuracy =
+    attempts > 0 ? Math.min(100, Math.round((matchedIds.size / attempts) * 100)) : 100;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100/70 px-4 py-2.5 text-xs font-medium text-slate-600 tabular-nums">
+        <span>
+          Matched <strong className="font-mono text-slate-900">{matchedIds.size}</strong> of{' '}
+          <strong className="font-mono text-slate-900">{pairs.length}</strong> pairs
+        </span>
+        <span>
+          Accuracy: <strong className="font-mono text-indigo-800">{currentAccuracy}%</strong>
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <div className="space-y-2.5">
+          <div className="text-xs font-semibold text-slate-500">1. Choose a block or term</div>
+          {pairs.map((pair) => {
+            const isMatched = matchedIds.has(pair.id);
+            const isSelected = selectedLeftId === pair.id;
+            const isWrong = wrongFlash?.leftId === pair.id;
+
+            let cls =
+              'border-slate-400 bg-slate-50 text-slate-900 hover:border-indigo-800 hover:bg-indigo-50/70 hover:shadow-xs';
+            if (isMatched) {
+              cls = 'border-emerald-500 bg-emerald-50 text-emerald-900';
+            } else if (isWrong) {
+              cls = 'border-rose-500 bg-rose-50 text-rose-900';
+            } else if (isSelected) {
+              cls = 'border-indigo-900 bg-indigo-100 text-indigo-950 ring-2 ring-indigo-800/20';
+            }
+
+            return (
+              <div key={pair.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isMatched}
+                  onClick={() => setSelectedLeftId(pair.id)}
+                  className={`flex flex-1 items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left font-mono text-sm font-bold transition-all duration-150 active:scale-[0.99] ${cls}`}
+                >
+                  <span>{pair.left}</span>
+                  {isMatched && <Check className="h-4 w-4 text-emerald-600 shrink-0" />}
+                </button>
+                <SpeechButton text={pair.left} label={`Read ${pair.left}`} />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="space-y-2.5">
+          <div className="text-xs font-semibold text-slate-500">2. Click its matching meaning</div>
+          {shuffledRight.map((pair) => {
+            const isMatched = matchedIds.has(pair.id);
+            const isWrong = wrongFlash?.rightId === pair.id;
+
+            let cls = selectedLeftId
+              ? 'border-slate-400 bg-slate-50 text-slate-900 hover:border-indigo-800 hover:bg-indigo-50/70 hover:shadow-xs'
+              : 'border-slate-300 bg-slate-100 text-slate-600';
+            if (isMatched) {
+              cls = 'border-emerald-500 bg-emerald-50 text-emerald-900';
+            } else if (isWrong) {
+              cls = 'border-rose-500 bg-rose-50 text-rose-900';
+            }
+
+            return (
+              <div key={pair.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isMatched || !selectedLeftId}
+                  onClick={() => handleRightClick(pair.id)}
+                  className={`flex flex-1 items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition-all duration-150 active:scale-[0.99] ${cls}`}
+                >
+                  <span className="leading-relaxed">{pair.right}</span>
+                  {isMatched && <Check className="h-4 w-4 text-emerald-600 shrink-0" />}
+                </button>
+                <SpeechButton text={pair.right} label="Read definition" />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {wrongFlash && (
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-medium text-rose-700">
+          Not a match — check the wording carefully and try another pair!
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ============================================================================
+// MODE 3: SPOT THE BUG
+// ============================================================================
+function SpotTheBugRunner({
+  questions,
+  onComplete,
+}: {
+  questions: BugQuestion[];
+  onComplete: (scorePct: number) => void;
+}) {
+  // Shuffle reason options once on mount so the correct explanation is not always Option A
+  const [shuffledBugs] = useState<BugQuestion[]>(() =>
+    questions.map((q) => {
+      const mixed = shuffleOptionsWithAnswer(q.reasonOptions, q.correctReasonIndex);
+      return {
+        ...q,
+        reasonOptions: mixed.options,
+        correctReasonIndex: mixed.correctIndex,
+      };
+    })
+  );
+  const [index, setIndex] = useState(0);
+  const [draftLine, setDraftLine] = useState<number | null>(null);
+  const [draftReason, setDraftReason] = useState<number | null>(null);
+  const [submissions, setSubmissions] = useState<
+    Record<number, { line: number; reason: number; pts: number }>
+  >({});
+  const [autoAdvancePending, setAutoAdvancePending] = useState(false);
+
+  const total = shuffledBugs.length;
+  const submittedCount = Object.keys(submissions).length;
+  const furthestReachable = Math.min(total - 1, submittedCount);
+
+  useEffect(() => {
+    if (!autoAdvancePending) return;
+    const timer = window.setTimeout(() => {
+      setAutoAdvancePending(false);
+      if (index + 1 >= total) {
+        const earned = Object.values(submissions).reduce((sum, s) => sum + s.pts, 0);
+        onComplete(Math.round((earned / Math.max(1, total)) * 100));
+      } else {
+        setIndex((i) => Math.min(total - 1, i + 1));
+        setDraftLine(null);
+        setDraftReason(null);
+      }
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [autoAdvancePending, index, total, submissions, onComplete]);
+
+  if (total === 0) {
+    return <p className="text-sm text-slate-500">No debugging challenges have been added to this lesson yet.</p>;
+  }
+
+  const current = shuffledBugs[index];
+  const saved = submissions[index] ?? null;
+  const submitted = saved !== null;
+  const selectedLine = saved ? saved.line : draftLine;
+  const selectedReason = saved ? saved.reason : draftReason;
+  const progressPct = Math.round((submittedCount / total) * 100);
+
+  const handleSubmitBug = () => {
+    if (draftLine === null || draftReason === null || submitted) return;
+    let pts = 0;
+    if (draftLine === current.bugLineIndex) pts += 0.5;
+    if (draftReason === current.correctReasonIndex) pts += 0.5;
+    setSubmissions((prev) => ({
+      ...prev,
+      [index]: { line: draftLine, reason: draftReason, pts },
+    }));
+    setAutoAdvancePending(true);
+  };
+
+  const handleGoPrev = () => {
+    if (index <= 0) return;
+    setAutoAdvancePending(false);
+    setIndex((i) => i - 1);
+  };
+
+  const handleNext = () => {
+    setAutoAdvancePending(false);
+    if (index + 1 >= total) {
+      if (submittedCount < total) return;
+      const earned = Object.values(submissions).reduce((sum, s) => sum + s.pts, 0);
+      onComplete(Math.round((earned / total) * 100));
+    } else if (index < furthestReachable) {
+      setIndex((i) => i + 1);
+      setDraftLine(null);
+      setDraftReason(null);
+    }
+  };
+
+  const fullyCorrect =
+    submitted &&
+    selectedLine === current.bugLineIndex &&
+    selectedReason === current.correctReasonIndex;
+
+  return (
+    <div className="space-y-5">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-medium text-slate-600 tabular-nums">
+          <span>
+            Debug Challenge {index + 1} of {total}
+          </span>
+          <span>{progressPct}% complete</span>
+        </div>
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full bg-[#2554D4] transition-all duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="flex items-start justify-between gap-4">
+        <h4 className="font-display text-base font-bold leading-snug text-slate-900">
+          {current.prompt}
+        </h4>
+        <SpeechButton text={current.prompt} label="Read debugging prompt aloud" />
+      </div>
+
+      {!submitted && <ProgressiveHint key={current.id} hint={current.hint} />}
+
+      <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900 text-slate-100 shadow-sm">
+        <div className="border-b border-slate-800 px-4 py-2.5 text-xs font-medium text-slate-400">
+          Step 1 — Click the line containing the bug
+        </div>
+        <div className="divide-y divide-slate-800/80">
+          {current.codeLines.map((line, lineIdx) => {
+            const isPicked = selectedLine === lineIdx;
+            const isActualBug = lineIdx === current.bugLineIndex;
+
+            let rowCls = 'hover:bg-slate-800/80 text-slate-100';
+            if (submitted) {
+              if (isActualBug) {
+                rowCls = 'bg-emerald-950/90 text-emerald-200';
+              } else if (isPicked && !isActualBug) {
+                rowCls = 'bg-rose-950/90 text-rose-200';
+              }
+            } else if (isPicked) {
+              rowCls = 'bg-[#2554D4] text-white';
+            }
+
+            return (
+              <button
+                key={lineIdx}
+                type="button"
+                disabled={submitted}
+                onClick={() => setDraftLine(lineIdx)}
+                className={`flex w-full items-center gap-4 px-4 py-3 text-left font-mono text-sm tracking-wide transition-colors ${rowCls}`}
+              >
+                <span className="w-6 shrink-0 text-right text-xs text-slate-400 tabular-nums">
+                  {lineIdx + 1}
+                </span>
+                <span className="flex-1 whitespace-pre-wrap">{line}</span>
+                {submitted && isActualBug && (
+                  <span className="text-xs font-sans font-semibold text-emerald-300 shrink-0">
+                    Buggy line
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="space-y-2.5">
+        <div className="text-xs font-semibold text-slate-600">
+          Step 2 — Explain why this line causes the bug
+        </div>
+        {current.reasonOptions.map((reason, rIdx) => {
+          const isPicked = selectedReason === rIdx;
+          const isCorrect = rIdx === current.correctReasonIndex;
+
+          let cls = 'border-slate-400 bg-slate-50 text-slate-900 hover:border-[#2554D4] hover:bg-blue-50/70';
+          if (submitted) {
+            if (isCorrect) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
+            else if (isPicked) cls = 'border-rose-500 bg-rose-50 text-rose-950';
+            else cls = 'border-slate-300 bg-slate-100/60 text-slate-400';
+          } else if (isPicked) {
+            cls = 'border-[#2554D4] bg-blue-100 text-blue-950 ring-2 ring-[#2554D4]/20';
+          }
+
+          return (
+            <button
+              key={rIdx}
+              type="button"
+              disabled={submitted}
+              onClick={() => setDraftReason(rIdx)}
+              className={`flex w-full items-start gap-3 rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition-all duration-150 active:scale-[0.99] ${cls}`}
+            >
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current font-mono text-xs font-bold">
+                {String.fromCharCode(65 + rIdx)}
+              </span>
+              <span className="leading-relaxed">{reason}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {submitted && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-4 rounded-xl border-2 p-4 ${
+            fullyCorrect ? 'border-emerald-500 bg-emerald-50' : 'border-amber-400 bg-amber-50'
+          }`}
+        >
+          <div className="flex items-start gap-3 max-w-2xl">
+            {fullyCorrect ? (
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            ) : (
+              <Bug className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
+            )}
+            <div className="text-sm">
+              <p className="font-extrabold text-slate-900">
+                {fullyCorrect
+                  ? 'Right answer! Bug squashed — you spotted both the line and the reason.'
+                  : `Not quite — Line ${current.bugLineIndex + 1} was the faulty instruction.`}
+              </p>
+              <p className="mt-0.5 leading-relaxed text-slate-700">{current.explanation}</p>
+              {autoAdvancePending && (
+                <p className="mt-1.5 font-mono text-[11px] font-bold text-[#2554D4]">
+                  Moving to the next question automatically…
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 pt-3">
+        <button
+          type="button"
+          disabled={index === 0}
+          onClick={handleGoPrev}
+          className="studio-btn-secondary text-xs px-4 py-2 disabled:opacity-40"
+        >
+          ← Previous Bug
+        </button>
+
+        {!submitted ? (
+          <button
+            type="button"
+            disabled={draftLine === null || draftReason === null}
+            onClick={handleSubmitBug}
+            className="studio-btn-primary text-xs px-5 py-2"
+          >
+            Check My Fix
+          </button>
+        ) : index < furthestReachable ? (
+          <button type="button" onClick={handleNext} className="studio-btn-primary text-xs px-4 py-2">
+            Next Bug →
+          </button>
+        ) : index + 1 >= total ? (
+          <button type="button" onClick={handleNext} className="studio-btn-primary text-xs px-5 py-2">
+            Finish &amp; See Score →
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// MODE 4: SEQUENCE BUILDER (Stable deranged shuffle + step-by-step execution trace)
+// ============================================================================
+function SequenceBuilderRunner({
+  questions,
+  onComplete,
+}: {
+  questions: SequenceQuestion[];
+  onComplete: (scorePct: number) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const [earnedRatio, setEarnedRatio] = useState(0);
+
+  if (questions.length === 0) {
+    return <p className="text-sm text-slate-500">No sequence puzzles have been added to this lesson yet.</p>;
+  }
+
+  const current = questions[index];
+
+  return (
+    <SequenceSinglePuzzle
+      key={current.id}
+      puzzle={current}
+      puzzleIndex={index}
+      totalPuzzles={questions.length}
+      onFinishPuzzle={(ratio) => {
+        const nextTotal = earnedRatio + ratio;
+        if (index + 1 >= questions.length) {
+          onComplete(Math.round((nextTotal / questions.length) * 100));
+        } else {
+          setEarnedRatio(nextTotal);
+          setIndex((i) => i + 1);
+        }
+      }}
+    />
+  );
+}
+
+function SequenceSinglePuzzle({
+  puzzle,
+  puzzleIndex,
+  totalPuzzles,
+  onFinishPuzzle,
+}: {
+  puzzle: SequenceQuestion;
+  puzzleIndex: number;
+  totalPuzzles: number;
+  onFinishPuzzle: (accuracyRatio: number) => void;
+}) {
+  const [orderedSteps, setOrderedSteps] = useState<string[]>(() =>
+    shuffleDeranged(puzzle.steps)
+  );
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  const moveStep = (fromIdx: number, toIdx: number) => {
+    if (submitted || toIdx < 0 || toIdx >= orderedSteps.length) return;
+    const next = [...orderedSteps];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setOrderedSteps(next);
+    setSelectedIdx(null);
+  };
+
+  const handleCardClick = (idx: number) => {
+    if (submitted) return;
+    if (selectedIdx === null) {
+      setSelectedIdx(idx);
+    } else if (selectedIdx === idx) {
+      setSelectedIdx(null);
+    } else {
+      // Swap clicked positions smoothly
+      const next = [...orderedSteps];
+      [next[selectedIdx], next[idx]] = [next[idx], next[selectedIdx]];
+      setOrderedSteps(next);
+      setSelectedIdx(null);
+    }
+  };
+
+  const correctPositions = orderedSteps.filter((step, idx) => step === puzzle.steps[idx]).length;
+  const accuracyRatio = puzzle.steps.length > 0 ? correctPositions / puzzle.steps.length : 1;
+  const allCorrect = correctPositions === puzzle.steps.length;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between text-xs font-medium text-slate-600 tabular-nums">
+        <span>
+          Sequence Challenge {puzzleIndex + 1} of {totalPuzzles}
+        </span>
+        <span>Use arrows or tap two steps to swap them</span>
+      </div>
+
+      <div className="flex items-start justify-between gap-4">
+        <h4 className="font-display text-base font-bold leading-snug text-slate-900">
+          {puzzle.prompt}
+        </h4>
+        <SpeechButton text={puzzle.prompt} label="Read sequence prompt aloud" />
+      </div>
+
+      {!submitted && <ProgressiveHint hint={puzzle.hint} />}
+
+      <div className="space-y-2.5">
+        {orderedSteps.map((stepText, idx) => {
+          const isSelected = selectedIdx === idx;
+          const isExactSpot = submitted && stepText === puzzle.steps[idx];
+          const isWrongSpot = submitted && stepText !== puzzle.steps[idx];
+
+          let cardCls =
+            'border-slate-400 bg-slate-50 text-slate-900 hover:border-indigo-800 hover:bg-indigo-50/60';
+          if (isExactSpot) {
+            cardCls = 'border-emerald-500 bg-emerald-50 text-emerald-950';
+          } else if (isWrongSpot) {
+            cardCls = 'border-rose-400 bg-rose-50 text-rose-950';
+          } else if (isSelected) {
+            cardCls = 'border-indigo-900 bg-indigo-100 text-indigo-950 ring-2 ring-indigo-800/20';
+          }
+
+          return (
+            <div
+              key={`${stepText}-${idx}`}
+              className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 transition-all ${cardCls}`}
+            >
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold text-white tabular-nums">
+                {idx + 1}
+              </span>
+
+              <button
+                type="button"
+                disabled={submitted}
+                onClick={() => handleCardClick(idx)}
+                className="flex-1 text-left text-sm font-semibold leading-relaxed"
+              >
+                {stepText}
+              </button>
+
+              {!submitted ? (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => moveStep(idx, idx - 1)}
+                    aria-label="Move step up"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-slate-400 bg-white text-slate-800 hover:border-indigo-800 hover:bg-indigo-50 hover:text-indigo-950 disabled:opacity-30"
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === orderedSteps.length - 1}
+                    onClick={() => moveStep(idx, idx + 1)}
+                    aria-label="Move step down"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border-2 border-slate-400 bg-white text-slate-800 hover:border-indigo-800 hover:bg-indigo-50 hover:text-indigo-950 disabled:opacity-30"
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
+                <span className="shrink-0">
+                  {isExactSpot ? (
+                    <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+                  ) : (
+                    <XCircle className="h-5 w-5 text-rose-600" />
+                  )}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {!submitted ? (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setSubmitted(true)}
+            className="studio-btn-primary"
+          >
+            <Play className="h-4 w-4" />
+            Run &amp; Check Sequence
+          </button>
+        </div>
+      ) : (
+        <div
+          className={`space-y-3 rounded-xl border p-4 ${
+            allCorrect ? 'border-emerald-300 bg-emerald-50' : 'border-amber-300 bg-amber-50'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <p className="text-sm font-bold text-slate-900">
+                {allCorrect
+                  ? 'Perfect sequence! Every step ran in the exact right order.'
+                  : `${correctPositions} of ${puzzle.steps.length} steps landed in the exact right slot.`}
+              </p>
+              <p className="text-sm leading-relaxed text-slate-700">{puzzle.explanation}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onFinishPuzzle(accuracyRatio)}
+              className="studio-btn-primary whitespace-nowrap shrink-0"
+            >
+              {puzzleIndex + 1 >= totalPuzzles ? 'See My Score' : 'Next Sequence →'}
+            </button>
+          </div>
+
+          {!allCorrect && (
+            <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-1">
+              <div className="font-semibold text-slate-900">Correct Execution Order:</div>
+              {puzzle.steps.map((s, i) => (
+                <div key={i} className="text-slate-700">
+                  <strong className="font-mono text-indigo-800">{i + 1}.</strong> {s}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,695 @@
+export type YearGroup = 'Year 3' | 'Year 4' | 'Year 5' | 'Year 6';
+export type TermId = 'Term 1' | 'Term 2' | 'Term 3';
+export type RagRating = 'red' | 'amber' | 'green';
+export type PracticalRubricLevel = 'emerging' | 'secure' | 'mastery';
+export type GameType = 'quiz' | 'match' | 'bug' | 'sequence';
+export type AidCategory =
+  | 'starter-scaffold'
+  | 'visual-walkthrough'
+  | 'stretch-challenge'
+  | 'parent-home-guide';
+
+export interface ClassroomPointAward {
+  id: string;
+  points: number;
+  reason: string;
+  lessonId?: string;
+  lessonTitle?: string;
+  awardedAt: string;
+}
+
+export interface StudentProfile {
+  preferredName?: string;
+  houseTeam?: string;
+  favouriteTopic?: string;
+  favouriteTool?: string;
+  codingGoal?: string;
+  aboutMe?: string;
+  avatarDataUrl?: string; // Compact 160x160 compressed square thumbnail (<= 45k chars)
+  avatarPresetId?: string;
+  profileThemeId?: string;
+  textEffectId?: string;
+  buttonEffectId?: string;
+  frameEffectId?: string;
+  seenUnlockIds?: string[];
+  classroomPoints?: number;
+  classroomPointHistory?: ClassroomPointAward[];
+  updatedAt?: string;
+}
+
+export interface Student {
+  code: string;
+  firstName?: string;
+  lastName?: string;
+  displayName: string; // Full name for Teacher Command Centre & SLT Reports
+  className: string;
+  yearGroup: YearGroup;
+  active: boolean;
+  profile?: StudentProfile;
+}
+
+export interface WordWallItem {
+  term: string;
+  definition: string;
+}
+
+export interface Unit {
+  id: string;
+  yearGroup: YearGroup;
+  term: string;
+  unitNumber?: number; // 1, 2 (Term 1), 3, 4 (Term 2) or 5, 6 (Term 3)
+  strand?: string;
+  softwareTool?: string;
+  title: string;
+  wordWall: WordWallItem[];
+  isArchived: boolean;
+}
+
+export interface LessonObjective {
+  id: string;
+  text: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  hint?: string;
+  explanation: string;
+}
+
+export interface MatchPair {
+  id: string;
+  left: string;
+  right: string;
+}
+
+export interface BugQuestion {
+  id: string;
+  prompt: string;
+  codeLines: string[];
+  bugLineIndex: number; // 0-based index into codeLines
+  reasonOptions: string[];
+  correctReasonIndex: number;
+  hint?: string;
+  explanation: string;
+}
+
+export interface SequenceQuestion {
+  id: string;
+  prompt: string;
+  steps: string[]; // Canonical correct top-to-bottom order
+  hint?: string;
+  explanation: string;
+}
+
+export type GameDataItem = QuizQuestion | MatchPair | BugQuestion | SequenceQuestion;
+
+export type VisualPreview =
+  | {
+      kind: 'logo';
+      title: string;
+      caption?: string;
+      targetSides: number;
+      actualAngle: number;
+      repeatCount: number;
+      stepLength?: number;
+    }
+  | {
+      kind: 'scratch';
+      title: string;
+      caption?: string;
+      blocks: Array<{
+        label: string;
+        category: 'event' | 'motion' | 'looks' | 'sound' | 'control' | 'variable' | 'sensing';
+        indent?: number;
+      }>;
+    }
+  | {
+      kind: 'spreadsheet';
+      title: string;
+      caption?: string;
+      columns: string[];
+      rows: Array<{ rowNum: number; cells: string[]; highlightCol?: number }>;
+      formulaBar?: { cellRef: string; formula: string };
+    }
+  | {
+      kind: 'network';
+      title: string;
+      caption?: string;
+      nodes: Array<{
+        id: string;
+        label: string;
+        role: 'device' | 'switch' | 'router' | 'server' | 'wap';
+      }>;
+      highlightPacket?: string;
+    };
+
+export interface ExceedingChallenge {
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
+export interface LessonResourceLink {
+  id: string;
+  title: string;
+  url: string;
+  kind: 'slides' | 'worksheet' | 'video' | 'interactive' | 'other';
+  note?: string;
+}
+
+export interface LessonHomePack {
+  bigIdea: string;
+  stepByStep: string[];
+  workedExample: {
+    title: string;
+    walkthrough: string;
+    takeaway: string;
+  };
+  tryAtHome: {
+    title: string;
+    instructions: string;
+    toolName: string;
+    toolUrl?: string;
+  };
+  quickRescue: Array<{
+    problem: string;
+    fix: string;
+  }>;
+  externalResources?: LessonResourceLink[];
+}
+
+export interface TeachingAidCard {
+  id: string;
+  category: AidCategory;
+  title: string;
+  targetAudience: string;
+  summary: string;
+  steps: string[];
+  printableTip: string;
+}
+
+export interface LessonTeachingAids {
+  liveDemoScript: string;
+  commonMisconceptions: Array<{
+    misconception: string;
+    quickFix: string;
+  }>;
+  plenaryQuestion: string;
+  assignableCards: TeachingAidCard[];
+}
+
+export interface Lesson {
+  id: string;
+  unitId: string;
+  lessonNumber: number;
+  title: string;
+  learningObjective: string;
+  objectives: LessonObjective[];
+  gameType: GameType;
+  gameData: GameDataItem[];
+  visualPreview?: VisualPreview;
+  exceedingChallenge: ExceedingChallenge;
+  quickTip: string;
+  homePack?: LessonHomePack;
+  teachingAids?: LessonTeachingAids;
+}
+
+export interface AcademicCalendarWeek {
+  id: string; // e.g., 'T2-W01'
+  term: TermId;
+  teachingWeekNumber: number | null; // 1..12 for teaching weeks, null for holiday breaks
+  label: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  dateRangeLabel: string;
+  isHoliday?: boolean;
+  specialEvent?: string;
+  isCompressedWeek?: boolean;
+  teachingDays?: number;
+  pacingGuidance?: string;
+}
+
+export type TeacherAwardKind =
+  | 'star-of-the-week'
+  | 'coding-buddy'
+  | 'debugging-hero'
+  | 'perseverance-star'
+  | 'creative-designer'
+  | 'digital-citizen';
+
+export interface TeacherAward {
+  id: string;
+  studentCode: string;
+  className: string;
+  yearGroup: YearGroup;
+  kind: TeacherAwardKind;
+  title: string;
+  citation: string;
+  awardedBy: string;
+  awardedAt: string; // ISO string
+}
+
+export type LabSeatingMode = 'differentiated' | 'paired' | 'custom';
+
+export interface ShortTermPlanData {
+  subject: string;
+  topic: string;
+  newtonValue: string;
+  britishValue: string;
+  qatarIdentityValue: string;
+  characterEducationFocus: string;
+  starterActivity: string;
+  learningObjectiveWalt: string;
+  successCriteriaWilf: string;
+  mainActivity: string;
+  differentiation: string;
+  plenary: string;
+  criticalThinking: string;
+  professionalDevelopmentEvidence: string;
+  keyVocabulary: string;
+  resources: string;
+  evaluationNotes: string;
+}
+
+export type ShortTermPlanOverride = Partial<ShortTermPlanData> & {
+  updatedAt?: string;
+};
+
+export interface DirectMessage {
+  id: string;
+  studentCode: string; // Strictly 1-to-1 private thread between this student and the teacher
+  studentName: string;
+  className: string;
+  yearGroup: YearGroup;
+  sender: 'student' | 'teacher';
+  body: string;
+  lessonId?: string;
+  lessonTitle?: string;
+  createdAt: string;
+  readByTeacher: boolean;
+  readByStudent: boolean;
+}
+
+export type NotificationKind =
+  | 'student-message'
+  | 'teacher-reply'
+  | 'help-pack'
+  | 'award'
+  | 'silent-hand'
+  | 'announcement';
+
+export interface AppNotification {
+  id: string;
+  audience: 'teacher' | 'student' | 'class' | 'year' | 'all-students';
+  targetId?: string; // studentCode, className, or yearGroup
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  createdAt: string;
+  lessonId?: string;
+  studentCode?: string;
+  readByIds: string[]; // 'teacher' or studentCode strings
+}
+
+export interface LessonReflectionNote {
+  id: string; // "${className}::${lessonId}"
+  className: string;
+  lessonId: string;
+  lessonTitle: string;
+  note: string;
+  labIssue?: string;
+  labIssueResolved?: boolean;
+  updatedAt: string;
+}
+
+export interface StarOfTheWeekRecord {
+  id: string;
+  weekKey: string;
+  weekLabel: string;
+  yearGroup: YearGroup;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  score: number;
+  breakdown: string;
+  reason: string;
+  awardedAt: string;
+}
+
+export interface TermPointsArchive {
+  id: string;
+  termLabel: string;
+  archivedAt: string;
+  totalPoints: number;
+  topStudents: Array<{
+    studentCode: string;
+    studentName: string;
+    className: string;
+    points: number;
+  }>;
+}
+
+export interface ProjectorExitPoll {
+  id: string;
+  className: string;
+  lessonId: string;
+  question: string;
+  mode: 'thumbs' | 'abcd';
+  options: string[];
+  manualCounts: number[];
+  studentVotes: Record<string, number>;
+  isOpen: boolean;
+  createdAt: string;
+}
+
+export type BirdRarity = 'normal' | 'rare' | 'super-rare' | 'legendary';
+
+export type BirdBodyShape = 'round' | 'songbird' | 'owl' | 'phoenix' | 'swift';
+export type BirdWingStyle = 'feather' | 'crystal' | 'star' | 'leaf' | 'cyber';
+export type BirdCrestStyle = 'tuft' | 'crown' | 'halo' | 'antenna' | 'plume';
+export type BirdTailStyle = 'fan' | 'ribbon' | 'flame' | 'comet';
+
+export interface MagicalBird {
+  id: string;
+  name: string;
+  speciesTitle: string;
+  rarity: BirdRarity;
+  bodyShape: BirdBodyShape;
+  wingStyle: BirdWingStyle;
+  crestStyle: BirdCrestStyle;
+  tailStyle: BirdTailStyle;
+  paletteId: string;
+  coinValue: number;
+  gemValue: number;
+  hatchedAt: string;
+}
+
+export interface PupilGameHighScores {
+  treasureHunt: number;
+  skyDash: number;
+  bugBuster: number;
+  vaultHeist: number;
+}
+
+export type AbilityTier = 'foundation' | 'core' | 'stretch';
+
+export interface LessonUnlockProgress {
+  guideStudied?: boolean;
+  slidesViewed?: boolean;
+  objectivesRated?: boolean;
+  checkInDone?: boolean;
+}
+
+export interface ActivityRewardLogEntry {
+  id: string;
+  label: string;
+  coins: number;
+  gems: number;
+  xp: number;
+  createdAt: string;
+}
+
+export interface PupilGamificationState {
+  eggStage: 0 | 1 | 2 | 3 | 4; // 0: Intact, 1: Small Crack, 2: Glowing Cracks, 3: Intense Wobble, 4: Ready to Hatch!
+  eggFragments: number; // 3 fragments craft an instant bonus egg ready to hatch
+  coins: number;
+  gems: number;
+  streak: number;
+  totalCorrectAnswers: number;
+  hatchedBirds: MagicalBird[];
+  equippedBirdId: string | null;
+  gameHighScores: PupilGameHighScores;
+  seenQuestionIds?: string[]; // Bounded last 100 seen question IDs so questions do not repeat
+  abilityTier?: AbilityTier; // Adaptive KS2 difficulty level
+  recentAccuracyWindow?: boolean[]; // Bounded last 8 answers to adjust difficulty cleanly
+  lessonStepsCompleted?: Record<string, LessonUnlockProgress>; // key: lessonId -> unlock progress
+  claimedActivityKeys?: string[]; // Bounded deduplication keys for one-time lesson/activity rewards
+  claimedPathwayIds?: string[]; // Claimed Reward Pathway milestone IDs
+  claimedClassChests?: string[]; // Claimed Class Cooperative Treasure Chest IDs
+  claimedSetBonusIds?: string[]; // Claimed Collector Set Bonus IDs
+  recentRewards?: ActivityRewardLogEntry[]; // Bounded last 16 earned rewards
+  ownedMarketPerks?: string[]; // Purchased perch frames, certificate seals, badges
+  equippedPerchFrame?: string | null; // Optional House-Style frame for companion bird
+  tradesCompleted?: number; // Fair classmate trades completed in own class
+  activityXpBonus?: number; // Stored XP earned across reflections, polls, pathway claims, mini-games & trades
+  updatedAt: string;
+}
+
+export interface BirdTradeOffer {
+  code: string; // 4-digit class-only trade code
+  fromStudentCode: string;
+  fromStudentFirstName: string;
+  className: string;
+  bird: MagicalBird;
+  wantedRarity?: BirdRarity | 'any';
+  note?: string;
+  status: 'open' | 'completed' | 'cancelled';
+  createdAt: string;
+}
+
+export interface TeacherPlatformControls {
+  allowGames: boolean;
+  requireLessonBeforeGames: boolean;
+  allowMagicalEgg: boolean;
+  allowBirdTrading: boolean;
+  allowMarketShop: boolean;
+  allowStudentMessages: boolean;
+  allowPrintingCertificates: boolean;
+  allowPastLearning: boolean;
+  allowWordWallAndTools: boolean;
+  allowAbilityTierSwitch: boolean;
+  lockedAbilityTier: 'auto' | AbilityTier;
+  classOverrides?: Record<
+    string,
+    Partial<Omit<TeacherPlatformControls, 'classOverrides'>>
+  >;
+}
+
+export interface ForcedLessonAssignment {
+  lessonId: string;
+  unitId: string;
+  lockedToLesson: boolean;
+  teacherNote?: string;
+  setAt: string;
+}
+
+export type PlatformActivityCategory =
+  | 'lesson'
+  | 'game'
+  | 'birds'
+  | 'market'
+  | 'certificate'
+  | 'teacher'
+  | 'auth';
+
+export interface PlatformActivityLogEntry {
+  id: string;
+  timestamp: string;
+  actorRole: 'student' | 'teacher';
+  actorName: string;
+  actorCode?: string;
+  className?: string;
+  yearGroup?: YearGroup;
+  category: PlatformActivityCategory;
+  action: string;
+  detail?: string;
+}
+
+export interface UnitBirdScarcityConfig {
+  maxSuperRarePerClassPerUnit: number;
+  maxLegendaryPerClassPerUnit: number;
+  superRareClaimedByUnitClass: Record<string, string[]>; // key: `${unitId}::${className}` -> studentCodes
+  legendaryClaimedByUnitClass: Record<string, string[]>; // key: `${unitId}::${className}` -> studentCodes
+  grantedSparksByUnitClass: Record<
+    string,
+    Record<string, 'super-rare' | 'legendary'>
+  >; // key: `${unitId}::${className}` -> { [studentCode]: tier }
+}
+
+export interface ScheduleSettings {
+  activeTerm: TermId;
+  unlockMode: 'calendar-auto' | 'manual';
+  simulatedDate: string | null; // YYYY-MM-DD or null for live clock with Term 2 W1 floor
+  manualUnlockedWeekByTerm: Record<string, number>; // key: `${yearGroup}::${term}` -> max week unlocked (1..12)
+  weekOverrides: Record<string, 'unlocked' | 'locked'>; // key: `${yearGroup}::${weekId}`
+  weeklyLessonOrder: Record<string, string[]>; // key: `${yearGroup}::${term}` -> ordered lessonIds (length 12)
+  teacherAwards?: TeacherAward[]; // Persisted Teacher Custom Star Awards & Shout-Outs
+  labSeatingPlans?: Record<string, string[]>; // key: className -> 25-PC array of studentCode | ''
+  shortTermPlans?: Record<string, ShortTermPlanOverride>; // key: lessonId -> teacher-edited NIS Short Term Plan fields
+  termMarkOverrides?: Record<string, number>; // key: `${studentCode}::${term}` -> teacher-moderated practical term mark (0..25, no written exams)
+  directMessages?: DirectMessage[]; // Private 1-to-1 Student <-> Teacher messages only (never peer-to-peer)
+  notifications?: AppNotification[]; // Role-scoped notifications for teacher & individual students
+  allowStudentMessages?: boolean; // Defaults to true; teacher can pause/enable student messaging anytime
+  lessonReflections?: Record<string, LessonReflectionNote>; // Private teacher lesson notes & lab hardware issues
+  starOfTheWeekHistory?: StarOfTheWeekRecord[]; // Official Computing Star of the Week winners per year group
+  termPointsArchives?: TermPointsArchive[]; // Archived classroom points leaderboards per term
+  activeExitPoll?: ProjectorExitPoll | null; // Live anonymous Exit Ticket poll for Projector Mode
+  pupilGamification?: Record<string, PupilGamificationState>; // key: studentCode -> Magical Egg, Aviary, Coins, Gems, Game High Scores
+  birdTradeOffers?: BirdTradeOffer[]; // Classroom-safe 4-digit bird trade codes
+  allowBirdTrading?: boolean; // Teacher toggle to lock/unlock bird trading during lessons (defaults to true)
+  teacherControls?: TeacherPlatformControls; // Full global & per-class teacher controls
+  forcedLessonsByClass?: Record<string, ForcedLessonAssignment>; // key: className -> forced lesson
+  forcedLessonsByYear?: Record<string, ForcedLessonAssignment>; // key: yearGroup -> forced lesson
+  platformActivityLog?: PlatformActivityLogEntry[]; // Bounded recent platform activity audit log (max 180)
+  unitBirdScarcity?: UnitBirdScarcityConfig; // Unit-wide scarce Super Rare & Legendary bird rules + Golden Sparks
+}
+
+export interface AssignedAid {
+  id: string;
+  lessonId: string;
+  aidId: string;
+  aidTitle: string;
+  category: AidCategory;
+  targetType: 'pupil' | 'class';
+  targetId: string; // studentCode or className
+  className: string;
+  teacherNote: string;
+  assignedAt: string;
+  openedByPupil?: boolean;
+}
+
+export interface ClassState {
+  className: string;
+  yearGroup: YearGroup;
+  activeUnitId: string;
+  activeLessonId: string;
+}
+
+export interface Assessment {
+  id: string; // "${studentCode}_${objectiveId}"
+  studentCode: string;
+  className: string;
+  unitId: string;
+  lessonId: string;
+  objectiveId: string;
+  initialRating: RagRating;
+  currentRating: RagRating;
+  verifiedGreen: boolean;
+  needsHelp: boolean;
+  absent: boolean;
+  reflection: string;
+  updatedAt: string;
+}
+
+export interface GameScore {
+  id: string; // "${studentCode}_${lessonId}"
+  studentCode: string;
+  className: string;
+  unitId: string;
+  term: string;
+  lessonId: string;
+  firstScorePct: number;
+  bestScorePct: number;
+  attempts: number;
+  exceedingComplete: boolean;
+  updatedAt: string;
+}
+
+export interface SprintScore {
+  id: string; // "${studentCode}_${unitId}"
+  studentCode: string;
+  displayName: string;
+  className: string;
+  unitId: string;
+  bestSprintScore: number;
+  bestStreak: number;
+  attempts: number;
+  updatedAt: string;
+}
+
+export interface TeacherNote {
+  id: string; // "${studentCode}_${unitId}"
+  studentCode: string;
+  unitId: string;
+  note: string;
+  practicalLevel?: PracticalRubricLevel;
+  updatedAt: string;
+}
+
+export interface TeacherProfile {
+  displayName: string;
+  roleTitle: string;
+  schoolName: string;
+  email: string;
+  roomNumber: string;
+  officeHours: string;
+  bio: string;
+  welcomeMessage: string;
+  avatarDataUrl?: string; // Compact 160x160 compressed square thumbnail (<= 45k chars)
+  avatarPresetId?: string;
+  updatedAt?: string;
+}
+
+export interface AppSettings {
+  teacherPin: string;
+  schedule: ScheduleSettings;
+  teacherProfile?: TeacherProfile;
+}
+
+export interface AfLDatabase {
+  students: Student[];
+  units: Unit[];
+  lessons: Lesson[];
+  classStates: ClassState[];
+  assessments: Assessment[];
+  gameScores: GameScore[];
+  sprintScores: SprintScore[];
+  teacherNotes: TeacherNote[];
+  assignedAids: AssignedAid[];
+  settings: AppSettings;
+}
+
+export type TrendDirection = 'rising' | 'steady' | 'dipping' | 'new';
+export type AttainmentBand = 'Greater Depth' | 'Expected' | 'Working Towards' | 'Unassessed';
+
+export interface MisconceptionStatus {
+  flagged: boolean;
+  reason: 'overconfident' | 'underconfident' | null;
+  label: string;
+}
+
+export interface ImportUnitBundle {
+  unit: Omit<Unit, 'id' | 'isArchived'> & { id?: string; isArchived?: boolean };
+  lessons: Array<Omit<Lesson, 'id' | 'unitId'> & { id?: string; unitId?: string }>;
+}
+
+export interface CloudSyncStatus {
+  connected: boolean;
+  syncing: boolean;
+  userEmail: string | null;
+  lastSyncedAt: string | null;
+  error: string | null;
+}
+
+export interface PlenaryInsights {
+  hardestObjective: {
+    number: number;
+    text: string;
+    redAndAmberPct: number;
+    redCount: number;
+    amberCount: number;
+  } | null;
+  overconfidentCount: number;
+  underconfidentCount: number;
+  averageFirstPct: number | null;
+  averageBestPct: number | null;
+  reflections: Array<{ studentCode: string; displayName: string; text: string }>;
+  talkingPoint: string;
+}
+
+export interface SmartLabPairingPlan {
+  mentorPairs: Array<{
+    mentor: Student;
+    mentee: Student;
+    focusReason: string;
+  }>;
+  guidedTable: Array<{
+    student: Student;
+    reason: string;
+  }>;
+  independentStretch: Student[];
+}

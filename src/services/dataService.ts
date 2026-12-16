@@ -1,0 +1,4184 @@
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  limit,
+  onSnapshot,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  type Unsubscribe,
+} from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { getScheduleKey, getWeekOverrideKey } from '../data/academicCalendar';
+import {
+  buildDefaultWeeklyLessonOrder,
+  createDefaultScheduleSettings,
+  createSeedDatabase,
+  SAMPLE_KS2_STUDENTS,
+  TERM1_SEED_LESSONS,
+  TERM1_SEED_UNITS,
+} from '../data/seedData';
+import {
+  auth,
+  db as firestoreDb,
+  handleFirestoreError,
+  OperationType,
+  signInTeacherWithGoogle,
+  signOutTeacherGoogle,
+} from '../firebase';
+import type {
+  AfLDatabase,
+  BirdRarity,
+  ClassroomPointAward,
+  LessonReflectionNote,
+  ProjectorExitPoll,
+  StarOfTheWeekRecord,
+  TermPointsArchive,
+  AidCategory,
+  AppNotification,
+  Assessment,
+  AssignedAid,
+  BirdTradeOffer,
+  ClassState,
+  CloudSyncStatus,
+  DirectMessage,
+  AbilityTier,
+  ForcedLessonAssignment,
+  GameScore,
+  ImportUnitBundle,
+  Lesson,
+  LessonResourceLink,
+  MagicalBird,
+  NotificationKind,
+  PlatformActivityCategory,
+  PlatformActivityLogEntry,
+  PracticalRubricLevel,
+  PupilGameHighScores,
+  PupilGamificationState,
+  RagRating,
+  ScheduleSettings,
+  ShortTermPlanOverride,
+  SprintScore,
+  Student,
+  StudentProfile,
+  TeacherAward,
+  TeacherAwardKind,
+  TeacherNote,
+  TeacherPlatformControls,
+  TeacherProfile,
+  TermId,
+  Unit,
+  UnitBirdScarcityConfig,
+  YearGroup,
+} from '../types/afl';
+import { generateTypoProofCode, isVerifiedGreen, sanitiseLoginCode } from '../utils/aflHelpers';
+import {
+  createDefaultGamificationState,
+  generateProceduralBird,
+} from '../utils/magicalBirds';
+import {
+  createDefaultTeacherProfile,
+  sanitiseStudentProfile,
+  sanitiseTeacherProfile,
+} from '../utils/profileHelpers';
+
+// v3 upgrades seamlessly to the 483-pupil NIS West Bay roster, 96 Term 2/3 Teach Computing lessons & 2026–2027 calendar
+const STORAGE_KEY = 'computecheck_ks2_db_v3';
+
+export const DEFAULT_TEACHER_CONTROLS: Omit<TeacherPlatformControls, 'classOverrides'> = {
+  allowGames: true,
+  requireLessonBeforeGames: true,
+  allowMagicalEgg: true,
+  allowBirdTrading: true,
+  allowMarketShop: true,
+  allowStudentMessages: true,
+  allowPrintingCertificates: true,
+  allowPastLearning: true,
+  allowWordWallAndTools: true,
+  allowAbilityTierSwitch: true,
+  lockedAbilityTier: 'auto',
+};
+
+export const DEFAULT_UNIT_BIRD_SCARCITY: UnitBirdScarcityConfig = {
+  maxSuperRarePerClassPerUnit: 4,
+  maxLegendaryPerClassPerUnit: 2,
+  superRareClaimedByUnitClass: {},
+  legendaryClaimedByUnitClass: {},
+  grantedSparksByUnitClass: {},
+};
+
+type Listener = () => void;
+
+function toFirestoreId(raw: string): string {
+  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+  return cleaned.slice(0, 128) || 'doc';
+}
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) out[k] = v;
+  }
+  return out;
+}
+
+/**
+ * Hybrid Local-First + Firebase Firestore Sync Repository Layer.
+ * - Reads synchronously from localStorage cache so the UI responds in <10ms even offline.
+ * - Supports 483+ NIS West Bay pupils, 96 Term 2 & 3 lessons, Qatar 2026–2027 calendar drip-release,
+ *   flexible lesson reordering, custom resource links, and teacher-assigned differentiated Help Packs.
+ */
+class AfLDataService {
+  private cache: AfLDatabase | null = null;
+  private listeners = new Set<Listener>();
+  private syncListeners = new Set<Listener>();
+  private cloudUnsubs: Unsubscribe[] = [];
+  private currentUser: User | null = null;
+  private syncStatus: CloudSyncStatus = {
+    connected: false,
+    syncing: false,
+    userEmail: null,
+    lastSyncedAt: null,
+    error: null,
+  };
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      onAuthStateChanged(auth, (user) => {
+        this.currentUser = user;
+        if (user && user.emailVerified) {
+          this.attachCloudListeners(user);
+        } else {
+          this.detachCloudListeners();
+          this.setSyncStatus({
+            connected: false,
+            syncing: false,
+            userEmail: null,
+            lastSyncedAt: null,
+            error: null,
+          });
+        }
+      });
+    }
+  }
+
+  private setSyncStatus(next: Partial<CloudSyncStatus>) {
+    this.syncStatus = { ...this.syncStatus, ...next };
+    this.syncListeners.forEach((l) => l());
+  }
+
+  public getCloudSyncStatus(): CloudSyncStatus {
+    return this.syncStatus;
+  }
+
+  public subscribeSyncStatus(listener: Listener): () => void {
+    this.syncListeners.add(listener);
+    return () => {
+      this.syncListeners.delete(listener);
+    };
+  }
+
+  private isCloudActive(): boolean {
+    return Boolean(this.currentUser && this.currentUser.emailVerified && this.syncStatus.connected);
+  }
+
+  private schoolUid(): string | null {
+    return this.currentUser?.uid ?? null;
+  }
+
+  private detachCloudListeners() {
+    this.cloudUnsubs.forEach((unsub) => unsub());
+    this.cloudUnsubs = [];
+  }
+
+  private attachCloudListeners(user: User) {
+    this.detachCloudListeners();
+    const uid = user.uid;
+    this.setSyncStatus({
+      connected: true,
+      syncing: true,
+      userEmail: user.email,
+      error: null,
+    });
+
+    void this.ensureSchoolWorkspaceDoc(uid);
+
+    const bindCollection = <T>(
+      subName: string,
+      key: keyof Pick<
+        AfLDatabase,
+        | 'students'
+        | 'units'
+        | 'lessons'
+        | 'classStates'
+        | 'assessments'
+        | 'gameScores'
+        | 'sprintScores'
+        | 'teacherNotes'
+        | 'assignedAids'
+      >
+    ) => {
+      const path = `schools/${uid}/${subName}`;
+      const q = query(
+        collection(firestoreDb, path),
+        where('ownerUid', '==', uid),
+        limit(1000)
+      );
+      const unsub = onSnapshot(
+        q,
+        (snap) => {
+          if (snap.empty) {
+            this.setSyncStatus({ syncing: false });
+            return;
+          }
+          const items = snap.docs.map((d) => {
+            const raw = d.data() as Record<string, unknown>;
+            const { ownerUid: _o, createdAt: _c, updatedAt: rawUpd, ...rest } = raw;
+            const isoUpdated =
+              rawUpd && typeof (rawUpd as { toDate?: () => Date }).toDate === 'function'
+                ? (rawUpd as { toDate: () => Date }).toDate().toISOString()
+                : new Date().toISOString();
+            if (
+              key === 'students' ||
+              key === 'units' ||
+              key === 'lessons' ||
+              key === 'classStates' ||
+              key === 'assignedAids'
+            ) {
+              return rest as T;
+            }
+            return { ...rest, updatedAt: isoUpdated } as T;
+          });
+
+          const current = this.load();
+          const nextDb: AfLDatabase = { ...current, [key]: items };
+          this.saveLocalOnly(nextDb);
+          this.setSyncStatus({
+            connected: true,
+            syncing: false,
+            lastSyncedAt: new Date().toISOString(),
+            error: null,
+          });
+        },
+        (error) => {
+          this.setSyncStatus({
+            syncing: false,
+            error: 'Cloud listener paused — continuing with local cache.',
+          });
+          try {
+            handleFirestoreError(error, OperationType.LIST, path);
+          } catch {
+            // Keep classroom UI running smoothly on local cache
+          }
+        }
+      );
+      this.cloudUnsubs.push(unsub);
+    };
+
+    bindCollection<Student>('students', 'students');
+    bindCollection<Unit>('units', 'units');
+    bindCollection<Lesson>('lessons', 'lessons');
+    bindCollection<ClassState>('classStates', 'classStates');
+    bindCollection<Assessment>('assessments', 'assessments');
+    bindCollection<GameScore>('gameScores', 'gameScores');
+    bindCollection<SprintScore>('sprintScores', 'sprintScores');
+    bindCollection<TeacherNote>('teacherNotes', 'teacherNotes');
+    bindCollection<AssignedAid>('assignedAids', 'assignedAids');
+
+    const schoolPath = `schools/${uid}`;
+    const unsubSchool = onSnapshot(
+      doc(firestoreDb, 'schools', uid),
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data() as {
+            teacherPin?: string;
+            schedule?: ScheduleSettings;
+            teacherProfile?: TeacherProfile;
+          };
+          const current = this.load();
+          let changed = false;
+          const nextSettings = { ...current.settings };
+          if (data.teacherPin && data.teacherPin !== current.settings.teacherPin) {
+            nextSettings.teacherPin = data.teacherPin;
+            changed = true;
+          }
+          if (data.schedule && typeof data.schedule === 'object') {
+            nextSettings.schedule = {
+              ...createDefaultScheduleSettings(),
+              ...data.schedule,
+            };
+            changed = true;
+          }
+          if (data.teacherProfile && typeof data.teacherProfile === 'object') {
+            nextSettings.teacherProfile = {
+              ...createDefaultTeacherProfile(),
+              ...data.teacherProfile,
+            };
+            changed = true;
+          }
+          if (changed) {
+            this.saveLocalOnly({ ...current, settings: nextSettings });
+          }
+        }
+        this.setSyncStatus({ syncing: false, lastSyncedAt: new Date().toISOString() });
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.GET, schoolPath);
+        } catch {
+          // Graceful local fallback
+        }
+      }
+    );
+    this.cloudUnsubs.push(unsubSchool);
+  }
+
+  private async ensureSchoolWorkspaceDoc(uid: string): Promise<void> {
+    const ref = doc(firestoreDb, 'schools', uid);
+    try {
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        const local = this.load();
+        const tp = sanitiseTeacherProfile(local.settings.teacherProfile);
+        await setDoc(ref, {
+          ownerUid: uid,
+          schoolName: tp.schoolName || 'Newton International School West Bay',
+          teacherName: tp.displayName || 'Mr. Mohammed Omar',
+          teacherPin: local.settings.teacherPin || '1234',
+          schedule: local.settings.schedule,
+          teacherProfile: tp,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.WRITE, `schools/${uid}`);
+      } catch {
+        // Silent local fallback
+      }
+    }
+  }
+
+  private async upsertDoc(
+    subName: string,
+    rawId: string,
+    fullPayload: Record<string, unknown>,
+    updateFields: Record<string, unknown>
+  ): Promise<void> {
+    if (!this.isCloudActive()) return;
+    const uid = this.schoolUid();
+    if (!uid) return;
+    const docId = toFirestoreId(rawId);
+    const path = `schools/${uid}/${subName}/${docId}`;
+    const ref = doc(firestoreDb, `schools/${uid}/${subName}`, docId);
+    try {
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        await updateDoc(ref, {
+          ...stripUndefined(updateFields),
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(ref, {
+          ...stripUndefined(fullPayload),
+          ownerUid: uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+    } catch (error) {
+      this.setSyncStatus({ error: 'Last cloud sync write failed; saved locally.' });
+      try {
+        handleFirestoreError(error, OperationType.WRITE, path);
+      } catch {
+        // Never crash classroom workflow
+      }
+    }
+  }
+
+  private async removeDoc(subName: string, rawId: string): Promise<void> {
+    if (!this.isCloudActive()) return;
+    const uid = this.schoolUid();
+    if (!uid) return;
+    const docId = toFirestoreId(rawId);
+    const path = `schools/${uid}/${subName}/${docId}`;
+    try {
+      await deleteDoc(doc(firestoreDb, `schools/${uid}/${subName}`, docId));
+      this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+    } catch (error) {
+      try {
+        handleFirestoreError(error, OperationType.DELETE, path);
+      } catch {
+        // Ignore gracefully
+      }
+    }
+  }
+
+  public async connectGoogleCloudSync(): Promise<{ ok: boolean; message: string }> {
+    try {
+      const user = await signInTeacherWithGoogle();
+      if (!user.emailVerified) {
+        return { ok: false, message: 'Please use a verified Google account for Cloud Sync.' };
+      }
+      await this.ensureSchoolWorkspaceDoc(user.uid);
+      return {
+        ok: true,
+        message: `Connected to Firebase Cloud Sync as ${user.email}.`,
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
+      return { ok: false, message: msg };
+    }
+  }
+
+  public async disconnectGoogleCloudSync(): Promise<void> {
+    this.detachCloudListeners();
+    await signOutTeacherGoogle();
+  }
+
+  public async syncLocalSnapshotToCloud(): Promise<{ ok: boolean; message: string }> {
+    const uid = this.schoolUid();
+    if (!uid || !this.currentUser?.emailVerified) {
+      return { ok: false, message: 'Sign in with Google first to sync your school data to the cloud.' };
+    }
+    this.setSyncStatus({ syncing: true, error: null });
+    const db = this.load();
+    await this.ensureSchoolWorkspaceDoc(uid);
+
+    try {
+      const tp = sanitiseTeacherProfile(db.settings.teacherProfile);
+      await updateDoc(doc(firestoreDb, 'schools', uid), {
+        schoolName: tp.schoolName,
+        teacherName: tp.displayName,
+        teacherPin: db.settings.teacherPin,
+        schedule: db.settings.schedule,
+        teacherProfile: tp,
+        updatedAt: serverTimestamp(),
+      });
+    } catch {
+      // Ignore if just created
+    }
+
+    const tasks: Array<Promise<void>> = [];
+    for (const s of db.students) {
+      const cleanProfile = s.profile ? sanitiseStudentProfile(s.profile) : undefined;
+      tasks.push(
+        this.upsertDoc(
+          'students',
+          s.code,
+          { ...s, ...(cleanProfile ? { profile: cleanProfile } : {}) },
+          {
+            firstName: s.firstName,
+            lastName: s.lastName,
+            displayName: s.displayName,
+            className: s.className,
+            yearGroup: s.yearGroup,
+            active: s.active,
+            ...(cleanProfile ? { profile: cleanProfile } : {}),
+          }
+        )
+      );
+    }
+    for (const u of db.units) {
+      tasks.push(
+        this.upsertDoc('units', u.id, { ...u }, {
+          yearGroup: u.yearGroup,
+          term: u.term,
+          unitNumber: u.unitNumber,
+          strand: u.strand,
+          softwareTool: u.softwareTool,
+          title: u.title,
+          wordWall: u.wordWall,
+          isArchived: u.isArchived,
+        })
+      );
+    }
+    for (const l of db.lessons) {
+      tasks.push(
+        this.upsertDoc('lessons', l.id, { ...l }, {
+          unitId: l.unitId,
+          lessonNumber: l.lessonNumber,
+          title: l.title,
+          learningObjective: l.learningObjective,
+          objectives: l.objectives,
+          gameType: l.gameType,
+          gameData: l.gameData,
+          visualPreview: l.visualPreview,
+          exceedingChallenge: l.exceedingChallenge,
+          quickTip: l.quickTip,
+          homePack: l.homePack,
+          teachingAids: l.teachingAids,
+        })
+      );
+    }
+    for (const cs of db.classStates) {
+      tasks.push(
+        this.upsertDoc('classStates', cs.className, { ...cs }, {
+          className: cs.className,
+          yearGroup: cs.yearGroup,
+          activeUnitId: cs.activeUnitId,
+          activeLessonId: cs.activeLessonId,
+        })
+      );
+    }
+    for (const a of db.assessments) {
+      const { updatedAt: _u, ...rest } = a;
+      tasks.push(
+        this.upsertDoc('assessments', a.id, rest, {
+          currentRating: a.currentRating,
+          verifiedGreen: a.verifiedGreen,
+          needsHelp: a.needsHelp,
+          absent: a.absent,
+          reflection: a.reflection,
+        })
+      );
+    }
+    for (const g of db.gameScores) {
+      const { updatedAt: _u, ...rest } = g;
+      tasks.push(
+        this.upsertDoc('gameScores', g.id, rest, {
+          bestScorePct: g.bestScorePct,
+          attempts: g.attempts,
+          exceedingComplete: g.exceedingComplete,
+        })
+      );
+    }
+    for (const sp of db.sprintScores) {
+      const { updatedAt: _u, ...rest } = sp;
+      tasks.push(
+        this.upsertDoc('sprintScores', sp.id, rest, {
+          displayName: sp.displayName,
+          bestSprintScore: sp.bestSprintScore,
+          bestStreak: sp.bestStreak,
+          attempts: sp.attempts,
+        })
+      );
+    }
+    for (const n of db.teacherNotes) {
+      const { updatedAt: _u, ...rest } = n;
+      tasks.push(
+        this.upsertDoc('teacherNotes', n.id, rest, {
+          note: n.note,
+          practicalLevel: n.practicalLevel ?? null,
+        })
+      );
+    }
+    for (const aid of db.assignedAids) {
+      tasks.push(
+        this.upsertDoc('assignedAids', aid.id, { ...aid }, {
+          teacherNote: aid.teacherNote,
+          openedByPupil: Boolean(aid.openedByPupil),
+        })
+      );
+    }
+
+    await Promise.all(tasks);
+    this.setSyncStatus({ syncing: false, lastSyncedAt: new Date().toISOString(), error: null });
+    return {
+      ok: true,
+      message: `Synced ${db.units.length} units, ${db.lessons.length} lessons, ${db.students.length} pupils, and ${db.assignedAids.length} assigned help aids to Firebase Cloud.`,
+    };
+  }
+
+  // ===================== LOCAL STORAGE CORE =====================
+
+  private load(): AfLDatabase {
+    if (this.cache) return this.cache;
+    const CLEAN_SLATE_KEY = 'computecheck_ks2_clean_slate_v3';
+    try {
+      const cleanSlateApplied = localStorage.getItem(CLEAN_SLATE_KEY) === '1';
+      if (!cleanSlateApplied) {
+        const fresh = createSeedDatabase();
+        localStorage.setItem(CLEAN_SLATE_KEY, '1');
+        this.saveLocalOnly(fresh);
+        return fresh;
+      }
+
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as AfLDatabase;
+        if (parsed && Array.isArray(parsed.students) && Array.isArray(parsed.units)) {
+          let mutated = false;
+          if (!parsed.settings || !parsed.settings.teacherPin) {
+            parsed.settings = {
+              teacherPin: '1234',
+              schedule: createDefaultScheduleSettings(),
+            };
+            mutated = true;
+          } else if (!parsed.settings.schedule) {
+            parsed.settings.schedule = createDefaultScheduleSettings();
+            mutated = true;
+          }
+          if (!Array.isArray(parsed.sprintScores)) {
+            parsed.sprintScores = [];
+            mutated = true;
+          }
+          if (!Array.isArray(parsed.assignedAids)) {
+            parsed.assignedAids = [];
+            mutated = true;
+          }
+          if (!Array.isArray(parsed.settings.schedule.teacherAwards)) {
+            parsed.settings.schedule.teacherAwards = [];
+            mutated = true;
+          }
+
+          // Guarantee the 4 sample year-group students exist (accessible strictly in Teacher Panel)
+          const existingCodes = new Set(parsed.students.map((s) => s.code));
+          const missingSamples = SAMPLE_KS2_STUDENTS.filter((s) => !existingCodes.has(s.code));
+          if (missingSamples.length > 0) {
+            parsed.students = [...missingSamples.map((s) => ({ ...s })), ...parsed.students];
+            mutated = true;
+          }
+
+          // Seamless non-destructive upgrade: merge Term 1 Units 1–2 (48 lessons) & schedule keys into existing saved databases
+          const hasTerm1Units = parsed.units.some((u) => u.term === 'Term 1');
+          if (!hasTerm1Units) {
+            const existingUnitIds = new Set(parsed.units.map((u) => u.id));
+            const existingLessonIds = new Set(parsed.lessons.map((l) => l.id));
+            const addedUnits = TERM1_SEED_UNITS.filter((u) => !existingUnitIds.has(u.id)).map((u) => ({
+              ...u,
+              wordWall: [...u.wordWall],
+            }));
+            const addedLessons = TERM1_SEED_LESSONS.filter((l) => !existingLessonIds.has(l.id)).map(
+              (l) => ({ ...l })
+            );
+            parsed.units = [...addedUnits, ...parsed.units];
+            parsed.lessons = [...addedLessons, ...parsed.lessons];
+
+            const term1Orders = buildDefaultWeeklyLessonOrder(parsed.units, parsed.lessons);
+            const years: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
+            const nextManual = { ...parsed.settings.schedule.manualUnlockedWeekByTerm };
+            const nextOrders = { ...parsed.settings.schedule.weeklyLessonOrder };
+            for (const yg of years) {
+              const t1Key = getScheduleKey(yg, 'Term 1');
+              if (nextManual[t1Key] === undefined) {
+                nextManual[t1Key] = 1;
+              }
+              if (!nextOrders[t1Key] || nextOrders[t1Key].length === 0) {
+                nextOrders[t1Key] = term1Orders[t1Key] ?? [];
+              }
+            }
+            parsed.settings.schedule = {
+              ...parsed.settings.schedule,
+              manualUnlockedWeekByTerm: nextManual,
+              weeklyLessonOrder: nextOrders,
+            };
+            mutated = true;
+          }
+
+          if (mutated) {
+            this.saveLocalOnly(parsed);
+            return parsed;
+          }
+
+          this.cache = parsed;
+          return parsed;
+        }
+      }
+    } catch {
+      // Fallback cleanly to fresh Terms 1–3 seed
+    }
+    const seed = createSeedDatabase();
+    this.saveLocalOnly(seed);
+    return seed;
+  }
+
+  private saveLocalOnly(next: AfLDatabase): void {
+    this.cache = next;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Handle storage quota silently
+    }
+    this.listeners.forEach((listener) => listener());
+  }
+
+  public subscribe(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  public getSnapshot(): AfLDatabase {
+    return this.load();
+  }
+
+  public resetDemoData(): AfLDatabase {
+    const fresh = createSeedDatabase();
+    this.saveLocalOnly(fresh);
+    return fresh;
+  }
+
+  // ===================== FULL JSON BACKUP EXPORT & RESTORE =====================
+
+  public exportFullBackupJson(): string {
+    const db = this.load();
+    return JSON.stringify(
+      {
+        schemaVersion: 3,
+        exportedAt: new Date().toISOString(),
+        school: 'Newton International School West Bay',
+        data: db,
+      },
+      null,
+      2
+    );
+  }
+
+  public importFullBackupJson(raw: string): { ok: boolean; message: string } {
+    try {
+      const parsed = JSON.parse(raw) as { data?: AfLDatabase } & Partial<AfLDatabase>;
+      const candidate = (parsed.data ?? parsed) as Partial<AfLDatabase>;
+      if (
+        !candidate ||
+        !Array.isArray(candidate.students) ||
+        !Array.isArray(candidate.units) ||
+        !Array.isArray(candidate.lessons) ||
+        !Array.isArray(candidate.classStates)
+      ) {
+        return {
+          ok: false,
+          message: 'Invalid backup file: expected MyComputing JSON containing students, units, lessons, and classStates.',
+        };
+      }
+      const restored: AfLDatabase = {
+        students: candidate.students,
+        units: candidate.units,
+        lessons: candidate.lessons,
+        classStates: candidate.classStates,
+        assessments: Array.isArray(candidate.assessments) ? candidate.assessments : [],
+        gameScores: Array.isArray(candidate.gameScores) ? candidate.gameScores : [],
+        sprintScores: Array.isArray(candidate.sprintScores) ? candidate.sprintScores : [],
+        teacherNotes: Array.isArray(candidate.teacherNotes) ? candidate.teacherNotes : [],
+        assignedAids: Array.isArray(candidate.assignedAids) ? candidate.assignedAids : [],
+        settings: {
+          teacherPin: candidate.settings?.teacherPin || '1234',
+          schedule: candidate.settings?.schedule
+            ? { ...createDefaultScheduleSettings(), ...candidate.settings.schedule }
+            : createDefaultScheduleSettings(),
+        },
+      };
+      this.saveLocalOnly(restored);
+      return {
+        ok: true,
+        message: `Restored ${restored.units.length} units, ${restored.lessons.length} lessons, and ${restored.students.length} pupils successfully.`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        message: `Could not read JSON backup: ${err instanceof Error ? err.message : 'Syntax error.'}`,
+      };
+    }
+  }
+
+  public updateTeacherPin(newPin: string): void {
+    const db = this.load();
+    const cleaned = newPin.trim();
+    if (!cleaned) return;
+    this.saveLocalOnly({
+      ...db,
+      settings: { ...db.settings, teacherPin: cleaned },
+    });
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      void updateDoc(doc(firestoreDb, 'schools', uid), {
+        teacherPin: cleaned,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+    }
+  }
+
+  public authenticatePupil(rawCode: string): Student | null {
+    const db = this.load();
+    const code = sanitiseLoginCode(rawCode);
+    return db.students.find((s) => s.active && sanitiseLoginCode(s.code) === code) ?? null;
+  }
+
+  public authenticateTeacher(pin: string): boolean {
+    const db = this.load();
+    return pin.trim() === db.settings.teacherPin;
+  }
+
+  // ===================== WEEKLY CALENDAR, REORDERING & RESOURCE LINKS =====================
+
+  private persistSchedule(nextSchedule: ScheduleSettings): void {
+    const db = this.load();
+    this.saveLocalOnly({
+      ...db,
+      settings: { ...db.settings, schedule: nextSchedule },
+    });
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      void updateDoc(doc(firestoreDb, 'schools', uid), {
+        schedule: nextSchedule,
+        updatedAt: serverTimestamp(),
+      }).catch(() => {});
+    }
+  }
+
+  public updateScheduleSettings(patch: Partial<ScheduleSettings>): void {
+    const db = this.load();
+    const nextSchedule: ScheduleSettings = {
+      ...db.settings.schedule,
+      ...patch,
+    };
+    this.persistSchedule(nextSchedule);
+  }
+
+  public setManualUnlockedWeek(yearGroup: YearGroup, term: TermId, weekNumber: number): void {
+    const db = this.load();
+    const key = getScheduleKey(yearGroup, term);
+    const clamped = Math.max(1, Math.min(12, Math.round(weekNumber)));
+    const nextSchedule: ScheduleSettings = {
+      ...db.settings.schedule,
+      manualUnlockedWeekByTerm: {
+        ...db.settings.schedule.manualUnlockedWeekByTerm,
+        [key]: clamped,
+      },
+    };
+    this.persistSchedule(nextSchedule);
+  }
+
+  public setWeekOverride(
+    yearGroup: YearGroup,
+    weekId: string,
+    mode: 'unlocked' | 'locked' | null
+  ): void {
+    const db = this.load();
+    const key = getWeekOverrideKey(yearGroup, weekId);
+    const nextOverrides = { ...db.settings.schedule.weekOverrides };
+    if (mode === null) {
+      delete nextOverrides[key];
+    } else {
+      nextOverrides[key] = mode;
+    }
+    this.persistSchedule({
+      ...db.settings.schedule,
+      weekOverrides: nextOverrides,
+    });
+  }
+
+  public reorderTermLessons(yearGroup: YearGroup, term: TermId, orderedLessonIds: string[]): void {
+    const db = this.load();
+    const key = getScheduleKey(yearGroup, term);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      weeklyLessonOrder: {
+        ...db.settings.schedule.weeklyLessonOrder,
+        [key]: orderedLessonIds,
+      },
+    });
+  }
+
+  public resetTermLessonOrder(yearGroup: YearGroup, term: TermId): void {
+    const db = this.load();
+    const key = getScheduleKey(yearGroup, term);
+    const termUnits = db.units
+      .filter((u) => !u.isArchived && u.yearGroup === yearGroup && u.term === term)
+      .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0));
+    const orderedIds: string[] = [];
+    for (const u of termUnits) {
+      const uLessons = db.lessons
+        .filter((l) => l.unitId === u.id)
+        .sort((a, b) => a.lessonNumber - b.lessonNumber);
+      orderedIds.push(...uLessons.map((l) => l.id));
+    }
+    this.reorderTermLessons(yearGroup, term, orderedIds);
+  }
+
+  public saveShortTermPlanOverride(
+    lessonId: string,
+    patch: ShortTermPlanOverride
+  ): void {
+    const db = this.load();
+    const existing = db.settings.schedule.shortTermPlans ?? {};
+    const currentLessonPlan = existing[lessonId] ?? {};
+    const merged: ShortTermPlanOverride = {
+      ...currentLessonPlan,
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      shortTermPlans: {
+        ...existing,
+        [lessonId]: merged,
+      },
+    });
+  }
+
+  public resetShortTermPlanOverride(lessonId: string): void {
+    const db = this.load();
+    const existing = { ...(db.settings.schedule.shortTermPlans ?? {}) };
+    if (!(lessonId in existing)) return;
+    delete existing[lessonId];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      shortTermPlans: existing,
+    });
+  }
+
+  public savePupilTermMark(
+    studentCode: string,
+    term: TermId,
+    mark: number | null
+  ): void {
+    const db = this.load();
+    const key = `${studentCode}::${term}`;
+    const nextOverrides = { ...(db.settings.schedule.termMarkOverrides ?? {}) };
+    if (mark === null || Number.isNaN(mark)) {
+      delete nextOverrides[key];
+    } else {
+      const clamped = Math.max(0, Math.min(25, Math.round(mark * 2) / 2));
+      nextOverrides[key] = clamped;
+    }
+    this.persistSchedule({
+      ...db.settings.schedule,
+      termMarkOverrides: nextOverrides,
+    });
+  }
+
+  // ===================== PRIVATE STUDENT <-> TEACHER MESSAGING & NOTIFICATIONS =====================
+
+  public setAllowStudentMessages(enabled: boolean): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      allowStudentMessages: enabled,
+    });
+  }
+
+  public pushNotification(params: {
+    audience: AppNotification['audience'];
+    targetId?: string;
+    kind: NotificationKind;
+    title: string;
+    body: string;
+    lessonId?: string;
+    studentCode?: string;
+  }): AppNotification {
+    const db = this.load();
+    const record: AppNotification = {
+      id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      audience: params.audience,
+      ...(params.targetId ? { targetId: params.targetId } : {}),
+      kind: params.kind,
+      title: params.title.trim().slice(0, 90),
+      body: params.body.trim().slice(0, 280),
+      createdAt: new Date().toISOString(),
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      ...(params.studentCode ? { studentCode: params.studentCode } : {}),
+      readByIds: [],
+    };
+    const existing = db.settings.schedule.notifications ?? [];
+    const nextNotifications = [record, ...existing].slice(0, 250);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      notifications: nextNotifications,
+    });
+    return record;
+  }
+
+  public sendStudentMessageToTeacher(params: {
+    student: Student;
+    body: string;
+    lessonId?: string;
+    lessonTitle?: string;
+  }): DirectMessage | null {
+    const db = this.load();
+    if (db.settings.schedule.allowStudentMessages === false) return null;
+    const cleanedBody = params.body.trim().slice(0, 400);
+    if (!cleanedBody) return null;
+
+    const now = new Date().toISOString();
+    const msg: DirectMessage = {
+      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      yearGroup: params.student.yearGroup,
+      sender: 'student',
+      body: cleanedBody,
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      ...(params.lessonTitle ? { lessonTitle: params.lessonTitle } : {}),
+      createdAt: now,
+      readByTeacher: false,
+      readByStudent: true,
+    };
+
+    const existingMsgs = db.settings.schedule.directMessages ?? [];
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const teacherAlert: AppNotification = {
+      id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      audience: 'teacher',
+      kind: 'student-message',
+      title: `Message from ${params.student.displayName} (${params.student.className})`,
+      body: cleanedBody.slice(0, 180),
+      createdAt: now,
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      studentCode: params.student.code,
+      readByIds: [],
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      directMessages: [msg, ...existingMsgs].slice(0, 400),
+      notifications: [teacherAlert, ...existingNotifs].slice(0, 250),
+    });
+    return msg;
+  }
+
+  public sendTeacherReplyToStudent(params: {
+    student: Student;
+    body: string;
+    lessonId?: string;
+    lessonTitle?: string;
+  }): DirectMessage | null {
+    const db = this.load();
+    const cleanedBody = params.body.trim().slice(0, 400);
+    if (!cleanedBody) return null;
+
+    const now = new Date().toISOString();
+    const msg: DirectMessage = {
+      id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      yearGroup: params.student.yearGroup,
+      sender: 'teacher',
+      body: cleanedBody,
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      ...(params.lessonTitle ? { lessonTitle: params.lessonTitle } : {}),
+      createdAt: now,
+      readByTeacher: true,
+      readByStudent: false,
+    };
+
+    const existingMsgs = (db.settings.schedule.directMessages ?? []).map((m) =>
+      m.studentCode === params.student.code && m.sender === 'student'
+        ? { ...m, readByTeacher: true }
+        : m
+    );
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const studentAlert: AppNotification = {
+      id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      audience: 'student',
+      targetId: params.student.code,
+      kind: 'teacher-reply',
+      title: 'New reply from your Computing Teacher',
+      body: cleanedBody.slice(0, 180),
+      createdAt: now,
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      studentCode: params.student.code,
+      readByIds: [],
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      directMessages: [msg, ...existingMsgs].slice(0, 400),
+      notifications: [studentAlert, ...existingNotifs].slice(0, 250),
+    });
+    return msg;
+  }
+
+  public markThreadReadByTeacher(studentCode: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.directMessages ?? [];
+    let changed = false;
+    const next = existing.map((m) => {
+      if (m.studentCode === studentCode && !m.readByTeacher) {
+        changed = true;
+        return { ...m, readByTeacher: true };
+      }
+      return m;
+    });
+    if (!changed) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      directMessages: next,
+    });
+  }
+
+  public markThreadReadByStudent(studentCode: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.directMessages ?? [];
+    let changed = false;
+    const next = existing.map((m) => {
+      if (m.studentCode === studentCode && !m.readByStudent) {
+        changed = true;
+        return { ...m, readByStudent: true };
+      }
+      return m;
+    });
+    if (!changed) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      directMessages: next,
+    });
+  }
+
+  public markNotificationRead(notificationId: string, readerId: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.notifications ?? [];
+    let changed = false;
+    const next = existing.map((n) => {
+      if (n.id === notificationId && !n.readByIds.includes(readerId)) {
+        changed = true;
+        return { ...n, readByIds: [...n.readByIds, readerId] };
+      }
+      return n;
+    });
+    if (!changed) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      notifications: next,
+    });
+  }
+
+  public markAllNotificationsRead(readerId: string, notificationIds: string[]): void {
+    const db = this.load();
+    const idSet = new Set(notificationIds);
+    const existing = db.settings.schedule.notifications ?? [];
+    let changed = false;
+    const next = existing.map((n) => {
+      if (idSet.has(n.id) && !n.readByIds.includes(readerId)) {
+        changed = true;
+        return { ...n, readByIds: [...n.readByIds, readerId] };
+      }
+      return n;
+    });
+    if (!changed) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      notifications: next,
+    });
+  }
+
+  public dismissNotification(notificationId: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.notifications ?? [];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      notifications: existing.filter((n) => n.id !== notificationId),
+    });
+  }
+
+  // ===================== TEACHER CUSTOM STAR AWARDS & 25-PC LAB SEATING =====================
+
+  public awardTeacherBadge(params: {
+    studentCode: string;
+    className: string;
+    yearGroup: YearGroup;
+    kind: TeacherAwardKind;
+    title: string;
+    citation: string;
+    awardedBy?: string;
+  }): TeacherAward {
+    const db = this.load();
+    const record: TeacherAward = {
+      id: `awd_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.studentCode,
+      className: params.className,
+      yearGroup: params.yearGroup,
+      kind: params.kind,
+      title: params.title.trim().slice(0, 80),
+      citation: params.citation.trim().slice(0, 260),
+      awardedBy: (params.awardedBy || 'Mr. Mohammed Omar').trim().slice(0, 80),
+      awardedAt: new Date().toISOString(),
+    };
+    const existing = db.settings.schedule.teacherAwards ?? [];
+    const nextAwards = [record, ...existing].slice(0, 300);
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const awardAlert: AppNotification = {
+      id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      audience: 'student',
+      targetId: params.studentCode,
+      kind: 'award',
+      title: `New Teacher Award: ${record.title}`,
+      body: record.citation,
+      createdAt: record.awardedAt,
+      studentCode: params.studentCode,
+      readByIds: [],
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      teacherAwards: nextAwards,
+      notifications: [awardAlert, ...existingNotifs].slice(0, 250),
+    });
+    return record;
+  }
+
+  public removeTeacherAward(awardId: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.teacherAwards ?? [];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      teacherAwards: existing.filter((a) => a.id !== awardId),
+    });
+  }
+
+  public saveClassLabSeating(className: string, pcSeats: string[]): void {
+    const db = this.load();
+    const normalised = Array.from({ length: 25 }, (_, i) => (pcSeats[i] ?? '').trim());
+    this.persistSchedule({
+      ...db.settings.schedule,
+      labSeatingPlans: {
+        ...(db.settings.schedule.labSeatingPlans ?? {}),
+        [className]: normalised,
+      },
+    });
+  }
+
+  public assignStudentToPc(
+    className: string,
+    pcNumber: number,
+    studentCode: string | null
+  ): void {
+    if (pcNumber < 1 || pcNumber > 25) return;
+    const db = this.load();
+    const existing = db.settings.schedule.labSeatingPlans?.[className] ?? [];
+    const nextSeats = Array.from({ length: 25 }, (_, i) => (existing[i] ?? '').trim());
+    const cleanCode = (studentCode ?? '').trim();
+
+    if (cleanCode) {
+      // Ensure each pupil only occupies one PC in this class
+      for (let i = 0; i < nextSeats.length; i++) {
+        if (nextSeats[i] === cleanCode) {
+          nextSeats[i] = '';
+        }
+      }
+    }
+
+    nextSeats[pcNumber - 1] = cleanCode;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      labSeatingPlans: {
+        ...(db.settings.schedule.labSeatingPlans ?? {}),
+        [className]: nextSeats,
+      },
+    });
+  }
+
+  public clearStudentPcAssignment(className: string, studentCode: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.labSeatingPlans?.[className];
+    if (!existing) return;
+    const nextSeats = Array.from({ length: 25 }, (_, i) => {
+      const code = (existing[i] ?? '').trim();
+      return code === studentCode ? '' : code;
+    });
+    this.persistSchedule({
+      ...db.settings.schedule,
+      labSeatingPlans: {
+        ...(db.settings.schedule.labSeatingPlans ?? {}),
+        [className]: nextSeats,
+      },
+    });
+  }
+
+  public autoFillClassLabSeating(className: string, shuffle = false): void {
+    const db = this.load();
+    const pupils = db.students
+      .filter((s) => s.active && s.className === className)
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+    const ordered = [...pupils];
+    if (shuffle) {
+      for (let i = ordered.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
+      }
+    }
+
+    const seats = Array.from({ length: 25 }, (_, i) => ordered[i]?.code ?? '');
+    this.saveClassLabSeating(className, seats);
+  }
+
+  public clearClassLabSeating(className: string): void {
+    const db = this.load();
+    const nextPlans = { ...(db.settings.schedule.labSeatingPlans ?? {}) };
+    delete nextPlans[className];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      labSeatingPlans: nextPlans,
+    });
+  }
+
+  public addLessonResourceLink(
+    lessonId: string,
+    link: Omit<LessonResourceLink, 'id'>
+  ): LessonResourceLink | null {
+    const db = this.load();
+    const lesson = db.lessons.find((l) => l.id === lessonId);
+    if (!lesson) return null;
+    const newLink: LessonResourceLink = {
+      ...link,
+      id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+    };
+    const existingPack = lesson.homePack ?? {
+      bigIdea: lesson.learningObjective,
+      stepByStep: [lesson.quickTip],
+      workedExample: {
+        title: lesson.title,
+        walkthrough: lesson.quickTip,
+        takeaway: lesson.learningObjective,
+      },
+      tryAtHome: {
+        title: `Practise ${lesson.title}`,
+        instructions: lesson.quickTip,
+        toolName: 'Scratch / Browser Studio',
+      },
+      quickRescue: [],
+      externalResources: [],
+    };
+    const updatedLesson: Lesson = {
+      ...lesson,
+      homePack: {
+        ...existingPack,
+        externalResources: [...(existingPack.externalResources ?? []), newLink],
+      },
+    };
+    this.saveLesson(updatedLesson);
+    return newLink;
+  }
+
+  public removeLessonResourceLink(lessonId: string, linkId: string): void {
+    const db = this.load();
+    const lesson = db.lessons.find((l) => l.id === lessonId);
+    if (!lesson || !lesson.homePack) return;
+    const updatedLesson: Lesson = {
+      ...lesson,
+      homePack: {
+        ...lesson.homePack,
+        externalResources: (lesson.homePack.externalResources ?? []).filter((r) => r.id !== linkId),
+      },
+    };
+    this.saveLesson(updatedLesson);
+  }
+
+  public bulkAddLessonResourceLinks(
+    entries: Array<{
+      lessonId: string;
+      title: string;
+      url: string;
+      kind: LessonResourceLink['kind'];
+      note?: string;
+    }>
+  ): number {
+    let added = 0;
+    for (const entry of entries) {
+      const res = this.addLessonResourceLink(entry.lessonId, {
+        title: entry.title,
+        url: entry.url,
+        kind: entry.kind,
+        ...(entry.note ? { note: entry.note } : {}),
+      });
+      if (res) added += 1;
+    }
+    return added;
+  }
+
+  // ===================== TEACHER-ASSIGNED DIFFERENTIATED TEACHING AIDS =====================
+
+  public assignTeachingAid(params: Omit<AssignedAid, 'id' | 'assignedAt'>): AssignedAid {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const deterministicId = `aid_${params.lessonId}_${params.aidId}_${params.targetType}_${params.targetId}`;
+    const existing = db.assignedAids.find((a) => a.id === deterministicId);
+    const record: AssignedAid = {
+      ...params,
+      id: deterministicId,
+      assignedAt: now,
+      openedByPupil: existing?.openedByPupil ?? false,
+    };
+
+    const nextAids = existing
+      ? db.assignedAids.map((a) => (a.id === deterministicId ? record : a))
+      : [record, ...db.assignedAids];
+
+    this.saveLocalOnly({ ...db, assignedAids: nextAids });
+    void this.upsertDoc('assignedAids', record.id, { ...record }, {
+      teacherNote: record.teacherNote,
+      openedByPupil: Boolean(record.openedByPupil),
+    });
+    this.pushNotification({
+      audience: params.targetType === 'class' ? 'class' : 'student',
+      targetId: params.targetId,
+      kind: 'help-pack',
+      title: `New Help Pack Assigned: ${params.aidTitle}`,
+      body: params.teacherNote || 'Open your Weekly Learning Pack to view this study guide.',
+      lessonId: params.lessonId,
+      ...(params.targetType === 'pupil' ? { studentCode: params.targetId } : {}),
+    });
+    return record;
+  }
+
+  public bulkAssignAidToPupils(params: {
+    lessonId: string;
+    aidId: string;
+    aidTitle: string;
+    category: AidCategory;
+    className: string;
+    studentCodes: string[];
+    teacherNote: string;
+  }): number {
+    let count = 0;
+    for (const code of params.studentCodes) {
+      this.assignTeachingAid({
+        lessonId: params.lessonId,
+        aidId: params.aidId,
+        aidTitle: params.aidTitle,
+        category: params.category,
+        targetType: 'pupil',
+        targetId: code,
+        className: params.className,
+        teacherNote: params.teacherNote,
+      });
+      count += 1;
+    }
+    return count;
+  }
+
+  public markAssignedAidOpened(assignedAidId: string, studentCode?: string): void {
+    const db = this.load();
+    let updated: AssignedAid | null = null;
+    const nextAids = db.assignedAids.map((a) => {
+      if (a.id === assignedAidId) {
+        updated = { ...a, openedByPupil: true };
+        return updated;
+      }
+      return a;
+    });
+    this.saveLocalOnly({ ...db, assignedAids: nextAids });
+    if (updated) {
+      const aid = updated as AssignedAid;
+      void this.upsertDoc('assignedAids', aid.id, { ...aid }, { openedByPupil: true });
+      const rewardCode = studentCode || (aid.targetType === 'pupil' ? aid.targetId : undefined);
+      if (rewardCode) {
+        this.awardActivityReward(rewardCode, {
+          activityKey: `aid_${aid.id}`,
+          label: `Opened Help Pack: ${aid.aidTitle.slice(0, 32)}`,
+          coins: 12,
+          gems: 0,
+          xpBonus: 15,
+        });
+      }
+    }
+  }
+
+  public removeAssignedAid(assignedAidId: string): void {
+    const db = this.load();
+    this.saveLocalOnly({
+      ...db,
+      assignedAids: db.assignedAids.filter((a) => a.id !== assignedAidId),
+    });
+    void this.removeDoc('assignedAids', assignedAidId);
+  }
+
+  // ===================== ASSESSMENTS & SILENT HAND =====================
+
+  public saveObjectiveRating(params: {
+    studentCode: string;
+    className: string;
+    unitId: string;
+    lessonId: string;
+    objectiveId: string;
+    rating: RagRating;
+  }): Assessment {
+    const db = this.load();
+    const id = `${params.studentCode}_${params.objectiveId}`;
+    const existing = db.assessments.find((a) => a.id === id);
+    const score = db.gameScores.find(
+      (s) => s.studentCode === params.studentCode && s.lessonId === params.lessonId
+    );
+    const verified = isVerifiedGreen(params.rating, score?.bestScorePct);
+    const now = new Date().toISOString();
+
+    const updated: Assessment = existing
+      ? {
+          ...existing,
+          currentRating: params.rating,
+          verifiedGreen: verified,
+          needsHelp: params.rating === 'red' ? existing.needsHelp : false,
+          absent: false,
+          updatedAt: now,
+        }
+      : {
+          id,
+          studentCode: params.studentCode,
+          className: params.className,
+          unitId: params.unitId,
+          lessonId: params.lessonId,
+          objectiveId: params.objectiveId,
+          initialRating: params.rating,
+          currentRating: params.rating,
+          verifiedGreen: verified,
+          needsHelp: false,
+          absent: false,
+          reflection: '',
+          updatedAt: now,
+        };
+
+    const nextAssessments = existing
+      ? db.assessments.map((a) => (a.id === id ? updated : a))
+      : [...db.assessments, updated];
+
+    this.saveLocalOnly({ ...db, assessments: nextAssessments });
+    const { updatedAt: _u, ...rest } = updated;
+    void this.upsertDoc('assessments', updated.id, rest, {
+      currentRating: updated.currentRating,
+      verifiedGreen: updated.verifiedGreen,
+      needsHelp: updated.needsHelp,
+      absent: updated.absent,
+      reflection: updated.reflection,
+    });
+
+    // Reward every RAG self-assessment & Level-Up + record lesson unlock step
+    const levelledUpNow =
+      Boolean(existing) && existing!.currentRating !== 'green' && params.rating === 'green';
+    if (!existing) {
+      this.awardActivityReward(params.studentCode, {
+        activityKey: `rag_${params.objectiveId}`,
+        label: 'Rated "I Can..." Learning Goal',
+        coins: 10,
+        gems: 0,
+        xpBonus: 10,
+      });
+    } else if (levelledUpNow) {
+      this.awardActivityReward(params.studentCode, {
+        activityKey: `levelup_${params.objectiveId}`,
+        label: 'Growth Mindset Level-Up to Green!',
+        coins: 22,
+        gems: 1,
+        xpBonus: 25,
+        crackEgg: true,
+      });
+    }
+    this.markLessonStepCompleted(params.studentCode, params.lessonId, 'objectivesRated', true);
+
+    return updated;
+  }
+
+  public toggleSilentHand(studentCode: string, objectiveId: string, needsHelp: boolean): void {
+    const db = this.load();
+    const id = `${studentCode}_${objectiveId}`;
+    const now = new Date().toISOString();
+    let updatedDoc: Assessment | null = null;
+    const nextAssessments = db.assessments.map((a) => {
+      if (a.id === id) {
+        updatedDoc = { ...a, needsHelp, updatedAt: now };
+        return updatedDoc;
+      }
+      return a;
+    });
+    this.saveLocalOnly({ ...db, assessments: nextAssessments });
+    if (updatedDoc) {
+      const a = updatedDoc as Assessment;
+      const { updatedAt: _u, ...rest } = a;
+      void this.upsertDoc('assessments', a.id, rest, { needsHelp: a.needsHelp });
+      if (needsHelp) {
+        const student = db.students.find((s) => s.code === studentCode);
+        const lesson = db.lessons.find((l) => l.id === a.lessonId);
+        this.pushNotification({
+          audience: 'teacher',
+          kind: 'silent-hand',
+          title: `Silent Hand Raised · ${student?.displayName ?? studentCode} (${a.className})`,
+          body: lesson ? `Requested individual support on "${lesson.title}".` : 'Requested individual support in class.',
+          lessonId: a.lessonId,
+          studentCode,
+        });
+        this.logPlatformActivity({
+          actorRole: 'student',
+          actorName: student?.displayName ?? studentCode,
+          actorCode: studentCode,
+          className: a.className,
+          yearGroup: student?.yearGroup,
+          category: 'lesson',
+          action: 'Raised Silent Hand',
+          detail: lesson ? lesson.title : 'Asked for quiet help',
+        });
+      }
+    }
+  }
+
+  public clearPupilSilentHands(studentCode: string, lessonId: string): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const touched: Assessment[] = [];
+    const nextAssessments = db.assessments.map((a) => {
+      if (a.studentCode === studentCode && a.lessonId === lessonId && a.needsHelp) {
+        const next = { ...a, needsHelp: false, updatedAt: now };
+        touched.push(next);
+        return next;
+      }
+      return a;
+    });
+    this.saveLocalOnly({ ...db, assessments: nextAssessments });
+    touched.forEach((a) => {
+      const { updatedAt: _u, ...rest } = a;
+      void this.upsertDoc('assessments', a.id, rest, { needsHelp: false });
+    });
+  }
+
+  public saveLessonReflection(params: {
+    studentCode: string;
+    className: string;
+    unitId: string;
+    lessonId: string;
+    firstObjectiveId: string;
+    reflection: string;
+  }): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const hasAny = db.assessments.some(
+      (a) => a.studentCode === params.studentCode && a.lessonId === params.lessonId
+    );
+
+    if (hasAny) {
+      const touched: Assessment[] = [];
+      const nextAssessments = db.assessments.map((a) => {
+        if (a.studentCode === params.studentCode && a.lessonId === params.lessonId) {
+          const next = { ...a, reflection: params.reflection, updatedAt: now };
+          touched.push(next);
+          return next;
+        }
+        return a;
+      });
+      this.saveLocalOnly({ ...db, assessments: nextAssessments });
+      touched.forEach((a) => {
+        const { updatedAt: _u, ...rest } = a;
+        void this.upsertDoc('assessments', a.id, rest, { reflection: a.reflection });
+      });
+    } else {
+      const id = `${params.studentCode}_${params.firstObjectiveId}`;
+      const record: Assessment = {
+        id,
+        studentCode: params.studentCode,
+        className: params.className,
+        unitId: params.unitId,
+        lessonId: params.lessonId,
+        objectiveId: params.firstObjectiveId,
+        initialRating: 'amber',
+        currentRating: 'amber',
+        verifiedGreen: false,
+        needsHelp: false,
+        absent: false,
+        reflection: params.reflection,
+        updatedAt: now,
+      };
+      this.saveLocalOnly({ ...db, assessments: [...db.assessments, record] });
+      const { updatedAt: _u, ...rest } = record;
+      void this.upsertDoc('assessments', record.id, rest, { reflection: record.reflection });
+    }
+
+    if (params.reflection.trim().length >= 8) {
+      this.awardActivityReward(params.studentCode, {
+        activityKey: `reflect_${params.lessonId}`,
+        label: 'Saved Lesson Reflection',
+        coins: 15,
+        gems: 1,
+        xpBonus: 20,
+        crackEgg: true,
+      });
+    }
+  }
+
+  public togglePupilLessonAbsent(params: {
+    studentCode: string;
+    className: string;
+    unitId: string;
+    lesson: Lesson;
+    absent: boolean;
+  }): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const nextAssessments = [...db.assessments];
+    const touched: Assessment[] = [];
+
+    for (const obj of params.lesson.objectives) {
+      const id = `${params.studentCode}_${obj.id}`;
+      const idx = nextAssessments.findIndex((a) => a.id === id);
+      if (idx >= 0) {
+        const updated: Assessment = {
+          ...nextAssessments[idx],
+          absent: params.absent,
+          needsHelp: params.absent ? false : nextAssessments[idx].needsHelp,
+          updatedAt: now,
+        };
+        nextAssessments[idx] = updated;
+        touched.push(updated);
+      } else if (params.absent) {
+        const created: Assessment = {
+          id,
+          studentCode: params.studentCode,
+          className: params.className,
+          unitId: params.unitId,
+          lessonId: params.lesson.id,
+          objectiveId: obj.id,
+          initialRating: 'amber',
+          currentRating: 'amber',
+          verifiedGreen: false,
+          needsHelp: false,
+          absent: true,
+          reflection: '',
+          updatedAt: now,
+        };
+        nextAssessments.push(created);
+        touched.push(created);
+      }
+    }
+
+    this.saveLocalOnly({ ...db, assessments: nextAssessments });
+    touched.forEach((a) => {
+      const { updatedAt: _u, ...rest } = a;
+      void this.upsertDoc('assessments', a.id, rest, {
+        absent: a.absent,
+        needsHelp: a.needsHelp,
+      });
+    });
+  }
+
+  // ===================== MINI-GAME SCORES, EXCEEDING & COMPUTING SPRINT =====================
+
+  public recordGameScore(params: {
+    studentCode: string;
+    className: string;
+    unitId: string;
+    term: string;
+    lessonId: string;
+    scorePct: number;
+  }): GameScore {
+    const db = this.load();
+    const id = `${params.studentCode}_${params.lessonId}`;
+    const existing = db.gameScores.find((s) => s.id === id);
+    const now = new Date().toISOString();
+
+    const updatedScore: GameScore = existing
+      ? {
+          ...existing,
+          bestScorePct: Math.max(existing.bestScorePct, params.scorePct),
+          attempts: existing.attempts + 1,
+          updatedAt: now,
+        }
+      : {
+          id,
+          studentCode: params.studentCode,
+          className: params.className,
+          unitId: params.unitId,
+          term: params.term,
+          lessonId: params.lessonId,
+          firstScorePct: params.scorePct,
+          bestScorePct: params.scorePct,
+          attempts: 1,
+          exceedingComplete: false,
+          updatedAt: now,
+        };
+
+    const nextScores = existing
+      ? db.gameScores.map((s) => (s.id === id ? updatedScore : s))
+      : [...db.gameScores, updatedScore];
+
+    const touchedAssessments: Assessment[] = [];
+    const nextAssessments = db.assessments.map((a) => {
+      if (a.studentCode === params.studentCode && a.lessonId === params.lessonId) {
+        const nextVerified = isVerifiedGreen(a.currentRating, updatedScore.bestScorePct);
+        if (nextVerified !== a.verifiedGreen) {
+          const updatedA = { ...a, verifiedGreen: nextVerified, updatedAt: now };
+          touchedAssessments.push(updatedA);
+          return updatedA;
+        }
+      }
+      return a;
+    });
+
+    this.saveLocalOnly({ ...db, gameScores: nextScores, assessments: nextAssessments });
+
+    const { updatedAt: _u, ...scoreRest } = updatedScore;
+    void this.upsertDoc('gameScores', updatedScore.id, scoreRest, {
+      bestScorePct: updatedScore.bestScorePct,
+      attempts: updatedScore.attempts,
+      exceedingComplete: updatedScore.exceedingComplete,
+    });
+    touchedAssessments.forEach((a) => {
+      const { updatedAt: _au, ...rest } = a;
+      void this.upsertDoc('assessments', a.id, rest, { verifiedGreen: a.verifiedGreen });
+    });
+
+    // Reward EVERY lesson Check-In completion (including effort coins below 60%) & unlock Game Hub step
+    const tierCoins = params.scorePct >= 80 ? 35 : params.scorePct >= 60 ? 25 : 15;
+    const tierGems = params.scorePct >= 80 ? 2 : params.scorePct >= 60 ? 1 : 0;
+    const firstAttemptKey = `checkin_${params.lessonId}`;
+    const alreadyClaimedFirst = (this.getPupilGamification(params.studentCode).claimedActivityKeys ?? []).includes(
+      firstAttemptKey
+    );
+    this.awardActivityReward(params.studentCode, {
+      activityKey: alreadyClaimedFirst ? undefined : firstAttemptKey,
+      label: alreadyClaimedFirst
+        ? `Check-In Practice (${params.scorePct}%)`
+        : `Lesson Check-In Complete (${params.scorePct}%)`,
+      coins: alreadyClaimedFirst ? Math.max(8, Math.round(tierCoins * 0.4)) : tierCoins,
+      gems: alreadyClaimedFirst ? 0 : tierGems,
+      xpBonus: alreadyClaimedFirst ? 8 : 25,
+      crackEgg: params.scorePct >= 60,
+    });
+    this.markLessonStepCompleted(params.studentCode, params.lessonId, 'checkInDone', true);
+    const student = db.students.find((s) => s.code === params.studentCode);
+    const lesson = db.lessons.find((l) => l.id === params.lessonId);
+    this.logPlatformActivity({
+      actorRole: 'student',
+      actorName: student?.displayName ?? params.studentCode,
+      actorCode: params.studentCode,
+      className: params.className,
+      yearGroup: student?.yearGroup,
+      category: 'lesson',
+      action: `Finished Check-In (${params.scorePct}%)`,
+      detail: lesson ? lesson.title : params.lessonId,
+    });
+
+    return updatedScore;
+  }
+
+  public completeExceedingChallenge(studentCode: string, lessonId: string): void {
+    const db = this.load();
+    const id = `${studentCode}_${lessonId}`;
+    const now = new Date().toISOString();
+    let updated: GameScore | null = null;
+    const nextScores = db.gameScores.map((s) => {
+      if (s.id === id) {
+        updated = { ...s, exceedingComplete: true, updatedAt: now };
+        return updated;
+      }
+      return s;
+    });
+    this.saveLocalOnly({ ...db, gameScores: nextScores });
+    if (updated) {
+      const sc = updated as GameScore;
+      const { updatedAt: _u, ...rest } = sc;
+      void this.upsertDoc('gameScores', sc.id, rest, { exceedingComplete: true });
+    }
+
+    this.awardActivityReward(studentCode, {
+      activityKey: `exceeding_${lessonId}`,
+      label: 'Greater Depth Exceeding Challenge!',
+      coins: 45,
+      gems: 4,
+      xpBonus: 35,
+      crackEgg: true,
+    });
+  }
+
+  public recordSprintScore(params: {
+    studentCode: string;
+    displayName: string;
+    className: string;
+    unitId: string;
+    score: number;
+    bestStreak: number;
+  }): SprintScore {
+    const db = this.load();
+    const id = `${params.studentCode}_${params.unitId}`;
+    const existing = db.sprintScores.find((s) => s.id === id);
+    const now = new Date().toISOString();
+
+    const updated: SprintScore = existing
+      ? {
+          ...existing,
+          displayName: params.displayName,
+          bestSprintScore: Math.max(existing.bestSprintScore, params.score),
+          bestStreak: Math.max(existing.bestStreak, params.bestStreak),
+          attempts: existing.attempts + 1,
+          updatedAt: now,
+        }
+      : {
+          id,
+          studentCode: params.studentCode,
+          displayName: params.displayName,
+          className: params.className,
+          unitId: params.unitId,
+          bestSprintScore: params.score,
+          bestStreak: params.bestStreak,
+          attempts: 1,
+          updatedAt: now,
+        };
+
+    const nextSprints = existing
+      ? db.sprintScores.map((s) => (s.id === id ? updated : s))
+      : [...db.sprintScores, updated];
+
+    this.saveLocalOnly({ ...db, sprintScores: nextSprints });
+    const { updatedAt: _u, ...rest } = updated;
+    void this.upsertDoc('sprintScores', updated.id, rest, {
+      displayName: updated.displayName,
+      bestSprintScore: updated.bestSprintScore,
+      bestStreak: updated.bestStreak,
+      attempts: updated.attempts,
+    });
+
+    const isNewBest = !existing || params.score > existing.bestSprintScore;
+    if (params.score > 0) {
+      this.awardActivityReward(params.studentCode, {
+        label: isNewBest
+          ? `Computing Sprint Personal Best (${params.score})!`
+          : `Computing Sprint Run (${params.score})`,
+        coins: isNewBest ? 25 : 12,
+        gems: isNewBest ? 2 : 0,
+        xpBonus: isNewBest ? 20 : 10,
+        crackEgg: params.score >= 5,
+      });
+    }
+
+    return updated;
+  }
+
+  // ===================== TEACHER NOTES =====================
+
+  public saveTeacherNote(studentCode: string, unitId: string, note: string): void {
+    const db = this.load();
+    const id = `${studentCode}_${unitId}`;
+    const now = new Date().toISOString();
+    const existing = db.teacherNotes.find((n) => n.id === id);
+    const record: TeacherNote = {
+      id,
+      studentCode,
+      unitId,
+      note: note.trim(),
+      ...(existing?.practicalLevel ? { practicalLevel: existing.practicalLevel } : {}),
+      updatedAt: now,
+    };
+
+    const nextNotes = existing
+      ? db.teacherNotes.map((n) => (n.id === id ? record : n))
+      : [...db.teacherNotes, record];
+    this.saveLocalOnly({ ...db, teacherNotes: nextNotes });
+    const { updatedAt: _u, ...rest } = record;
+    void this.upsertDoc('teacherNotes', record.id, rest, {
+      note: record.note,
+      practicalLevel: record.practicalLevel ?? null,
+    });
+  }
+
+  public savePracticalModeration(
+    studentCode: string,
+    unitId: string,
+    practicalLevel: PracticalRubricLevel | null
+  ): void {
+    const db = this.load();
+    const id = `${studentCode}_${unitId}`;
+    const now = new Date().toISOString();
+    const existing = db.teacherNotes.find((n) => n.id === id);
+    const record: TeacherNote = {
+      id,
+      studentCode,
+      unitId,
+      note: existing?.note ?? '',
+      ...(practicalLevel ? { practicalLevel } : {}),
+      updatedAt: now,
+    };
+
+    const nextNotes = existing
+      ? db.teacherNotes.map((n) => (n.id === id ? record : n))
+      : [...db.teacherNotes, record];
+    this.saveLocalOnly({ ...db, teacherNotes: nextNotes });
+    const { updatedAt: _u, ...rest } = record;
+    void this.upsertDoc('teacherNotes', record.id, rest, {
+      note: record.note,
+      practicalLevel: practicalLevel ?? null,
+    });
+  }
+
+  // ===================== CLASS STATE (TIMETABLE DRIFT) =====================
+
+  public setClassActiveLesson(className: string, unitId: string, lessonId: string): void {
+    const db = this.load();
+    const exists = db.classStates.some((c) => c.className === className);
+    const unit = db.units.find((u) => u.id === unitId);
+    if (!unit) return;
+
+    const record: ClassState = {
+      className,
+      yearGroup: unit.yearGroup,
+      activeUnitId: unitId,
+      activeLessonId: lessonId,
+    };
+
+    const nextClassStates: ClassState[] = exists
+      ? db.classStates.map((c) => (c.className === className ? record : c))
+      : [...db.classStates, record];
+
+    this.saveLocalOnly({ ...db, classStates: nextClassStates });
+    void this.upsertDoc('classStates', className, { ...record }, {
+      className: record.className,
+      yearGroup: record.yearGroup,
+      activeUnitId: record.activeUnitId,
+      activeLessonId: record.activeLessonId,
+    });
+  }
+
+  // ===================== CURRICULUM EDITOR & JSON IMPORTER =====================
+
+  public saveUnit(unit: Unit): void {
+    const db = this.load();
+    const exists = db.units.some((u) => u.id === unit.id);
+    const nextUnits = exists
+      ? db.units.map((u) => (u.id === unit.id ? unit : u))
+      : [...db.units, unit];
+    this.saveLocalOnly({ ...db, units: nextUnits });
+    void this.upsertDoc('units', unit.id, { ...unit }, {
+      yearGroup: unit.yearGroup,
+      term: unit.term,
+      unitNumber: unit.unitNumber,
+      strand: unit.strand,
+      softwareTool: unit.softwareTool,
+      title: unit.title,
+      wordWall: unit.wordWall,
+      isArchived: unit.isArchived,
+    });
+  }
+
+  public saveLesson(lesson: Lesson): void {
+    const db = this.load();
+    const exists = db.lessons.some((l) => l.id === lesson.id);
+    const nextLessons = exists
+      ? db.lessons.map((l) => (l.id === lesson.id ? lesson : l))
+      : [...db.lessons, lesson];
+    this.saveLocalOnly({ ...db, lessons: nextLessons });
+    const payload = stripUndefined({ ...lesson });
+    void this.upsertDoc('lessons', lesson.id, payload, {
+      unitId: lesson.unitId,
+      lessonNumber: lesson.lessonNumber,
+      title: lesson.title,
+      learningObjective: lesson.learningObjective,
+      objectives: lesson.objectives,
+      gameType: lesson.gameType,
+      gameData: lesson.gameData,
+      exceedingChallenge: lesson.exceedingChallenge,
+      quickTip: lesson.quickTip,
+      visualPreview: lesson.visualPreview,
+      homePack: lesson.homePack,
+      teachingAids: lesson.teachingAids,
+    });
+  }
+
+  public deleteLesson(lessonId: string): void {
+    const db = this.load();
+    this.saveLocalOnly({
+      ...db,
+      lessons: db.lessons.filter((l) => l.id !== lessonId),
+    });
+    void this.removeDoc('lessons', lessonId);
+  }
+
+  public importUnitBundle(bundle: ImportUnitBundle): { unit: Unit; lessonCount: number } {
+    const db = this.load();
+    const unitId = bundle.unit.id?.trim() || `unit-${Date.now()}`;
+    const newUnit: Unit = {
+      id: unitId,
+      yearGroup: bundle.unit.yearGroup,
+      term: bundle.unit.term,
+      unitNumber: bundle.unit.unitNumber,
+      strand: bundle.unit.strand,
+      softwareTool: bundle.unit.softwareTool,
+      title: bundle.unit.title,
+      wordWall: bundle.unit.wordWall,
+      isArchived: Boolean(bundle.unit.isArchived),
+    };
+
+    const newLessons: Lesson[] = bundle.lessons.map((l, idx) => {
+      const lessonId = l.id?.trim() || `${unitId}-l${l.lessonNumber ?? idx + 1}-${Date.now()}`;
+      return {
+        id: lessonId,
+        unitId,
+        lessonNumber: l.lessonNumber ?? idx + 1,
+        title: l.title,
+        learningObjective: l.learningObjective || '',
+        objectives: l.objectives.map((o, oIdx) => ({
+          id: o.id?.trim() || `${lessonId}-o${oIdx + 1}`,
+          text: o.text,
+        })),
+        gameType: l.gameType,
+        gameData: l.gameData,
+        ...(l.visualPreview ? { visualPreview: l.visualPreview } : {}),
+        ...(l.homePack ? { homePack: l.homePack } : {}),
+        ...(l.teachingAids ? { teachingAids: l.teachingAids } : {}),
+        exceedingChallenge: l.exceedingChallenge,
+        quickTip: l.quickTip || 'Review the Unit Word Wall and trace each step carefully.',
+      };
+    });
+
+    const filteredUnits = db.units.filter((u) => u.id !== unitId);
+    const importedIds = new Set(newLessons.map((l) => l.id));
+    const filteredLessons = db.lessons.filter((l) => !importedIds.has(l.id));
+
+    this.saveLocalOnly({
+      ...db,
+      units: [...filteredUnits, newUnit],
+      lessons: [...filteredLessons, ...newLessons],
+    });
+
+    this.saveUnit(newUnit);
+    newLessons.forEach((l) => this.saveLesson(l));
+
+    return { unit: newUnit, lessonCount: newLessons.length };
+  }
+
+  // ===================== ROSTER MANAGEMENT =====================
+
+  public bulkAddStudents(
+    entries: Array<{
+      firstName: string;
+      lastName?: string;
+      lastInitial?: string;
+      className: string;
+      yearGroup: YearGroup;
+      customCode?: string;
+    }>
+  ): Student[] {
+    const db = this.load();
+    const existingCodes = new Set(db.students.map((s) => sanitiseLoginCode(s.code)));
+    const added: Student[] = [];
+    const nextClassStates = [...db.classStates];
+
+    for (const entry of entries) {
+      const requested = entry.customCode ? sanitiseLoginCode(entry.customCode) : '';
+      const code =
+        requested && !existingCodes.has(requested)
+          ? requested
+          : generateTypoProofCode(entry.className, entry.yearGroup, existingCodes);
+      existingCodes.add(code);
+      const first = entry.firstName.trim();
+      const rawLast = (entry.lastName ?? entry.lastInitial ?? '').trim().replace(/\.$/, '');
+      const formattedDisplay =
+        rawLast.length === 1 ? `${first} ${rawLast.toUpperCase()}.` : `${first} ${rawLast}`.trim();
+
+      const student: Student = {
+        code,
+        firstName: first,
+        lastName: rawLast,
+        displayName: formattedDisplay,
+        className: entry.className.trim(),
+        yearGroup: entry.yearGroup,
+        active: true,
+      };
+      added.push(student);
+
+      if (!nextClassStates.some((c) => c.className === student.className)) {
+        const matchingUnit =
+          db.units.find((u) => !u.isArchived && u.yearGroup === student.yearGroup && u.term === 'Term 2') ??
+          db.units.find((u) => !u.isArchived && u.yearGroup === student.yearGroup) ??
+          db.units[0];
+        const firstLesson = matchingUnit
+          ? db.lessons
+              .filter((l) => l.unitId === matchingUnit.id)
+              .sort((a, b) => a.lessonNumber - b.lessonNumber)[0]
+          : undefined;
+        if (matchingUnit && firstLesson) {
+          const newCs: ClassState = {
+            className: student.className,
+            yearGroup: student.yearGroup,
+            activeUnitId: matchingUnit.id,
+            activeLessonId: firstLesson.id,
+          };
+          nextClassStates.push(newCs);
+          void this.upsertDoc('classStates', newCs.className, { ...newCs }, { ...newCs });
+        }
+      }
+    }
+
+    this.saveLocalOnly({
+      ...db,
+      students: [...db.students, ...added],
+      classStates: nextClassStates,
+    });
+    added.forEach((s) => {
+      void this.upsertDoc('students', s.code, { ...s }, {
+        firstName: s.firstName,
+        lastName: s.lastName,
+        displayName: s.displayName,
+        className: s.className,
+        yearGroup: s.yearGroup,
+        active: s.active,
+      });
+    });
+    return added;
+  }
+
+  public toggleStudentActive(code: string, active: boolean): void {
+    const db = this.load();
+    let updated: Student | null = null;
+    const nextStudents = db.students.map((s) => {
+      if (s.code === code) {
+        updated = { ...s, active };
+        return updated;
+      }
+      return s;
+    });
+    this.saveLocalOnly({ ...db, students: nextStudents });
+    if (updated) {
+      const st = updated as Student;
+      void this.upsertDoc('students', st.code, { ...st }, { active: st.active });
+    }
+  }
+
+  // ===================== TEACHER & STUDENT PROFILES =====================
+
+  public getTeacherProfile(): TeacherProfile {
+    const db = this.load();
+    return sanitiseTeacherProfile(db.settings.teacherProfile);
+  }
+
+  public updateTeacherProfile(patch: Partial<TeacherProfile>): TeacherProfile {
+    const db = this.load();
+    const current = sanitiseTeacherProfile(db.settings.teacherProfile);
+    const next = sanitiseTeacherProfile({
+      ...current,
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    });
+    this.saveLocalOnly({
+      ...db,
+      settings: {
+        ...db.settings,
+        teacherProfile: next,
+      },
+    });
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      void updateDoc(doc(firestoreDb, 'schools', uid), {
+        schoolName: next.schoolName,
+        teacherName: next.displayName,
+        teacherProfile: next,
+        updatedAt: serverTimestamp(),
+      }).catch((error) => {
+        try {
+          handleFirestoreError(error, OperationType.UPDATE, `schools/${uid}`);
+        } catch {
+          // Local copy already persisted
+        }
+      });
+    }
+    return next;
+  }
+
+  public updateStudentProfile(studentCode: string, patch: Partial<StudentProfile>): StudentProfile | null {
+    const db = this.load();
+    let updatedStudent: Student | null = null;
+    const nextStudents = db.students.map((s) => {
+      if (s.code !== studentCode) return s;
+      // Preserve saved classroom points & history unless explicitly supplied
+      const safePatch: Partial<StudentProfile> = { ...patch };
+      if (safePatch.classroomPoints === undefined && s.profile?.classroomPoints !== undefined) {
+        safePatch.classroomPoints = s.profile.classroomPoints;
+      }
+      if (
+        safePatch.classroomPointHistory === undefined &&
+        s.profile?.classroomPointHistory !== undefined
+      ) {
+        safePatch.classroomPointHistory = s.profile.classroomPointHistory;
+      }
+      const merged = sanitiseStudentProfile({
+        ...(s.profile ?? {}),
+        ...safePatch,
+        updatedAt: new Date().toISOString(),
+      });
+      updatedStudent = { ...s, profile: merged };
+      return updatedStudent;
+    });
+    if (!updatedStudent) return null;
+    this.saveLocalOnly({ ...db, students: nextStudents });
+    const st = updatedStudent as Student;
+    void this.upsertDoc('students', st.code, { ...st }, { profile: st.profile });
+    return st.profile ?? null;
+  }
+
+  public awardClassroomPoints(params: {
+    studentCode: string;
+    points: number;
+    reason?: string;
+    lessonId?: string;
+    lessonTitle?: string;
+  }): { totalPoints: number; award: ClassroomPointAward } | null {
+    const db = this.load();
+    const cleanPoints = Math.max(1, Math.min(25, Math.round(params.points)));
+    const now = new Date().toISOString();
+    const award: ClassroomPointAward = {
+      id: `pts_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      points: cleanPoints,
+      reason: (params.reason?.trim() || 'Live Class Q&A Spotlight').slice(0, 140),
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      ...(params.lessonTitle ? { lessonTitle: params.lessonTitle.slice(0, 120) } : {}),
+      awardedAt: now,
+    };
+
+    let updatedStudent: Student | null = null;
+    const nextStudents = db.students.map((s) => {
+      if (s.code !== params.studentCode) return s;
+      const currentProfile = sanitiseStudentProfile(s.profile);
+      const nextPoints = (currentProfile.classroomPoints ?? 0) + cleanPoints;
+      const nextHistory = [award, ...(currentProfile.classroomPointHistory ?? [])].slice(0, 50);
+      const merged = sanitiseStudentProfile({
+        ...currentProfile,
+        classroomPoints: nextPoints,
+        classroomPointHistory: nextHistory,
+        updatedAt: now,
+      });
+      updatedStudent = { ...s, profile: merged };
+      return updatedStudent;
+    });
+
+    if (!updatedStudent) return null;
+    const st = updatedStudent as Student;
+    this.saveLocalOnly({ ...db, students: nextStudents });
+    void this.upsertDoc('students', st.code, { ...st }, { profile: st.profile });
+
+    // Notify the pupil so they see their newly earned classroom points right away
+    this.pushNotification({
+      audience: 'student',
+      targetId: st.code,
+      kind: 'award',
+      title: `+${cleanPoints} Classroom ${cleanPoints === 1 ? 'Point' : 'Points'}!`,
+      body: `${award.reason}${params.lessonTitle ? ` (${params.lessonTitle})` : ''} — saved to your Computing profile!`,
+      lessonId: params.lessonId,
+      studentCode: st.code,
+    });
+
+    return {
+      totalPoints: st.profile?.classroomPoints ?? cleanPoints,
+      award,
+    };
+  }
+
+  public undoClassroomPointAward(studentCode: string, awardId: string): number | null {
+    const db = this.load();
+    let updatedStudent: Student | null = null;
+    const nextStudents = db.students.map((s) => {
+      if (s.code !== studentCode) return s;
+      const currentProfile = sanitiseStudentProfile(s.profile);
+      const history = currentProfile.classroomPointHistory ?? [];
+      const target = history.find((item) => item.id === awardId);
+      if (!target) return s;
+      const nextPoints = Math.max(0, (currentProfile.classroomPoints ?? 0) - target.points);
+      const nextHistory = history.filter((item) => item.id !== awardId);
+      const merged = sanitiseStudentProfile({
+        ...currentProfile,
+        classroomPoints: nextPoints,
+        classroomPointHistory: nextHistory,
+        updatedAt: new Date().toISOString(),
+      });
+      updatedStudent = { ...s, profile: merged };
+      return updatedStudent;
+    });
+
+    if (!updatedStudent) return null;
+    const st = updatedStudent as Student;
+    this.saveLocalOnly({ ...db, students: nextStudents });
+    void this.upsertDoc('students', st.code, { ...st }, { profile: st.profile });
+    return st.profile?.classroomPoints ?? 0;
+  }
+
+  public awardWholeClassPoints(params: {
+    className: string;
+    points: number;
+    reason?: string;
+    lessonId?: string;
+    lessonTitle?: string;
+  }): number {
+    const db = this.load();
+    const cleanPoints = Math.max(1, Math.min(25, Math.round(params.points)));
+    const now = new Date().toISOString();
+    const cleanReason = (params.reason?.trim() || 'Whole-Class Computing Bonus').slice(0, 140);
+    const updatedStudents: Student[] = [];
+
+    const nextStudents = db.students.map((s) => {
+      if (!s.active || s.className !== params.className) return s;
+      const currentProfile = sanitiseStudentProfile(s.profile);
+      const award: ClassroomPointAward = {
+        id: `pts_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        points: cleanPoints,
+        reason: cleanReason,
+        ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+        ...(params.lessonTitle ? { lessonTitle: params.lessonTitle.slice(0, 120) } : {}),
+        awardedAt: now,
+      };
+      const merged = sanitiseStudentProfile({
+        ...currentProfile,
+        classroomPoints: (currentProfile.classroomPoints ?? 0) + cleanPoints,
+        classroomPointHistory: [award, ...(currentProfile.classroomPointHistory ?? [])].slice(0, 50),
+        updatedAt: now,
+      });
+      const updated = { ...s, profile: merged };
+      updatedStudents.push(updated);
+      return updated;
+    });
+
+    if (updatedStudents.length === 0) return 0;
+    this.saveLocalOnly({ ...db, students: nextStudents });
+    for (const st of updatedStudents) {
+      void this.upsertDoc('students', st.code, { ...st }, { profile: st.profile });
+    }
+
+    this.pushNotification({
+      audience: 'class',
+      targetId: params.className,
+      kind: 'award',
+      title: `Class ${params.className}: +${cleanPoints} Bonus Points!`,
+      body: `${cleanReason} — added to every pupil's profile!`,
+      lessonId: params.lessonId,
+    });
+
+    return updatedStudents.length;
+  }
+
+  public archiveAndResetTermPoints(termLabel: string): TermPointsArchive {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const activeWithPts = db.students
+      .filter((s) => s.active && (s.profile?.classroomPoints ?? 0) > 0)
+      .sort((a, b) => (b.profile?.classroomPoints ?? 0) - (a.profile?.classroomPoints ?? 0));
+
+    const totalPoints = activeWithPts.reduce(
+      (sum, s) => sum + (s.profile?.classroomPoints ?? 0),
+      0
+    );
+
+    const archive: TermPointsArchive = {
+      id: `arch_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      termLabel: termLabel.trim().slice(0, 60) || db.settings.schedule.activeTerm,
+      archivedAt: now,
+      totalPoints,
+      topStudents: activeWithPts.slice(0, 12).map((s) => ({
+        studentCode: s.code,
+        studentName: s.displayName,
+        className: s.className,
+        points: s.profile?.classroomPoints ?? 0,
+      })),
+    };
+
+    const touched: Student[] = [];
+    const nextStudents = db.students.map((s) => {
+      if ((s.profile?.classroomPoints ?? 0) === 0 && (s.profile?.classroomPointHistory?.length ?? 0) === 0) {
+        return s;
+      }
+      const merged = sanitiseStudentProfile({
+        ...(s.profile ?? {}),
+        classroomPoints: 0,
+        classroomPointHistory: [],
+        updatedAt: now,
+      });
+      const updated = { ...s, profile: merged };
+      touched.push(updated);
+      return updated;
+    });
+
+    const existingArchives = db.settings.schedule.termPointsArchives ?? [];
+    const nextSchedule: ScheduleSettings = {
+      ...db.settings.schedule,
+      termPointsArchives: [archive, ...existingArchives].slice(0, 24),
+    };
+
+    this.saveLocalOnly({
+      ...db,
+      students: nextStudents,
+      settings: {
+        ...db.settings,
+        schedule: nextSchedule,
+      },
+    });
+    this.persistSchedule(nextSchedule);
+    for (const st of touched) {
+      void this.upsertDoc('students', st.code, { ...st }, { profile: st.profile });
+    }
+    return archive;
+  }
+
+  public saveTeacherLessonReflection(params: {
+    className: string;
+    lessonId: string;
+    lessonTitle: string;
+    note: string;
+    labIssue?: string;
+    labIssueResolved?: boolean;
+  }): LessonReflectionNote {
+    const db = this.load();
+    const id = `${params.className}::${params.lessonId}`;
+    const existing = db.settings.schedule.lessonReflections ?? {};
+    const record: LessonReflectionNote = {
+      id,
+      className: params.className,
+      lessonId: params.lessonId,
+      lessonTitle: params.lessonTitle.trim().slice(0, 120),
+      note: params.note.trim().slice(0, 600),
+      ...(params.labIssue?.trim() ? { labIssue: params.labIssue.trim().slice(0, 200) } : {}),
+      labIssueResolved: Boolean(params.labIssueResolved),
+      updatedAt: new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      lessonReflections: {
+        ...existing,
+        [id]: record,
+      },
+    });
+    return record;
+  }
+
+  public toggleLabIssueResolved(reflectionId: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.lessonReflections ?? {};
+    const current = existing[reflectionId];
+    if (!current) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      lessonReflections: {
+        ...existing,
+        [reflectionId]: {
+          ...current,
+          labIssueResolved: !current.labIssueResolved,
+          updatedAt: new Date().toISOString(),
+        },
+      },
+    });
+  }
+
+  public deleteLessonReflection(reflectionId: string): void {
+    const db = this.load();
+    const existing = { ...(db.settings.schedule.lessonReflections ?? {}) };
+    if (!(reflectionId in existing)) return;
+    delete existing[reflectionId];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      lessonReflections: existing,
+    });
+  }
+
+  public crownStarOfTheWeek(params: {
+    weekKey: string;
+    weekLabel: string;
+    yearGroup: YearGroup;
+    student: Student;
+    score: number;
+    breakdown: string;
+    reason?: string;
+    awardBonusPoints?: boolean;
+  }): StarOfTheWeekRecord {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const record: StarOfTheWeekRecord = {
+      id: `sotw_${params.weekKey}_${params.yearGroup.replace(/\s+/g, '')}`,
+      weekKey: params.weekKey,
+      weekLabel: params.weekLabel,
+      yearGroup: params.yearGroup,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      score: Math.round(params.score),
+      breakdown: params.breakdown.slice(0, 180),
+      reason: (
+        params.reason?.trim() ||
+        `Outstanding Computing activities, mastery, and classroom points in ${params.yearGroup}!`
+      ).slice(0, 220),
+      awardedAt: now,
+    };
+
+    const existing = (db.settings.schedule.starOfTheWeekHistory ?? []).filter(
+      (r) => !(r.weekKey === params.weekKey && r.yearGroup === params.yearGroup)
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      starOfTheWeekHistory: [record, ...existing].slice(0, 120),
+    });
+
+    if (params.awardBonusPoints !== false) {
+      this.awardClassroomPoints({
+        studentCode: params.student.code,
+        points: 5,
+        reason: `Computing Star of the Week (${params.yearGroup})`,
+      });
+    } else {
+      this.pushNotification({
+        audience: 'student',
+        targetId: params.student.code,
+        kind: 'award',
+        title: `Computing Star of the Week — ${params.yearGroup}!`,
+        body: record.reason,
+        studentCode: params.student.code,
+      });
+    }
+
+    return record;
+  }
+
+  public startExitPoll(params: {
+    className: string;
+    lessonId: string;
+    question: string;
+    mode: 'thumbs' | 'abcd';
+    options: string[];
+  }): ProjectorExitPoll {
+    const db = this.load();
+    const poll: ProjectorExitPoll = {
+      id: `poll_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      className: params.className,
+      lessonId: params.lessonId,
+      question: params.question.trim().slice(0, 200),
+      mode: params.mode,
+      options: params.options.map((o) => o.trim().slice(0, 90)),
+      manualCounts: params.options.map(() => 0),
+      studentVotes: {},
+      isOpen: true,
+      createdAt: new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      activeExitPoll: poll,
+    });
+    return poll;
+  }
+
+  public voteExitPoll(studentCode: string, optionIndex: number): void {
+    const db = this.load();
+    const poll = db.settings.schedule.activeExitPoll;
+    if (!poll || !poll.isOpen) return;
+    if (optionIndex < 0 || optionIndex >= poll.options.length) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      activeExitPoll: {
+        ...poll,
+        studentVotes: {
+          ...poll.studentVotes,
+          [studentCode]: optionIndex,
+        },
+      },
+    });
+    this.awardActivityReward(studentCode, {
+      activityKey: `exitpoll_${poll.id}`,
+      label: 'Answered Live Class Exit Poll',
+      coins: 12,
+      gems: 0,
+      xpBonus: 15,
+    });
+  }
+
+  public adjustExitPollManualCount(optionIndex: number, delta: number): void {
+    const db = this.load();
+    const poll = db.settings.schedule.activeExitPoll;
+    if (!poll) return;
+    if (optionIndex < 0 || optionIndex >= poll.options.length) return;
+    const nextManual = [...poll.manualCounts];
+    nextManual[optionIndex] = Math.max(0, (nextManual[optionIndex] ?? 0) + delta);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      activeExitPoll: {
+        ...poll,
+        manualCounts: nextManual,
+      },
+    });
+  }
+
+  public closeExitPoll(): void {
+    const db = this.load();
+    const poll = db.settings.schedule.activeExitPoll;
+    if (!poll) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      activeExitPoll: {
+        ...poll,
+        isOpen: false,
+      },
+    });
+  }
+
+  public clearExitPoll(): void {
+    const db = this.load();
+    if (!db.settings.schedule.activeExitPoll) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      activeExitPoll: null,
+    });
+  }
+
+  // ===========================================================================
+  // MAGICAL EGG, PROCEDURAL BIRDS, MAGIC MARKET & CLASSROOM TRADE BOOTH
+  // (Auto-synced via schools/{uid}.schedule in Firestore + localStorage fallback)
+  // ===========================================================================
+  public getPupilGamification(studentCode: string): PupilGamificationState {
+    const db = this.load();
+    const existing = db.settings.schedule.pupilGamification?.[studentCode];
+    const defaults = createDefaultGamificationState();
+    if (!existing) return defaults;
+    return {
+      ...defaults,
+      ...existing,
+      gameHighScores: {
+        ...defaults.gameHighScores,
+        ...(existing.gameHighScores ?? {}),
+      },
+      hatchedBirds: Array.isArray(existing.hatchedBirds) ? existing.hatchedBirds : [],
+      seenQuestionIds: Array.isArray(existing.seenQuestionIds) ? existing.seenQuestionIds : [],
+      recentAccuracyWindow: Array.isArray(existing.recentAccuracyWindow)
+        ? existing.recentAccuracyWindow
+        : [],
+      lessonStepsCompleted: existing.lessonStepsCompleted ?? {},
+      claimedActivityKeys: Array.isArray(existing.claimedActivityKeys)
+        ? existing.claimedActivityKeys
+        : [],
+      claimedPathwayIds: Array.isArray(existing.claimedPathwayIds)
+        ? existing.claimedPathwayIds
+        : [],
+      claimedClassChests: Array.isArray(existing.claimedClassChests)
+        ? existing.claimedClassChests
+        : [],
+      claimedSetBonusIds: Array.isArray(existing.claimedSetBonusIds)
+        ? existing.claimedSetBonusIds
+        : [],
+      recentRewards: Array.isArray(existing.recentRewards) ? existing.recentRewards : [],
+      ownedMarketPerks: Array.isArray(existing.ownedMarketPerks) ? existing.ownedMarketPerks : [],
+      abilityTier: existing.abilityTier ?? 'core',
+      tradesCompleted: existing.tradesCompleted ?? 0,
+      activityXpBonus: existing.activityXpBonus ?? 0,
+    };
+  }
+
+  private savePupilGamification(studentCode: string, next: PupilGamificationState): void {
+    const db = this.load();
+    const all = { ...(db.settings.schedule.pupilGamification ?? {}) };
+    all[studentCode] = {
+      ...next,
+      hatchedBirds: next.hatchedBirds.slice(0, 60),
+      seenQuestionIds: (next.seenQuestionIds ?? []).slice(-100),
+      recentAccuracyWindow: (next.recentAccuracyWindow ?? []).slice(-8),
+      claimedActivityKeys: (next.claimedActivityKeys ?? []).slice(-140),
+      recentRewards: (next.recentRewards ?? []).slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      pupilGamification: all,
+    });
+  }
+
+  /**
+   * Unified reward ledger writer so EVERY student activity is rewarded, deduplicated when
+   * appropriate, logged cleanly, and persisted to both localStorage and Firestore.
+   */
+  public awardActivityReward(
+    studentCode: string,
+    opts: {
+      activityKey?: string;
+      label: string;
+      coins: number;
+      gems?: number;
+      xpBonus?: number;
+      crackEgg?: boolean;
+    }
+  ): { awarded: boolean; nextState: PupilGamificationState } {
+    const prev = this.getPupilGamification(studentCode);
+    const claimed = prev.claimedActivityKeys ?? [];
+    if (opts.activityKey && claimed.includes(opts.activityKey)) {
+      return { awarded: false, nextState: prev };
+    }
+
+    const coinsAdd = Math.max(0, Math.round(opts.coins));
+    const gemsAdd = Math.max(0, Math.round(opts.gems ?? 0));
+    const xpAdd = Math.max(0, Math.round(opts.xpBonus ?? 0));
+    const nextEggStage = opts.crackEgg
+      ? (Math.min(4, prev.eggStage + 1) as 0 | 1 | 2 | 3 | 4)
+      : prev.eggStage;
+
+    const entry = {
+      id: `rw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      label: opts.label.slice(0, 64),
+      coins: coinsAdd,
+      gems: gemsAdd,
+      xp: xpAdd,
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextState: PupilGamificationState = {
+      ...prev,
+      eggStage: nextEggStage,
+      coins: prev.coins + coinsAdd,
+      gems: prev.gems + gemsAdd,
+      activityXpBonus: (prev.activityXpBonus ?? 0) + xpAdd,
+      claimedActivityKeys: opts.activityKey ? [...claimed, opts.activityKey] : claimed,
+      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+    return { awarded: true, nextState };
+  }
+
+  /**
+   * Tracks student progression through each lesson's learning steps so the Game Hub
+   * unlocks ONLY after engaging with the lesson (preventing classroom distraction).
+   */
+  public markLessonStepCompleted(
+    studentCode: string,
+    lessonId: string,
+    step: 'guideStudied' | 'slidesViewed' | 'objectivesRated' | 'checkInDone',
+    silent = false
+  ): PupilGamificationState {
+    const prev = this.getPupilGamification(studentCode);
+    const current = prev.lessonStepsCompleted?.[lessonId] ?? {};
+    if (current[step]) return prev;
+
+    const nextSteps = {
+      ...(prev.lessonStepsCompleted ?? {}),
+      [lessonId]: {
+        ...current,
+        [step]: true,
+      },
+    };
+    const nextState: PupilGamificationState = {
+      ...prev,
+      lessonStepsCompleted: nextSteps,
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+
+    if (!silent && (step === 'guideStudied' || step === 'slidesViewed')) {
+      return this.awardActivityReward(studentCode, {
+        activityKey: `${step}_${lessonId}`,
+        label: step === 'slidesViewed' ? 'Studied Lesson Presentation' : 'Completed Lesson Study Guide',
+        coins: 12,
+        gems: 0,
+        xpBonus: 15,
+      }).nextState;
+    }
+
+    return nextState;
+  }
+
+  public getLessonUnlockStatus(
+    studentCode: string,
+    lessonId: string | null
+  ): {
+    guideStudied: boolean;
+    objectivesRated: boolean;
+    checkInDone: boolean;
+    completedCount: number;
+    totalSteps: number;
+    unlocked: boolean;
+  } {
+    if (!lessonId) {
+      return {
+        guideStudied: true,
+        objectivesRated: true,
+        checkInDone: true,
+        completedCount: 3,
+        totalSteps: 3,
+        unlocked: true,
+      };
+    }
+    const db = this.load();
+    const gam = this.getPupilGamification(studentCode);
+    const stepRec = gam.lessonStepsCompleted?.[lessonId] ?? {};
+
+    const hasObjectiveRating = db.assessments.some(
+      (a) => a.studentCode === studentCode && a.lessonId === lessonId && !a.absent
+    );
+    const hasCheckInScore = db.gameScores.some(
+      (s) => s.studentCode === studentCode && s.lessonId === lessonId
+    );
+
+    const guideStudied = Boolean(stepRec.guideStudied || stepRec.slidesViewed);
+    const objectivesRated = Boolean(stepRec.objectivesRated || hasObjectiveRating);
+    const checkInDone = Boolean(stepRec.checkInDone || hasCheckInScore);
+
+    const completedCount = Number(guideStudied) + Number(objectivesRated) + Number(checkInDone);
+    return {
+      guideStudied,
+      objectivesRated,
+      checkInDone,
+      completedCount,
+      totalSteps: 3,
+      unlocked: completedCount >= 3,
+    };
+  }
+
+  /**
+   * Records a question as seen (preventing repeats across all games) and adapts
+   * the student's KS2 ability tier gently based on recent accuracy!
+   */
+  public recordQuestionOutcome(
+    studentCode: string,
+    questionId: string,
+    isCorrect: boolean
+  ): PupilGamificationState {
+    const prev = this.getPupilGamification(studentCode);
+    const seen = prev.seenQuestionIds ?? [];
+    const nextSeen = seen.includes(questionId) ? seen : [...seen, questionId].slice(-100);
+    const nextWindow = [...(prev.recentAccuracyWindow ?? []), isCorrect].slice(-8);
+
+    // Adaptive KS2 differentiation over the last 4 answers
+    let nextTier = prev.abilityTier ?? 'core';
+    if (nextWindow.length >= 4) {
+      const last4 = nextWindow.slice(-4);
+      const rightInLast4 = last4.filter(Boolean).length;
+      if (rightInLast4 === 4) {
+        nextTier = nextTier === 'foundation' ? 'core' : 'stretch';
+      } else if (rightInLast4 <= 1) {
+        nextTier = nextTier === 'stretch' ? 'core' : 'foundation';
+      }
+    }
+
+    const nextState: PupilGamificationState = {
+      ...prev,
+      seenQuestionIds: nextSeen,
+      recentAccuracyWindow: nextWindow,
+      abilityTier: nextTier,
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+    return nextState;
+  }
+
+  public setPupilAbilityTier(
+    studentCode: string,
+    tier: 'foundation' | 'core' | 'stretch'
+  ): void {
+    const prev = this.getPupilGamification(studentCode);
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      abilityTier: tier,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  public resetSeenQuestions(studentCode: string): void {
+    const prev = this.getPupilGamification(studentCode);
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      seenQuestionIds: [],
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  public recordGamifiedCorrectAnswer(
+    studentCode: string,
+    opts?: {
+      bonusCoins?: number;
+      bonusGems?: number;
+      fragments?: number;
+      crackEgg?: boolean;
+      questionId?: string;
+      difficulty?: 'foundation' | 'core' | 'stretch';
+      label?: string;
+    }
+  ): {
+    nextState: PupilGamificationState;
+    coinsAwarded: number;
+    gemsAwarded: number;
+    streakBonus: number;
+    eggCracked: boolean;
+  } {
+    if (opts?.questionId) {
+      this.recordQuestionOutcome(studentCode, opts.questionId, true);
+    }
+    const prev = this.getPupilGamification(studentCode);
+    const nextStreak = prev.streak + 1;
+    const streakBonus = nextStreak > 0 && nextStreak % 3 === 0 ? 15 : 0;
+    const tierBonus = opts?.difficulty === 'stretch' ? 10 : opts?.difficulty === 'core' ? 4 : 0;
+    const coinsAwarded = (opts?.bonusCoins ?? 10) + streakBonus + tierBonus;
+    const gemsAwarded = (opts?.bonusGems ?? 0) + (nextStreak > 0 && nextStreak % 5 === 0 ? 2 : 0);
+    const shouldCrack = opts?.crackEgg !== false;
+    const nextEggStage = shouldCrack
+      ? (Math.min(4, prev.eggStage + 1) as 0 | 1 | 2 | 3 | 4)
+      : prev.eggStage;
+    const eggCracked = nextEggStage > prev.eggStage;
+
+    const entry = {
+      id: `ans_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      label: opts?.label ?? (streakBonus > 0 ? `${nextStreak}× Answer Streak!` : 'Correct Computing Answer'),
+      coins: coinsAwarded,
+      gems: gemsAwarded,
+      xp: 8 + (opts?.difficulty === 'stretch' ? 6 : 0),
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextState: PupilGamificationState = {
+      ...prev,
+      eggStage: nextEggStage,
+      eggFragments: prev.eggFragments + (opts?.fragments ?? 0),
+      coins: prev.coins + coinsAwarded,
+      gems: prev.gems + gemsAwarded,
+      streak: nextStreak,
+      totalCorrectAnswers: prev.totalCorrectAnswers + 1,
+      activityXpBonus: (prev.activityXpBonus ?? 0) + entry.xp,
+      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.savePupilGamification(studentCode, nextState);
+    return { nextState, coinsAwarded, gemsAwarded, streakBonus, eggCracked };
+  }
+
+  public recordGamifiedWrongAnswer(studentCode: string, questionId?: string): void {
+    if (questionId) {
+      this.recordQuestionOutcome(studentCode, questionId, false);
+    }
+    const prev = this.getPupilGamification(studentCode);
+    if (prev.streak === 0) return;
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      streak: 0,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  public hatchMagicalEgg(
+    studentCode: string,
+    opts?: { boostRare?: boolean; fromFragments?: boolean; unitId?: string }
+  ): MagicalBird | null {
+    const db = this.load();
+    const student = db.students.find((s) => s.code === studentCode);
+    const controls = this.getEffectiveControlsForClass(student?.className);
+    if (!controls.allowMagicalEgg) return null;
+
+    const prev = this.getPupilGamification(studentCode);
+    if (opts?.fromFragments) {
+      if (prev.eggFragments < 3) return null;
+    } else if (prev.eggStage < 4) {
+      return null;
+    }
+
+    const activeUnitId =
+      opts?.unitId ||
+      db.classStates.find((c) => c.className === student?.className)?.activeUnitId ||
+      'ks2_unit';
+    const className = student?.className ?? 'KS2';
+    const scarcityStatus = this.getUnitBirdScarcityStatus(activeUnitId, className, studentCode);
+
+    const newBird = generateProceduralBird({
+      boostRare: Boolean(opts?.boostRare),
+      allowSuperRare: scarcityStatus.pupilCanRollSuperRare,
+      allowLegendary: scarcityStatus.pupilCanRollLegendary,
+      guaranteeSparkTier: scarcityStatus.pupilSpark,
+    });
+
+    const entry = {
+      id: `hatch_${Date.now()}`,
+      label: `Hatched ${newBird.name} (${newBird.rarity === 'super-rare' ? 'Super Rare' : newBird.rarity})`,
+      coins: 20,
+      gems: newBird.rarity === 'legendary' ? 5 : newBird.rarity === 'super-rare' ? 2 : 0,
+      xp: 25,
+      createdAt: new Date().toISOString(),
+    };
+    const nextState: PupilGamificationState = {
+      ...prev,
+      eggStage: opts?.fromFragments ? prev.eggStage : 0,
+      eggFragments: opts?.fromFragments ? Math.max(0, prev.eggFragments - 3) : prev.eggFragments,
+      coins: prev.coins + entry.coins,
+      gems: prev.gems + entry.gems,
+      activityXpBonus: (prev.activityXpBonus ?? 0) + entry.xp,
+      hatchedBirds: [newBird, ...prev.hatchedBirds].slice(0, 60),
+      equippedBirdId: prev.equippedBirdId ?? newBird.id,
+      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.savePupilGamification(studentCode, nextState);
+    if (newBird.rarity === 'super-rare' || newBird.rarity === 'legendary') {
+      this.recordUnitRareBirdClaim(activeUnitId, className, studentCode, newBird.rarity);
+    }
+    this.logPlatformActivity({
+      actorRole: 'student',
+      actorName: student?.displayName ?? studentCode,
+      actorCode: studentCode,
+      className: student?.className,
+      yearGroup: student?.yearGroup,
+      category: 'birds',
+      action: `Hatched ${newBird.name}`,
+      detail: `${newBird.rarity === 'super-rare' ? 'Super Rare' : newBird.rarity.toUpperCase()} bird`,
+    });
+    return newBird;
+  }
+
+  public buyMysteryGoldenEgg(
+    studentCode: string,
+    currency: 'coins' | 'gems',
+    unitId?: string
+  ): { ok: boolean; bird?: MagicalBird; error?: string } {
+    const db = this.load();
+    const student = db.students.find((s) => s.code === studentCode);
+    const controls = this.getEffectiveControlsForClass(student?.className);
+    if (!controls.allowMarketShop || !controls.allowMagicalEgg) {
+      return {
+        ok: false,
+        error: 'The shop is paused by your teacher at the moment.',
+      };
+    }
+
+    const prev = this.getPupilGamification(studentCode);
+    const coinCost = 250;
+    const gemCost = 15;
+
+    if (currency === 'coins' && prev.coins < coinCost) {
+      return { ok: false, error: `You need ${coinCost} Coins to open a Mystery Golden Egg.` };
+    }
+    if (currency === 'gems' && prev.gems < gemCost) {
+      return { ok: false, error: `You need ${gemCost} Gems to open a Mystery Golden Egg.` };
+    }
+
+    const activeUnitId =
+      unitId ||
+      db.classStates.find((c) => c.className === student?.className)?.activeUnitId ||
+      'ks2_unit';
+    const className = student?.className ?? 'KS2';
+    const scarcityStatus = this.getUnitBirdScarcityStatus(activeUnitId, className, studentCode);
+
+    const newBird = generateProceduralBird({
+      boostRare: true,
+      allowSuperRare: scarcityStatus.pupilCanRollSuperRare,
+      allowLegendary: scarcityStatus.pupilCanRollLegendary,
+      guaranteeSparkTier: scarcityStatus.pupilSpark,
+    });
+    const nextState: PupilGamificationState = {
+      ...prev,
+      coins: currency === 'coins' ? prev.coins - coinCost : prev.coins,
+      gems: currency === 'gems' ? prev.gems - gemCost : prev.gems,
+      hatchedBirds: [newBird, ...prev.hatchedBirds].slice(0, 60),
+      equippedBirdId: prev.equippedBirdId ?? newBird.id,
+      updatedAt: new Date().toISOString(),
+    };
+
+    this.savePupilGamification(studentCode, nextState);
+    if (newBird.rarity === 'super-rare' || newBird.rarity === 'legendary') {
+      this.recordUnitRareBirdClaim(activeUnitId, className, studentCode, newBird.rarity);
+    }
+    this.logPlatformActivity({
+      actorRole: 'student',
+      actorName: student?.displayName ?? studentCode,
+      actorCode: studentCode,
+      className: student?.className,
+      yearGroup: student?.yearGroup,
+      category: 'market',
+      action: `Opened Mystery Golden Egg (${currency === 'coins' ? `${coinCost} Coins` : `${gemCost} Gems`})`,
+      detail: `Hatched ${newBird.name} (${newBird.rarity})`,
+    });
+    return { ok: true, bird: newBird };
+  }
+
+  public buyMarketPerk(
+    studentCode: string,
+    perk: {
+      id: string;
+      label: string;
+      coinCost: number;
+      gemCost: number;
+      kind: 'egg-crack' | 'perch-frame' | 'certificate-seal';
+    }
+  ): { ok: boolean; error?: string } {
+    const db = this.load();
+    const student = db.students.find((s) => s.code === studentCode);
+    const controls = this.getEffectiveControlsForClass(student?.className);
+    if (!controls.allowMarketShop) {
+      return { ok: false, error: 'The shop is paused by your teacher at the moment.' };
+    }
+
+    const prev = this.getPupilGamification(studentCode);
+    if (prev.coins < perk.coinCost) {
+      return { ok: false, error: `You need ${perk.coinCost} Coins for ${perk.label}.` };
+    }
+    if (prev.gems < perk.gemCost) {
+      return { ok: false, error: `You need ${perk.gemCost} Gems for ${perk.label}.` };
+    }
+    const owned = prev.ownedMarketPerks ?? [];
+    if (perk.kind !== 'egg-crack' && owned.includes(perk.id)) {
+      return { ok: false, error: 'You already own this item!' };
+    }
+    if (perk.kind === 'egg-crack' && prev.eggStage >= 4) {
+      return { ok: false, error: 'Your egg is already at Stage 4 — hatch it first!' };
+    }
+
+    const nextState: PupilGamificationState = {
+      ...prev,
+      coins: prev.coins - perk.coinCost,
+      gems: prev.gems - perk.gemCost,
+      eggStage:
+        perk.kind === 'egg-crack'
+          ? (Math.min(4, prev.eggStage + 1) as 0 | 1 | 2 | 3 | 4)
+          : prev.eggStage,
+      ownedMarketPerks: perk.kind === 'egg-crack' ? owned : [...owned, perk.id],
+      equippedPerchFrame: perk.kind === 'perch-frame' ? perk.id : prev.equippedPerchFrame,
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+    this.logPlatformActivity({
+      actorRole: 'student',
+      actorName: student?.displayName ?? studentCode,
+      actorCode: studentCode,
+      className: student?.className,
+      yearGroup: student?.yearGroup,
+      category: 'market',
+      action: `Bought ${perk.label}`,
+      detail: `${perk.coinCost} Coins${perk.gemCost > 0 ? ` + ${perk.gemCost} Gems` : ''}`,
+    });
+    return { ok: true };
+  }
+
+  public equipPerchFrame(studentCode: string, frameId: string | null): void {
+    const prev = this.getPupilGamification(studentCode);
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      equippedPerchFrame: frameId,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  public claimPathwayMilestone(
+    studentCode: string,
+    milestone: { id: string; title: string; coins: number; gems: number; xp: number }
+  ): { ok: boolean } {
+    const prev = this.getPupilGamification(studentCode);
+    const claimed = prev.claimedPathwayIds ?? [];
+    if (claimed.includes(milestone.id)) return { ok: false };
+
+    const entry = {
+      id: `path_${milestone.id}_${Date.now()}`,
+      label: `Pathway Unlocked: ${milestone.title}`,
+      coins: milestone.coins,
+      gems: milestone.gems,
+      xp: milestone.xp,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      coins: prev.coins + milestone.coins,
+      gems: prev.gems + milestone.gems,
+      activityXpBonus: (prev.activityXpBonus ?? 0) + milestone.xp,
+      claimedPathwayIds: [...claimed, milestone.id],
+      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  }
+
+  public claimCollectorSetBonus(
+    studentCode: string,
+    setBonus: { id: string; title: string; coins: number; gems: number; xp: number }
+  ): { ok: boolean } {
+    const prev = this.getPupilGamification(studentCode);
+    const claimed = prev.claimedSetBonusIds ?? [];
+    if (claimed.includes(setBonus.id)) return { ok: false };
+
+    const entry = {
+      id: `set_${setBonus.id}_${Date.now()}`,
+      label: `Collector Set: ${setBonus.title}`,
+      coins: setBonus.coins,
+      gems: setBonus.gems,
+      xp: setBonus.xp,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      coins: prev.coins + setBonus.coins,
+      gems: prev.gems + setBonus.gems,
+      activityXpBonus: (prev.activityXpBonus ?? 0) + setBonus.xp,
+      claimedSetBonusIds: [...claimed, setBonus.id],
+      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  }
+
+  public claimClassTreasureChest(
+    studentCode: string,
+    chest: { id: string; title: string; coins: number; gems: number; fragments: number }
+  ): { ok: boolean } {
+    const prev = this.getPupilGamification(studentCode);
+    const claimed = prev.claimedClassChests ?? [];
+    if (claimed.includes(chest.id)) return { ok: false };
+
+    const entry = {
+      id: `chest_${chest.id}_${Date.now()}`,
+      label: `Class Chest: ${chest.title}`,
+      coins: chest.coins,
+      gems: chest.gems,
+      xp: 25,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      coins: prev.coins + chest.coins,
+      gems: prev.gems + chest.gems,
+      eggFragments: prev.eggFragments + chest.fragments,
+      activityXpBonus: (prev.activityXpBonus ?? 0) + 25,
+      claimedClassChests: [...claimed, chest.id],
+      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    });
+    return { ok: true };
+  }
+
+  public equipCompanionBird(studentCode: string, birdId: string): void {
+    const prev = this.getPupilGamification(studentCode);
+    if (!prev.hatchedBirds.some((b) => b.id === birdId)) return;
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      equippedBirdId: birdId,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  public sellBirdInMarket(
+    studentCode: string,
+    birdId: string
+  ): { ok: boolean; coinsEarned: number; gemsEarned: number; error?: string } {
+    const prev = this.getPupilGamification(studentCode);
+    const target = prev.hatchedBirds.find((b) => b.id === birdId);
+    if (!target) {
+      return { ok: false, coinsEarned: 0, gemsEarned: 0, error: 'Bird not found in your Aviary.' };
+    }
+
+    const remaining = prev.hatchedBirds.filter((b) => b.id !== birdId);
+    const nextEquipped =
+      prev.equippedBirdId === birdId ? (remaining[0]?.id ?? null) : prev.equippedBirdId;
+
+    const entry = {
+      id: `sell_${Date.now()}`,
+      label: `Exchanged ${target.name} in Market`,
+      coins: target.coinValue,
+      gems: target.gemValue,
+      xp: 5,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.savePupilGamification(studentCode, {
+      ...prev,
+      coins: prev.coins + target.coinValue,
+      gems: prev.gems + target.gemValue,
+      hatchedBirds: remaining,
+      equippedBirdId: nextEquipped,
+      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      updatedAt: new Date().toISOString(),
+    });
+
+    return { ok: true, coinsEarned: target.coinValue, gemsEarned: target.gemValue };
+  }
+
+  public recordMiniGameReward(
+    studentCode: string,
+    gameKey: keyof PupilGameHighScores,
+    score: number,
+    coinsDelta: number,
+    gemsDelta = 0,
+    fragmentsDelta = 0
+  ): PupilGamificationState {
+    const prev = this.getPupilGamification(studentCode);
+    const gameLabelMap: Record<keyof PupilGameHighScores, string> = {
+      treasureHunt: 'Treasure Hunt',
+      skyDash: 'Sky Dash',
+      bugBuster: 'Bug Buster Defence',
+      vaultHeist: 'Vault Heist',
+    };
+    const safeCoins = Math.max(0, Math.round(coinsDelta));
+    const safeGems = Math.max(0, Math.round(gemsDelta));
+    const xpEarned = safeCoins > 0 || score > 0 ? Math.min(30, Math.max(8, Math.round(score / 25))) : 0;
+
+    const nextRewards =
+      safeCoins > 0 || safeGems > 0 || fragmentsDelta > 0
+        ? [
+            {
+              id: `mg_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              label: `${gameLabelMap[gameKey]} Reward`,
+              coins: safeCoins,
+              gems: safeGems,
+              xp: xpEarned,
+              createdAt: new Date().toISOString(),
+            },
+            ...(prev.recentRewards ?? []),
+          ].slice(0, 16)
+        : prev.recentRewards ?? [];
+
+    const nextState: PupilGamificationState = {
+      ...prev,
+      coins: prev.coins + safeCoins,
+      gems: prev.gems + safeGems,
+      eggFragments: prev.eggFragments + Math.max(0, fragmentsDelta),
+      activityXpBonus: (prev.activityXpBonus ?? 0) + xpEarned,
+      gameHighScores: {
+        ...prev.gameHighScores,
+        [gameKey]: Math.max(prev.gameHighScores[gameKey] ?? 0, score),
+      },
+      recentRewards: nextRewards,
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+    if (safeCoins > 0 || safeGems > 0 || score >= 100) {
+      const db = this.load();
+      const student = db.students.find((s) => s.code === studentCode);
+      this.logPlatformActivity({
+        actorRole: 'student',
+        actorName: student?.displayName ?? studentCode,
+        actorCode: studentCode,
+        className: student?.className,
+        yearGroup: student?.yearGroup,
+        category: 'game',
+        action: `Played ${gameLabelMap[gameKey]} (Score ${score})`,
+        detail: `+${safeCoins} Coins${safeGems > 0 ? `, +${safeGems} Gems` : ''}`,
+      });
+    }
+    return nextState;
+  }
+
+  public setAllowBirdTrading(allowed: boolean): void {
+    this.updateTeacherControls({ allowBirdTrading: allowed });
+  }
+
+  public createBirdTradeOffer(
+    student: Student,
+    birdId: string,
+    opts?: { wantedRarity?: BirdRarity | 'any'; note?: string }
+  ): { ok: boolean; offer?: BirdTradeOffer; error?: string } {
+    const db = this.load();
+    if (!this.getEffectiveControlsForClass(student.className).allowBirdTrading) {
+      return {
+        ok: false,
+        error: 'Class Market trading is paused by your teacher at the moment.',
+      };
+    }
+
+    const state = this.getPupilGamification(student.code);
+    const bird = state.hatchedBirds.find((b) => b.id === birdId);
+    if (!bird) {
+      return { ok: false, error: 'Please pick a bird from your Aviary first.' };
+    }
+
+    const existingOffers = (db.settings.schedule.birdTradeOffers ?? []).filter(
+      (o) => o.status === 'open'
+    );
+    const usedCodes = new Set(existingOffers.map((o) => o.code));
+    let code = String(Math.floor(1000 + Math.random() * 9000));
+    let guard = 0;
+    while (usedCodes.has(code) && guard < 30) {
+      code = String(Math.floor(1000 + Math.random() * 9000));
+      guard++;
+    }
+
+    const firstName =
+      student.profile?.preferredName?.trim() ||
+      student.firstName?.trim() ||
+      student.displayName.split(' ')[0] ||
+      'Classmate';
+
+    const offer: BirdTradeOffer = {
+      code,
+      fromStudentCode: student.code,
+      fromStudentFirstName: firstName,
+      className: student.className,
+      bird,
+      wantedRarity: opts?.wantedRarity ?? 'any',
+      note: opts?.note?.trim().slice(0, 60) || undefined,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+
+    const nextOffers = [
+      offer,
+      ...existingOffers.filter(
+        (o) => !(o.fromStudentCode === student.code && o.bird.id === bird.id)
+      ),
+    ].slice(0, 60);
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      birdTradeOffers: nextOffers,
+    });
+
+    return { ok: true, offer };
+  }
+
+  public cancelBirdTradeOffer(studentCode: string, code: string): void {
+    const db = this.load();
+    const existingOffers = db.settings.schedule.birdTradeOffers ?? [];
+    const nextOffers = existingOffers.map((o) =>
+      o.code === code && o.fromStudentCode === studentCode
+        ? { ...o, status: 'cancelled' as const }
+        : o
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      birdTradeOffers: nextOffers,
+    });
+  }
+
+  /**
+   * Strictly class-scoped bird trading: only students in the EXACT same className
+   * can swap birds. Never allows cross-class, cross-year, or whole-school trading.
+   * Awards BOTH classmates a +15 Coins & +15 XP Fair Class Trade bonus!
+   */
+  public acceptBirdTradeOffer(
+    student: Student,
+    rawTradeCode: string,
+    offeredBirdId: string
+  ): { ok: boolean; receivedBird?: MagicalBird; error?: string } {
+    const db = this.load();
+    if (!this.getEffectiveControlsForClass(student.className).allowBirdTrading) {
+      return {
+        ok: false,
+        error: 'Class Market trading is paused by your teacher at the moment.',
+      };
+    }
+
+    const code = rawTradeCode.replace(/\D/g, '').slice(0, 4);
+    if (code.length !== 4) {
+      return { ok: false, error: 'Enter a valid 4-digit classmate trade code.' };
+    }
+
+    const offers = db.settings.schedule.birdTradeOffers ?? [];
+    const offer = offers.find((o) => o.code === code && o.status === 'open');
+    if (!offer) {
+      return {
+        ok: false,
+        error: `No open stall found for code ${code} in Class ${student.className}.`,
+      };
+    }
+    if (offer.className !== student.className) {
+      return {
+        ok: false,
+        error: `Class Market is for Class ${student.className} classmates only! That trade belongs to another class.`,
+      };
+    }
+    if (offer.fromStudentCode === student.code) {
+      return { ok: false, error: 'You cannot trade with your own stall!' };
+    }
+
+    const senderState = this.getPupilGamification(offer.fromStudentCode);
+    const receiverState = this.getPupilGamification(student.code);
+
+    const senderBird = senderState.hatchedBirds.find((b) => b.id === offer.bird.id);
+    const receiverBird = receiverState.hatchedBirds.find((b) => b.id === offeredBirdId);
+
+    if (!senderBird) {
+      return { ok: false, error: 'That bird is no longer available in this stall.' };
+    }
+    if (!receiverBird) {
+      return { ok: false, error: 'Pick one of your own birds to swap.' };
+    }
+
+    const nextSenderBirds = [
+      receiverBird,
+      ...senderState.hatchedBirds.filter((b) => b.id !== senderBird.id),
+    ];
+    const nextReceiverBirds = [
+      senderBird,
+      ...receiverState.hatchedBirds.filter((b) => b.id !== receiverBird.id),
+    ];
+
+    const now = new Date().toISOString();
+    const senderTradeLog = {
+      id: `tr_s_${Date.now()}`,
+      label: `Class ${student.className} Trade: Swapped for ${receiverBird.name}`,
+      coins: 15,
+      gems: 1,
+      xp: 15,
+      createdAt: now,
+    };
+    const receiverTradeLog = {
+      id: `tr_r_${Date.now()}`,
+      label: `Class ${student.className} Trade: Received ${senderBird.name}`,
+      coins: 15,
+      gems: 1,
+      xp: 15,
+      createdAt: now,
+    };
+
+    const allGamification = {
+      ...(db.settings.schedule.pupilGamification ?? {}),
+      [offer.fromStudentCode]: {
+        ...senderState,
+        coins: senderState.coins + 15,
+        gems: senderState.gems + 1,
+        tradesCompleted: (senderState.tradesCompleted ?? 0) + 1,
+        activityXpBonus: (senderState.activityXpBonus ?? 0) + 15,
+        recentRewards: [senderTradeLog, ...(senderState.recentRewards ?? [])].slice(0, 16),
+        hatchedBirds: nextSenderBirds,
+        equippedBirdId:
+          senderState.equippedBirdId === senderBird.id
+            ? receiverBird.id
+            : senderState.equippedBirdId,
+        updatedAt: now,
+      },
+      [student.code]: {
+        ...receiverState,
+        coins: receiverState.coins + 15,
+        gems: receiverState.gems + 1,
+        tradesCompleted: (receiverState.tradesCompleted ?? 0) + 1,
+        activityXpBonus: (receiverState.activityXpBonus ?? 0) + 15,
+        recentRewards: [receiverTradeLog, ...(receiverState.recentRewards ?? [])].slice(0, 16),
+        hatchedBirds: nextReceiverBirds,
+        equippedBirdId:
+          receiverState.equippedBirdId === receiverBird.id
+            ? senderBird.id
+            : receiverState.equippedBirdId,
+        updatedAt: now,
+      },
+    };
+
+    const nextOffers = offers.map((o) =>
+      o.code === code ? { ...o, status: 'completed' as const } : o
+    );
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      pupilGamification: allGamification,
+      birdTradeOffers: nextOffers,
+    });
+
+    this.logPlatformActivity({
+      actorRole: 'student',
+      actorName: student.displayName,
+      actorCode: student.code,
+      className: student.className,
+      yearGroup: student.yearGroup,
+      category: 'market',
+      action: `Swapped birds with ${offer.fromStudentFirstName}`,
+      detail: `${receiverBird.name} ⇄ ${senderBird.name}`,
+    });
+
+    return { ok: true, receivedBird: senderBird };
+  }
+
+  // ===================== TEACHER PLATFORM CONTROLS, FORCED LESSONS, ACTIVITY LOG & UNIT RARE BIRDS =====================
+
+  public getEffectiveControlsForClass(
+    className?: string
+  ): Omit<TeacherPlatformControls, 'classOverrides'> {
+    const schedule = this.load().settings.schedule;
+    const saved = schedule.teacherControls;
+    const base: Omit<TeacherPlatformControls, 'classOverrides'> = {
+      ...DEFAULT_TEACHER_CONTROLS,
+      ...(saved
+        ? {
+            allowGames: saved.allowGames,
+            requireLessonBeforeGames: saved.requireLessonBeforeGames,
+            allowMagicalEgg: saved.allowMagicalEgg,
+            allowBirdTrading: saved.allowBirdTrading,
+            allowMarketShop: saved.allowMarketShop,
+            allowStudentMessages: saved.allowStudentMessages,
+            allowPrintingCertificates: saved.allowPrintingCertificates,
+            allowPastLearning: saved.allowPastLearning,
+            allowWordWallAndTools: saved.allowWordWallAndTools,
+            allowAbilityTierSwitch: saved.allowAbilityTierSwitch,
+            lockedAbilityTier: saved.lockedAbilityTier,
+          }
+        : {}),
+    };
+    // Backwards compatibility with legacy top-level toggles
+    if (saved === undefined && schedule.allowBirdTrading === false) {
+      base.allowBirdTrading = false;
+    }
+    if (saved === undefined && schedule.allowStudentMessages === false) {
+      base.allowStudentMessages = false;
+    }
+
+    if (className && saved?.classOverrides?.[className]) {
+      return {
+        ...base,
+        ...saved.classOverrides[className],
+      };
+    }
+    return base;
+  }
+
+  public updateTeacherControls(
+    patch: Partial<Omit<TeacherPlatformControls, 'classOverrides'>>,
+    className?: string
+  ): void {
+    const db = this.load();
+    const prevControls: TeacherPlatformControls = {
+      ...DEFAULT_TEACHER_CONTROLS,
+      ...(db.settings.schedule.teacherControls ?? {}),
+    };
+
+    let nextControls: TeacherPlatformControls;
+    if (className) {
+      const nextOverrides = {
+        ...(prevControls.classOverrides ?? {}),
+        [className]: {
+          ...(prevControls.classOverrides?.[className] ?? {}),
+          ...patch,
+        },
+      };
+      nextControls = {
+        ...prevControls,
+        classOverrides: nextOverrides,
+      };
+    } else {
+      nextControls = {
+        ...prevControls,
+        ...patch,
+      };
+    }
+
+    const changedSummary = Object.entries(patch)
+      .map(([k, v]) => `${k}: ${String(v)}`)
+      .join(', ');
+
+    const logEntry: PlatformActivityLogEntry = {
+      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toISOString(),
+      actorRole: 'teacher',
+      actorName: db.settings.teacherProfile?.displayName || 'Teacher',
+      className: className || 'All Classes',
+      category: 'teacher',
+      action: className
+        ? `Updated controls for Class ${className}`
+        : 'Updated global platform controls',
+      detail: changedSummary,
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      teacherControls: nextControls,
+      allowBirdTrading: !className && patch.allowBirdTrading !== undefined
+        ? patch.allowBirdTrading
+        : db.settings.schedule.allowBirdTrading,
+      allowStudentMessages: !className && patch.allowStudentMessages !== undefined
+        ? patch.allowStudentMessages
+        : db.settings.schedule.allowStudentMessages,
+      platformActivityLog: [logEntry, ...(db.settings.schedule.platformActivityLog ?? [])].slice(
+        0,
+        180
+      ),
+    });
+  }
+
+  public clearClassControlOverride(className: string): void {
+    const db = this.load();
+    const prevControls = db.settings.schedule.teacherControls;
+    if (!prevControls?.classOverrides?.[className]) return;
+    const nextOverrides = { ...prevControls.classOverrides };
+    delete nextOverrides[className];
+    const logEntry: PlatformActivityLogEntry = {
+      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toISOString(),
+      actorRole: 'teacher',
+      actorName: db.settings.teacherProfile?.displayName || 'Teacher',
+      className,
+      category: 'teacher',
+      action: `Reset Class ${className} to global controls`,
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      teacherControls: { ...prevControls, classOverrides: nextOverrides },
+      platformActivityLog: [logEntry, ...(db.settings.schedule.platformActivityLog ?? [])].slice(
+        0,
+        180
+      ),
+    });
+  }
+
+  public getForcedLessonForStudent(student: Student): ForcedLessonAssignment | null {
+    const schedule = this.load().settings.schedule;
+    const byClass = schedule.forcedLessonsByClass?.[student.className];
+    if (byClass) return byClass;
+    const byYear = schedule.forcedLessonsByYear?.[student.yearGroup];
+    if (byYear) return byYear;
+    return null;
+  }
+
+  public setForcedLesson(
+    scope: 'class' | 'year',
+    targetId: string,
+    assignment: Omit<ForcedLessonAssignment, 'setAt'> | null
+  ): void {
+    const db = this.load();
+    const nextByClass = { ...(db.settings.schedule.forcedLessonsByClass ?? {}) };
+    const nextByYear = { ...(db.settings.schedule.forcedLessonsByYear ?? {}) };
+
+    const lessonObj = assignment
+      ? db.lessons.find((l) => l.id === assignment.lessonId)
+      : null;
+
+    if (scope === 'class') {
+      if (assignment) {
+        nextByClass[targetId] = { ...assignment, setAt: new Date().toISOString() };
+      } else {
+        delete nextByClass[targetId];
+      }
+    } else {
+      if (assignment) {
+        nextByYear[targetId] = { ...assignment, setAt: new Date().toISOString() };
+      } else {
+        delete nextByYear[targetId];
+      }
+    }
+
+    const logEntry: PlatformActivityLogEntry = {
+      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toISOString(),
+      actorRole: 'teacher',
+      actorName: db.settings.teacherProfile?.displayName || 'Teacher',
+      className: scope === 'class' ? targetId : undefined,
+      yearGroup: scope === 'year' ? (targetId as YearGroup) : undefined,
+      category: 'teacher',
+      action: assignment
+        ? `Forced lesson for ${scope === 'class' ? `Class ${targetId}` : targetId}`
+        : `Released forced lesson for ${scope === 'class' ? `Class ${targetId}` : targetId}`,
+      detail: assignment
+        ? `${lessonObj?.title ?? assignment.lessonId}${assignment.lockedToLesson ? ' (Locked)' : ''}`
+        : 'Pupils returned to normal timetable',
+    };
+
+    // Also update classState activeLessonId when forcing a specific class
+    const nextClassStates =
+      scope === 'class' && assignment
+        ? db.classStates.map((c) =>
+            c.className === targetId
+              ? { ...c, activeUnitId: assignment.unitId, activeLessonId: assignment.lessonId }
+              : c
+          )
+        : db.classStates;
+
+    if (scope === 'class' && assignment) {
+      this.saveLocalOnly({ ...db, classStates: nextClassStates });
+      const updatedState = nextClassStates.find((c) => c.className === targetId);
+      if (updatedState) {
+        void this.upsertDoc('classStates', updatedState.className, { ...updatedState }, {
+          className: updatedState.className,
+          yearGroup: updatedState.yearGroup,
+          activeUnitId: updatedState.activeUnitId,
+          activeLessonId: updatedState.activeLessonId,
+        });
+      }
+    }
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      forcedLessonsByClass: nextByClass,
+      forcedLessonsByYear: nextByYear,
+      platformActivityLog: [logEntry, ...(db.settings.schedule.platformActivityLog ?? [])].slice(
+        0,
+        180
+      ),
+    });
+  }
+
+  public logPlatformActivity(
+    entry: Omit<PlatformActivityLogEntry, 'id' | 'timestamp'>
+  ): void {
+    const db = this.load();
+    const record: PlatformActivityLogEntry = {
+      ...entry,
+      id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      timestamp: new Date().toISOString(),
+    };
+    const nextLog = [record, ...(db.settings.schedule.platformActivityLog ?? [])].slice(0, 180);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      platformActivityLog: nextLog,
+    });
+  }
+
+  public clearPlatformActivityLog(): void {
+    const db = this.load();
+    const resetEntry: PlatformActivityLogEntry = {
+      id: `log_${Date.now()}_reset`,
+      timestamp: new Date().toISOString(),
+      actorRole: 'teacher',
+      actorName: db.settings.teacherProfile?.displayName || 'Teacher',
+      category: 'teacher',
+      action: 'Cleared platform activity log',
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      platformActivityLog: [resetEntry],
+    });
+  }
+
+  public getUnitBirdScarcityStatus(
+    unitId: string,
+    className: string,
+    studentCode?: string
+  ): {
+    unitKey: string;
+    maxSuperRare: number;
+    maxLegendary: number;
+    superRareClaimed: string[];
+    legendaryClaimed: string[];
+    superRareRemaining: number;
+    legendaryRemaining: number;
+    pupilSpark: 'super-rare' | 'legendary' | null;
+    pupilAlreadyClaimedRare: boolean;
+    pupilUnitLessonsCompleted: number;
+    eligibleByMastery: boolean;
+    pupilCanRollSuperRare: boolean;
+    pupilCanRollLegendary: boolean;
+  } {
+    const db = this.load();
+    const cfg: UnitBirdScarcityConfig = {
+      ...DEFAULT_UNIT_BIRD_SCARCITY,
+      ...(db.settings.schedule.unitBirdScarcity ?? {}),
+    };
+    const unitKey = `${unitId}::${className}`;
+    const superRareClaimed = cfg.superRareClaimedByUnitClass?.[unitKey] ?? [];
+    const legendaryClaimed = cfg.legendaryClaimedByUnitClass?.[unitKey] ?? [];
+    const sparksMap = cfg.grantedSparksByUnitClass?.[unitKey] ?? {};
+
+    const superRareRemaining = Math.max(
+      0,
+      cfg.maxSuperRarePerClassPerUnit - superRareClaimed.length
+    );
+    const legendaryRemaining = Math.max(
+      0,
+      cfg.maxLegendaryPerClassPerUnit - legendaryClaimed.length
+    );
+
+    const pupilSpark = studentCode ? sparksMap[studentCode] ?? null : null;
+    const pupilAlreadyClaimedRare = Boolean(
+      studentCode &&
+        (superRareClaimed.includes(studentCode) || legendaryClaimed.includes(studentCode))
+    );
+
+    // Count how many lessons in this unit the pupil has scored >= 75% on
+    const pupilUnitLessonsCompleted = studentCode
+      ? db.gameScores.filter(
+          (g) => g.studentCode === studentCode && g.unitId === unitId && g.bestScorePct >= 75
+        ).length
+      : 0;
+    const pupilStreak = studentCode
+      ? this.getPupilGamification(studentCode).totalCorrectAnswers
+      : 0;
+
+    // To keep Super Rare & Legendary truly special across the WHOLE unit:
+    // Only pupils who hold a Golden Spark (teacher-chosen or lucky class draw) OR have reached
+    // strong whole-unit mastery (>= 3 lessons mastered in this unit & >= 15 right answers) can even roll them!
+    const eligibleByMastery = pupilUnitLessonsCompleted >= 3 && pupilStreak >= 15;
+
+    const pupilCanRollSuperRare =
+      superRareRemaining > 0 &&
+      !pupilAlreadyClaimedRare &&
+      (pupilSpark === 'super-rare' || pupilSpark === 'legendary' || eligibleByMastery);
+
+    const pupilCanRollLegendary =
+      legendaryRemaining > 0 &&
+      !pupilAlreadyClaimedRare &&
+      (pupilSpark === 'legendary' || (eligibleByMastery && pupilUnitLessonsCompleted >= 5));
+
+    return {
+      unitKey,
+      maxSuperRare: cfg.maxSuperRarePerClassPerUnit,
+      maxLegendary: cfg.maxLegendaryPerClassPerUnit,
+      superRareClaimed,
+      legendaryClaimed,
+      superRareRemaining,
+      legendaryRemaining,
+      pupilSpark,
+      pupilAlreadyClaimedRare,
+      pupilUnitLessonsCompleted,
+      eligibleByMastery,
+      pupilCanRollSuperRare,
+      pupilCanRollLegendary,
+    };
+  }
+
+  private recordUnitRareBirdClaim(
+    unitId: string,
+    className: string,
+    studentCode: string,
+    rarity: 'super-rare' | 'legendary'
+  ): void {
+    const db = this.load();
+    const prev: UnitBirdScarcityConfig = {
+      ...DEFAULT_UNIT_BIRD_SCARCITY,
+      ...(db.settings.schedule.unitBirdScarcity ?? {}),
+    };
+    const unitKey = `${unitId}::${className}`;
+    const nextSuper = { ...(prev.superRareClaimedByUnitClass ?? {}) };
+    const nextLeg = { ...(prev.legendaryClaimedByUnitClass ?? {}) };
+    const nextSparks = { ...(prev.grantedSparksByUnitClass ?? {}) };
+
+    if (rarity === 'super-rare') {
+      const list = nextSuper[unitKey] ?? [];
+      if (!list.includes(studentCode)) {
+        nextSuper[unitKey] = [...list, studentCode];
+      }
+    } else {
+      const list = nextLeg[unitKey] ?? [];
+      if (!list.includes(studentCode)) {
+        nextLeg[unitKey] = [...list, studentCode];
+      }
+    }
+
+    // Consume the pupil's Golden Spark once they hatch their rare bird
+    if (nextSparks[unitKey]?.[studentCode]) {
+      const classSparks = { ...nextSparks[unitKey] };
+      delete classSparks[studentCode];
+      nextSparks[unitKey] = classSparks;
+    }
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      unitBirdScarcity: {
+        ...prev,
+        superRareClaimedByUnitClass: nextSuper,
+        legendaryClaimedByUnitClass: nextLeg,
+        grantedSparksByUnitClass: nextSparks,
+      },
+    });
+  }
+
+  public updateUnitBirdScarcityLimits(maxSuperRare: number, maxLegendary: number): void {
+    const db = this.load();
+    const prev: UnitBirdScarcityConfig = {
+      ...DEFAULT_UNIT_BIRD_SCARCITY,
+      ...(db.settings.schedule.unitBirdScarcity ?? {}),
+    };
+    const safeSuper = Math.max(0, Math.min(12, Math.round(maxSuperRare)));
+    const safeLeg = Math.max(0, Math.min(6, Math.round(maxLegendary)));
+    const logEntry: PlatformActivityLogEntry = {
+      id: `log_${Date.now()}_scarcity`,
+      timestamp: new Date().toISOString(),
+      actorRole: 'teacher',
+      actorName: db.settings.teacherProfile?.displayName || 'Teacher',
+      category: 'teacher',
+      action: 'Updated rare bird unit limits',
+      detail: `Max ${safeSuper} Super Rare & ${safeLeg} Legendary per class per unit`,
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      unitBirdScarcity: {
+        ...prev,
+        maxSuperRarePerClassPerUnit: safeSuper,
+        maxLegendaryPerClassPerUnit: safeLeg,
+      },
+      platformActivityLog: [logEntry, ...(db.settings.schedule.platformActivityLog ?? [])].slice(
+        0,
+        180
+      ),
+    });
+  }
+
+  public grantUnitBirdSpark(
+    unitId: string,
+    className: string,
+    studentCode: string,
+    tier: 'super-rare' | 'legendary' | null
+  ): void {
+    const db = this.load();
+    const prev: UnitBirdScarcityConfig = {
+      ...DEFAULT_UNIT_BIRD_SCARCITY,
+      ...(db.settings.schedule.unitBirdScarcity ?? {}),
+    };
+    const unitKey = `${unitId}::${className}`;
+    const classSparks = { ...(prev.grantedSparksByUnitClass?.[unitKey] ?? {}) };
+    if (tier) {
+      classSparks[studentCode] = tier;
+    } else {
+      delete classSparks[studentCode];
+    }
+
+    const student = db.students.find((s) => s.code === studentCode);
+    const logEntry: PlatformActivityLogEntry = {
+      id: `log_${Date.now()}_spark`,
+      timestamp: new Date().toISOString(),
+      actorRole: 'teacher',
+      actorName: db.settings.teacherProfile?.displayName || 'Teacher',
+      className,
+      category: 'birds',
+      action: tier
+        ? `Granted ${tier === 'legendary' ? 'Legendary' : 'Super Rare'} Golden Spark`
+        : 'Removed Golden Spark',
+      detail: student?.displayName ?? studentCode,
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      unitBirdScarcity: {
+        ...prev,
+        grantedSparksByUnitClass: {
+          ...(prev.grantedSparksByUnitClass ?? {}),
+          [unitKey]: classSparks,
+        },
+      },
+      platformActivityLog: [logEntry, ...(db.settings.schedule.platformActivityLog ?? [])].slice(
+        0,
+        180
+      ),
+    });
+
+    if (tier && student) {
+      this.pushNotification({
+        audience: 'student',
+        targetId: student.code,
+        studentCode: student.code,
+        kind: 'announcement',
+        title:
+          tier === 'legendary'
+            ? 'You received a Legendary Golden Spark!'
+            : 'You received a Super Rare Golden Spark!',
+        body: 'You are one of a few lucky pupils in your class this unit! Open a Magical Egg or Mystery Golden Egg for a special chance to hatch a rare bird.',
+      });
+    }
+  }
+
+  public pickLuckyPupilsForUnitSparks(
+    unitId: string,
+    className: string,
+    count = 3
+  ): Array<{ student: Student; tier: 'super-rare' | 'legendary' }> {
+    const db = this.load();
+    const status = this.getUnitBirdScarcityStatus(unitId, className);
+    const existingSparks =
+      db.settings.schedule.unitBirdScarcity?.grantedSparksByUnitClass?.[status.unitKey] ?? {};
+
+    const candidates = db.students.filter(
+      (s) =>
+        s.className === className &&
+        s.active &&
+        !status.superRareClaimed.includes(s.code) &&
+        !status.legendaryClaimed.includes(s.code) &&
+        !existingSparks[s.code]
+    );
+
+    const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+    const picked = shuffled.slice(0, Math.max(1, Math.min(count, shuffled.length)));
+    const results: Array<{ student: Student; tier: 'super-rare' | 'legendary' }> = [];
+
+    picked.forEach((student, idx) => {
+      const tier: 'super-rare' | 'legendary' =
+        idx === 0 && status.legendaryRemaining > 0 ? 'legendary' : 'super-rare';
+      this.grantUnitBirdSpark(unitId, className, student.code, tier);
+      results.push({ student, tier });
+    });
+    return results;
+  }
+}
+
+export const dataService = new AfLDataService();
+
+export function useAfLDatabase(): AfLDatabase {
+  const [db, setDb] = useState<AfLDatabase>(() => dataService.getSnapshot());
+
+  useEffect(() => {
+    return dataService.subscribe(() => {
+      setDb(dataService.getSnapshot());
+    });
+  }, []);
+
+  return db;
+}
+
+export function useCloudSyncStatus(): CloudSyncStatus {
+  const [status, setStatus] = useState<CloudSyncStatus>(() => dataService.getCloudSyncStatus());
+
+  useEffect(() => {
+    return dataService.subscribeSyncStatus(() => {
+      setStatus(dataService.getCloudSyncStatus());
+    });
+  }, []);
+
+  return status;
+}

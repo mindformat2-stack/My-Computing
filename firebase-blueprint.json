@@ -1,0 +1,241 @@
+{
+  "entities": {
+    "SchoolWorkspace": {
+      "title": "SchoolWorkspace",
+      "description": "Root Computing department workspace storing Newton International School West Bay settings, teacher PIN, and 2026–2027 Qatar weekly schedule state.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "schoolName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "teacherPin": { "type": "string", "minLength": 4, "maxLength": 6 },
+        "schedule": { "type": "object" },
+        "teacherProfile": { "type": "object", "description": "Teacher portrait thumbnail and basic classroom details (name, role, email, lab room, office hours, bio, pupil welcome message)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "schoolName", "teacherName", "teacherPin", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "KS2 Computing pupil record using official W0xxxx school codes and full name for teachers (first name only in pupil view).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "code": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lastName": { "type": "string", "maxLength": 60 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+        "active": { "type": "boolean" },
+        "profile": { "type": "object", "description": "Pupil profile portrait/avatar and school-friendly basic details (preferred name, house, favourite topic/tool, goal, about me)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "code", "displayName", "className", "yearGroup", "active", "createdAt", "updatedAt"]
+    },
+    "Unit": {
+      "title": "Unit",
+      "description": "KS2 Teach Computing NCCE Units 3–6 (Term 2 & Term 3) with Word Wall vocabulary and strand metadata.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+        "term": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "unitNumber": { "type": "number" },
+        "strand": { "type": "string", "maxLength": 120 },
+        "softwareTool": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "wordWall": { "type": "array" },
+        "isArchived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "yearGroup", "term", "title", "wordWall", "isArchived", "createdAt", "updatedAt"]
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "description": "Beginner-friendly Computing lesson containing 3 'I can...' objectives, Home Learning Pack, Teaching Aids, mini-game, visual preview, and Boss Challenge.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lessonNumber": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "learningObjective": { "type": "string", "maxLength": 400 },
+        "objectives": { "type": "array" },
+        "gameType": { "type": "string", "enum": ["quiz", "match", "bug", "sequence"] },
+        "gameData": { "type": "array" },
+        "visualPreview": { "type": "object" },
+        "exceedingChallenge": { "type": "object" },
+        "quickTip": { "type": "string", "maxLength": 600 },
+        "homePack": { "type": "object" },
+        "teachingAids": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "unitId", "lessonNumber", "title", "learningObjective", "objectives", "gameType", "gameData", "exceedingChallenge", "quickTip", "createdAt", "updatedAt"]
+    },
+    "ClassState": {
+      "title": "ClassState",
+      "description": "Timetable drift state storing each class's independently active unit and lesson.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+        "activeUnitId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "activeLessonId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "className", "yearGroup", "activeUnitId", "activeLessonId", "createdAt", "updatedAt"]
+    },
+    "Assessment": {
+      "title": "Assessment",
+      "description": "Pupil RAG self-assessment, Verified Green flag, Silent Hand queue flag, absence marker, and plenary reflection.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "objectiveId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "initialRating": { "type": "string", "enum": ["red", "amber", "green"] },
+        "currentRating": { "type": "string", "enum": ["red", "amber", "green"] },
+        "verifiedGreen": { "type": "boolean" },
+        "needsHelp": { "type": "boolean" },
+        "absent": { "type": "boolean" },
+        "reflection": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "studentCode", "className", "unitId", "lessonId", "objectiveId", "initialRating", "currentRating", "verifiedGreen", "needsHelp", "absent", "reflection", "createdAt", "updatedAt"]
+    },
+    "GameScore": {
+      "title": "GameScore",
+      "description": "Dual diagnostic (firstScorePct) and mastery (bestScorePct) score record plus Exceeding Boss Challenge status.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "term": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "firstScorePct": { "type": "number" },
+        "bestScorePct": { "type": "number" },
+        "attempts": { "type": "number" },
+        "exceedingComplete": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "studentCode", "className", "unitId", "term", "lessonId", "firstScorePct", "bestScorePct", "attempts", "exceedingComplete", "createdAt", "updatedAt"]
+    },
+    "SprintScore": {
+      "title": "SprintScore",
+      "description": "Optional post-diagnostic 60-second Computing Sprint personal bests for the positive Class Sprint Wall.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "bestSprintScore": { "type": "number" },
+        "bestStreak": { "type": "number" },
+        "attempts": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "studentCode", "displayName", "className", "unitId", "bestSprintScore", "bestStreak", "attempts", "createdAt", "updatedAt"]
+    },
+    "TeacherNote": {
+      "title": "TeacherNote",
+      "description": "Unit-level teacher observation note and optional Practical Work Moderation rubric level (Emerging, Secure, Mastery) used in report drafting and Pupil Progress Dossiers.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "unitId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 1000 },
+        "practicalLevel": { "type": "string", "enum": ["emerging", "secure", "mastery"], "description": "Optional practical artefact moderation judgement triangulating hands-on Computing builds alongside quizzes." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "studentCode", "unitId", "note", "createdAt", "updatedAt"]
+    },
+    "AssignedAid": {
+      "title": "AssignedAid",
+      "description": "Differentiated teaching aid card assigned by the teacher to an individual pupil or whole class for a lesson.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "lessonId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "aidId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "aidTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "category": { "type": "string", "enum": ["starter-scaffold", "visual-walkthrough", "stretch-challenge", "parent-home-guide"] },
+        "targetType": { "type": "string", "enum": ["pupil", "class"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "teacherNote": { "type": "string", "maxLength": 400 },
+        "assignedAt": { "type": "string", "maxLength": 64 },
+        "openedByPupil": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "lessonId", "aidId", "aidTitle", "category", "targetType", "targetId", "className", "teacherNote", "assignedAt", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/SchoolWorkspace" },
+      "description": "Root workspace document per verified teacher/school account."
+    },
+    "/schools/{schoolId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "KS2 pupil roster documents for this school."
+    },
+    "/schools/{schoolId}/units/{unitId}": {
+      "schema": { "$ref": "#/entities/Unit" },
+      "description": "Computing units (Years 3-6, Term 2 Units 3-4 & Term 3 Units 5-6) and Word Walls."
+    },
+    "/schools/{schoolId}/lessons/{lessonId}": {
+      "schema": { "$ref": "#/entities/Lesson" },
+      "description": "Computing lessons with Home Learning Packs, Teaching Aids, mini-games, and visual previews."
+    },
+    "/schools/{schoolId}/classStates/{classStateId}": {
+      "schema": { "$ref": "#/entities/ClassState" },
+      "description": "Active unit and lesson pointer per class for timetable drift."
+    },
+    "/schools/{schoolId}/assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/Assessment" },
+      "description": "Live pupil RAG ratings, Verified Green flags, Silent Hands, and reflections."
+    },
+    "/schools/{schoolId}/gameScores/{gameScoreId}": {
+      "schema": { "$ref": "#/entities/GameScore" },
+      "description": "Diagnostic first attempt and mastery best mini-game scores."
+    },
+    "/schools/{schoolId}/sprintScores/{sprintScoreId}": {
+      "schema": { "$ref": "#/entities/SprintScore" },
+      "description": "Optional 60-second Computing Sprint scores."
+    },
+    "/schools/{schoolId}/teacherNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/TeacherNote" },
+      "description": "Teacher observation notes per pupil and unit."
+    },
+    "/schools/{schoolId}/assignedAids/{assignedAidId}": {
+      "schema": { "$ref": "#/entities/AssignedAid" },
+      "description": "Teacher-assigned differentiated teaching aid cards per pupil or class."
+    }
+  }
+}

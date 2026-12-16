@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" fill="none">
+  <rect width="1200" height="675" fill="#F7F6F2"/>
+  <rect x="36" y="36" width="1128" height="603" rx="24" fill="#FFFFFF" stroke="#111827" stroke-opacity="0.12" stroke-width="2"/>
+  <!-- Four-Strand Top Header Accent -->
+  <rect x="36" y="36" width="282" height="10" rx="2" fill="#2554D4"/>
+  <rect x="318" y="36" width="282" height="10" fill="#E04E32"/>
+  <rect x="600" y="36" width="282" height="10" fill="#0F8B6D"/>
+  <rect x="882" y="36" width="282" height="10" rx="2" fill="#D98A16"/>
+
+  <!-- Top Metadata Row -->
+  <text x="80" y="96" fill="#B2361F" font-size="16" font-weight="700" font-family="IBM Plex Mono, monospace">CREATING MEDIA  ·  Year 4  ·  Term 3  ·  UNIT 5</text>
+  <text x="1120" y="96" text-anchor="end" fill="#667085" font-size="15" font-family="IBM Plex Mono, monospace">MyComputing · Think · Code · Create</text>
+
+  <!-- Title & Anchor -->
+  <text x="80" y="164" fill="#111827" font-size="46" font-weight="800" font-family="Bricolage Grotesque, system-ui, sans-serif">Photo Editing</text>
+  <text x="80" y="208" fill="#475467" font-size="20" font-family="Plus Jakarta Sans, sans-serif">Understand how edits alter perception and follow the NIS West Bay Digital Photo Charter.</text>
+
+  <!-- Drafting Blueprint Box -->
+  <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
+  <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: PAINT.NET / PHOTOPEA</text>
+  <g transform="translate(80, 0)">
+    
+        
+          <rect x="64" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
+          <circle cx="116" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
+          <text x="162" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 01</text>
+        
+          <rect x="288" y="338" width="196" height="90" rx="14" fill="#FFFFFF" stroke="#E04E32" stroke-width="3"/>
+          <circle cx="358" cy="366" r="18" fill="#E04E32" fill-opacity="0.9"/>
+          <text x="386" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 02</text>
+        
+          <rect x="512" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
+          <circle cx="600" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
+          <text x="610" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 03</text>
+        
+          <rect x="736" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
+          <circle cx="842" cy="366" r="18" fill="#E04E32" fill-opacity="0.35"/>
+          <text x="834" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 04</text>
+        
+      
+  </g>
+
+  <!-- Vocabulary Bar -->
+  <text x="80" y="520" fill="#111827" font-size="15" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Key Vocabulary:</text>
+  <text x="218" y="520" fill="#475467" font-size="15" font-family="IBM Plex Mono, monospace">Crop &amp; Composition  ·  Colour Retouching  ·  Composite Layers  ·  Digital Photo Charter</text>
+
+  <!-- Footer Attribution -->
+  <line x1="80" y1="548" x2="1120" y2="548" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
+  <text x="80" y="588" fill="#111827" font-size="17" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Newton International School West Bay</text>
+  <text x="80" y="612" fill="#667085" font-size="14" font-family="IBM Plex Mono, monospace">mycomputing.ai.studio</text>
+
+  <!-- Four-Strand Bar + Educator Signature -->
+  <rect x="936" y="564" width="42" height="3.5" rx="1.75" fill="#2554D4"/>
+  <rect x="983" y="564" width="42" height="3.5" rx="1.75" fill="#E04E32"/>
+  <rect x="1030" y="564" width="42" height="3.5" rx="1.75" fill="#0F8B6D"/>
+  <rect x="1077" y="564" width="43" height="3.5" rx="1.75" fill="#D98A16"/>
+  <text x="1120" y="596" text-anchor="end" fill="#111827" font-size="24" font-style="italic" font-weight="600" font-family="Cormorant Garamond, Georgia, serif">Mr. Mohammed Omar</text>
+  <text x="1120" y="616" text-anchor="end" fill="#475467" font-size="13" font-family="IBM Plex Mono, monospace">Computing Teacher</text>
+</svg>

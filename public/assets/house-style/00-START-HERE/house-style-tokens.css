@@ -1,0 +1,29 @@
+/* MyComputing — Think · Code · Create
+ * Newton International School West Bay
+ * Complete Daylight Atelier House Style Tokens
+ */
+:root {
+  --mc-paper: #F7F6F2;
+  --mc-surface: #FFFFFF;
+  --mc-surface-muted: #EFECE5;
+  --mc-ink: #111827;
+  --mc-muted: #475467;
+  --mc-subtle: #667085;
+
+  /* Four-Strand Bar & Curriculum Signals */
+  --mc-networks: #2554D4;
+  --mc-networks-tint: #EEF3FF;
+  --mc-media: #E04E32;
+  --mc-media-tint: #FFF1EE;
+  --mc-programming: #0F8B6D;
+  --mc-programming-tint: #ECFBF6;
+  --mc-data: #D98A16;
+  --mc-data-tint: #FFF8EB;
+  --mc-brass: #B8893A;
+
+  /* Typography */
+  --mc-font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --mc-font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --mc-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --mc-font-signature: "Cormorant Garamond", Georgia, serif;
+}

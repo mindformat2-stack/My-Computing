@@ -1,0 +1,384 @@
+import type { ClassroomPointAward, StudentProfile, TeacherProfile } from '../types/afl';
+
+export const PROFILE_LIMITS = {
+  teacherDisplayName: 120,
+  teacherRoleTitle: 100,
+  teacherSchoolName: 160,
+  teacherEmail: 120,
+  teacherRoomNumber: 60,
+  teacherOfficeHours: 80,
+  teacherBio: 400,
+  teacherWelcomeMessage: 240,
+  studentPreferredName: 60,
+  studentHouseTeam: 40,
+  studentFavouriteTopic: 80,
+  studentFavouriteTool: 60,
+  studentCodingGoal: 180,
+  studentAboutMe: 220,
+  avatarDataUrl: 45000,
+  avatarPresetId: 40,
+  updatedAt: 40,
+} as const;
+
+export const PUPIL_HOUSE_OPTIONS = [
+  'Falcons',
+  'Oryx',
+  'Pearls',
+  'Dunes',
+] as const;
+
+export const PUPIL_TOPIC_OPTIONS = [
+  'Scratch Programming',
+  'Animations & Media',
+  'Web Design & HTML',
+  '3D Modelling',
+  'Spreadsheets & Data',
+  'Computer Networks',
+  'Audio & Podcasts',
+  'Logo Turtle Graphics',
+] as const;
+
+export const PUPIL_TOOL_OPTIONS = [
+  'Scratch 3.0',
+  'FMSLogo',
+  'Tinkercad 3D',
+  'Google Sheets',
+  'Audacity',
+  'Paint.NET',
+  'Google Sites',
+  'Google Slides',
+] as const;
+
+export interface AvatarPresetMeta {
+  id: string;
+  label: string;
+  subtitle: string;
+  kind: 'illustrated' | 'monogram';
+  accentClass: string;
+}
+
+export const AVATAR_PRESETS: AvatarPresetMeta[] = [
+  {
+    id: 'tech-bitbot',
+    label: 'BitBot',
+    subtitle: 'Cobalt logic robot',
+    kind: 'illustrated',
+    accentClass: 'bg-blue-100 text-blue-900',
+  },
+  {
+    id: 'tech-pixelina',
+    label: 'Pixelina',
+    subtitle: 'Digital pixel artist',
+    kind: 'illustrated',
+    accentClass: 'bg-amber-100 text-amber-900',
+  },
+  {
+    id: 'tech-bytefox',
+    label: 'ByteFox',
+    subtitle: 'Binary code scout',
+    kind: 'illustrated',
+    accentClass: 'bg-orange-100 text-orange-900',
+  },
+  {
+    id: 'tech-novacoder',
+    label: 'NovaCoder',
+    subtitle: 'Star-grid explorer',
+    kind: 'illustrated',
+    accentClass: 'bg-indigo-100 text-indigo-900',
+  },
+  {
+    id: 'tech-sparkychip',
+    label: 'SparkyChip',
+    subtitle: 'Golden circuit spark',
+    kind: 'illustrated',
+    accentClass: 'bg-yellow-100 text-yellow-900',
+  },
+  {
+    id: 'tech-datapanda',
+    label: 'DataPanda',
+    subtitle: 'Hologram data pro',
+    kind: 'illustrated',
+    accentClass: 'bg-emerald-100 text-emerald-900',
+  },
+  {
+    id: 'young-coder',
+    label: 'Owlbert',
+    subtitle: 'Curious programmer',
+    kind: 'illustrated',
+    accentClass: 'bg-indigo-100 text-indigo-900',
+  },
+  {
+    id: 'robot-inventor',
+    label: 'GearBot',
+    subtitle: 'Hardware inventor',
+    kind: 'illustrated',
+    accentClass: 'bg-teal-100 text-teal-900',
+  },
+  {
+    id: 'digital-artist',
+    label: 'SketchFox',
+    subtitle: 'Media & art creator',
+    kind: 'illustrated',
+    accentClass: 'bg-sky-100 text-sky-900',
+  },
+  {
+    id: 'space-explorer',
+    label: 'AstroHawk',
+    subtitle: 'Sky network ranger',
+    kind: 'illustrated',
+    accentClass: 'bg-amber-100 text-amber-900',
+  },
+  {
+    id: 'mono-indigo',
+    label: 'Cobalt Badge',
+    subtitle: 'House initials',
+    kind: 'monogram',
+    accentClass: 'bg-[#2554D4] text-white',
+  },
+  {
+    id: 'mono-emerald',
+    label: 'Emerald Badge',
+    subtitle: 'House initials',
+    kind: 'monogram',
+    accentClass: 'bg-[#0F8B6D] text-white',
+  },
+  {
+    id: 'mono-amber',
+    label: 'Marigold Badge',
+    subtitle: 'House initials',
+    kind: 'monogram',
+    accentClass: 'bg-[#D98A16] text-white',
+  },
+  {
+    id: 'mono-slate',
+    label: 'Crimson Badge',
+    subtitle: 'House initials',
+    kind: 'monogram',
+    accentClass: 'bg-[#E04E32] text-white',
+  },
+];
+
+function cleanText(val: unknown, maxLen: number): string {
+  if (typeof val !== 'string') return '';
+  return val.trim().slice(0, maxLen);
+}
+
+function cleanAvatarDataUrl(val: unknown): string {
+  if (typeof val !== 'string') return '';
+  const trimmed = val.trim();
+  if (!trimmed) return '';
+  if (!/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return '';
+  }
+  if (trimmed.length > PROFILE_LIMITS.avatarDataUrl) {
+    return '';
+  }
+  return trimmed;
+}
+
+export function createDefaultTeacherProfile(): TeacherProfile {
+  return {
+    displayName: 'Mr. Mohammed Omar',
+    roleTitle: 'Computing Teacher',
+    schoolName: 'Newton International School West Bay',
+    email: '',
+    roomNumber: 'Computing Lab (25 PCs)',
+    officeHours: 'Sun–Thu · 07:30–14:30',
+    bio: 'Teaching Computing across Years 3 to 6 at Newton International School West Bay, helping every pupil build confident digital literacy, logical thinking, and creative coding skills.',
+    welcomeMessage:
+      'Welcome to MyComputing! Think, code, and create with curiosity—every bug you fix makes you a stronger thinker.',
+    avatarDataUrl: '',
+    avatarPresetId: 'mono-indigo',
+    updatedAt: '',
+  };
+}
+
+export function sanitiseTeacherProfile(raw?: Partial<TeacherProfile> | null): TeacherProfile {
+  const defaults = createDefaultTeacherProfile();
+  const displayName = cleanText(raw?.displayName, PROFILE_LIMITS.teacherDisplayName) || defaults.displayName;
+  const schoolName = cleanText(raw?.schoolName, PROFILE_LIMITS.teacherSchoolName) || defaults.schoolName;
+
+  return {
+    displayName,
+    roleTitle:
+      raw?.roleTitle !== undefined
+        ? cleanText(raw.roleTitle, PROFILE_LIMITS.teacherRoleTitle)
+        : defaults.roleTitle,
+    schoolName,
+    email: cleanText(raw?.email, PROFILE_LIMITS.teacherEmail),
+    roomNumber:
+      raw?.roomNumber !== undefined
+        ? cleanText(raw.roomNumber, PROFILE_LIMITS.teacherRoomNumber)
+        : defaults.roomNumber,
+    officeHours:
+      raw?.officeHours !== undefined
+        ? cleanText(raw.officeHours, PROFILE_LIMITS.teacherOfficeHours)
+        : defaults.officeHours,
+    bio: raw?.bio !== undefined ? cleanText(raw.bio, PROFILE_LIMITS.teacherBio) : defaults.bio,
+    welcomeMessage:
+      raw?.welcomeMessage !== undefined
+        ? cleanText(raw.welcomeMessage, PROFILE_LIMITS.teacherWelcomeMessage)
+        : defaults.welcomeMessage,
+    avatarDataUrl: cleanAvatarDataUrl(raw?.avatarDataUrl),
+    avatarPresetId:
+      cleanText(raw?.avatarPresetId, PROFILE_LIMITS.avatarPresetId) || defaults.avatarPresetId,
+    updatedAt: cleanText(raw?.updatedAt, PROFILE_LIMITS.updatedAt),
+  };
+}
+
+export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): StudentProfile {
+  const rawPoints = typeof raw?.classroomPoints === 'number' && Number.isFinite(raw.classroomPoints)
+    ? Math.max(0, Math.min(99999, Math.round(raw.classroomPoints)))
+    : 0;
+  const rawHistory: ClassroomPointAward[] = Array.isArray(raw?.classroomPointHistory)
+    ? raw.classroomPointHistory
+        .filter((item): item is ClassroomPointAward => Boolean(item && typeof item === 'object'))
+        .slice(0, 50)
+        .map((item) => ({
+          id: cleanText(item.id, 60) || `pts_${Math.random().toString(36).slice(2, 8)}`,
+          points:
+            typeof item.points === 'number' && Number.isFinite(item.points)
+              ? Math.max(1, Math.min(50, Math.round(item.points)))
+              : 1,
+          reason: cleanText(item.reason, 140) || 'Class Q&A Spotlight',
+          ...(item.lessonId ? { lessonId: cleanText(item.lessonId, 80) } : {}),
+          ...(item.lessonTitle ? { lessonTitle: cleanText(item.lessonTitle, 120) } : {}),
+          awardedAt: cleanText(item.awardedAt, 40) || new Date().toISOString(),
+        }))
+    : [];
+
+  const seenUnlockIds = Array.isArray(raw?.seenUnlockIds)
+    ? raw.seenUnlockIds
+        .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        .slice(0, 60)
+        .map((item) => cleanText(item, 50))
+    : [];
+
+  return {
+    preferredName: cleanText(raw?.preferredName, PROFILE_LIMITS.studentPreferredName),
+    houseTeam: cleanText(raw?.houseTeam, PROFILE_LIMITS.studentHouseTeam),
+    favouriteTopic: cleanText(raw?.favouriteTopic, PROFILE_LIMITS.studentFavouriteTopic),
+    favouriteTool: cleanText(raw?.favouriteTool, PROFILE_LIMITS.studentFavouriteTool),
+    codingGoal: cleanText(raw?.codingGoal, PROFILE_LIMITS.studentCodingGoal),
+    aboutMe: cleanText(raw?.aboutMe, PROFILE_LIMITS.studentAboutMe),
+    avatarDataUrl: cleanAvatarDataUrl(raw?.avatarDataUrl),
+    avatarPresetId: cleanText(raw?.avatarPresetId, PROFILE_LIMITS.avatarPresetId),
+    profileThemeId: cleanText(raw?.profileThemeId, 40),
+    textEffectId: cleanText(raw?.textEffectId, 40),
+    buttonEffectId: cleanText(raw?.buttonEffectId, 40),
+    frameEffectId: cleanText(raw?.frameEffectId, 40),
+    seenUnlockIds,
+    classroomPoints: rawPoints,
+    classroomPointHistory: rawHistory,
+    updatedAt: cleanText(raw?.updatedAt, PROFILE_LIMITS.updatedAt),
+  };
+}
+
+export function getInitials(name: string): string {
+  const cleaned = name
+    .replace(/^(Mr\.?|Mrs\.?|Ms\.?|Miss|Dr\.?)\s+/i, '')
+    .trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CC';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+/**
+ * Validates, centre-crops to 1:1 square, and compresses an uploaded image file
+ * into a compact Data URL (<= 40 KB) suitable for both localStorage and Firestore.
+ */
+export async function compressImageFileToDataUrl(
+  file: File,
+  sizePx = 192
+): Promise<{ ok: true; dataUrl: string; approxKb: number } | { ok: false; error: string }> {
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  if (!allowedTypes.includes(file.type.toLowerCase())) {
+    return {
+      ok: false,
+      error: 'Please choose a JPG, PNG, or WebP picture.',
+    };
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    return {
+      ok: false,
+      error: 'That image is larger than 8 MB. Please select a smaller photo.',
+    };
+  }
+
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => {
+      resolve({ ok: false, error: 'Could not read that image file. Please try another photo.' });
+    };
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => {
+        resolve({ ok: false, error: 'That file does not appear to be a valid image.' });
+      };
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = sizePx;
+          canvas.height = sizePx;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve({ ok: false, error: 'Your browser could not process this picture.' });
+            return;
+          }
+
+          // Centre square crop so portraits never look stretched
+          const minSide = Math.min(img.width, img.height);
+          const sx = Math.max(0, (img.width - minSide) / 2);
+          const sy = Math.max(0, (img.height - minSide) / 2);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, sizePx, sizePx);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sizePx, sizePx);
+
+          // Try high-quality JPEG, stepping down gently if needed to stay under Firestore payload limit
+          const qualities = [0.82, 0.72, 0.62, 0.5];
+          let best = '';
+          for (const q of qualities) {
+            const candidate = canvas.toDataURL('image/jpeg', q);
+            best = candidate;
+            if (candidate.length <= PROFILE_LIMITS.avatarDataUrl - 2000) {
+              break;
+            }
+          }
+
+          if (best.length > PROFILE_LIMITS.avatarDataUrl) {
+            // Shrink canvas slightly as a guaranteed fallback
+            const smallCanvas = document.createElement('canvas');
+            smallCanvas.width = 144;
+            smallCanvas.height = 144;
+            const sctx = smallCanvas.getContext('2d');
+            if (sctx) {
+              sctx.fillStyle = '#ffffff';
+              sctx.fillRect(0, 0, 144, 144);
+              sctx.drawImage(canvas, 0, 0, 144, 144);
+              best = smallCanvas.toDataURL('image/jpeg', 0.65);
+            }
+          }
+
+          if (!best || best.length > PROFILE_LIMITS.avatarDataUrl) {
+            resolve({
+              ok: false,
+              error: 'Photo could not be compressed small enough. Please choose a simpler image.',
+            });
+            return;
+          }
+
+          const approxKb = Math.max(1, Math.round((best.length * 3) / 4 / 1024));
+          resolve({ ok: true, dataUrl: best, approxKb });
+        } catch {
+          resolve({ ok: false, error: 'Could not resize that picture. Please try another file.' });
+        }
+      };
+      img.src = typeof reader.result === 'string' ? reader.result : '';
+    };
+    reader.readAsDataURL(file);
+  });
+}

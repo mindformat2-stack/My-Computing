@@ -1,0 +1,491 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net — default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mind.format2@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidYearGroup(yg) {
+      return yg is string && yg in ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
+    }
+
+    function isValidRag(r) {
+      return r is string && r in ['red', 'amber', 'green'];
+    }
+
+    function isValidPracticalLevel(lvl) {
+      return lvl is string && lvl in ['emerging', 'secure', 'mastery'];
+    }
+
+    function isValidGameType(gt) {
+      return gt is string && gt in ['quiz', 'match', 'bug', 'sequence'];
+    }
+
+    function isValidAidCategory(cat) {
+      return cat is string && cat in ['starter-scaffold', 'visual-walkthrough', 'stretch-challenge', 'parent-home-guide'];
+    }
+
+    function isSchoolOwner(schoolId) {
+      return isVerifiedUser() && (
+        isAdmin() ||
+        (schoolId == request.auth.uid &&
+          exists(/databases/$(database)/documents/schools/$(schoolId)) &&
+          get(/databases/$(database)/documents/schools/$(schoolId)).data.ownerUid == request.auth.uid)
+      );
+    }
+
+    // =========================================================================
+    // ENTITY VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP)
+    // =========================================================================
+    function isValidTeacherProfile(tp) {
+      return tp is map
+        && tp.keys().hasOnly(['displayName', 'roleTitle', 'schoolName', 'email', 'roomNumber', 'officeHours', 'bio', 'welcomeMessage', 'avatarDataUrl', 'avatarPresetId', 'updatedAt'])
+        && (!('displayName' in tp) || (tp.displayName is string && tp.displayName.size() >= 1 && tp.displayName.size() <= 120))
+        && (!('roleTitle' in tp) || (tp.roleTitle is string && tp.roleTitle.size() <= 100))
+        && (!('schoolName' in tp) || (tp.schoolName is string && tp.schoolName.size() <= 160))
+        && (!('email' in tp) || (tp.email is string && tp.email.size() <= 120))
+        && (!('roomNumber' in tp) || (tp.roomNumber is string && tp.roomNumber.size() <= 60))
+        && (!('officeHours' in tp) || (tp.officeHours is string && tp.officeHours.size() <= 80))
+        && (!('bio' in tp) || (tp.bio is string && tp.bio.size() <= 400))
+        && (!('welcomeMessage' in tp) || (tp.welcomeMessage is string && tp.welcomeMessage.size() <= 240))
+        && (!('avatarDataUrl' in tp) || (tp.avatarDataUrl is string && tp.avatarDataUrl.size() <= 45000))
+        && (!('avatarPresetId' in tp) || (tp.avatarPresetId is string && tp.avatarPresetId.size() <= 40))
+        && (!('updatedAt' in tp) || (tp.updatedAt is string && tp.updatedAt.size() <= 40));
+    }
+
+    function isValidStudentProfile(p) {
+      return p is map
+        && p.keys().hasOnly(['preferredName', 'houseTeam', 'favouriteTopic', 'favouriteTool', 'codingGoal', 'aboutMe', 'avatarDataUrl', 'avatarPresetId', 'updatedAt'])
+        && (!('preferredName' in p) || (p.preferredName is string && p.preferredName.size() <= 60))
+        && (!('houseTeam' in p) || (p.houseTeam is string && p.houseTeam.size() <= 40))
+        && (!('favouriteTopic' in p) || (p.favouriteTopic is string && p.favouriteTopic.size() <= 80))
+        && (!('favouriteTool' in p) || (p.favouriteTool is string && p.favouriteTool.size() <= 60))
+        && (!('codingGoal' in p) || (p.codingGoal is string && p.codingGoal.size() <= 180))
+        && (!('aboutMe' in p) || (p.aboutMe is string && p.aboutMe.size() <= 220))
+        && (!('avatarDataUrl' in p) || (p.avatarDataUrl is string && p.avatarDataUrl.size() <= 45000))
+        && (!('avatarPresetId' in p) || (p.avatarPresetId is string && p.avatarPresetId.size() <= 40))
+        && (!('updatedAt' in p) || (p.updatedAt is string && p.updatedAt.size() <= 40));
+    }
+
+    function isValidSchool(data) {
+      return data.keys().hasAll(['ownerUid', 'schoolName', 'teacherName', 'teacherPin', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'schoolName', 'teacherName', 'teacherPin', 'schedule', 'teacherProfile', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 160
+        && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120
+        && data.teacherPin is string && data.teacherPin.size() >= 4 && data.teacherPin.size() <= 6
+        && (!('schedule' in data) || data.schedule is map)
+        && (!('teacherProfile' in data) || isValidTeacherProfile(data.teacherProfile))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll(['ownerUid', 'code', 'displayName', 'className', 'yearGroup', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'code', 'firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && data.code is string && data.code.size() >= 3 && data.code.size() <= 24 && data.code.matches('^[a-zA-Z0-9_\\-]+$')
+        && (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 60))
+        && (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 60))
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 60
+        && isValidYearGroup(data.yearGroup)
+        && data.active is bool
+        && (!('profile' in data) || isValidStudentProfile(data.profile))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUnit(data) {
+      return data.keys().hasAll(['ownerUid', 'id', 'yearGroup', 'term', 'title', 'wordWall', 'isArchived', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'yearGroup', 'term', 'unitNumber', 'strand', 'softwareTool', 'title', 'wordWall', 'isArchived', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && isValidId(data.id)
+        && isValidYearGroup(data.yearGroup)
+        && data.term is string && data.term.size() >= 1 && data.term.size() <= 40
+        && (!('unitNumber' in data) || (data.unitNumber is number && data.unitNumber >= 1 && data.unitNumber <= 12))
+        && (!('strand' in data) || (data.strand is string && data.strand.size() <= 120))
+        && (!('softwareTool' in data) || (data.softwareTool is string && data.softwareTool.size() <= 120))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.wordWall is list && data.wordWall.size() <= 30
+        && (data.wordWall.size() == 0 || data.wordWall[0] is map)
+        && data.isArchived is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLesson(data) {
+      return data.keys().hasAll(['ownerUid', 'id', 'unitId', 'lessonNumber', 'title', 'learningObjective', 'objectives', 'gameType', 'gameData', 'exceedingChallenge', 'quickTip', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'unitId', 'lessonNumber', 'title', 'learningObjective', 'objectives', 'gameType', 'gameData', 'visualPreview', 'exceedingChallenge', 'quickTip', 'homePack', 'teachingAids', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && isValidId(data.id)
+        && isValidId(data.unitId)
+        && data.lessonNumber is number && data.lessonNumber >= 1 && data.lessonNumber <= 50
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.learningObjective is string && data.learningObjective.size() <= 400
+        && data.objectives is list && data.objectives.size() >= 1 && data.objectives.size() <= 10 && data.objectives[0] is map
+        && isValidGameType(data.gameType)
+        && data.gameData is list && data.gameData.size() >= 1 && data.gameData.size() <= 30 && data.gameData[0] is map
+        && (!('visualPreview' in data) || data.visualPreview is map || data.visualPreview == null)
+        && (!('homePack' in data) || data.homePack is map || data.homePack == null)
+        && (!('teachingAids' in data) || data.teachingAids is map || data.teachingAids == null)
+        && data.exceedingChallenge is map
+        && data.quickTip is string && data.quickTip.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidClassState(data) {
+      return data.keys().hasAll(['ownerUid', 'className', 'yearGroup', 'activeUnitId', 'activeLessonId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'className', 'yearGroup', 'activeUnitId', 'activeLessonId', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 60
+        && isValidYearGroup(data.yearGroup)
+        && isValidId(data.activeUnitId)
+        && data.activeLessonId is string && data.activeLessonId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssessment(data) {
+      return data.keys().hasAll(['ownerUid', 'id', 'studentCode', 'className', 'unitId', 'lessonId', 'objectiveId', 'initialRating', 'currentRating', 'verifiedGreen', 'needsHelp', 'absent', 'reflection', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'studentCode', 'className', 'unitId', 'lessonId', 'objectiveId', 'initialRating', 'currentRating', 'verifiedGreen', 'needsHelp', 'absent', 'reflection', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && isValidId(data.id)
+        && data.studentCode is string && data.studentCode.size() >= 3 && data.studentCode.size() <= 24
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 60
+        && isValidId(data.unitId)
+        && isValidId(data.lessonId)
+        && isValidId(data.objectiveId)
+        && isValidRag(data.initialRating)
+        && isValidRag(data.currentRating)
+        && data.verifiedGreen is bool
+        && data.needsHelp is bool
+        && data.absent is bool
+        && data.reflection is string && data.reflection.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameScore(data) {
+      return data.keys().hasAll(['ownerUid', 'id', 'studentCode', 'className', 'unitId', 'term', 'lessonId', 'firstScorePct', 'bestScorePct', 'attempts', 'exceedingComplete', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'studentCode', 'className', 'unitId', 'term', 'lessonId', 'firstScorePct', 'bestScorePct', 'attempts', 'exceedingComplete', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && isValidId(data.id)
+        && data.studentCode is string && data.studentCode.size() >= 3 && data.studentCode.size() <= 24
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 60
+        && isValidId(data.unitId)
+        && data.term is string && data.term.size() >= 1 && data.term.size() <= 40
+        && isValidId(data.lessonId)
+        && data.firstScorePct is number && data.firstScorePct >= 0 && data.firstScorePct <= 100
+        && data.bestScorePct is number && data.bestScorePct >= 0 && data.bestScorePct <= 100
+        && data.attempts is number && data.attempts >= 1 && data.attempts <= 1000
+        && data.exceedingComplete is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSprintScore(data) {
+      return data.keys().hasAll(['ownerUid', 'id', 'studentCode', 'displayName', 'className', 'unitId', 'bestSprintScore', 'bestStreak', 'attempts', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'studentCode', 'displayName', 'className', 'unitId', 'bestSprintScore', 'bestStreak', 'attempts', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && isValidId(data.id)
+        && data.studentCode is string && data.studentCode.size() >= 3 && data.studentCode.size() <= 24
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 60
+        && isValidId(data.unitId)
+        && data.bestSprintScore is number && data.bestSprintScore >= 0 && data.bestSprintScore <= 500
+        && data.bestStreak is number && data.bestStreak >= 0 && data.bestStreak <= 500
+        && data.attempts is number && data.attempts >= 1 && data.attempts <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTeacherNote(data) {
+      return data.keys().hasAll(['ownerUid', 'id', 'studentCode', 'unitId', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'studentCode', 'unitId', 'note', 'practicalLevel', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && isValidId(data.id)
+        && data.studentCode is string && data.studentCode.size() >= 3 && data.studentCode.size() <= 24
+        && isValidId(data.unitId)
+        && data.note is string && data.note.size() <= 1000
+        && (!('practicalLevel' in data) || data.practicalLevel == null || isValidPracticalLevel(data.practicalLevel))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAssignedAid(data) {
+      return data.keys().hasAll(['ownerUid', 'id', 'lessonId', 'aidId', 'aidTitle', 'category', 'targetType', 'targetId', 'className', 'teacherNote', 'assignedAt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'lessonId', 'aidId', 'aidTitle', 'category', 'targetType', 'targetId', 'className', 'teacherNote', 'assignedAt', 'openedByPupil', 'createdAt', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && (data.ownerUid == request.auth.uid || isAdmin())
+        && isValidId(data.id)
+        && isValidId(data.lessonId)
+        && isValidId(data.aidId)
+        && data.aidTitle is string && data.aidTitle.size() >= 1 && data.aidTitle.size() <= 160
+        && isValidAidCategory(data.category)
+        && data.targetType is string && data.targetType in ['pupil', 'class']
+        && data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 60
+        && data.className is string && data.className.size() >= 1 && data.className.size() <= 60
+        && data.teacherNote is string && data.teacherNote.size() <= 400
+        && data.assignedAt is string && data.assignedAt.size() <= 64
+        && (!('openedByPupil' in data) || data.openedByPupil is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // SCHOOL WORKSPACE & SUBCOLLECTIONS
+    // =========================================================================
+    match /schools/{schoolId} {
+      allow get: if isVerifiedUser() && isValidId(schoolId) && (schoolId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser()
+        && isValidId(schoolId)
+        && isValidSchool(incoming())
+        && (schoolId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(schoolId)
+        && isValidSchool(incoming())
+        && (existing().ownerUid == request.auth.uid || isAdmin())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'teacherName', 'teacherPin', 'schedule', 'teacherProfile', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(schoolId);
+
+      // 1. Students
+      match /students/{studentId} {
+        allow get: if isValidId(studentId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(studentId)
+          && isValidStudent(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(studentId)
+          && isValidStudent(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'updatedAt']);
+        allow delete: if isValidId(studentId) && isSchoolOwner(schoolId);
+      }
+
+      // 2. Units
+      match /units/{unitId} {
+        allow get: if isValidId(unitId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(unitId)
+          && isValidUnit(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(unitId)
+          && isValidUnit(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['yearGroup', 'term', 'unitNumber', 'strand', 'softwareTool', 'title', 'wordWall', 'isArchived', 'updatedAt']);
+        allow delete: if isValidId(unitId) && isSchoolOwner(schoolId);
+      }
+
+      // 3. Lessons
+      match /lessons/{lessonId} {
+        allow get: if isValidId(lessonId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(lessonId)
+          && isValidLesson(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(lessonId)
+          && isValidLesson(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['unitId', 'lessonNumber', 'title', 'learningObjective', 'objectives', 'gameType', 'gameData', 'visualPreview', 'exceedingChallenge', 'quickTip', 'homePack', 'teachingAids', 'updatedAt']);
+        allow delete: if isValidId(lessonId) && isSchoolOwner(schoolId);
+      }
+
+      // 4. Class States (Timetable Drift)
+      match /classStates/{classStateId} {
+        allow get: if isValidId(classStateId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(classStateId)
+          && isValidClassState(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(classStateId)
+          && isValidClassState(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['className', 'yearGroup', 'activeUnitId', 'activeLessonId', 'updatedAt']);
+        allow delete: if isValidId(classStateId) && isSchoolOwner(schoolId);
+      }
+
+      // 5. Assessments
+      match /assessments/{assessmentId} {
+        allow get: if isValidId(assessmentId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(assessmentId)
+          && isValidAssessment(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(assessmentId)
+          && isValidAssessment(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['currentRating', 'verifiedGreen', 'needsHelp', 'absent', 'reflection', 'updatedAt']);
+        allow delete: if isValidId(assessmentId) && isSchoolOwner(schoolId);
+      }
+
+      // 6. Game Scores
+      match /gameScores/{gameScoreId} {
+        allow get: if isValidId(gameScoreId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(gameScoreId)
+          && isValidGameScore(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(gameScoreId)
+          && isValidGameScore(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().firstScorePct == existing().firstScorePct
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['bestScorePct', 'attempts', 'exceedingComplete', 'updatedAt']);
+        allow delete: if isValidId(gameScoreId) && isSchoolOwner(schoolId);
+      }
+
+      // 7. Sprint Scores
+      match /sprintScores/{sprintScoreId} {
+        allow get: if isValidId(sprintScoreId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(sprintScoreId)
+          && isValidSprintScore(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(sprintScoreId)
+          && isValidSprintScore(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bestSprintScore', 'bestStreak', 'attempts', 'updatedAt']);
+        allow delete: if isValidId(sprintScoreId) && isSchoolOwner(schoolId);
+      }
+
+      // 8. Teacher Notes
+      match /teacherNotes/{noteId} {
+        allow get: if isValidId(noteId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(noteId)
+          && isValidTeacherNote(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(noteId)
+          && isValidTeacherNote(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'practicalLevel', 'updatedAt']);
+        allow delete: if isValidId(noteId) && isSchoolOwner(schoolId);
+      }
+
+      // 9. Assigned Teaching Aids
+      match /assignedAids/{assignedAidId} {
+        allow get: if isValidId(assignedAidId) && isSchoolOwner(schoolId);
+        allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+        allow create: if isVerifiedUser()
+          && isValidId(assignedAidId)
+          && isValidAssignedAid(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(assignedAidId)
+          && isValidAssignedAid(incoming())
+          && isSchoolOwner(schoolId)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['teacherNote', 'openedByPupil', 'updatedAt']);
+        allow delete: if isValidId(assignedAidId) && isSchoolOwner(schoolId);
+      }
+    }
+  }
+}

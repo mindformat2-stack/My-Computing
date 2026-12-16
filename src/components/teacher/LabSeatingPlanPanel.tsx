@@ -1,0 +1,654 @@
+import {
+  ArrowLeftRight,
+  CheckCircle2,
+  ListChecks,
+  Monitor,
+  Printer,
+  Shuffle,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type { YearGroup } from '../../types/afl';
+import { printDomElement } from '../../utils/printHelper';
+import { EducatorAttribution, FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+
+const YEAR_FILTER_OPTIONS: Array<'All Years' | YearGroup> = [
+  'All Years',
+  'Year 3',
+  'Year 4',
+  'Year 5',
+  'Year 6',
+];
+
+const ROW_LABELS = [
+  'Row 1 · Front (PC 01 – PC 05)',
+  'Row 2 · Mid-Front (PC 06 – PC 10)',
+  'Row 3 · Centre (PC 11 – PC 15)',
+  'Row 4 · Mid-Back (PC 16 – PC 20)',
+  'Row 5 · Back (PC 21 – PC 25)',
+];
+
+const PC_NUMBERS = Array.from({ length: 25 }, (_, i) => i + 1);
+
+interface LabSeatingPlanPanelProps {
+  initialClassName?: string;
+  compactHeader?: boolean;
+}
+
+export function LabSeatingPlanPanel({
+  initialClassName,
+  compactHeader = false,
+}: LabSeatingPlanPanelProps) {
+  const db = useAfLDatabase();
+  const [yearFilter, setYearFilter] = useState<'All Years' | YearGroup>('All Years');
+  const [selectedClass, setSelectedClass] = useState<string>(initialClassName ?? '');
+  const [viewMode, setViewMode] = useState<'map' | 'roster'>('map');
+  const [swapSourcePc, setSwapSourcePc] = useState<number | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const printAreaRef = useRef<HTMLDivElement | null>(null);
+
+  const flashStatus = (msg: string) => {
+    setStatusMsg(msg);
+    window.setTimeout(() => setStatusMsg(null), 3200);
+  };
+
+  // Discover EVERY class across uploaded rosters and classStates
+  const allClasses = useMemo(() => {
+    const classMap = new Map<string, YearGroup>();
+    db.classStates.forEach((c) => classMap.set(c.className, c.yearGroup));
+    db.students.forEach((s) => classMap.set(s.className, s.yearGroup));
+
+    return Array.from(classMap.entries())
+      .map(([className, yearGroup]) => {
+        const activeCount = db.students.filter(
+          (s) => s.active && s.className === className
+        ).length;
+        const saved = db.settings.schedule.labSeatingPlans?.[className] ?? [];
+        const assignedCount = saved.filter((code) => Boolean(code && code.trim())).length;
+        return { className, yearGroup, activeCount, assignedCount };
+      })
+      .sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }));
+  }, [db.classStates, db.students, db.settings.schedule.labSeatingPlans]);
+
+  const visibleClasses = useMemo(
+    () =>
+      yearFilter === 'All Years'
+        ? allClasses
+        : allClasses.filter((c) => c.yearGroup === yearFilter),
+    [allClasses, yearFilter]
+  );
+
+  // Sync when initialClassName prop changes from parent tab
+  useEffect(() => {
+    if (initialClassName && allClasses.some((c) => c.className === initialClassName)) {
+      setSelectedClass(initialClassName);
+      setSwapSourcePc(null);
+    }
+  }, [initialClassName, allClasses]);
+
+  // Keep a valid class selected
+  useEffect(() => {
+    if (visibleClasses.length === 0) return;
+    if (!visibleClasses.some((c) => c.className === selectedClass)) {
+      setSelectedClass(visibleClasses[0].className);
+      setSwapSourcePc(null);
+    }
+  }, [visibleClasses, selectedClass]);
+
+  const selectedClassMeta = useMemo(
+    () => allClasses.find((c) => c.className === selectedClass) ?? null,
+    [allClasses, selectedClass]
+  );
+
+  const classPupils = useMemo(
+    () =>
+      db.students
+        .filter((s) => s.active && s.className === selectedClass)
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    [db.students, selectedClass]
+  );
+
+  const pupilByCode = useMemo(
+    () => new Map(classPupils.map((p) => [p.code, p])),
+    [classPupils]
+  );
+
+  // 25-element array (index 0 = PC 01 ... index 24 = PC 25)
+  const seats = useMemo(() => {
+    const raw = db.settings.schedule.labSeatingPlans?.[selectedClass] ?? [];
+    return Array.from({ length: 25 }, (_, i) => {
+      const code = (raw[i] ?? '').trim();
+      return code && pupilByCode.has(code) ? code : '';
+    });
+  }, [db.settings.schedule.labSeatingPlans, selectedClass, pupilByCode]);
+
+  // Reverse lookup: studentCode -> PC number (1..25)
+  const pcByStudentCode = useMemo(() => {
+    const map = new Map<string, number>();
+    seats.forEach((code, idx) => {
+      if (code) map.set(code, idx + 1);
+    });
+    return map;
+  }, [seats]);
+
+  const unassignedPupils = useMemo(
+    () => classPupils.filter((p) => !pcByStudentCode.has(p.code)),
+    [classPupils, pcByStudentCode]
+  );
+
+  const assignedCount = useMemo(() => seats.filter(Boolean).length, [seats]);
+  const openCount = 25 - assignedCount;
+
+  const handleAssignPc = (pcNumber: number, studentCode: string) => {
+    if (!selectedClass) return;
+    dataService.assignStudentToPc(selectedClass, pcNumber, studentCode || null);
+    setSwapSourcePc(null);
+  };
+
+  const handleAssignNextOpenPc = (studentCode: string) => {
+    if (!selectedClass) return;
+    const firstEmptyIdx = seats.findIndex((c) => !c);
+    if (firstEmptyIdx === -1) {
+      flashStatus('All 25 PCs are already occupied. Clear or swap a PC first.');
+      return;
+    }
+    const pcNum = firstEmptyIdx + 1;
+    dataService.assignStudentToPc(selectedClass, pcNum, studentCode);
+    const pupil = pupilByCode.get(studentCode);
+    flashStatus(
+      `Assigned ${pupil?.displayName ?? studentCode} to PC ${String(pcNum).padStart(2, '0')}.`
+    );
+  };
+
+  const handleToggleSwap = (pcNumber: number) => {
+    if (!selectedClass) return;
+    if (swapSourcePc === null) {
+      setSwapSourcePc(pcNumber);
+      return;
+    }
+    if (swapSourcePc === pcNumber) {
+      setSwapSourcePc(null);
+      return;
+    }
+    const nextSeats = [...seats];
+    const tmp = nextSeats[swapSourcePc - 1];
+    nextSeats[swapSourcePc - 1] = nextSeats[pcNumber - 1];
+    nextSeats[pcNumber - 1] = tmp;
+    dataService.saveClassLabSeating(selectedClass, nextSeats);
+    flashStatus(
+      `Swapped PC ${String(swapSourcePc).padStart(2, '0')} and PC ${String(pcNumber).padStart(2, '0')}.`
+    );
+    setSwapSourcePc(null);
+  };
+
+  const handleAutoFillAZ = () => {
+    if (!selectedClass) return;
+    dataService.autoFillClassLabSeating(selectedClass, false);
+    setSwapSourcePc(null);
+    flashStatus(`Auto-filled Class ${selectedClass} alphabetically across PC 01 – PC 25.`);
+  };
+
+  const handleShuffle = () => {
+    if (!selectedClass) return;
+    dataService.autoFillClassLabSeating(selectedClass, true);
+    setSwapSourcePc(null);
+    flashStatus(`Shuffled Class ${selectedClass} seats across PC 01 – PC 25.`);
+  };
+
+  const handleClearClass = () => {
+    if (!selectedClass) return;
+    dataService.clearClassLabSeating(selectedClass);
+    setSwapSourcePc(null);
+    flashStatus(`Cleared all 25 PC assignments for Class ${selectedClass}.`);
+  };
+
+  const handlePrintPlan = () => {
+    printDomElement(printAreaRef.current, {
+      title: `Class ${selectedClass} — 25-PC Computing Lab Seating Plan`,
+      landscape: true,
+    });
+  };
+
+  const totalClassesWithPlan = useMemo(
+    () => allClasses.filter((c) => c.assignedCount > 0).length,
+    [allClasses]
+  );
+
+  return (
+    <div className="space-y-5">
+      {/* Top Overview & All-Classes Switcher */}
+      <section className="studio-card p-5 space-y-4 no-print">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="min-w-0">
+            {!compactHeader && (
+              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#2554D4]">
+                25-PC Computing Lab · {SCHOOL_INFO.schoolName}
+              </p>
+            )}
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
+              25-PC Seating Plans — All Classes
+            </h2>
+            <p className="text-xs text-[#475467]">
+              Select any class below and assign PC 01–PC 25 to pupils from your uploaded class list. Changes save automatically per class.
+            </p>
+          </div>
+          <div className="flex items-center gap-3 font-mono text-xs text-[#475467] shrink-0">
+            <span>
+              <strong className="text-[#111827]">{totalClassesWithPlan}</strong> / {allClasses.length} classes planned
+            </span>
+          </div>
+        </div>
+
+        {/* Year Group Filter Bar (Symmetrical 5-Col Grid) */}
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+          {YEAR_FILTER_OPTIONS.map((yr) => (
+            <button
+              key={yr}
+              type="button"
+              onClick={() => setYearFilter(yr)}
+              className={`h-9 w-full rounded-xl border px-2 text-xs font-semibold transition-colors whitespace-nowrap truncate ${
+                yearFilter === yr
+                  ? 'border-[#1B3FA8] bg-[#2554D4] text-white'
+                  : 'border-[#111827]/12 bg-[#F7F6F2] text-[#111827] hover:border-[#2554D4]/50'
+              }`}
+            >
+              {yr}
+            </button>
+          ))}
+        </div>
+
+        {/* All-Classes Symmetrical Selector Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+          {visibleClasses.map((cls) => {
+            const active = cls.className === selectedClass;
+            const complete = cls.activeCount > 0 && cls.assignedCount >= Math.min(25, cls.activeCount);
+            return (
+              <button
+                key={cls.className}
+                type="button"
+                onClick={() => {
+                  setSelectedClass(cls.className);
+                  setSwapSourcePc(null);
+                }}
+                className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition-all ${
+                  active
+                    ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
+                    : complete
+                      ? 'border-[#0F8B6D]/40 bg-[#0F8B6D]/8 text-[#111827] hover:border-[#0F8B6D]'
+                      : 'border-[#111827]/12 bg-white text-[#111827] hover:border-[#2554D4]/50 hover:bg-[#F7F6F2]'
+                }`}
+              >
+                <span className="font-display text-sm font-extrabold leading-tight">
+                  {cls.className}
+                </span>
+                <span
+                  className={`mt-0.5 font-mono text-[10px] font-semibold tabular-nums whitespace-nowrap ${
+                    active ? 'text-white/90' : complete ? 'text-[#0F8B6D]' : 'text-[#475467]'
+                  }`}
+                >
+                  {cls.assignedCount}/25 PCs
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Active Class Workspace */}
+      {selectedClass && (
+        <section className="studio-card p-5 space-y-4">
+          {/* Class Toolbar: View Toggle + 4 Equal Action Buttons */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[#111827]/12 pb-4 no-print">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#111827]/14 bg-[#F7F6F2] p-1 w-full lg:w-[320px]">
+              <button
+                type="button"
+                onClick={() => setViewMode('map')}
+                className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                  viewMode === 'map'
+                    ? 'bg-[#2554D4] text-white shadow-xs'
+                    : 'text-[#475467] hover:text-[#111827]'
+                }`}
+              >
+                <Monitor className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">25-PC Lab Map</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('roster')}
+                className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                  viewMode === 'roster'
+                    ? 'bg-[#2554D4] text-white shadow-xs'
+                    : 'text-[#475467] hover:text-[#111827]'
+                }`}
+              >
+                <ListChecks className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Class List ({classPupils.length})</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full lg:w-auto">
+              <button
+                type="button"
+                onClick={handleAutoFillAZ}
+                disabled={classPupils.length === 0}
+                className="studio-btn-secondary h-9 w-full px-2.5 text-xs whitespace-nowrap"
+              >
+                <Users className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                <span className="truncate">Auto-Fill A–Z</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleShuffle}
+                disabled={classPupils.length === 0}
+                className="studio-btn-secondary h-9 w-full px-2.5 text-xs whitespace-nowrap"
+              >
+                <Shuffle className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                <span className="truncate">Shuffle PCs</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClearClass}
+                disabled={assignedCount === 0}
+                className="studio-btn-danger h-9 w-full px-2.5 text-xs whitespace-nowrap"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Clear Plan</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintPlan}
+                className="studio-btn-primary h-9 w-full px-2.5 text-xs whitespace-nowrap"
+              >
+                <Printer className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Print White A4</span>
+              </button>
+            </div>
+          </div>
+
+          {statusMsg && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#0F8B6D]/40 bg-[#0F8B6D]/10 px-3.5 py-2 text-xs font-semibold text-[#0B664F] no-print">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{statusMsg}</span>
+            </div>
+          )}
+
+          {swapSourcePc !== null && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2554D4]/40 bg-[#2554D4]/10 px-3.5 py-2 text-xs font-semibold text-[#1B3FA8] no-print">
+              <span>
+                Swap Mode: Click the Swap button on any other PC to swap seats with{' '}
+                <strong>PC {String(swapSourcePc).padStart(2, '0')}</strong>.
+              </span>
+              <button
+                type="button"
+                onClick={() => setSwapSourcePc(null)}
+                className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#111827] border border-[#111827]/15"
+              >
+                Cancel
+              </button>
+            </div>
+          )}
+
+          {/* Unassigned Pupils Quick-Assign Strip */}
+          {unassignedPupils.length > 0 && (
+            <div className="rounded-xl border border-[#D98A16]/35 bg-[#FFF9ED] p-3.5 space-y-2 no-print">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-[#111827]">
+                  Unassigned Pupils in Class {selectedClass} ({unassignedPupils.length})
+                </span>
+                <span className="text-[11px] text-[#475467]">
+                  Click a pupil to place them at the next open PC ({openCount} spare)
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5">
+                {unassignedPupils.map((pupil) => (
+                  <button
+                    key={pupil.code}
+                    type="button"
+                    onClick={() => handleAssignNextOpenPc(pupil.code)}
+                    disabled={openCount === 0}
+                    className="inline-flex h-8 w-full items-center justify-between gap-1.5 rounded-lg border border-[#D98A16]/40 bg-white px-2.5 text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:bg-[#2554D4]/5 disabled:opacity-45"
+                    title={`Assign ${pupil.displayName} to next empty PC`}
+                  >
+                    <span className="truncate">{pupil.displayName}</span>
+                    <UserPlus className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* VIEW A: VISUAL 25-PC LAB FLOORPLAN (ALSO USED FOR WHITE A4 PRINT) */}
+          <div
+            ref={printAreaRef}
+            className={viewMode === 'map' ? 'space-y-4' : 'hidden print:block print:space-y-4'}
+          >
+            {/* Clean White School Header for Print & Live Summary */}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111827]/12 pb-3">
+              <div className="space-y-1">
+                <FourStrandBar className="w-24" heightClass="h-[3px]" />
+                <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+                  Class {selectedClass}
+                  {selectedClassMeta ? ` (${selectedClassMeta.yearGroup})` : ''} · 25-PC Computing Lab Seating Plan
+                </h3>
+                <p className="text-xs text-[#475467]">
+                  {SCHOOL_INFO.schoolName} · {assignedCount} Assigned · {openCount} Open PCs · {classPupils.length} Active Pupils
+                </p>
+              </div>
+              <EducatorAttribution compact />
+            </div>
+
+            {/* Front of Lab Banner */}
+            <div className="rounded-xl border border-[#1B3FA8] bg-[#111827] px-4 py-2.5 text-center text-white">
+              <p className="font-display text-xs sm:text-sm font-extrabold tracking-wide uppercase">
+                Front of Computing Lab · Interactive Whiteboard &amp; Teacher Desk ({SCHOOL_INFO.teacherName})
+              </p>
+            </div>
+
+            {/* 5 Symmetrical Rows × 5 Identical PC Cards */}
+            <div className="space-y-3.5">
+              {[0, 1, 2, 3, 4].map((rowIdx) => (
+                <div key={rowIdx} className="space-y-1.5">
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
+                    {ROW_LABELS[rowIdx]}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 items-stretch">
+                    {[0, 1, 2, 3, 4].map((colIdx) => {
+                      const seatIdx = rowIdx * 5 + colIdx;
+                      const pcNumber = seatIdx + 1;
+                      const pcLabel = `PC ${String(pcNumber).padStart(2, '0')}`;
+                      const assignedCode = seats[seatIdx];
+                      const pupil = assignedCode ? pupilByCode.get(assignedCode) ?? null : null;
+                      const isSwapSelected = swapSourcePc === pcNumber;
+
+                      return (
+                        <div
+                          key={pcNumber}
+                          className={`flex min-h-[118px] flex-col justify-between rounded-xl border p-2.5 transition-all ${
+                            isSwapSelected
+                              ? 'border-[#2554D4] bg-[#2554D4]/10 ring-2 ring-[#2554D4]'
+                              : pupil
+                                ? 'border-[#111827]/18 bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)]'
+                                : 'border-dashed border-[#111827]/20 bg-[#F7F6F2]/75'
+                          }`}
+                        >
+                          {/* Card Header: PC Number + Swap / Clear Controls */}
+                          <div className="flex items-center justify-between gap-1">
+                            <span
+                              className={`inline-flex items-center gap-1 font-mono text-xs font-extrabold ${
+                                pupil ? 'text-[#2554D4]' : 'text-[#475467]'
+                              }`}
+                            >
+                              <Monitor className="h-3.5 w-3.5 shrink-0" />
+                              {pcLabel}
+                            </span>
+
+                            <div className="flex items-center gap-1 no-print">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSwap(pcNumber)}
+                                title={
+                                  isSwapSelected
+                                    ? 'Cancel swap'
+                                    : swapSourcePc !== null
+                                      ? `Swap with PC ${String(swapSourcePc).padStart(2, '0')}`
+                                      : `Swap ${pcLabel} with another PC`
+                                }
+                                className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                                  isSwapSelected
+                                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                                    : 'border-[#111827]/14 bg-white text-[#475467] hover:border-[#2554D4] hover:text-[#2554D4]'
+                                }`}
+                              >
+                                <ArrowLeftRight className="h-3 w-3" />
+                              </button>
+                              {pupil && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleAssignPc(pcNumber, '')}
+                                  title={`Clear ${pcLabel}`}
+                                  aria-label={`Remove ${pupil.displayName} from ${pcLabel}`}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#111827]/14 bg-white text-[#475467] hover:border-[#E04E32] hover:text-[#E04E32]"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Assigned Pupil Name & Code */}
+                          <div className="my-1.5 min-w-0">
+                            {pupil ? (
+                              <>
+                                <p className="text-xs font-bold text-[#111827] leading-snug truncate">
+                                  {pupil.displayName}
+                                </p>
+                                <p className="font-mono text-[10px] font-semibold text-[#475467] truncate">
+                                  {pupil.code}
+                                </p>
+                              </>
+                            ) : (
+                              <p className="text-[11px] font-medium text-[#475467]/75">
+                                Open Workstation
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Direct Pupil Assignment Dropdown (from Uploaded Class List) */}
+                          <select
+                            aria-label={`Assign student to ${pcLabel} in Class ${selectedClass}`}
+                            value={assignedCode}
+                            onChange={(e) => handleAssignPc(pcNumber, e.target.value)}
+                            className="no-print h-8 w-full rounded-lg border border-[#111827]/18 bg-[#F7F6F2] px-2 text-[11px] font-semibold text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none"
+                          >
+                            <option value="">— Unassigned —</option>
+                            {classPupils.map((p) => {
+                              const currentPc = pcByStudentCode.get(p.code);
+                              const suffix =
+                                currentPc && currentPc !== pcNumber
+                                  ? ` (PC ${String(currentPc).padStart(2, '0')})`
+                                  : '';
+                              return (
+                                <option key={p.code} value={p.code}>
+                                  {p.displayName}
+                                  {suffix}
+                                </option>
+                              );
+                            })}
+                          </select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* VIEW B: ASSIGN PC NUMBERS STRAIGHT FROM THE UPLOADED CLASS LIST */}
+          {viewMode === 'roster' && (
+            <div className="space-y-3 no-print">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475467]">
+                <p>
+                  Showing all <strong className="text-[#111827]">{classPupils.length}</strong> active pupils from Class{' '}
+                  <strong className="text-[#111827]">{selectedClass}</strong>. Pick a PC number (`PC 01`–`PC 25`) for each pupil.
+                </p>
+                <span className="font-mono font-semibold text-[#2554D4] tabular-nums">
+                  {assignedCount} / 25 PCs assigned
+                </span>
+              </div>
+
+              {classPupils.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[#111827]/20 bg-[#F7F6F2] p-6 text-center text-xs text-[#475467]">
+                  No active pupils found in Class {selectedClass}. Upload a class list CSV in the Roster tab first.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {classPupils.map((pupil, idx) => {
+                    const currentPc = pcByStudentCode.get(pupil.code) ?? 0;
+                    return (
+                      <div
+                        key={pupil.code}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 py-2.5"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="font-mono text-[11px] font-bold text-[#475467] w-6 shrink-0 tabular-nums">
+                            {String(idx + 1).padStart(2, '0')}.
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#111827] truncate">
+                              {pupil.displayName}
+                            </p>
+                            <p className="font-mono text-[10px] text-[#475467]">
+                              {pupil.code}
+                            </p>
+                          </div>
+                        </div>
+
+                        <select
+                          aria-label={`Assign PC number to ${pupil.displayName}`}
+                          value={currentPc ? String(currentPc) : ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (!val) {
+                              dataService.clearStudentPcAssignment(selectedClass, pupil.code);
+                            } else {
+                              dataService.assignStudentToPc(selectedClass, Number(val), pupil.code);
+                            }
+                          }}
+                          className={`h-9 w-36 shrink-0 rounded-lg border px-2.5 font-mono text-xs font-bold focus:border-[#2554D4] focus:outline-none ${
+                            currentPc
+                              ? 'border-[#2554D4]/45 bg-[#2554D4]/8 text-[#1B3FA8]'
+                              : 'border-[#111827]/18 bg-[#F7F6F2] text-[#475467]'
+                          }`}
+                        >
+                          <option value="">No PC</option>
+                          {PC_NUMBERS.map((num) => {
+                            const occupantCode = seats[num - 1];
+                            const occupant =
+                              occupantCode && occupantCode !== pupil.code
+                                ? pupilByCode.get(occupantCode)
+                                : null;
+                            const pcTag = `PC ${String(num).padStart(2, '0')}`;
+                            return (
+                              <option key={num} value={String(num)}>
+                                {occupant ? `${pcTag} (${occupant.displayName.split(' ')[0]})` : pcTag}
+                              </option>
+                            );
+                          })}
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

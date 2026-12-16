@@ -1,0 +1,729 @@
+import 'dotenv/config';
+import express, { type Request, type Response } from 'express';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+function resolvePort(): number {
+  const portFlagIdx = process.argv.indexOf('--port');
+  if (portFlagIdx !== -1 && process.argv[portFlagIdx + 1]) {
+    const cliPort = Number(process.argv[portFlagIdx + 1]);
+    if (Number.isFinite(cliPort) && cliPort > 0) return cliPort;
+  }
+  const envPort = Number(process.env.PORT);
+  if (Number.isFinite(envPort) && envPort > 0) return envPort;
+  return 3000;
+}
+
+const PORT = resolvePort();
+const DIST_DIR = path.resolve(__dirname, 'dist');
+const DIST_INDEX_PATH = path.join(DIST_DIR, 'index.html');
+const RUNNING_VIA_TSX =
+  process.execArgv.some((arg) => arg.includes('tsx')) ||
+  process.argv.some((arg) => arg.includes('tsx'));
+const IS_DEV = process.env.NODE_ENV === 'development' || RUNNING_VIA_TSX;
+const IS_PROD =
+  process.env.NODE_ENV === 'production' ||
+  (!IS_DEV && fs.existsSync(DIST_INDEX_PATH));
+
+// Shared module-scope Gemini clients (API key stays strictly server-side)
+const getApiKey = (): string => (process.env.GEMINI_API_KEY || '').trim();
+
+let cachedAi: GoogleGenAI | null = null;
+let cachedTtsAi: GoogleGenAI | null = null;
+let cachedKey = '';
+
+function getAiClients(): { ai: GoogleGenAI; ttsAi: GoogleGenAI } {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    throw new Error(
+      'Gemini AI is not configured yet. Please check your GEMINI_API_KEY in Settings > Secrets.'
+    );
+  }
+  if (!cachedAi || !cachedTtsAi || cachedKey !== apiKey) {
+    cachedKey = apiKey;
+    cachedAi = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    // speechMetadata and speechConfig require v1beta on @google/genai >= 3.x
+    cachedTtsAi = new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return { ai: cachedAi, ttsAi: cachedTtsAi };
+}
+
+// Lightweight per-IP sliding-window rate limiter (45 requests / minute)
+const rateBuckets = new Map<string, number[]>();
+const RATE_WINDOW_MS = 60_000;
+const RATE_MAX_REQ = 45;
+
+function checkRateLimit(req: Request, res: Response): boolean {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const timestamps = (rateBuckets.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (timestamps.length >= RATE_MAX_REQ) {
+    res.status(429).json({
+      error: 'Too many AI requests right now. Please pause for a few seconds and try again.',
+    });
+    return false;
+  }
+  timestamps.push(now);
+  rateBuckets.set(ip, timestamps);
+  return true;
+}
+
+function cleanString(value: unknown, maxLen: number): string {
+  if (typeof value !== 'string') return '';
+  return value.trim().slice(0, maxLen);
+}
+
+function cleanStringArray(value: unknown, maxItems: number, maxLen: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is string => typeof item === 'string')
+    .map((item) => item.trim().slice(0, maxLen))
+    .filter(Boolean)
+    .slice(0, maxItems);
+}
+
+function isTransientGeminiError(err: unknown): boolean {
+  const status = (err as { status?: number })?.status;
+  if (status === 503 || status === 500 || status === 504) return true;
+  const lower = (err instanceof Error ? err.message : String(err)).toLowerCase();
+  return (
+    lower.includes('503') ||
+    lower.includes('unavailable') ||
+    lower.includes('high demand') ||
+    lower.includes('overloaded') ||
+    lower.includes('deadline_exceeded')
+  );
+}
+
+const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const PRIMARY_TEXT_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_TEXT_MODEL = 'gemini-4-hydrogen';
+
+// Bounded in-memory LRU cache shared across all pupils in a class so 30 pupils
+// clicking the same lesson only consume 1 Free-Tier Gemini request instead of 30.
+function makeLruCache<T>(maxEntries: number) {
+  const store = new Map<string, T>();
+  return {
+    get(key: string): T | undefined {
+      const value = store.get(key);
+      if (value !== undefined) {
+        store.delete(key);
+        store.set(key, value);
+      }
+      return value;
+    },
+    set(key: string, value: T): void {
+      if (store.has(key)) store.delete(key);
+      store.set(key, value);
+      if (store.size > maxEntries) {
+        const oldestKey = store.keys().next().value;
+        if (oldestKey !== undefined) store.delete(oldestKey);
+      }
+    },
+  };
+}
+
+const sharedSlidesCache = makeLruCache<unknown>(160);
+const sharedQuestCache = makeLruCache<unknown>(60);
+const sharedCoachCache = makeLruCache<unknown>(320);
+const sharedTtsCache = makeLruCache<{ audioBase64: string; mimeType: string }>(80);
+
+async function generateStructuredJson(
+  ai: GoogleGenAI,
+  params: {
+    contents: string;
+    systemInstruction: string;
+    responseSchema: Record<string, unknown>;
+  }
+): Promise<string> {
+  const attempts: Array<{ model: string; useThinkingLow: boolean; waitMs: number }> = [
+    { model: PRIMARY_TEXT_MODEL, useThinkingLow: false, waitMs: 0 },
+    { model: FALLBACK_TEXT_MODEL, useThinkingLow: true, waitMs: 250 },
+    { model: PRIMARY_TEXT_MODEL, useThinkingLow: false, waitMs: 900 },
+  ];
+
+  let lastErr: unknown;
+  for (const attempt of attempts) {
+    if (attempt.waitMs > 0) await delay(attempt.waitMs);
+    try {
+      const response = await ai.models.generateContent({
+        model: attempt.model,
+        contents: params.contents,
+        config: {
+          systemInstruction: params.systemInstruction,
+          ...(attempt.useThinkingLow
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : {}),
+          responseMimeType: 'application/json',
+          responseSchema: params.responseSchema,
+        },
+      });
+      return (response.text ?? '{}').trim();
+    } catch (err) {
+      lastErr = err;
+      if (!isTransientGeminiError(err)) {
+        throw err;
+      }
+    }
+  }
+  throw lastErr;
+}
+
+function formatGeminiError(err: unknown): { status: number; message: string } {
+  const raw = err instanceof Error ? err.message : String(err);
+  const lower = raw.toLowerCase();
+
+  if (lower.includes('not configured') || lower.includes('api_key_invalid') || lower.includes('permission_denied') || lower.includes('403')) {
+    return {
+      status: 503,
+      message:
+        'Gemini AI could not authenticate right now. Please verify the API key in Settings > Secrets.',
+    };
+  }
+  if (lower.includes('resource_exhausted') || lower.includes('429')) {
+    return {
+      status: 429,
+      message:
+        'Gemini AI is temporarily busy (rate limit reached). Please wait a moment and try again.',
+    };
+  }
+  if (isTransientGeminiError(err)) {
+    return {
+      status: 503,
+      message:
+        'Gemini AI is experiencing a brief spike in demand right now. Please try again in a few seconds.',
+    };
+  }
+  return {
+    status: 500,
+    message: 'Could not reach Gemini AI right now. Please try again in a moment.',
+  };
+}
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '100kb' }));
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.status(200).json({ ok: true, mode: IS_PROD ? 'production' : 'development' });
+  });
+
+  // =========================================================================
+  // 1. AI INTERACTIVE LESSON PRESENTATION GENERATOR (6-slide KS2 Teaching Aid)
+  // =========================================================================
+  app.post('/api/ai/lesson-slides', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+
+    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
+    const unitTitle = cleanString(req.body?.unitTitle, 140);
+    const lessonTitle = cleanString(req.body?.lessonTitle, 160);
+    const learningObjective = cleanString(req.body?.learningObjective, 360);
+    const bigIdea = cleanString(req.body?.bigIdea, 600);
+    const softwareTool = cleanString(req.body?.softwareTool, 100);
+    const steps = cleanStringArray(req.body?.steps, 8, 220);
+    const wordWall = Array.isArray(req.body?.wordWall)
+      ? req.body.wordWall
+          .slice(0, 8)
+          .map((w: unknown) => {
+            if (!w || typeof w !== 'object') return null;
+            const obj = w as Record<string, unknown>;
+            const term = cleanString(obj.term, 60);
+            const definition = cleanString(obj.definition, 200);
+            return term && definition ? `${term}: ${definition}` : null;
+          })
+          .filter(Boolean)
+      : [];
+
+    if (!lessonTitle) {
+      res.status(400).json({ error: 'Lesson title is required to generate slides.' });
+      return;
+    }
+
+    const slideCacheKey = `${yearGroup}::${unitTitle}::${lessonTitle}`;
+    const forceRefresh = req.body?.forceRefresh === true;
+    if (!forceRefresh) {
+      const cached = sharedSlidesCache.get(slideCacheKey);
+      if (cached) {
+        res.json(cached);
+        return;
+      }
+    }
+
+    try {
+      const { ai } = getAiClients();
+      const prompt = [
+        `Create a vivid 6-slide interactive Key Stage 2 Computing classroom presentation for ${yearGroup} pupils (ages 7–11) in an international primary school.`,
+        `Unit: ${unitTitle}`,
+        `Lesson: ${lessonTitle}`,
+        `Learning Objective: ${learningObjective}`,
+        softwareTool ? `Software / Tool: ${softwareTool}` : '',
+        bigIdea ? `Core Concept: ${bigIdea}` : '',
+        steps.length > 0 ? `Key Steps: ${steps.join(' | ')}` : '',
+        wordWall.length > 0 ? `Key Vocabulary: ${wordWall.join(' ; ')}` : '',
+        '',
+        'Write in warm, clear, conventional international English with universally relatable, culturally neutral everyday examples (do not reference specific nationalities, countries, or currencies, and never label pupils as beginners).',
+        'Structure the 6 slides in this exact pedagogical flow:',
+        'Slide 1 (theme: "hero"): Exciting hook & Big Question to spark curiosity.',
+        'Slide 2 (theme: "concept"): The Core Concept explained with a relatable everyday analogy.',
+        'Slide 3 (theme: "steps"): Clear visual step-by-step recipe pupils can follow.',
+        'Slide 4 (theme: "example"): Concrete Worked Example showing how it looks in action.',
+        'Slide 5 (theme: "detective"): Common Mistake Detective — spot a classic slip and how to fix it.',
+        'Slide 6 (theme: "check"): Interactive Mini-Challenge slide with a 3-option check-in question + celebration explanation.',
+        'Keep every slide scannable (max 3–4 crisp bullets, under 18 words each) and include a friendly 1–2 sentence speakerScript for read-aloud narration.',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const jsonText = await generateStructuredJson(ai, {
+        contents: prompt,
+        systemInstruction:
+          'You are an experienced Primary Computing Educator designing crisp, inclusive, age-appropriate Key Stage 2 presentation decks for an international classroom.',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            deckSubtitle: { type: Type.STRING },
+            slides: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  slideNumber: { type: Type.INTEGER },
+                  theme: {
+                    type: Type.STRING,
+                    description: 'One of: hero, concept, steps, example, detective, check',
+                  },
+                  kicker: { type: Type.STRING },
+                  headline: { type: Type.STRING },
+                  leadText: { type: Type.STRING },
+                  bullets: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  spotlightLabel: { type: Type.STRING },
+                  spotlightText: { type: Type.STRING },
+                  speakerScript: { type: Type.STRING },
+                  checkQuestion: {
+                    type: Type.OBJECT,
+                    properties: {
+                      prompt: { type: Type.STRING },
+                      options: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                      correctIndex: { type: Type.INTEGER },
+                      explanation: { type: Type.STRING },
+                    },
+                  },
+                },
+                required: [
+                  'slideNumber',
+                  'theme',
+                  'kicker',
+                  'headline',
+                  'leadText',
+                  'bullets',
+                  'spotlightLabel',
+                  'spotlightText',
+                  'speakerScript',
+                ],
+              },
+            },
+          },
+          required: ['deckSubtitle', 'slides'],
+        },
+      });
+
+      const parsed = JSON.parse(jsonText);
+      sharedSlidesCache.set(slideCacheKey, parsed);
+      res.json(parsed);
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // =========================================================================
+  // 2. AI MAGICAL WORD QUEST GENERATOR (Riddles, Memory Spells & Boss Round)
+  // =========================================================================
+  app.post('/api/ai/word-quest', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+
+    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
+    const unitTitle = cleanString(req.body?.unitTitle, 140);
+    type WordItem = { term: string; definition: string };
+    const terms: WordItem[] = Array.isArray(req.body?.wordWall)
+      ? (req.body.wordWall as unknown[])
+          .slice(0, 10)
+          .map((w: unknown): WordItem | null => {
+            if (!w || typeof w !== 'object') return null;
+            const obj = w as Record<string, unknown>;
+            const term = cleanString(obj.term, 60);
+            const definition = cleanString(obj.definition, 220);
+            return term && definition ? { term, definition } : null;
+          })
+          .filter((x: WordItem | null): x is WordItem => x !== null)
+      : [];
+
+    if (terms.length < 2) {
+      res.status(400).json({ error: 'At least 2 vocabulary words are needed for a Word Quest.' });
+      return;
+    }
+
+    const questCacheKey = `${yearGroup}::${unitTitle}::${terms.map((t) => t.term).join('|')}`;
+    const forceNewQuest = req.body?.forceRefresh === true;
+    if (!forceNewQuest) {
+      const cached = sharedQuestCache.get(questCacheKey);
+      if (cached) {
+        res.json(cached);
+        return;
+      }
+    }
+
+    try {
+      const { ai } = getAiClients();
+      const termList = terms.map((t: WordItem) => `- ${t.term}: ${t.definition}`).join('\n');
+
+      const jsonText = await generateStructuredJson(ai, {
+        contents: [
+          `Create a magical, imaginative KS2 Computing Vocabulary Quest for ${yearGroup} pupils studying "${unitTitle}".`,
+          'Use these exact vocabulary terms:',
+          termList,
+          '',
+          'Write in playful, crystal-clear, culturally neutral English suitable for an international primary classroom.',
+          'Generate:',
+          '1. A whimsical questTitle and 1-sentence storyIntro inviting pupils to unlock the Computing Spellbook.',
+          '2. 4 riddles (one per chosen term from the list above): each riddle gives a magical 2-line clue WITHOUT naming the term, provides 4 multiple-choice options (taken ONLY from the provided terms, with exact spelling), the correctIndex, a catchy 1-line memorySpell (mnemonic rhyme/hook), and a brief realWorldExample.',
+          '3. 1 grand bossSpell challenge combining two terms from the list in a mini adventure scenario with 3 choices, correctIndex, and explanation.',
+        ].join('\n'),
+        systemInstruction:
+          'You are a creative primary school storyteller and Computing teacher crafting magical, unbiased vocabulary riddles that make technical terms unforgettable for ages 7–11.',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            questTitle: { type: Type.STRING },
+            storyIntro: { type: Type.STRING },
+            riddles: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  targetTerm: { type: Type.STRING },
+                  riddleClue: { type: Type.STRING },
+                  options: {
+                    type: Type.ARRAY,
+                    items: { type: Type.STRING },
+                  },
+                  correctIndex: { type: Type.INTEGER },
+                  memorySpell: { type: Type.STRING },
+                  realWorldExample: { type: Type.STRING },
+                },
+                required: [
+                  'targetTerm',
+                  'riddleClue',
+                  'options',
+                  'correctIndex',
+                  'memorySpell',
+                  'realWorldExample',
+                ],
+              },
+            },
+            bossSpell: {
+              type: Type.OBJECT,
+              properties: {
+                title: { type: Type.STRING },
+                scenario: { type: Type.STRING },
+                options: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                correctIndex: { type: Type.INTEGER },
+                explanation: { type: Type.STRING },
+              },
+              required: ['title', 'scenario', 'options', 'correctIndex', 'explanation'],
+            },
+          },
+          required: ['questTitle', 'storyIntro', 'riddles', 'bossSpell'],
+        },
+      });
+
+      const parsed = JSON.parse(jsonText);
+      sharedQuestCache.set(questCacheKey, parsed);
+      res.json(parsed);
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // =========================================================================
+  // 3. AI KS2 COMPUTING STUDY COACH (Explain / Analogy / Practice / Mnemonic / Ask)
+  // =========================================================================
+  app.post('/api/ai/study-coach', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+
+    const allowedModes = new Set(['explain', 'analogy', 'practice', 'mnemonic', 'ask']);
+    const mode = cleanString(req.body?.mode, 20);
+    if (!allowedModes.has(mode)) {
+      res.status(400).json({ error: 'Invalid coach mode requested.' });
+      return;
+    }
+
+    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
+    const unitTitle = cleanString(req.body?.unitTitle, 140);
+    const lessonTitle = cleanString(req.body?.lessonTitle, 160);
+    const learningObjective = cleanString(req.body?.learningObjective, 360);
+    const bigIdea = cleanString(req.body?.bigIdea, 600);
+    const studentQuestion = cleanString(req.body?.question, 240);
+
+    if (mode === 'ask' && !studentQuestion) {
+      res.status(400).json({ error: 'Please type a short question about this lesson first.' });
+      return;
+    }
+
+    const modeInstructions: Record<string, string> = {
+      explain:
+        'Explain this lesson’s core idea clearly and concisely in 3 structured, age-appropriate steps without assuming or labelling skill level.',
+      analogy:
+        'Create a vivid, universally relatable everyday analogy (such as sports, cooking, building blocks, nature, or a school library) that makes this computing concept click instantly.',
+      practice:
+        'Give a short encouraging warm-up tip AND create 1 brand-new interactive multiple-choice practice question (3 options) to test understanding of this lesson.',
+      mnemonic:
+        'Invent a super catchy, memorable rhyme, acronym, or memory trick so the pupil never forgets the key concept in this lesson.',
+      ask: `Answer the pupil’s question kindly and accurately, keeping strictly focused on this KS2 Computing lesson: "${studentQuestion}"`,
+    };
+
+    const coachCacheable = mode === 'explain' || mode === 'analogy' || mode === 'mnemonic';
+    const coachCacheKey = `${yearGroup}::${lessonTitle}::${mode}`;
+    if (coachCacheable) {
+      const cached = sharedCoachCache.get(coachCacheKey);
+      if (cached) {
+        res.json(cached);
+        return;
+      }
+    }
+
+    try {
+      const { ai } = getAiClients();
+      const jsonText = await generateStructuredJson(ai, {
+        contents: [
+          `Year Group: ${yearGroup} (Key Stage 2, ages 7–11)`,
+          `Unit: ${unitTitle}`,
+          `Lesson: ${lessonTitle}`,
+          `Learning Objective: ${learningObjective}`,
+          bigIdea ? `Lesson Summary: ${bigIdea}` : '',
+          `Task: ${modeInstructions[mode]}`,
+          'Use warm, encouraging, culturally neutral English. Keep paragraphs short and child-safe. Do not reference specific nationalities or label learners as beginners.',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        systemInstruction:
+          'You are Owlbert, a warm, encouraging Key Stage 2 Computing Study Coach at Newton International School West Bay. Keep all explanations strictly educational, unbiased, safe for ages 7–11, concise, and joyful.',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            headline: { type: Type.STRING },
+            explanation: { type: Type.STRING },
+            bulletPoints: {
+              type: Type.ARRAY,
+              items: { type: Type.STRING },
+            },
+            goldenTakeaway: { type: Type.STRING },
+            practiceQuestion: {
+              type: Type.OBJECT,
+              properties: {
+                prompt: { type: Type.STRING },
+                options: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                },
+                correctIndex: { type: Type.INTEGER },
+                explanation: { type: Type.STRING },
+              },
+            },
+          },
+          required: ['headline', 'explanation', 'bulletPoints', 'goldenTakeaway'],
+        },
+      });
+
+      const parsed = JSON.parse(jsonText);
+      if (coachCacheable) {
+        sharedCoachCache.set(coachCacheKey, parsed);
+      }
+      res.json(parsed);
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // =========================================================================
+  // 4. GEMINI STUDIO VOICE NARRATION (gemini-3.8-flash-lite-tts, WAV output)
+  // =========================================================================
+  app.post('/api/ai/tts', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+
+    const text = cleanString(req.body?.text, 750);
+    const voiceRequested = cleanString(req.body?.voice, 20);
+    const allowedVoices = new Set(['Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir']);
+    const voiceName = allowedVoices.has(voiceRequested) ? voiceRequested : 'Kore';
+    const style =
+      cleanString(req.body?.style, 120) ||
+      'Warm, clear, encouraging primary school teacher speaking clearly for ages 7 to 11';
+
+    if (!text) {
+      res.status(400).json({ error: 'Text is required for voice narration.' });
+      return;
+    }
+
+    const ttsCacheKey = `${voiceName}::${style}::${text}`;
+    const cachedTts = sharedTtsCache.get(ttsCacheKey);
+    if (cachedTts) {
+      res.json(cachedTts);
+      return;
+    }
+
+    try {
+      const { ttsAi } = getAiClients();
+      let response;
+      try {
+        response = await ttsAi.models.generateContent({
+          model: 'gemini-3.8-flash-lite-tts',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text,
+                  speechMetadata: {
+                    style,
+                  },
+                },
+              ],
+            },
+          ],
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName },
+              },
+            },
+          },
+        });
+      } catch (firstErr) {
+        if (!isTransientGeminiError(firstErr)) throw firstErr;
+        await delay(500);
+        response = await ttsAi.models.generateContent({
+          model: 'gemini-3.8-flash-lite-tts',
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text,
+                  speechMetadata: {
+                    style,
+                  },
+                },
+              ],
+            },
+          ],
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName },
+              },
+            },
+          },
+        });
+      }
+
+      const base64Audio =
+        response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+
+      if (!base64Audio) {
+        res.status(502).json({ error: 'Voice model returned empty audio. Please try again.' });
+        return;
+      }
+
+      const payload = {
+        audioBase64: base64Audio,
+        mimeType: 'audio/wav',
+      };
+      sharedTtsCache.set(ttsCacheKey, payload);
+      res.json(payload);
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // =========================================================================
+  // STATIC / VITE MIDDLEWARE MOUNTING
+  // =========================================================================
+  if (!IS_PROD) {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: process.env.DISABLE_HMR !== 'true',
+      },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    app.use(
+      express.static(DIST_DIR, {
+        maxAge: '1h',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('index.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          }
+        },
+      })
+    );
+    app.get('*', (_req, res) => {
+      if (fs.existsSync(DIST_INDEX_PATH)) {
+        res.setHeader('Cache-Control', 'no-cache');
+        res.sendFile(DIST_INDEX_PATH);
+      } else {
+        res.status(404).send('Build output not found. Run npm run build first.');
+      }
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(
+      `MyComputing server (${IS_PROD ? 'production' : 'development'}) running on http://0.0.0.0:${PORT}`
+    );
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

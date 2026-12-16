@@ -1,0 +1,555 @@
+import {
+  Check,
+  Edit3,
+  ExternalLink,
+  FileText,
+  Layers,
+  Printer,
+  RotateCcw,
+  Save,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type { AcademicCalendarWeek, Lesson, ShortTermPlanData, Unit } from '../../types/afl';
+import { printHtmlDocument } from '../../utils/printHelper';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import {
+  buildShortTermPlanPageHtml,
+  buildTermShortTermPlansPackHtml,
+  type GeneratedShortTermPlan,
+  generateShortTermPlan,
+} from '../../utils/shortTermPlanGenerator';
+import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+
+export type ResourceQuickActionType =
+  | 'slides'
+  | 'visual-board'
+  | 'study-card'
+  | 'exit-tickets'
+  | 'help-packs'
+  | 'activity'
+  | 'scratch-atlas'
+  | 'tool-atlas'
+  | 'external';
+
+interface ShortTermPlanningSheetProps {
+  lesson: Lesson;
+  unit: Unit;
+  week?: AcademicCalendarWeek | null;
+  weekNumberFallback?: number;
+  allTermPlansForPrint?: GeneratedShortTermPlan[];
+  termPackLabel?: string;
+  onLaunchResource?: (actionType: ResourceQuickActionType, url?: string) => void;
+}
+
+const OFFICIAL_TEMPLATE_PDF_URL = '/assets/aistudio/Planning_Template_copy_684f92a8.pdf';
+
+export function ShortTermPlanningSheet({
+  lesson,
+  unit,
+  week,
+  weekNumberFallback,
+  allTermPlansForPrint,
+  termPackLabel,
+  onLaunchResource,
+}: ShortTermPlanningSheetProps) {
+  const db = useAfLDatabase();
+  const teacherProfile = useMemo(
+    () => sanitiseTeacherProfile(db.settings.teacherProfile),
+    [db.settings.teacherProfile]
+  );
+
+  const override = db.settings.schedule.shortTermPlans?.[lesson.id] ?? null;
+
+  const generated = useMemo(
+    () =>
+      generateShortTermPlan({
+        lesson,
+        unit,
+        week,
+        weekNumberFallback,
+        override,
+        db,
+      }),
+    [lesson, unit, week, weekNumberFallback, override, db]
+  );
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState<ShortTermPlanData>(generated.data);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setDraft(generated.data);
+    setIsEditing(false);
+  }, [lesson.id, generated.data]);
+
+  const handleFieldChange = (field: keyof ShortTermPlanData, value: string) => {
+    setDraft((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSave = () => {
+    dataService.saveShortTermPlanOverride(lesson.id, draft);
+    setIsEditing(false);
+    setSavedNotice('Short Term Plan saved and synced.');
+    window.setTimeout(() => setSavedNotice(null), 2600);
+  };
+
+  const handleReset = () => {
+    dataService.resetShortTermPlanOverride(lesson.id);
+    setIsEditing(false);
+    setSavedNotice('Restored automatically generated plan from lesson resources.');
+    window.setTimeout(() => setSavedNotice(null), 2600);
+  };
+
+  const handlePrintWeek = () => {
+    const html = buildShortTermPlanPageHtml(
+      { ...generated, data: isEditing ? draft : generated.data },
+      teacherProfile.displayName
+    ).replace('page-break-after: always; break-after: page;', '');
+    printHtmlDocument({
+      title: `NIS West Bay Short Term Plan — ${unit.yearGroup} ${unit.term} ${generated.weekLabel}`,
+      bodyHtml: html,
+      landscape: true,
+    });
+  };
+
+  const handlePrintFullTermPack = () => {
+    if (!allTermPlansForPrint || allTermPlansForPrint.length === 0) return;
+    const html = buildTermShortTermPlansPackHtml(
+      allTermPlansForPrint,
+      teacherProfile.displayName
+    );
+    printHtmlDocument({
+      title: termPackLabel || `NIS West Bay Short Term Plans — ${unit.yearGroup} ${unit.term}`,
+      bodyHtml: html,
+      landscape: true,
+    });
+  };
+
+  const activeData = isEditing ? draft : generated.data;
+
+  const mainColumns: Array<{
+    key: keyof ShortTermPlanData;
+    heading: string;
+    widthClass: string;
+  }> = [
+    { key: 'starterActivity', heading: 'Starter Activity', widthClass: 'min-w-[180px]' },
+    { key: 'learningObjectiveWalt', heading: 'Learning Objective (WALT)', widthClass: 'min-w-[170px]' },
+    { key: 'successCriteriaWilf', heading: 'Success criteria (WILF)', widthClass: 'min-w-[190px]' },
+    {
+      key: 'mainActivity',
+      heading: 'Main Activity: Teaching Strategies, Whole Class Teaching,',
+      widthClass: 'min-w-[270px]',
+    },
+    { key: 'differentiation', heading: 'Differentiation', widthClass: 'min-w-[230px]' },
+    { key: 'plenary', heading: 'Plenary', widthClass: 'min-w-[190px]' },
+    { key: 'criticalThinking', heading: 'Critical thinking', widthClass: 'min-w-[185px]' },
+    {
+      key: 'professionalDevelopmentEvidence',
+      heading: 'Professional development evidence',
+      widthClass: 'min-w-[195px]',
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Action Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 no-print">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">
+          <span className="font-bold text-slate-900">
+            Official NIS West Bay Short Term Planning Template
+          </span>
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <span>
+            {unit.yearGroup} · {unit.term} · {generated.weekLabel}
+          </span>
+          {generated.isEdited && (
+            <>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span className="font-semibold text-indigo-800">Teacher Edited</span>
+            </>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {!isEditing ? (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="studio-btn-secondary text-xs px-3 py-1.5"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              Edit Plan
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleSave}
+                className="studio-btn-primary text-xs px-3 py-1.5"
+              >
+                <Save className="h-3.5 w-3.5" />
+                Save Changes
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(generated.data);
+                  setIsEditing(false);
+                }}
+                className="studio-btn-secondary text-xs px-3 py-1.5"
+              >
+                <X className="h-3.5 w-3.5" />
+                Cancel
+              </button>
+            </>
+          )}
+
+          {generated.isEdited && !isEditing && (
+            <button
+              type="button"
+              onClick={handleReset}
+              className="studio-btn-secondary text-xs px-3 py-1.5"
+              title="Restore auto-populated plan from lesson resources"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset to Generated
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handlePrintWeek}
+            className="studio-btn-primary text-xs px-3 py-1.5"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            Print Week (Landscape)
+          </button>
+
+          {allTermPlansForPrint && allTermPlansForPrint.length > 0 && (
+            <button
+              type="button"
+              onClick={handlePrintFullTermPack}
+              className="studio-btn-accent text-xs px-3 py-1.5"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Print All {allTermPlansForPrint.length} Weeks ({unit.term})
+            </button>
+          )}
+
+          <a
+            href={OFFICIAL_TEMPLATE_PDF_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="studio-btn-secondary text-xs px-3 py-1.5"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            Blank PDF
+            <ExternalLink className="h-3 w-3 opacity-70" />
+          </a>
+        </div>
+      </div>
+
+      {savedNotice && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 no-print">
+          <Check className="h-4 w-4 text-emerald-700" />
+          <span>{savedNotice}</span>
+        </div>
+      )}
+
+      {generated.specialEvent && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-950 no-print">
+          <span>
+            <strong>Calendar Note ({generated.weekLabel}):</strong> {generated.specialEvent}
+            {generated.pacingGuidance ? ` — ${generated.pacingGuidance}` : ''}
+          </span>
+        </div>
+      )}
+
+      {/* Official NIS West Bay Document Surface */}
+      <div className="studio-card lesson-frame-cobalt bg-white p-4 sm:p-6">
+        {/* Official Dual-Crest Header */}
+        <div className="grid grid-cols-[64px_1fr_64px] sm:grid-cols-[84px_1fr_84px] items-center gap-3 border-b-2 border-slate-300 pb-4">
+          <div className="flex items-center justify-center border-r border-slate-300 pr-2">
+            <img
+              src={SCHOOL_INFO.schoolCrestUrl}
+              alt="Newton International School West Bay Crest"
+              className="h-14 w-14 sm:h-16 sm:w-16 object-contain"
+            />
+          </div>
+          <div className="text-center px-1">
+            <h2 className="font-display text-sm sm:text-lg font-extrabold tracking-wide text-slate-900 uppercase">
+              NEWTON INTERNATIONAL SCHOOL WEST BAY
+            </h2>
+            <p className="text-[11px] font-medium text-slate-500">
+              www.newtoninternationalschool.edu.qa
+            </p>
+            <p className="mt-0.5 text-[11px] italic text-slate-700">
+              “An international community of learners striving for excellence and celebrating success”
+            </p>
+            <p className="mt-1.5 font-display text-base sm:text-lg font-extrabold text-indigo-950">
+              Short Term Planning
+            </p>
+          </div>
+          <div className="flex items-center justify-center border-l border-slate-300 pl-2">
+            <img
+              src={SCHOOL_INFO.logoUrl}
+              alt="MyComputing Logic Prism Emblem"
+              className="h-14 w-14 sm:h-16 sm:w-16 object-contain"
+            />
+          </div>
+        </div>
+
+        {/* Meta Header Grid (2 Official Rows) */}
+        <div className="mt-4 overflow-hidden rounded-lg border border-slate-400 text-xs">
+          {/* Row 1 */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 border-b border-slate-400">
+            <div className="border-b sm:border-b-0 sm:border-r border-slate-400 bg-slate-50 px-3 py-2 font-bold text-slate-900">
+              Newton International School West Bay
+            </div>
+            <div className="border-b sm:border-b-0 sm:border-r border-slate-400 px-3 py-2">
+              <span className="font-bold text-slate-700">Subject: </span>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={draft.subject}
+                  onChange={(e) => handleFieldChange('subject', e.target.value)}
+                  className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                />
+              ) : (
+                <span className="text-slate-900">{activeData.subject}</span>
+              )}
+            </div>
+            <div className="border-b sm:border-b-0 sm:border-r border-slate-400 px-3 py-2">
+              <span className="font-bold text-slate-700">Year: </span>
+              <span className="font-semibold text-slate-900">{unit.yearGroup}</span>
+            </div>
+            <div className="px-3 py-2">
+              <span className="font-bold text-slate-700">Week: </span>
+              <span className="font-semibold text-slate-900">
+                {unit.term} · {generated.weekLabel}
+              </span>
+            </div>
+          </div>
+
+          {/* Row 2: Topic + 4 Official Values */}
+          <div className="p-3 space-y-2.5 bg-white">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
+              <span className="font-bold text-slate-700 shrink-0">Topic:</span>
+              {isEditing ? (
+                <input
+                  type="text"
+                  value={draft.topic}
+                  onChange={(e) => handleFieldChange('topic', e.target.value)}
+                  className="w-full rounded border border-indigo-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900"
+                />
+              ) : (
+                <span className="font-semibold text-slate-900">{activeData.topic}</span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1 border-t border-slate-200">
+              <div>
+                <span className="font-bold text-slate-700">Newton Value: </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={draft.newtonValue}
+                    onChange={(e) => handleFieldChange('newtonValue', e.target.value)}
+                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                  />
+                ) : (
+                  <span className="text-slate-900">{activeData.newtonValue}</span>
+                )}
+              </div>
+              <div>
+                <span className="font-bold text-slate-700">British Value: </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={draft.britishValue}
+                    onChange={(e) => handleFieldChange('britishValue', e.target.value)}
+                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                  />
+                ) : (
+                  <span className="text-slate-900">{activeData.britishValue}</span>
+                )}
+              </div>
+              <div>
+                <span className="font-bold text-slate-700">Qatar Identity and Values: </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={draft.qatarIdentityValue}
+                    onChange={(e) => handleFieldChange('qatarIdentityValue', e.target.value)}
+                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                  />
+                ) : (
+                  <span className="text-slate-900">{activeData.qatarIdentityValue}</span>
+                )}
+              </div>
+              <div>
+                <span className="font-bold text-slate-700">Character Education focus: </span>
+                {isEditing ? (
+                  <input
+                    type="text"
+                    value={draft.characterEducationFocus}
+                    onChange={(e) => handleFieldChange('characterEducationFocus', e.target.value)}
+                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                  />
+                ) : (
+                  <span className="text-slate-900">{activeData.characterEducationFocus}</span>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main 8-Column Landscape Planning Table */}
+        <div className="mt-4">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-500 no-print">
+            <span>
+              8-Column Official Planning Grid — scroll horizontally on smaller screens or print A4 Landscape
+            </span>
+            <span className="font-semibold text-indigo-800">
+              {teacherProfile.displayName} · {unit.softwareTool || 'Computing Lab'}
+            </span>
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-slate-400">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="bg-slate-200/90 text-slate-900">
+                  {mainColumns.map((col) => (
+                    <th
+                      key={col.key}
+                      className={`border-b border-r last:border-r-0 border-slate-400 px-3 py-2.5 font-bold align-top ${col.widthClass}`}
+                    >
+                      {col.heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="bg-white">
+                  {mainColumns.map((col) => (
+                    <td
+                      key={col.key}
+                      className={`border-r last:border-r-0 border-slate-400 px-3 py-3 align-top leading-relaxed text-slate-800 ${col.widthClass}`}
+                    >
+                      {isEditing ? (
+                        <textarea
+                          rows={10}
+                          value={draft[col.key]}
+                          onChange={(e) => handleFieldChange(col.key, e.target.value)}
+                          className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs leading-relaxed text-slate-900 focus:border-indigo-700 focus:bg-white focus:outline-none"
+                        />
+                      ) : (
+                        <div className="whitespace-pre-line">{activeData[col.key]}</div>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Bottom 3-Row Official Table (Key Vocabulary, Resources, Evaluation/Assessment Notes) */}
+        <div className="mt-4 overflow-hidden rounded-lg border border-slate-400 text-xs">
+          {/* Key Vocabulary */}
+          <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] border-b border-slate-400">
+            <div className="border-b md:border-b-0 md:border-r border-slate-400 bg-slate-100 px-3 py-2.5 font-bold text-slate-900">
+              Key Vocabulary:
+            </div>
+            <div className="px-3 py-2.5 text-slate-800 leading-relaxed">
+              {isEditing ? (
+                <textarea
+                  rows={3}
+                  value={draft.keyVocabulary}
+                  onChange={(e) => handleFieldChange('keyVocabulary', e.target.value)}
+                  className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                />
+              ) : (
+                <div className="whitespace-pre-line">{activeData.keyVocabulary}</div>
+              )}
+            </div>
+          </div>
+
+          {/* Resources (with direct launchers!) */}
+          <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] border-b border-slate-400">
+            <div className="border-b md:border-b-0 md:border-r border-slate-400 bg-slate-100 px-3 py-2.5 font-bold text-slate-900">
+              Resources:
+            </div>
+            <div className="px-3 py-2.5 text-slate-800 leading-relaxed space-y-3">
+              {isEditing ? (
+                <textarea
+                  rows={5}
+                  value={draft.resources}
+                  onChange={(e) => handleFieldChange('resources', e.target.value)}
+                  className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                />
+              ) : (
+                <div className="whitespace-pre-line">{activeData.resources}</div>
+              )}
+
+              {onLaunchResource && generated.resourceInventory.length > 0 && (
+                <div className="border-t border-slate-200 pt-2.5 no-print">
+                  <p className="mb-1.5 text-[11px] font-bold text-indigo-900 flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-indigo-700" />
+                    Launch This Week’s Generated Resources Directly:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {generated.resourceInventory.map((res) =>
+                      res.actionType === 'external' && res.url ? (
+                        <a
+                          key={res.id}
+                          href={res.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-100 transition-colors"
+                        >
+                          <span>{res.label}</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      ) : (
+                        <button
+                          key={res.id}
+                          type="button"
+                          onClick={() => onLaunchResource(res.actionType, res.url)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 transition-colors"
+                        >
+                          <span>{res.label}</span>
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Evaluation / Assessment Notes */}
+          <div className="grid grid-cols-1 md:grid-cols-[200px_1fr]">
+            <div className="border-b md:border-b-0 md:border-r border-slate-400 bg-slate-100 px-3 py-2.5 font-bold text-slate-900">
+              Evaluation/Assessment Notes:
+            </div>
+            <div className="px-3 py-2.5 text-slate-800 leading-relaxed">
+              {isEditing ? (
+                <textarea
+                  rows={4}
+                  value={draft.evaluationNotes}
+                  onChange={(e) => handleFieldChange('evaluationNotes', e.target.value)}
+                  className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                />
+              ) : (
+                <div className="whitespace-pre-line">{activeData.evaluationNotes}</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

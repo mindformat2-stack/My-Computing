@@ -1,0 +1,914 @@
+{
+  "brand": {
+    "wordmark": "MyComputing",
+    "phrase": "Think · Code · Create",
+    "schoolName": "Newton International School West Bay",
+    "educatorName": "Mr. Mohammed Omar",
+    "educatorRole": "Computing Teacher",
+    "targetWebsite": "https://mycomputing.ai.studio/",
+    "studioUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app",
+    "downloadAllZipUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?download=all#link-directory",
+    "downloadCssTokensUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?download=css#link-directory",
+    "downloadManifestUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?download=json#link-directory"
+  },
+  "palette": [
+    {
+      "name": "Drafting Paper",
+      "role": "Primary Canvas · 60% Daylight Field",
+      "share": "60%",
+      "hex": "#F7F6F2",
+      "rgb": "247, 246, 242",
+      "cmyk": "0 / 1 / 3 / 3",
+      "pantone": "Warm Gray 1 C (35%)"
+    },
+    {
+      "name": "Pure Studio Sheet",
+      "role": "Elevated Cards & Print Paper · 20%",
+      "share": "20%",
+      "hex": "#FFFFFF",
+      "rgb": "255, 255, 255",
+      "cmyk": "0 / 0 / 0 / 0",
+      "pantone": "Uncoated White"
+    },
+    {
+      "name": "Matte Slate Ink",
+      "role": "Primary Typography & Grid Lines · 10%",
+      "share": "10%",
+      "hex": "#111827",
+      "rgb": "17, 24, 39",
+      "cmyk": "85 / 72 / 55 / 76",
+      "pantone": "532 C",
+      "isDarkSurface": true
+    },
+    {
+      "name": "Cobalt Signal",
+      "role": "Systems & Networks · Primary Action",
+      "share": "2.5%",
+      "hex": "#2554D4",
+      "rgb": "37, 84, 212",
+      "cmyk": "83 / 60 / 0 / 17",
+      "pantone": "2728 C",
+      "isDarkSurface": true
+    },
+    {
+      "name": "Vermilion Spark",
+      "role": "Creating Media Signal",
+      "share": "2.5%",
+      "hex": "#E04E32",
+      "rgb": "224, 78, 50",
+      "cmyk": "0 / 65 / 78 / 12",
+      "pantone": "179 C",
+      "isDarkSurface": true
+    },
+    {
+      "name": "Emerald Logic",
+      "role": "Programming Signal",
+      "share": "2.5%",
+      "hex": "#0F8B6D",
+      "rgb": "15, 139, 109",
+      "cmyk": "89 / 0 / 22 / 45",
+      "pantone": "3285 C",
+      "isDarkSurface": true
+    },
+    {
+      "name": "Marigold Data",
+      "role": "Data & Information Signal",
+      "share": "2.5%",
+      "hex": "#D98A16",
+      "rgb": "217, 138, 22",
+      "cmyk": "0 / 36 / 90 / 15",
+      "pantone": "7555 C",
+      "isDarkSurface": true
+    }
+  ],
+  "strands": {
+    "networks": {
+      "id": "networks",
+      "name": "Computing Systems & Networks",
+      "shortName": "Systems & Networks",
+      "signalName": "Cobalt Signal",
+      "hex": "#2554D4",
+      "tintBg": "#EEF3FF",
+      "darkText": "#1A3DA0",
+      "rgb": "37, 84, 212",
+      "cmyk": "83 / 60 / 0 / 17",
+      "pantone": "2728 C",
+      "motif": "Linked nodes, switches & routed packets",
+      "summary": "How inputs, processors, routers, switches, IP addresses, and search systems connect devices across the world.",
+      "unitCount": 4
+    },
+    "media": {
+      "id": "media",
+      "name": "Creating Media",
+      "shortName": "Creating Media",
+      "signalName": "Vermilion Spark",
+      "hex": "#E04E32",
+      "tintBg": "#FFF1EE",
+      "darkText": "#B2361F",
+      "rgb": "224, 78, 50",
+      "cmyk": "0 / 65 / 78 / 12",
+      "pantone": "179 C",
+      "motif": "Frames, waveforms, vector paths & 3D volumes",
+      "summary": "Communicating ideas visually and audibly through stop-frame animation, audio, video, vector drawing, web pages, and 3D modelling.",
+      "unitCount": 8
+    },
+    "programming": {
+      "id": "programming",
+      "name": "Programming",
+      "shortName": "Programming",
+      "signalName": "Emerald Logic",
+      "hex": "#0F8B6D",
+      "tintBg": "#ECFBF6",
+      "darkText": "#0A644E",
+      "rgb": "15, 139, 109",
+      "cmyk": "89 / 0 / 22 / 45",
+      "pantone": "3285 C",
+      "motif": "Sequences, loops, selection & micro:bit sensors",
+      "summary": "Designing, testing, and debugging algorithms across Scratch, Logo, physical Crumble controllers, and micro:bit hardware.",
+      "unitCount": 8
+    },
+    "data": {
+      "id": "data",
+      "name": "Data & Information",
+      "shortName": "Data & Information",
+      "signalName": "Marigold Data",
+      "hex": "#D98A16",
+      "tintBg": "#FFF8EB",
+      "darkText": "#9E6108",
+      "rgb": "217, 138, 22",
+      "cmyk": "0 / 36 / 90 / 15",
+      "pantone": "7555 C",
+      "motif": "Branching trees, sensor logs & spreadsheet formulas",
+      "summary": "Classifying, measuring, querying, and calculating real-world evidence with branching trees, data loggers, databases, and spreadsheets.",
+      "unitCount": 4
+    }
+  },
+  "lockups": [
+    {
+      "id": "lockup-cobrand-nis",
+      "label": "Co-Branded Lockup (MyComputing + N.I.S. West Bay)",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=cobrand-nis#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=cobrand-nis&download=png#export-kit"
+    },
+    {
+      "id": "lockup-horizontal",
+      "label": "Horizontal Wordmark Lockup",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=horizontal#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=horizontal&download=png#export-kit"
+    },
+    {
+      "id": "lockup-stacked",
+      "label": "Stacked Identity Lockup",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=stacked#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=stacked&download=png#export-kit"
+    },
+    {
+      "id": "lockup-emblem",
+      "label": "Logic Prism Emblem (Tree & Apple Core)",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=emblem#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=emblem&download=png#export-kit"
+    },
+    {
+      "id": "lockup-poster-header",
+      "label": "Classroom Poster Header Lockup",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=poster-header#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?lockup=poster-header&download=png#export-kit"
+    }
+  ],
+  "uiTemplates": [
+    {
+      "id": "kit-afl",
+      "label": "Live AfL Classroom Heatmap & Mastery Key",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=afl#ui-elements",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=afl&download=png#ui-elements"
+    },
+    {
+      "id": "kit-quiz",
+      "label": "Check-In Quiz, Word Wall & Debugging Checklist",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=quiz#ui-elements",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=quiz&download=png#ui-elements"
+    },
+    {
+      "id": "kit-controls",
+      "label": "Buttons, Strand Actions, Tabs & Status Banners",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=controls#ui-elements",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=controls&download=png#ui-elements"
+    },
+    {
+      "id": "kit-printables",
+      "label": "Printable Pupil Login Cards & Official Evidence Pack",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=printables#ui-elements",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?kit=printables&download=png#ui-elements"
+    },
+    {
+      "id": "touchpoint-certificate",
+      "label": "Award Certificate Template",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?touchpoint=certificate#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?touchpoint=certificate&download=png#export-kit"
+    },
+    {
+      "id": "touchpoint-poster",
+      "label": "Classroom Strand Poster Template",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?touchpoint=poster#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?touchpoint=poster&download=png#export-kit"
+    },
+    {
+      "id": "touchpoint-web",
+      "label": "Platform Web UI Header Template",
+      "previewUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?touchpoint=web#export-kit",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?touchpoint=web&download=png#export-kit"
+    }
+  ],
+  "icons": [
+    {
+      "id": "afl-grid",
+      "name": "Live AfL Grid",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#2554D4",
+      "usageOnSite": "Class heatmap, live pupil check-ins, and Silent Hands view",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=afl-grid&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=afl-grid&download=svg#icon-foundry"
+    },
+    {
+      "id": "revision-hub",
+      "name": "Revision Hub",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#2554D4",
+      "usageOnSite": "Study cards, unit recap decks, and home revision guides",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=revision-hub&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=revision-hub&download=svg#icon-foundry"
+    },
+    {
+      "id": "word-wall",
+      "name": "Unit Word Wall",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#D98A16",
+      "usageOnSite": "Key computing vocabulary tiles and classroom definitions",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=word-wall&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=word-wall&download=svg#icon-foundry"
+    },
+    {
+      "id": "mini-game",
+      "name": "Check-In Mini-Game",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#E04E32",
+      "usageOnSite": "Lesson warm-up mini-games and interactive puzzle checks",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=mini-game&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=mini-game&download=svg#icon-foundry"
+    },
+    {
+      "id": "debugging-checklist",
+      "name": "Debugging Checklist",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#0F8B6D",
+      "usageOnSite": "Step-by-step code, circuit, and formula debugging checks",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=debugging-checklist&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=debugging-checklist&download=svg#icon-foundry"
+    },
+    {
+      "id": "live-demo",
+      "name": "Live Demo Mode",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#2554D4",
+      "usageOnSite": "Teacher whiteboard modelling and step-by-step lesson demos",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=live-demo&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=live-demo&download=svg#icon-foundry"
+    },
+    {
+      "id": "misconception-alert",
+      "name": "Misconception Fix",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#E04E32",
+      "usageOnSite": "Common classroom misconception callouts and quick fixes",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=misconception-alert&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=misconception-alert&download=svg#icon-foundry"
+    },
+    {
+      "id": "bulk-printer",
+      "name": "Print & Evidence Pack",
+      "category": "platform",
+      "strand": null,
+      "accentHex": "#111827",
+      "usageOnSite": "Bulk certificate printer, class login cards, and pupil PDF packs",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=bulk-printer&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=bulk-printer&download=svg#icon-foundry"
+    },
+    {
+      "id": "network-switch",
+      "name": "Network Switch & WAP",
+      "category": "curriculum",
+      "strand": "networks",
+      "accentHex": "#2554D4",
+      "usageOnSite": "Connecting Computers, The Internet, and school LAN diagrams",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=network-switch&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=network-switch&download=svg#icon-foundry"
+    },
+    {
+      "id": "data-packets",
+      "name": "Data Packet Relay",
+      "category": "curriculum",
+      "strand": "networks",
+      "accentHex": "#2554D4",
+      "usageOnSite": "Packet Journey Lab, IP addresses, and DNS routing puzzles",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=data-packets&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=data-packets&download=svg#icon-foundry"
+    },
+    {
+      "id": "reliability-shield",
+      "name": "Reliability Shield",
+      "category": "curriculum",
+      "strand": "networks",
+      "accentHex": "#2554D4",
+      "usageOnSite": "Checking WHO wrote a page, WHEN it was published, and online safety",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=reliability-shield&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=reliability-shield&download=svg#icon-foundry"
+    },
+    {
+      "id": "stop-frame",
+      "name": "Stop-Frame & Storyboard",
+      "category": "curriculum",
+      "strand": "media",
+      "accentHex": "#E04E32",
+      "usageOnSite": "Stop-Frame Animation, Video Production, and 4-panel storyboards",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=stop-frame&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=stop-frame&download=svg#icon-foundry"
+    },
+    {
+      "id": "audio-waveform",
+      "name": "Audio Waveform Studio",
+      "category": "curriculum",
+      "strand": "media",
+      "accentHex": "#E04E32",
+      "usageOnSite": "Audacity/BandLab podcast tracks, narration levels, and silence trim",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=audio-waveform&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=audio-waveform&download=svg#icon-foundry"
+    },
+    {
+      "id": "viewcube-3d",
+      "name": "3D ViewCube & Vectors",
+      "category": "curriculum",
+      "strand": "media",
+      "accentHex": "#E04E32",
+      "usageOnSite": "Tinkercad 3D Modelling, Vector Graphics, and orthographic views",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=viewcube-3d&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=viewcube-3d&download=svg#icon-foundry"
+    },
+    {
+      "id": "scratch-blocks",
+      "name": "Code Block Sequence",
+      "category": "curriculum",
+      "strand": "programming",
+      "accentHex": "#0F8B6D",
+      "usageOnSite": "Scratch sequencing, events, green-flag setup, and sprite actions",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=scratch-blocks&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=scratch-blocks&download=svg#icon-foundry"
+    },
+    {
+      "id": "loop-selection",
+      "name": "Loop & Selection Flow",
+      "category": "curriculum",
+      "strand": "programming",
+      "accentHex": "#0F8B6D",
+      "usageOnSite": "Logo repeat loops, IF...THEN...ELSE branches, and variables",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=loop-selection&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=loop-selection&download=svg#icon-foundry"
+    },
+    {
+      "id": "microbit-matrix",
+      "name": "micro:bit LED Matrix",
+      "category": "curriculum",
+      "strand": "programming",
+      "accentHex": "#0F8B6D",
+      "usageOnSite": "Physical computing, Crumble LEDs, and micro:bit step counters",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=microbit-matrix&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=microbit-matrix&download=svg#icon-foundry"
+    },
+    {
+      "id": "branching-tree",
+      "name": "Branching Decision Tree",
+      "category": "curriculum",
+      "strand": "data",
+      "accentHex": "#D98A16",
+      "usageOnSite": "J2Data branching databases and yes/no classification puzzles",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=branching-tree&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=branching-tree&download=svg#icon-foundry"
+    },
+    {
+      "id": "data-logger",
+      "name": "Sensor Data Logger",
+      "category": "curriculum",
+      "strand": "data",
+      "accentHex": "#D98A16",
+      "usageOnSite": "Classroom sound decibel peaks, light sensors, and time-series graphs",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=data-logger&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=data-logger&download=svg#icon-foundry"
+    },
+    {
+      "id": "spreadsheet-formula",
+      "name": "Spreadsheet Formula",
+      "category": "curriculum",
+      "strand": "data",
+      "accentHex": "#D98A16",
+      "usageOnSite": "Cell references, live formula bar (=B2*C2), fill handle, and =SUM",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=spreadsheet-formula&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=spreadsheet-formula&download=svg#icon-foundry"
+    },
+    {
+      "id": "status-emerging",
+      "name": "Emerging Mastery",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#D98A16",
+      "usageOnSite": "AfL rubric tier 1 — building foundations with guided cues",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=status-emerging&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=status-emerging&download=svg#icon-foundry"
+    },
+    {
+      "id": "status-expected",
+      "name": "Expected Standard",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#2554D4",
+      "usageOnSite": "AfL rubric tier 2 — independent understanding achieved",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=status-expected&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=status-expected&download=svg#icon-foundry"
+    },
+    {
+      "id": "verified-green",
+      "name": "Verified Green",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#0F8B6D",
+      "usageOnSite": "Verified AfL completion seal on pupil term summaries and grids",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=verified-green&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=verified-green&download=svg#icon-foundry"
+    },
+    {
+      "id": "exceeding-diamond",
+      "name": "Exceeding Diamond",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#2554D4",
+      "usageOnSite": "Greater Depth & Exceeding Boss Challenge diamond reward",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=exceeding-diamond&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=exceeding-diamond&download=svg#icon-foundry"
+    },
+    {
+      "id": "star-of-week",
+      "name": "Computing Star",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#D98A16",
+      "usageOnSite": "Admin Hub & Computing Star of the Week classroom award",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=star-of-week&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=star-of-week&download=svg#icon-foundry"
+    },
+    {
+      "id": "greater-depth-pioneer",
+      "name": "Greater Depth Pioneer",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#2554D4",
+      "usageOnSite": "Extension challenges, independent problem-solving, and mentorship",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=greater-depth-pioneer&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=greater-depth-pioneer&download=svg#icon-foundry"
+    },
+    {
+      "id": "digital-creator-pledge",
+      "name": "Digital Creator Seal",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#E04E32",
+      "usageOnSite": "Digital Creator Pledge and Photo Charter attribution badge",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=digital-creator-pledge&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=digital-creator-pledge&download=svg#icon-foundry"
+    },
+    {
+      "id": "cyber-smart",
+      "name": "Cyber-Smart Guardian",
+      "category": "mastery",
+      "strand": null,
+      "accentHex": "#0F8B6D",
+      "usageOnSite": "Online safety guides, strong passwords, and digital citizenship",
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=cyber-smart&download=png#icon-foundry",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?icon=cyber-smart&download=svg#icon-foundry"
+    }
+  ],
+  "curriculumUnits": [
+    {
+      "id": "y3-u1",
+      "yearGroup": "Year 3",
+      "term": "Term 1",
+      "unitNumber": 1,
+      "strand": "networks",
+      "title": "Connecting Computers",
+      "softwareTool": "Network & Device Explorer",
+      "keyConcepts": [
+        "Digital Device",
+        "Input · Process · Output",
+        "Network Switch",
+        "Wireless Access Point"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u1&strand=networks&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u1&strand=networks&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y3-u2",
+      "yearGroup": "Year 3",
+      "term": "Term 1",
+      "unitNumber": 2,
+      "strand": "media",
+      "title": "Stop-Frame Animation",
+      "softwareTool": "Stop Motion Studio / Brush Ninja",
+      "keyConcepts": [
+        "Frame Sequence",
+        "Onion Skinning",
+        "Storyboard",
+        "Timing & Playback"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u2&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u2&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y3-u3",
+      "yearGroup": "Year 3",
+      "term": "Term 2",
+      "unitNumber": 3,
+      "strand": "programming",
+      "title": "Sequencing Sounds",
+      "softwareTool": "Scratch",
+      "keyConcepts": [
+        "Event Trigger",
+        "Ordered Sequence",
+        "Sprite & Stage",
+        "Sound Blocks"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u3&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u3&strand=programming&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y3-u4",
+      "yearGroup": "Year 3",
+      "term": "Term 2",
+      "unitNumber": 4,
+      "strand": "data",
+      "title": "Branching Databases",
+      "softwareTool": "J2Data Branch",
+      "keyConcepts": [
+        "Yes/No Attribute",
+        "Binary Split",
+        "Classification Tree",
+        "Balanced Questions"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u4&strand=data&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u4&strand=data&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y3-u5",
+      "yearGroup": "Year 3",
+      "term": "Term 3",
+      "unitNumber": 5,
+      "strand": "media",
+      "title": "Desktop Publishing",
+      "softwareTool": "Canva / Google Slides",
+      "keyConcepts": [
+        "Page Orientation",
+        "Typography Hierarchy",
+        "Template Grid",
+        "Image Pairing"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u5&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u5&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y3-u6",
+      "yearGroup": "Year 3",
+      "term": "Term 3",
+      "unitNumber": 6,
+      "strand": "programming",
+      "title": "Events & Actions in Programs",
+      "softwareTool": "Scratch",
+      "keyConcepts": [
+        "Key-Press Events",
+        "Pen Extension",
+        "Setup Reset Block",
+        "Debugging Checklist"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u6&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y3-u6&strand=programming&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y4-u1",
+      "yearGroup": "Year 4",
+      "term": "Term 1",
+      "unitNumber": 1,
+      "strand": "networks",
+      "title": "The Internet",
+      "softwareTool": "Network & Web Explorer",
+      "keyConcepts": [
+        "Network of Networks",
+        "Router",
+        "World Wide Web",
+        "Source Reliability"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u1&strand=networks&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u1&strand=networks&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y4-u2",
+      "yearGroup": "Year 4",
+      "term": "Term 1",
+      "unitNumber": 2,
+      "strand": "media",
+      "title": "Audio Production",
+      "softwareTool": "Audacity / BandLab",
+      "keyConcepts": [
+        "Waveform",
+        "Multi-Track Layering",
+        "Trimming & Silence",
+        "Voice Clarity"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u2&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u2&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y4-u3",
+      "yearGroup": "Year 4",
+      "term": "Term 2",
+      "unitNumber": 3,
+      "strand": "programming",
+      "title": "Repetition in Shapes",
+      "softwareTool": "Turtle Academy / Logo",
+      "keyConcepts": [
+        "Count-Controlled Loop",
+        "Turn Angles",
+        "Procedure",
+        "Geometric Pattern"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u3&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u3&strand=programming&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y4-u4",
+      "yearGroup": "Year 4",
+      "term": "Term 2",
+      "unitNumber": 4,
+      "strand": "data",
+      "title": "Data Logging",
+      "softwareTool": "Data Logger / Sensor Graph",
+      "keyConcepts": [
+        "Sensor Sampling",
+        "Time Interval",
+        "Decibel & Light Peaks",
+        "Trend Interpretation"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u4&strand=data&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u4&strand=data&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y4-u5",
+      "yearGroup": "Year 4",
+      "term": "Term 3",
+      "unitNumber": 5,
+      "strand": "media",
+      "title": "Photo Editing",
+      "softwareTool": "Paint.NET / Photopea",
+      "keyConcepts": [
+        "Crop & Composition",
+        "Colour Retouching",
+        "Composite Layers",
+        "Digital Photo Charter"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u5&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u5&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y4-u6",
+      "yearGroup": "Year 4",
+      "term": "Term 3",
+      "unitNumber": 6,
+      "strand": "programming",
+      "title": "Repetition in Games",
+      "softwareTool": "Scratch",
+      "keyConcepts": [
+        "Infinite Loop",
+        "Count-Controlled Loop",
+        "Concurrent Sprites",
+        "Playtesting"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u6&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y4-u6&strand=programming&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y5-u1",
+      "yearGroup": "Year 5",
+      "term": "Term 1",
+      "unitNumber": 1,
+      "strand": "networks",
+      "title": "Systems and Searching",
+      "softwareTool": "Search & Systems Explorer",
+      "keyConcepts": [
+        "System Parts",
+        "Web Crawler",
+        "Search Index",
+        "Ranking vs Sponsored"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u1&strand=networks&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u1&strand=networks&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y5-u2",
+      "yearGroup": "Year 5",
+      "term": "Term 1",
+      "unitNumber": 2,
+      "strand": "media",
+      "title": "Video Production",
+      "softwareTool": "Clipchamp / iMovie",
+      "keyConcepts": [
+        "Long / Mid / Close-Up",
+        "4-Panel Storyboard",
+        "Cut Transitions",
+        "Audio Sync"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u2&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u2&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y5-u3",
+      "yearGroup": "Year 5",
+      "term": "Term 2",
+      "unitNumber": 3,
+      "strand": "programming",
+      "title": "Selection in Physical Computing",
+      "softwareTool": "Crumble / MakeCode Simulator",
+      "keyConcepts": [
+        "Microcontroller",
+        "Sparkle LEDs",
+        "If...Then Selection",
+        "Push-Switch Input"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u3&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u3&strand=programming&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y5-u4",
+      "yearGroup": "Year 5",
+      "term": "Term 2",
+      "unitNumber": 4,
+      "strand": "data",
+      "title": "Flat-File Databases",
+      "softwareTool": "J2Data Database",
+      "keyConcepts": [
+        "Record & Field",
+        "Sorting",
+        "Multi-Criteria Filter",
+        "Chart Export"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u4&strand=data&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u4&strand=data&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y5-u5",
+      "yearGroup": "Year 5",
+      "term": "Term 3",
+      "unitNumber": 5,
+      "strand": "media",
+      "title": "Introduction to Vector Graphics",
+      "softwareTool": "Google Drawings / Vectr",
+      "keyConcepts": [
+        "Bezier & Primitive Shapes",
+        "Z-Order Layering",
+        "Grouping & Alignment",
+        "Crisp Scaling"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u5&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u5&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y5-u6",
+      "yearGroup": "Year 5",
+      "term": "Term 3",
+      "unitNumber": 6,
+      "strand": "programming",
+      "title": "Selection in Quizzes",
+      "softwareTool": "Scratch",
+      "keyConcepts": [
+        "If...Then...Else",
+        "Condition Testing",
+        "Branching Outcomes",
+        "Score Feedback"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u6&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y5-u6&strand=programming&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y6-u1",
+      "yearGroup": "Year 6",
+      "term": "Term 1",
+      "unitNumber": 1,
+      "strand": "networks",
+      "title": "Communication and Collaboration",
+      "softwareTool": "Packet & Collaboration Lab",
+      "keyConcepts": [
+        "IP Address",
+        "DNS Lookup",
+        "Data Packets",
+        "Responsible Collaboration"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u1&strand=networks&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u1&strand=networks&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y6-u2",
+      "yearGroup": "Year 6",
+      "term": "Term 1",
+      "unitNumber": 2,
+      "strand": "media",
+      "title": "Webpage Creation",
+      "softwareTool": "Google Sites",
+      "keyConcepts": [
+        "Information Hierarchy",
+        "Navigation Breadcrumbs",
+        "Copyright & Attribution",
+        "Cross-Device Preview"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u2&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u2&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y6-u3",
+      "yearGroup": "Year 6",
+      "term": "Term 2",
+      "unitNumber": 3,
+      "strand": "programming",
+      "title": "Variables in Games",
+      "softwareTool": "Scratch",
+      "keyConcepts": [
+        "Named Variable",
+        "Initialisation",
+        "Increment & Decrement",
+        "Win/Loss State"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u3&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u3&strand=programming&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y6-u4",
+      "yearGroup": "Year 6",
+      "term": "Term 2",
+      "unitNumber": 4,
+      "strand": "data",
+      "title": "Introduction to Spreadsheets",
+      "softwareTool": "Google Sheets / Excel",
+      "keyConcepts": [
+        "Cell Reference",
+        "Live Formula (=B2*C2)",
+        "Fill Handle",
+        "=SUM(D2:D4)"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u4&strand=data&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u4&strand=data&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y6-u5",
+      "yearGroup": "Year 6",
+      "term": "Term 3",
+      "unitNumber": 5,
+      "strand": "media",
+      "title": "3D Modelling",
+      "softwareTool": "Tinkercad 3D",
+      "keyConcepts": [
+        "X/Y/Z Axes",
+        "Solid & Hole Primitives",
+        "Orthographic Views",
+        "Structural Grouping"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u5&strand=media&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u5&strand=media&download=svg#curriculum-atlas"
+    },
+    {
+      "id": "y6-u6",
+      "yearGroup": "Year 6",
+      "term": "Term 3",
+      "unitNumber": 6,
+      "strand": "programming",
+      "title": "Sensing Movement",
+      "softwareTool": "MakeCode micro:bit",
+      "keyConcepts": [
+        "Accelerometer Input",
+        "Conditional Thresholds",
+        "5×5 LED Matrix",
+        "Step Counter"
+      ],
+      "downloadPngUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u6&strand=programming&download=png#curriculum-atlas",
+      "downloadSvgUrl": "https://ais-dev-3wxn5ggktnn6n7p7yyevgg-124085504851.europe-west2.run.app/?unit=y6-u6&strand=programming&download=svg#curriculum-atlas"
+    }
+  ]
+}

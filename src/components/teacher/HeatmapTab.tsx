@@ -1,0 +1,1348 @@
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  Award,
+  Check,
+  Diamond,
+  EyeOff,
+  Gift,
+  Hand,
+  Lightbulb,
+  MessageSquare,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Users,
+  UserX,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type { RagRating, YearGroup } from '../../types/afl';
+import {
+  buildPlenaryInsights,
+  buildSmartLabPairings,
+  evaluateMisconception,
+  getGameTypeLabel,
+  isLabMentor,
+} from '../../utils/aflHelpers';
+import { LogicPrismLogo, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { type ClassroomTimerController, useClassroomTimer } from './LuxuryClassroomTimer';
+import {
+  ProjectorExitPollPanel,
+  ProjectorFocusBanner,
+  ProjectorHouseTallyPanel,
+  ProjectorStepsAndVocabPanel,
+} from './ProjectorClassroomTools';
+import { ProjectorSpotlightSection } from './ProjectorSpotlightSection';
+
+const YEAR_GROUPS: Array<'All Years' | YearGroup> = [
+  'All Years',
+  'Year 3',
+  'Year 4',
+  'Year 5',
+  'Year 6',
+];
+
+interface HeatmapTabProps {
+  projectorMode: boolean;
+  onToggleProjector: () => void;
+  sharedTimer?: ClassroomTimerController;
+  onOpenFullscreenTimer?: () => void;
+}
+
+export function HeatmapTab({
+  projectorMode,
+  sharedTimer,
+  onOpenFullscreenTimer,
+}: HeatmapTabProps) {
+  const fallbackTimer = useClassroomTimer(5);
+  const activeTimer = sharedTimer ?? fallbackTimer;
+  const db = useAfLDatabase();
+  const [selectedYear, setSelectedYear] = useState<'All Years' | YearGroup>('Year 3');
+  const [selectedClass, setSelectedClass] = useState<string>('');
+  const [noteTargetCode, setNoteTargetCode] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [showPairingDrawer, setShowPairingDrawer] = useState(false);
+  const [anonymiseReflections, setAnonymiseReflections] = useState(false);
+  const [sentAidCode, setSentAidCode] = useState<string | null>(null);
+  const [projectorTool, setProjectorTool] = useState<
+    'spotlight' | 'steps-vocab' | 'poll' | 'houses'
+  >('spotlight');
+
+  useLockBodyScroll(showPairingDrawer || Boolean(noteTargetCode));
+
+  // Available classes filtered by Year Group
+  const availableClasses = useMemo(() => {
+    const classMap = new Map<string, YearGroup>();
+    db.classStates.forEach((c) => classMap.set(c.className, c.yearGroup));
+    db.students.forEach((s) => {
+      if (s.active && !classMap.has(s.className)) classMap.set(s.className, s.yearGroup);
+    });
+    return Array.from(classMap.entries())
+      .filter(([, yr]) => selectedYear === 'All Years' || yr === selectedYear)
+      .map(([name, yr]) => ({ className: name, yearGroup: yr }))
+      .sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }));
+  }, [db.classStates, db.students, selectedYear]);
+
+  useEffect(() => {
+    if (availableClasses.length === 0) {
+      setSelectedClass('');
+      return;
+    }
+    if (!availableClasses.some((c) => c.className === selectedClass)) {
+      setSelectedClass(availableClasses[0].className);
+    }
+  }, [availableClasses, selectedClass]);
+
+  const classState = useMemo(
+    () => db.classStates.find((c) => c.className === selectedClass),
+    [db.classStates, selectedClass]
+  );
+
+  const activeUnit = useMemo(
+    () => db.units.find((u) => u.id === classState?.activeUnitId),
+    [db.units, classState]
+  );
+
+  const activeLesson = useMemo(
+    () => db.lessons.find((l) => l.id === classState?.activeLessonId),
+    [db.lessons, classState]
+  );
+
+  const classPupils = useMemo(
+    () =>
+      db.students
+        .filter((s) => s.active && s.className === selectedClass)
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    [db.students, selectedClass]
+  );
+
+  const presentPupils = useMemo(() => {
+    if (!activeLesson) return classPupils;
+    return classPupils.filter(
+      (p) =>
+        !db.assessments.some(
+          (a) => a.studentCode === p.code && a.lessonId === activeLesson.id && a.absent
+        )
+    );
+  }, [classPupils, db.assessments, activeLesson]);
+
+  // Silent Hand priority list for selected class + active lesson
+  const silentHands = useMemo(() => {
+    if (!activeLesson) return [];
+    const results: Array<{ studentCode: string; displayName: string; objectiveNumbers: number[] }> =
+      [];
+
+    for (const pupil of classPupils) {
+      const flagged = db.assessments.filter(
+        (a) =>
+          a.studentCode === pupil.code &&
+          a.lessonId === activeLesson.id &&
+          a.needsHelp &&
+          !a.absent
+      );
+      if (flagged.length > 0) {
+        const objectiveNumbers = flagged
+          .map((f) => activeLesson.objectives.findIndex((o) => o.id === f.objectiveId) + 1)
+          .filter((n) => n > 0)
+          .sort((a, b) => a - b);
+        results.push({
+          studentCode: pupil.code,
+          displayName: pupil.displayName,
+          objectiveNumbers,
+        });
+      }
+    }
+    return results;
+  }, [db.assessments, classPupils, activeLesson]);
+
+  // Aggregate stats for Anonymous Projector Mode & summary strip
+  const classAggregates = useMemo(() => {
+    if (!activeLesson) {
+      return {
+        presentCount: 0,
+        absentCount: 0,
+        perObjective: [],
+        overallGreenPct: 0,
+        verifiedGreenSlots: 0,
+      };
+    }
+
+    const presentPupils = classPupils.filter(
+      (p) =>
+        !db.assessments.some(
+          (a) => a.studentCode === p.code && a.lessonId === activeLesson.id && a.absent
+        )
+    );
+    const presentCount = presentPupils.length;
+    const absentCount = classPupils.length - presentCount;
+
+    let totalRatedGreen = 0;
+    const totalPossibleSlots = presentCount * activeLesson.objectives.length;
+    let verifiedGreenSlots = 0;
+
+    const perObjective = activeLesson.objectives.map((obj, idx) => {
+      let red = 0;
+      let amber = 0;
+      let green = 0;
+      let unrated = 0;
+
+      for (const p of presentPupils) {
+        const rec = db.assessments.find(
+          (a) => a.studentCode === p.code && a.objectiveId === obj.id && !a.absent
+        );
+        if (!rec) unrated += 1;
+        else if (rec.currentRating === 'red') red += 1;
+        else if (rec.currentRating === 'amber') amber += 1;
+        else {
+          green += 1;
+          totalRatedGreen += 1;
+          if (rec.verifiedGreen) verifiedGreenSlots += 1;
+        }
+      }
+
+      const denom = Math.max(1, presentCount);
+      return {
+        id: obj.id,
+        number: idx + 1,
+        text: obj.text,
+        red,
+        amber,
+        green,
+        unrated,
+        redPct: Math.round((red / denom) * 100),
+        amberPct: Math.round((amber / denom) * 100),
+        greenPct: Math.round((green / denom) * 100),
+        unratedPct: Math.round((unrated / denom) * 100),
+      };
+    });
+
+    const overallGreenPct =
+      totalPossibleSlots > 0 ? Math.round((totalRatedGreen / totalPossibleSlots) * 100) : 0;
+
+    return {
+      presentCount,
+      absentCount,
+      perObjective,
+      overallGreenPct,
+      verifiedGreenSlots,
+    };
+  }, [db.assessments, classPupils, activeLesson]);
+
+  // Live Plenary Misconception Insights & 2-Minute Talking Point
+  const plenaryInsights = useMemo(() => {
+    if (!activeLesson) return null;
+    return buildPlenaryInsights({
+      classPupils,
+      lesson: activeLesson,
+      assessments: db.assessments,
+      gameScores: db.gameScores,
+    });
+  }, [classPupils, activeLesson, db.assessments, db.gameScores]);
+
+  // Smart Lab Mentor Pairing Plan
+  const pairingPlan = useMemo(() => {
+    if (!activeLesson) return null;
+    return buildSmartLabPairings({
+      classPupils,
+      lesson: activeLesson,
+      assessments: db.assessments,
+      gameScores: db.gameScores,
+    });
+  }, [classPupils, activeLesson, db.assessments, db.gameScores]);
+
+  const openNoteModal = (studentCode: string) => {
+    if (!activeUnit) return;
+    const existing = db.teacherNotes.find(
+      (n) => n.studentCode === studentCode && n.unitId === activeUnit.id
+    );
+    setNoteTargetCode(studentCode);
+    setNoteDraft(existing?.note ?? '');
+  };
+
+  const handleSaveNote = () => {
+    if (!noteTargetCode || !activeUnit) return;
+    dataService.saveTeacherNote(noteTargetCode, activeUnit.id, noteDraft);
+    setNoteTargetCode(null);
+  };
+
+  const handleQuickSendStarterAid = (studentCode: string, className: string) => {
+    if (!activeLesson) return;
+    const starterCard =
+      activeLesson.teachingAids?.assignableCards.find((c) => c.category === 'starter-scaffold') ??
+      activeLesson.teachingAids?.assignableCards[0];
+    if (!starterCard) return;
+    dataService.assignTeachingAid({
+      lessonId: activeLesson.id,
+      aidId: starterCard.id,
+      aidTitle: starterCard.title,
+      category: starterCard.category,
+      targetType: 'pupil',
+      targetId: studentCode,
+      className,
+      teacherNote: 'Sent from today’s lab — follow steps 1–3 calmly at your own pace!',
+    });
+    setSentAidCode(studentCode);
+    window.setTimeout(() => {
+      setSentAidCode((prev) => (prev === studentCode ? null : prev));
+    }, 2400);
+  };
+
+  const noteTargetPupil = classPupils.find((p) => p.code === noteTargetCode);
+  const noteTargetReflection =
+    noteTargetCode && activeLesson
+      ? db.assessments.find(
+          (a) => a.studentCode === noteTargetCode && a.lessonId === activeLesson.id && a.reflection
+        )?.reflection
+      : undefined;
+
+  return (
+    <div className="space-y-6">
+      {/* Compact Filter Bar (minimised chrome in Projector Mode) */}
+      <div
+        className={`studio-card flex flex-wrap items-center justify-between gap-4 ${
+          projectorMode ? 'px-5 py-3 bg-white border-slate-300' : 'p-4'
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <label htmlFor="heatmap-year-filter" className="text-xs font-semibold text-slate-600">
+              Year Group
+            </label>
+            <select
+              id="heatmap-year-filter"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value as 'All Years' | YearGroup)}
+              className="studio-input py-1.5 px-3 text-sm font-medium"
+            >
+              {YEAR_GROUPS.map((yg) => (
+                <option key={yg} value={yg}>
+                  {yg}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="heatmap-class-filter" className="text-xs font-semibold text-slate-600">
+              Class
+            </label>
+            <select
+              id="heatmap-class-filter"
+              value={selectedClass}
+              onChange={(e) => setSelectedClass(e.target.value)}
+              className="studio-input py-1.5 px-3 text-sm font-medium"
+            >
+              {availableClasses.map((c) => (
+                <option key={c.className} value={c.className}>
+                  {c.className} ({c.yearGroup})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {!projectorMode && activeUnit && activeLesson && (
+            <div className="hidden xl:flex items-center gap-2 border-l border-slate-200 pl-3 text-xs text-slate-500">
+              <span className="font-semibold text-slate-900">{activeUnit.title}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                L{activeLesson.lessonNumber}: {activeLesson.title}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {!projectorMode && (
+          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+            <span>
+              Present: <strong className="font-mono text-slate-900">{classAggregates.presentCount}</strong>
+            </span>
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <span>
+              Class Green:{' '}
+              <strong className="font-mono text-emerald-700">{classAggregates.overallGreenPct}%</strong>
+            </span>
+            {activeLesson && pairingPlan && (
+              <button
+                type="button"
+                onClick={() => setShowPairingDrawer(true)}
+                className="studio-btn-primary text-xs px-3.5 py-2 whitespace-nowrap"
+              >
+                <Users className="h-3.5 w-3.5" />
+                Smart Lab Pairing
+                {pairingPlan.mentorPairs.length > 0 && (
+                  <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[11px]">
+                    {pairingPlan.mentorPairs.length}
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Silent Hand Priority Banner with soft calm pulsing rose indicator (hidden in Projector Mode) */}
+      {!projectorMode && silentHands.length > 0 && activeLesson && (
+        <div className="rounded-2xl border border-rose-300 bg-rose-50 p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500 text-white animate-pulse shadow-xs">
+                <Hand className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-sm font-bold text-rose-900">
+                  Silent Hand Priority Queue ({silentHands.length})
+                </h2>
+                <p className="text-xs text-rose-700">
+                  These pupils quietly requested support on today’s Computing lesson.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2.5">
+            {silentHands.map((item) => (
+              <div
+                key={item.studentCode}
+                className="flex items-center gap-3 rounded-xl border border-rose-200 bg-white px-3.5 py-2 shadow-xs"
+              >
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                <div className="text-sm">
+                  <span className="font-semibold text-slate-900">{item.displayName}</span>
+                  <span className="ml-2 text-xs text-slate-500">
+                    Obj {item.objectiveNumbers.join(', ')}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleQuickSendStarterAid(item.studentCode, selectedClass)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 active:scale-95 transition-all whitespace-nowrap"
+                >
+                  <Gift className="h-3.5 w-3.5" />
+                  {sentAidCode === item.studentCode ? 'Aid Sent!' : 'Send Help Aid'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    dataService.clearPupilSilentHands(item.studentCode, activeLesson.id)
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600 active:scale-95 transition-all whitespace-nowrap"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  Mark Helped
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* No active lesson fallback */}
+      {!activeLesson || !activeUnit ? (
+        <div className="studio-card p-10 text-center text-sm text-slate-600">
+          No active unit or lesson is assigned to this class yet. Open <strong>Lesson Control &amp; Units</strong> to assign one.
+        </div>
+      ) : projectorMode ? (
+        /* ======================== PROJECTOR MODE (+25% SCALE & MAX CONTRAST) ======================== */
+        <div className="projector-scale space-y-5">
+          {/* Top Classroom Focus / Noise Signal Bar (Eyes Front · Quiet Coding · Save & Log Off) */}
+          <ProjectorFocusBanner />
+
+          {/* High-Contrast Class Mastery Meter */}
+          <div
+            className={`rounded-2xl border-2 p-7 shadow-sm ${
+              classAggregates.overallGreenPct >= 80
+                ? 'border-emerald-600 bg-emerald-50'
+                : 'border-slate-900 bg-white'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <LogicPrismLogo size="lg" />
+                <div>
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#2554D4]">
+                    {selectedClass} · {activeUnit.title}
+                  </p>
+                  <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[#111827]">
+                    Lesson {activeLesson.lessonNumber}: {activeLesson.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs font-medium text-[#475467] whitespace-nowrap">
+                    {SCHOOL_INFO.platformName} · {SCHOOL_INFO.schoolName}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right tabular-nums">
+                <div className="text-xs font-bold uppercase tracking-wide text-slate-600">
+                  Class Target: 80% Green
+                </div>
+                <div className="font-mono text-4xl font-extrabold text-emerald-700">
+                  {classAggregates.overallGreenPct}%
+                </div>
+              </div>
+            </div>
+
+            {/* Shared Mastery Meter Bar */}
+            <div className="mt-6 space-y-2.5">
+              <div className="relative h-7 w-full overflow-hidden rounded-full border border-slate-300 bg-slate-200">
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                  style={{ width: `${classAggregates.overallGreenPct}%` }}
+                />
+                {/* High-contrast 80% Target Marker */}
+                <div
+                  className="absolute top-0 bottom-0 w-1 bg-slate-950"
+                  style={{ left: '80%' }}
+                  title="80% Class Mastery Target"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-800 tabular-nums">
+                <span>
+                  {classAggregates.presentCount} pupils active · {classAggregates.verifiedGreenSlots}{' '}
+                  Verified Green gold rings
+                </span>
+                {classAggregates.overallGreenPct >= 80 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1 text-white">
+                    <Sparkles className="h-4 w-4 text-amber-300" />
+                    Class Target Reached — Superb Computing Mastery!
+                  </span>
+                ) : (
+                  <span className="text-slate-700">
+                    {Math.max(0, 80 - classAggregates.overallGreenPct)}% more Green ratings to reach class target
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Clean 4-Tab Whiteboard Tool Switcher (keeps projector screen uncluttered) */}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-300 bg-white p-1.5 shadow-xs">
+            {(
+              [
+                { id: 'spotlight', label: 'Q&A, Points & Timer' },
+                { id: 'steps-vocab', label: 'Steps & Key Words' },
+                { id: 'poll', label: 'Live Exit Poll' },
+                { id: 'houses', label: 'House Points' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setProjectorTool(item.id)}
+                className={`rounded-lg px-3.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  projectorTool === item.id
+                    ? 'bg-indigo-900 text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Active Projector Interactive Section */}
+          {projectorTool === 'spotlight' && (
+            <ProjectorSpotlightSection
+              selectedClass={selectedClass}
+              activeUnit={activeUnit}
+              activeLesson={activeLesson}
+              presentPupils={presentPupils}
+              timer={activeTimer}
+              onOpenFullscreenTimer={onOpenFullscreenTimer ?? (() => {})}
+            />
+          )}
+
+          {projectorTool === 'steps-vocab' && (
+            <ProjectorStepsAndVocabPanel activeUnit={activeUnit} activeLesson={activeLesson} />
+          )}
+
+          {projectorTool === 'poll' && (
+            <ProjectorExitPollPanel
+              selectedClass={selectedClass}
+              activeLesson={activeLesson}
+              activePoll={db.settings.schedule.activeExitPoll}
+            />
+          )}
+
+          {projectorTool === 'houses' && (
+            <ProjectorHouseTallyPanel
+              selectedClass={selectedClass}
+              classStudents={classPupils}
+              allStudents={db.students}
+            />
+          )}
+
+          {/* Per-Objective High-Contrast Aggregate RAG Bars */}
+          <div className="space-y-4">
+            {classAggregates.perObjective.map((obj) => (
+              <div
+                key={obj.id}
+                className="rounded-2xl border-2 border-slate-300 bg-white p-6 shadow-sm"
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <h3 className="font-display text-lg font-extrabold text-slate-950">
+                    {obj.number}. {obj.text}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-bold tabular-nums">
+                    <span className="text-emerald-800">✓ Green {obj.greenPct}%</span>
+                    <span className="text-amber-800">~ Amber {obj.amberPct}%</span>
+                    <span className="text-rose-700">? Red {obj.redPct}%</span>
+                    {obj.unratedPct > 0 && (
+                      <span className="text-slate-500">Unrated {obj.unratedPct}%</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-4 flex h-10 w-full overflow-hidden rounded-xl border border-slate-300 bg-slate-100 text-sm font-extrabold tabular-nums">
+                  {obj.greenPct > 0 && (
+                    <div
+                      className="flex items-center justify-center bg-emerald-600 text-white transition-all duration-300"
+                      style={{ width: `${obj.greenPct}%` }}
+                    >
+                      {obj.greenPct >= 10 ? `✓ ${obj.greenPct}%` : ''}
+                    </div>
+                  )}
+                  {obj.amberPct > 0 && (
+                    <div
+                      className="flex items-center justify-center bg-amber-400 text-slate-950 transition-all duration-300"
+                      style={{ width: `${obj.amberPct}%` }}
+                    >
+                      {obj.amberPct >= 10 ? `~ ${obj.amberPct}%` : ''}
+                    </div>
+                  )}
+                  {obj.redPct > 0 && (
+                    <div
+                      className="flex items-center justify-center bg-rose-600 text-white transition-all duration-300"
+                      style={{ width: `${obj.redPct}%` }}
+                    >
+                      {obj.redPct >= 10 ? `? ${obj.redPct}%` : ''}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Anonymous Projector Mode — 2-Minute Plenary Talking Point & Anonymous Pupil Voices */}
+          {plenaryInsights && (
+            <div className="rounded-2xl border-2 border-indigo-900 bg-white p-6 shadow-sm space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-800 text-white shrink-0">
+                    <Lightbulb className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                      Whole-Class Plenary Focus (Anonymous)
+                    </p>
+                    <h3 className="font-display text-lg font-extrabold text-slate-950">
+                      2-Minute Computing Discussion
+                    </h3>
+                  </div>
+                </div>
+                {plenaryInsights.averageFirstPct !== null && plenaryInsights.averageBestPct !== null && (
+                  <div className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-2 text-right tabular-nums">
+                    <div className="text-[11px] font-bold uppercase text-slate-600">
+                      Class First → Best Average
+                    </div>
+                    <div className="font-mono text-lg font-extrabold text-indigo-900">
+                      {plenaryInsights.averageFirstPct}% → {plenaryInsights.averageBestPct}%
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <p className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-5 py-4 text-base font-semibold leading-relaxed text-slate-900">
+                {plenaryInsights.talkingPoint}
+              </p>
+
+              {plenaryInsights.reflections.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Anonymous Pupil Reflections from Today’s Lab
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {plenaryInsights.reflections.slice(0, 4).map((ref, idx) => (
+                      <blockquote
+                        key={ref.studentCode}
+                        className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-800"
+                      >
+                        “{ref.text}”
+                        <footer className="mt-1.5 text-[11px] font-semibold text-slate-500">
+                          — Pupil Voice #{idx + 1}
+                        </footer>
+                      </blockquote>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* ======================== LIVE TEACHER AfL HEATMAP GRID ======================== */
+        <div className="studio-card overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900">
+                Live AfL Grid — {selectedClass}
+              </h2>
+              <p className="text-xs text-slate-500">
+                Lesson {activeLesson.lessonNumber}: {activeLesson.title} · {classAggregates.presentCount} present,{' '}
+                {classAggregates.absentCount} absent · {classAggregates.overallGreenPct}% Green overall
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-3 w-3 rounded-full bg-emerald-500 verified-gold-ring" />
+                Verified Green (80%+)
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                Misconception Alert
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck className="h-3.5 w-3.5 text-indigo-700" />
+                Lab Mentor
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-100/70 text-xs font-semibold text-slate-600">
+                  <th className="px-5 py-3 min-w-[175px]">Pupil</th>
+                  {activeLesson.objectives.map((obj, idx) => (
+                    <th key={obj.id} className="px-3 py-3 text-center min-w-[115px]" title={obj.text}>
+                      <div>Obj {idx + 1}</div>
+                      <div className="mt-0.5 max-w-[140px] mx-auto truncate font-normal text-[11px] text-slate-400">
+                        {obj.text.replace(/^I can\s+/i, '')}
+                      </div>
+                    </th>
+                  ))}
+                  <th className="px-4 py-3 text-center whitespace-nowrap">First / Best</th>
+                  <th className="px-4 py-3 min-w-[185px]">AfL Status</th>
+                  <th className="px-5 py-3 text-right whitespace-nowrap">Quick Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {classPupils.map((pupil) => {
+                  const pupilLessonAssessments = db.assessments.filter(
+                    (a) => a.studentCode === pupil.code && a.lessonId === activeLesson.id
+                  );
+                  const score = db.gameScores.find(
+                    (s) => s.studentCode === pupil.code && s.lessonId === activeLesson.id
+                  );
+                  const isAbsent = pupilLessonAssessments.some((a) => a.absent);
+                  const misconception = evaluateMisconception(pupilLessonAssessments, score);
+                  const mentor = isLabMentor(pupilLessonAssessments, score);
+                  const hasSilentHand = pupilLessonAssessments.some((a) => a.needsHelp && !a.absent);
+                  const teacherNote = db.teacherNotes.find(
+                    (n) => n.studentCode === pupil.code && n.unitId === activeUnit.id
+                  );
+                  const reflection = pupilLessonAssessments.find((a) => a.reflection)?.reflection;
+
+                  return (
+                    <tr
+                      key={pupil.code}
+                      className={`transition-colors ${
+                        isAbsent ? 'bg-slate-50/80 text-slate-400' : 'hover:bg-slate-50/80'
+                      }`}
+                    >
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-slate-900">{pupil.displayName}</span>
+                          {hasSilentHand && (
+                            <span
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-white animate-pulse shrink-0"
+                              title="Silent Hand raised"
+                            >
+                              <Hand className="h-3 w-3" />
+                            </span>
+                          )}
+                        </div>
+                        <div className="font-mono text-[11px] text-slate-400 tabular-nums">
+                          {pupil.code}
+                        </div>
+                      </td>
+
+                      {/* Today's 3 Objectives RAG cells */}
+                      {activeLesson.objectives.map((obj) => {
+                        const rec = pupilLessonAssessments.find((a) => a.objectiveId === obj.id);
+                        return (
+                          <td key={obj.id} className="px-3 py-3 text-center">
+                            {isAbsent ? (
+                              <span className="text-xs text-slate-400">Absent</span>
+                            ) : (
+                              <HeatmapRagCell
+                                rating={rec?.currentRating}
+                                verified={Boolean(rec?.verifiedGreen)}
+                                levelledUp={Boolean(
+                                  rec && rec.initialRating !== 'green' && rec.currentRating === 'green'
+                                )}
+                              />
+                            )}
+                          </td>
+                        );
+                      })}
+
+                      {/* Mini-Game First% / Best% */}
+                      <td className="px-4 py-3 text-center tabular-nums">
+                        {isAbsent ? (
+                          <span className="text-xs text-slate-400">—</span>
+                        ) : score ? (
+                          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800">
+                            <span>{score.firstScorePct}%</span>
+                            <span className="text-slate-400">/</span>
+                            <span
+                              className={
+                                score.bestScorePct >= 80
+                                  ? 'text-emerald-700'
+                                  : score.bestScorePct < 60
+                                    ? 'text-rose-700'
+                                    : 'text-amber-800'
+                              }
+                            >
+                              {score.bestScorePct}%
+                            </span>
+                            {score.exceedingComplete && (
+                              <Diamond
+                                className="h-3.5 w-3.5 text-indigo-600"
+                                aria-label="Exceeding Boss Challenge complete"
+                              />
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">Not played</span>
+                        )}
+                      </td>
+
+                      {/* Auto-Flagged Status Badges */}
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {isAbsent && (
+                            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                              Catch-Up Flagged
+                            </span>
+                          )}
+                          {misconception.flagged && (
+                            <span
+                              title={misconception.label}
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
+                            >
+                              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                              Misconception Alert
+                            </span>
+                          )}
+                          {mentor && (
+                            <span
+                              title="Verified Green + Exceeding Boss Challenge complete — ready to help peers"
+                              className="inline-flex items-center gap-1 rounded-lg exceeding-gradient px-2.5 py-0.5 text-xs font-semibold shadow-xs"
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                              Lab Mentor
+                            </span>
+                          )}
+                          {!isAbsent && !misconception.flagged && !mentor && (
+                            <span className="text-xs text-slate-400">
+                              {score ? 'On track' : 'In progress'}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Quick Actions: Send Help Aid, Absent Toggle & Quick Note */}
+                      <td className="px-5 py-3 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {activeLesson.teachingAids && (
+                            <button
+                              type="button"
+                              onClick={() => handleQuickSendStarterAid(pupil.code, pupil.className)}
+                              title="Send this lesson’s Starter Help Sheet straight to this pupil’s portal"
+                              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                                sentAidCode === pupil.code
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                  : 'border-amber-200 bg-amber-50/70 text-amber-900 hover:bg-amber-100'
+                              }`}
+                            >
+                              <Gift className="h-3.5 w-3.5" />
+                              {sentAidCode === pupil.code ? 'Sent!' : 'Aid'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              dataService.togglePupilLessonAbsent({
+                                studentCode: pupil.code,
+                                className: pupil.className,
+                                unitId: activeUnit.id,
+                                lesson: activeLesson,
+                                absent: !isAbsent,
+                              })
+                            }
+                            title={isAbsent ? 'Mark pupil present' : 'Mark pupil absent (Catch-Up)'}
+                            className={`inline-flex items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                              isAbsent
+                                ? 'border-amber-500 bg-amber-100 text-amber-950 hover:bg-amber-200'
+                                : 'border-slate-400 bg-slate-100 text-slate-900 hover:border-slate-700 hover:bg-slate-200'
+                            }`}
+                          >
+                            <UserX className="h-3.5 w-3.5" />
+                            {isAbsent ? 'Absent' : 'Mark Absent'}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => openNoteModal(pupil.code)}
+                            title={
+                              teacherNote?.note
+                                ? `Teacher Note: ${teacherNote.note}`
+                                : 'Add observation note'
+                            }
+                            className={`inline-flex items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                              teacherNote?.note || reflection
+                                ? 'border-indigo-600 bg-indigo-100 text-indigo-950 hover:bg-indigo-200'
+                                : 'border-slate-400 bg-slate-100 text-slate-900 hover:border-slate-700 hover:bg-slate-200'
+                            }`}
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" />
+                            Note
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* ======================== LIVE PLENARY INSIGHTS & MISCONCEPTION BREAKDOWN ======================== */}
+      {!projectorMode && activeLesson && activeUnit && plenaryInsights && (
+        <section className="studio-card overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-800 shrink-0">
+                <Lightbulb className="h-4 w-4" />
+              </div>
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  Live Plenary Insights &amp; Misconception Breakdown
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Auto-synthesised from {selectedClass}’s live ratings, {getGameTypeLabel(activeLesson.gameType)} scores, and exit reflections.
+                </p>
+              </div>
+            </div>
+
+            {plenaryInsights.reflections.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setAnonymiseReflections((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                  anonymiseReflections
+                    ? 'border-indigo-800 bg-indigo-800 text-white hover:bg-indigo-900'
+                    : 'border-slate-400 bg-slate-100 text-slate-900 hover:border-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <EyeOff className="h-3.5 w-3.5" />
+                {anonymiseReflections ? 'Names Hidden (Board Safe)' : 'Anonymise Reflections'}
+              </button>
+            )}
+          </div>
+
+          <div className="p-6 space-y-5">
+            {/* 2-Minute Plenary Talking Point */}
+            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                Suggested 2-Minute Plenary Talking Point
+              </div>
+              <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-900">
+                {plenaryInsights.talkingPoint}
+              </p>
+            </div>
+
+            {/* Diagnostic Metric Strip */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {/* Hardest Objective */}
+              <div className="studio-panel p-4 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Target className="h-3.5 w-3.5 text-rose-600" />
+                    Hardest Objective
+                  </span>
+                  {plenaryInsights.hardestObjective && (
+                    <span className="font-mono font-bold text-rose-700 tabular-nums">
+                      {plenaryInsights.hardestObjective.redAndAmberPct}% R/A
+                    </span>
+                  )}
+                </div>
+                {plenaryInsights.hardestObjective ? (
+                  <>
+                    <div className="text-sm font-semibold text-slate-900 leading-snug">
+                      Obj {plenaryInsights.hardestObjective.number}:{' '}
+                      {plenaryInsights.hardestObjective.text}
+                    </div>
+                    <div className="text-xs text-slate-500 tabular-nums">
+                      {plenaryInsights.hardestObjective.redCount} Red ·{' '}
+                      {plenaryInsights.hardestObjective.amberCount} Amber
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-xs text-slate-500">
+                    Waiting for pupil objective ratings on this lesson.
+                  </p>
+                )}
+              </div>
+
+              {/* Confidence vs Reality Split */}
+              <div className="studio-panel p-4 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600" />
+                  Confidence vs Reality Alerts
+                </div>
+                <div className="flex items-baseline gap-4 pt-1 tabular-nums">
+                  <div>
+                    <div className="font-mono text-2xl font-extrabold text-amber-800">
+                      {plenaryInsights.overconfidentCount}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">
+                      Overconfident (Green / &lt;60%)
+                    </div>
+                  </div>
+                  <div className="h-8 w-px bg-slate-200" />
+                  <div>
+                    <div className="font-mono text-2xl font-extrabold text-indigo-800">
+                      {plenaryInsights.underconfidentCount}
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">
+                      Underconfident (Red / 85%+)
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Class First -> Best Growth */}
+              <div className="studio-panel p-4 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
+                  <ArrowUpRight className="h-3.5 w-3.5 text-emerald-600" />
+                  Diagnostic First → Best Growth
+                </div>
+                {plenaryInsights.averageFirstPct !== null && plenaryInsights.averageBestPct !== null ? (
+                  <div className="pt-1 tabular-nums">
+                    <div className="flex items-baseline gap-2 font-mono text-2xl font-extrabold text-slate-900">
+                      <span>{plenaryInsights.averageFirstPct}%</span>
+                      <span className="text-base text-slate-400">→</span>
+                      <span className="text-emerald-700">{plenaryInsights.averageBestPct}%</span>
+                    </div>
+                    <div className="text-[11px] font-medium text-slate-500">
+                      {plenaryInsights.averageBestPct - plenaryInsights.averageFirstPct >= 0
+                        ? `+${plenaryInsights.averageBestPct - plenaryInsights.averageFirstPct}% average mastery lift after re-attempt`
+                        : 'Initial diagnostic average'}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 pt-1">
+                    No mini-game attempts submitted for this lesson yet.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Pupil Exit Reflections Feed */}
+            {plenaryInsights.reflections.length > 0 && (
+              <div className="space-y-2.5 border-t border-slate-100 pt-4">
+                <div className="text-xs font-semibold text-slate-700">
+                  Pupil Exit Reflections ({plenaryInsights.reflections.length})
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {plenaryInsights.reflections.map((ref, idx) => (
+                    <div
+                      key={ref.studentCode}
+                      className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs text-slate-700"
+                    >
+                      <p className="leading-relaxed text-slate-800">“{ref.text}”</p>
+                      <p className="mt-1.5 font-semibold text-slate-500">
+                        — {anonymiseReflections ? `Pupil Voice #${idx + 1}` : ref.displayName}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ======================== SMART LAB MENTOR PAIRING DRAWER ======================== */}
+      {showPairingDrawer && activeLesson && pairingPlan && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs"
+          onClick={() => setShowPairingDrawer(false)}
+        >
+          <div
+            className="flex h-[100dvh] w-full max-w-xl flex-col bg-white shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-6 py-3.5">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                  <Users className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Smart Lab Pairing · {selectedClass}</span>
+                </div>
+                <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
+                  Lesson {activeLesson.lessonNumber}: {activeLesson.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPairingDrawer(false)}
+                aria-label="Close pairing drawer"
+                className="studio-btn-secondary p-1.5 shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-5">
+              {/* 1:1 Lab Mentor Pairs */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-indigo-700" />
+                    1:1 Lab Mentor ↔ Peer Pairs
+                  </h3>
+                  <span className="font-mono text-xs font-semibold text-indigo-800 tabular-nums">
+                    {pairingPlan.mentorPairs.length} pair{pairingPlan.mentorPairs.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                {pairingPlan.mentorPairs.length === 0 ? (
+                  <div className="studio-panel p-4 text-xs text-slate-600">
+                    No Lab Mentors have completed the Exceeding Boss Challenge on this lesson yet. As soon as pupils earn Verified Green + Diamond, they appear here automatically for peer coaching.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {pairingPlan.mentorPairs.map(({ mentor, mentee, focusReason }) => (
+                      <div
+                        key={`${mentor.code}_${mentee.code}`}
+                        className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 text-sm">
+                            <span className="inline-flex items-center gap-1 rounded-lg exceeding-gradient px-2.5 py-0.5 text-xs font-semibold">
+                              <ShieldCheck className="h-3 w-3" />
+                              {mentor.displayName}
+                            </span>
+                            <span className="text-xs font-bold text-slate-400">↔</span>
+                            <span className="font-bold text-slate-900">{mentee.displayName}</span>
+                          </div>
+                          <span className="font-mono text-[11px] text-slate-500">
+                            {mentor.code} / {mentee.code}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600">
+                          <strong className="text-slate-800">Coaching focus:</strong> {focusReason}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Teacher Guided Table */}
+              <div className="space-y-3 border-t border-slate-100 pt-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Hand className="h-4 w-4 text-rose-600" />
+                    {SCHOOL_INFO.teacherName}’s Guided Table
+                  </h3>
+                  <span className="font-mono text-xs font-semibold text-rose-700 tabular-nums">
+                    {pairingPlan.guidedTable.length} pupil{pairingPlan.guidedTable.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                {pairingPlan.guidedTable.length === 0 ? (
+                  <div className="studio-panel p-4 text-xs text-slate-600">
+                    No pupils are currently flagged for the Guided Table on this lesson.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {pairingPlan.guidedTable.map(({ student, reason }) => (
+                      <div
+                        key={student.code}
+                        className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-3"
+                      >
+                        <div>
+                          <div className="text-sm font-bold text-slate-900">{student.displayName}</div>
+                          <div className="text-xs text-rose-800">{reason}</div>
+                        </div>
+                        <span className="font-mono text-[11px] font-semibold text-slate-500 shrink-0">
+                          {student.code}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Independent Stretch / Boss Challenge */}
+              <div className="space-y-3 border-t border-slate-100 pt-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-display text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-emerald-600" />
+                    Independent Stretch &amp; Computing Sprint
+                  </h3>
+                  <span className="font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                    {pairingPlan.independentStretch.length} pupil{pairingPlan.independentStretch.length === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                {pairingPlan.independentStretch.length === 0 ? (
+                  <div className="studio-panel p-4 text-xs text-slate-600">
+                    All present pupils are currently placed in Mentor Pairs or the Guided Table.
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {pairingPlan.independentStretch.map((pupil) => (
+                      <span
+                        key={pupil.code}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-900"
+                      >
+                        <span>{pupil.displayName}</span>
+                        <span className="font-mono text-[10px] text-emerald-700">{pupil.code}</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="shrink-0 flex items-center justify-end border-t border-slate-200 bg-slate-50 px-4 sm:px-6 py-3">
+              <button
+                type="button"
+                onClick={() => setShowPairingDrawer(false)}
+                className="studio-btn-primary text-xs px-4 py-2"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Observation Note Modal */}
+      {noteTargetPupil && activeUnit && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-2 sm:p-4 backdrop-blur-xs"
+          onClick={() => setNoteTargetCode(null)}
+        >
+          <div
+            className="studio-card flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden p-4 sm:p-6 overflow-y-auto overscroll-contain"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 truncate">
+                  Observation Note — {noteTargetPupil.displayName}
+                </h3>
+                <p className="text-xs text-slate-500 truncate">
+                  {activeUnit.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNoteTargetCode(null)}
+                aria-label="Close note modal"
+                className="studio-btn-secondary p-1.5 shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {noteTargetReflection && (
+              <div className="studio-panel mt-4 px-4 py-3 text-xs text-slate-700">
+                <span className="font-semibold text-slate-900">Pupil’s Exit Reflection: </span>“
+                {noteTargetReflection}”
+              </div>
+            )}
+
+            <div className="mt-4">
+              <label htmlFor="quick-teacher-note" className="block text-xs font-semibold text-slate-700">
+                Teacher Observation ({SCHOOL_INFO.teacherName})
+              </label>
+              <textarea
+                id="quick-teacher-note"
+                rows={4}
+                placeholder="e.g., Debugged count-controlled loop independently and supported partner calmly…"
+                value={noteDraft}
+                onChange={(e) => setNoteDraft(e.target.value)}
+                className="studio-input mt-1.5 w-full bg-white"
+              />
+            </div>
+
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setNoteTargetCode(null)}
+                className="studio-btn-secondary"
+              >
+                Cancel
+              </button>
+              <button type="button" onClick={handleSaveNote} className="studio-btn-primary">
+                Save Note
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HeatmapRagCell({
+  rating,
+  verified,
+  levelledUp,
+}: {
+  rating: RagRating | undefined;
+  verified: boolean;
+  levelledUp: boolean;
+}) {
+  if (!rating) {
+    return (
+      <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-300">
+        —
+      </span>
+    );
+  }
+
+  const map = {
+    red: { cls: 'bg-rose-500 text-white', symbol: '?', title: 'Red — Needs help' },
+    amber: { cls: 'bg-amber-400 text-slate-950', symbol: '~', title: 'Amber — Getting there' },
+    green: { cls: 'bg-emerald-500 text-white', symbol: '✓', title: 'Green — Got it' },
+  }[rating];
+
+  return (
+    <div className="inline-flex flex-col items-center gap-0.5">
+      <span
+        title={`${map.title}${verified ? ' (Verified Green 80%+)' : ''}${levelledUp ? ' · Levelled Up!' : ''}`}
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-mono text-sm font-bold shadow-xs ${map.cls} ${
+          verified ? 'verified-gold-ring' : ''
+        }`}
+      >
+        {map.symbol}
+      </span>
+      {verified && (
+        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-800">
+          <Award className="h-2.5 w-2.5 text-amber-500" />
+          Verified
+        </span>
+      )}
+    </div>
+  );
+}

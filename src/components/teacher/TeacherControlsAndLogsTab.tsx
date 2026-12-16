@@ -1,0 +1,1034 @@
+import {
+  Activity,
+  Check,
+  Crown,
+  Download,
+  Lock,
+  Pin,
+  RotateCcw,
+  Search,
+  Shield,
+  Sliders,
+  Sparkles,
+  Trash2,
+  Unlock,
+  Wand2,
+  X,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type {
+  AbilityTier,
+  PlatformActivityCategory,
+  TeacherPlatformControls,
+  YearGroup,
+} from '../../types/afl';
+
+const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
+
+const CONTROL_TOGGLES: Array<{
+  key: Exclude<keyof TeacherPlatformControls, 'lockedAbilityTier' | 'classOverrides'>;
+  label: string;
+  description: string;
+}> = [
+  {
+    key: 'allowGames',
+    label: 'Game Hub Access',
+    description: 'Allow pupils to open and play the 4 Computing mini-games.',
+  },
+  {
+    key: 'requireLessonBeforeGames',
+    label: 'Lesson Before Games Gate',
+    description: 'Pupils must finish their Guide/Slides, Goals and Check-In before games unlock.',
+  },
+  {
+    key: 'allowMagicalEgg',
+    label: 'Magical Egg & Hatching',
+    description: 'Allow eggs to crack on correct answers and hatch into Magical Birds.',
+  },
+  {
+    key: 'allowBirdTrading',
+    label: 'Class-Only Bird Trading',
+    description: 'Allow classmates in the same class to swap birds in the Class Market.',
+  },
+  {
+    key: 'allowMarketShop',
+    label: 'Mystery Eggs & Perk Shop',
+    description: 'Allow pupils to spend Coins and Gems on Mystery Eggs and titles.',
+  },
+  {
+    key: 'allowStudentMessages',
+    label: 'Student Messages to Teacher',
+    description: 'Allow pupils to send private Computing questions to your inbox.',
+  },
+  {
+    key: 'allowPrintingCertificates',
+    label: 'Certificate Printing & PDF',
+    description: 'Allow pupils to print or download their unlocked certificates and badges.',
+  },
+  {
+    key: 'allowPastLearning',
+    label: 'Past Learning Archive',
+    description: 'Allow pupils to open earlier terms to revise previous units.',
+  },
+  {
+    key: 'allowWordWallAndTools',
+    label: 'Word Wall & Software Tools',
+    description: 'Allow pupils to open the Magic Word Wall and Scratch / software guides.',
+  },
+  {
+    key: 'allowAbilityTierSwitch',
+    label: 'Pupil Level Switcher',
+    description: 'Allow pupils to switch between Starter, Standard and Challenge in games.',
+  },
+];
+
+const CATEGORY_META: Record<
+  PlatformActivityCategory,
+  { label: string; pillClass: string }
+> = {
+  lesson: { label: 'Lesson', pillClass: 'bg-blue-100 text-blue-900 border-blue-200' },
+  game: { label: 'Game', pillClass: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
+  birds: { label: 'Bird / Egg', pillClass: 'bg-amber-100 text-amber-900 border-amber-200' },
+  market: { label: 'Market', pillClass: 'bg-purple-100 text-purple-900 border-purple-200' },
+  certificate: { label: 'Certificate', pillClass: 'bg-sky-100 text-sky-900 border-sky-200' },
+  teacher: { label: 'Teacher', pillClass: 'bg-rose-100 text-rose-900 border-rose-200' },
+  auth: { label: 'Sign-In', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' },
+};
+
+function formatLogTime(iso: string): string {
+  try {
+    const d = new Date(iso);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${dd}/${mm} ${hh}:${min}`;
+  } catch {
+    return iso.slice(0, 16);
+  }
+}
+
+export function TeacherControlsAndLogsTab() {
+  const db = useAfLDatabase();
+
+  const allClasses = useMemo(() => {
+    const set = new Set<string>();
+    for (const s of db.students) {
+      if (s.active && s.className) set.add(s.className);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [db.students]);
+
+  // 1. Force Lesson state
+  const [forceScope, setForceScope] = useState<'class' | 'year'>('class');
+  const [forceClass, setForceClass] = useState<string>(allClasses[0] ?? '3A');
+  const [forceYear, setForceYear] = useState<YearGroup>('Year 3');
+
+  const derivedForceYear = useMemo<YearGroup>(() => {
+    if (forceScope === 'year') return forceYear;
+    const match = db.students.find((s) => s.active && s.className === forceClass);
+    return match?.yearGroup ?? 'Year 3';
+  }, [forceScope, forceYear, forceClass, db.students]);
+
+  const forceYearUnits = useMemo(
+    () =>
+      db.units
+        .filter((u) => u.yearGroup === derivedForceYear && !u.isArchived)
+        .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0)),
+    [db.units, derivedForceYear]
+  );
+
+  const [selectedForceUnitId, setSelectedForceUnitId] = useState<string>('');
+  const effectiveForceUnitId = forceYearUnits.some((u) => u.id === selectedForceUnitId)
+    ? selectedForceUnitId
+    : forceYearUnits[0]?.id ?? '';
+
+  const forceUnitLessons = useMemo(
+    () =>
+      db.lessons
+        .filter((l) => l.unitId === effectiveForceUnitId)
+        .sort((a, b) => a.lessonNumber - b.lessonNumber),
+    [db.lessons, effectiveForceUnitId]
+  );
+
+  const [selectedForceLessonId, setSelectedForceLessonId] = useState<string>('');
+  const effectiveForceLessonId = forceUnitLessons.some((l) => l.id === selectedForceLessonId)
+    ? selectedForceLessonId
+    : forceUnitLessons[0]?.id ?? '';
+
+  const [lockToLesson, setLockToLesson] = useState(true);
+  const [forceNote, setForceNote] = useState('');
+  const [forceFeedback, setForceFeedback] = useState<string | null>(null);
+
+  // 2. Controls scope state
+  const [controlScope, setControlScope] = useState<string>('GLOBAL');
+  const effectiveControls = useMemo(
+    () =>
+      dataService.getEffectiveControlsForClass(
+        controlScope === 'GLOBAL' ? undefined : controlScope
+      ),
+    [db.settings.schedule.teacherControls, controlScope]
+  );
+  const hasClassOverride = Boolean(
+    controlScope !== 'GLOBAL' &&
+      db.settings.schedule.teacherControls?.classOverrides?.[controlScope]
+  );
+
+  // 3. Rare Bird Scarcity & Sparks state
+  const [sparkClass, setSparkClass] = useState<string>(allClasses[0] ?? '3A');
+  const sparkClassYear = useMemo<YearGroup>(() => {
+    const match = db.students.find((s) => s.active && s.className === sparkClass);
+    return match?.yearGroup ?? 'Year 3';
+  }, [db.students, sparkClass]);
+
+  const sparkUnits = useMemo(
+    () =>
+      db.units
+        .filter((u) => u.yearGroup === sparkClassYear && !u.isArchived)
+        .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0)),
+    [db.units, sparkClassYear]
+  );
+
+  const [selectedSparkUnitId, setSelectedSparkUnitId] = useState<string>('');
+  const effectiveSparkUnitId = sparkUnits.some((u) => u.id === selectedSparkUnitId)
+    ? selectedSparkUnitId
+    : sparkUnits[0]?.id ?? '';
+
+  const scarcityStatus = useMemo(
+    () => dataService.getUnitBirdScarcityStatus(effectiveSparkUnitId, sparkClass),
+    [db.settings.schedule.unitBirdScarcity, effectiveSparkUnitId, sparkClass]
+  );
+
+  const [maxSuperDraft, setMaxSuperDraft] = useState<number>(scarcityStatus.maxSuperRare);
+  const [maxLegendDraft, setMaxLegendDraft] = useState<number>(scarcityStatus.maxLegendary);
+  const [sparkSearch, setSparkSearch] = useState('');
+  const [sparkFeedback, setSparkFeedback] = useState<string | null>(null);
+
+  const classPupils = useMemo(() => {
+    const q = sparkSearch.trim().toLowerCase();
+    return db.students
+      .filter((s) => s.active && s.className === sparkClass)
+      .filter((s) => !q || s.displayName.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+  }, [db.students, sparkClass, sparkSearch]);
+
+  // 4. Platform Activity Log state
+  const [logCategory, setLogCategory] = useState<PlatformActivityCategory | 'all'>('all');
+  const [logClassFilter, setLogClassFilter] = useState<string>('ALL');
+  const [logSearch, setLogSearch] = useState('');
+  const [confirmClearLog, setConfirmClearLog] = useState(false);
+
+  const activityLogs = db.settings.schedule.platformActivityLog ?? [];
+  const filteredLogs = useMemo(() => {
+    const q = logSearch.trim().toLowerCase();
+    return activityLogs.filter((entry) => {
+      if (logCategory !== 'all' && entry.category !== logCategory) return false;
+      if (logClassFilter !== 'ALL' && entry.className !== logClassFilter) return false;
+      if (!q) return true;
+      return (
+        entry.actorName.toLowerCase().includes(q) ||
+        entry.action.toLowerCase().includes(q) ||
+        (entry.detail ?? '').toLowerCase().includes(q) ||
+        (entry.className ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [activityLogs, logCategory, logClassFilter, logSearch]);
+
+  const activeForcedClassEntries = Object.entries(
+    db.settings.schedule.forcedLessonsByClass ?? {}
+  );
+  const activeForcedYearEntries = Object.entries(
+    db.settings.schedule.forcedLessonsByYear ?? {}
+  );
+
+  const activeSparkCount = Object.keys(
+    db.settings.schedule.unitBirdScarcity?.grantedSparksByUnitClass?.[scarcityStatus.unitKey] ?? {}
+  ).length;
+
+  const handleApplyForceLesson = () => {
+    if (!effectiveForceLessonId) return;
+    const targetId = forceScope === 'class' ? forceClass : forceYear;
+    const lessonObj = db.lessons.find((l) => l.id === effectiveForceLessonId);
+    dataService.setForcedLesson(forceScope, targetId, {
+      lessonId: effectiveForceLessonId,
+      unitId: effectiveForceUnitId,
+      lockedToLesson: lockToLesson,
+      teacherNote: forceNote.trim() || undefined,
+    });
+    setForceNote('');
+    setForceFeedback(
+      `Forced Lesson ${lessonObj?.lessonNumber ?? ''}: "${lessonObj?.title ?? ''}" to ${targetId}.`
+    );
+    window.setTimeout(() => setForceFeedback(null), 3500);
+  };
+
+  const handleSaveScarcityLimits = () => {
+    dataService.updateUnitBirdScarcityLimits(maxSuperDraft, maxLegendDraft);
+    setSparkFeedback(
+      `Saved unit caps: max ${maxSuperDraft} Super Rare and ${maxLegendDraft} Legendary per class per unit.`
+    );
+    window.setTimeout(() => setSparkFeedback(null), 3200);
+  };
+
+  const handlePickLuckyPupils = () => {
+    if (!effectiveSparkUnitId) return;
+    const picked = dataService.pickLuckyPupilsForUnitSparks(effectiveSparkUnitId, sparkClass, 3);
+    if (picked.length === 0) {
+      setSparkFeedback('No eligible pupils left in this class for new Golden Sparks.');
+    } else {
+      const names = picked.map(
+        (p) => `${p.student.displayName} (${p.tier === 'legendary' ? 'Legendary' : 'Super Rare'})`
+      );
+      setSparkFeedback(`Awarded Golden Sparks to: ${names.join(', ')}!`);
+    }
+    window.setTimeout(() => setSparkFeedback(null), 4500);
+  };
+
+  const handleExportLogCsv = () => {
+    const header = ['Timestamp', 'Category', 'Actor', 'Role', 'Class', 'Action', 'Detail'];
+    const rows = filteredLogs.map((e) => [
+      e.timestamp,
+      e.category,
+      e.actorName,
+      e.actorRole,
+      e.className ?? '',
+      e.action,
+      e.detail ?? '',
+    ]);
+    const csv = [header, ...rows]
+      .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `MyComputing_Activity_Log_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header Banner */}
+      <section className="house-card-blue bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2554D4] text-white">
+              <Shield className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
+                Teacher Controls, Forced Lessons &amp; Activity Log
+              </h1>
+              <p className="text-xs sm:text-sm text-[#475467]">
+                Push any lesson straight onto pupil screens, toggle every platform feature, manage scarce unit-wide rare birds, and monitor live activity.
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+            <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-900">
+              {activeForcedClassEntries.length + activeForcedYearEntries.length} Active Focus Lessons
+            </span>
+            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-800">
+              {activityLogs.length} Logged Events
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 1: FORCE LESSON TO STUDENTS */}
+      <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Pin className="h-5 w-5 text-[#2554D4]" />
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+                1. Force Lesson to Show on Pupil Screens
+              </h2>
+              <p className="text-xs text-[#475467]">
+                Immediately displays your chosen lesson to a single class or whole year group, overriding the weekly calendar.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              Target Scope
+            </label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => setForceScope('class')}
+                className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-colors ${
+                  forceScope === 'class'
+                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                }`}
+              >
+                Single Class
+              </button>
+              <button
+                type="button"
+                onClick={() => setForceScope('year')}
+                className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-colors ${
+                  forceScope === 'year'
+                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                }`}
+              >
+                Whole Year
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              {forceScope === 'class' ? 'Choose Class' : 'Choose Year Group'}
+            </label>
+            {forceScope === 'class' ? (
+              <select
+                value={forceClass}
+                onChange={(e) => setForceClass(e.target.value)}
+                className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+              >
+                {allClasses.map((c) => (
+                  <option key={c} value={c}>
+                    Class {c}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <select
+                value={forceYear}
+                onChange={(e) => setForceYear(e.target.value as YearGroup)}
+                className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+              >
+                {YEAR_GROUPS.map((yg) => (
+                  <option key={yg} value={yg}>
+                    {yg}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              Unit ({derivedForceYear})
+            </label>
+            <select
+              value={effectiveForceUnitId}
+              onChange={(e) => setSelectedForceUnitId(e.target.value)}
+              className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+            >
+              {forceYearUnits.map((u) => (
+                <option key={u.id} value={u.id}>
+                  Unit {u.unitNumber}: {u.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+              Lesson to Show
+            </label>
+            <select
+              value={effectiveForceLessonId}
+              onChange={(e) => setSelectedForceLessonId(e.target.value)}
+              className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+            >
+              {forceUnitLessons.map((l) => (
+                <option key={l.id} value={l.id}>
+                  Lesson {l.lessonNumber}: {l.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_auto] items-end">
+          <div className="space-y-2.5">
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={lockToLesson}
+                onChange={(e) => setLockToLesson(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-[#2554D4] focus:ring-[#2554D4]"
+              />
+              <span>Lock pupils to this lesson only (hides week switcher and past terms)</span>
+            </label>
+            <input
+              type="text"
+              value={forceNote}
+              onChange={(e) => setForceNote(e.target.value)}
+              placeholder="Optional short note for pupils (e.g. Read the slides first, then complete your Check-In)"
+              maxLength={140}
+              className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-[#2554D4] focus:bg-white focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={handleApplyForceLesson}
+            className="studio-btn-primary h-10 px-5 text-xs font-extrabold whitespace-nowrap"
+          >
+            <Pin className="h-4 w-4" />
+            Force Lesson Now
+          </button>
+        </div>
+
+        {forceFeedback && (
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900">
+            {forceFeedback}
+          </div>
+        )}
+
+        {/* Active Forced Lessons List */}
+        {(activeForcedClassEntries.length > 0 || activeForcedYearEntries.length > 0) && (
+          <div className="space-y-2 pt-2 border-t border-slate-200">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+              Currently Forced Focus Lessons
+            </p>
+            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+              {activeForcedClassEntries.map(([cls, assign]) => {
+                const lesson = db.lessons.find((l) => l.id === assign.lessonId);
+                return (
+                  <div
+                    key={`cls-${cls}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border-2 border-[#2554D4]/30 bg-blue-50/60 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-[#2554D4] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                          Class {cls}
+                        </span>
+                        {assign.lockedToLesson && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-900">
+                            <Lock className="h-3 w-3" /> Locked
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs font-extrabold text-slate-900 truncate">
+                        Lesson {lesson?.lessonNumber ?? '?'}: {lesson?.title ?? assign.lessonId}
+                      </p>
+                      {assign.teacherNote && (
+                        <p className="text-[11px] text-slate-600 truncate">“{assign.teacherNote}”</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => dataService.setForcedLesson('class', cls, null)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Release
+                    </button>
+                  </div>
+                );
+              })}
+              {activeForcedYearEntries.map(([yg, assign]) => {
+                const lesson = db.lessons.find((l) => l.id === assign.lessonId);
+                return (
+                  <div
+                    key={`yr-${yg}`}
+                    className="flex items-center justify-between gap-3 rounded-xl border-2 border-[#0F8B6D]/30 bg-emerald-50/60 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="rounded-md bg-[#0F8B6D] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                          {yg} (All Classes)
+                        </span>
+                        {assign.lockedToLesson && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-900">
+                            <Lock className="h-3 w-3" /> Locked
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs font-extrabold text-slate-900 truncate">
+                        Lesson {lesson?.lessonNumber ?? '?'}: {lesson?.title ?? assign.lessonId}
+                      </p>
+                      {assign.teacherNote && (
+                        <p className="text-[11px] text-slate-600 truncate">“{assign.teacherNote}”</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => dataService.setForcedLesson('year', yg, null)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      Release
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* SECTION 2: FULL STUDENT FEATURE CONTROLS */}
+      <section className="house-card-green bg-white p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Sliders className="h-5 w-5 text-[#0F8B6D]" />
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+                2. Full Pupil Feature Controls
+              </h2>
+              <p className="text-xs text-[#475467]">
+                Control everything pupils can open or use globally across the school, or override settings for a single class.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={controlScope}
+              onChange={(e) => setControlScope(e.target.value)}
+              className="rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 focus:border-[#0F8B6D] focus:outline-none"
+            >
+              <option value="GLOBAL">Global Default (All Classes)</option>
+              {allClasses.map((c) => {
+                const hasOv = Boolean(db.settings.schedule.teacherControls?.classOverrides?.[c]);
+                return (
+                  <option key={c} value={c}>
+                    Class {c} {hasOv ? '· Custom Override' : ''}
+                  </option>
+                );
+              })}
+            </select>
+            {hasClassOverride && (
+              <button
+                type="button"
+                onClick={() => dataService.clearClassControlOverride(controlScope)}
+                className="inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset to Global
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {CONTROL_TOGGLES.map((item) => {
+            const enabled = Boolean(effectiveControls[item.key]);
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() =>
+                  dataService.updateTeacherControls(
+                    { [item.key]: !enabled },
+                    controlScope === 'GLOBAL' ? undefined : controlScope
+                  )
+                }
+                className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 text-left transition-all ${
+                  enabled
+                    ? 'border-emerald-300 bg-emerald-50/45 hover:bg-emerald-50'
+                    : 'border-rose-200 bg-rose-50/40 hover:bg-rose-50'
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-extrabold text-[#111827]">{item.label}</p>
+                  <p className="mt-0.5 text-[11px] text-[#475467]">{item.description}</p>
+                </div>
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold ${
+                    enabled
+                      ? 'bg-[#0F8B6D] text-white'
+                      : 'bg-[#E04E32] text-white'
+                  }`}
+                >
+                  {enabled ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+                  {enabled ? 'ON' : 'OFF'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <div>
+            <p className="text-xs font-extrabold text-slate-900">
+              Lock Game Question Level ({controlScope === 'GLOBAL' ? 'All Classes' : `Class ${controlScope}`})
+            </p>
+            <p className="text-[11px] text-slate-600">
+              Force every pupil in this scope to practise at one level, or leave on Pupil Choice.
+            </p>
+          </div>
+          <select
+            value={effectiveControls.lockedAbilityTier ?? 'auto'}
+            onChange={(e) => {
+              const v = e.target.value;
+              dataService.updateTeacherControls(
+                { lockedAbilityTier: v === 'auto' ? 'auto' : (v as AbilityTier) },
+                controlScope === 'GLOBAL' ? undefined : controlScope
+              );
+            }}
+            className="rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900"
+          >
+            <option value="auto">Pupil Choice / Auto</option>
+            <option value="foundation">Locked: Starter</option>
+            <option value="core">Locked: Standard</option>
+            <option value="stretch">Locked: Challenge</option>
+          </select>
+        </div>
+      </section>
+
+      {/* SECTION 3: SCARCE UNIT-WIDE RARE & LEGENDARY BIRDS + GOLDEN SPARKS */}
+      <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Crown className="h-5 w-5 text-[#D98A16]" />
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+                3. Unit Rare &amp; Legendary Birds · Golden Sparks
+              </h2>
+              <p className="text-xs text-[#475467]">
+                Keep Super Rare and Legendary birds genuinely scarce across the whole unit, and gift Golden Sparks to a few pupils per class to spice up trading!
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={sparkClass}
+              onChange={(e) => setSparkClass(e.target.value)}
+              className="rounded-xl border-2 border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900"
+            >
+              {allClasses.map((c) => (
+                <option key={c} value={c}>
+                  Class {c}
+                </option>
+              ))}
+            </select>
+            <select
+              value={effectiveSparkUnitId}
+              onChange={(e) => setSelectedSparkUnitId(e.target.value)}
+              className="rounded-xl border-2 border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 max-w-[240px]"
+            >
+              {sparkUnits.map((u) => (
+                <option key={u.id} value={u.id}>
+                  Unit {u.unitNumber}: {u.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Unit Scarcity Caps + Lucky Draw */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+              Class {sparkClass} · Remaining This Unit
+            </p>
+            <div className="flex items-center gap-4 text-sm font-extrabold">
+              <span className="text-purple-800">
+                Super Rare: {scarcityStatus.superRareRemaining}/{scarcityStatus.maxSuperRare} left
+              </span>
+              <span className="text-amber-700">
+                Legendary: {scarcityStatus.legendaryRemaining}/{scarcityStatus.maxLegendary} left
+              </span>
+            </div>
+            <p className="text-[11px] text-amber-900/80">
+              Active Golden Sparks waiting to hatch: <strong>{activeSparkCount}</strong>
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+              Global Per-Class Unit Caps
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-xs font-bold text-slate-700">
+                Super Rare:
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={maxSuperDraft}
+                  onChange={(e) => setMaxSuperDraft(Number(e.target.value))}
+                  className="ml-1.5 w-14 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-extrabold text-center"
+                />
+              </label>
+              <label className="text-xs font-bold text-slate-700">
+                Legendary:
+                <input
+                  type="number"
+                  min={0}
+                  max={5}
+                  value={maxLegendDraft}
+                  onChange={(e) => setMaxLegendDraft(Number(e.target.value))}
+                  className="ml-1.5 w-14 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-extrabold text-center"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handleSaveScarcityLimits}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#111827] px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#2554D4]"
+              >
+                <Check className="h-3.5 w-3.5" /> Save
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-purple-200 bg-purple-50/60 p-4 flex flex-col justify-between gap-2">
+            <p className="text-xs font-bold text-purple-950">
+              Spice up the unit! Secretly gift Golden Sparks to 3 random pupils in Class {sparkClass} (1 Legendary + 2 Super Rare).
+            </p>
+            <button
+              type="button"
+              onClick={handlePickLuckyPupils}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-purple-800"
+            >
+              <Wand2 className="h-4 w-4" />
+              Pick 3 Lucky Pupils
+            </button>
+          </div>
+        </div>
+
+        {sparkFeedback && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-950">
+            {sparkFeedback}
+          </div>
+        )}
+
+        {/* Per-Pupil Spark Manager */}
+        <div className="space-y-2.5">
+          <div className="relative max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={sparkSearch}
+              onChange={(e) => setSparkSearch(e.target.value)}
+              placeholder={`Search pupils in Class ${sparkClass}...`}
+              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-[#D98A16] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-64 overflow-y-auto pr-1">
+            {classPupils.map((p) => {
+              const st = dataService.getUnitBirdScarcityStatus(
+                effectiveSparkUnitId,
+                sparkClass,
+                p.code
+              );
+              const spark = st.pupilSpark;
+              return (
+                <div
+                  key={p.code}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">{p.displayName}</p>
+                    <p className="font-mono text-[10px] text-slate-500">{p.code}</p>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        dataService.grantUnitBirdSpark(
+                          effectiveSparkUnitId,
+                          sparkClass,
+                          p.code,
+                          spark === 'super-rare' ? null : 'super-rare'
+                        )
+                      }
+                      className={`rounded-lg px-2 py-1 text-[10px] font-extrabold transition-colors ${
+                        spark === 'super-rare'
+                          ? 'bg-purple-700 text-white'
+                          : 'border border-purple-200 bg-white text-purple-800 hover:bg-purple-50'
+                      }`}
+                      title="Toggle Super Rare Golden Spark for this unit"
+                    >
+                      <Sparkles className="inline h-3 w-3 mr-0.5" />
+                      Super
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        dataService.grantUnitBirdSpark(
+                          effectiveSparkUnitId,
+                          sparkClass,
+                          p.code,
+                          spark === 'legendary' ? null : 'legendary'
+                        )
+                      }
+                      className={`rounded-lg px-2 py-1 text-[10px] font-extrabold transition-colors ${
+                        spark === 'legendary'
+                          ? 'bg-amber-600 text-white'
+                          : 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-50'
+                      }`}
+                      title="Toggle Legendary Golden Spark for this unit"
+                    >
+                      <Crown className="inline h-3 w-3 mr-0.5" />
+                      Legend
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 4: LIVE PLATFORM ACTIVITY LOG */}
+      <section className="house-card-red bg-white p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Activity className="h-5 w-5 text-[#E04E32]" />
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+                4. Live Platform Activity Log
+              </h2>
+              <p className="text-xs text-[#475467]">
+                Automatic record of pupil lessons, games, egg hatches, rare birds, market swaps, certificate printing and teacher changes.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportLogCsv}
+              disabled={filteredLogs.length === 0}
+              className="studio-btn-secondary text-xs px-3 py-1.5 disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </button>
+            {!confirmClearLog ? (
+              <button
+                type="button"
+                onClick={() => setConfirmClearLog(true)}
+                disabled={activityLogs.length === 0}
+                className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-800 hover:bg-rose-100 disabled:opacity-40"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Clear Log
+              </button>
+            ) : (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    dataService.clearPlatformActivityLog();
+                    setConfirmClearLog(false);
+                  }}
+                  className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-extrabold text-white"
+                >
+                  Confirm Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmClearLog(false)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Log Filters */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={logSearch}
+              onChange={(e) => setLogSearch(e.target.value)}
+              placeholder="Search pupil name, action or detail..."
+              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-[#2554D4] focus:outline-none"
+            />
+          </div>
+
+          <select
+            value={logClassFilter}
+            onChange={(e) => setLogClassFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
+          >
+            <option value="ALL">All Classes</option>
+            {allClasses.map((c) => (
+              <option key={c} value={c}>
+                Class {c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={logCategory}
+            onChange={(e) => setLogCategory(e.target.value as PlatformActivityCategory | 'all')}
+            className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
+          >
+            <option value="all">All Categories</option>
+            {(Object.keys(CATEGORY_META) as PlatformActivityCategory[]).map((cat) => (
+              <option key={cat} value={cat}>
+                {CATEGORY_META[cat].label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Log Table */}
+        {filteredLogs.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 py-10 text-center text-xs font-semibold text-slate-500">
+            No activity recorded yet for this filter. Student actions and teacher control changes appear here automatically.
+          </div>
+        ) : (
+          <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                <tr>
+                  <th className="px-3 py-2.5">Time</th>
+                  <th className="px-3 py-2.5">Who</th>
+                  <th className="px-3 py-2.5">Type</th>
+                  <th className="px-3 py-2.5">Action</th>
+                  <th className="px-3 py-2.5">Details</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {filteredLogs.map((entry) => {
+                  const meta = CATEGORY_META[entry.category] ?? CATEGORY_META.lesson;
+                  return (
+                    <tr key={entry.id} className="hover:bg-slate-50/80">
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                        {formatLogTime(entry.timestamp)}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <span className="font-bold text-slate-900">{entry.actorName}</span>
+                        {entry.className && (
+                          <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600">
+                            {entry.className}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 whitespace-nowrap">
+                        <span
+                          className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${meta.pillClass}`}
+                        >
+                          {meta.label}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 font-bold text-slate-800">{entry.action}</td>
+                      <td className="px-3 py-2 text-slate-600">{entry.detail ?? '—'}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

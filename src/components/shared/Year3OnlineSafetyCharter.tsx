@@ -1,0 +1,251 @@
+import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { SpeechButton } from './SpeechButton';
+
+const SAFETY_POSTER_SRC = '/src/assets/images/ks2_online_safety_shield_1796934560323.jpg';
+
+interface SafetyScenario {
+  id: string;
+  pillar: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  feedback: string;
+}
+
+const YEAR3_SAFETY_SCENARIOS: SafetyScenario[] = [
+  {
+    id: 'privacy',
+    pillar: 'Privacy & Pupil Codes',
+    question: 'A friend asks to borrow your MyComputing login code and password so they can log in as you. What should you do?',
+    options: [
+      'Keep your personal login code private and remind them kindly to use their own code.',
+      'Write your password on the classroom whiteboard for everyone to see.',
+    ],
+    correctIndex: 0,
+    feedback: 'Brilliant! Your login code is private—keeping it safe protects your Computing work and profile.',
+  },
+  {
+    id: 'popup',
+    pillar: 'Trusted Adults & Pop-Ups',
+    question: 'While researching animals on a lab PC, a flashing pop-up says "You won a free tablet! Click here now!". What is the safest action?',
+    options: [
+      'Click it quickly before it disappears.',
+      'Do NOT click it—pause, keep hands off, and tell your teacher or a trusted adult straight away.',
+    ],
+    correctIndex: 1,
+    feedback: 'Spot on! Never click surprise prize pop-ups—always pause and ask a trusted adult.',
+  },
+  {
+    id: 'search',
+    pillar: 'Safe Searching & Facts',
+    question: 'You read an online post saying "Cats can breathe underwater on Tuesdays". How should a Year 3 Digital Detective check it?',
+    options: [
+      'Check a reliable children’s encyclopaedia or trusted school website and ask an adult.',
+      'Believe it straight away because it was on the internet.',
+    ],
+    correctIndex: 0,
+    feedback: 'Great critical thinking! Anyone can post anything online, so smart searchers double-check facts.',
+  },
+  {
+    id: 'kindness',
+    pillar: 'Respect & Permission',
+    question: 'You want to take a photo of a classmate’s stop-frame model to include in your presentation. What must you do first?',
+    options: [
+      'Take the photo secretly without saying anything.',
+      'Ask your classmate for permission first and credit their work kindly.',
+    ],
+    correctIndex: 1,
+    feedback: 'Wonderful Digital Citizenship! Always ask permission and give credit to original creators.',
+  },
+];
+
+interface Year3OnlineSafetyCharterProps {
+  studentCode?: string;
+  compact?: boolean;
+}
+
+export function Year3OnlineSafetyCharter({
+  studentCode,
+  compact = false,
+}: Year3OnlineSafetyCharterProps) {
+  const storageKey = studentCode ? `computecheck_y3_safety_${studentCode}` : null;
+  const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    if (!storageKey) {
+      setAnswers({});
+      return;
+    }
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') setAnswers(parsed);
+      } else {
+        setAnswers({});
+      }
+    } catch {
+      setAnswers({});
+    }
+  }, [storageKey]);
+
+  const handlePick = (scenarioId: string, optionIdx: number) => {
+    const next = { ...answers, [scenarioId]: optionIdx };
+    setAnswers(next);
+    if (storageKey) {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+  };
+
+  const handleReset = () => {
+    setAnswers({});
+    if (storageKey) {
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        // Ignore
+      }
+    }
+  };
+
+  const correctCount = YEAR3_SAFETY_SCENARIOS.filter(
+    (s) => answers[s.id] === s.correctIndex
+  ).length;
+  const allComplete = correctCount === YEAR3_SAFETY_SCENARIOS.length;
+
+  return (
+    <section className="studio-card lesson-frame-emerald overflow-hidden bg-white">
+      {/* Banner Header with Bespoke Digital Citizenship Illustration */}
+      <div className={`relative overflow-hidden ${compact ? 'min-h-[130px]' : 'min-h-[175px]'} flex items-end bg-teal-950`}>
+        {!imgFailed ? (
+          <img
+            src={SAFETY_POSTER_SRC}
+            alt="Year 3 Digital Citizenship and Online Safety protective shield illustration"
+            referrerPolicy="no-referrer"
+            onError={() => setImgFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-teal-900 via-sky-900 to-indigo-950" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-slate-950/10" />
+
+        <div className="relative z-10 w-full p-5 text-white flex flex-wrap items-end justify-between gap-3">
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold text-amber-300">
+              Year 3 Term 1 · Digital Citizenship &amp; Safe Searching Check-In
+            </p>
+            <h2 className="mt-0.5 font-display text-xl font-extrabold text-white">
+              NIS West Bay Year 3 Online Safety Charter
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-slate-100 leading-relaxed">
+              Complete all 4 safety scenarios to unlock your Year 3 Safe Digital Explorer stamp before exploring networks and the web.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <SpeechButton
+              text="Welcome to the Year 3 Online Safety Charter. Answer all four safety scenarios to earn your Safe Digital Explorer stamp."
+              label="Read Online Safety Charter introduction aloud"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Progress Summary Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-teal-50/60 px-5 py-3 text-xs">
+        <div className="flex items-center gap-2 font-bold text-teal-950 tabular-nums">
+          <ShieldCheck className="h-4 w-4 text-teal-700" />
+          <span>
+            {allComplete
+              ? 'Year 3 Safe Digital Explorer Pledge Complete! (4 / 4 Correct)'
+              : `Progress: ${correctCount} / ${YEAR3_SAFETY_SCENARIOS.length} Safety Scenarios Mastered`}
+          </span>
+        </div>
+        {Object.keys(answers).length > 0 && (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1 font-semibold text-teal-800 hover:underline"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Practise Again
+          </button>
+        )}
+      </div>
+
+      {/* 4 Interactive Scenarios */}
+      <div className="p-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {YEAR3_SAFETY_SCENARIOS.map((sc, idx) => {
+          const picked = answers[sc.id];
+          const isCorrect = picked === sc.correctIndex;
+          return (
+            <div
+              key={sc.id}
+              className={`rounded-xl border p-4 space-y-3 transition-colors ${
+                isCorrect
+                  ? 'border-emerald-300 bg-emerald-50/40'
+                  : 'border-slate-200 bg-slate-50/60'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-bold text-teal-900">
+                  {idx + 1}. {sc.pillar}
+                </span>
+                {isCorrect && (
+                  <span className="inline-flex items-center gap-1 font-bold text-emerald-700">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Safe Choice
+                  </span>
+                )}
+              </div>
+
+              <p className="text-sm font-semibold text-slate-900 leading-snug">{sc.question}</p>
+
+              <div className="space-y-2">
+                {sc.options.map((opt, optIdx) => {
+                  const chosen = picked === optIdx;
+                  const rightChoice = optIdx === sc.correctIndex;
+                  let cls =
+                    'border-slate-300 bg-white text-slate-800 hover:border-teal-600 hover:bg-teal-50/50';
+                  if (chosen && rightChoice) {
+                    cls = 'border-emerald-600 bg-emerald-50 text-emerald-950 font-semibold';
+                  } else if (chosen && !rightChoice) {
+                    cls = 'border-amber-500 bg-amber-50 text-amber-950';
+                  }
+                  return (
+                    <button
+                      key={optIdx}
+                      type="button"
+                      onClick={() => handlePick(sc.id, optIdx)}
+                      className={`w-full rounded-lg border px-3 py-2 text-left text-xs leading-relaxed transition-colors ${cls}`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {picked !== undefined && (
+                <p
+                  className={`text-xs leading-relaxed ${
+                    isCorrect ? 'text-emerald-900 font-medium' : 'text-amber-900 font-medium'
+                  }`}
+                >
+                  {isCorrect
+                    ? sc.feedback
+                    : 'Not quite — think about staying safe, private, and respectful, and try the other choice!'}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

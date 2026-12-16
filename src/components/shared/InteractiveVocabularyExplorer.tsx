@@ -1,0 +1,1080 @@
+import {
+  Award,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Grid2X2,
+  Hammer,
+  Lightbulb,
+  RotateCcw,
+  RotateCw,
+  Shuffle,
+  Sparkles,
+  Star,
+  Volume2,
+  VolumeX,
+  Zap,
+} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useMemo, useState } from 'react';
+import type { Unit, WordWallItem } from '../../types/afl';
+import { magicSoundFx } from '../../utils/magicSoundFx';
+import {
+  AmbientAuroraGlow,
+  CelebrationBurst,
+} from './MotionPrimitives';
+import { SpeechButton } from './SpeechButton';
+
+type ExplorerMode = 'flip' | 'quiz' | 'spell' | 'grid';
+
+interface InteractiveVocabularyExplorerProps {
+  unit: Unit;
+  initialWordIndex?: number;
+  compact?: boolean;
+}
+
+const STORAGE_PREFIX = 'computecheck_vocab_mastery_v1_';
+
+function loadMasteredTerms(unitId: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${unitId}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveMasteredTerms(unitId: string, terms: string[]): void {
+  try {
+    window.localStorage.setItem(`${STORAGE_PREFIX}${unitId}`, JSON.stringify(terms));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function shuffleItems<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildContextPrompt(word: WordWallItem, unit: Unit): string {
+  const lower = word.term.toLowerCase();
+  if (lower.includes('algorithm') || lower.includes('sequence')) {
+    return `In ${unit.title}, check the exact order of every step from top to bottom before pressing run.`;
+  }
+  if (lower.includes('loop') || lower.includes('repeat') || lower.includes('count')) {
+    return `Spot repeating patterns in ${unit.title} and wrap them inside a loop to make your code shorter and cleaner.`;
+  }
+  if (lower.includes('debug') || lower.includes('bug') || lower.includes('test')) {
+    return `Test one small change at a time in ${unit.softwareTool ?? 'your Computing project'} and watch what changes.`;
+  }
+  if (lower.includes('variable') || lower.includes('score') || lower.includes('formula')) {
+    return `Give every value a clear name so your program or spreadsheet updates automatically whenever the number changes.`;
+  }
+  if (lower.includes('network') || lower.includes('packet') || lower.includes('router') || lower.includes('server')) {
+    return `Trace how digital information travels step by step between devices and always check links stay safe.`;
+  }
+  return `Look for "${word.term}" while working in ${unit.softwareTool ?? unit.title} and try explaining it in your own words.`;
+}
+
+export function InteractiveVocabularyExplorer({
+  unit,
+  initialWordIndex = 0,
+  compact = false,
+}: InteractiveVocabularyExplorerProps) {
+  const words = unit.wordWall;
+  const [mode, setMode] = useState<ExplorerMode>('flip');
+  const [selectedIdx, setSelectedIdx] = useState<number>(
+    Math.min(initialWordIndex, Math.max(0, words.length - 1))
+  );
+  const [flipped, setFlipped] = useState(false);
+  const [mastered, setMastered] = useState<string[]>(() => loadMasteredTerms(unit.id));
+  const [burstKey, setBurstKey] = useState(0);
+  const [muted, setMuted] = useState(magicSoundFx.isMuted());
+
+  // Sync on unit or lesson switch
+  useEffect(() => {
+    setSelectedIdx(Math.min(initialWordIndex, Math.max(0, words.length - 1)));
+    setFlipped(false);
+    setMastered(loadMasteredTerms(unit.id));
+  }, [unit.id, initialWordIndex, words.length]);
+
+  const activeWord = words[selectedIdx] ?? words[0];
+
+  const markTermMastered = (term: string, triggerSound = true) => {
+    setMastered((prev) => {
+      if (prev.includes(term)) return prev;
+      const next = [...prev, term];
+      saveMasteredTerms(unit.id, next);
+      if (triggerSound) {
+        if (next.length === words.length) {
+          magicSoundFx.playVictoryFanfare();
+        } else {
+          magicSoundFx.playSpellMatch(Math.min(5, next.length));
+        }
+      }
+      setBurstKey((k) => k + 1);
+      return next;
+    });
+  };
+
+  const toggleTermMastered = (term: string) => {
+    if (mastered.includes(term)) {
+      const next = mastered.filter((t) => t !== term);
+      setMastered(next);
+      saveMasteredTerms(unit.id, next);
+      magicSoundFx.playTap();
+    } else {
+      markTermMastered(term, true);
+    }
+  };
+
+  const handleSelectIdx = (idx: number) => {
+    magicSoundFx.playTap();
+    setSelectedIdx(idx);
+    setFlipped(false);
+  };
+
+  const handleShuffle = () => {
+    if (words.length <= 1) return;
+    magicSoundFx.playHintShimmer();
+    let nextIdx = selectedIdx;
+    for (let tries = 0; tries < 6 && nextIdx === selectedIdx; tries++) {
+      nextIdx = Math.floor(Math.random() * words.length);
+    }
+    setSelectedIdx(nextIdx);
+    setFlipped(false);
+  };
+
+  const toggleSound = () => {
+    const next = !muted;
+    setMuted(next);
+    magicSoundFx.setMuted(next);
+    if (!next) magicSoundFx.playTap();
+  };
+
+  if (!activeWord || words.length === 0) return null;
+
+  const masteredCount = words.filter((w) => mastered.includes(w.term)).length;
+  const masteryPct = Math.round((masteredCount / Math.max(1, words.length)) * 100);
+  const allMastered = masteredCount === words.length && words.length > 0;
+  const isCurrentMastered = mastered.includes(activeWord.term);
+
+  return (
+    <div className="border-t border-slate-200 pt-5 space-y-4">
+      {/* Fancy Interactive Vocabulary Explorer Header Stage */}
+      <div className="relative overflow-hidden rounded-2xl border border-indigo-900/20 fancy-glass-banner text-white shadow-sm">
+        <AmbientAuroraGlow variant={allMastered ? 'emerald' : 'indigo'} />
+        <CelebrationBurst triggerKey={burstKey} particleCount={24} />
+
+        <div className="relative z-10 p-4 sm:p-5 space-y-4">
+          {/* Top Header Row */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <motion.div
+                whileHover={{ rotate: [0, -8, 8, 0] }}
+                transition={{ duration: 0.45 }}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 border border-white/20 text-amber-300 shadow-xs"
+              >
+                <BookOpen className="h-5 w-5" />
+              </motion.div>
+              <div>
+                <h4 className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white">
+                  Interactive Vocabulary Explorer
+                </h4>
+                <p className="text-xs text-indigo-100/90">
+                  Flip 3D cards, test yourself in Lightning Quiz, or forge key Computing terms ·{' '}
+                  <span className="font-mono font-bold text-amber-300 tabular-nums">
+                    {masteredCount}/{words.length} mastered
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleSound}
+                aria-label={muted ? 'Turn sound effects on' : 'Mute sound effects'}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
+              >
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5 text-rose-300" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
+                )}
+                <span>{muted ? 'Muted' : 'SFX On'}</span>
+              </button>
+              <SpeechButton
+                text={`${activeWord.term}. ${activeWord.definition}`}
+                label={`Read definition of ${activeWord.term} aloud`}
+              />
+            </div>
+          </div>
+
+          {/* Animated Shimmering Mastery Charge Bar */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-100 tabular-nums">
+              <span>
+                {allMastered
+                  ? 'All unit vocabulary mastered — brilliant work!'
+                  : `Vocabulary Mastery Progress (${masteryPct}%)`}
+              </span>
+              <span className="inline-flex items-center gap-1 text-amber-300 font-bold">
+                <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+                {masteredCount} {masteredCount === 1 ? 'Star' : 'Stars'}
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-white/15 border border-white/15">
+              <motion.div
+                initial={false}
+                animate={{ width: `${masteryPct}%` }}
+                transition={{ type: 'spring', stiffness: 180, damping: 24 }}
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 fancy-shimmer-bar"
+              />
+            </div>
+          </div>
+
+          {/* 4 Interactive Mode Selector Tabs — Symmetrical 2x2 / 4x1 Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl bg-slate-950/35 p-1.5 border border-white/10">
+            {(
+              [
+                { id: 'flip', label: '3D Flip Card', icon: RotateCw },
+                { id: 'quiz', label: 'Lightning Quiz', icon: Zap },
+                { id: 'spell', label: 'Spell Forge', icon: Hammer },
+                { id: 'grid', label: `All ${words.length} Cards`, icon: Grid2X2 },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = mode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    magicSoundFx.playTap();
+                    setMode(tab.id);
+                  }}
+                  className={`relative h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-colors whitespace-nowrap overflow-hidden ${
+                    active ? 'text-slate-950' : 'text-indigo-100 hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={`vocab-mode-pill-${unit.id}`}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-300 shadow-sm"
+                    />
+                  )}
+                  <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
+                  <span className="relative z-10 truncate">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Term Selector Grid — Equal Width & Height Symmetrical Boxes */}
+      {(mode === 'flip' || mode === 'spell') && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {words.map((w, idx) => {
+            const active = idx === selectedIdx;
+            const isDone = mastered.includes(w.term);
+            return (
+              <motion.button
+                key={w.term}
+                type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => handleSelectIdx(idx)}
+                title={w.term}
+                className={`relative h-10 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap overflow-hidden ${
+                  active
+                    ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
+                    : isDone
+                      ? 'border-[#0F8B6D]/45 bg-[#0F8B6D]/10 text-[#0B6650] hover:border-[#0F8B6D]'
+                      : 'border-[#111827]/15 bg-white text-[#111827] hover:border-[#2554D4] hover:bg-[#F7F6F2]'
+                }`}
+              >
+                {isDone && (
+                  <CheckCircle2
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      active ? 'text-amber-300' : 'text-[#0F8B6D]'
+                    }`}
+                  />
+                )}
+                <span className="truncate">{w.term}</span>
+              </motion.button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Animated Mode Stage */}
+      <AnimatePresence mode="wait" initial={false}>
+        {mode === 'flip' && (
+          <motion.div
+            key={`flip-stage-${activeWord.term}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-3"
+          >
+            {/* Interactive 3D Flip Card (only active face mounted during 3D rotateY flip — zero overlap on any browser) */}
+            <div className="perspective-1200">
+              <div
+                onClick={() => {
+                  magicSoundFx.playTap();
+                  setFlipped((f) => !f);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    magicSoundFx.playTap();
+                    setFlipped((f) => !f);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-pressed={flipped}
+                aria-label={`Flip vocabulary card for ${activeWord.term}`}
+                className="w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-700 rounded-2xl"
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  {!flipped ? (
+                    <motion.div
+                      key={`front-${activeWord.term}`}
+                      initial={{ rotateY: -80, opacity: 0 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      exit={{ rotateY: 80, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      className={`rounded-2xl border border-[#2554D4]/30 bg-white p-4 sm:p-6 shadow-xs flex flex-col justify-between gap-4 overflow-hidden ${
+                        compact ? 'min-h-[210px]' : 'min-h-[235px]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#475467] whitespace-nowrap">
+                        <span className="font-mono font-bold text-[#2554D4] tabular-nums truncate">
+                          Card {selectedIdx + 1}/{words.length} · {unit.yearGroup}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#2554D4] shrink-0">
+                          <RotateCw className="h-3.5 w-3.5" />
+                          Tap to flip
+                        </span>
+                      </div>
+
+                      <div className="my-auto py-2 text-center space-y-2 min-w-0">
+                        <div className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#111827] leading-snug break-words px-1">
+                          {activeWord.term}
+                        </div>
+                        <p className="mx-auto max-w-md text-xs sm:text-sm text-[#475467] leading-relaxed">
+                          Say what <strong className="text-[#111827]">{activeWord.term}</strong> means in your own words, then tap to check.
+                        </p>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-[#111827]/10 pt-3 text-[11px] sm:text-xs whitespace-nowrap">
+                        <span className="text-[#475467] truncate min-w-0">
+                          {isCurrentMastered
+                            ? 'Star collected for this term!'
+                            : unit.title}
+                        </span>
+                        <span className="font-bold text-[#2554D4] shrink-0">Reveal →</span>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key={`back-${activeWord.term}`}
+                      initial={{ rotateY: 80, opacity: 0 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      exit={{ rotateY: -80, opacity: 0 }}
+                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                      className={`rounded-2xl border-2 border-[#0F8B6D] bg-[#0F8B6D]/6 p-4 sm:p-6 shadow-xs flex flex-col justify-between gap-4 overflow-hidden ${
+                        compact ? 'min-h-[210px]' : 'min-h-[235px]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs whitespace-nowrap">
+                        <span className="font-display font-extrabold text-[#0B6650] truncate min-w-0">
+                          {activeWord.term}
+                        </span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#475467] shrink-0">
+                          <RotateCw className="h-3.5 w-3.5" />
+                          Flip back
+                        </span>
+                      </div>
+
+                      <div className="my-auto space-y-3 min-w-0">
+                        <p className="font-display text-sm sm:text-base font-bold text-[#111827] leading-relaxed">
+                          {activeWord.definition}
+                        </p>
+                        <div className="rounded-xl border border-[#111827]/12 bg-white px-3.5 py-2.5 text-xs text-[#475467] flex items-start gap-2">
+                          <Lightbulb className="h-4 w-4 text-[#D98A16] shrink-0 mt-0.5" />
+                          <div className="min-w-0">
+                            <strong className="text-[#111827]">Spot It in Action: </strong>
+                            {buildContextPrompt(activeWord, unit)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-[#0F8B6D]/25 pt-2.5 text-[11px] sm:text-xs text-[#0B6650] font-semibold whitespace-nowrap">
+                        <span className="truncate min-w-0">Tap “I Know This!” to collect your star.</span>
+                        <span className="font-mono shrink-0">{unit.yearGroup}</span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* Tactile Action Controls Below 3D Card — Symmetrical Equal-Size Grid */}
+            <div className="grid grid-cols-6 sm:grid-cols-5 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  handleSelectIdx((selectedIdx - 1 + words.length) % words.length)
+                }
+                className="studio-btn-secondary col-span-2 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+              >
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Prev</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectIdx((selectedIdx + 1) % words.length)}
+                className="studio-btn-secondary col-span-2 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+              >
+                <span className="truncate">Next</span>
+                <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+              <button
+                type="button"
+                onClick={handleShuffle}
+                className="studio-btn-secondary col-span-2 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+              >
+                <Shuffle className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Shuffle</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  magicSoundFx.playTap();
+                  setFlipped((f) => !f);
+                }}
+                className="studio-btn-accent col-span-3 sm:col-span-1 h-9 w-full text-xs px-2 whitespace-nowrap overflow-hidden"
+              >
+                <RotateCw className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{flipped ? 'Show Term' : 'Flip Card'}</span>
+              </button>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.96 }}
+                onClick={() => toggleTermMastered(activeWord.term)}
+                className={`col-span-3 sm:col-span-1 h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition-all whitespace-nowrap overflow-hidden ${
+                  isCurrentMastered
+                    ? 'border-[#0B6650] bg-[#0F8B6D] text-white shadow-xs'
+                    : 'border-[#D98A16] bg-[#D98A16]/12 text-[#111827] hover:bg-[#D98A16]/20'
+                }`}
+              >
+                {isCurrentMastered ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">Mastered!</span>
+                  </>
+                ) : (
+                  <>
+                    <Star className="h-3.5 w-3.5 shrink-0 text-[#D98A16]" />
+                    <span className="truncate">I Know This!</span>
+                  </>
+                )}
+              </motion.button>
+            </div>
+          </motion.div>
+        )}
+
+        {mode === 'quiz' && (
+          <motion.div
+            key="quiz-stage"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <ExplorerLightningQuiz
+              words={words}
+              onMasterTerm={(term) => markTermMastered(term, false)}
+            />
+          </motion.div>
+        )}
+
+        {mode === 'spell' && (
+          <motion.div
+            key={`spell-stage-${activeWord.term}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <ExplorerMiniSpellForge
+              word={activeWord}
+              onSolved={() => markTermMastered(activeWord.term, true)}
+              onNextWord={() => handleSelectIdx((selectedIdx + 1) % words.length)}
+            />
+          </motion.div>
+        )}
+
+        {mode === 'grid' && (
+          <motion.div
+            key="grid-stage"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <ExplorerAllCardsGrid
+              words={words}
+              mastered={mastered}
+              onToggleMastered={toggleTermMastered}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * SUB-MODE 2: LIGHTNING QUIZ (Animated 4-Choice Streak Challenge)
+ * ============================================================================ */
+function ExplorerLightningQuiz({
+  words,
+  onMasterTerm,
+}: {
+  words: WordWallItem[];
+  onMasterTerm: (term: string) => void;
+}) {
+  const [roundNonce, setRoundNonce] = useState(0);
+  const questions = useMemo(() => shuffleItems(words), [words, roundNonce]);
+  const [qIdx, setQIdx] = useState(0);
+  const [pickedTerm, setPickedTerm] = useState<string | null>(null);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+  const [score, setScore] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [burstKey, setBurstKey] = useState(0);
+  const [shakeWrong, setShakeWrong] = useState(false);
+
+  const isDone = qIdx >= questions.length;
+  const currentQ = !isDone ? questions[qIdx] : null;
+
+  const options = useMemo(() => {
+    if (!currentQ) return [];
+    const distractors = shuffleItems(words.filter((w) => w.term !== currentQ.term)).slice(0, 3);
+    return shuffleItems([currentQ, ...distractors]);
+  }, [currentQ, words]);
+
+  const handleRestart = () => {
+    magicSoundFx.playTap();
+    setRoundNonce((n) => n + 1);
+    setQIdx(0);
+    setPickedTerm(null);
+    setStreak(0);
+    setBestStreak(0);
+    setScore(0);
+    setCorrectCount(0);
+    setShakeWrong(false);
+  };
+
+  const handlePick = (term: string) => {
+    if (!currentQ || pickedTerm !== null) return;
+    setPickedTerm(term);
+    if (term === currentQ.term) {
+      const nextStreak = streak + 1;
+      setStreak(nextStreak);
+      setBestStreak((b) => Math.max(b, nextStreak));
+      setScore((s) => s + 100 * Math.min(4, nextStreak));
+      setCorrectCount((c) => c + 1);
+      setBurstKey((k) => k + 1);
+      magicSoundFx.playSpellMatch(nextStreak);
+      onMasterTerm(currentQ.term);
+    } else {
+      setStreak(0);
+      setShakeWrong(true);
+      magicSoundFx.playGentleMiss();
+      window.setTimeout(() => setShakeWrong(false), 450);
+    }
+  };
+
+  const handleNext = () => {
+    magicSoundFx.playTap();
+    setPickedTerm(null);
+    const next = qIdx + 1;
+    setQIdx(next);
+    if (next >= questions.length) {
+      setBurstKey((k) => k + 1);
+      magicSoundFx.playVictoryFanfare();
+    }
+  };
+
+  if (isDone) {
+    return (
+      <div className="relative overflow-hidden rounded-2xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 p-6 text-center space-y-4">
+        <CelebrationBurst triggerKey={burstKey} particleCount={28} />
+        <motion.div
+          initial={{ scale: 0.6, rotate: -12 }}
+          animate={{ scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+          className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-md"
+        >
+          <Award className="h-7 w-7" />
+        </motion.div>
+        <div>
+          <h4 className="font-display text-lg font-extrabold text-emerald-950">
+            Lightning Quiz Complete! {score} Points
+          </h4>
+          <p className="mt-1 text-xs sm:text-sm text-emerald-900">
+            You nailed <strong className="font-mono">{correctCount}</strong> of{' '}
+            <strong className="font-mono">{questions.length}</strong> terms with a top streak of{' '}
+            <strong className="font-mono">{bestStreak}</strong>!
+          </p>
+        </div>
+        <button type="button" onClick={handleRestart} className="studio-btn-primary text-xs">
+          <RotateCcw className="h-3.5 w-3.5" />
+          Play Another Round
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`relative overflow-hidden rounded-2xl border-2 border-indigo-200 bg-white p-4 sm:p-5 space-y-4 ${
+        shakeWrong ? 'animate-gentle-shake' : ''
+      }`}
+    >
+      <CelebrationBurst triggerKey={burstKey} particleCount={18} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
+        <span className="text-indigo-900">
+          Question {qIdx + 1} of {questions.length}
+        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-emerald-800 font-mono">{score} pts</span>
+          <motion.span
+            key={`streak-${streak}`}
+            initial={{ scale: 1.3 }}
+            animate={{ scale: 1 }}
+            className={`inline-flex items-center gap-1 font-mono ${
+              streak >= 2 ? 'text-amber-600' : 'text-slate-500'
+            }`}
+          >
+            <Flame className="h-3.5 w-3.5" />
+            {streak >= 2 ? `x${Math.min(4, streak)} Streak!` : `Streak ${streak}`}
+          </motion.span>
+        </div>
+      </div>
+
+      {currentQ && (
+        <>
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-bold text-indigo-800">Which Computing term matches this meaning?</p>
+              <p className="mt-1 font-display text-sm sm:text-base font-extrabold text-slate-900 leading-relaxed">
+                “{currentQ.definition}”
+              </p>
+            </div>
+            <SpeechButton text={currentQ.definition} label="Hear clue" />
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {options.map((opt, idx) => {
+              const answered = pickedTerm !== null;
+              const isRight = opt.term === currentQ.term;
+              const isPicked = pickedTerm === opt.term;
+
+              let style =
+                'border-slate-300 bg-slate-50 text-slate-900 hover:border-indigo-600 hover:bg-indigo-50';
+              if (answered) {
+                if (isRight) {
+                  style = 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
+                } else if (isPicked) {
+                  style = 'border-rose-500 bg-rose-50 text-rose-950';
+                } else {
+                  style = 'border-slate-200 bg-slate-50 text-slate-400 opacity-70';
+                }
+              }
+
+              return (
+                <motion.button
+                  key={opt.term}
+                  type="button"
+                  disabled={answered}
+                  whileHover={!answered ? { y: -2 } : undefined}
+                  whileTap={!answered ? { scale: 0.97 } : undefined}
+                  onClick={() => handlePick(opt.term)}
+                  className={`flex items-center justify-between gap-2 rounded-xl border-2 px-4 py-3 text-left font-display text-sm font-extrabold transition-colors ${style}`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-current font-mono text-[11px]">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <span>{opt.term}</span>
+                  </span>
+                  {answered && isRight && <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />}
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {pickedTerm !== null && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"
+            >
+              <p className="text-xs font-semibold text-slate-800">
+                {pickedTerm === currentQ.term ? (
+                  <span className="text-emerald-800">
+                    Spot on! <strong>{currentQ.term}</strong> has been added to your mastered stars.
+                  </span>
+                ) : (
+                  <span className="text-amber-900">
+                    Good try! The matching term is <strong>{currentQ.term}</strong>.
+                  </span>
+                )}
+              </p>
+              <button type="button" onClick={handleNext} className="studio-btn-primary text-xs px-3.5 py-1.5">
+                {qIdx + 1 >= questions.length ? 'See Results' : 'Next Term →'}
+              </button>
+            </motion.div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================================
+ * SUB-MODE 3: INLINE SPELL FORGE (Bouncy Spring Letter Tile Builder)
+ * ============================================================================ */
+function ExplorerMiniSpellForge({
+  word,
+  onSolved,
+  onNextWord,
+}: {
+  word: WordWallItem;
+  onSolved: () => void;
+  onNextWord: () => void;
+}) {
+  const targetClean = useMemo(
+    () => word.term.toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    [word.term]
+  );
+
+  const bank = useMemo(
+    () => shuffleItems(targetClean.split('').map((ch, id) => ({ id, ch }))),
+    [targetClean]
+  );
+
+  const [placed, setPlaced] = useState<number[]>([]);
+  const [solved, setSolved] = useState(false);
+  const [wrongShake, setWrongShake] = useState(false);
+  const [burstKey, setBurstKey] = useState(0);
+
+  useEffect(() => {
+    setPlaced([]);
+    setSolved(false);
+    setWrongShake(false);
+  }, [word.term]);
+
+  const handleTapLetter = (id: number) => {
+    if (solved || placed.includes(id)) return;
+    magicSoundFx.playTap();
+    const next = [...placed, id];
+    setPlaced(next);
+    if (next.length === targetClean.length) {
+      const built = next.map((tid) => bank.find((b) => b.id === tid)?.ch ?? '').join('');
+      if (built === targetClean) {
+        setSolved(true);
+        setBurstKey((k) => k + 1);
+        onSolved();
+      } else {
+        setWrongShake(true);
+        magicSoundFx.playGentleMiss();
+        window.setTimeout(() => setWrongShake(false), 460);
+      }
+    }
+  };
+
+  const handleHint = () => {
+    if (solved) return;
+    magicSoundFx.playHintShimmer();
+    let matchLen = 0;
+    for (let i = 0; i < placed.length; i++) {
+      const ch = bank.find((b) => b.id === placed[i])?.ch;
+      if (ch === targetClean[i]) matchLen++;
+      else break;
+    }
+    const kept = placed.slice(0, matchLen);
+    const needed = targetClean[matchLen];
+    if (!needed) return;
+    const found = bank.find((b) => b.ch === needed && !kept.includes(b.id));
+    if (!found) return;
+    const next = [...kept, found.id];
+    setPlaced(next);
+    if (next.length === targetClean.length) {
+      setSolved(true);
+      setBurstKey((k) => k + 1);
+      onSolved();
+    }
+  };
+
+  return (
+    <div
+      className={`relative overflow-hidden rounded-2xl border-2 border-indigo-200 bg-white p-4 sm:p-5 space-y-4 ${
+        wrongShake ? 'animate-gentle-shake' : ''
+      }`}
+    >
+      <CelebrationBurst triggerKey={burstKey} particleCount={22} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-xs font-bold text-indigo-800">
+            Spelling Puzzle · Unscramble the {targetClean.length} letters below to spell the Computing word for this meaning:
+          </p>
+          <p className="mt-1 text-sm font-semibold text-slate-800">“{word.definition}”</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={solved}
+            onClick={handleHint}
+            className="studio-btn-accent text-xs px-3 py-1.5"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Place Hint Letter
+          </button>
+          {placed.length > 0 && !solved && (
+            <button
+              type="button"
+              onClick={() => {
+                magicSoundFx.playTap();
+                setPlaced([]);
+              }}
+              className="studio-btn-secondary text-xs px-2.5 py-1.5"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Forged Answer Slots */}
+      <div
+        className={`flex flex-wrap items-center gap-1.5 rounded-xl border-2 p-3.5 min-h-[64px] transition-colors ${
+          solved
+            ? 'border-emerald-500 bg-emerald-50'
+            : wrongShake
+              ? 'border-rose-400 bg-rose-50'
+              : 'border-slate-200 bg-slate-50'
+        }`}
+      >
+        {targetClean.split('').map((_, idx) => {
+          const tid = placed[idx];
+          const tile = tid !== undefined ? bank.find((b) => b.id === tid) : null;
+          return tile ? (
+            <motion.button
+              key={`placed-${idx}-${tile.id}`}
+              type="button"
+              disabled={solved}
+              initial={{ scale: 0.7, y: 10 }}
+              animate={{ scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 22 }}
+              onClick={() => {
+                if (solved) return;
+                magicSoundFx.playTap();
+                setPlaced((p) => p.filter((_, i) => i !== idx));
+              }}
+              className={`flex h-10 min-w-[38px] items-center justify-center rounded-lg border-2 px-2 font-mono text-base font-extrabold shadow-xs ${
+                solved
+                  ? 'border-emerald-700 bg-emerald-600 text-white'
+                  : 'border-indigo-950 bg-indigo-800 text-white hover:bg-indigo-700'
+              }`}
+            >
+              {tile.ch}
+            </motion.button>
+          ) : (
+            <div
+              key={`slot-${idx}`}
+              className="flex h-10 min-w-[38px] items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white font-mono text-xs font-bold text-slate-400"
+            >
+              {idx + 1}
+            </div>
+          );
+        })}
+      </div>
+
+      {!solved ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {bank.map((tile) => {
+            const used = placed.includes(tile.id);
+            return (
+              <motion.button
+                key={tile.id}
+                type="button"
+                disabled={used}
+                whileHover={!used ? { y: -3, scale: 1.06 } : undefined}
+                whileTap={!used ? { scale: 0.92 } : undefined}
+                onClick={() => handleTapLetter(tile.id)}
+                className={`flex h-11 min-w-[42px] items-center justify-center rounded-xl border-2 px-2.5 font-mono text-base font-extrabold transition-colors ${
+                  used
+                    ? 'border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed'
+                    : 'border-amber-500 bg-amber-50 text-amber-950 shadow-xs hover:border-amber-700 hover:bg-amber-200/70'
+                }`}
+              >
+                {tile.ch}
+              </motion.button>
+            );
+          })}
+        </div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-3.5"
+        >
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+            <span>
+              Brilliant! You forged <strong>{word.term}</strong> and earned a star!
+            </span>
+          </div>
+          <button type="button" onClick={onNextWord} className="studio-btn-primary text-xs px-3.5 py-1.5">
+            Next Term →
+          </button>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================================
+ * SUB-MODE 4: ALL TERMS INTERACTIVE 3D MINI FLIP-CARD GRID
+ * ============================================================================ */
+function ExplorerAllCardsGrid({
+  words,
+  mastered,
+  onToggleMastered,
+}: {
+  words: WordWallItem[];
+  mastered: string[];
+  onToggleMastered: (term: string) => void;
+}) {
+  const [flippedSet, setFlippedSet] = useState<Record<string, boolean>>({});
+
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
+      {words.map((item, idx) => {
+        const isFlipped = Boolean(flippedSet[item.term]);
+        const isDone = mastered.includes(item.term);
+
+        return (
+          <motion.div
+            key={item.term}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: Math.min(idx * 0.04, 0.25), duration: 0.22 }}
+            className="perspective-1200 h-full"
+          >
+            <div
+              onClick={() => {
+                magicSoundFx.playTap();
+                setFlippedSet((prev) => ({ ...prev, [item.term]: !prev[item.term] }));
+              }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  magicSoundFx.playTap();
+                  setFlippedSet((prev) => ({ ...prev, [item.term]: !prev[item.term] }));
+                }
+              }}
+              className="h-full w-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {!isFlipped ? (
+                  <motion.div
+                    key={`mini-front-${item.term}`}
+                    initial={{ rotateY: -80, opacity: 0 }}
+                    animate={{ rotateY: 0, opacity: 1 }}
+                    exit={{ rotateY: 80, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    className={`h-full min-h-[168px] rounded-xl border p-4 flex flex-col justify-between gap-2 overflow-hidden transition-colors ${
+                      isDone
+                        ? 'border-[#0F8B6D]/45 bg-[#0F8B6D]/8'
+                        : 'border-[#111827]/15 bg-white hover:border-[#2554D4]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold text-[#475467]">
+                        #{String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <SpeechButton text={`${item.term}. ${item.definition}`} label={`Hear ${item.term}`} />
+                        <button
+                          type="button"
+                          onClick={() => onToggleMastered(item.term)}
+                          title={isDone ? 'Mastered' : 'Mark as mastered'}
+                          className={`rounded-lg p-1.5 transition-colors ${
+                            isDone
+                              ? 'bg-[#0F8B6D] text-white'
+                              : 'bg-[#F7F6F2] text-[#475467] hover:bg-[#D98A16]/20 hover:text-[#D98A16]'
+                          }`}
+                        >
+                          <Star className={`h-3.5 w-3.5 ${isDone ? 'fill-white' : ''}`} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="font-display text-sm sm:text-base font-extrabold text-[#111827] leading-snug break-words">
+                      {item.term}
+                    </p>
+
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#2554D4] whitespace-nowrap">
+                      <span>{isDone ? 'Star Earned' : 'Tap to flip'}</span>
+                      <RotateCw className="h-3 w-3 shrink-0" />
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key={`mini-back-${item.term}`}
+                    initial={{ rotateY: 80, opacity: 0 }}
+                    animate={{ rotateY: 0, opacity: 1 }}
+                    exit={{ rotateY: -80, opacity: 0 }}
+                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                    className="h-full min-h-[168px] rounded-xl border border-[#2554D4] bg-[#2554D4]/6 p-4 flex flex-col justify-between gap-2 overflow-hidden"
+                  >
+                    <p className="text-xs font-extrabold text-[#111827] truncate">{item.term}</p>
+                    <p className="text-xs text-[#475467] leading-relaxed">
+                      {item.definition}
+                    </p>
+                    <span className="text-[10px] font-bold text-[#2554D4] whitespace-nowrap">Tap to flip back</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        );
+      })}
+    </div>
+  );
+}

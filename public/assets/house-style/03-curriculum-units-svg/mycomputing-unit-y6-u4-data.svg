@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" fill="none">
+  <rect width="1200" height="675" fill="#F7F6F2"/>
+  <rect x="36" y="36" width="1128" height="603" rx="24" fill="#FFFFFF" stroke="#111827" stroke-opacity="0.12" stroke-width="2"/>
+  <!-- Four-Strand Top Header Accent -->
+  <rect x="36" y="36" width="282" height="10" rx="2" fill="#2554D4"/>
+  <rect x="318" y="36" width="282" height="10" fill="#E04E32"/>
+  <rect x="600" y="36" width="282" height="10" fill="#0F8B6D"/>
+  <rect x="882" y="36" width="282" height="10" rx="2" fill="#D98A16"/>
+
+  <!-- Top Metadata Row -->
+  <text x="80" y="96" fill="#9E6108" font-size="16" font-weight="700" font-family="IBM Plex Mono, monospace">DATA &amp; INFORMATION  ·  Year 6  ·  Term 2  ·  UNIT 4</text>
+  <text x="1120" y="96" text-anchor="end" fill="#667085" font-size="15" font-family="IBM Plex Mono, monospace">MyComputing · Think · Code · Create</text>
+
+  <!-- Title & Anchor -->
+  <text x="80" y="164" fill="#111827" font-size="46" font-weight="800" font-family="Bricolage Grotesque, system-ui, sans-serif">Introduction to Spreadsheets</text>
+  <text x="80" y="208" fill="#475467" font-size="20" font-family="Plus Jakarta Sans, sans-serif">Model a Year 6 Celebration Budget Breakdown where totals recalculate automatically.</text>
+
+  <!-- Drafting Blueprint Box -->
+  <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
+  <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: GOOGLE SHEETS / EXCEL</text>
+  <g transform="translate(80, 0)">
+    
+        
+          <rect x="84" y="386" width="92" height="48" rx="10" fill="rgba(217,138,22,0.34)"/>
+          <text x="130" y="376" text-anchor="middle" fill="#475467" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">46 dB</text>
+          <text x="130" y="454" text-anchor="middle" fill="#667085" font-size="12" font-family="IBM Plex Mono, monospace">09:00</text>
+        
+          <rect x="234" y="336" width="92" height="98" rx="10" fill="#D98A16"/>
+          <text x="280" y="326" text-anchor="middle" fill="#9E6108" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">76 dB</text>
+          <text x="280" y="454" text-anchor="middle" fill="#667085" font-size="12" font-family="IBM Plex Mono, monospace">10:00</text>
+        
+          <rect x="384" y="370" width="92" height="64" rx="10" fill="rgba(217,138,22,0.34)"/>
+          <text x="430" y="360" text-anchor="middle" fill="#475467" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">52 dB</text>
+          <text x="430" y="454" text-anchor="middle" fill="#667085" font-size="12" font-family="IBM Plex Mono, monospace">11:30</text>
+        
+          <rect x="534" y="352" width="92" height="82" rx="10" fill="rgba(217,138,22,0.34)"/>
+          <text x="580" y="342" text-anchor="middle" fill="#475467" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">64 dB</text>
+          <text x="580" y="454" text-anchor="middle" fill="#667085" font-size="12" font-family="IBM Plex Mono, monospace">13:00</text>
+        
+        <rect x="706" y="338" width="230" height="98" rx="14" fill="#FFFFFF" stroke="#D98A16" stroke-width="2.5"/>
+        <text x="821" y="370" text-anchor="middle" fill="#667085" font-size="12" font-family="IBM Plex Mono, monospace">SPREADSHEET FORMULA</text>
+        <text x="821" y="398" text-anchor="middle" fill="#111827" font-size="18" font-weight="700" font-family="IBM Plex Mono, monospace">=MAX(B2:B5)</text>
+        <text x="821" y="422" text-anchor="middle" fill="#9E6108" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">Peak · 76 dB</text>
+      
+  </g>
+
+  <!-- Vocabulary Bar -->
+  <text x="80" y="520" fill="#111827" font-size="15" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Key Vocabulary:</text>
+  <text x="218" y="520" fill="#475467" font-size="15" font-family="IBM Plex Mono, monospace">Cell Reference  ·  Live Formula (=B2*C2)  ·  Fill Handle  ·  =SUM(D2:D4)</text>
+
+  <!-- Footer Attribution -->
+  <line x1="80" y1="548" x2="1120" y2="548" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
+  <text x="80" y="588" fill="#111827" font-size="17" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">Newton International School West Bay</text>
+  <text x="80" y="612" fill="#667085" font-size="14" font-family="IBM Plex Mono, monospace">mycomputing.ai.studio</text>
+
+  <!-- Four-Strand Bar + Educator Signature -->
+  <rect x="936" y="564" width="42" height="3.5" rx="1.75" fill="#2554D4"/>
+  <rect x="983" y="564" width="42" height="3.5" rx="1.75" fill="#E04E32"/>
+  <rect x="1030" y="564" width="42" height="3.5" rx="1.75" fill="#0F8B6D"/>
+  <rect x="1077" y="564" width="43" height="3.5" rx="1.75" fill="#D98A16"/>
+  <text x="1120" y="596" text-anchor="end" fill="#111827" font-size="24" font-style="italic" font-weight="600" font-family="Cormorant Garamond, Georgia, serif">Mr. Mohammed Omar</text>
+  <text x="1120" y="616" text-anchor="end" fill="#475467" font-size="13" font-family="IBM Plex Mono, monospace">Computing Teacher</text>
+</svg>

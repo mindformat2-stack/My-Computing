@@ -1,0 +1,8 @@
+{
+  "name": "ComputeCheck KS2",
+  "description": "Classroom-ready Assessment for Learning (AfL) platform for Key Stage 2 Computing (Years 3–6) with pupil RAG self-assessment, interactive mini-games, and live teacher analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
