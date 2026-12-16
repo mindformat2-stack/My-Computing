@@ -20,25 +20,33 @@
   <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
   <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: GOOGLE DRAWINGS / VECTR</text>
   <g transform="translate(80, 0)">
-    
-        
-          <rect x="64" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="116" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="162" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 01</text>
-        
-          <rect x="288" y="338" width="196" height="90" rx="14" fill="#FFFFFF" stroke="#E04E32" stroke-width="3"/>
-          <circle cx="358" cy="366" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="386" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 02</text>
-        
-          <rect x="512" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="600" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="610" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 03</text>
-        
-          <rect x="736" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="842" cy="366" r="18" fill="#E04E32" fill-opacity="0.35"/>
-          <text x="834" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 04</text>
-        
-      
+    <!-- Vector Canvas with Alignment Guides & Layered Shapes -->
+    <rect x="38" y="302" width="520" height="156" rx="14" fill="#FFFFFF" stroke="#E04E32" stroke-width="2.5"/>
+    <!-- Alignment guides -->
+    <line x1="298" y1="306" x2="298" y2="454" stroke="#E04E32" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <line x1="44" y1="380" x2="552" y2="380" stroke="#2554D4" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <!-- Layered Vector Objects -->
+    <rect x="192" y="332" width="124" height="96" rx="16" fill="#2554D4" fill-opacity="0.9"/>
+    <circle cx="322" cy="380" r="48" fill="#D98A16" fill-opacity="0.92" stroke="#FFFFFF" stroke-width="3"/>
+    <polygon points="298,342 332,404 264,404" fill="#0F8B6D" stroke="#FFFFFF" stroke-width="3"/>
+    <!-- Bounding box + corner handles -->
+    <rect x="186" y="326" width="190" height="108" fill="none" stroke="#111827" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <rect x="182" y="322" width="8" height="8" fill="#FFFFFF" stroke="#2554D4" stroke-width="2"/>
+    <rect x="372" y="322" width="8" height="8" fill="#FFFFFF" stroke="#2554D4" stroke-width="2"/>
+    <rect x="182" y="430" width="8" height="8" fill="#FFFFFF" stroke="#2554D4" stroke-width="2"/>
+    <rect x="372" y="430" width="8" height="8" fill="#FFFFFF" stroke="#2554D4" stroke-width="2"/>
+    <text x="60" y="326" fill="#E04E32" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">CRISP AT 400% ZOOM</text>
+
+    <!-- Layers & Controls Stack -->
+    <rect x="590" y="302" width="376" height="156" rx="14" fill="#FFFFFF" stroke="#2554D4" stroke-width="2"/>
+    <text x="612" y="326" fill="#2554D4" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">LAYER STACK · ARRANGE &amp; GROUP</text>
+    <rect x="612" y="338" width="332" height="30" rx="8" fill="#ECFDF5" stroke="#0F8B6D" stroke-width="1.5"/>
+    <text x="628" y="358" fill="#065F46" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">TOP LAYER · Emerald Triangle (Front)</text>
+    <rect x="612" y="374" width="332" height="30" rx="8" fill="#FEF3C7" stroke="#D98A16" stroke-width="1.5"/>
+    <text x="628" y="394" fill="#92400E" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">MID LAYER · Marigold Circle (Ctrl+D)</text>
+    <rect x="612" y="410" width="332" height="30" rx="8" fill="#EFF6FF" stroke="#2554D4" stroke-width="1.5"/>
+    <text x="628" y="430" fill="#1E3A8A" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">BACK LAYER · Cobalt Base (Ctrl+Alt+G)</text>
+  
   </g>
 
   <!-- Vocabulary Bar -->

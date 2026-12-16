@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  ArrowUpDown,
   ArrowUpRight,
   Award,
   Check,
@@ -67,9 +68,12 @@ export function HeatmapTab({
   const [showPairingDrawer, setShowPairingDrawer] = useState(false);
   const [anonymiseReflections, setAnonymiseReflections] = useState(false);
   const [sentAidCode, setSentAidCode] = useState<string | null>(null);
+  const [sortByPriority, setSortByPriority] = useState(true);
   const [projectorTool, setProjectorTool] = useState<
     'spotlight' | 'steps-vocab' | 'poll' | 'houses'
   >('spotlight');
+
+  const classroomFocusLight = db.settings.schedule.classroomFocusLight ?? 'green';
 
   useLockBodyScroll(showPairingDrawer || Boolean(noteTargetCode));
 
@@ -118,6 +122,25 @@ export function HeatmapTab({
         .sort((a, b) => a.displayName.localeCompare(b.displayName)),
     [db.students, selectedClass]
   );
+
+  const displayedPupils = useMemo(() => {
+    if (!sortByPriority || !activeLesson) return classPupils;
+    const priorityRank = (studentCode: string): number => {
+      const recs = db.assessments.filter(
+        (a) => a.studentCode === studentCode && a.lessonId === activeLesson.id
+      );
+      if (recs.some((a) => a.absent)) return 5;
+      if (recs.some((a) => a.needsHelp && !a.absent)) return 0;
+      if (recs.some((a) => a.currentRating === 'red')) return 1;
+      if (recs.some((a) => a.currentRating === 'amber')) return 2;
+      if (recs.some((a) => a.currentRating === 'green')) return 3;
+      return 4;
+    };
+    return [...classPupils].sort((a, b) => {
+      const diff = priorityRank(a.code) - priorityRank(b.code);
+      return diff !== 0 ? diff : a.displayName.localeCompare(b.displayName);
+    });
+  }, [classPupils, sortByPriority, activeLesson, db.assessments]);
 
   const presentPupils = useMemo(() => {
     if (!activeLesson) return classPupils;
@@ -354,33 +377,84 @@ export function HeatmapTab({
           )}
         </div>
 
-        {!projectorMode && (
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
-            <span>
-              Present: <strong className="font-mono text-slate-900">{classAggregates.presentCount}</strong>
-            </span>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span>
-              Class Green:{' '}
-              <strong className="font-mono text-emerald-700">{classAggregates.overallGreenPct}%</strong>
-            </span>
-            {activeLesson && pairingPlan && (
-              <button
-                type="button"
-                onClick={() => setShowPairingDrawer(true)}
-                className="studio-btn-primary text-xs px-3.5 py-2 whitespace-nowrap"
-              >
-                <Users className="h-3.5 w-3.5" />
-                Smart Lab Pairing
-                {pairingPlan.mentorPairs.length > 0 && (
-                  <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[11px]">
-                    {pairingPlan.mentorPairs.length}
-                  </span>
-                )}
-              </button>
-            )}
+        <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 tabular-nums">
+          {/* Synced Classroom Focus Light Bar */}
+          <div
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-1"
+            role="group"
+            aria-label="Classroom Focus Light"
+          >
+            {(
+              [
+                {
+                  id: 'green',
+                  label: 'Lab',
+                  dot: 'bg-emerald-500',
+                  active: 'bg-emerald-600 text-white shadow-xs',
+                },
+                {
+                  id: 'amber',
+                  label: 'Partner',
+                  dot: 'bg-amber-400',
+                  active: 'bg-amber-500 text-white shadow-xs',
+                },
+                {
+                  id: 'red',
+                  label: 'Eyes on Board',
+                  dot: 'bg-rose-500',
+                  active: 'bg-rose-600 text-white shadow-xs',
+                },
+              ] as const
+            ).map((opt) => {
+              const isActive = classroomFocusLight === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() =>
+                    dataService.updateScheduleSettings({ classroomFocusLight: opt.id })
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
+                    isActive ? opt.active : 'text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${isActive ? 'bg-white' : opt.dot}`}
+                  />
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
-        )}
+
+          {!projectorMode && (
+            <>
+              <span>
+                Present: <strong className="font-mono text-slate-900">{classAggregates.presentCount}</strong>
+              </span>
+              <span className="text-slate-300" aria-hidden="true">·</span>
+              <span>
+                Class Green:{' '}
+                <strong className="font-mono text-emerald-700">{classAggregates.overallGreenPct}%</strong>
+              </span>
+              {activeLesson && pairingPlan && (
+                <button
+                  type="button"
+                  onClick={() => setShowPairingDrawer(true)}
+                  className="studio-btn-primary text-xs px-3.5 py-2 whitespace-nowrap"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  Smart Lab Pairing
+                  {pairingPlan.mentorPairs.length > 0 && (
+                    <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-[11px]">
+                      {pairingPlan.mentorPairs.length}
+                    </span>
+                  )}
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Silent Hand Priority Banner with soft calm pulsing rose indicator (hidden in Projector Mode) */}
@@ -693,7 +767,19 @@ export function HeatmapTab({
                 {classAggregates.absentCount} absent · {classAggregates.overallGreenPct}% Green overall
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500">
+              <button
+                type="button"
+                onClick={() => setSortByPriority((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                  sortByPriority
+                    ? 'border-rose-300 bg-rose-50 text-rose-900'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                <ArrowUpDown className="h-3.5 w-3.5" />
+                {sortByPriority ? 'Sort: Needs Help First' : 'Sort: Name A–Z'}
+              </button>
               <span className="inline-flex items-center gap-1.5">
                 <span className="inline-block h-3 w-3 rounded-full bg-emerald-500 verified-gold-ring" />
                 Verified Green (80%+)
@@ -712,8 +798,10 @@ export function HeatmapTab({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-100/70 text-xs font-semibold text-slate-600">
-                  <th className="px-5 py-3 min-w-[175px]">Pupil</th>
+                <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold text-slate-600">
+                  <th className="sticky left-0 z-10 bg-slate-100 px-5 py-3 min-w-[175px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.1)]">
+                    Pupil
+                  </th>
                   {activeLesson.objectives.map((obj, idx) => (
                     <th key={obj.id} className="px-3 py-3 text-center min-w-[115px]" title={obj.text}>
                       <div>Obj {idx + 1}</div>
@@ -724,11 +812,13 @@ export function HeatmapTab({
                   ))}
                   <th className="px-4 py-3 text-center whitespace-nowrap">First / Best</th>
                   <th className="px-4 py-3 min-w-[185px]">AfL Status</th>
-                  <th className="px-5 py-3 text-right whitespace-nowrap">Quick Actions</th>
+                  <th className="sticky right-0 z-10 bg-slate-100 px-5 py-3 text-right whitespace-nowrap shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.1)]">
+                    Quick Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {classPupils.map((pupil) => {
+                {displayedPupils.map((pupil) => {
                   const pupilLessonAssessments = db.assessments.filter(
                     (a) => a.studentCode === pupil.code && a.lessonId === activeLesson.id
                   );
@@ -743,15 +833,18 @@ export function HeatmapTab({
                     (n) => n.studentCode === pupil.code && n.unitId === activeUnit.id
                   );
                   const reflection = pupilLessonAssessments.find((a) => a.reflection)?.reflection;
+                  const stickyCellBg = isAbsent ? 'bg-slate-50' : 'bg-white';
 
                   return (
                     <tr
                       key={pupil.code}
                       className={`transition-colors ${
-                        isAbsent ? 'bg-slate-50/80 text-slate-400' : 'hover:bg-slate-50/80'
+                        isAbsent ? 'bg-slate-50 text-slate-400' : 'bg-white hover:bg-slate-50/80'
                       }`}
                     >
-                      <td className="px-5 py-3">
+                      <td
+                        className={`sticky left-0 z-10 ${stickyCellBg} px-5 py-3 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
+                      >
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-slate-900">{pupil.displayName}</span>
                           {hasSilentHand && (
@@ -854,7 +947,9 @@ export function HeatmapTab({
                       </td>
 
                       {/* Quick Actions: Send Help Aid, Absent Toggle & Quick Note */}
-                      <td className="px-5 py-3 text-right">
+                      <td
+                        className={`sticky right-0 z-10 ${stickyCellBg} px-5 py-3 text-right shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
+                      >
                         <div className="inline-flex items-center justify-end gap-1.5">
                           {activeLesson.teachingAids && (
                             <button

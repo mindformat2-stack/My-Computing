@@ -35,7 +35,7 @@ interface PupilHelpHubViewProps {
 const COMMON_ISSUES = [
   {
     q: 'Why is the Game Hub locked?',
-    a: 'Finish the 3 quick steps in your current lesson first: (1) open your Lesson Guide or Slides, (2) rate your "I Can..." goals, and (3) finish your Lesson Check-In. As soon as all 3 are done, all 4 games open!',
+    a: 'Finish the 3 quick steps in your current lesson first: (1) view your Lesson Slides OR finish your Step-by-Step Guide, (2) rate your "I Can..." goals, and (3) finish your Lesson Check-In. As soon as all 3 are done, all games open!',
   },
   {
     q: 'Why can I only see one lesson right now?',

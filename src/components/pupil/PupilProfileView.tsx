@@ -138,17 +138,24 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
           <section
             className={`rounded-2xl overflow-hidden transition-all ${equippedEffects.theme.cssClass}`}
           >
-            {/* Dynamic House-Style Theme Banner */}
+            {/* Dynamic House-Style Theme Banner or Custom Woven Sadu Pattern Banner */}
             <div
-              className={`h-16 w-full bg-gradient-to-r ${
+              className={`h-20 w-full bg-gradient-to-r ${
                 equippedEffects.theme.bannerClass || equippedEffects.theme.previewGradient
-              } relative px-4 py-2 flex items-start justify-between`}
+              } relative px-4 py-2 flex items-start justify-between overflow-hidden`}
             >
-              <span className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2 py-0.5 text-[10px] font-extrabold text-[#111827] shadow-xs">
+              {draft.saduBannerSvg && (
+                <img
+                  src={draft.saduBannerSvg}
+                  alt="My woven Digital Sadu Profile Banner"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1 rounded-lg bg-white/92 px-2 py-0.5 text-[10px] font-extrabold text-[#111827] shadow-xs">
                 <Sparkles className="h-3 w-3 text-[#D98A16]" />
-                {equippedEffects.theme.name}
+                {draft.saduBannerSvg ? 'Woven Sadu Banner' : equippedEffects.theme.name}
               </span>
-              <span className="rounded-lg bg-black/25 px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-xs">
+              <span className="relative z-10 rounded-lg bg-black/45 px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-xs">
                 {gamification.hatchedBirds.length} Bird{gamification.hatchedBirds.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -241,6 +248,34 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 <div className="text-[11px] text-slate-500">Verified ✓</div>
               </div>
             </div>
+
+            {((draft.codeDoctorStamps ?? 0) > 0 ||
+              draft.aiFactCheckerEarned ||
+              (draft.kudosReceived?.length ?? 0) > 0) && (
+              <div className="border-t border-slate-200/80 pt-4 space-y-2">
+                <div className="text-xs font-semibold text-[#2554D4]">Creative Studio &amp; Kudos</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(draft.codeDoctorStamps ?? 0) > 0 && (
+                    <span className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
+                      Code Doctor ({draft.codeDoctorStamps})
+                    </span>
+                  )}
+                  {draft.aiFactCheckerEarned && (
+                    <span className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#1E3A8A]">
+                      ★ AI Fact-Checker
+                    </span>
+                  )}
+                  {(draft.kudosReceived ?? []).slice(0, 3).map((k) => (
+                    <span
+                      key={k.id}
+                      className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-950"
+                    >
+                      ★ {k.stampId}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {(liveStudent.profile?.classroomPointHistory?.length ?? 0) > 0 && (
               <div className="border-t border-slate-200/80 pt-4 space-y-2">

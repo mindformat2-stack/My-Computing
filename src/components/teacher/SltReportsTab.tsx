@@ -1,14 +1,19 @@
 import {
   Award,
+  BookOpen,
   Check,
   Copy,
   Diamond,
+  Download,
+  ExternalLink,
   FileText,
+  Mail,
   Printer,
   RotateCcw,
   Sparkles,
   TrendingUp,
   UserCheck,
+  X,
   Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -25,6 +30,12 @@ import {
   getGameTypeLabel,
 } from '../../utils/aflHelpers';
 import { printDomElement } from '../../utils/printHelper';
+import {
+  buildFridayParentDigest,
+  buildStarOfWeekOutlookEmail,
+  exportSimsMarkbookCsv,
+  printDigitalComputingPassports,
+} from '../../utils/teacherAdminExports';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import {
   BulkClassReportCommentsPanel,
@@ -73,6 +84,104 @@ export function SltReportsTab() {
   const [selectedPupilCode, setSelectedPupilCode] = useState<string>(activeStudents[0]?.code ?? '');
   const [commentDraft, setCommentDraft] = useState<string>('');
   const [copiedComment, setCopiedComment] = useState(false);
+
+  // Admin & Parent Export Suite state (SIMS 7 / Outlook / ClassDojo / Passports)
+  const [adminNotice, setAdminNotice] = useState<string | null>(null);
+  const [showDigestModal, setShowDigestModal] = useState(false);
+  const [digestUnitId, setDigestUnitId] = useState<string>(() => db.units.find((u) => !u.isArchived)?.id ?? '');
+  const [digestClassLabel, setDigestClassLabel] = useState<string>('');
+  const [digestCopiedType, setDigestCopiedType] = useState<'outlook' | 'dojo' | null>(null);
+  const [showStarModal, setShowStarModal] = useState(false);
+  const [starPupilCode, setStarPupilCode] = useState<string>(activeStudents[0]?.code ?? '');
+  const [starReason, setStarReason] = useState<string>('');
+  const [starCopied, setStarCopied] = useState(false);
+
+  const flashAdminNotice = (msg: string) => {
+    setAdminNotice(msg);
+    window.setTimeout(() => setAdminNotice((prev) => (prev === msg ? null : prev)), 3600);
+  };
+
+  useEffect(() => {
+    if (!showDigestModal && !showStarModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowDigestModal(false);
+        setShowStarModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showDigestModal, showStarModal]);
+
+  const activeUnits = useMemo(
+    () => db.units.filter((u) => !u.isArchived),
+    [db.units]
+  );
+
+  const selectedDigestUnit = useMemo(
+    () => activeUnits.find((u) => u.id === digestUnitId) ?? activeUnits[0] ?? null,
+    [activeUnits, digestUnitId]
+  );
+
+  const fridayDigest = useMemo(() => {
+    if (!selectedDigestUnit) return null;
+    return buildFridayParentDigest({
+      unit: selectedDigestUnit,
+      classLabel: digestClassLabel.trim() || undefined,
+    });
+  }, [selectedDigestUnit, digestClassLabel]);
+
+  const selectedStarPupil = useMemo(
+    () => activeStudents.find((s) => s.code === starPupilCode) ?? activeStudents[0] ?? null,
+    [activeStudents, starPupilCode]
+  );
+
+  const starEmail = useMemo(() => {
+    if (!selectedStarPupil) return null;
+    const cs = db.classStates.find((c) => c.className === selectedStarPupil.className);
+    const activeUnit = db.units.find((u) => u.id === cs?.activeUnitId);
+    return buildStarOfWeekOutlookEmail({
+      student: selectedStarPupil,
+      unitTitle: activeUnit?.title,
+      reason: starReason,
+    });
+  }, [selectedStarPupil, db.classStates, db.units, starReason]);
+
+  const handleCopyOutlookDigest = async () => {
+    if (!fridayDigest) return;
+    try {
+      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        const htmlBlob = new Blob([fridayDigest.richHtml], { type: 'text/html' });
+        const textBlob = new Blob([fridayDigest.plainText], { type: 'text/plain' });
+        await navigator.clipboard.write([
+          new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob }),
+        ]);
+      } else {
+        await navigator.clipboard.writeText(fridayDigest.plainText);
+      }
+      setDigestCopiedType('outlook');
+      window.setTimeout(() => setDigestCopiedType(null), 2200);
+    } catch {
+      try {
+        await navigator.clipboard.writeText(fridayDigest.plainText);
+        setDigestCopiedType('outlook');
+        window.setTimeout(() => setDigestCopiedType(null), 2200);
+      } catch {
+        // Ignore clipboard denial
+      }
+    }
+  };
+
+  const handleCopyClassDojoDigest = async () => {
+    if (!fridayDigest) return;
+    try {
+      await navigator.clipboard.writeText(fridayDigest.plainText);
+      setDigestCopiedType('dojo');
+      window.setTimeout(() => setDigestCopiedType(null), 2200);
+    } catch {
+      // Ignore clipboard denial
+    }
+  };
 
   const classesInDossierYear = useMemo(() => {
     const set = new Set<string>();
@@ -544,6 +653,97 @@ export function SltReportsTab() {
         </div>
       </div>
 
+      {/* Admin & Parent Export Suite (SIMS 7 / Microsoft Outlook / ClassDojo / Passports) */}
+      <div className="no-print studio-card p-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-[#F7F6F2]/70">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <span className="rounded-md bg-[#2554D4]/10 px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+            Admin &amp; Parent Suite
+          </span>
+          <span className="hidden sm:inline text-slate-500 font-medium">
+            SIMS 7 · Microsoft Outlook · ClassDojo · Digital Passports
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const rows = exportSimsMarkbookCsv({
+                db,
+                yearFilter: selectedYear,
+                termFilter: selectedTerm,
+              });
+              flashAdminNotice(
+                `Exported SIMS 7 UTF-8 Markbook CSV for ${rows} ${rows === 1 ? 'pupil' : 'pupils'} (${selectedYear} · ${selectedTerm}).`
+              );
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100 transition-colors whitespace-nowrap"
+          >
+            <Download className="h-3.5 w-3.5" />
+            SIMS 7 Markbook CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDigestModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100 transition-colors whitespace-nowrap"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Friday Parent Digest
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (mode === 'dossier' && selectedPupil) {
+                setStarPupilCode(selectedPupil.code);
+              }
+              setShowStarModal(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-950 hover:bg-amber-100 transition-colors whitespace-nowrap"
+          >
+            <Award className="h-3.5 w-3.5" />
+            Star of Week (Outlook)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const targetList =
+                mode === 'dossier' && selectedPupil
+                  ? [selectedPupil]
+                  : activeStudents.filter(
+                      (s) => selectedYear === 'All KS2' || s.yearGroup === selectedYear
+                    );
+              printDigitalComputingPassports({
+                db,
+                students: targetList,
+                termLabel: selectedTerm === 'All Terms' ? '2026–2027' : `${selectedTerm} · 2026–2027`,
+              });
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-900 hover:bg-indigo-100 transition-colors whitespace-nowrap"
+          >
+            <BookOpen className="h-3.5 w-3.5" />
+            {mode === 'dossier' && selectedPupil
+              ? 'Print Pupil Passport (A4)'
+              : 'Print Computing Passports'}
+          </button>
+        </div>
+      </div>
+
+      {adminNotice && (
+        <div className="no-print flex items-center justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900">
+          <span className="inline-flex items-center gap-2">
+            <Check className="h-4 w-4 shrink-0 text-emerald-700" />
+            {adminNotice}
+          </span>
+          <button
+            type="button"
+            onClick={() => setAdminNotice(null)}
+            className="text-emerald-700 hover:text-emerald-950"
+            aria-label="Dismiss notice"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* ============================================================================
           MODE A: SLT COMPUTING ATTAINMENT SUMMARY REPORT (A4 PRINT READY)
           ============================================================================ */}
@@ -597,19 +797,19 @@ export function SltReportsTab() {
             <KpiCard
               label="Greater Depth"
               value={`${sltData.greaterDepthPct}%`}
-              sub={`${sltData.greaterDepthCount} pupils (21–25 / 25)`}
+              sub={`${sltData.greaterDepthCount} ${sltData.greaterDepthCount === 1 ? 'pupil' : 'pupils'} (21–25 / 25)`}
               tone="indigo"
             />
             <KpiCard
               label="Expected or Above"
               value={`${sltData.expectedPlusPct}%`}
-              sub={`${sltData.greaterDepthCount + sltData.expectedCount} pupils (15+ / 25)`}
+              sub={`${sltData.greaterDepthCount + sltData.expectedCount} ${sltData.greaterDepthCount + sltData.expectedCount === 1 ? 'pupil' : 'pupils'} (15+ / 25)`}
               tone="emerald"
             />
             <KpiCard
               label="Working Towards"
               value={`${sltData.workingTowardsPct}%`}
-              sub={`${sltData.workingTowardsCount} pupils (<15 / 25)`}
+              sub={`${sltData.workingTowardsCount} ${sltData.workingTowardsCount === 1 ? 'pupil' : 'pupils'} (<15 / 25)`}
               tone="amber"
             />
             <KpiCard
@@ -1028,6 +1228,243 @@ export function SltReportsTab() {
       )}
 
       {mode === 'bulk' && <BulkClassReportCommentsPanel db={db} />}
+
+      {/* Friday Parent Digest Modal (Microsoft Outlook Rich Text + ClassDojo Plain Text) */}
+      {showDigestModal && fridayDigest && selectedDigestUnit && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="friday-digest-title"
+          onClick={() => setShowDigestModal(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 bg-[#F7F6F2]">
+              <div>
+                <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                  Parent Communication · Outlook &amp; ClassDojo
+                </p>
+                <h2 id="friday-digest-title" className="font-display text-lg font-extrabold text-[#111827]">
+                  Friday Parent Digest Generator
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDigestModal(false)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
+                aria-label="Close Friday Parent Digest modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="digest-unit-select" className="block text-xs font-bold text-slate-700 mb-1">
+                    Curriculum Unit (Word Wall Source)
+                  </label>
+                  <select
+                    id="digest-unit-select"
+                    value={selectedDigestUnit.id}
+                    onChange={(e) => setDigestUnitId(e.target.value)}
+                    className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                  >
+                    {activeUnits.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.yearGroup} · {u.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="digest-class-label" className="block text-xs font-bold text-slate-700 mb-1">
+                    Class Label (Optional, e.g. 4A)
+                  </label>
+                  <input
+                    id="digest-class-label"
+                    type="text"
+                    value={digestClassLabel}
+                    onChange={(e) => setDigestClassLabel(e.target.value)}
+                    placeholder={`All ${selectedDigestUnit.yearGroup} Classes`}
+                    className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 text-xs">
+                <div className="font-bold text-[#1E3A8A]">Subject Line:</div>
+                <div className="mt-0.5 font-semibold text-slate-900">{fridayDigest.subject}</div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                  Preview (Includes “3 Questions to Ask at Dinner” from Word Wall)
+                </div>
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-800">
+                  {fridayDigest.plainText}
+                </pre>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-[#F7F6F2] px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => void handleCopyClassDojoDigest()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+              >
+                {digestCopiedType === 'dojo' ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Copied Plain Text for ClassDojo!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy Plain Text (ClassDojo)
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyOutlookDigest()}
+                className="studio-btn-primary text-xs px-4 py-2"
+              >
+                {digestCopiedType === 'outlook' ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    Copied Rich Text for Outlook!
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-3.5 w-3.5" />
+                    Copy Rich Text (Microsoft Outlook)
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Star of the Week Microsoft Outlook Commendation Email Modal */}
+      {showStarModal && starEmail && selectedStarPupil && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="star-email-title"
+          onClick={() => setShowStarModal(false)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden flex flex-col max-h-[88vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 bg-amber-50/70">
+              <div>
+                <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                  Parent Commendation · Microsoft Outlook
+                </p>
+                <h2 id="star-email-title" className="font-display text-lg font-extrabold text-[#111827]">
+                  Star of the Week Email
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowStarModal(false)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-amber-100 hover:text-slate-900"
+                aria-label="Close Star of the Week modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="star-pupil-select" className="block text-xs font-bold text-slate-700 mb-1">
+                    Select Pupil
+                  </label>
+                  <select
+                    id="star-pupil-select"
+                    value={selectedStarPupil.code}
+                    onChange={(e) => setStarPupilCode(e.target.value)}
+                    className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                  >
+                    {activeStudents.map((s) => (
+                      <option key={s.code} value={s.code}>
+                        {s.displayName} ({s.className} · {s.yearGroup})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="star-reason-input" className="block text-xs font-bold text-slate-700 mb-1">
+                    Specific Praise (Optional)
+                  </label>
+                  <input
+                    id="star-reason-input"
+                    type="text"
+                    value={starReason}
+                    onChange={(e) => setStarReason(e.target.value)}
+                    placeholder="e.g. debugging their Scratch sequence independently"
+                    className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5 text-xs">
+                <div className="font-bold text-amber-900">Subject:</div>
+                <div className="mt-0.5 font-semibold text-slate-900">{starEmail.subject}</div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-800">
+                  {starEmail.body}
+                </pre>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-200 bg-[#F7F6F2] px-5 py-3.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(`Subject: ${starEmail.subject}\n\n${starEmail.body}`);
+                    setStarCopied(true);
+                    window.setTimeout(() => setStarCopied(false), 2200);
+                  } catch {
+                    // Ignore clipboard error
+                  }
+                }}
+                className="studio-btn-secondary text-xs px-3.5 py-2"
+              >
+                {starCopied ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-700" />
+                    Copied Email!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    Copy for Outlook
+                  </>
+                )}
+              </button>
+              <a
+                href={starEmail.mailtoUrl}
+                className="studio-btn-primary text-xs px-4 py-2 inline-flex items-center gap-1.5"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Open in Microsoft Outlook
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

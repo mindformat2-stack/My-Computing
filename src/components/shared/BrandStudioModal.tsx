@@ -1,5 +1,5 @@
 import { ExternalLink, Layers, Palette, Shapes, Sparkles, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   BRAND_ICON_LINKS,
   BRAND_LOCKUP_LINKS,
@@ -57,8 +57,24 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
   const [tab, setTab] = useState<StudioSectionTab>('overview');
   const [iconFilter, setIconFilter] = useState<'all' | 'platform' | 'curriculum' | 'mastery'>('all');
   const [yearFilter, setYearFilter] = useState<'All' | YearGroup>('All');
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
 
   useLockBodyScroll(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (bodyScrollRef.current) {
+      bodyScrollRef.current.scrollTop = 0;
+    }
+  }, [tab, open]);
 
   if (!open) return null;
 
@@ -155,7 +171,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
         </div>
 
         {/* Scrollable Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 space-y-5">
+        <div
+          ref={bodyScrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 space-y-5"
+        >
           {tab === 'overview' && (
             <>
               {/* Exact Core Tokens */}

@@ -1003,15 +1003,15 @@ export const KS2_TOOL_GUIDES: ComputingToolGuide[] = [
     unitMatchIds: ['y3-u1-connecting', 'y4-u1-internet'],
     accentHex: '#0284C7',
     badgeClasses: 'border-sky-200 bg-sky-50 text-sky-900',
-    primaryUrl: 'https://musiclab.chromeexperiments.com/Song-Maker/',
-    primaryUrlLabel: 'Open Chrome Music Lab',
+    primaryUrl: 'https://www.bbc.co.uk/bitesize/topics/zs7s4wx',
+    primaryUrlLabel: 'Open BBC Bitesize: Networks & The Internet',
     secondaryUrl: 'https://www.scratchfoundation.org/learn/learning-library',
     secondaryUrlLabel: 'KS2 Computing Reference Library',
     tagline: 'See how Inputs, Switches, Wi-Fi Access Points, Servers, Routers & Web Browsers connect together',
     beginnerOverview:
       'Every digital device follows Input → Process → Output. Inside school, a Network Switch links wired PCs, a Wireless Access Point (WAP) links Wi-Fi tablets, and a Server stores everyone’s files safely. Linking millions of networks together via Routers creates the global Internet!',
     whereToStart:
-      'Trace a message on the diagram from your tablet or laptop → WAP / Switch → School Server or Router → Web Server. Then explore a live interactive web app like Chrome Music Lab in your browser!',
+      'Trace a message on the diagram from your tablet or laptop → WAP / Switch → School Server or Router → Web Server. Then explore BBC Bitesize’s interactive KS2 Networks & The Internet guides!',
     workspaceCallouts: [
       {
         badge: '1',

@@ -20,25 +20,34 @@
   <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
   <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: AUDACITY / BANDLAB</text>
   <g transform="translate(80, 0)">
-    
-        
-          <rect x="64" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="116" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="162" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 01</text>
-        
-          <rect x="288" y="338" width="196" height="90" rx="14" fill="#FFFFFF" stroke="#E04E32" stroke-width="3"/>
-          <circle cx="358" cy="366" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="386" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 02</text>
-        
-          <rect x="512" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="600" cy="376" r="18" fill="#E04E32" fill-opacity="0.9"/>
-          <text x="610" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 03</text>
-        
-          <rect x="736" y="338" width="196" height="90" rx="14" fill="#F7F6F2" stroke="rgba(17,24,39,0.2)" stroke-width="2"/>
-          <circle cx="842" cy="366" r="18" fill="#E04E32" fill-opacity="0.35"/>
-          <text x="834" y="416" text-anchor="middle" fill="#475467" font-size="12" font-family="IBM Plex Mono, monospace">FRAME 04</text>
-        
-      
+    <!-- Track 1: Voice Waveform -->
+    <rect x="28" y="304" width="128" height="44" rx="10" fill="#E04E32"/>
+    <text x="92" y="324" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">TRACK 1 · VOICE</text>
+    <text x="92" y="340" text-anchor="middle" fill="#FFE4DF" font-size="10" font-family="IBM Plex Mono, monospace">MIC · 100% VOL</text>
+    <rect x="168" y="304" width="800" height="44" rx="10" fill="#FFFFFF" stroke="#E04E32" stroke-width="2"/>
+    <path d="M188 326 L204 316 L220 338 L236 312 L252 340 L268 318 L284 334 L300 326 L340 326 L356 312 L372 340 L388 315 L404 337 L420 318 L436 334 L452 326 L500 326 L516 310 L532 342 L548 314 L564 338 L580 316 L596 335 L612 326 L680 326 L696 314 L712 339 L728 316 L744 336 L760 326 L948 326" stroke="#E04E32" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <!-- Track 2: Intro Music with Fade-In & Ducking -->
+    <rect x="28" y="358" width="128" height="44" rx="10" fill="#2554D4"/>
+    <text x="92" y="378" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">TRACK 2 · MUSIC</text>
+    <text x="92" y="394" text-anchor="middle" fill="#DBEAFE" font-size="10" font-family="IBM Plex Mono, monospace">FADE IN · 35%</text>
+    <rect x="168" y="358" width="800" height="44" rx="10" fill="#FFFFFF" stroke="#2554D4" stroke-width="2"/>
+    <polygon points="178,396 260,368 880,368 958,396" fill="#2554D4" fill-opacity="0.16" stroke="#2554D4" stroke-width="2"/>
+    <text x="242" y="385" fill="#1E3A8A" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">FADE IN</text>
+    <text x="568" y="385" text-anchor="middle" fill="#1E3A8A" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">SOFT BACKGROUND BED (DUCKED UNDER VOICE)</text>
+    <text x="908" y="385" text-anchor="end" fill="#1E3A8A" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">FADE OUT</text>
+    <!-- Track 3: SFX -->
+    <rect x="28" y="412" width="128" height="44" rx="10" fill="#0F8B6D"/>
+    <text x="92" y="432" text-anchor="middle" fill="#FFFFFF" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">TRACK 3 · SFX</text>
+    <text x="92" y="448" text-anchor="middle" fill="#D1FAE5" font-size="10" font-family="IBM Plex Mono, monospace">CHIME · TRIM</text>
+    <rect x="168" y="412" width="800" height="44" rx="10" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2"/>
+    <rect x="184" y="421" width="110" height="26" rx="7" fill="#0F8B6D" fill-opacity="0.18" stroke="#0F8B6D" stroke-width="1.5"/>
+    <text x="239" y="438" text-anchor="middle" fill="#065F46" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">INTRO CHIME</text>
+    <rect x="820" y="421" width="130" height="26" rx="7" fill="#0F8B6D" fill-opacity="0.18" stroke="#0F8B6D" stroke-width="1.5"/>
+    <text x="885" y="438" text-anchor="middle" fill="#065F46" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">OUTRO JINGLE</text>
+    <!-- Playhead -->
+    <line x1="468" y1="298" x2="468" y2="460" stroke="#D98A16" stroke-width="3"/>
+    <polygon points="460,298 476,298 468,309" fill="#D98A16"/>
+  
   </g>
 
   <!-- Vocabulary Bar -->

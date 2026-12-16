@@ -20,29 +20,28 @@
   <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
   <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: SCRATCH</text>
   <g transform="translate(80, 0)">
-    
-        
-          
-          <rect x="64" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="164" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">WHEN START</text>
-          <text x="164" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Event</text>
-        
-          <line x1="264" y1="382" x2="288" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="288" y="346" width="200" height="72" rx="14" fill="#0F8B6D" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="388" y="378" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">REPEAT × 4</text>
-          <text x="388" y="400" text-anchor="middle" fill="#D9F7EE" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Loop</text>
-        
-          <line x1="488" y1="382" x2="512" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="512" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="612" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">IF SENSOR > 1</text>
-          <text x="612" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Selection</text>
-        
-          <line x1="712" y1="382" x2="736" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="736" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="836" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">LED + SCORE</text>
-          <text x="836" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Output</text>
-        
-      
+    <!-- Count-Controlled Loop -->
+    <rect x="40" y="306" width="386" height="148" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
+    <text x="62" y="332" fill="#0F8B6D" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">COUNT-CONTROLLED LOOP (FINITE)</text>
+    <rect x="62" y="346" width="342" height="32" rx="8" fill="#D98A16"/>
+    <text x="78" y="367" fill="#FFFFFF" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">repeat (10) times</text>
+    <rect x="86" y="384" width="318" height="28" rx="6" fill="#2554D4"/>
+    <text x="102" y="403" fill="#FFFFFF" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">change y by (-12) · spin sprite</text>
+    <text x="62" y="438" fill="#475467" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Stops automatically after exact count!</text>
+
+    <!-- VS Pill -->
+    <circle cx="484" cy="380" r="26" fill="#111827"/>
+    <text x="484" y="385" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" font-family="IBM Plex Mono, monospace">VS</text>
+
+    <!-- Infinite Forever Loop -->
+    <rect x="542" y="306" width="424" height="148" rx="14" fill="#FFFFFF" stroke="#2554D4" stroke-width="2.5"/>
+    <text x="564" y="332" fill="#2554D4" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">INFINITE LOOP (GAME ENGINE)</text>
+    <rect x="564" y="346" width="380" height="32" rx="8" fill="#0F8B6D"/>
+    <text x="580" y="367" fill="#FFFFFF" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">forever [ game loop ]</text>
+    <rect x="588" y="384" width="356" height="28" rx="6" fill="#E04E32"/>
+    <text x="604" y="403" fill="#FFFFFF" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">glide to random · if touching paddle → +1</text>
+    <text x="564" y="438" fill="#475467" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Runs continuously until the game ends!</text>
+  
   </g>
 
   <!-- Vocabulary Bar -->

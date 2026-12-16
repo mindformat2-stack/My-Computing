@@ -20,29 +20,28 @@
   <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
   <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: SCRATCH</text>
   <g transform="translate(80, 0)">
-    
-        
-          
-          <rect x="64" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="164" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">WHEN START</text>
-          <text x="164" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Event</text>
-        
-          <line x1="264" y1="382" x2="288" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="288" y="346" width="200" height="72" rx="14" fill="#0F8B6D" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="388" y="378" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">REPEAT × 4</text>
-          <text x="388" y="400" text-anchor="middle" fill="#D9F7EE" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Loop</text>
-        
-          <line x1="488" y1="382" x2="512" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="512" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="612" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">IF SENSOR > 1</text>
-          <text x="612" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Selection</text>
-        
-          <line x1="712" y1="382" x2="736" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="736" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="836" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">LED + SCORE</text>
-          <text x="836" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Output</text>
-        
-      
+    <!-- Quiz Condition Diamond -->
+    <rect x="38" y="340" width="218" height="80" rx="12" fill="#2554D4"/>
+    <text x="147" y="374" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800" font-family="IBM Plex Mono, monospace">ask &quot;Capital of Qatar?&quot;</text>
+    <text x="147" y="398" text-anchor="middle" fill="#DBEAFE" font-size="12" font-family="Plus Jakarta Sans, sans-serif">and wait for answer</text>
+
+    <line x1="256" y1="380" x2="298" y2="380" stroke="#111827" stroke-width="3"/>
+    <polygon points="440,308 580,380 440,452 300,380" fill="#FEF3C7" stroke="#D98A16" stroke-width="3"/>
+    <text x="440" y="375" text-anchor="middle" fill="#92400E" font-size="13" font-weight="800" font-family="IBM Plex Mono, monospace">IF answer =</text>
+    <text x="440" y="395" text-anchor="middle" fill="#111827" font-size="15" font-weight="800" font-family="IBM Plex Mono, monospace">&quot;Doha&quot; ?</text>
+
+    <!-- True / False Branches -->
+    <line x1="580" y1="358" x2="656" y2="338" stroke="#0F8B6D" stroke-width="3"/>
+    <line x1="580" y1="402" x2="656" y2="422" stroke="#E04E32" stroke-width="3"/>
+
+    <rect x="658" y="306" width="308" height="64" rx="12" fill="#ECFDF5" stroke="#0F8B6D" stroke-width="2.5"/>
+    <text x="678" y="330" fill="#0F8B6D" font-size="11" font-weight="800" font-family="IBM Plex Mono, monospace">THEN (CONDITION = TRUE)</text>
+    <text x="678" y="352" fill="#065F46" font-size="13" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">say &quot;Spot on!&quot; · play Win · Score +1</text>
+
+    <rect x="658" y="390" width="308" height="64" rx="12" fill="#FEF2F2" stroke="#E04E32" stroke-width="2.5"/>
+    <text x="678" y="414" fill="#E04E32" font-size="11" font-weight="800" font-family="IBM Plex Mono, monospace">ELSE (CONDITION = FALSE)</text>
+    <text x="678" y="436" fill="#991B1B" font-size="13" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">say &quot;Good try! Hint: Starts with D.&quot;</text>
+  
   </g>
 
   <!-- Vocabulary Bar -->

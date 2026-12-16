@@ -254,6 +254,56 @@ export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): St
         .map((item) => cleanText(item, 50))
     : [];
 
+  const rawAccessibility =
+    raw?.accessibility && typeof raw.accessibility === 'object'
+      ? {
+          readingFriendly: Boolean(raw.accessibility.readingFriendly),
+          highContrast: Boolean(raw.accessibility.highContrast),
+          reducedMotion: Boolean(raw.accessibility.reducedMotion),
+        }
+      : undefined;
+
+  const rawSaduBanner =
+    typeof raw?.saduBannerSvg === 'string' &&
+    raw.saduBannerSvg.trim().startsWith('data:image/svg+xml') &&
+    raw.saduBannerSvg.length <= 28000
+      ? raw.saduBannerSvg.trim()
+      : '';
+
+  const rawCodeDoctorStamps =
+    typeof raw?.codeDoctorStamps === 'number' && Number.isFinite(raw.codeDoctorStamps)
+      ? Math.max(0, Math.min(999, Math.round(raw.codeDoctorStamps)))
+      : 0;
+
+  const rawMinerals = Array.isArray(raw?.unearthedMinerals)
+    ? Array.from(
+        new Set(
+          raw.unearthedMinerals
+            .filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
+            .map((m) => cleanText(m, 40))
+        )
+      ).slice(0, 20)
+    : [];
+
+  const rawKudosReceived = Array.isArray(raw?.kudosReceived)
+    ? raw.kudosReceived
+        .filter((k) => Boolean(k && typeof k === 'object'))
+        .slice(0, 40)
+        .map((k) => ({
+          id: cleanText(k.id, 60) || `kudos_${Math.random().toString(36).slice(2, 8)}`,
+          stampId: cleanText(k.stampId, 40) || 'helpful-coder',
+          fromFirstName: cleanText(k.fromFirstName, 40) || 'Classmate',
+          fromClassName: cleanText(k.fromClassName, 20),
+          sentAt: cleanText(k.sentAt, 40) || new Date().toISOString(),
+        }))
+    : [];
+
+  const rawKudosSentDates = Array.isArray(raw?.kudosSentDates)
+    ? raw.kudosSentDates
+        .filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.trim()))
+        .slice(-30)
+    : [];
+
   return {
     preferredName: cleanText(raw?.preferredName, PROFILE_LIMITS.studentPreferredName),
     houseTeam: cleanText(raw?.houseTeam, PROFILE_LIMITS.studentHouseTeam),
@@ -270,6 +320,13 @@ export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): St
     seenUnlockIds,
     classroomPoints: rawPoints,
     classroomPointHistory: rawHistory,
+    ...(rawAccessibility ? { accessibility: rawAccessibility } : {}),
+    ...(rawSaduBanner ? { saduBannerSvg: rawSaduBanner } : {}),
+    ...(rawCodeDoctorStamps > 0 ? { codeDoctorStamps: rawCodeDoctorStamps } : {}),
+    ...(raw?.aiFactCheckerEarned ? { aiFactCheckerEarned: true } : {}),
+    ...(rawMinerals.length > 0 ? { unearthedMinerals: rawMinerals } : {}),
+    ...(rawKudosReceived.length > 0 ? { kudosReceived: rawKudosReceived } : {}),
+    ...(rawKudosSentDates.length > 0 ? { kudosSentDates: rawKudosSentDates } : {}),
     updatedAt: cleanText(raw?.updatedAt, PROFILE_LIMITS.updatedAt),
   };
 }

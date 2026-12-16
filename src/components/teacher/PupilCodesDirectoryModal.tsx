@@ -7,12 +7,14 @@ import {
   FileSpreadsheet,
   Filter,
   Printer,
+  QrCode,
   Search,
   Square,
   Users,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import QRCode from 'qrcode';
+import { useEffect, useMemo, useState } from 'react';
 import { HOUSE_STYLE_CRESTS } from '../../data/houseStyleAssets';
 import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { dataService } from '../../services/dataService';
@@ -40,10 +42,20 @@ export function PupilCodesDirectoryModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'class-name' | 'name' | 'code'>('class-name');
   const [includeSamplesInPrint, setIncludeSamplesInPrint] = useState(false);
+  const [includeQrCodes, setIncludeQrCodes] = useState(true);
   const [selectedCodes, setSelectedCodes] = useState<string[]>([]);
   const [showAllRows, setShowAllRows] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
 
   const activeStudents = useMemo(() => students.filter((s) => s.active), [students]);
 
@@ -152,7 +164,7 @@ export function PupilCodesDirectoryModal({
     setSelectedCodes([]);
   };
 
-  const handlePrintLoginCards = () => {
+  const handlePrintLoginCards = async () => {
     if (targetStudents.length === 0) return;
     const dateStr = new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
@@ -160,9 +172,29 @@ export function PupilCodesDirectoryModal({
       year: 'numeric',
     }).format(new Date());
 
+    const qrMap = new Map<string, string>();
+    if (includeQrCodes) {
+      await Promise.all(
+        targetStudents.map(async (pupil) => {
+          try {
+            const url = `https://mycomputing.ai.studio/?code=${encodeURIComponent(pupil.code)}`;
+            const dataUrl = await QRCode.toDataURL(url, {
+              width: 112,
+              margin: 1,
+              color: { dark: '#111827', light: '#FFFFFF' },
+            });
+            qrMap.set(pupil.code, dataUrl);
+          } catch {
+            // Fallback cleanly without QR if canvas generation fails
+          }
+        })
+      );
+    }
+
     const cardsHtml = targetStudents
-      .map(
-        (pupil) => `
+      .map((pupil) => {
+        const qrDataUrl = includeQrCodes ? qrMap.get(pupil.code) : undefined;
+        return `
           <div class="login-card">
             <div class="card-top">
               <img src="${HOUSE_STYLE_CRESTS.nisWestBay}" alt="" class="crest" />
@@ -174,21 +206,28 @@ export function PupilCodesDirectoryModal({
             </div>
             <div class="pupil-name">${escapePrintHtml(pupil.displayName)}</div>
             <div class="pupil-sub">${escapePrintHtml(pupil.yearGroup)} · Computing Portal</div>
-            <div class="code-box">
-              <span class="code-label">MY SECRET CODE</span>
-              <span class="code-val">${escapePrintHtml(pupil.code)}</span>
+            <div class="${qrDataUrl ? 'code-qr-row' : ''}">
+              <div class="code-box">
+                <span class="code-label">MY SECRET CODE</span>
+                <span class="code-val">${escapePrintHtml(pupil.code)}</span>
+              </div>
+              ${
+                qrDataUrl
+                  ? `<div class="qr-wrap"><img src="${qrDataUrl}" alt="QR login for ${escapePrintHtml(pupil.displayName)}" class="qr-img" /><span class="qr-cap">Scan to Sign In</span></div>`
+                  : ''
+              }
             </div>
             <div class="card-foot">Keep your code safe · ${escapePrintHtml(SCHOOL_INFO.teacherName)}</div>
           </div>
-        `
-      )
+        `;
+      })
       .join('');
 
     const bodyHtml = `
       <div class="sheet-header">
         <div>
           <h1>Pupil Login Cards — ${escapePrintHtml(filterSummaryLabel)}</h1>
-          <p>${targetStudents.length} pupil card${targetStudents.length === 1 ? '' : 's'} · ${dateStr} · Cut along the dashed lines</p>
+          <p>${targetStudents.length} pupil card${targetStudents.length === 1 ? '' : 's'} · ${dateStr} · ${includeQrCodes ? 'QR Quick-Login Enabled · ' : ''}Cut along the dashed lines</p>
         </div>
         <img src="${HOUSE_STYLE_CRESTS.nisWestBay}" alt="" style="height:40px;width:auto;object-fit:contain;" />
       </div>
@@ -249,6 +288,39 @@ export function PupilCodesDirectoryModal({
         font-size: 10px;
         color: #475467;
         margin-bottom: 8px;
+      }
+      .code-qr-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .code-qr-row .code-box {
+        flex: 1;
+        margin-bottom: 0;
+      }
+      .qr-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 3px;
+        background: #ffffff;
+        flex-shrink: 0;
+      }
+      .qr-img {
+        width: 56px;
+        height: 56px;
+        display: block;
+      }
+      .qr-cap {
+        font-size: 7px;
+        font-weight: 800;
+        color: #475467;
+        text-transform: uppercase;
+        margin-top: 1px;
       }
       .code-box {
         background: #EFF6FF;
@@ -499,8 +571,21 @@ export function PupilCodesDirectoryModal({
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
+                onClick={() => setIncludeQrCodes((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  includeQrCodes
+                    ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
+                    : 'border-slate-300 bg-slate-50 text-slate-600'
+                }`}
+                title="Toggle scannable QR quick-login codes on printable pupil cards"
+              >
+                <QrCode className="h-3.5 w-3.5 shrink-0" />
+                <span>QR: {includeQrCodes ? 'On' : 'Off'}</span>
+              </button>
+              <button
+                type="button"
                 disabled={targetStudents.length === 0}
-                onClick={handlePrintLoginCards}
+                onClick={() => void handlePrintLoginCards()}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#1B3FA8] disabled:opacity-40 whitespace-nowrap"
               >
                 <Printer className="h-3.5 w-3.5 shrink-0" />

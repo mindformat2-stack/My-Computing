@@ -179,23 +179,44 @@ export function printVisualBadgesSheet(student: Student, badges: PupilBadgeStatu
   });
 }
 
+const BADGE_DOCK_STORAGE_KEY = 'mycomputing_badge_dock_collapsed_v1';
+
+function loadBadgeDockCollapsed(): boolean {
+  try {
+    const saved = window.sessionStorage.getItem(BADGE_DOCK_STORAGE_KEY);
+    if (saved === 'false') return false;
+    return true; // Default collapsed so it never overlaps bottom-right CTAs
+  } catch {
+    return true;
+  }
+}
+
 export function PupilBadgeDock({
   student,
   badges,
   allowPrinting,
   onOpenTrophyRoom,
 }: PupilBadgeDockProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState<boolean>(loadBadgeDockCollapsed);
   const [selectedBadge, setSelectedBadge] = useState<PupilBadgeStatus | null>(null);
+
+  const updateCollapsed = (next: boolean) => {
+    setCollapsed(next);
+    try {
+      window.sessionStorage.setItem(BADGE_DOCK_STORAGE_KEY, String(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const earnedCount = badges.filter((b) => b.unlocked).length;
 
   return (
     <div className="fixed bottom-0 inset-x-0 z-40 pointer-events-none no-print px-2 sm:px-4 pb-2">
-      <div className="mx-auto max-w-6xl relative pointer-events-auto">
+      <div className="mx-auto max-w-6xl relative pointer-events-none">
         {/* Badge Detail Popover */}
         {selectedBadge && !collapsed && (
-          <div className="mb-2 ml-auto mr-auto sm:ml-0 max-w-sm rounded-2xl border-2 border-[#2554D4] bg-white p-3.5 shadow-2xl">
+          <div className="pointer-events-auto mb-2 ml-0 mr-auto max-w-sm rounded-2xl border-2 border-[#2554D4] bg-white p-3.5 shadow-2xl">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <BadgeEmblem
@@ -253,13 +274,13 @@ export function PupilBadgeDock({
           </div>
         )}
 
-        {/* Collapsed Compact Pill */}
+        {/* Collapsed Compact Pill — Docked Bottom-Left */}
         {collapsed ? (
-          <div className="flex justify-end">
+          <div className="flex justify-start">
             <button
               type="button"
-              onClick={() => setCollapsed(false)}
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[#2554D4] bg-white/95 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-[#111827] shadow-lg hover:bg-blue-50 transition-all"
+              onClick={() => updateCollapsed(false)}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border-2 border-[#2554D4] bg-white/95 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold text-[#111827] shadow-lg hover:bg-blue-50 transition-all"
             >
               <Award className="h-4 w-4 text-[#D98A16]" />
               <span>
@@ -270,7 +291,7 @@ export function PupilBadgeDock({
           </div>
         ) : (
           /* Expanded Visual Badges Dock */
-          <div className="rounded-2xl border-2 border-[#2554D4]/30 bg-white/95 backdrop-blur-md px-3 py-2 shadow-xl">
+          <div className="pointer-events-auto rounded-2xl border-2 border-[#2554D4]/30 bg-white/95 backdrop-blur-md px-3 py-2 shadow-xl">
             <div className="flex items-center gap-2 sm:gap-3">
               {/* Left Badge Counter */}
               <button
@@ -354,7 +375,7 @@ export function PupilBadgeDock({
                   type="button"
                   onClick={() => {
                     setSelectedBadge(null);
-                    setCollapsed(true);
+                    updateCollapsed(true);
                   }}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
                   title="Minimise Badges Bar"

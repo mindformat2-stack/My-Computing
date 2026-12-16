@@ -20,29 +20,34 @@
   <rect x="80" y="246" width="1040" height="232" rx="18" fill="#F7F6F2" stroke="#111827" stroke-opacity="0.1" stroke-width="1.5"/>
   <text x="108" y="284" fill="#667085" font-size="13" font-family="IBM Plex Mono, monospace">CLASSROOM CONCEPT BLUEPRINT  ·  SOFTWARE TOOL: SCRATCH</text>
   <g transform="translate(80, 0)">
-    
-        
-          
-          <rect x="64" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="164" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">WHEN START</text>
-          <text x="164" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Event</text>
-        
-          <line x1="264" y1="382" x2="288" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="288" y="346" width="200" height="72" rx="14" fill="#0F8B6D" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="388" y="378" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">REPEAT × 4</text>
-          <text x="388" y="400" text-anchor="middle" fill="#D9F7EE" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Loop</text>
-        
-          <line x1="488" y1="382" x2="512" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="512" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="612" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">IF SENSOR > 1</text>
-          <text x="612" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Selection</text>
-        
-          <line x1="712" y1="382" x2="736" y2="382" stroke="#0F8B6D" stroke-width="3"/>
-          <rect x="736" y="346" width="200" height="72" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
-          <text x="836" y="378" text-anchor="middle" fill="#111827" font-size="15" font-weight="700" font-family="IBM Plex Mono, monospace">LED + SCORE</text>
-          <text x="836" y="400" text-anchor="middle" fill="#667085" font-size="13" font-family="Plus Jakarta Sans, sans-serif">Output</text>
-        
-      
+    <!-- Arrow Key Events -->
+    <rect x="44" y="308" width="270" height="144" rx="14" fill="#FFFFFF" stroke="#0F8B6D" stroke-width="2.5"/>
+    <text x="179" y="332" text-anchor="middle" fill="#0F8B6D" font-size="12" font-weight="700" font-family="IBM Plex Mono, monospace">EVENT TRIGGERS (KEYS)</text>
+    <rect x="150" y="346" width="58" height="40" rx="8" fill="#D98A16"/>
+    <text x="179" y="371" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800" font-family="IBM Plex Mono, monospace">↑</text>
+    <rect x="84" y="394" width="58" height="40" rx="8" fill="#D98A16"/>
+    <text x="113" y="419" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800" font-family="IBM Plex Mono, monospace">←</text>
+    <rect x="150" y="394" width="58" height="40" rx="8" fill="#D98A16"/>
+    <text x="179" y="419" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800" font-family="IBM Plex Mono, monospace">↓</text>
+    <rect x="216" y="394" width="58" height="40" rx="8" fill="#D98A16"/>
+    <text x="245" y="419" text-anchor="middle" fill="#FFFFFF" font-size="16" font-weight="800" font-family="IBM Plex Mono, monospace">→</text>
+
+    <!-- Actions Block Stack -->
+    <rect x="352" y="314" width="248" height="36" rx="8" fill="#2554D4"/>
+    <text x="370" y="337" fill="#FFFFFF" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">point in direction (90)</text>
+    <rect x="352" y="358" width="248" height="36" rx="8" fill="#2554D4"/>
+    <text x="370" y="381" fill="#FFFFFF" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">move (10) steps</text>
+    <rect x="352" y="402" width="248" height="36" rx="8" fill="#0F8B6D"/>
+    <text x="370" y="425" fill="#FFFFFF" font-size="13" font-weight="700" font-family="IBM Plex Mono, monospace">pen down · erase all [R]</text>
+
+    <!-- Maze Drawing Stage -->
+    <rect x="636" y="308" width="330" height="144" rx="14" fill="#FFFFFF" stroke="#2554D4" stroke-width="2.5"/>
+    <text x="656" y="330" fill="#2554D4" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace">MAZE &amp; PEN TRAIL OUTPUT</text>
+    <polyline points="668,426 668,360 764,360 764,412 854,412 854,352 930,352" stroke="#0F8B6D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <circle cx="668" cy="426" r="8" fill="#2554D4"/>
+    <circle cx="930" cy="352" r="10" fill="#E04E32"/>
+    <text x="930" y="356" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800" font-family="IBM Plex Mono, monospace">★</text>
+  
   </g>
 
   <!-- Vocabulary Bar -->

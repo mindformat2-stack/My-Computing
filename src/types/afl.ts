@@ -18,6 +18,20 @@ export interface ClassroomPointAward {
   awardedAt: string;
 }
 
+export interface PupilAccessibilityPrefs {
+  readingFriendly?: boolean;
+  highContrast?: boolean;
+  reducedMotion?: boolean;
+}
+
+export interface PeerKudosStamp {
+  id: string;
+  stampId: string;
+  fromFirstName: string;
+  fromClassName: string;
+  sentAt: string;
+}
+
 export interface StudentProfile {
   preferredName?: string;
   houseTeam?: string;
@@ -34,6 +48,13 @@ export interface StudentProfile {
   seenUnlockIds?: string[];
   classroomPoints?: number;
   classroomPointHistory?: ClassroomPointAward[];
+  accessibility?: PupilAccessibilityPrefs;
+  saduBannerSvg?: string;
+  codeDoctorStamps?: number;
+  aiFactCheckerEarned?: boolean;
+  unearthedMinerals?: string[];
+  kudosReceived?: PeerKudosStamp[];
+  kudosSentDates?: string[];
   updatedAt?: string;
 }
 
@@ -386,6 +407,7 @@ export interface MagicalBird {
   coinValue: number;
   gemValue: number;
   hatchedAt: string;
+  ecoFact?: string;
 }
 
 export interface PupilGameHighScores {
@@ -393,6 +415,7 @@ export interface PupilGameHighScores {
   skyDash: number;
   bugBuster: number;
   vaultHeist: number;
+  packetPost?: number;
 }
 
 export type AbilityTier = 'foundation' | 'core' | 'stretch';
@@ -402,6 +425,7 @@ export interface LessonUnlockProgress {
   slidesViewed?: boolean;
   objectivesRated?: boolean;
   checkInDone?: boolean;
+  checkedGuideSteps?: number[];
 }
 
 export interface ActivityRewardLogEntry {
@@ -536,6 +560,8 @@ export interface ScheduleSettings {
   forcedLessonsByYear?: Record<string, ForcedLessonAssignment>; // key: yearGroup -> forced lesson
   platformActivityLog?: PlatformActivityLogEntry[]; // Bounded recent platform activity audit log (max 180)
   unitBirdScarcity?: UnitBirdScarcityConfig; // Unit-wide scarce Super Rare & Legendary bird rules + Golden Sparks
+  teacherAutoLockMinutes?: 5 | 10 | 15; // Configurable Teacher inactivity auto-lock (default 10 min)
+  classroomFocusLight?: 'green' | 'amber' | 'red'; // Synced Lab / Partner / Eyes on Board classroom signal
 }
 
 export interface AssignedAid {
