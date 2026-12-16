@@ -1,0 +1,273 @@
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Hand,
+  Radio,
+  Sparkles,
+  Video,
+  X,
+} from 'lucide-react';
+import { useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type { Student, VirtualPushedActivity } from '../../types/afl';
+import {
+  InteractiveVisualAidsDeck,
+  type VisualAidId,
+} from '../shared/InteractiveVisualAidsDeck';
+import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
+
+interface PupilVirtualClassroomBarProps {
+  student: Student;
+  onLaunchActivity: (activity: VirtualPushedActivity) => void;
+}
+
+export function PupilVirtualClassroomBar({
+  student,
+  onLaunchActivity,
+}: PupilVirtualClassroomBarProps) {
+  const db = useAfLDatabase();
+  const session = db.settings.schedule.virtualClassroom ?? null;
+  const [collapsed, setCollapsed] = useState(false);
+  const [openInlineSimulator, setOpenInlineSimulator] = useState(false);
+
+  if (!session || !session.active) return null;
+
+  // Scope filter: only show to targeted pupils
+  const isTargeted =
+    session.targetScope === 'all' ||
+    (session.targetScope === 'year' && session.targetYearGroup === student.yearGroup) ||
+    (session.targetScope === 'class' && session.targetClassName === student.className);
+
+  if (!isTargeted) return null;
+
+  const myStatus = session.pupilStatuses?.[student.code]?.status ?? 'working';
+  const livePoll = session.livePoll ?? null;
+  const myPollAnswer = livePoll?.responses?.[student.code] ?? null;
+  const pushed = session.pushedActivity ?? null;
+
+  const pushedUnit = pushed?.unitId
+    ? db.units.find((u) => u.id === pushed.unitId) ?? null
+    : null;
+  const pushedLesson = pushed?.lessonId
+    ? db.lessons.find((l) => l.id === pushed.lessonId) ?? null
+    : null;
+
+  return (
+    <section
+      aria-label="Live Virtual Classroom"
+      className="no-print border-b-2 border-[#0F8B6D] bg-gradient-to-r from-[#EFF6FF] via-white to-[#ECFDF5] shadow-xs"
+    >
+      <div className="mx-auto max-w-6xl px-3 sm:px-5 py-2.5 space-y-3">
+        {/* Compact Top Strip: Live Badge + Session Title + Teams Link + Ready/Hint Pulse */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
+              <Radio className="h-3 w-3 animate-pulse" />
+              Live Virtual Class
+            </span>
+            <span className="font-display text-sm font-extrabold text-[#111827] truncate">
+              {session.title}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            {session.meetingUrl && (
+              <a
+                href={session.meetingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] transition-colors"
+              >
+                <Video className="h-3.5 w-3.5" />
+                Join Online Call
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            )}
+
+            <button
+              type="button"
+              onClick={() => dataService.setVirtualPupilStatus(student, 'ready')}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
+                myStatus === 'ready'
+                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-xs'
+                  : 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+              }`}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              I’m Ready
+            </button>
+
+            <button
+              type="button"
+              onClick={() => dataService.setVirtualPupilStatus(student, 'needs-hint')}
+              className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
+                myStatus === 'needs-hint'
+                  ? 'border-rose-600 bg-rose-600 text-white shadow-xs'
+                  : 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+              }`}
+            >
+              <Hand className="h-3.5 w-3.5" />
+              Need a Hint
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              aria-label={collapsed ? 'Expand Virtual Classroom panel' : 'Collapse Virtual Classroom panel'}
+            >
+              {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Expanded Live Classroom Body: Whiteboard + Pushed Activity + Live Assessment Poll */}
+        {!collapsed && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-1">
+            {/* Live Whiteboard & Checklist */}
+            <div className="lg:col-span-5 rounded-xl border border-blue-200 bg-white p-3.5 space-y-2 text-xs">
+              <div className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                Mr. Mohammed Omar’s Live Board
+              </div>
+              {session.whiteboardNote && (
+                <p className="font-semibold text-slate-800 leading-relaxed">
+                  {session.whiteboardNote}
+                </p>
+              )}
+              {session.whiteboardChecklist.length > 0 && (
+                <ol className="space-y-1 pt-1 text-[11px] font-medium text-slate-700 list-decimal list-inside">
+                  {session.whiteboardChecklist.map((step, i) => (
+                    <li key={`${step}-${i}`}>{step}</li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
+            {/* Pushed Activity / Simulator / Visual Aid OR Live Quick Poll */}
+            <div className="lg:col-span-7 space-y-3">
+              {pushed && (
+                <div className="rounded-xl border-2 border-[#2554D4] bg-blue-50/50 p-3.5 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#2554D4] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-white">
+                        <Sparkles className="h-3 w-3" />
+                        Pushed by Teacher
+                      </span>
+                      <h4 className="mt-1 font-display text-sm font-extrabold text-[#111827]">
+                        {pushed.title}
+                      </h4>
+                      <p className="text-slate-700">{pushed.instruction}</p>
+                    </div>
+
+                    {pushed.kind === 'simulator' && pushedUnit && pushedLesson ? (
+                      <button
+                        type="button"
+                        onClick={() => setOpenInlineSimulator((v) => !v)}
+                        className="studio-btn-primary text-xs px-3.5 py-2 whitespace-nowrap"
+                      >
+                        {openInlineSimulator ? 'Hide Live Simulator' : 'Open Live Simulator'}
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : pushed.kind !== 'visual-aid' ? (
+                      <button
+                        type="button"
+                        onClick={() => onLaunchActivity(pushed)}
+                        className="studio-btn-primary text-xs px-3.5 py-2 whitespace-nowrap"
+                      >
+                        Open Pushed Activity
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {pushed.kind === 'visual-aid' && (
+                    <InteractiveVisualAidsDeck
+                      initialAidId={(pushed.visualAidId as VisualAidId) || 'computer-anatomy'}
+                      compact
+                    />
+                  )}
+                </div>
+              )}
+
+              {livePoll && (
+                <div className="rounded-xl border-2 border-amber-400 bg-amber-50/70 p-3.5 space-y-2.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                      Live Quick Assessment
+                    </span>
+                    {myPollAnswer && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        <Check className="h-3 w-3" />
+                        Answer Sent!
+                      </span>
+                    )}
+                  </div>
+                  <p className="font-display text-sm font-extrabold text-[#111827]">
+                    {livePoll.question}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {livePoll.options.map((opt, idx) => {
+                      const chosen = myPollAnswer?.optionIndex === idx;
+                      const showCorrect =
+                        Boolean(myPollAnswer) &&
+                        livePoll.correctIndex !== null &&
+                        livePoll.correctIndex !== undefined &&
+                        livePoll.correctIndex === idx;
+                      return (
+                        <button
+                          key={`${opt}-${idx}`}
+                          type="button"
+                          disabled={Boolean(livePoll.closed)}
+                          onClick={() => dataService.submitVirtualPollResponse(student, idx)}
+                          className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-all disabled:opacity-75 ${
+                            showCorrect
+                              ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
+                              : chosen
+                                ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                                : 'border-slate-200 bg-white text-slate-800 hover:border-[#2554D4]'
+                          }`}
+                        >
+                          <span className="font-mono mr-1.5">{String.fromCharCode(65 + idx)}.</span>
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Inline Pushed Simulator Drawer so pupils can run ANY pushed unit simulator right inside the live class */}
+        {openInlineSimulator && pushedUnit && pushedLesson && (
+          <div className="rounded-2xl border-2 border-[#2554D4] bg-white p-3 shadow-lg space-y-2">
+            <div className="flex items-center justify-between px-1">
+              <span className="font-display text-xs font-extrabold text-[#2554D4]">
+                Live Pushed Simulator: {pushedUnit.title} · L{pushedLesson.lessonNumber}
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpenInlineSimulator(false)}
+                className="rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+                aria-label="Close live simulator"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <LessonVisualConceptBoard
+              unit={pushedUnit}
+              lesson={pushedLesson}
+              compact
+              showWordWall={false}
+            />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

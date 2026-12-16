@@ -24,11 +24,36 @@ import {
 } from '../../utils/awardsAndLabHelpers';
 import { InteractiveVocabularyExplorer } from './InteractiveVocabularyExplorer';
 import {
+  getSuggestedVisualAidForStrand,
+  InteractiveVisualAidsDeck,
+} from './InteractiveVisualAidsDeck';
+import {
+  InteractiveBranchingTreeLab,
+  InteractiveCrumblePhysicalLab,
+  InteractiveDataLoggerLab,
+  InteractiveFlatFileDatabaseLab,
+  InteractiveInternetTrustLab,
+  InteractivePacketReassemblyLab,
+  InteractiveSearchEngineLab,
+  InteractiveSpreadsheetFormulaLab,
+} from './Ks2HardwareAndDataSimulators';
+import {
   InteractiveAudioPodcastLab,
   InteractiveMicrobitSimulator,
   InteractiveVideoStoryboardLab,
   InteractiveWebpageHtmlLab,
 } from './Ks2InteractiveLabs';
+import {
+  Interactive3dCadLab,
+  InteractiveDesktopPublishingLab,
+  InteractiveEventsMazeLab,
+  InteractiveLoopGameLab,
+  InteractivePhotoEditorLab,
+  InteractiveScratchMusicLab,
+  InteractiveSelectionQuizLab,
+  InteractiveVariablesGameLab,
+  InteractiveVectorCanvasLab,
+} from './Ks2MediaAndCodingSimulators';
 import { CelebrationBurst } from './MotionPrimitives';
 
 const STRAND_POSTERS: Record<
@@ -89,10 +114,28 @@ export function LessonVisualConceptBoard({
   );
 
   const [imgFailed, setImgFailed] = useState(false);
+  const [showVisualAid, setShowVisualAid] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
   }, [lesson.id]);
+
+  const lessonMissionPhase = useMemo(() => {
+    const phases: Record<number, { stage: string; tip: string }> = {
+      1: { stage: 'L1 · Discover & Explore', tip: 'Explore each control in this simulator and spot how it connects to today’s topic.' },
+      2: { stage: 'L2 · Guided Build', tip: 'Follow the Step-by-Step Guide to recreate the core model inside the simulator.' },
+      3: { stage: 'L3 · Modify & Experiment', tip: 'Change at least 2 settings/values and predict what happens before testing.' },
+      4: { stage: 'L4 · Debug & Improve', tip: 'Test an edge case or mistake and explain how you fixed it using key vocabulary.' },
+      5: { stage: 'L5 · Independent Create', tip: 'Build your own original design ready to share with Mr. Mohammed Omar.' },
+      6: { stage: 'L6 · Evaluate & Master', tip: 'Review your finished model against all 3 learning objectives before Check-In!' },
+    };
+    return phases[lesson.lessonNumber] ?? phases[1];
+  }, [lesson.lessonNumber]);
+
+  const suggestedVisualAid = useMemo(
+    () => getSuggestedVisualAidForStrand(strand, unit.title),
+    [strand, unit.title]
+  );
 
   const initialVocabIdx =
     (Math.max(1, lesson.lessonNumber) - 1) % Math.max(1, unit.wordWall.length);
@@ -130,7 +173,7 @@ export function LessonVisualConceptBoard({
         <div className="relative z-10 w-full p-4 sm:p-5 text-white flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold text-amber-300">
-              {unit.yearGroup} · {strand} · Visual Concept Lab
+              {unit.yearGroup} · {strand} · Zero-Install Simulator &amp; Visual Lab
             </p>
             <h3 className="mt-0.5 font-display text-lg sm:text-xl font-extrabold tracking-tight text-white">
               Interactive Visual Explorer: {lesson.title}
@@ -141,16 +184,44 @@ export function LessonVisualConceptBoard({
               </p>
             )}
           </div>
-          <div className="text-right text-xs text-slate-200 hidden sm:block">
-            <span className="font-mono font-semibold text-white">
-              {unit.softwareTool ?? 'MyComputing Lab'}
-            </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowVisualAid((v) => !v)}
+              className="rounded-xl border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-extrabold text-white backdrop-blur-xs hover:bg-white/25 transition-colors"
+            >
+              {showVisualAid ? 'Hide Visual Diagram' : 'Inspect Hardware / Concept Diagram'}
+            </button>
           </div>
         </div>
       </div>
 
       {/* Main Interactive Strand Sandbox */}
       <div className={compact ? 'p-4 space-y-4' : 'p-5 sm:p-6 space-y-5'}>
+        {/* Lesson 1-6 Progressive Simulator Mission Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2554D4]/20 bg-blue-50/60 px-3.5 py-2.5 text-xs">
+          <div className="min-w-0">
+            <span className="inline-block rounded-md bg-[#2554D4] px-2 py-0.5 font-mono text-[10px] font-extrabold text-white mr-2">
+              {lessonMissionPhase.stage}
+            </span>
+            <span className="font-bold text-slate-900">
+              {lesson.objectives[0]?.text ?? lessonMissionPhase.tip}
+            </span>
+            <p className="mt-0.5 text-[11px] text-slate-600">{lessonMissionPhase.tip}</p>
+          </div>
+          <span className="font-mono text-[10px] font-bold text-[#1E3A8A] whitespace-nowrap">
+            Works at Home &amp; School ✓
+          </span>
+        </div>
+
+        {/* Collapsible Tap-to-Inspect Hardware & Concept Visual Aid */}
+        {showVisualAid && (
+          <InteractiveVisualAidsDeck
+            initialAidId={suggestedVisualAid}
+            compact={compact}
+          />
+        )}
+
         {strand === 'Computing Systems & Networks' && (
           <InteractiveSystemsLab unit={unit} lesson={lesson} />
         )}
@@ -249,6 +320,17 @@ function InteractiveSystemsLab({ unit, lesson }: { unit: Unit; lesson: Lesson })
   }, [isIpo]);
 
   const [activeHop, setActiveHop] = useState(0);
+
+  const unitKey = `${unit.id} ${unit.title}`.toLowerCase();
+  if (unitKey.includes('internet') || unit.id === 'y4-u1-internet') {
+    return <InteractiveInternetTrustLab />;
+  }
+  if (unitKey.includes('search') || unit.id === 'y5-u1-systems') {
+    return <InteractiveSearchEngineLab />;
+  }
+  if (unitKey.includes('communication') || unit.id === 'y6-u1-communication') {
+    return <InteractivePacketReassemblyLab />;
+  }
 
   return (
     <div className="space-y-4">
@@ -369,8 +451,32 @@ function InteractiveProgrammingLab({ unit, lesson }: { unit: Unit; lesson: Lesso
   // Year 3 Sequence step-through trace
   const [seqStep, setSeqStep] = useState(0);
 
+  if (unitKey.includes('crumble') || unitKey.includes('physical') || unit.id === 'y5-u3-physical') {
+    return <InteractiveCrumblePhysicalLab />;
+  }
+
   if (isMicrobitOrPhysical) {
     return <InteractiveMicrobitSimulator />;
+  }
+
+  if (unitKey.includes('sequencing') || unitKey.includes('sound') || unit.id === 'y3-u3-sequencing') {
+    return <InteractiveScratchMusicLab />;
+  }
+
+  if (unitKey.includes('event') || unit.id === 'y3-u6-events') {
+    return <InteractiveEventsMazeLab />;
+  }
+
+  if (unitKey.includes('rep-games') || unitKey.includes('repetition in games') || unit.id === 'y4-u6-rep-games') {
+    return <InteractiveLoopGameLab />;
+  }
+
+  if (unitKey.includes('quiz') || unit.id === 'y5-u6-quizzes') {
+    return <InteractiveSelectionQuizLab />;
+  }
+
+  if (unitKey.includes('variable') || unit.id === 'y6-u3-variables') {
+    return <InteractiveVariablesGameLab />;
   }
 
   const seqSteps = [
@@ -684,6 +790,20 @@ function InteractiveDataLab({ unit }: { unit: Unit; lesson: Lesson }) {
   // Year 3 Branching Database Tree Explorer
   const [hasWings, setHasWings] = useState<boolean | null>(null);
 
+  const unitKey = `${unit.id} ${unit.title}`.toLowerCase();
+  if (unitKey.includes('spreadsheet') || unit.id === 'y6-u4-spreadsheets' || unit.yearGroup === 'Year 6') {
+    return <InteractiveSpreadsheetFormulaLab />;
+  }
+  if (unitKey.includes('flatfile') || unitKey.includes('flat-file') || unit.id === 'y5-u4-flatfile' || unit.yearGroup === 'Year 5') {
+    return <InteractiveFlatFileDatabaseLab />;
+  }
+  if (unitKey.includes('datalogging') || unitKey.includes('logging') || unit.id === 'y4-u4-datalogging' || unit.yearGroup === 'Year 4') {
+    return <InteractiveDataLoggerLab />;
+  }
+  if (unitKey.includes('branch') || unit.id === 'y3-u4-branching' || unit.yearGroup === 'Year 3') {
+    return <InteractiveBranchingTreeLab />;
+  }
+
   if (unit.yearGroup === 'Year 6') {
     const snackTotal = guests * 18;
     const decorFixed = 240;
@@ -878,6 +998,22 @@ function InteractiveMediaLab({ unit }: { unit: Unit; lesson: Lesson }) {
 
   if (unitKey.includes('webpage') || unitKey.includes('web page') || unitKey.includes('google sites')) {
     return <InteractiveWebpageHtmlLab />;
+  }
+
+  if (unitKey.includes('dtp') || unitKey.includes('desktop') || unitKey.includes('publishing') || unit.id === 'y3-u5-dtp') {
+    return <InteractiveDesktopPublishingLab />;
+  }
+
+  if (unitKey.includes('photo') || unitKey.includes('paint.net') || unitKey.includes('photopea') || unit.id === 'y4-u5-photo') {
+    return <InteractivePhotoEditorLab />;
+  }
+
+  if (unitKey.includes('vector') || unitKey.includes('vectr') || unit.id === 'y5-u5-vector') {
+    return <InteractiveVectorCanvasLab />;
+  }
+
+  if (unitKey.includes('3d') || unitKey.includes('tinkercad') || unit.id === 'y6-u5-3dmodelling') {
+    return <Interactive3dCadLab />;
   }
 
   if (unit.yearGroup === 'Year 6') {
