@@ -79,6 +79,10 @@ import type {
   TeacherProfile,
   TermId,
   Unit,
+  AdaptiveRagPack,
+  BehaviourLevel,
+  BehaviourRecord,
+  LessonFeedbackEntry,
   UnitBirdScarcityConfig,
   YearGroup,
 } from '../types/afl';
@@ -93,6 +97,11 @@ import {
   sanitiseTeacherProfile,
 } from '../utils/profileHelpers';
 import { runSafeguardingTextCheck } from '../utils/safeguardingFilter';
+import {
+  buildRagAdaptivePack,
+  detectStudentActiveContext,
+  generateContextAwareReply,
+} from '../utils/smartAutomationEngine';
 
 // v3 upgrades seamlessly to the 483-pupil NIS West Bay roster, 96 Term 2/3 Teach Computing lessons & 2026–2027 calendar
 const STORAGE_KEY = 'computecheck_ks2_db_v3';
@@ -1269,6 +1278,24 @@ class AfLDataService {
     const cleanedBody = params.body.trim().slice(0, 400);
     if (!cleanedBody) return null;
 
+    const detected = detectStudentActiveContext(db, params.student.code);
+    const resolvedLesson =
+      (params.lessonId ? db.lessons.find((l) => l.id === params.lessonId) : null) ??
+      detected.lesson;
+    const resolvedUnit =
+      (resolvedLesson ? db.units.find((u) => u.id === resolvedLesson.unitId) : null) ??
+      detected.unit;
+    const resolvedLessonId = resolvedLesson?.id ?? params.lessonId;
+    const resolvedLessonTitle = resolvedLesson?.title ?? params.lessonTitle;
+
+    const suggestedReplyDraft = generateContextAwareReply({
+      student: params.student,
+      unit: resolvedUnit,
+      lesson: resolvedLesson,
+      messageBody: cleanedBody,
+      dominantRag: detected.dominantRag,
+    });
+
     const now = new Date().toISOString();
     const msg: DirectMessage = {
       id: `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1278,8 +1305,11 @@ class AfLDataService {
       yearGroup: params.student.yearGroup,
       sender: 'student',
       body: cleanedBody,
-      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
-      ...(params.lessonTitle ? { lessonTitle: params.lessonTitle } : {}),
+      ...(resolvedUnit ? { unitId: resolvedUnit.id, unitTitle: resolvedUnit.title } : {}),
+      ...(resolvedLessonId ? { lessonId: resolvedLessonId } : {}),
+      ...(resolvedLessonTitle ? { lessonTitle: resolvedLessonTitle } : {}),
+      ragSnapshot: detected.dominantRag,
+      suggestedReplyDraft,
       createdAt: now,
       readByTeacher: false,
       readByStudent: true,
@@ -1287,22 +1317,64 @@ class AfLDataService {
 
     const existingMsgs = db.settings.schedule.directMessages ?? [];
     const existingNotifs = db.settings.schedule.notifications ?? [];
+    const autoReplyEnabled = db.settings.schedule.autoReplyToMessages !== false;
+
+    const newMessages: DirectMessage[] = [msg];
+    const newNotifs: AppNotification[] = [];
+
     const teacherAlert: AppNotification = {
       id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       audience: 'teacher',
       kind: 'student-message',
       title: `Message from ${params.student.displayName} (${params.student.className})`,
-      body: cleanedBody.slice(0, 180),
+      body: `${resolvedLessonTitle ? `[${resolvedLessonTitle}] ` : ''}${cleanedBody}`.slice(0, 180),
       createdAt: now,
-      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      ...(resolvedLessonId ? { lessonId: resolvedLessonId } : {}),
       studentCode: params.student.code,
       readByIds: [],
     };
+    newNotifs.push(teacherAlert);
+
+    if (autoReplyEnabled) {
+      const autoReplyTime = new Date(Date.now() + 100).toISOString();
+      const autoReplyMsg: DirectMessage = {
+        id: `msg_auto_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        studentCode: params.student.code,
+        studentName: params.student.displayName,
+        className: params.student.className,
+        yearGroup: params.student.yearGroup,
+        sender: 'teacher',
+        body: suggestedReplyDraft.slice(0, 400),
+        ...(resolvedUnit ? { unitId: resolvedUnit.id, unitTitle: resolvedUnit.title } : {}),
+        ...(resolvedLessonId ? { lessonId: resolvedLessonId } : {}),
+        ...(resolvedLessonTitle ? { lessonTitle: resolvedLessonTitle } : {}),
+        ragSnapshot: detected.dominantRag,
+        isAutoReply: true,
+        createdAt: autoReplyTime,
+        readByTeacher: true,
+        readByStudent: false,
+      };
+      newMessages.unshift(autoReplyMsg);
+
+      const pupilAutoNotif: AppNotification = {
+        id: `ntf_auto_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        audience: 'student',
+        targetId: params.student.code,
+        kind: 'teacher-reply',
+        title: `Smart Lesson Reply (${resolvedLessonTitle ?? 'Computing'})`,
+        body: suggestedReplyDraft.slice(0, 180),
+        createdAt: autoReplyTime,
+        ...(resolvedLessonId ? { lessonId: resolvedLessonId } : {}),
+        studentCode: params.student.code,
+        readByIds: [],
+      };
+      newNotifs.unshift(pupilAutoNotif);
+    }
 
     this.persistSchedule({
       ...db.settings.schedule,
-      directMessages: [msg, ...existingMsgs].slice(0, 400),
-      notifications: [teacherAlert, ...existingNotifs].slice(0, 250),
+      directMessages: [...newMessages, ...existingMsgs].slice(0, 400),
+      notifications: [...newNotifs, ...existingNotifs].slice(0, 250),
     });
     return msg;
   }
@@ -1836,6 +1908,29 @@ class AfLDataService {
       });
     }
     this.markLessonStepCompleted(params.studentCode, params.lessonId, 'objectivesRated', true);
+
+    // Automatically deliver a RAG-tailored explanation & hands-on activity pack
+    const latestDb = this.load();
+    if (latestDb.settings.schedule.autoRagAdaptivePacks !== false) {
+      const studentObj = latestDb.students.find((s) => s.code === params.studentCode);
+      const unitObj = latestDb.units.find((u) => u.id === params.unitId);
+      const lessonObj = latestDb.lessons.find((l) => l.id === params.lessonId);
+      if (studentObj && unitObj && lessonObj) {
+        const pack = buildRagAdaptivePack({
+          student: studentObj,
+          unit: unitObj,
+          lesson: lessonObj,
+          rag: params.rating,
+        });
+        const existingPacks = (latestDb.settings.schedule.adaptiveRagPacks ?? []).filter(
+          (p) => p.id !== pack.id
+        );
+        this.persistSchedule({
+          ...latestDb.settings.schedule,
+          adaptiveRagPacks: [pack, ...existingPacks].slice(0, 250),
+        });
+      }
+    }
 
     return updated;
   }
@@ -3715,6 +3810,9 @@ class AfLDataService {
       bugBuster: 'Bug Buster Defence',
       vaultHeist: 'Vault Heist',
       packetPost: 'Packet Post Office',
+      mazeRunner: 'Algorithm Maze Runner',
+      phishGuard: 'Phish or Safe? Cyber Blitz',
+      binaryBlitz: 'Binary Blitz',
     };
     const safeCoins = Math.max(0, Math.round(coinsDelta));
     const safeGems = Math.max(0, Math.round(gemsDelta));
@@ -4488,6 +4586,208 @@ class AfLDataService {
       results.push({ student, tier });
     });
     return results;
+  }
+
+  // ===================== PHASE 3: SMART AUTOMATION, BEHAVIOUR & FEEDBACK =====================
+
+  public updateSmartAutomationSettings(patch: {
+    autoReplyToMessages?: boolean;
+    autoRagAdaptivePacks?: boolean;
+  }): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      ...(typeof patch.autoReplyToMessages === 'boolean'
+        ? { autoReplyToMessages: patch.autoReplyToMessages }
+        : {}),
+      ...(typeof patch.autoRagAdaptivePacks === 'boolean'
+        ? { autoRagAdaptivePacks: patch.autoRagAdaptivePacks }
+        : {}),
+    });
+  }
+
+  public recordBehaviourEntry(params: {
+    student: Student;
+    level: BehaviourLevel;
+    category: string;
+    comment: string;
+    lessonId?: string;
+    lessonTitle?: string;
+    recordedBy?: string;
+  }): BehaviourRecord {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const record: BehaviourRecord = {
+      id: `beh_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      yearGroup: params.student.yearGroup,
+      level: params.level,
+      category: params.category.trim().slice(0, 140) || 'Computing Lab Attitude',
+      comment: params.comment.trim().slice(0, 500),
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      ...(params.lessonTitle ? { lessonTitle: params.lessonTitle } : {}),
+      recordedAt: now,
+      recordedBy: params.recordedBy?.trim().slice(0, 80) || 'Mr. Mohammed Omar',
+    };
+
+    const existing = db.settings.schedule.behaviourRecords ?? [];
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const nextNotifs = [...existingNotifs];
+
+    // Only positive commendations (L1 / L2) notify the pupil directly; L3 / L4 stay strictly teacher/parent pastoral records
+    if (params.level === 'exemplary' || params.level === 'good') {
+      nextNotifs.unshift({
+        id: `ntf_beh_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+        audience: 'student',
+        targetId: params.student.code,
+        kind: 'award',
+        title:
+          params.level === 'exemplary'
+            ? 'Exemplary Behaviour Commendation!'
+            : 'Positive Lab Attitude Recognised!',
+        body: `${record.category}${record.comment ? ` — ${record.comment}` : ''}`.slice(0, 180),
+        createdAt: now,
+        studentCode: params.student.code,
+        readByIds: [],
+      });
+    }
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      behaviourRecords: [record, ...existing].slice(0, 300),
+      notifications: nextNotifs.slice(0, 250),
+    });
+
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: record.recordedBy,
+      className: params.student.className,
+      yearGroup: params.student.yearGroup,
+      category: 'teacher',
+      action: `Recorded Behaviour (${params.level.toUpperCase()}) for ${params.student.displayName}`,
+      detail: record.category,
+    });
+    return record;
+  }
+
+  public markBehaviourParentNotified(
+    recordId: string,
+    channel: 'outlook' | 'classdojo'
+  ): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const next = (db.settings.schedule.behaviourRecords ?? []).map((r) =>
+      r.id === recordId ? { ...r, parentNotifiedAt: now, parentChannel: channel } : r
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      behaviourRecords: next,
+    });
+  }
+
+  public saveLessonFeedback(params: {
+    student: Student;
+    unitId: string;
+    lessonId: string;
+    lessonTitle: string;
+    www: string;
+    ebi: string;
+    createdBy?: string;
+  }): LessonFeedbackEntry | null {
+    const www = params.www.trim().slice(0, 400);
+    const ebi = params.ebi.trim().slice(0, 400);
+    if (!www && !ebi) return null;
+
+    const db = this.load();
+    const now = new Date().toISOString();
+    const entry: LessonFeedbackEntry = {
+      id: `fb_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      unitId: params.unitId,
+      lessonId: params.lessonId,
+      lessonTitle: params.lessonTitle,
+      www: www || 'Great effort in Computing today!',
+      ebi: ebi || 'Keep practising your key vocabulary and checking your steps.',
+      createdAt: now,
+      createdBy: params.createdBy?.trim().slice(0, 80) || 'Mr. Mohammed Omar',
+    };
+
+    const existing = db.settings.schedule.lessonFeedback ?? [];
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const studentNotif: AppNotification = {
+      id: `ntf_fb_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      audience: 'student',
+      targetId: params.student.code,
+      kind: 'teacher-reply',
+      title: `Teacher Feedback (${params.lessonTitle})`,
+      body: `WWW: ${entry.www}`.slice(0, 180),
+      createdAt: now,
+      lessonId: params.lessonId,
+      studentCode: params.student.code,
+      readByIds: [],
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      lessonFeedback: [entry, ...existing].slice(0, 300),
+      notifications: [studentNotif, ...existingNotifs].slice(0, 250),
+    });
+    return entry;
+  }
+
+  public acknowledgeLessonFeedback(feedbackId: string, studentCode: string): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    let updatedAny = false;
+    const next = (db.settings.schedule.lessonFeedback ?? []).map((f) => {
+      if (f.id === feedbackId && f.studentCode === studentCode && !f.acknowledgedByPupilAt) {
+        updatedAny = true;
+        return { ...f, acknowledgedByPupilAt: now };
+      }
+      return f;
+    });
+    if (!updatedAny) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      lessonFeedback: next,
+    });
+    this.awardActivityReward(studentCode, {
+      activityKey: `fb_ack_${feedbackId}`,
+      label: 'Read & Acted on Teacher Feedback',
+      coins: 10,
+      gems: 0,
+      xpBonus: 12,
+    });
+  }
+
+  public completeAdaptiveRagPack(packId: string, studentCode: string): boolean {
+    const db = this.load();
+    const now = new Date().toISOString();
+    let marked = false;
+    const next = (db.settings.schedule.adaptiveRagPacks ?? []).map((p) => {
+      if (p.id === packId && p.studentCode === studentCode && !p.completedByPupil) {
+        marked = true;
+        return { ...p, completedByPupil: true, completedAt: now };
+      }
+      return p;
+    });
+    if (!marked) return false;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      adaptiveRagPacks: next,
+    });
+    this.awardActivityReward(studentCode, {
+      activityKey: `rag_pack_${packId}_${now.slice(0, 10)}`,
+      label: 'Completed Adaptive RAG Activity Pack',
+      coins: 15,
+      gems: 0,
+      xpBonus: 15,
+    });
+    return true;
   }
 }
 

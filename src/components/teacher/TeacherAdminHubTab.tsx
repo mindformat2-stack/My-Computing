@@ -40,9 +40,11 @@ import { magicSoundFx } from '../../utils/magicSoundFx';
 import { PUPIL_HOUSE_OPTIONS, sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
+import { BehaviourAndFeedbackHub } from './BehaviourAndFeedbackHub';
 import { LabSeatingPlanPanel } from './LabSeatingPlanPanel';
 
 type AdminSubTab =
+  | 'smart-care'
   | 'star-of-week'
   | 'seating'
   | 'leaderboard'
@@ -631,9 +633,10 @@ export function TeacherAdminHubTab() {
       </div>
 
       {/* Sub-Tabs Strip (Symmetrical Equal-Size Grid) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs">
         {(
           [
+            { id: 'smart-care', label: 'Smart Inbox & Behaviour', icon: Sparkles },
             { id: 'star-of-week', label: 'Star of the Week', icon: Crown },
             { id: 'seating', label: '25-PC Seating', icon: Monitor },
             { id: 'leaderboard', label: 'Points & Reset', icon: Trophy },
@@ -670,6 +673,9 @@ export function TeacherAdminHubTab() {
           );
         })}
       </div>
+
+      {/* ======================== SUB-TAB 0: SMART INBOX, BEHAVIOUR & FEEDBACK ======================== */}
+      {subTab === 'smart-care' && <BehaviourAndFeedbackHub />}
 
       {/* ======================== SUB-TAB 1: COMPUTING STAR OF THE WEEK ======================== */}
       {subTab === 'star-of-week' && (

@@ -27,12 +27,25 @@ import {
   buildCurriculumQuestionsForLesson,
 } from '../../utils/magicalBirds';
 import { BugBusterDefenseGame } from './games/BugBusterDefenseGame';
+import {
+  AlgorithmMazeRunnerGame,
+  BinaryBlitzGame,
+  PhishOrSafeGame,
+} from './games/ExtraComputingGames';
 import { GameChildWindow, type GameWindowAccent } from './games/GameChildWindow';
 import { SkyDashGame } from './games/SkyDashGame';
 import { TreasureHuntGame } from './games/TreasureHuntGame';
 import { VaultHeistGame } from './games/VaultHeistGame';
 
-export type ActiveGameId = null | 'treasure' | 'skydash' | 'bugbuster' | 'vault';
+export type ActiveGameId =
+  | null
+  | 'treasure'
+  | 'skydash'
+  | 'bugbuster'
+  | 'vault'
+  | 'maze-runner'
+  | 'phish-guard'
+  | 'binary-blitz';
 
 export interface LessonUnlockGateState {
   guideStudied: boolean;
@@ -133,7 +146,10 @@ export function GameHubView({
     gamification.gameHighScores.treasureHunt +
     gamification.gameHighScores.skyDash +
     gamification.gameHighScores.bugBuster +
-    gamification.gameHighScores.vaultHeist;
+    gamification.gameHighScores.vaultHeist +
+    (gamification.gameHighScores.mazeRunner ?? 0) +
+    (gamification.gameHighScores.phishGuard ?? 0) +
+    (gamification.gameHighScores.binaryBlitz ?? 0);
 
   const games: Array<{
     id: Exclude<ActiveGameId, null>;
@@ -189,6 +205,39 @@ export function GameHubView({
       rewardLabel: '+70–150 Coins or Gems',
       bestScore: gamification.gameHighScores.vaultHeist,
       worldArt: GAME_WORLD_CROPS.vaultHeist,
+    },
+    {
+      id: 'maze-runner',
+      title: 'Algorithm Maze Runner',
+      tagline: 'Program your Qatar Oasis Rover using sequences & REPEAT loops to collect Data Crystals!',
+      accent: 'blue',
+      houseCard: 'house-card-blue',
+      btnClass: 'aaa-btn-blue',
+      rewardLabel: '+25–55 Coins & 1 Gem',
+      bestScore: gamification.gameHighScores.mazeRunner ?? 0,
+      worldArt: GAME_WORLD_CROPS.skyDash,
+    },
+    {
+      id: 'phish-guard',
+      title: 'Phish or Safe? Cyber Blitz',
+      tagline: '45-second rapid-fire e-safety challenge — spot phishing scams and protect your login!',
+      accent: 'red',
+      houseCard: 'house-card-red',
+      btnClass: 'aaa-btn-red',
+      rewardLabel: '+15–40 Coins & Cyber Gem',
+      bestScore: gamification.gameHighScores.phishGuard ?? 0,
+      worldArt: GAME_WORLD_CROPS.vaultHeist,
+    },
+    {
+      id: 'binary-blitz',
+      title: 'Binary Blitz',
+      tagline: 'Flip live 1 and 0 bit switches to match target decimal numbers before the 60s timer runs out!',
+      accent: 'green',
+      houseCard: 'house-card-green',
+      btnClass: 'aaa-btn-green',
+      rewardLabel: '+10 Coins per Binary Solve',
+      bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
+      worldArt: GAME_WORLD_CROPS.bugBuster,
     },
   ];
 
@@ -550,6 +599,15 @@ export function GameHubView({
               mainTotalScore={mainTotalScore}
               onBack={() => setLocalActiveGame(null)}
             />
+          )}
+          {localActiveGame === 'maze-runner' && (
+            <AlgorithmMazeRunnerGame student={student} onBack={() => setLocalActiveGame(null)} />
+          )}
+          {localActiveGame === 'phish-guard' && (
+            <PhishOrSafeGame student={student} onBack={() => setLocalActiveGame(null)} />
+          )}
+          {localActiveGame === 'binary-blitz' && (
+            <BinaryBlitzGame student={student} onBack={() => setLocalActiveGame(null)} />
           )}
         </GameChildWindow>
       )}

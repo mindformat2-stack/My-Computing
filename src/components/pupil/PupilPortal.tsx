@@ -89,6 +89,12 @@ import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import { CinematicRewardModal } from './CinematicRewardModal';
 import { BugBusterDefenseGame } from './games/BugBusterDefenseGame';
 import { GameChildWindow } from './games/GameChildWindow';
+import {
+  AlgorithmMazeRunnerGame,
+  BinaryBlitzGame,
+  PhishOrSafeGame,
+} from './games/ExtraComputingGames';
+import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
 import { SkyDashGame } from './games/SkyDashGame';
 import { TreasureHuntGame } from './games/TreasureHuntGame';
 import { VaultHeistGame } from './games/VaultHeistGame';
@@ -1924,6 +1930,21 @@ export function PupilPortal({
                   </div>
                 </section>
 
+                {/* Automated RAG Adaptive Support Pack, Teacher WWW/EBI Feedback & Positive Commendations */}
+                <PupilAdaptiveFeedbackPanel
+                  student={liveStudent}
+                  activeLesson={activeLesson}
+                  onJumpToAction={(action) => {
+                    if (action === 'simulator') {
+                      setLessonSubTab('learn');
+                    } else if (action === 'wordwall') {
+                      setActiveTab('wordwall');
+                    } else {
+                      setActiveTab('studio');
+                    }
+                  }}
+                />
+
                 {/* SUB-TAB 1: BEGINNER HOME LEARNING PACK */}
                 {lessonSubTab === 'learn' && (
                   <HomeLearningPackView
@@ -3210,15 +3231,21 @@ export function PupilPortal({
                 ? 'Sky Dash · Cloud Speed Track'
                 : activeGameWindow === 'vault'
                   ? 'Royal Vault Heist'
-                  : 'Treasure Hunt Island'
+                  : activeGameWindow === 'maze-runner'
+                    ? 'Algorithm Maze Runner'
+                    : activeGameWindow === 'phish-guard'
+                      ? 'Phish or Safe? Cyber Blitz'
+                      : activeGameWindow === 'binary-blitz'
+                        ? 'Binary Blitz'
+                        : 'Treasure Hunt Island'
           }
           subtitle="Scroll inside this game window · Minimise to check your lesson without losing your score"
           accent={
-            activeGameWindow === 'bugbuster'
+            activeGameWindow === 'bugbuster' || activeGameWindow === 'binary-blitz'
               ? 'green'
-              : activeGameWindow === 'skydash'
+              : activeGameWindow === 'skydash' || activeGameWindow === 'maze-runner'
                 ? 'blue'
-                : activeGameWindow === 'vault'
+                : activeGameWindow === 'vault' || activeGameWindow === 'phish-guard'
                   ? 'red'
                   : 'yellow'
           }
@@ -3229,7 +3256,13 @@ export function PupilPortal({
                 ? pupilGamification.gameHighScores.skyDash
                 : activeGameWindow === 'vault'
                   ? pupilGamification.gameHighScores.vaultHeist
-                  : pupilGamification.gameHighScores.treasureHunt
+                  : activeGameWindow === 'maze-runner'
+                    ? pupilGamification.gameHighScores.mazeRunner ?? 0
+                    : activeGameWindow === 'phish-guard'
+                      ? pupilGamification.gameHighScores.phishGuard ?? 0
+                      : activeGameWindow === 'binary-blitz'
+                        ? pupilGamification.gameHighScores.binaryBlitz ?? 0
+                        : pupilGamification.gameHighScores.treasureHunt
           }
           mainTotalScore={awardsProfile.xp}
           rankLevel={awardsProfile.rank.level}
@@ -3268,6 +3301,24 @@ export function PupilPortal({
               gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
               questions={gameWindowQuestions}
               mainTotalScore={awardsProfile.xp}
+              onBack={() => setActiveGameWindow(null)}
+            />
+          )}
+          {activeGameWindow === 'maze-runner' && (
+            <AlgorithmMazeRunnerGame
+              student={liveStudent}
+              onBack={() => setActiveGameWindow(null)}
+            />
+          )}
+          {activeGameWindow === 'phish-guard' && (
+            <PhishOrSafeGame
+              student={liveStudent}
+              onBack={() => setActiveGameWindow(null)}
+            />
+          )}
+          {activeGameWindow === 'binary-blitz' && (
+            <BinaryBlitzGame
+              student={liveStudent}
               onBack={() => setActiveGameWindow(null)}
             />
           )}

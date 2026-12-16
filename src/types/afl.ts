@@ -335,8 +335,13 @@ export interface DirectMessage {
   yearGroup: YearGroup;
   sender: 'student' | 'teacher';
   body: string;
+  unitId?: string;
+  unitTitle?: string;
   lessonId?: string;
   lessonTitle?: string;
+  ragSnapshot?: RagRating | null;
+  isAutoReply?: boolean;
+  suggestedReplyDraft?: string;
   createdAt: string;
   readByTeacher: boolean;
   readByStudent: boolean;
@@ -443,6 +448,9 @@ export interface PupilGameHighScores {
   bugBuster: number;
   vaultHeist: number;
   packetPost?: number;
+  mazeRunner?: number;
+  phishGuard?: number;
+  binaryBlitz?: number;
 }
 
 export type AbilityTier = 'foundation' | 'core' | 'stretch';
@@ -648,6 +656,55 @@ export interface LivePlenaryRace {
   answeredByStudent: Record<string, { score: number; house: 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold' }>;
 }
 
+export type BehaviourLevel = 'exemplary' | 'good' | 'reminder' | 'concern';
+
+export interface BehaviourRecord {
+  id: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  yearGroup: YearGroup;
+  level: BehaviourLevel;
+  category: string;
+  comment: string;
+  lessonId?: string;
+  lessonTitle?: string;
+  recordedAt: string;
+  recordedBy: string;
+  parentNotifiedAt?: string;
+  parentChannel?: 'outlook' | 'classdojo';
+}
+
+export interface LessonFeedbackEntry {
+  id: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  unitId: string;
+  lessonId: string;
+  lessonTitle: string;
+  www: string; // What Went Well
+  ebi: string; // Even Better If
+  createdAt: string;
+  createdBy: string;
+  acknowledgedByPupilAt?: string;
+}
+
+export interface AdaptiveRagPack {
+  id: string; // `rag_${studentCode}_${lessonId}`
+  studentCode: string;
+  unitId: string;
+  lessonId: string;
+  rag: RagRating;
+  explanation: string;
+  activityTitle: string;
+  activitySteps: string[];
+  recommendedAction: 'simulator' | 'wordwall' | 'studio';
+  createdAt: string;
+  completedByPupil?: boolean;
+  completedAt?: string;
+}
+
 export interface ScheduleSettings {
   activeTerm: TermId;
   unlockMode: 'calendar-auto' | 'manual';
@@ -682,6 +739,11 @@ export interface ScheduleSettings {
   customQuestionsByLesson?: Record<string, CustomTeacherQuestion[]>; // Teacher Question Bank custom questions
   coverPin?: string; // Optional RBAC Cover Teacher PIN (default '2468')
   sltPin?: string; // Optional RBAC SLT Observer PIN (default '7890')
+  autoReplyToMessages?: boolean; // Auto-send context-aware lesson Socratic reply when pupils message teacher (default true)
+  autoRagAdaptivePacks?: boolean; // Auto-deliver RAG-tailored explanation & activity pack on Red/Amber/Green check-in (default true)
+  behaviourRecords?: BehaviourRecord[]; // Teacher-logged Behaviour Level (L1-L4) commendations & pastoral concerns
+  lessonFeedback?: LessonFeedbackEntry[]; // Structured WWW / EBI lesson feedback with pupil acknowledgement
+  adaptiveRagPacks?: AdaptiveRagPack[]; // Auto-generated RAG adaptive explanations & activities per pupil/lesson
 }
 
 export interface AssignedAid {

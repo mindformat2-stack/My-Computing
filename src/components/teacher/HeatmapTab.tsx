@@ -28,6 +28,7 @@ import {
   getGameTypeLabel,
   isLabMentor,
 } from '../../utils/aflHelpers';
+import { BEHAVIOUR_LEVEL_META } from '../../utils/smartAutomationEngine';
 import { LogicPrismLogo, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { type ClassroomTimerController, useClassroomTimer } from './LuxuryClassroomTimer';
 import {
@@ -938,6 +939,22 @@ export function HeatmapTab({
                               Lab Mentor
                             </span>
                           )}
+                          {(() => {
+                            const latestBeh = (db.settings.schedule.behaviourRecords ?? []).find(
+                              (b) => b.studentCode === pupil.code
+                            );
+                            if (!latestBeh) return null;
+                            const bMeta = BEHAVIOUR_LEVEL_META[latestBeh.level];
+                            return (
+                              <span
+                                title={`${bMeta.label}: ${latestBeh.category}`}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold ${bMeta.pillCls}`}
+                              >
+                                <span className={`h-1.5 w-1.5 rounded-full ${bMeta.dotCls}`} />
+                                {bMeta.shortLabel}
+                              </span>
+                            );
+                          })()}
                           {!isAbsent && !misconception.flagged && !mentor && (
                             <span className="text-xs text-slate-400">
                               {score ? 'On track' : 'In progress'}

@@ -8,6 +8,14 @@ import { createSeedDatabase } from '../../data/seedData';
 import { sanitiseStudentProfile } from '../profileHelpers';
 import { runSafeguardingTextCheck } from '../safeguardingFilter';
 import { buildSimsMarkbookCsv } from '../teacherAdminExports';
+import {
+  buildBehaviourParentMessages,
+  buildEndOfTermReportData,
+  buildRagAdaptivePack,
+  buildUnitSummaryReportData,
+  detectStudentActiveContext,
+  generateContextAwareReply,
+} from '../smartAutomationEngine';
 
 test('Zero-PII client bundle: NIS_KS2_STUDENTS contains no real student records', () => {
   assert.equal(NIS_KS2_STUDENTS.length, 0);
@@ -121,4 +129,76 @@ test('Default Specialist Admin PIN is 2361 and firestore.rules allows all Studen
     );
   }
   assert.ok(rulesText.includes("'supportFlags'"), 'Expected firestore.rules to allow supportFlags on students');
+  for (const schedKey of [
+    'autoReplyToMessages',
+    'autoRagAdaptivePacks',
+    'behaviourRecords',
+    'lessonFeedback',
+    'adaptiveRagPacks',
+  ]) {
+    assert.ok(
+      rulesText.includes(`'${schedKey}'`),
+      `Expected firestore.rules isValidSchedule to allow key '${schedKey}'`
+    );
+  }
 });
+
+test('Smart Automation Engine detects active lesson, drafts lesson-specific reply, and builds Red/Amber/Green RAG packs', () => {
+  const db = createSeedDatabase();
+  const s301 = db.students.find((s) => s.code === 'S301')!;
+  const ctx = detectStudentActiveContext(db, s301.code);
+  assert.ok(ctx.unit, 'Expected S301 to resolve an active unit');
+  assert.ok(ctx.lesson, 'Expected S301 to resolve an active lesson');
+
+  const firstTerm = ctx.unit!.wordWall[0]?.term ?? 'animation';
+  const reply = generateContextAwareReply({
+    student: s301,
+    unit: ctx.unit,
+    lesson: ctx.lesson,
+    messageBody: `I am stuck — what does ${firstTerm} mean?`,
+    dominantRag: 'red',
+  });
+  assert.ok(reply.includes(ctx.unit!.title));
+  assert.ok(reply.toLowerCase().includes(firstTerm.toLowerCase()));
+
+  const redPack = buildRagAdaptivePack({ student: s301, unit: ctx.unit!, lesson: ctx.lesson!, rag: 'red' });
+  const amberPack = buildRagAdaptivePack({ student: s301, unit: ctx.unit!, lesson: ctx.lesson!, rag: 'amber' });
+  const greenPack = buildRagAdaptivePack({ student: s301, unit: ctx.unit!, lesson: ctx.lesson!, rag: 'green' });
+  assert.equal(redPack.recommendedAction, 'simulator');
+  assert.equal(amberPack.recommendedAction, 'wordwall');
+  assert.equal(greenPack.recommendedAction, 'studio');
+  assert.ok(redPack.activitySteps.length >= 2);
+});
+
+test('Unit Summary Report, End-of-Term Report, and Behaviour Parent Dispatch produce valid Outlook & ClassDojo payloads', () => {
+  const db = createSeedDatabase();
+  const s301 = db.students.find((s) => s.code === 'S301')!;
+  const y3Unit = db.units.find((u) => !u.isArchived && u.yearGroup === 'Year 3')!;
+
+  const unitRep = buildUnitSummaryReportData(db, s301.code, y3Unit.id);
+  assert.ok(unitRep);
+  assert.equal(unitRep!.lessons.length, 6);
+  assert.ok(unitRep!.outlookMailto.startsWith('mailto:?subject='));
+  assert.ok(unitRep!.classDojoText.includes(y3Unit.title));
+
+  const termRep = buildEndOfTermReportData(db, s301.code, 'Term 1');
+  assert.ok(termRep);
+  assert.ok(termRep!.practicalMarkOutOf25 >= 0 && termRep!.practicalMarkOutOf25 <= 25);
+  assert.ok(termRep!.outlookMailto.startsWith('mailto:?subject='));
+
+  const parentMsg = buildBehaviourParentMessages(s301, {
+    id: 'beh_1',
+    studentCode: s301.code,
+    studentName: s301.displayName,
+    className: s301.className,
+    yearGroup: s301.yearGroup,
+    level: 'concern',
+    category: 'Equipment / Headphones / Keyboard care',
+    comment: 'Discussed careful handling of lab headphones.',
+    recordedAt: '2026-12-16T12:00:00Z',
+    recordedBy: 'Mr. Mohammed Omar',
+  });
+  assert.ok(parentMsg.subject.includes('L4 Concern'));
+  assert.ok(parentMsg.outlookMailto.startsWith('mailto:?subject='));
+});
+

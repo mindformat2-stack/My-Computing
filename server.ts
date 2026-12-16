@@ -761,6 +761,64 @@ async function startServer() {
   });
 
   // =========================================================================
+  // 5. CONTEXT-AWARE LESSON SMART REPLY FOR TEACHER INBOX
+  // =========================================================================
+  app.post('/api/ai/smart-reply', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const studentName = cleanString(req.body?.studentName, 80) || 'Pupil';
+    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
+    const unitTitle = cleanString(req.body?.unitTitle, 120) || 'KS2 Computing';
+    const lessonTitle = cleanString(req.body?.lessonTitle, 120) || 'Current Lesson';
+    const ragSnapshot = cleanString(req.body?.ragSnapshot, 20);
+    const pupilMessage = cleanString(req.body?.pupilMessage, 400);
+    const fallbackDraft = cleanString(req.body?.fallbackDraft, 600);
+
+    if (!pupilMessage) {
+      res.status(400).json({ error: 'Pupil message is required.' });
+      return;
+    }
+
+    if (!getApiKey()) {
+      res.json({ reply: fallbackDraft || 'Thank you for your message! Let us review the Step-by-Step Guide together in class.', source: 'rule-engine' });
+      return;
+    }
+
+    try {
+      const { ai } = getAiClients();
+      const rawJson = await generateStructuredJson(ai, {
+        contents: `Pupil First Name: ${studentName}
+Year Group: ${yearGroup}
+Active Unit: ${unitTitle}
+Active Lesson: ${lessonTitle}
+Current RAG Status: ${ragSnapshot || 'unrated'}
+Pupil Message: "${pupilMessage}"
+Baseline Lesson Tip: "${fallbackDraft}"
+
+Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to this exact ${yearGroup} Computing lesson. Encourage the pupil, address their question directly using age-appropriate vocabulary, NEVER give away direct quiz answers, and remind them Mr. Mohammed Omar is happy to check in during class.`,
+        systemInstruction:
+          'You are Mr. Mohammed Omar, KS2 Computing Specialist at Newton International School West Bay in Doha, Qatar. Output valid JSON with a single string field "reply". Keep replies warm, safe, positive, British English, and under 380 characters.',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            reply: { type: Type.STRING },
+          },
+          required: ['reply'],
+        },
+      });
+      const parsed = JSON.parse(rawJson) as { reply?: string };
+      const reply = cleanString(parsed.reply, 400) || fallbackDraft;
+      res.json({ reply, source: 'gemini' });
+    } catch {
+      res.json({
+        reply:
+          fallbackDraft ||
+          `Great question, ${studentName}! Have a quick look at the Step-by-Step Guide for ${lessonTitle}, and we will test it together in the lab.`,
+        source: 'rule-engine',
+      });
+    }
+  });
+
+  // =========================================================================
   // STATIC / VITE MIDDLEWARE MOUNTING
   // =========================================================================
   if (!IS_PROD) {

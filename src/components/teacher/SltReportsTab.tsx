@@ -42,9 +42,10 @@ import {
   IndividualPupilDeepDivePanel,
   WholeSchoolInspectionSection,
 } from './InspectionAndBulkReportsPanel';
+import { UnitAndTermReportsPanel } from './UnitAndTermReportsPanel';
 import { YearGroupRagChart } from './YearGroupRagChart';
 
-type ReportViewMode = 'slt' | 'dossier' | 'bulk';
+type ReportViewMode = 'slt' | 'dossier' | 'bulk' | 'unit-term';
 
 const YEAR_FILTER_OPTIONS: Array<'All KS2' | YearGroup> = [
   'All KS2',
@@ -522,7 +523,7 @@ export function SltReportsTab() {
     <div className="space-y-6">
       {/* Top Action & Mode Switcher Bar (hidden when printing) */}
       <div className="studio-card flex flex-wrap items-center justify-between gap-4 p-4 no-print">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full lg:w-auto rounded-xl border border-slate-300 bg-slate-100 p-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full lg:w-auto rounded-xl border border-slate-300 bg-slate-100 p-1">
           <button
             type="button"
             onClick={() => setMode('slt')}
@@ -534,6 +535,18 @@ export function SltReportsTab() {
           >
             <FileText className="h-3.5 w-3.5 shrink-0" />
             <span className="truncate">SLT Attainment</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('unit-term')}
+            className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-all whitespace-nowrap ${
+              mode === 'unit-term'
+                ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+            }`}
+          >
+            <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Unit &amp; Term Reports</span>
           </button>
           <button
             type="button"
@@ -1261,6 +1274,7 @@ export function SltReportsTab() {
         </article>
       )}
 
+      {mode === 'unit-term' && <UnitAndTermReportsPanel />}
       {mode === 'bulk' && <BulkClassReportCommentsPanel db={db} />}
 
       {/* Friday Parent Digest Modal (Microsoft Outlook Rich Text + ClassDojo Plain Text) */}
