@@ -40,6 +40,11 @@ import type {
   StarOfTheWeekRecord,
   TermPointsArchive,
   VirtualClassroomSession,
+  CustomTeacherQuestion,
+  LabPcFault,
+  LivePlenaryRace,
+  PupilEvidenceSnapshot,
+  PupilSupportFlags,
   AidCategory,
   AppNotification,
   Assessment,
@@ -87,6 +92,7 @@ import {
   sanitiseStudentProfile,
   sanitiseTeacherProfile,
 } from '../utils/profileHelpers';
+import { runSafeguardingTextCheck } from '../utils/safeguardingFilter';
 
 // v3 upgrades seamlessly to the 483-pupil NIS West Bay roster, 96 Term 2/3 Teach Computing lessons & 2026–2027 calendar
 const STORAGE_KEY = 'computecheck_ks2_db_v3';
@@ -890,6 +896,206 @@ class AfLDataService {
         },
       };
     });
+  }
+
+  public setLabPcFault(pcNumber: number, fault: Omit<LabPcFault, 'pcNumber' | 'reportedAt'> | null): void {
+    const db = this.load();
+    const nextFaults = { ...(db.settings.schedule.labPcFaults ?? {}) };
+    const key = String(pcNumber);
+    if (!fault) {
+      delete nextFaults[key];
+    } else {
+      nextFaults[key] = {
+        pcNumber,
+        issue: fault.issue.trim().slice(0, 120),
+        notes: fault.notes?.trim().slice(0, 200),
+        reportedAt: new Date().toISOString(),
+      };
+    }
+    this.persistSchedule({
+      ...db.settings.schedule,
+      labPcFaults: nextFaults,
+    });
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: 'Computing Teacher',
+      category: 'teacher',
+      action: fault ? `Flagged PC ${String(pcNumber).padStart(2, '0')} hardware fault` : `Cleared PC ${String(pcNumber).padStart(2, '0')} hardware fault`,
+      detail: fault?.issue,
+    });
+  }
+
+  public updateStudentSupportFlags(studentCode: string, flags: PupilSupportFlags): void {
+    const db = this.load();
+    const target = db.students.find((s) => s.code === studentCode);
+    if (!target) return;
+    const cleaned: PupilSupportFlags = {
+      send: Boolean(flags.send),
+      eal: Boolean(flags.eal),
+      greaterDepth: Boolean(flags.greaterDepth),
+      privateNote: flags.privateNote?.trim().slice(0, 180) || '',
+    };
+    const nextStudents = db.students.map((s) =>
+      s.code === studentCode ? { ...s, supportFlags: cleaned } : s
+    );
+    this.saveLocalOnly({ ...db, students: nextStudents });
+    const updatedStudent = { ...target, supportFlags: cleaned };
+    void this.upsertDoc('students', studentCode, updatedStudent, {
+      firstName: target.firstName,
+      lastName: target.lastName,
+      displayName: target.displayName,
+      className: target.className,
+      yearGroup: target.yearGroup,
+      active: target.active,
+      supportFlags: cleaned,
+    });
+  }
+
+  public saveCustomTeacherQuestion(
+    lessonId: string,
+    q: Omit<CustomTeacherQuestion, 'id' | 'lessonId' | 'createdAt'>
+  ): void {
+    const db = this.load();
+    const map = { ...(db.settings.schedule.customQuestionsByLesson ?? {}) };
+    const list = [...(map[lessonId] ?? [])];
+    const nextItem: CustomTeacherQuestion = {
+      id: `cq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      lessonId,
+      prompt: q.prompt.trim().slice(0, 260),
+      options: q.options.map((o) => o.trim().slice(0, 140)).filter(Boolean).slice(0, 4),
+      correctIndex: Math.max(0, Math.min(q.correctIndex, Math.max(0, q.options.length - 1))),
+      bloomLevel: q.bloomLevel,
+      misconceptionTag: q.misconceptionTag?.trim().slice(0, 120),
+      active: q.active,
+      createdAt: new Date().toISOString(),
+    };
+    map[lessonId] = [nextItem, ...list].slice(0, 25);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      customQuestionsByLesson: map,
+    });
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: 'Computing Teacher',
+      category: 'teacher',
+      action: 'Added custom question to Question Bank',
+      detail: `${lessonId} · ${nextItem.bloomLevel}`,
+    });
+  }
+
+  public toggleCustomTeacherQuestion(lessonId: string, questionId: string): void {
+    const db = this.load();
+    const map = { ...(db.settings.schedule.customQuestionsByLesson ?? {}) };
+    const list = map[lessonId];
+    if (!list) return;
+    map[lessonId] = list.map((q) => (q.id === questionId ? { ...q, active: !q.active } : q));
+    this.persistSchedule({
+      ...db.settings.schedule,
+      customQuestionsByLesson: map,
+    });
+  }
+
+  public appendPupilEvidenceSnapshot(
+    studentCode: string,
+    snapshot: Omit<PupilEvidenceSnapshot, 'id' | 'savedAt'>
+  ): void {
+    const db = this.load();
+    const student = db.students.find((s) => s.code === studentCode);
+    if (!student) return;
+    const currentProfile = sanitiseStudentProfile(student.profile);
+    const nextSnap: PupilEvidenceSnapshot = {
+      ...snapshot,
+      id: `ev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      savedAt: new Date().toISOString(),
+    };
+    this.updateStudentProfile(studentCode, {
+      ...currentProfile,
+      evidencePortfolio: [nextSnap, ...(currentProfile.evidencePortfolio ?? [])].slice(0, 20),
+    });
+  }
+
+  public updatePlenaryRace(
+    updater: (current: LivePlenaryRace | null) => LivePlenaryRace | null
+  ): void {
+    const db = this.load();
+    const nextRace = updater(db.settings.schedule.plenaryRace ?? null);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      plenaryRace: nextRace,
+    });
+  }
+
+  public recordPlenaryRaceAnswer(
+    student: Student,
+    isCorrect: boolean
+  ): void {
+    this.updatePlenaryRace((curr) => {
+      if (!curr || !curr.active) return curr;
+      const houseRaw = (student.profile?.houseTeam || '').toLowerCase();
+      const house: 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold' = houseRaw.includes('red') || houseRaw.includes('vermilion')
+        ? 'Vermilion'
+        : houseRaw.includes('green') || houseRaw.includes('emerald')
+          ? 'Emerald'
+          : houseRaw.includes('yellow') || houseRaw.includes('marigold') || houseRaw.includes('gold')
+            ? 'Marigold'
+            : 'Cobalt';
+      const points = isCorrect ? 10 : 2;
+      const prevStudent = curr.answeredByStudent[student.code];
+      return {
+        ...curr,
+        houseScores: {
+          ...curr.houseScores,
+          [house]: (curr.houseScores[house] ?? 0) + points,
+        },
+        answeredByStudent: {
+          ...curr.answeredByStudent,
+          [student.code]: {
+            score: (prevStudent?.score ?? 0) + points,
+            house,
+          },
+        },
+      };
+    });
+  }
+
+  public runEndOfYearRollover(): { promoted: number; archivedY6: number } {
+    const db = this.load();
+    let promoted = 0;
+    let archivedY6 = 0;
+
+    const nextYearMap: Record<YearGroup, YearGroup | null> = {
+      'Year 3': 'Year 4',
+      'Year 4': 'Year 5',
+      'Year 5': 'Year 6',
+      'Year 6': null,
+    };
+
+    const nextStudents = db.students.map((s) => {
+      if (!s.active || SAMPLE_KS2_STUDENTS.some((smp) => smp.code === s.code)) return s;
+      const nextYear = nextYearMap[s.yearGroup];
+      if (!nextYear) {
+        archivedY6 += 1;
+        return { ...s, active: false };
+      }
+      promoted += 1;
+      const nextClassNum = nextYear.replace('Year ', '');
+      const suffix = s.className.replace(/^\d+/, '') || 'A';
+      return {
+        ...s,
+        yearGroup: nextYear,
+        className: `${nextClassNum}${suffix}`,
+      };
+    });
+
+    this.saveLocalOnly({ ...db, students: nextStudents });
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: 'Computing Teacher',
+      category: 'teacher',
+      action: 'Executed End-of-Year Rollover',
+      detail: `Promoted ${promoted} pupils (Y3→Y6); archived ${archivedY6} graduating Year 6 pupils.`,
+    });
+    return { promoted, archivedY6 };
   }
 
   public setManualUnlockedWeek(yearGroup: YearGroup, term: TermId, weekNumber: number): void {
@@ -1697,6 +1903,22 @@ class AfLDataService {
   }): void {
     const db = this.load();
     const now = new Date().toISOString();
+    const check = runSafeguardingTextCheck(params.reflection);
+    const cleanedReflection = check.safeText;
+
+    if (check.flagged) {
+      const pupil = db.students.find((s) => s.code === params.studentCode);
+      this.logPlatformActivity({
+        actorRole: 'student',
+        actorName: pupil?.displayName ?? params.studentCode,
+        actorCode: params.studentCode,
+        className: params.className,
+        category: 'lesson',
+        action: 'Safeguarding / Online Safety Filter Alert (Exit Reflection)',
+        detail: check.reasons.join(' · '),
+      });
+    }
+
     const hasAny = db.assessments.some(
       (a) => a.studentCode === params.studentCode && a.lessonId === params.lessonId
     );
@@ -1705,7 +1927,7 @@ class AfLDataService {
       const touched: Assessment[] = [];
       const nextAssessments = db.assessments.map((a) => {
         if (a.studentCode === params.studentCode && a.lessonId === params.lessonId) {
-          const next = { ...a, reflection: params.reflection, updatedAt: now };
+          const next = { ...a, reflection: cleanedReflection, updatedAt: now };
           touched.push(next);
           return next;
         }

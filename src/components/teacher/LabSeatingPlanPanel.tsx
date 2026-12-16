@@ -4,12 +4,14 @@ import {
   CheckCircle2,
   Hand,
   ListChecks,
+  Mail,
   Monitor,
   Printer,
   Shuffle,
   Trash2,
   UserPlus,
   Users,
+  Wrench,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +19,14 @@ import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { RagRating, YearGroup } from '../../types/afl';
 import { printDomElement } from '../../utils/printHelper';
 import { EducatorAttribution, FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+
+const PC_FAULT_PRESETS = [
+  'No Mouse',
+  'Broken Headphones',
+  'Monitor Flicker',
+  'Keyboard Fault',
+  'Slow / No Login',
+] as const;
 
 const YEAR_FILTER_OPTIONS: Array<'All Years' | YearGroup> = [
   'All Years',
@@ -51,8 +61,33 @@ export function LabSeatingPlanPanel({
   const [viewMode, setViewMode] = useState<'map' | 'roster'>('map');
   const [showAfLOverlay, setShowAfLOverlay] = useState<boolean>(true);
   const [swapSourcePc, setSwapSourcePc] = useState<number | null>(null);
+  const [faultPickerPc, setFaultPickerPc] = useState<number | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const printAreaRef = useRef<HTMLDivElement | null>(null);
+
+  const labPcFaults = db.settings.schedule.labPcFaults ?? {};
+  const activeFaultList = useMemo(
+    () => Object.values(labPcFaults).sort((a, b) => a.pcNumber - b.pcNumber),
+    [labPcFaults]
+  );
+
+  const outlookItMailto = useMemo(() => {
+    if (activeFaultList.length === 0) return '#';
+    const subject = `IT Support Ticket — KS2 Computing Lab (${activeFaultList.length} PC fault${activeFaultList.length === 1 ? '' : 's'})`;
+    const bodyLines = [
+      'Dear School IT Support Team,',
+      '',
+      `Please could you inspect the following workstation(s) in the KS2 Computing Lab at ${SCHOOL_INFO.schoolName}:`,
+      '',
+      ...activeFaultList.map(
+        (f) => `- PC ${String(f.pcNumber).padStart(2, '0')}: ${f.issue} (logged ${f.reportedAt.slice(0, 10)})`
+      ),
+      '',
+      'Many thanks,',
+      `${SCHOOL_INFO.teacherName} — KS2 Computing Specialist`,
+    ];
+    return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyLines.join('\n'))}`;
+  }, [activeFaultList]);
 
   const flashStatus = (msg: string) => {
     setStatusMsg(msg);
@@ -514,6 +549,41 @@ export function LabSeatingPlanPanel({
               </div>
             )}
 
+            {/* IT Hardware Fault Summary Bar + 1-Click Microsoft Outlook IT Support Ticket */}
+            {activeFaultList.length > 0 && (
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-950">
+                    <Wrench className="h-4 w-4 text-amber-700 shrink-0" />
+                    {activeFaultList.length} Lab PC Fault{activeFaultList.length === 1 ? '' : 's'} Logged:
+                  </span>
+                  {activeFaultList.map((f) => (
+                    <span
+                      key={f.pcNumber}
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-amber-950"
+                    >
+                      PC {String(f.pcNumber).padStart(2, '0')} · {f.issue}
+                      <button
+                        type="button"
+                        onClick={() => dataService.setLabPcFault(f.pcNumber, null)}
+                        title={`Clear fault on PC ${String(f.pcNumber).padStart(2, '0')}`}
+                        className="ml-0.5 text-slate-400 hover:text-rose-600"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <a
+                  href={outlookItMailto}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] whitespace-nowrap shrink-0"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  Email School IT (Outlook)
+                </a>
+              </div>
+            )}
+
             {/* Front of Lab Banner */}
             <div className="rounded-xl border border-[#1B3FA8] bg-[#111827] px-4 py-2.5 text-center text-white">
               <p className="font-display text-xs sm:text-sm font-extrabold tracking-wide uppercase">
@@ -536,6 +606,7 @@ export function LabSeatingPlanPanel({
                       const assignedCode = seats[seatIdx];
                       const pupil = assignedCode ? pupilByCode.get(assignedCode) ?? null : null;
                       const isSwapSelected = swapSourcePc === pcNumber;
+                      const pcFault = labPcFaults[pcNumber];
                       const liveStatus = pupil && showAfLOverlay ? livePupilStatusMap.get(pupil.code) : undefined;
                       const overlayRingClass =
                         liveStatus?.hasSilentHand || liveStatus?.worstRag === 'red'
@@ -549,19 +620,21 @@ export function LabSeatingPlanPanel({
                       return (
                         <div
                           key={pcNumber}
-                          className={`flex min-h-[118px] flex-col justify-between rounded-xl border p-2.5 transition-all ${
+                          className={`relative flex min-h-[118px] flex-col justify-between rounded-xl border p-2.5 transition-all ${
                             isSwapSelected
                               ? 'border-[#2554D4] bg-[#2554D4]/10 ring-2 ring-[#2554D4]'
-                              : pupil
-                                ? overlayRingClass
-                                : 'border-dashed border-[#111827]/20 bg-[#F7F6F2]/75'
+                              : pcFault
+                                ? 'border-2 border-amber-500 bg-amber-50/60 shadow-xs'
+                                : pupil
+                                  ? overlayRingClass
+                                  : 'border-dashed border-[#111827]/20 bg-[#F7F6F2]/75'
                           }`}
                         >
-                          {/* Card Header: PC Number + Live AfL / Swap / Clear Controls */}
+                          {/* Card Header: PC Number + Live AfL / Fault / Swap / Clear Controls */}
                           <div className="flex items-center justify-between gap-1">
                             <span
                               className={`inline-flex items-center gap-1 font-mono text-xs font-extrabold ${
-                                pupil ? 'text-[#2554D4]' : 'text-[#475467]'
+                                pcFault ? 'text-amber-900' : pupil ? 'text-[#2554D4]' : 'text-[#475467]'
                               }`}
                             >
                               <Monitor className="h-3.5 w-3.5 shrink-0" />
@@ -577,6 +650,21 @@ export function LabSeatingPlanPanel({
                             </span>
 
                             <div className="flex items-center gap-1 no-print">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFaultPickerPc((curr) => (curr === pcNumber ? null : pcNumber))
+                                }
+                                title={pcFault ? `Hardware fault: ${pcFault.issue}` : `Flag hardware fault on ${pcLabel}`}
+                                aria-label={`Hardware fault menu for ${pcLabel}`}
+                                className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
+                                  pcFault
+                                    ? 'border-amber-600 bg-amber-500 text-white'
+                                    : 'border-[#111827]/14 bg-white text-[#475467] hover:border-amber-500 hover:text-amber-700'
+                                }`}
+                              >
+                                <Wrench className="h-3 w-3" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleSwap(pcNumber)}
@@ -608,6 +696,50 @@ export function LabSeatingPlanPanel({
                               )}
                             </div>
                           </div>
+
+                          {/* Hardware Fault Popover / Active Fault Badge */}
+                          {faultPickerPc === pcNumber && (
+                            <div className="no-print my-1.5 rounded-lg border border-amber-300 bg-white p-1.5 shadow-md space-y-1">
+                              <div className="text-[10px] font-extrabold text-amber-900 px-1">
+                                Flag {pcLabel} Fault:
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {PC_FAULT_PRESETS.map((issue) => (
+                                  <button
+                                    key={issue}
+                                    type="button"
+                                    onClick={() => {
+                                      dataService.setLabPcFault(pcNumber, { issue });
+                                      setFaultPickerPc(null);
+                                      flashStatus(`Flagged ${pcLabel}: ${issue}`);
+                                    }}
+                                    className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-950 hover:bg-amber-200"
+                                  >
+                                    {issue}
+                                  </button>
+                                ))}
+                                {pcFault && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      dataService.setLabPcFault(pcNumber, null);
+                                      setFaultPickerPc(null);
+                                      flashStatus(`Cleared hardware fault on ${pcLabel}`);
+                                    }}
+                                    className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
+                                  >
+                                    Mark Fixed
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {pcFault && faultPickerPc !== pcNumber && (
+                            <div className="mt-1 rounded-md bg-amber-500/15 border border-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950 flex items-center justify-between gap-1">
+                              <span className="truncate">⚠ {pcFault.issue}</span>
+                            </div>
+                          )}
 
                           {/* Assigned Pupil Name & Code */}
                           <div className="my-1.5 min-w-0">

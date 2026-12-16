@@ -21,6 +21,7 @@ import {
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Unit, WordWallItem } from '../../types/afl';
+import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import {
   AmbientAuroraGlow,
@@ -418,6 +419,31 @@ export function InteractiveVocabularyExplorer({
                         <p className="font-display text-sm sm:text-base font-bold text-[#111827] leading-relaxed">
                           {activeWord.definition}
                         </p>
+                        {(() => {
+                          const arabicOn =
+                            typeof document !== 'undefined' &&
+                            Boolean(document.querySelector('[data-arabic-glossary="true"]'));
+                          if (!arabicOn) return null;
+                          const ar = lookupArabicComputingTerm(activeWord.term);
+                          if (!ar) return null;
+                          return (
+                            <div
+                              dir="rtl"
+                              lang="ar"
+                              className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2 text-right"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
+                                <span dir="ltr" className="text-[10px] font-mono font-bold text-amber-800">
+                                  {ar.phonetic}
+                                </span>
+                              </div>
+                              <p className="mt-0.5 text-xs font-medium text-amber-950/90">
+                                {ar.simpleArabicDef}
+                              </p>
+                            </div>
+                          );
+                        })()}
                         <div className="rounded-xl border border-[#111827]/12 bg-white px-3.5 py-2.5 text-xs text-[#475467] flex items-start gap-2">
                           <Lightbulb className="h-4 w-4 text-[#D98A16] shrink-0 mt-0.5" />
                           <div className="min-w-0">

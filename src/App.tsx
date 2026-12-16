@@ -4,19 +4,27 @@
  */
 
 import { MotionConfig } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
-import { PupilPortal } from './components/pupil/PupilPortal';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { StageReveal } from './components/shared/MotionPrimitives';
-import { TeacherCommandCentre } from './components/teacher/TeacherCommandCentre';
 import { dataService, useAfLDatabase } from './services/dataService';
+import type { TeacherRole } from './types/afl';
 import { sanitiseLoginCode } from './utils/aflHelpers';
+
+const PupilPortal = lazy(() =>
+  import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }))
+);
+const TeacherCommandCentre = lazy(() =>
+  import('./components/teacher/TeacherCommandCentre').then((m) => ({
+    default: m.TeacherCommandCentre,
+  }))
+);
 
 type ActiveView =
   | { kind: 'login' }
-  | { kind: 'pupil'; studentCode: string; returnToTeacher?: boolean }
-  | { kind: 'teacher' };
+  | { kind: 'pupil'; studentCode: string; returnToTeacher?: boolean; returnTeacherRole?: TeacherRole }
+  | { kind: 'teacher'; role: TeacherRole };
 
 const SESSION_STORAGE_KEY = 'mycomputing_session_v1';
 const DEFAULT_SESSION_WINDOW_MS = 10 * 60 * 1000;
@@ -93,8 +101,10 @@ function loadInitialView(): { view: ActiveView; lockMessage: string | null } {
       if (elapsed >= 0 && elapsed < windowMs && parsed.view) {
         const savedView = parsed.view;
         if (savedView.kind === 'teacher') {
-          saveActiveSession({ kind: 'teacher' });
-          return { view: { kind: 'teacher' }, lockMessage: null };
+          const role: TeacherRole =
+            savedView.role === 'cover' || savedView.role === 'slt' ? savedView.role : 'admin';
+          saveActiveSession({ kind: 'teacher', role });
+          return { view: { kind: 'teacher', role }, lockMessage: null };
         }
         if (savedView.kind === 'pupil' && typeof savedView.studentCode === 'string') {
           const targetCode = savedView.studentCode;
@@ -106,6 +116,7 @@ function loadInitialView(): { view: ActiveView; lockMessage: string | null } {
               kind: 'pupil',
               studentCode: activePupil.code,
               returnToTeacher: Boolean(savedView.returnToTeacher),
+              returnTeacherRole: savedView.returnTeacherRole ?? 'admin',
             };
             saveActiveSession(restored);
             return { view: restored, lockMessage: null };
@@ -157,42 +168,63 @@ export default function App() {
   const stageKey =
     view.kind === 'pupil' ? `pupil-${view.studentCode}` : view.kind;
 
+  const loadingFallback = (
+    <div className="min-h-screen atelier-canvas flex items-center justify-center p-6">
+      <div className="studio-card px-6 py-4 text-center space-y-1">
+        <div className="font-display text-base font-extrabold text-[#2554D4]">
+          Loading MyComputing Workspace…
+        </div>
+        <p className="text-xs text-slate-500">Newton International School West Bay</p>
+      </div>
+    </div>
+  );
+
   const renderView = () => {
     if (view.kind === 'teacher') {
       return (
-        <TeacherCommandCentre
-          onExit={(reason?: string) => {
-            clearSavedSession();
-            setLockMessage(reason ?? null);
-            setView({ kind: 'login' });
-          }}
-          onPreviewPupil={(student) => {
-            setLockMessage(null);
-            setView({ kind: 'pupil', studentCode: student.code, returnToTeacher: true });
-          }}
-        />
+        <Suspense fallback={loadingFallback}>
+          <TeacherCommandCentre
+            role={view.role}
+            onExit={(reason?: string) => {
+              clearSavedSession();
+              setLockMessage(reason ?? null);
+              setView({ kind: 'login' });
+            }}
+            onPreviewPupil={(student) => {
+              setLockMessage(null);
+              setView({
+                kind: 'pupil',
+                studentCode: student.code,
+                returnToTeacher: true,
+                returnTeacherRole: view.role,
+              });
+            }}
+          />
+        </Suspense>
       );
     }
 
     if (view.kind === 'pupil' && activePupil) {
       return (
-        <PupilPortal
-          student={activePupil}
-          isTeacherPreview={Boolean(view.returnToTeacher)}
-          onReturnToTeacher={
-            view.returnToTeacher
-              ? () => {
-                  setLockMessage(null);
-                  setView({ kind: 'teacher' });
-                }
-              : undefined
-          }
-          onLockLogout={(reason) => {
-            clearSavedSession();
-            setLockMessage(reason ?? null);
-            setView({ kind: 'login' });
-          }}
-        />
+        <Suspense fallback={loadingFallback}>
+          <PupilPortal
+            student={activePupil}
+            isTeacherPreview={Boolean(view.returnToTeacher)}
+            onReturnToTeacher={
+              view.returnToTeacher
+                ? () => {
+                    setLockMessage(null);
+                    setView({ kind: 'teacher', role: view.returnTeacherRole ?? 'admin' });
+                  }
+                : undefined
+            }
+            onLockLogout={(reason) => {
+              clearSavedSession();
+              setLockMessage(reason ?? null);
+              setView({ kind: 'login' });
+            }}
+          />
+        </Suspense>
       );
     }
 
@@ -203,9 +235,9 @@ export default function App() {
           setLockMessage(null);
           setView({ kind: 'pupil', studentCode: student.code });
         }}
-        onTeacherLogin={() => {
+        onTeacherLogin={(role) => {
           setLockMessage(null);
-          setView({ kind: 'teacher' });
+          setView({ kind: 'teacher', role });
         }}
       />
     );

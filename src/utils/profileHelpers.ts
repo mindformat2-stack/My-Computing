@@ -260,6 +260,7 @@ export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): St
           readingFriendly: Boolean(raw.accessibility.readingFriendly),
           highContrast: Boolean(raw.accessibility.highContrast),
           reducedMotion: Boolean(raw.accessibility.reducedMotion),
+          arabicGlossary: Boolean(raw.accessibility.arabicGlossary),
         }
       : undefined;
 
@@ -304,6 +305,28 @@ export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): St
         .slice(-30)
     : [];
 
+  const rawEvidencePortfolio = Array.isArray(raw?.evidencePortfolio)
+    ? raw.evidencePortfolio
+        .filter((item) => Boolean(item && typeof item === 'object'))
+        .slice(0, 20)
+        .map((item) => ({
+          id: cleanText(item.id, 60) || `ev_${Math.random().toString(36).slice(2, 8)}`,
+          title: cleanText(item.title, 100) || 'Computing Artifact',
+          ...(item.unitId ? { unitId: cleanText(item.unitId, 60) } : {}),
+          ...(item.lessonId ? { lessonId: cleanText(item.lessonId, 60) } : {}),
+          kind: (['sadu', 'simulator', 'badge', 'note'].includes(String(item.kind))
+            ? item.kind
+            : 'note') as 'sadu' | 'simulator' | 'badge' | 'note',
+          ...(typeof item.dataUrl === 'string' &&
+          item.dataUrl.startsWith('data:image/svg+xml') &&
+          item.dataUrl.length <= 28000
+            ? { dataUrl: item.dataUrl }
+            : {}),
+          summary: cleanText(item.summary, 220),
+          savedAt: cleanText(item.savedAt, 40) || new Date().toISOString(),
+        }))
+    : [];
+
   return {
     preferredName: cleanText(raw?.preferredName, PROFILE_LIMITS.studentPreferredName),
     houseTeam: cleanText(raw?.houseTeam, PROFILE_LIMITS.studentHouseTeam),
@@ -324,9 +347,13 @@ export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): St
     ...(rawSaduBanner ? { saduBannerSvg: rawSaduBanner } : {}),
     ...(rawCodeDoctorStamps > 0 ? { codeDoctorStamps: rawCodeDoctorStamps } : {}),
     ...(raw?.aiFactCheckerEarned ? { aiFactCheckerEarned: true } : {}),
+    ...(raw?.cyberSafetyAmbassadorEarned ? { cyberSafetyAmbassadorEarned: true } : {}),
+    ...(raw?.binaryLabMastered ? { binaryLabMastered: true } : {}),
+    ...(raw?.onboardingTourSeen ? { onboardingTourSeen: true } : {}),
     ...(rawMinerals.length > 0 ? { unearthedMinerals: rawMinerals } : {}),
     ...(rawKudosReceived.length > 0 ? { kudosReceived: rawKudosReceived } : {}),
     ...(rawKudosSentDates.length > 0 ? { kudosSentDates: rawKudosSentDates } : {}),
+    ...(rawEvidencePortfolio.length > 0 ? { evidencePortfolio: rawEvidencePortfolio } : {}),
     updatedAt: cleanText(raw?.updatedAt, PROFILE_LIMITS.updatedAt),
   };
 }

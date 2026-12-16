@@ -1,5 +1,6 @@
 import {
   Award,
+  Binary,
   Bug,
   Check,
   CheckCircle2,
@@ -15,6 +16,7 @@ import {
   SearchCheck,
   Shield,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Stethoscope,
   Trophy,
@@ -24,6 +26,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PeerKudosStamp, Student, YearGroup } from '../../types/afl';
 import { sanitiseStudentProfile } from '../../utils/profileHelpers';
+import { BinaryAndLogicGateLab, CyberSafetyEscapeRoom } from './BinaryAndCyberLabs';
 
 type StudioTabId =
   | 'sadu'
@@ -31,7 +34,9 @@ type StudioTabId =
   | 'packets'
   | 'codedoctor'
   | 'aidetective'
-  | 'minerals';
+  | 'minerals'
+  | 'binary'
+  | 'cyber';
 
 interface CreativeStudioHubProps {
   student: Student;
@@ -585,7 +590,13 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
       ...profile,
       saduBannerSvg: bannerUrl,
     });
-    setSaduBannerNotice('Saved! Your woven Sadu pattern is now your Profile Banner.');
+    dataService.appendPupilEvidenceSnapshot(liveStudent.code, {
+      kind: 'sadu',
+      title: `Digital Sadu Weave (${saduRepeats}× ${saduMotif})`,
+      summary: `Woven using a Repeat(${saduRepeats}) loop with ${saduMirror ? 'mirror symmetry' : 'repeating bands'} in Qatar heritage yarn colours.`,
+      dataUrl: bannerUrl,
+    });
+    setSaduBannerNotice('Saved! Your woven Sadu pattern is now your Profile Banner & added to your Portfolio.');
     window.setTimeout(() => setSaduBannerNotice(null), 3500);
   };
 
@@ -789,10 +800,22 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
                 AI Fact-Checker
               </span>
             )}
+            {profile.cyberSafetyAmbassadorEarned && (
+              <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-400 bg-emerald-50 px-3 py-1.5 text-emerald-900">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Safety Ambassador
+              </span>
+            )}
+            {profile.binaryLabMastered && (
+              <span className="inline-flex items-center gap-1 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-indigo-900">
+                <Binary className="h-3.5 w-3.5" />
+                Binary Master
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {(
             [
               { id: 'sadu' as const, label: 'Sadu Loom', icon: Layers },
@@ -801,6 +824,8 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
               { id: 'codedoctor' as const, label: 'Code Doctor', icon: Stethoscope },
               { id: 'aidetective' as const, label: 'AI Detective', icon: SearchCheck },
               { id: 'minerals' as const, label: 'Minerals & Kudos', icon: Gem },
+              { id: 'binary' as const, label: 'Binary & Logic', icon: Binary },
+              { id: 'cyber' as const, label: 'Cyber Escape', icon: ShieldCheck },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -1628,6 +1653,16 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
           </section>
         </div>
       )}
+
+      {/* ============================================================
+          TAB 7: BINARY & LOGIC GATE LAB
+          ============================================================ */}
+      {activeSubTab === 'binary' && <BinaryAndLogicGateLab student={liveStudent} />}
+
+      {/* ============================================================
+          TAB 8: CYBER-SAFETY ESCAPE ROOM
+          ============================================================ */}
+      {activeSubTab === 'cyber' && <CyberSafetyEscapeRoom student={liveStudent} />}
     </div>
   );
 }

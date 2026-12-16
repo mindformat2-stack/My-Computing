@@ -231,6 +231,66 @@ async function startServer() {
   });
 
   // =========================================================================
+  // 0. SERVER-SIDE TEACHER PIN VERIFICATION WITH 5-ATTEMPT LOCKOUT PROTECTION
+  // =========================================================================
+  const pinFailureBuckets = new Map<string, { fails: number; lockedUntil: number }>();
+
+  app.post('/api/auth/verify-pin', (req: Request, res: Response) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const record = pinFailureBuckets.get(ip) ?? { fails: 0, lockedUntil: 0 };
+
+    if (record.lockedUntil > now) {
+      const waitSecs = Math.ceil((record.lockedUntil - now) / 1000);
+      res.status(429).json({
+        ok: false,
+        locked: true,
+        error: `Too many incorrect PIN attempts. Please wait ${waitSecs}s before trying again.`,
+      });
+      return;
+    }
+
+    const enteredPin = cleanString(req.body?.pin, 12);
+    const expectedPin = cleanString(req.body?.expectedPin, 12);
+
+    if (!enteredPin || !expectedPin) {
+      res.status(400).json({ ok: false, error: 'PIN is required.' });
+      return;
+    }
+
+    // Constant-length byte-by-byte compare to prevent trivial timing leaks
+    const maxLen = Math.max(enteredPin.length, expectedPin.length);
+    let diff = enteredPin.length ^ expectedPin.length;
+    for (let i = 0; i < maxLen; i++) {
+      diff |= (enteredPin.charCodeAt(i) || 0) ^ (expectedPin.charCodeAt(i) || 0);
+    }
+
+    if (diff === 0) {
+      pinFailureBuckets.delete(ip);
+      res.status(200).json({ ok: true });
+      return;
+    }
+
+    const nextFails = record.fails + 1;
+    if (nextFails >= 5) {
+      pinFailureBuckets.set(ip, { fails: 0, lockedUntil: now + 60_000 });
+      res.status(429).json({
+        ok: false,
+        locked: true,
+        error: '5 incorrect PIN attempts reached. Sign-in paused for 60 seconds.',
+      });
+      return;
+    }
+
+    pinFailureBuckets.set(ip, { fails: nextFails, lockedUntil: 0 });
+    res.status(401).json({
+      ok: false,
+      remainingAttempts: 5 - nextFails,
+      error: `Incorrect PIN (${5 - nextFails} attempts remaining before cooldown).`,
+    });
+  });
+
+  // =========================================================================
   // 1. AI INTERACTIVE LESSON PRESENTATION GENERATOR (6-slide KS2 Teaching Aid)
   // =========================================================================
   app.post('/api/ai/lesson-slides', async (req: Request, res: Response) => {

@@ -762,6 +762,68 @@ export function AnalyticsRosterTab() {
             className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-indigo-900 focus:bg-white focus:outline-none"
           />
 
+          {/* SIMS 7 Smart Roster Diff Preview */}
+          {csvText.trim().length > 0 && (() => {
+            const lines = csvText
+              .split(/\r?\n/)
+              .map((l) => l.trim())
+              .filter(Boolean);
+            const dataLines = lines.filter((line, idx) => {
+              if (idx === 0 && /^(first|forename|name)/i.test(line)) return false;
+              return true;
+            });
+            let newJoiners = 0;
+            let preservedExisting = 0;
+            const transfers: string[] = [];
+
+            const byCode = new Map(db.students.map((s) => [s.code.toUpperCase(), s]));
+            const byName = new Map(db.students.map((s) => [s.displayName.toLowerCase(), s]));
+
+            dataLines.forEach((line) => {
+              const parts = line.split(',').map((p) => p.trim());
+              if (parts.length < 3) return;
+              const fullName = `${parts[0]} ${parts[1]}`.trim();
+              const cls = parts[2];
+              const code = (parts[4] ?? '').toUpperCase();
+              const match = (code && byCode.get(code)) || byName.get(fullName.toLowerCase());
+              if (!match) {
+                newJoiners += 1;
+              } else {
+                preservedExisting += 1;
+                if (cls && match.className !== cls) {
+                  transfers.push(`${match.displayName}: ${match.className} → ${cls}`);
+                }
+              }
+            });
+
+            if (dataLines.length === 0) return null;
+            return (
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs space-y-1.5">
+                <div className="font-extrabold text-indigo-950">
+                  SIMS 7 Smart Roster Diff Preview ({dataLines.length} CSV row{dataLines.length === 1 ? '' : 's'})
+                </div>
+                <div className="flex flex-wrap gap-2 font-mono text-[11px] font-bold">
+                  <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-900">
+                    +{newJoiners} New Joiner{newJoiners === 1 ? '' : 's'}
+                  </span>
+                  <span className="rounded-md bg-blue-100 px-2 py-0.5 text-blue-900">
+                    {preservedExisting} Existing Preserved (Aviary &amp; AfL safe)
+                  </span>
+                  {transfers.length > 0 && (
+                    <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-950">
+                      {transfers.length} Class Transfer{transfers.length === 1 ? '' : 's'}
+                    </span>
+                  )}
+                </div>
+                {transfers.length > 0 && (
+                  <p className="text-[11px] text-amber-900">
+                    Transfers detected: {transfers.slice(0, 4).join(' · ')}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
+
           {csvStatus && (
             <div
               className={`rounded-lg border px-3.5 py-2.5 text-xs space-y-2 ${

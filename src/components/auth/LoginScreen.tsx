@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService } from '../../services/dataService';
-import type { Student } from '../../types/afl';
+import type { Student, TeacherRole } from '../../types/afl';
 import { sanitiseLoginCode } from '../../utils/aflHelpers';
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
 import {
@@ -16,7 +16,7 @@ import {
 
 interface LoginScreenProps {
   onPupilLogin: (student: Student) => void;
-  onTeacherLogin: () => void;
+  onTeacherLogin: (role: TeacherRole) => void;
   lockMessage?: string | null;
 }
 
@@ -24,9 +24,11 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
   const [codeInput, setCodeInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<TeacherRole>('admin');
   const [pinInput, setPinInput] = useState('');
   const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
+  const [verifyingPin, setVerifyingPin] = useState(false);
 
   useLockBodyScroll(showTeacherModal);
 
@@ -60,18 +62,54 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
     onPupilLogin(matched);
   };
 
-  const handleTeacherSubmit = (e: FormEvent) => {
+  const handleTeacherSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!pinInput.trim()) {
+    const trimmedPin = pinInput.trim();
+    if (!trimmedPin) {
       setPinError('Please enter your Teacher PIN.');
       return;
     }
-    if (dataService.authenticateTeacher(pinInput)) {
+
+    const snap = dataService.getSnapshot();
+    const expectedPin =
+      selectedRole === 'admin'
+        ? snap.settings.teacherPin
+        : selectedRole === 'cover'
+          ? snap.settings.schedule.coverPin || '2468'
+          : snap.settings.schedule.sltPin || '7890';
+
+    setVerifyingPin(true);
+    try {
+      const resp = await fetch('/api/auth/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: trimmedPin, expectedPin }),
+      });
+      const payload = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (resp.ok && payload.ok) {
+        setPinError(null);
+        setPinInput('');
+        setShowPin(false);
+        setShowTeacherModal(false);
+        onTeacherLogin(selectedRole);
+        return;
+      }
+      if (resp.status === 401 || resp.status === 429) {
+        setPinError(payload.error || 'Incorrect Teacher PIN. Please try again.');
+        return;
+      }
+    } catch {
+      // Offline / static fallback
+    } finally {
+      setVerifyingPin(false);
+    }
+
+    if (trimmedPin === expectedPin) {
       setPinError(null);
       setPinInput('');
       setShowPin(false);
       setShowTeacherModal(false);
-      onTeacherLogin();
+      onTeacherLogin(selectedRole);
     } else {
       setPinError('Incorrect Teacher PIN. Please try again.');
     }
@@ -335,10 +373,46 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
               <EducatorAttribution compact />
             </div>
 
-            <form onSubmit={handleTeacherSubmit} className="mt-5 space-y-4">
+            <form onSubmit={(e) => void handleTeacherSubmit(e)} className="mt-4 space-y-4">
+              <div>
+                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                  Staff Role (RBAC)
+                </span>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'admin' as const, label: 'Specialist', desc: 'Full Admin' },
+                      { id: 'cover' as const, label: 'Cover', desc: 'Live Teach' },
+                      { id: 'slt' as const, label: 'SLT', desc: 'Reports Only' },
+                    ] as const
+                  ).map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedRole(r.id);
+                        setPinError(null);
+                      }}
+                      className={`rounded-xl border px-2 py-2 text-center transition-colors ${
+                        selectedRole === r.id
+                          ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
+                          : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-white'
+                      }`}
+                    >
+                      <div className="text-xs font-extrabold">{r.label}</div>
+                      <div className="text-[10px] opacity-80">{r.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <label htmlFor="teacher-pin-input" className="block text-sm font-semibold text-[#111827]">
-                  Teacher PIN
+                  {selectedRole === 'admin'
+                    ? 'Teacher PIN'
+                    : selectedRole === 'cover'
+                      ? 'Cover Teacher PIN'
+                      : 'SLT Observer PIN'}
                 </label>
                 <div className="relative mt-2">
                   <input
@@ -385,8 +459,8 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 >
                   Cancel
                 </button>
-                <button type="submit" className="studio-btn-primary">
-                  Unlock Teacher Panel
+                <button type="submit" disabled={verifyingPin} className="studio-btn-primary">
+                  {verifyingPin ? 'Verifying…' : 'Unlock Teacher Panel'}
                 </button>
               </div>
             </form>

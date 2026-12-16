@@ -34,6 +34,7 @@ import {
   InteractiveVisualAidsDeck,
   type VisualAidId,
 } from '../shared/InteractiveVisualAidsDeck';
+import { PlenaryRaceAndCoverPanel } from './PlenaryRaceAndCoverPanel';
 
 const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -923,6 +924,9 @@ export function VirtualClassroomTab() {
           </section>
         </div>
       </div>
+
+      {/* Live House Plenary Race, 4-House Computing Cup, Cover 1-Click Pack & Absentee Catch-Up Queue */}
+      <PlenaryRaceAndCoverPanel />
 
       {/* Interactive Hardware & Visual Aids Previewer (Teacher Can Present Live) */}
       <InteractiveVisualAidsDeck initialAidId={selectedVisualAidId} />

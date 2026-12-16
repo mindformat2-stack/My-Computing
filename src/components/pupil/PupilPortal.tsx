@@ -84,6 +84,8 @@ import { PupilBadgeDock } from './PupilBadgeDock';
 import { PupilProfileView } from './PupilProfileView';
 import { PupilTrophyRoom } from './PupilTrophyRoom';
 import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
+import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
+import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import { CinematicRewardModal } from './CinematicRewardModal';
 import { BugBusterDefenseGame } from './games/BugBusterDefenseGame';
 import { GameChildWindow } from './games/GameChildWindow';
@@ -221,6 +223,7 @@ export function PupilPortal({
       readingFriendly: Boolean(liveStudent.profile?.accessibility?.readingFriendly),
       highContrast: Boolean(liveStudent.profile?.accessibility?.highContrast),
       reducedMotion: Boolean(liveStudent.profile?.accessibility?.reducedMotion),
+      arabicGlossary: Boolean(liveStudent.profile?.accessibility?.arabicGlossary),
     }),
     [liveStudent.profile?.accessibility]
   );
@@ -652,7 +655,8 @@ export function PupilPortal({
   const activeAccessibilityCount =
     (accessibilityPrefs.readingFriendly ? 1 : 0) +
     (accessibilityPrefs.highContrast ? 1 : 0) +
-    (accessibilityPrefs.reducedMotion ? 1 : 0);
+    (accessibilityPrefs.reducedMotion ? 1 : 0) +
+    (accessibilityPrefs.arabicGlossary ? 1 : 0);
 
   return (
     <div
@@ -660,6 +664,7 @@ export function PupilPortal({
       data-reading-friendly={accessibilityPrefs.readingFriendly ? 'true' : undefined}
       data-high-contrast={accessibilityPrefs.highContrast ? 'true' : undefined}
       data-reduced-motion={accessibilityPrefs.reducedMotion ? 'true' : undefined}
+      data-arabic-glossary={accessibilityPrefs.arabicGlossary ? 'true' : undefined}
       className="min-h-screen atelier-canvas flex flex-col text-[#111827]"
     >
       {/* Modern, Scannable Student Header Navigation */}
@@ -857,6 +862,11 @@ export function PupilPortal({
                         key: 'reducedMotion' as const,
                         label: 'Calm / Reduced Motion',
                         desc: 'Turns off fast animations',
+                      },
+                      {
+                        key: 'arabicGlossary' as const,
+                        label: 'Arabic Word Wall Support',
+                        desc: 'Shows العربية terms & hints on Word Wall',
                       },
                     ] as const
                   ).map((opt) => {
@@ -1221,6 +1231,56 @@ export function PupilPortal({
 
       {/* Main Content Container (extra bottom padding for Visual Badges Dock) */}
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-7 pb-24 sm:px-6">
+        {/* First-Login 3-Step Guided Onboarding Tour */}
+        {!liveStudent.profile?.onboardingTourSeen && !isTeacherPreview && (
+          <section className="mb-5 rounded-2xl border-2 border-[#2554D4]/30 bg-gradient-to-r from-[#2554D4]/8 via-white to-[#0F8B6D]/8 p-4 sm:p-5 shadow-xs no-print">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                  <Sparkles className="h-3 w-3" />
+                  Welcome to MyComputing · Quick 3-Step Tour
+                </span>
+                <h2 className="mt-1.5 font-display text-base sm:text-lg font-extrabold text-slate-900">
+                  How to earn Verified Green stars &amp; hatch Qatar Aviary birds
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  dataService.updateStudentProfile(liveStudent.code, {
+                    ...(liveStudent.profile ?? {}),
+                    onboardingTourSeen: true,
+                  })
+                }
+                className="studio-btn-primary text-xs px-3.5 py-1.5 shrink-0"
+              >
+                <Check className="h-3.5 w-3.5" />
+                Got It, Let&apos;s Code!
+              </button>
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-3 text-xs">
+              <div className="rounded-xl border border-slate-200 bg-white/90 p-3">
+                <p className="font-extrabold text-[#2554D4]">1. My Lesson &amp; Simulators</p>
+                <p className="mt-0.5 text-slate-600">
+                  Read the guide, explore the interactive visual aids, and test the hands-on simulator.
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white/90 p-3">
+                <p className="font-extrabold text-[#0F8B6D]">2. Check-In &amp; Mini-Game</p>
+                <p className="mt-0.5 text-slate-600">
+                  Rate your &ldquo;I can…&rdquo; goals, prove your Green in the quiz, and try Brain Boost!
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white/90 p-3">
+                <p className="font-extrabold text-[#D98A16]">3. Rewards &amp; Creative Studio</p>
+                <p className="mt-0.5 text-slate-600">
+                  Hatch Qatar birds in Aviary, weave Digital Sadu patterns, or play Binary &amp; Cyber Escape!
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Live Anonymous Class Exit Ticket Poll (only shown while teacher opens a poll for this class) */}
         {db.settings.schedule.activeExitPoll &&
           db.settings.schedule.activeExitPoll.isOpen &&
@@ -2046,6 +2106,15 @@ export function PupilPortal({
                       )}
                     </section>
 
+                    {/* Brain Boost (Spaced Retrieval) + Parsons Code Ordering Micro-Challenge */}
+                    {activeUnit && activeLesson && (
+                      <SpacedRetrievalAndParsonsCard
+                        student={liveStudent}
+                        activeUnit={activeUnit}
+                        activeLesson={activeLesson}
+                      />
+                    )}
+
                     {/* Optional One-Line Exit Reflection + 1-Tap Zero-Typing Chips */}
                     <section className="studio-card lesson-frame-marigold p-6 space-y-3.5">
                       <div>
@@ -2754,6 +2823,25 @@ export function PupilPortal({
                                     <p className="my-2 text-sm leading-relaxed text-slate-900 font-medium">
                                       {entry.definition}
                                     </p>
+                                    {accessibilityPrefs.arabicGlossary && (() => {
+                                      const ar = lookupArabicComputingTerm(entry.term);
+                                      if (!ar) return null;
+                                      return (
+                                        <div
+                                          dir="rtl"
+                                          lang="ar"
+                                          className="rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-1.5 text-right"
+                                        >
+                                          <div className="flex items-center justify-between gap-2">
+                                            <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
+                                            <span dir="ltr" className="font-mono text-[10px] font-bold text-amber-800">
+                                              {ar.phonetic}
+                                            </span>
+                                          </div>
+                                          <p className="text-[11px] font-medium text-amber-950/90">{ar.simpleArabicDef}</p>
+                                        </div>
+                                      );
+                                    })()}
                                     <div className="text-xs font-semibold text-emerald-800">
                                       Tap to flip back
                                     </div>
@@ -2787,6 +2875,27 @@ export function PupilPortal({
                             <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
                               {entry.definition}
                             </p>
+                            {accessibilityPrefs.arabicGlossary && (() => {
+                              const ar = lookupArabicComputingTerm(entry.term);
+                              if (!ar) return null;
+                              return (
+                                <div
+                                  dir="rtl"
+                                  lang="ar"
+                                  className="mt-3 rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2 text-right"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
+                                    <span dir="ltr" className="font-mono text-[10px] font-bold text-amber-800">
+                                      {ar.phonetic}
+                                    </span>
+                                  </div>
+                                  <p className="mt-0.5 text-xs font-medium text-amber-950/90">
+                                    {ar.simpleArabicDef}
+                                  </p>
+                                </div>
+                              );
+                            })()}
                           </div>
                         </motion.div>
                       );
