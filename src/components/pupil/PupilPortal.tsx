@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Award,
   Bell,
@@ -220,7 +221,6 @@ export function PupilPortal({
   } | null>(null);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showTeacherMessageModal, setShowTeacherMessageModal] = useState(false);
-  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [activeGameWindow, setActiveGameWindow] = useState<ActiveGameId>(null);
 
@@ -642,19 +642,21 @@ export function PupilPortal({
     onLockLogout('Session locked safely. Well done for working on your Computing pack today!');
   };
 
-  const isSecondaryTabActive =
-    activeTab === 'studio' ||
+  const isLearnHub =
+    activeTab === 'pack' ||
+    activeTab === 'journey' ||
     activeTab === 'wordwall' ||
-    activeTab === 'scratch' ||
-    activeTab === 'profile' ||
-    activeTab === 'help';
+    activeTab === 'scratch';
+  const isRewardsHub =
+    activeTab === 'aviary' ||
+    activeTab === 'trophies' ||
+    activeTab === 'profile';
 
   const openSecondaryTab = (tabId: PupilTab) => {
     if (tabId === 'scratch' && activeUnit) {
       setToolsSubTab(isScratchUnit(activeUnit) ? 'scratch' : 'ks2-tools');
     }
     setActiveTab(tabId);
-    setShowMoreMenu(false);
     setShowAccessibilityMenu(false);
   };
 
@@ -663,6 +665,95 @@ export function PupilPortal({
     (accessibilityPrefs.highContrast ? 1 : 0) +
     (accessibilityPrefs.reducedMotion ? 1 : 0) +
     (accessibilityPrefs.arabicGlossary ? 1 : 0);
+
+  const primaryHubs = [
+    {
+      id: 'learn' as const,
+      label: 'Learn',
+      icon: BookOpen,
+      active: isLearnHub,
+      activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
+      idleClass: 'border-[#2554D4]/25 bg-white text-[#111827] hover:bg-blue-50',
+      onClick: () => openSecondaryTab('pack'),
+    },
+    {
+      id: 'play' as const,
+      label: !controls.allowGames ? 'Play (Paused)' : 'Play',
+      icon: Gamepad2,
+      active: activeTab === 'games',
+      activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
+      idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
+      onClick: () => openSecondaryTab('games'),
+    },
+    {
+      id: 'create' as const,
+      label: 'Create',
+      icon: Palette,
+      active: activeTab === 'studio',
+      activeClass: 'border-[#E04E32] bg-[#E04E32] text-white shadow-sm',
+      idleClass: 'border-[#E04E32]/30 bg-white text-[#111827] hover:bg-rose-50',
+      onClick: () => openSecondaryTab('studio'),
+    },
+    {
+      id: 'rewards' as const,
+      label: 'Rewards',
+      icon: Award,
+      active: isRewardsHub,
+      activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
+      idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
+      onClick: () => openSecondaryTab('aviary'),
+    },
+  ] as const;
+
+  const gamesLocked =
+    controls.allowGames &&
+    controls.requireLessonBeforeGames &&
+    !activeLessonUnlock.unlocked;
+
+  const nextMission = !activeLessonUnlock.guideStudied
+    ? {
+        stepLabel: 'Next Mission · Step 1 of 3',
+        title: `Read the Big Idea & try today’s Simulator for Lesson ${activeLesson?.lessonNumber ?? 1}`,
+        cta: 'Continue Lesson Guide',
+        accent: 'house-card-blue border-[#2554D4]/30 bg-[#EEF3FF]/65',
+        btnCls: 'bg-[#2554D4] hover:bg-[#1E44B3] text-white',
+        onGo: () => {
+          setActiveTab('pack');
+          setLessonSubTab('learn');
+        },
+      }
+    : !activeLessonUnlock.objectivesRated
+      ? {
+          stepLabel: 'Next Mission · Step 2 of 3',
+          title: 'Rate your "I Can…" learning goals (Red, Amber, or Green)',
+          cta: 'Rate My Goals',
+          accent: 'house-card-green border-[#0F8B6D]/30 bg-[#ECFBF6]/70',
+          btnCls: 'bg-[#0F8B6D] hover:bg-[#0B6650] text-white',
+          onGo: () => {
+            setActiveTab('pack');
+            setLessonSubTab('checkin');
+          },
+        }
+      : !activeLessonUnlock.checkInDone
+        ? {
+            stepLabel: 'Next Mission · Step 3 of 3',
+            title: 'Take your quick Check-In quiz to unlock all 7 Arcade Games!',
+            cta: 'Start Check-In Quiz',
+            accent: 'house-card-yellow border-[#D98A16]/35 bg-[#FFF8EB]/75',
+            btnCls: 'bg-[#D98A16] hover:bg-[#9A5D0A] text-white',
+            onGo: () => {
+              setActiveTab('pack');
+              setLessonSubTab('checkin');
+            },
+          }
+        : {
+            stepLabel: 'Lesson Complete · All 7 Games Unlocked!',
+            title: 'Awesome work! Jump into Play for 7 Computing games or visit Create!',
+            cta: 'Open Game Hub',
+            accent: 'house-card-green border-[#0F8B6D]/35 bg-[#ECFBF6]/80',
+            btnCls: 'bg-[#0F8B6D] hover:bg-[#0B6650] text-white',
+            onGo: () => setActiveTab('games'),
+          };
 
   return (
     <div
@@ -673,138 +764,37 @@ export function PupilPortal({
       data-arabic-glossary={accessibilityPrefs.arabicGlossary ? 'true' : undefined}
       className="min-h-screen atelier-canvas flex flex-col text-[#111827]"
     >
-      {/* Modern, Scannable Student Header Navigation */}
+      {/* Simple 4-Hub Kid-Friendly Header Navigation */}
       <header className="studio-header no-print">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
           <SchoolBrandMark compact showTagline={false} subtitle="NIS West Bay" />
 
           <nav
             aria-label="Primary pupil navigation"
-            className="hidden lg:flex items-center gap-1"
+            className="hidden lg:flex items-center gap-1.5"
           >
-            {(
-              [
-                {
-                  id: 'pack' as const,
-                  label: 'My Lesson',
-                  icon: BookOpen,
-                  activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
-                  idleClass: 'border-[#2554D4]/25 bg-white text-[#111827] hover:bg-blue-50',
-                },
-                {
-                  id: 'journey' as const,
-                  label: 'Unit Journey',
-                  icon: Compass,
-                  activeClass: 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-sm',
-                  idleClass: 'border-slate-200 bg-white text-[#111827] hover:bg-slate-50',
-                },
-                {
-                  id: 'games' as const,
-                  label: !controls.allowGames
-                    ? 'Games (Paused)'
-                    : 'Game Hub',
-                  icon: Gamepad2,
-                  activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
-                  idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
-                },
-                {
-                  id: 'aviary' as const,
-                  label: 'Rewards',
-                  icon: Award,
-                  activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
-                  idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
-                },
-                {
-                  id: 'trophies' as const,
-                  label: 'Trophies',
-                  icon: Trophy,
-                  activeClass: 'border-[#E04E32] bg-[#E04E32] text-white shadow-sm',
-                  idleClass: 'border-[#E04E32]/30 bg-white text-[#111827] hover:bg-rose-50',
-                },
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              const gamesLocked =
-                tab.id === 'games' &&
-                controls.allowGames &&
-                controls.requireLessonBeforeGames &&
-                !activeLessonUnlock.unlocked;
+            {primaryHubs.map((hub) => {
+              const Icon = hub.icon;
               return (
                 <button
-                  key={tab.id}
+                  key={hub.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setShowMoreMenu(false);
-                    setShowAccessibilityMenu(false);
-                  }}
-                  className={`tap-bouncy inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
-                    active ? tab.activeClass : tab.idleClass
+                  onClick={hub.onClick}
+                  className={`tap-bouncy inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-4 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
+                    hub.active ? hub.activeClass : hub.idleClass
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{tab.label}</span>
-                  {gamesLocked && <Lock className="h-3 w-3 opacity-70 shrink-0" />}
-                  {tab.id === 'aviary' && pupilGamification.eggStage === 4 && (
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{hub.label}</span>
+                  {hub.id === 'play' && gamesLocked && (
+                    <Lock className="h-3 w-3 opacity-75 shrink-0" />
+                  )}
+                  {hub.id === 'rewards' && pupilGamification.eggStage === 4 && (
                     <span className="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
                   )}
                 </button>
               );
             })}
-
-            {/* Clean Quick-Jump Menu for Secondary Computing Spaces */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMoreMenu((prev) => !prev);
-                  setShowAccessibilityMenu(false);
-                }}
-                aria-expanded={showMoreMenu}
-                className={`tap-bouncy inline-flex h-9 items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                  isSecondaryTabActive || showMoreMenu
-                    ? 'border-[#111827] bg-[#111827] text-white'
-                    : 'border-slate-300 bg-[#F7F6F2] text-slate-800 hover:border-slate-400'
-                }`}
-              >
-                <Menu className="h-3.5 w-3.5" />
-                <span>More</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-
-              {showMoreMenu && (
-                <div className="absolute right-0 top-11 z-50 w-64 rounded-2xl border-[3px] border-[#2554D4] bg-white p-2 shadow-xl space-y-1">
-                  {(
-                    [
-                      { id: 'studio' as const, label: 'Creative Studio & Qatar Lab', icon: Palette },
-                      { id: 'wordwall' as const, label: 'Word Wall & Glossary', icon: Sparkles },
-                      { id: 'scratch' as const, label: `${student.yearGroup} Computing Tools`, icon: Layers },
-                      { id: 'profile' as const, label: 'My Profile & Styles', icon: Award },
-                      { id: 'help' as const, label: 'Help Centre', icon: HelpCircle },
-                    ] as const
-                  ).map((item) => {
-                    const Icon = item.icon;
-                    const active = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => openSecondaryTab(item.id)}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-[#2554D4] text-white'
-                            : 'text-slate-800 hover:bg-slate-100'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -812,10 +802,7 @@ export function PupilPortal({
             <div className="relative">
               <button
                 type="button"
-                onClick={() => {
-                  setShowAccessibilityMenu((prev) => !prev);
-                  setShowMoreMenu(false);
-                }}
+                onClick={() => setShowAccessibilityMenu((prev) => !prev)}
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
                 title="Reading & Accessibility Settings (Aa)"
@@ -962,7 +949,6 @@ export function PupilPortal({
       <PupilVirtualClassroomBar
         student={liveStudent}
         onLaunchActivity={(activity: VirtualPushedActivity) => {
-          setShowMoreMenu(false);
           setShowAccessibilityMenu(false);
           if (activity.kind === 'studio') {
             setActiveTab('studio');
@@ -979,109 +965,34 @@ export function PupilPortal({
         }}
       />
 
-      {/* Mobile/iPad Streamlined Navigation Bar */}
+      {/* Mobile/iPad Clean 4-Hub Navigation Bar (Matches Desktop 1-to-1) */}
       <nav
         aria-label="Pupil portal sections"
-        className="lg:hidden border-b-2 border-[#2554D4]/20 bg-white px-3 py-2.5 no-print space-y-2"
+        className="lg:hidden border-b-2 border-[#2554D4]/20 bg-white px-3 py-2 no-print"
       >
         <div className="mx-auto grid max-w-6xl grid-cols-4 gap-1.5">
-          {(
-            [
-              {
-                id: 'pack' as const,
-                label: 'Lesson',
-                icon: BookOpen,
-                activeClass: 'border-[#2554D4] bg-[#2554D4] text-white',
-                idleClass: 'border-[#2554D4]/30 bg-blue-50/60 text-[#111827]',
-              },
-              {
-                id: 'journey' as const,
-                label: 'Journey',
-                icon: Compass,
-                activeClass: 'border-[#1E3A8A] bg-[#1E3A8A] text-white',
-                idleClass: 'border-slate-200 bg-slate-50 text-[#111827]',
-              },
-              {
-                id: 'games' as const,
-                label: 'Games',
-                icon: Gamepad2,
-                activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white',
-                idleClass: 'border-[#0F8B6D]/30 bg-emerald-50/60 text-[#111827]',
-              },
-              {
-                id: 'aviary' as const,
-                label: 'Rewards',
-                icon: Award,
-                activeClass: 'border-[#D98A16] bg-[#D98A16] text-white',
-                idleClass: 'border-[#D98A16]/35 bg-amber-50/60 text-[#111827]',
-              },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
+          {primaryHubs.map((hub) => {
+            const Icon = hub.icon;
             return (
               <button
-                key={tab.id}
+                key={hub.id}
                 type="button"
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setShowMoreMenu(false);
-                }}
-                className={`tap-bouncy flex h-10 w-full items-center justify-center gap-1 rounded-xl border-2 px-1.5 text-[11px] font-extrabold transition-colors truncate whitespace-nowrap ${
-                  active ? tab.activeClass : tab.idleClass
+                onClick={hub.onClick}
+                className={`tap-bouncy flex h-12 sm:h-10 w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 px-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                  hub.active ? hub.activeClass : hub.idleClass
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{tab.label}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{hub.id === 'play' ? 'Play' : hub.label}</span>
               </button>
             );
           })}
         </div>
-
-        <div className="mx-auto max-w-6xl">
-          <button
-            type="button"
-            onClick={() => setShowMoreMenu((prev) => !prev)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-bold text-slate-700"
-          >
-            <Menu className="h-3.5 w-3.5" />
-            <span>{showMoreMenu ? 'Hide Extra Spaces' : 'More: Creative Studio, Trophies, Word Wall, Tools & Profile'}</span>
-            {showMoreMenu ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          </button>
-
-          {showMoreMenu && (
-            <div className="mt-2 grid grid-cols-2 sm:grid-cols-6 gap-1.5">
-              {(
-                [
-                  { id: 'studio' as const, label: 'Creative Studio' },
-                  { id: 'trophies' as const, label: 'Trophies' },
-                  { id: 'wordwall' as const, label: 'Word Wall' },
-                  { id: 'scratch' as const, label: `${student.yearGroup} Tools` },
-                  { id: 'profile' as const, label: 'My Profile' },
-                  { id: 'help' as const, label: 'Help Centre' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openSecondaryTab(item.id)}
-                  className={`h-9 rounded-xl border px-2 text-xs font-bold truncate ${
-                    activeTab === item.id
-                      ? 'border-[#1B3FA8] bg-[#2554D4] text-white'
-                      : 'border-slate-200 bg-white text-slate-800'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
       </nav>
 
-      {/* First-Name-Only Pupil Greeting & Progress Strip (Wraps cleanly so activeUnit.title never clips) */}
+      {/* Calm 4-Essential Greeting & Status Strip */}
       <div className="border-b border-[#111827]/12 bg-white/90 no-print">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-3 py-2.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm min-w-0">
             <button
               type="button"
@@ -1096,7 +1007,7 @@ export function PupilPortal({
                 size="xs"
               />
               <span className="font-display font-bold text-[#111827]">
-                Welcome back,{' '}
+                Hi,{' '}
                 <span className={equippedProfileEffects.textEffect.cssClass || 'text-[#2554D4]'}>
                   {greetingName}
                 </span>
@@ -1106,12 +1017,6 @@ export function PupilPortal({
             <span className="shrink-0 font-mono text-xs text-[#475467]">{student.className}</span>
             <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
             <span className="shrink-0 text-xs text-[#475467]">{student.yearGroup}</span>
-            {liveStudent.profile?.houseTeam && (
-              <>
-                <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
-                <span className="shrink-0 text-xs text-[#475467]">{liveStudent.profile.houseTeam}</span>
-              </>
-            )}
             {activeUnit && (
               <>
                 <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
@@ -1120,18 +1025,36 @@ export function PupilPortal({
             )}
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
+          {/* 4 Calm Essential Controls: Coins/Gems · Notices & Message · Help · Auto-Lock */}
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setActiveTab('aviary')}
+              className="inline-flex h-8 items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 font-mono text-xs font-extrabold text-amber-950 hover:bg-amber-100 transition-colors"
+              title="Your Coins & Gems — spend in Rewards & Aviary"
+            >
+              <span className="inline-flex items-center gap-1">
+                <Coins className="h-3.5 w-3.5 text-amber-600" />
+                {pupilGamification.coins}
+              </span>
+              <span className="text-amber-300">|</span>
+              <span className="inline-flex items-center gap-1 text-sky-900">
+                <Gem className="h-3.5 w-3.5 text-sky-600" />
+                {pupilGamification.gems}
+              </span>
+            </button>
+
+            <div className="inline-flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowNotificationsModal(true)}
-                className="relative inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-slate-300 bg-white px-2 text-[11px] sm:text-xs font-bold text-slate-800 transition-colors hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 whitespace-nowrap sm:w-auto sm:px-2.5"
+                className="relative inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 whitespace-nowrap"
                 title="View notices from your teacher"
               >
                 <Bell className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
-                <span className="truncate">Notices</span>
+                <span>Notices</span>
                 {unreadNotificationCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
+                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
                     {unreadNotificationCount}
                   </span>
                 )}
@@ -1140,7 +1063,7 @@ export function PupilPortal({
                 type="button"
                 disabled={!controls.allowStudentMessages}
                 onClick={() => setShowTeacherMessageModal(true)}
-                className={`relative inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap sm:w-auto sm:px-2.5 ${
+                className={`relative inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
                   controls.allowStudentMessages
                     ? 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:border-indigo-500 hover:bg-indigo-100'
                     : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
@@ -1156,118 +1079,156 @@ export function PupilPortal({
                 ) : (
                   <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 )}
-                <span className="truncate">Message</span>
+                <span>Message</span>
                 {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-indigo-800 px-1 font-mono text-[10px] font-extrabold text-white">
+                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-800 px-1 font-mono text-[10px] font-extrabold text-white">
                     {unreadTeacherRepliesCount}
                   </span>
                 )}
               </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('trophies')}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-amber-200 bg-amber-50/80 px-2 text-[11px] sm:text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100 whitespace-nowrap sm:w-auto sm:px-2.5"
-                title={`Lv ${awardsProfile.rank.level} · ${awardsProfile.rank.title} (${awardsProfile.unlockedBadgeCount} badges)`}
-              >
-                <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-                <span className="truncate">
-                  Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('help')}
-                className={`inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap sm:w-auto sm:px-2.5 ${
-                  activeTab === 'help'
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
-                }`}
-                title="Open the Student Help Centre"
-              >
-                <HelpCircle className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Help</span>
-              </button>
             </div>
 
-            <div className="flex items-center justify-between gap-2.5 overflow-x-auto whitespace-nowrap text-xs font-medium text-slate-600 tabular-nums sm:justify-end [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <button
-                type="button"
-                onClick={() => setActiveTab('trophies')}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2 py-1 font-mono text-xs font-extrabold text-blue-950 hover:bg-blue-100"
-                title="Your Main Computing Total Score across lessons and games"
-              >
-                <Star className="h-3.5 w-3.5 text-[#2554D4] fill-[#2554D4]" />
-                <span>{awardsProfile.xp} Score</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('aviary')}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 font-mono text-xs font-extrabold text-amber-950 hover:bg-amber-100"
-                title="Your Coins — spend in the Magic Market"
-              >
-                <Coins className="h-3.5 w-3.5 text-amber-600" />
-                <span>{pupilGamification.coins}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('aviary')}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-2 py-1 font-mono text-xs font-extrabold text-sky-950 hover:bg-sky-100"
-                title="Your Gems — unlock Mystery Golden Eggs"
-              >
-                <Gem className="h-3.5 w-3.5 text-sky-600" />
-                <span>{pupilGamification.gems}</span>
-              </button>
-              <div className="flex shrink-0 items-center gap-1.5" title="Verified Green Gold Rings earned">
-                <HouseStyleIcon id="verified-green" className="h-4 w-4" />
-                <span>
-                  <strong className="font-mono text-slate-900">{pupilBadges.verifiedGreens}</strong> Verified
-                </span>
-              </div>
-              <div className="shrink-0">
-                <AutoLockCountdown
-                  onExpire={() =>
-                    onLockLogout('Your session locked automatically after 10 minutes of inactivity to protect your work.')
-                  }
-                />
-              </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('help')}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
+                activeTab === 'help'
+                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                  : 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
+              }`}
+              title="Open the Student Help Centre"
+            >
+              <HelpCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>Help</span>
+            </button>
+
+            <div className="shrink-0">
+              <AutoLockCountdown
+                onExpire={() =>
+                  onLockLogout('Your session locked automatically after 10 minutes of inactivity to protect your work.')
+                }
+              />
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-6 sm:px-6">
-        {/* Compact First-Login 3-Step Guided Onboarding Ribbon */}
-        {!liveStudent.profile?.onboardingTourSeen && !isTeacherPreview && (
-          <section className="mb-4 house-card-blue bg-white px-4 py-2.5 no-print">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shrink-0">
-                  <Sparkles className="h-3 w-3" />
-                  Quick 3-Step Tour
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#2554D4]/20 bg-[#EEF3FF] px-2 py-0.5 font-bold text-[#1A3DA0]">
-                  1. Lesson &amp; Simulators
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#0F8B6D]/20 bg-[#ECFBF6] px-2 py-0.5 font-bold text-[#0B6650]">
-                  2. Check-In &amp; Quiz
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#D98A16]/25 bg-[#FFF8EB] px-2 py-0.5 font-bold text-[#9A5D0A]">
-                  3. Aviary &amp; 7 Games
-                </span>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-6 sm:px-6">
+        {/* Contextual Sub-Navigation Pill Strip inside Learn or Rewards (Zero Hidden Menus!) */}
+        {isLearnHub && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 shadow-2xs no-print">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'pack' as const, label: 'My Lesson', icon: BookOpen },
+                  { id: 'journey' as const, label: 'Unit Journey', icon: Compass },
+                  { id: 'wordwall' as const, label: 'Word Wall', icon: Sparkles },
+                  { id: 'scratch' as const, label: `${student.yearGroup} Tools`, icon: Layers },
+                ] as const
+              ).map((sub) => {
+                const Icon = sub.icon;
+                const active = activeTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => openSecondaryTab(sub.id)}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      active
+                        ? 'bg-[#2554D4] text-white shadow-2xs'
+                        : 'text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sub.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
+              <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
+              {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
+            </span>
+          </div>
+        )}
+
+        {isRewardsHub && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 shadow-2xs no-print">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'aviary' as const, label: 'Qatar Aviary & Shop', icon: Award },
+                  { id: 'trophies' as const, label: 'Trophies & Certs', icon: Trophy },
+                  { id: 'profile' as const, label: 'My Profile & Styles', icon: Star },
+                ] as const
+              ).map((sub) => {
+                const Icon = sub.icon;
+                const active = activeTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => openSecondaryTab(sub.id)}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      active
+                        ? 'bg-[#D98A16] text-white shadow-2xs'
+                        : 'text-slate-700 hover:bg-[#FFF8EB] hover:text-[#9A5D0A]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sub.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 px-1 font-mono text-[11px] font-extrabold text-slate-700">
+              <span className="rounded-lg bg-[#EEF3FF] px-2 py-0.5 text-[#1A3DA0]">
+                {awardsProfile.xp} Score
+              </span>
+              <span className="rounded-lg bg-[#FFF8EB] px-2 py-0.5 text-[#9A5D0A]">
+                Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
+              </span>
+              <span className="rounded-lg bg-[#ECFBF6] px-2 py-0.5 text-[#0B6650]">
+                {pupilBadges.verifiedGreens} Verified
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Single Unmistakable "Your Next Mission" Hero Banner on My Lesson */}
+        {activeTab === 'pack' && activeLesson && (
+          <section className={`mb-4 rounded-2xl border px-4 py-3 shadow-2xs no-print ${nextMission.accent}`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#111827] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+                    <Sparkles className="h-3 w-3 text-amber-300" />
+                    {nextMission.stepLabel}
+                  </span>
+                  <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-700">
+                    <span className={`rounded-full px-2 py-0.5 ${activeLessonUnlock.guideStudied ? 'bg-[#0F8B6D] text-white' : 'bg-white border border-slate-300'}`}>
+                      1. Guide{activeLessonUnlock.guideStudied ? ' ✓' : ''}
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 ${activeLessonUnlock.objectivesRated ? 'bg-[#0F8B6D] text-white' : 'bg-white border border-slate-300'}`}>
+                      2. Goals{activeLessonUnlock.objectivesRated ? ' ✓' : ''}
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 ${activeLessonUnlock.checkInDone ? 'bg-[#0F8B6D] text-white' : 'bg-white border border-slate-300'}`}>
+                      3. Quiz{activeLessonUnlock.checkInDone ? ' ✓' : ''}
+                    </span>
+                  </div>
+                </div>
+                <p className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+                  {nextMission.title}
+                </p>
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  dataService.updateStudentProfile(liveStudent.code, {
-                    ...(liveStudent.profile ?? {}),
-                    onboardingTourSeen: true,
-                  })
-                }
-                className="studio-btn-primary text-xs px-3 py-1 shrink-0"
+                onClick={nextMission.onGo}
+                className={`tap-bouncy inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold shadow-xs shrink-0 transition-colors ${nextMission.btnCls}`}
               >
-                <Check className="h-3.5 w-3.5" />
-                Got It!
+                <span>{nextMission.cta}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
           </section>
