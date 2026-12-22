@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Award,
   Bell,
@@ -60,6 +59,7 @@ import type {
 import { getGameTypeLabel, getPupilFirstName, stopSpeech } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
+import { getSchoolHouseMeta, sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { ComputingToolsFullAtlas } from '../shared/ComputingToolStudio';
 import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
 import { StageReveal } from '../shared/MotionPrimitives';
@@ -68,6 +68,10 @@ import { getLocalUnitBlueprintSvg } from '../../data/houseStyleAssets';
 import { HouseStyleIcon, SchoolBrandMark, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { ScratchFullExplorer } from '../shared/ScratchVisualStudio';
 import { SpeechButton } from '../shared/SpeechButton';
+import {
+  getUnitFlipCardTheme,
+  UnitFlipCardBackdrop,
+} from '../shared/UnitFlipCardBackdrop';
 import { AiStudyCoach } from './AiStudyCoach';
 import { AviaryAndMarketView } from './AviaryAndMarketView';
 import { CreativeStudioHub } from './CreativeStudioHub';
@@ -221,6 +225,7 @@ export function PupilPortal({
   } | null>(null);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showTeacherMessageModal, setShowTeacherMessageModal] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [activeGameWindow, setActiveGameWindow] = useState<ActiveGameId>(null);
 
@@ -246,8 +251,23 @@ export function PupilPortal({
   };
 
   const classroomFocusLight = db.settings.schedule.classroomFocusLight ?? 'green';
+  const pushedFocusSignal = db.settings.schedule.pushedFocusSignal ?? null;
+  const activePushedFocusSignal =
+    pushedFocusSignal &&
+    (!pushedFocusSignal.className || pushedFocusSignal.className === liveStudent.className)
+      ? pushedFocusSignal
+      : null;
+  const teacherProfile = useMemo(
+    () => sanitiseTeacherProfile(db.settings.teacherProfile),
+    [db.settings.teacherProfile]
+  );
+  const teacherName = teacherProfile.displayName;
+  const controls = useMemo(
+    () => dataService.getEffectiveControlsForClass(liveStudent.className),
+    [db.settings.schedule.teacherControls, liveStudent.className]
+  );
 
-  const yearTheme = useMemo(() => getYearTheme(student.yearGroup), [student.yearGroup]);
+  const yearTheme = useMemo(() => getYearTheme(liveStudent.yearGroup), [liveStudent.yearGroup]);
   const pupilGamification = useMemo(
     () => dataService.getPupilGamification(liveStudent.code),
     [db.settings.schedule.pupilGamification, liveStudent.code]
@@ -308,22 +328,40 @@ export function PupilPortal({
     [db.settings.schedule.directMessages, liveStudent.code]
   );
 
-  // Keep selectedTerm restricted to current term or an earlier Past Learning term (never future terms)
+  // Keep selectedTerm restricted to current term or an earlier Past Learning term (when teacher allows it)
   useEffect(() => {
-    const allowedTerms: TermId[] = [termContext.currentTerm, ...termContext.pastTerms];
+    const allowedTerms: TermId[] = controls.allowPastLearning
+      ? [termContext.currentTerm, ...termContext.pastTerms]
+      : [termContext.currentTerm];
     if (!allowedTerms.includes(selectedTerm)) {
       setSelectedTerm(termContext.currentTerm);
       setShowPastLearning(false);
     }
-  }, [termContext.currentTerm, termContext.pastTerms, selectedTerm]);
+  }, [termContext.currentTerm, termContext.pastTerms, selectedTerm, controls.allowPastLearning]);
 
   const isViewingPastTerm = selectedTerm !== termContext.currentTerm;
   const availableTerms: TermId[] = useMemo(
-    () => [termContext.currentTerm, ...termContext.pastTerms],
-    [termContext.currentTerm, termContext.pastTerms]
+    () =>
+      controls.allowPastLearning
+        ? [termContext.currentTerm, ...termContext.pastTerms]
+        : [termContext.currentTerm],
+    [termContext.currentTerm, termContext.pastTerms, controls.allowPastLearning]
   );
 
-  const [savedObjId, setSavedObjId] = useState<string | null>(null);
+  const [savedRagPulse, setSavedRagPulse] = useState<{
+    objectiveId: string;
+    rating: RagRating;
+    seq: number;
+  } | null>(null);
+  const savedRagTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedRagTimerRef.current !== null) {
+        window.clearTimeout(savedRagTimerRef.current);
+      }
+    };
+  }, []);
   const [reflectionSaved, setReflectionSaved] = useState(false);
   const [wordSearch, setWordSearch] = useState('');
   const [wordTabMode, setWordTabMode] = useState<WordTabMode>('magic');
@@ -340,11 +378,11 @@ export function PupilPortal({
         .filter(
           (u) =>
             !u.isArchived &&
-            u.yearGroup === student.yearGroup &&
+            u.yearGroup === liveStudent.yearGroup &&
             availableTerms.includes(u.term as TermId)
         )
         .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0)),
-    [db.units, student.yearGroup, availableTerms]
+    [db.units, liveStudent.yearGroup, availableTerms]
   );
 
   const termScopedUnits = useMemo(
@@ -353,8 +391,8 @@ export function PupilPortal({
   );
 
   const pupilYearToolCount = useMemo(
-    () => KS2_TOOL_GUIDES.filter((t) => t.yearGroups.includes(student.yearGroup)).length,
-    [student.yearGroup]
+    () => KS2_TOOL_GUIDES.filter((t) => t.yearGroups.includes(liveStudent.yearGroup)).length,
+    [liveStudent.yearGroup]
   );
 
   // Resolve weekly schedule using live date/time + academic calendar + teacher's custom lesson order
@@ -366,14 +404,14 @@ export function PupilPortal({
   const resolvedSlots = useMemo(
     () =>
       resolveTermSchedule({
-        yearGroup: student.yearGroup,
+        yearGroup: liveStudent.yearGroup,
         term: selectedTerm,
         lessons: db.lessons,
         unitIdsForTerm: termUnitIds,
         schedule: db.settings.schedule,
         now: liveNow,
       }),
-    [student.yearGroup, selectedTerm, db.lessons, termUnitIds, db.settings.schedule, liveNow]
+    [liveStudent.yearGroup, selectedTerm, db.lessons, termUnitIds, db.settings.schedule, liveNow]
   );
 
   const unlockedSlots = useMemo(
@@ -399,11 +437,6 @@ export function PupilPortal({
       }
     }
   }, [resolvedSlots, selectedWeekId, currentSlot]);
-
-  const controls = useMemo(
-    () => dataService.getEffectiveControlsForClass(liveStudent.className),
-    [db.settings.schedule.teacherControls, liveStudent.className]
-  );
 
   const forcedLesson = useMemo(
     () => dataService.getForcedLessonForStudent(liveStudent),
@@ -469,45 +502,45 @@ export function PupilPortal({
       .sort((a, b) => a.lessonNumber - b.lessonNumber);
   }, [db.lessons, displayedJourneyUnit]);
 
-  // Assigned Teaching Aids from Mr. Mohammed Omar for this pupil or their class
+  // Assigned Teaching Aids from teacher for this pupil or their class
   const assignedAidsForLesson = useMemo(() => {
     if (!activeLesson) return [];
     return db.assignedAids.filter(
       (aid) =>
         aid.lessonId === activeLesson.id &&
-        ((aid.targetType === 'pupil' && aid.targetId === student.code) ||
-          (aid.targetType === 'class' && aid.targetId === student.className))
+        ((aid.targetType === 'pupil' && aid.targetId === liveStudent.code) ||
+          (aid.targetType === 'class' && aid.targetId === liveStudent.className))
     );
-  }, [db.assignedAids, activeLesson, student.code, student.className]);
+  }, [db.assignedAids, activeLesson, liveStudent.code, liveStudent.className]);
 
   const pupilBadges = useMemo(() => {
     const verifiedGreens = db.assessments.filter(
-      (a) => a.studentCode === student.code && a.verifiedGreen && !a.absent
+      (a) => a.studentCode === liveStudent.code && a.verifiedGreen && !a.absent
     ).length;
     const exceedingDiamonds = db.gameScores.filter(
-      (s) => s.studentCode === student.code && s.exceedingComplete
+      (s) => s.studentCode === liveStudent.code && s.exceedingComplete
     ).length;
     return { verifiedGreens, exceedingDiamonds };
-  }, [db.assessments, db.gameScores, student.code]);
+  }, [db.assessments, db.gameScores, liveStudent.code]);
 
   const awardsProfile = useMemo(
-    () => computePupilAwardsProfile(db, student),
-    [db, student]
+    () => computePupilAwardsProfile(db, liveStudent),
+    [db, liveStudent]
   );
 
   const activeLessonAssessments = useMemo(() => {
     if (!activeLesson) return [];
     return db.assessments.filter(
-      (a) => a.studentCode === student.code && a.lessonId === activeLesson.id
+      (a) => a.studentCode === liveStudent.code && a.lessonId === activeLesson.id
     );
-  }, [db.assessments, student.code, activeLesson]);
+  }, [db.assessments, liveStudent.code, activeLesson]);
 
   const activeLessonScore = useMemo(() => {
     if (!activeLesson) return undefined;
     return db.gameScores.find(
-      (s) => s.studentCode === student.code && s.lessonId === activeLesson.id
+      (s) => s.studentCode === liveStudent.code && s.lessonId === activeLesson.id
     );
-  }, [db.gameScores, student.code, activeLesson]);
+  }, [db.gameScores, liveStudent.code, activeLesson]);
 
   const existingReflection = activeLessonAssessments.find((a) => a.reflection)?.reflection ?? '';
   const [reflectionDraft, setReflectionDraft] = useState(existingReflection);
@@ -524,31 +557,43 @@ export function PupilPortal({
   const totalObjectivesCount = activeLesson?.objectives.length ?? 0;
   const miniGameUnlocked = totalObjectivesCount > 0 && ratedObjectivesCount >= totalObjectivesCount;
 
+  const triggerSavedRagCelebration = (objectiveId: string, rating: RagRating) => {
+    if (savedRagTimerRef.current !== null) {
+      window.clearTimeout(savedRagTimerRef.current);
+    }
+    let nextSeq = 1;
+    setSavedRagPulse((prev) => {
+      nextSeq = (prev?.seq ?? 0) + 1;
+      return { objectiveId, rating, seq: nextSeq };
+    });
+    savedRagTimerRef.current = window.setTimeout(() => {
+      setSavedRagPulse((prev) => (prev && prev.seq === nextSeq ? null : prev));
+      savedRagTimerRef.current = null;
+    }, 2200);
+  };
+
   const handleRateObjective = (objectiveId: string, rating: RagRating) => {
     if (!activeUnit || !activeLesson) return;
     dataService.saveObjectiveRating({
-      studentCode: student.code,
-      className: student.className,
+      studentCode: liveStudent.code,
+      className: liveStudent.className,
       unitId: activeUnit.id,
       lessonId: activeLesson.id,
       objectiveId,
       rating,
     });
-    setSavedObjId(objectiveId);
-    window.setTimeout(() => {
-      setSavedObjId((prev) => (prev === objectiveId ? null : prev));
-    }, 1800);
+    triggerSavedRagCelebration(objectiveId, rating);
   };
 
   const handleToggleSilentHand = (objectiveId: string, currentlyRaised: boolean) => {
-    dataService.toggleSilentHand(student.code, objectiveId, !currentlyRaised);
+    dataService.toggleSilentHand(liveStudent.code, objectiveId, !currentlyRaised);
   };
 
   const handleSaveReflection = () => {
     if (!activeUnit || !activeLesson || activeLesson.objectives.length === 0) return;
     dataService.saveLessonReflection({
-      studentCode: student.code,
-      className: student.className,
+      studentCode: liveStudent.code,
+      className: liveStudent.className,
       unitId: activeUnit.id,
       lessonId: activeLesson.id,
       firstObjectiveId: activeLesson.objectives[0].id,
@@ -560,20 +605,21 @@ export function PupilPortal({
 
   const handleLevelUpObjective = (unitId: string, lessonId: string, objectiveId: string) => {
     dataService.saveObjectiveRating({
-      studentCode: student.code,
-      className: student.className,
+      studentCode: liveStudent.code,
+      className: liveStudent.className,
       unitId,
       lessonId,
       objectiveId,
       rating: 'green',
     });
+    triggerSavedRagCelebration(objectiveId, 'green');
   };
 
   const handleOpenAssignedAid = (assigned: AssignedAid) => {
     if (assigned.aidId.endsWith('-presentation-aid')) {
-      dataService.markAssignedAidOpened(assigned.id, student.code);
+      dataService.markAssignedAidOpened(assigned.id, liveStudent.code);
       if (activeLesson) {
-        dataService.markLessonStepCompleted(student.code, activeLesson.id, 'slidesViewed');
+        dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
       }
       setLessonSubTab('presentation');
       return;
@@ -585,8 +631,8 @@ export function PupilPortal({
   };
 
   const activeLessonUnlock = useMemo(
-    () => dataService.getLessonUnlockStatus(student.code, activeLesson?.id ?? null),
-    [student.code, activeLesson?.id, db]
+    () => dataService.getLessonUnlockStatus(liveStudent.code, activeLesson?.id ?? null),
+    [liveStudent.code, activeLesson?.id, db]
   );
 
   const activeUnitLessons = useMemo(() => {
@@ -605,7 +651,11 @@ export function PupilPortal({
     pupilGamification.gameHighScores.treasureHunt +
     pupilGamification.gameHighScores.skyDash +
     pupilGamification.gameHighScores.bugBuster +
-    pupilGamification.gameHighScores.vaultHeist;
+    pupilGamification.gameHighScores.vaultHeist +
+    (pupilGamification.gameHighScores.packetPost ?? 0) +
+    (pupilGamification.gameHighScores.mazeRunner ?? 0) +
+    (pupilGamification.gameHighScores.phishGuard ?? 0) +
+    (pupilGamification.gameHighScores.binaryBlitz ?? 0);
 
   const preferredGameTier =
     controls.lockedAbilityTier !== 'auto'
@@ -642,21 +692,19 @@ export function PupilPortal({
     onLockLogout('Session locked safely. Well done for working on your Computing pack today!');
   };
 
-  const isLearnHub =
-    activeTab === 'pack' ||
-    activeTab === 'journey' ||
+  const isSecondaryTabActive =
+    activeTab === 'studio' ||
     activeTab === 'wordwall' ||
-    activeTab === 'scratch';
-  const isRewardsHub =
-    activeTab === 'aviary' ||
-    activeTab === 'trophies' ||
-    activeTab === 'profile';
+    activeTab === 'scratch' ||
+    activeTab === 'profile' ||
+    activeTab === 'help';
 
   const openSecondaryTab = (tabId: PupilTab) => {
     if (tabId === 'scratch' && activeUnit) {
       setToolsSubTab(isScratchUnit(activeUnit) ? 'scratch' : 'ks2-tools');
     }
     setActiveTab(tabId);
+    setShowMoreMenu(false);
     setShowAccessibilityMenu(false);
   };
 
@@ -665,95 +713,6 @@ export function PupilPortal({
     (accessibilityPrefs.highContrast ? 1 : 0) +
     (accessibilityPrefs.reducedMotion ? 1 : 0) +
     (accessibilityPrefs.arabicGlossary ? 1 : 0);
-
-  const primaryHubs = [
-    {
-      id: 'learn' as const,
-      label: 'Learn',
-      icon: BookOpen,
-      active: isLearnHub,
-      activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
-      idleClass: 'border-[#2554D4]/25 bg-white text-[#111827] hover:bg-blue-50',
-      onClick: () => openSecondaryTab('pack'),
-    },
-    {
-      id: 'play' as const,
-      label: !controls.allowGames ? 'Play (Paused)' : 'Play',
-      icon: Gamepad2,
-      active: activeTab === 'games',
-      activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
-      idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
-      onClick: () => openSecondaryTab('games'),
-    },
-    {
-      id: 'create' as const,
-      label: 'Create',
-      icon: Palette,
-      active: activeTab === 'studio',
-      activeClass: 'border-[#E04E32] bg-[#E04E32] text-white shadow-sm',
-      idleClass: 'border-[#E04E32]/30 bg-white text-[#111827] hover:bg-rose-50',
-      onClick: () => openSecondaryTab('studio'),
-    },
-    {
-      id: 'rewards' as const,
-      label: 'Rewards',
-      icon: Award,
-      active: isRewardsHub,
-      activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
-      idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
-      onClick: () => openSecondaryTab('aviary'),
-    },
-  ] as const;
-
-  const gamesLocked =
-    controls.allowGames &&
-    controls.requireLessonBeforeGames &&
-    !activeLessonUnlock.unlocked;
-
-  const nextMission = !activeLessonUnlock.guideStudied
-    ? {
-        stepLabel: 'Next Mission · Step 1 of 3',
-        title: `Read the Big Idea & try today’s Simulator for Lesson ${activeLesson?.lessonNumber ?? 1}`,
-        cta: 'Continue Lesson Guide',
-        accent: 'house-card-blue border-[#2554D4]/30 bg-[#EEF3FF]/65',
-        btnCls: 'bg-[#2554D4] hover:bg-[#1E44B3] text-white',
-        onGo: () => {
-          setActiveTab('pack');
-          setLessonSubTab('learn');
-        },
-      }
-    : !activeLessonUnlock.objectivesRated
-      ? {
-          stepLabel: 'Next Mission · Step 2 of 3',
-          title: 'Rate your "I Can…" learning goals (Red, Amber, or Green)',
-          cta: 'Rate My Goals',
-          accent: 'house-card-green border-[#0F8B6D]/30 bg-[#ECFBF6]/70',
-          btnCls: 'bg-[#0F8B6D] hover:bg-[#0B6650] text-white',
-          onGo: () => {
-            setActiveTab('pack');
-            setLessonSubTab('checkin');
-          },
-        }
-      : !activeLessonUnlock.checkInDone
-        ? {
-            stepLabel: 'Next Mission · Step 3 of 3',
-            title: 'Take your quick Check-In quiz to unlock all 7 Arcade Games!',
-            cta: 'Start Check-In Quiz',
-            accent: 'house-card-yellow border-[#D98A16]/35 bg-[#FFF8EB]/75',
-            btnCls: 'bg-[#D98A16] hover:bg-[#9A5D0A] text-white',
-            onGo: () => {
-              setActiveTab('pack');
-              setLessonSubTab('checkin');
-            },
-          }
-        : {
-            stepLabel: 'Lesson Complete · All 7 Games Unlocked!',
-            title: 'Awesome work! Jump into Play for 7 Computing games or visit Create!',
-            cta: 'Open Game Hub',
-            accent: 'house-card-green border-[#0F8B6D]/35 bg-[#ECFBF6]/80',
-            btnCls: 'bg-[#0F8B6D] hover:bg-[#0B6650] text-white',
-            onGo: () => setActiveTab('games'),
-          };
 
   return (
     <div
@@ -764,37 +723,138 @@ export function PupilPortal({
       data-arabic-glossary={accessibilityPrefs.arabicGlossary ? 'true' : undefined}
       className="min-h-screen atelier-canvas flex flex-col text-[#111827]"
     >
-      {/* Simple 4-Hub Kid-Friendly Header Navigation */}
+      {/* Modern, Scannable Student Header Navigation */}
       <header className="studio-header no-print">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
           <SchoolBrandMark compact showTagline={false} subtitle="NIS West Bay" />
 
           <nav
             aria-label="Primary pupil navigation"
-            className="hidden lg:flex items-center gap-1.5"
+            className="hidden lg:flex items-center gap-1"
           >
-            {primaryHubs.map((hub) => {
-              const Icon = hub.icon;
+            {(
+              [
+                {
+                  id: 'pack' as const,
+                  label: 'My Lesson',
+                  icon: BookOpen,
+                  activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
+                  idleClass: 'border-[#2554D4]/25 bg-white text-[#111827] hover:bg-blue-50',
+                },
+                {
+                  id: 'journey' as const,
+                  label: 'Unit Journey',
+                  icon: Compass,
+                  activeClass: 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-sm',
+                  idleClass: 'border-slate-200 bg-white text-[#111827] hover:bg-slate-50',
+                },
+                {
+                  id: 'games' as const,
+                  label: !controls.allowGames
+                    ? 'Games (Paused)'
+                    : 'Game Hub',
+                  icon: Gamepad2,
+                  activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
+                  idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
+                },
+                {
+                  id: 'aviary' as const,
+                  label: 'Rewards',
+                  icon: Award,
+                  activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
+                  idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
+                },
+                {
+                  id: 'trophies' as const,
+                  label: 'Trophies',
+                  icon: Trophy,
+                  activeClass: 'border-[#E04E32] bg-[#E04E32] text-white shadow-sm',
+                  idleClass: 'border-[#E04E32]/30 bg-white text-[#111827] hover:bg-rose-50',
+                },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              const gamesLocked =
+                tab.id === 'games' &&
+                controls.allowGames &&
+                controls.requireLessonBeforeGames &&
+                !activeLessonUnlock.unlocked;
               return (
                 <button
-                  key={hub.id}
+                  key={tab.id}
                   type="button"
-                  onClick={hub.onClick}
-                  className={`tap-bouncy inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-4 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
-                    hub.active ? hub.activeClass : hub.idleClass
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setShowMoreMenu(false);
+                    setShowAccessibilityMenu(false);
+                  }}
+                  className={`tap-bouncy inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
+                    active ? tab.activeClass : tab.idleClass
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{hub.label}</span>
-                  {hub.id === 'play' && gamesLocked && (
-                    <Lock className="h-3 w-3 opacity-75 shrink-0" />
-                  )}
-                  {hub.id === 'rewards' && pupilGamification.eggStage === 4 && (
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                  {gamesLocked && <Lock className="h-3 w-3 opacity-70 shrink-0" />}
+                  {tab.id === 'aviary' && pupilGamification.eggStage === 4 && (
                     <span className="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
                   )}
                 </button>
               );
             })}
+
+            {/* Clean Quick-Jump Menu for Secondary Computing Spaces */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu((prev) => !prev);
+                  setShowAccessibilityMenu(false);
+                }}
+                aria-expanded={showMoreMenu}
+                className={`tap-bouncy inline-flex h-9 items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  isSecondaryTabActive || showMoreMenu
+                    ? 'border-[#111827] bg-[#111827] text-white'
+                    : 'border-slate-300 bg-[#F7F6F2] text-slate-800 hover:border-slate-400'
+                }`}
+              >
+                <Menu className="h-3.5 w-3.5" />
+                <span>More</span>
+                <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+
+              {showMoreMenu && (
+                <div className="absolute right-0 top-11 z-50 w-64 rounded-2xl border-[3px] border-[#2554D4] bg-white p-2 shadow-xl space-y-1">
+                  {(
+                    [
+                      { id: 'studio' as const, label: 'Creative Studio & Qatar Lab', icon: Palette },
+                      { id: 'wordwall' as const, label: 'Word Wall & Glossary', icon: Sparkles },
+                      { id: 'scratch' as const, label: `${student.yearGroup} Computing Tools`, icon: Layers },
+                      { id: 'profile' as const, label: 'My Profile & Styles', icon: Award },
+                      { id: 'help' as const, label: 'Help Centre', icon: HelpCircle },
+                    ] as const
+                  ).map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => openSecondaryTab(item.id)}
+                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#2554D4] text-white'
+                            : 'text-slate-800 hover:bg-slate-100'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -802,7 +862,10 @@ export function PupilPortal({
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setShowAccessibilityMenu((prev) => !prev)}
+                onClick={() => {
+                  setShowAccessibilityMenu((prev) => !prev);
+                  setShowMoreMenu(false);
+                }}
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
                 title="Reading & Accessibility Settings (Aa)"
@@ -920,26 +983,58 @@ export function PupilPortal({
         </div>
       </header>
 
-      {/* Synced Classroom Focus Light Banner from Teacher Heatmap */}
-      {classroomFocusLight === 'red' && (
+      {/* Teacher-Pushed Classroom Focus Signal (Strictly hidden on login until teacher explicitly pushes it) */}
+      {activePushedFocusSignal?.mode === 'eyes-front' && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="no-print border-b-2 border-indigo-900 bg-indigo-950 px-4 py-3 text-center text-white shadow-sm"
+        >
+          <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-wide">
+            Eyes Front — Hands off keyboards &amp; listen to {teacherName}
+          </p>
+        </div>
+      )}
+      {activePushedFocusSignal?.mode === 'quiet-coding' && (
+        <div
+          role="status"
+          className="no-print border-b-2 border-emerald-700 bg-emerald-800 px-4 py-2.5 text-center text-white shadow-sm"
+        >
+          <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-xs sm:text-sm font-extrabold tracking-wide">
+            Quiet Coding — Work calmly on your PC and use Silent Hand if you need help
+          </p>
+        </div>
+      )}
+      {activePushedFocusSignal?.mode === 'save-logoff' && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="no-print border-b-2 border-rose-800 bg-rose-700 px-4 py-3 text-center text-white shadow-sm"
+        >
+          <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-wide">
+            Save &amp; Log Off — Save your work, close apps, and tuck your chair neatly
+          </p>
+        </div>
+      )}
+
+      {/* Synced Classroom Focus Light Banner (only shown if teacher actively pushed Eyes on Board / Partner Voice) */}
+      {!activePushedFocusSignal && classroomFocusLight === 'red' && (
         <div
           role="status"
           aria-live="assertive"
           className="no-print border-b-2 border-rose-700 bg-rose-600 px-4 py-2.5 text-center text-white shadow-sm"
         >
           <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-wide">
-            <span className="inline-block h-3 w-3 rounded-full bg-white animate-pulse" />
-            Eyes on the Board — Listen to Mr. Mohammed Omar
+            Eyes on the Board — Listen to {teacherName}
           </p>
         </div>
       )}
-      {classroomFocusLight === 'amber' && (
+      {!activePushedFocusSignal && classroomFocusLight === 'amber' && (
         <div
           role="status"
           className="no-print border-b border-amber-300 bg-amber-100 px-4 py-1.5 text-center text-amber-950"
         >
           <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 text-xs font-bold">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" />
             Partner Voice Mode — Quiet pair discussion &amp; debugging with your lab neighbour
           </p>
         </div>
@@ -949,10 +1044,21 @@ export function PupilPortal({
       <PupilVirtualClassroomBar
         student={liveStudent}
         onLaunchActivity={(activity: VirtualPushedActivity) => {
+          setShowMoreMenu(false);
           setShowAccessibilityMenu(false);
           if (activity.kind === 'studio') {
             setActiveTab('studio');
             return;
+          }
+          if (activity.lessonId) {
+            const matchedSlot = resolvedSlots.find(
+              (s) =>
+                s.lesson?.id === activity.lessonId &&
+                (s.status === 'current' || s.status === 'unlocked')
+            );
+            if (matchedSlot) {
+              setSelectedWeekId(matchedSlot.week.id);
+            }
           }
           setActiveTab('pack');
           if (activity.kind === 'slides') {
@@ -965,34 +1071,109 @@ export function PupilPortal({
         }}
       />
 
-      {/* Mobile/iPad Clean 4-Hub Navigation Bar (Matches Desktop 1-to-1) */}
+      {/* Mobile/iPad Streamlined Navigation Bar */}
       <nav
         aria-label="Pupil portal sections"
-        className="lg:hidden border-b-2 border-[#2554D4]/20 bg-white px-3 py-2 no-print"
+        className="lg:hidden border-b-2 border-[#2554D4]/20 bg-white px-3 py-2.5 no-print space-y-2"
       >
         <div className="mx-auto grid max-w-6xl grid-cols-4 gap-1.5">
-          {primaryHubs.map((hub) => {
-            const Icon = hub.icon;
+          {(
+            [
+              {
+                id: 'pack' as const,
+                label: 'Lesson',
+                icon: BookOpen,
+                activeClass: 'border-[#2554D4] bg-[#2554D4] text-white',
+                idleClass: 'border-[#2554D4]/30 bg-blue-50/60 text-[#111827]',
+              },
+              {
+                id: 'journey' as const,
+                label: 'Journey',
+                icon: Compass,
+                activeClass: 'border-[#1E3A8A] bg-[#1E3A8A] text-white',
+                idleClass: 'border-slate-200 bg-slate-50 text-[#111827]',
+              },
+              {
+                id: 'games' as const,
+                label: 'Games',
+                icon: Gamepad2,
+                activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white',
+                idleClass: 'border-[#0F8B6D]/30 bg-emerald-50/60 text-[#111827]',
+              },
+              {
+                id: 'aviary' as const,
+                label: 'Rewards',
+                icon: Award,
+                activeClass: 'border-[#D98A16] bg-[#D98A16] text-white',
+                idleClass: 'border-[#D98A16]/35 bg-amber-50/60 text-[#111827]',
+              },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
             return (
               <button
-                key={hub.id}
+                key={tab.id}
                 type="button"
-                onClick={hub.onClick}
-                className={`tap-bouncy flex h-12 sm:h-10 w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 px-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
-                  hub.active ? hub.activeClass : hub.idleClass
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setShowMoreMenu(false);
+                }}
+                className={`tap-bouncy flex h-10 w-full items-center justify-center gap-1 rounded-xl border-2 px-1.5 text-[11px] font-extrabold transition-colors truncate whitespace-nowrap ${
+                  active ? tab.activeClass : tab.idleClass
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{hub.id === 'play' ? 'Play' : hub.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">{tab.label}</span>
               </button>
             );
           })}
         </div>
+
+        <div className="mx-auto max-w-6xl">
+          <button
+            type="button"
+            onClick={() => setShowMoreMenu((prev) => !prev)}
+            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-bold text-slate-700"
+          >
+            <Menu className="h-3.5 w-3.5" />
+            <span>{showMoreMenu ? 'Hide Extra Spaces' : 'More: Creative Studio, Trophies, Word Wall, Tools & Profile'}</span>
+            {showMoreMenu ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          </button>
+
+          {showMoreMenu && (
+            <div className="mt-2 grid grid-cols-2 sm:grid-cols-6 gap-1.5">
+              {(
+                [
+                  { id: 'studio' as const, label: 'Creative Studio' },
+                  { id: 'trophies' as const, label: 'Trophies' },
+                  { id: 'wordwall' as const, label: 'Word Wall' },
+                  { id: 'scratch' as const, label: `${student.yearGroup} Tools` },
+                  { id: 'profile' as const, label: 'My Profile' },
+                  { id: 'help' as const, label: 'Help Centre' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => openSecondaryTab(item.id)}
+                  className={`h-9 rounded-xl border px-2 text-xs font-bold truncate ${
+                    activeTab === item.id
+                      ? 'border-[#1B3FA8] bg-[#2554D4] text-white'
+                      : 'border-slate-200 bg-white text-slate-800'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
 
-      {/* Calm 4-Essential Greeting & Status Strip */}
+      {/* First-Name-Only Pupil Greeting & Progress Strip (Wraps cleanly so activeUnit.title never clips) */}
       <div className="border-b border-[#111827]/12 bg-white/90 no-print">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-3 py-2 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-3 py-2.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm min-w-0">
             <button
               type="button"
@@ -1007,7 +1188,7 @@ export function PupilPortal({
                 size="xs"
               />
               <span className="font-display font-bold text-[#111827]">
-                Hi,{' '}
+                Welcome back,{' '}
                 <span className={equippedProfileEffects.textEffect.cssClass || 'text-[#2554D4]'}>
                   {greetingName}
                 </span>
@@ -1017,6 +1198,36 @@ export function PupilPortal({
             <span className="shrink-0 font-mono text-xs text-[#475467]">{student.className}</span>
             <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
             <span className="shrink-0 text-xs text-[#475467]">{student.yearGroup}</span>
+            {liveStudent.profile?.houseTeam && (() => {
+              const hm = getSchoolHouseMeta(liveStudent.profile.houseTeam);
+              return (
+                <>
+                  <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
+                  {hm ? (
+                    <span
+                      className={`shrink-0 inline-flex items-center rounded-md border px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide ${hm.badgeCls}`}
+                    >
+                      {hm.name}
+                    </span>
+                  ) : (
+                    <span className="shrink-0 text-xs text-[#475467]">
+                      {liveStudent.profile.houseTeam}
+                    </span>
+                  )}
+                </>
+              );
+            })()}
+            {(db.settings.schedule.classPointsByClass?.[student.className] ?? 0) > 0 && (
+              <>
+                <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
+                <span
+                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#0057E7]"
+                  title={`Teacher-awarded Class Points for Class ${student.className}`}
+                >
+                  Class Pts: {db.settings.schedule.classPointsByClass?.[student.className] ?? 0}
+                </span>
+              </>
+            )}
             {activeUnit && (
               <>
                 <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
@@ -1025,36 +1236,18 @@ export function PupilPortal({
             )}
           </div>
 
-          {/* 4 Calm Essential Controls: Coins/Gems · Notices & Message · Help · Auto-Lock */}
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-            <button
-              type="button"
-              onClick={() => setActiveTab('aviary')}
-              className="inline-flex h-8 items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-2.5 font-mono text-xs font-extrabold text-amber-950 hover:bg-amber-100 transition-colors"
-              title="Your Coins & Gems — spend in Rewards & Aviary"
-            >
-              <span className="inline-flex items-center gap-1">
-                <Coins className="h-3.5 w-3.5 text-amber-600" />
-                {pupilGamification.coins}
-              </span>
-              <span className="text-amber-300">|</span>
-              <span className="inline-flex items-center gap-1 text-sky-900">
-                <Gem className="h-3.5 w-3.5 text-sky-600" />
-                {pupilGamification.gems}
-              </span>
-            </button>
-
-            <div className="inline-flex items-center gap-1.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={() => setShowNotificationsModal(true)}
-                className="relative inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 whitespace-nowrap"
+                className="relative inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-slate-300 bg-white px-2 text-[11px] sm:text-xs font-bold text-slate-800 transition-colors hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 whitespace-nowrap sm:w-auto sm:px-2.5"
                 title="View notices from your teacher"
               >
                 <Bell className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
-                <span>Notices</span>
+                <span className="truncate">Notices</span>
                 {unreadNotificationCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
+                  <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
                     {unreadNotificationCount}
                   </span>
                 )}
@@ -1063,7 +1256,7 @@ export function PupilPortal({
                 type="button"
                 disabled={!controls.allowStudentMessages}
                 onClick={() => setShowTeacherMessageModal(true)}
-                className={`relative inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
+                className={`relative inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap sm:w-auto sm:px-2.5 ${
                   controls.allowStudentMessages
                     ? 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:border-indigo-500 hover:bg-indigo-100'
                     : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
@@ -1079,156 +1272,118 @@ export function PupilPortal({
                 ) : (
                   <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                 )}
-                <span>Message</span>
+                <span className="truncate">Message</span>
                 {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-800 px-1 font-mono text-[10px] font-extrabold text-white">
+                  <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-indigo-800 px-1 font-mono text-[10px] font-extrabold text-white">
                     {unreadTeacherRepliesCount}
                   </span>
                 )}
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('trophies')}
+                className="inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-amber-200 bg-amber-50/80 px-2 text-[11px] sm:text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100 whitespace-nowrap sm:w-auto sm:px-2.5"
+                title={`Lv ${awardsProfile.rank.level} · ${awardsProfile.rank.title} (${awardsProfile.unlockedBadgeCount} badges)`}
+              >
+                <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                <span className="truncate">
+                  Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('help')}
+                className={`inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap sm:w-auto sm:px-2.5 ${
+                  activeTab === 'help'
+                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
+                }`}
+                title="Open the Student Help Centre"
+              >
+                <HelpCircle className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Help</span>
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setActiveTab('help')}
-              className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
-                activeTab === 'help'
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
-              }`}
-              title="Open the Student Help Centre"
-            >
-              <HelpCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>Help</span>
-            </button>
-
-            <div className="shrink-0">
-              <AutoLockCountdown
-                onExpire={() =>
-                  onLockLogout('Your session locked automatically after 10 minutes of inactivity to protect your work.')
-                }
-              />
+            <div className="flex items-center justify-between gap-2.5 overflow-x-auto whitespace-nowrap text-xs font-medium text-slate-600 tabular-nums sm:justify-end [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button
+                type="button"
+                onClick={() => setActiveTab('trophies')}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2 py-1 font-mono text-xs font-extrabold text-blue-950 hover:bg-blue-100"
+                title="Your Main Computing Total Score across lessons and games"
+              >
+                <Star className="h-3.5 w-3.5 text-[#2554D4] fill-[#2554D4]" />
+                <span>{awardsProfile.xp} Score</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('aviary')}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 font-mono text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+                title="Your Coins — spend in the Magic Market"
+              >
+                <Coins className="h-3.5 w-3.5 text-amber-600" />
+                <span>{pupilGamification.coins}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('aviary')}
+                className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-2 py-1 font-mono text-xs font-extrabold text-sky-950 hover:bg-sky-100"
+                title="Your Gems — unlock Mystery Golden Eggs"
+              >
+                <Gem className="h-3.5 w-3.5 text-sky-600" />
+                <span>{pupilGamification.gems}</span>
+              </button>
+              <div className="flex shrink-0 items-center gap-1.5" title="Verified Green Gold Rings earned">
+                <HouseStyleIcon id="verified-green" className="h-4 w-4" />
+                <span>
+                  <strong className="font-mono text-slate-900">{pupilBadges.verifiedGreens}</strong> Verified
+                </span>
+              </div>
+              <div className="shrink-0">
+                <AutoLockCountdown
+                  onExpire={() =>
+                    onLockLogout('Your session locked automatically after 10 minutes of inactivity to protect your work.')
+                  }
+                />
+              </div>
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-6 sm:px-6">
-        {/* Contextual Sub-Navigation Pill Strip inside Learn or Rewards (Zero Hidden Menus!) */}
-        {isLearnHub && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 shadow-2xs no-print">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'pack' as const, label: 'My Lesson', icon: BookOpen },
-                  { id: 'journey' as const, label: 'Unit Journey', icon: Compass },
-                  { id: 'wordwall' as const, label: 'Word Wall', icon: Sparkles },
-                  { id: 'scratch' as const, label: `${student.yearGroup} Tools`, icon: Layers },
-                ] as const
-              ).map((sub) => {
-                const Icon = sub.icon;
-                const active = activeTab === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => openSecondaryTab(sub.id)}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
-                      active
-                        ? 'bg-[#2554D4] text-white shadow-2xs'
-                        : 'text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{sub.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
-              <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
-              {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
-            </span>
-          </div>
-        )}
-
-        {isRewardsHub && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-2 shadow-2xs no-print">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'aviary' as const, label: 'Qatar Aviary & Shop', icon: Award },
-                  { id: 'trophies' as const, label: 'Trophies & Certs', icon: Trophy },
-                  { id: 'profile' as const, label: 'My Profile & Styles', icon: Star },
-                ] as const
-              ).map((sub) => {
-                const Icon = sub.icon;
-                const active = activeTab === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    onClick={() => openSecondaryTab(sub.id)}
-                    className={`inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
-                      active
-                        ? 'bg-[#D98A16] text-white shadow-2xs'
-                        : 'text-slate-700 hover:bg-[#FFF8EB] hover:text-[#9A5D0A]'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{sub.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 px-1 font-mono text-[11px] font-extrabold text-slate-700">
-              <span className="rounded-lg bg-[#EEF3FF] px-2 py-0.5 text-[#1A3DA0]">
-                {awardsProfile.xp} Score
-              </span>
-              <span className="rounded-lg bg-[#FFF8EB] px-2 py-0.5 text-[#9A5D0A]">
-                Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
-              </span>
-              <span className="rounded-lg bg-[#ECFBF6] px-2 py-0.5 text-[#0B6650]">
-                {pupilBadges.verifiedGreens} Verified
-              </span>
-            </div>
-          </div>
-        )}
-
-        {/* Single Unmistakable "Your Next Mission" Hero Banner on My Lesson */}
-        {activeTab === 'pack' && activeLesson && (
-          <section className={`mb-4 rounded-2xl border px-4 py-3 shadow-2xs no-print ${nextMission.accent}`}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#111827] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
-                    <Sparkles className="h-3 w-3 text-amber-300" />
-                    {nextMission.stepLabel}
-                  </span>
-                  <div className="inline-flex items-center gap-1 text-[11px] font-extrabold text-slate-700">
-                    <span className={`rounded-full px-2 py-0.5 ${activeLessonUnlock.guideStudied ? 'bg-[#0F8B6D] text-white' : 'bg-white border border-slate-300'}`}>
-                      1. Guide{activeLessonUnlock.guideStudied ? ' ✓' : ''}
-                    </span>
-                    <span className={`rounded-full px-2 py-0.5 ${activeLessonUnlock.objectivesRated ? 'bg-[#0F8B6D] text-white' : 'bg-white border border-slate-300'}`}>
-                      2. Goals{activeLessonUnlock.objectivesRated ? ' ✓' : ''}
-                    </span>
-                    <span className={`rounded-full px-2 py-0.5 ${activeLessonUnlock.checkInDone ? 'bg-[#0F8B6D] text-white' : 'bg-white border border-slate-300'}`}>
-                      3. Quiz{activeLessonUnlock.checkInDone ? ' ✓' : ''}
-                    </span>
-                  </div>
-                </div>
-                <p className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
-                  {nextMission.title}
-                </p>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-6 sm:px-6">
+        {/* Compact First-Login 3-Step Guided Onboarding Ribbon */}
+        {!liveStudent.profile?.onboardingTourSeen && !isTeacherPreview && (
+          <section className="mb-4 house-card-blue bg-white px-4 py-2.5 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shrink-0">
+                  <Sparkles className="h-3 w-3" />
+                  Quick 3-Step Tour
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#2554D4]/20 bg-[#EEF3FF] px-2 py-0.5 font-bold text-[#1A3DA0]">
+                  1. Lesson &amp; Simulators
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#0F8B6D]/20 bg-[#ECFBF6] px-2 py-0.5 font-bold text-[#0B6650]">
+                  2. Check-In &amp; Quiz
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg border border-[#D98A16]/25 bg-[#FFF8EB] px-2 py-0.5 font-bold text-[#9A5D0A]">
+                  3. Aviary &amp; 7 Games
+                </span>
               </div>
               <button
                 type="button"
-                onClick={nextMission.onGo}
-                className={`tap-bouncy inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold shadow-xs shrink-0 transition-colors ${nextMission.btnCls}`}
+                onClick={() =>
+                  dataService.updateStudentProfile(liveStudent.code, {
+                    ...(liveStudent.profile ?? {}),
+                    onboardingTourSeen: true,
+                  })
+                }
+                className="studio-btn-primary text-xs px-3 py-1 shrink-0"
               >
-                <span>{nextMission.cta}</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <Check className="h-3.5 w-3.5" />
+                Got It!
               </button>
             </div>
           </section>
@@ -1737,7 +1892,7 @@ export function PupilPortal({
                         </div>
                         <div>
                           <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-amber-900">
-                            <span>From {SCHOOL_INFO.teacherName} — Assigned Help Pack</span>
+                            <span>From {teacherName} — Assigned Help Pack</span>
                             <span className="rounded-md bg-amber-200/80 px-2 py-0.5 text-[11px] font-semibold">
                               {assignedAidsForLesson.length}{' '}
                               {assignedAidsForLesson.length === 1 ? 'Guide' : 'Guides'}
@@ -1951,7 +2106,10 @@ export function PupilPortal({
                           const currentRating = record?.currentRating;
                           const verified = Boolean(record?.verifiedGreen);
                           const needsHelp = Boolean(record?.needsHelp);
-                          const justSaved = savedObjId === objective.id;
+                          const activePulse =
+                            savedRagPulse && savedRagPulse.objectiveId === objective.id
+                              ? savedRagPulse
+                              : null;
 
                           return (
                             <div key={objective.id} className="py-5 first:pt-1 last:pb-1 space-y-4">
@@ -1964,10 +2122,43 @@ export function PupilPortal({
                                     <p className="text-base font-medium leading-relaxed text-slate-900">
                                       {objective.text}
                                     </p>
-                                    <div className="mt-1 flex flex-wrap items-center gap-3 text-xs">
-                                      {justSaved && (
-                                        <span className="font-semibold text-emerald-700">Saved!</span>
-                                      )}
+                                    <div className="mt-1.5 flex min-h-[22px] flex-wrap items-center gap-3 text-xs">
+                                      <AnimatePresence mode="wait">
+                                        {activePulse && (
+                                          <motion.span
+                                            key={`${activePulse.objectiveId}-${activePulse.seq}`}
+                                            initial={{ opacity: 0, y: 6, scale: 0.9 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: -4, scale: 0.94 }}
+                                            transition={{
+                                              duration: 0.28,
+                                              ease: [0.22, 1, 0.36, 1],
+                                            }}
+                                            role="status"
+                                            aria-live="polite"
+                                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 font-bold shadow-xs ${
+                                              activePulse.rating === 'green'
+                                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                                : activePulse.rating === 'amber'
+                                                  ? 'border-amber-300 bg-amber-50 text-amber-800'
+                                                  : 'border-rose-300 bg-rose-50 text-rose-800'
+                                            }`}
+                                          >
+                                            {activePulse.rating === 'green' ? (
+                                              <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                                            ) : (
+                                              <CheckCircle2 className="h-3.5 w-3.5" />
+                                            )}
+                                            <span>
+                                              {activePulse.rating === 'green'
+                                                ? 'Saved · Brilliant confidence!'
+                                                : activePulse.rating === 'amber'
+                                                  ? 'Saved · Great progress!'
+                                                  : 'Saved · Support ready!'}
+                                            </span>
+                                          </motion.span>
+                                        )}
+                                      </AnimatePresence>
                                       {verified && (
                                         <span className="inline-flex items-center gap-1.5 font-semibold text-amber-800">
                                           <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white verified-gold-ring verified-gold-ring-animate">
@@ -1987,18 +2178,27 @@ export function PupilPortal({
                                   rating="red"
                                   selected={currentRating === 'red'}
                                   verified={false}
+                                  celebrateSeq={
+                                    activePulse?.rating === 'red' ? activePulse.seq : null
+                                  }
                                   onClick={() => handleRateObjective(objective.id, 'red')}
                                 />
                                 <RagChoiceButton
                                   rating="amber"
                                   selected={currentRating === 'amber'}
                                   verified={false}
+                                  celebrateSeq={
+                                    activePulse?.rating === 'amber' ? activePulse.seq : null
+                                  }
                                   onClick={() => handleRateObjective(objective.id, 'amber')}
                                 />
                                 <RagChoiceButton
                                   rating="green"
                                   selected={currentRating === 'green'}
                                   verified={verified}
+                                  celebrateSeq={
+                                    activePulse?.rating === 'green' ? activePulse.seq : null
+                                  }
                                   onClick={() => handleRateObjective(objective.id, 'green')}
                                 />
                               </div>
@@ -2017,8 +2217,8 @@ export function PupilPortal({
                                     </span>
                                     <span>
                                       {needsHelp
-                                        ? `${SCHOOL_INFO.teacherName} has been quietly notified — you can also check the Home Guide while you wait.`
-                                        : `Would you like quiet help from ${SCHOOL_INFO.teacherName} on this objective?`}
+                                        ? `${teacherName} has been quietly notified — you can also check the Home Guide while you wait.`
+                                        : `Would you like quiet help from ${teacherName} on this objective?`}
                                     </span>
                                   </div>
                                   <button
@@ -2223,7 +2423,7 @@ export function PupilPortal({
                     >
                       {termContext.currentTerm}
                     </button>
-                    {termContext.pastTerms.map((t) => (
+                    {controls.allowPastLearning && termContext.pastTerms.map((t) => (
                       <button
                         key={t}
                         type="button"
@@ -2527,7 +2727,15 @@ export function PupilPortal({
                                 </div>
 
                                 <div className="flex items-center gap-2.5 shrink-0">
-                                  <RagStatusChip rating={rating} verified={verified} />
+                                  <RagStatusChip
+                                    rating={rating}
+                                    verified={verified}
+                                    celebrateSeq={
+                                      savedRagPulse?.objectiveId === obj.id
+                                        ? savedRagPulse.seq
+                                        : null
+                                    }
+                                  />
                                   {(rating === 'red' || rating === 'amber' || isAbsent) && (
                                     <button
                                       type="button"
@@ -2639,7 +2847,7 @@ export function PupilPortal({
                   >
                     {termContext.currentTerm}
                   </button>
-                  {termContext.pastTerms.map((t) => (
+                  {controls.allowPastLearning && termContext.pastTerms.map((t) => (
                     <button
                       key={t}
                       type="button"
@@ -2731,6 +2939,7 @@ export function PupilPortal({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {filteredWordWall.map((entry, idx) => {
                       const flipped = Boolean(flippedTerms[entry.term]);
+                      const wordCardTheme = getUnitFlipCardTheme(displayedWordWallUnit);
                       if (flashcardMode) {
                         return (
                           <motion.div
@@ -2761,17 +2970,22 @@ export function PupilPortal({
                                     initial={{ rotateY: -80, opacity: 0 }}
                                     animate={{ rotateY: 0, opacity: 1 }}
                                     exit={{ rotateY: 80, opacity: 0 }}
-                                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                    className="min-h-[168px] studio-card flex flex-col justify-between gap-2 p-5 text-left border-2 border-indigo-200 bg-gradient-to-br from-white to-indigo-50/40 hover:border-indigo-400"
+                                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                    className={`relative min-h-[180px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2 p-5 text-left border-2 shadow-sm transition-colors ${wordCardTheme.frontBorderClass} ${wordCardTheme.frontHoverBorderClass} ${wordCardTheme.frontSurfaceClass}`}
                                   >
-                                    <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                                      <span>Key Term</span>
-                                      <RotateCw className="h-3.5 w-3.5 text-indigo-700" />
+                                    <UnitFlipCardBackdrop
+                                      unit={displayedWordWallUnit}
+                                      side="front"
+                                      variant="grid"
+                                    />
+                                    <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide text-[#475467]">
+                                      <span>Key Term · {displayedWordWallUnit.yearGroup}</span>
+                                      <RotateCw className={`h-3.5 w-3.5 ${wordCardTheme.frontAccentTextClass}`} />
                                     </div>
-                                    <h2 className="my-2 font-display text-xl font-extrabold text-indigo-950">
+                                    <h2 className="relative z-10 my-2 font-display text-xl font-extrabold text-[#111827]">
                                       {entry.term}
                                     </h2>
-                                    <div className="text-xs font-semibold text-indigo-800">
+                                    <div className={`relative z-10 text-xs font-semibold ${wordCardTheme.frontAccentTextClass}`}>
                                       Tap to flip &amp; reveal meaning
                                     </div>
                                   </motion.div>
@@ -2781,14 +2995,19 @@ export function PupilPortal({
                                     initial={{ rotateY: 80, opacity: 0 }}
                                     animate={{ rotateY: 0, opacity: 1 }}
                                     exit={{ rotateY: -80, opacity: 0 }}
-                                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                                    className="min-h-[168px] studio-card flex flex-col justify-between gap-2 p-5 text-left border-2 border-emerald-400 bg-emerald-50/80"
+                                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                                    className={`relative min-h-[180px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2 p-5 text-left border-2 shadow-sm ${wordCardTheme.backBorderClass} ${wordCardTheme.backSurfaceClass}`}
                                   >
-                                    <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                                    <UnitFlipCardBackdrop
+                                      unit={displayedWordWallUnit}
+                                      side="back"
+                                      variant="grid"
+                                    />
+                                    <div className={`relative z-10 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide ${wordCardTheme.backAccentTextClass}`}>
                                       <span>{entry.term}</span>
-                                      <RotateCw className="h-3.5 w-3.5 text-emerald-700" />
+                                      <RotateCw className="h-3.5 w-3.5" />
                                     </div>
-                                    <p className="my-2 text-sm leading-relaxed text-slate-900 font-medium">
+                                    <p className="relative z-10 my-2 text-sm leading-relaxed text-[#111827] font-medium">
                                       {entry.definition}
                                     </p>
                                     {accessibilityPrefs.arabicGlossary && (() => {
@@ -2798,7 +3017,7 @@ export function PupilPortal({
                                         <div
                                           dir="rtl"
                                           lang="ar"
-                                          className="rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-1.5 text-right"
+                                          className="relative z-10 rounded-xl border border-amber-300 bg-amber-50/95 px-3 py-1.5 text-right"
                                         >
                                           <div className="flex items-center justify-between gap-2">
                                             <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
@@ -2810,7 +3029,7 @@ export function PupilPortal({
                                         </div>
                                       );
                                     })()}
-                                    <div className="text-xs font-semibold text-emerald-800">
+                                    <div className={`relative z-10 text-xs font-semibold ${wordCardTheme.backAccentTextClass}`}>
                                       Tap to flip back
                                     </div>
                                   </motion.div>
@@ -2920,7 +3139,7 @@ export function PupilPortal({
                       : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
                   }
                 >
-                  Scratch 3.0 Guide ({student.yearGroup})
+                  Scratch 3.0 Guide ({liveStudent.yearGroup})
                 </button>
                 <button
                   type="button"
@@ -2931,24 +3150,24 @@ export function PupilPortal({
                       : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
                   }
                 >
-                  My {student.yearGroup} Software Tools ({pupilYearToolCount})
+                  My {liveStudent.yearGroup} Software Tools ({pupilYearToolCount})
                 </button>
               </div>
               <span className="px-2 text-xs font-semibold text-indigo-900">
-                Showing only tools &amp; guides for {student.yearGroup}
+                Showing only tools &amp; guides for {liveStudent.yearGroup}
                 {activeLesson ? ` · Lesson ${activeLesson.lessonNumber}` : ''}
               </span>
             </div>
 
             {toolsSubTab === 'scratch' ? (
               <ScratchFullExplorer
-                yearGroup={student.yearGroup}
+                yearGroup={liveStudent.yearGroup}
                 activeLesson={activeLesson}
                 activeUnit={activeUnit}
               />
             ) : (
               <ComputingToolsFullAtlas
-                yearGroup={student.yearGroup}
+                yearGroup={liveStudent.yearGroup}
                 activeLesson={activeLesson}
                 activeUnit={activeUnit}
               />
@@ -3000,7 +3219,7 @@ export function PupilPortal({
         {activeTab === 'help' && (
           <PupilHelpHubView
             student={liveStudent}
-            teacherName={SCHOOL_INFO.teacherName}
+            teacherName={teacherName}
             allowStudentMessages={controls.allowStudentMessages}
             onGoToLesson={() => setActiveTab('pack')}
             onGoToGames={() => setActiveTab('games')}
@@ -3032,7 +3251,7 @@ export function PupilPortal({
             <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-amber-50/75 px-4 sm:px-5 py-3">
               <div className="min-w-0">
                 <p className="text-[11px] font-bold text-amber-900 truncate">
-                  From {SCHOOL_INFO.teacherName}
+                  From {teacherName}
                 </p>
                 <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
                   {openHelpModal.card?.title ?? openHelpModal.assigned.aidTitle}
@@ -3099,9 +3318,9 @@ export function PupilPortal({
                 type="button"
                 onClick={() => {
                   const title = openHelpModal.card?.title ?? openHelpModal.assigned.aidTitle;
-                  const subtitle = `${SCHOOL_INFO.schoolName} · Assigned by ${SCHOOL_INFO.teacherName} · ${student.yearGroup} (${student.className})`;
+                  const subtitle = `${SCHOOL_INFO.schoolName} · Assigned by ${teacherName} · ${liveStudent.yearGroup} (${liveStudent.className})`;
                   const noteHtml = openHelpModal.assigned.teacherNote
-                    ? `<div class="print-note"><strong>Note from ${escapePrintHtml(SCHOOL_INFO.teacherName)}:</strong> ${escapePrintHtml(openHelpModal.assigned.teacherNote)}</div>`
+                    ? `<div class="print-note"><strong>Note from ${escapePrintHtml(teacherName)}:</strong> ${escapePrintHtml(openHelpModal.assigned.teacherNote)}</div>`
                     : '';
                   const cardHtml = openHelpModal.card
                     ? `
@@ -3251,18 +3470,24 @@ export function PupilPortal({
           {activeGameWindow === 'maze-runner' && (
             <AlgorithmMazeRunnerGame
               student={liveStudent}
+              bestScore={pupilGamification.gameHighScores.mazeRunner ?? 0}
+              mainTotalScore={awardsProfile.xp}
               onBack={() => setActiveGameWindow(null)}
             />
           )}
           {activeGameWindow === 'phish-guard' && (
             <PhishOrSafeGame
               student={liveStudent}
+              bestScore={pupilGamification.gameHighScores.phishGuard ?? 0}
+              mainTotalScore={awardsProfile.xp}
               onBack={() => setActiveGameWindow(null)}
             />
           )}
           {activeGameWindow === 'binary-blitz' && (
             <BinaryBlitzGame
               student={liveStudent}
+              bestScore={pupilGamification.gameHighScores.binaryBlitz ?? 0}
+              mainTotalScore={awardsProfile.xp}
               onBack={() => setActiveGameWindow(null)}
             />
           )}
@@ -3296,15 +3521,28 @@ export function PupilPortal({
   );
 }
 
+const RAG_SPARKLE_VECTORS = [
+  { x: -24, y: -22, scale: 1, delay: 0, star: true },
+  { x: 26, y: -20, scale: 0.92, delay: 0.03, star: false },
+  { x: -30, y: 4, scale: 0.85, delay: 0.05, star: false },
+  { x: 32, y: 6, scale: 1.05, delay: 0.02, star: true },
+  { x: -18, y: 24, scale: 0.88, delay: 0.07, star: false },
+  { x: 22, y: 22, scale: 0.95, delay: 0.04, star: true },
+  { x: 0, y: -28, scale: 1.1, delay: 0.01, star: true },
+  { x: 4, y: 28, scale: 0.8, delay: 0.08, star: false },
+];
+
 function RagChoiceButton({
   rating,
   selected,
   verified,
+  celebrateSeq,
   onClick,
 }: {
   rating: RagRating;
   selected: boolean;
   verified: boolean;
+  celebrateSeq?: number | null;
   onClick: () => void;
 }) {
   const config = {
@@ -3316,6 +3554,10 @@ function RagChoiceButton({
       active: 'border-rose-700 bg-rose-600 text-white ring-2 ring-rose-300 ring-offset-2 ring-offset-white shadow-sm',
       circleIdle: 'bg-rose-600 text-white',
       circleActive: 'bg-white/20 text-white',
+      haloBorder: 'border-rose-400/80',
+      sparklePrimary: '#FDA4AF',
+      sparkleSecondary: '#FDE68A',
+      sheen: 'from-transparent via-white/35 to-transparent',
     },
     amber: {
       symbol: '~',
@@ -3325,6 +3567,10 @@ function RagChoiceButton({
       active: 'border-amber-600 bg-amber-400 text-slate-950 ring-2 ring-amber-300 ring-offset-2 ring-offset-white shadow-sm',
       circleIdle: 'bg-amber-400 text-slate-950',
       circleActive: 'bg-slate-950/15 text-slate-950',
+      haloBorder: 'border-amber-400/90',
+      sparklePrimary: '#F59E0B',
+      sparkleSecondary: '#FEF3C7',
+      sheen: 'from-transparent via-white/45 to-transparent',
     },
     green: {
       symbol: '✓',
@@ -3334,27 +3580,122 @@ function RagChoiceButton({
       active: 'border-emerald-700 bg-emerald-600 text-white ring-2 ring-emerald-300 ring-offset-2 ring-offset-white shadow-sm',
       circleIdle: 'bg-emerald-600 text-white',
       circleActive: 'bg-white/20 text-white',
+      haloBorder: 'border-emerald-400/90',
+      sparklePrimary: '#FBBF24',
+      sparkleSecondary: '#6EE7B7',
+      sheen: 'from-transparent via-amber-100/45 to-transparent',
     },
   }[rating];
 
+  const isCelebrating = Boolean(celebrateSeq);
+
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onClick}
       aria-pressed={selected}
-      className={`rag-tactile flex min-h-[54px] items-center gap-3.5 rounded-xl border-2 px-4 py-3 text-left text-sm font-bold ${
+      whileTap={{ scale: 0.975 }}
+      animate={isCelebrating ? { scale: [1, 1.045, 0.992, 1] } : { scale: 1 }}
+      transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
+      className={`rag-tactile relative flex min-h-[54px] items-center gap-3.5 rounded-xl border-2 px-4 py-3 text-left text-sm font-bold ${
         selected ? config.active : config.idle
       } ${selected && verified ? 'verified-gold-ring' : ''}`}
     >
+      {/* Expanding luminous aura ring on save */}
+      {isCelebrating && (
+        <motion.span
+          key={`halo-${celebrateSeq}`}
+          aria-hidden="true"
+          initial={{ opacity: 0.85, scale: 0.97 }}
+          animate={{ opacity: 0, scale: 1.08 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className={`pointer-events-none absolute -inset-1 rounded-[14px] border-2 ${config.haloBorder}`}
+        />
+      )}
+
+      {/* Subtle diagonal gloss sweep clipped cleanly inside button */}
       <span
         aria-hidden="true"
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-base font-bold shadow-xs ${
-          selected ? config.circleActive : config.circleIdle
-        }`}
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[10px]"
       >
-        {config.symbol}
+        {isCelebrating && (
+          <motion.span
+            key={`sheen-${celebrateSeq}`}
+            initial={{ x: '-130%', opacity: 0 }}
+            animate={{ x: '160%', opacity: [0, 0.75, 0] }}
+            transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
+            className={`absolute inset-y-0 w-1/2 -skew-x-18 bg-gradient-to-r ${config.sheen}`}
+          />
+        )}
       </span>
-      <div className="min-w-0">
+
+      {/* Circular RAG symbol badge with joyful micro-sparkle burst */}
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">
+        {isCelebrating && (
+          <span
+            key={`burst-${celebrateSeq}`}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-10 overflow-visible"
+          >
+            {RAG_SPARKLE_VECTORS.map((particle, idx) => (
+              <motion.span
+                key={idx}
+                initial={{ opacity: 0, x: 0, y: 0, scale: 0, rotate: 0 }}
+                animate={{
+                  opacity: [0, 1, 1, 0],
+                  x: particle.x,
+                  y: particle.y,
+                  scale: [0, particle.scale, particle.scale * 0.7, 0],
+                  rotate: particle.star ? [0, 90, 160] : [0, 45],
+                }}
+                transition={{
+                  duration: rating === 'green' ? 0.68 : 0.56,
+                  delay: particle.delay,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                className="absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 flex h-3 w-3 items-center justify-center"
+              >
+                {particle.star ? (
+                  <svg
+                    viewBox="0 0 12 12"
+                    className="h-3 w-3 drop-shadow-[0_1px_2px_rgba(15,23,42,0.18)]"
+                    fill={idx % 2 === 0 ? config.sparklePrimary : config.sparkleSecondary}
+                  >
+                    <path d="M6 0.5L7.4 4.6L11.5 6L7.4 7.4L6 11.5L4.6 7.4L0.5 6L4.6 4.6Z" />
+                  </svg>
+                ) : (
+                  <span
+                    className="h-1.5 w-1.5 rounded-full"
+                    style={{
+                      backgroundColor:
+                        idx % 2 === 0 ? config.sparkleSecondary : config.sparklePrimary,
+                    }}
+                  />
+                )}
+              </motion.span>
+            ))}
+          </span>
+        )}
+
+        <motion.span
+          key={isCelebrating ? `icon-${celebrateSeq}` : 'icon-idle'}
+          aria-hidden="true"
+          initial={isCelebrating ? { scale: 0.78, rotate: rating === 'green' ? -16 : -6 } : false}
+          animate={
+            isCelebrating
+              ? { scale: [0.78, 1.24, 0.96, 1], rotate: rating === 'green' ? [-16, 10, 0] : [0, 0] }
+              : { scale: 1, rotate: 0 }
+          }
+          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+          className={`relative z-0 flex h-8 w-8 items-center justify-center rounded-full font-mono text-base font-bold shadow-xs ${
+            selected ? config.circleActive : config.circleIdle
+          }`}
+        >
+          {config.symbol}
+        </motion.span>
+      </span>
+
+      <div className="relative z-0 min-w-0 flex-1">
         <div className="truncate leading-tight">{config.title}</div>
         <div
           className={`text-[11px] font-medium ${
@@ -3368,11 +3709,40 @@ function RagChoiceButton({
           {config.badgeLabel}
         </div>
       </div>
-    </button>
+
+      {/* Subtle right-side check confirmation wink when freshly saved */}
+      <AnimatePresence>
+        {isCelebrating && (
+          <motion.span
+            key={`wink-${celebrateSeq}`}
+            initial={{ opacity: 0, scale: 0.5 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.75 }}
+            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            aria-hidden="true"
+            className={`relative z-0 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+              rating === 'amber'
+                ? 'bg-slate-950/12 text-slate-950'
+                : 'bg-white/22 text-white'
+            }`}
+          >
+            <Check className="h-3 w-3 stroke-[3]" />
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </motion.button>
   );
 }
 
-function RagStatusChip({ rating, verified }: { rating: RagRating | null; verified: boolean }) {
+function RagStatusChip({
+  rating,
+  verified,
+  celebrateSeq,
+}: {
+  rating: RagRating | null;
+  verified: boolean;
+  celebrateSeq?: number | null;
+}) {
   if (!rating) {
     return <span className="text-xs text-slate-400">Not rated</span>;
   }
@@ -3385,15 +3755,29 @@ function RagStatusChip({ rating, verified }: { rating: RagRating | null; verifie
 
   const symbol = rating === 'red' ? '?' : rating === 'amber' ? '~' : '✓';
   const label = rating === 'red' ? 'Red' : rating === 'amber' ? 'Amber' : 'Green';
+  const isCelebrating = Boolean(celebrateSeq);
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold ${styles} ${
+    <motion.span
+      key={isCelebrating ? `chip-${celebrateSeq}` : 'chip-idle'}
+      initial={isCelebrating ? { scale: 0.88 } : false}
+      animate={isCelebrating ? { scale: [0.88, 1.12, 1] } : { scale: 1 }}
+      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+      className={`relative inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold ${styles} ${
         verified ? 'verified-gold-ring' : ''
       }`}
     >
+      {isCelebrating && (
+        <motion.span
+          aria-hidden="true"
+          initial={{ opacity: 0.9, scale: 0.95 }}
+          animate={{ opacity: 0, scale: 1.3 }}
+          transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
+          className="pointer-events-none absolute -inset-1 rounded-xl border-2 border-emerald-400"
+        />
+      )}
       <span className="font-mono font-bold">{symbol}</span>
       <span>{label}</span>
-    </span>
+    </motion.span>
   );
 }

@@ -201,12 +201,16 @@ export function SchemesAndQuestionsHub() {
   // 3. TEACHER QUESTION BANK EDITOR STATE
   // ============================================================================
   const [qbUnitId, setQbUnitId] = useState<string>(activeUnits[0]?.id ?? '');
+  const effectiveQbUnitId = useMemo(
+    () => (activeUnits.some((u) => u.id === qbUnitId) ? qbUnitId : activeUnits[0]?.id ?? ''),
+    [activeUnits, qbUnitId]
+  );
   const qbLessons = useMemo(
     () =>
       db.lessons
-        .filter((l) => l.unitId === qbUnitId)
+        .filter((l) => l.unitId === effectiveQbUnitId)
         .sort((a, b) => a.lessonNumber - b.lessonNumber),
-    [db.lessons, qbUnitId]
+    [db.lessons, effectiveQbUnitId]
   );
   const [qbLessonId, setQbLessonId] = useState<string>('');
   const effectiveQbLesson = useMemo(
@@ -417,7 +421,7 @@ export function SchemesAndQuestionsHub() {
             <div>
               <label className="block font-bold text-slate-700 mb-1">Unit</label>
               <select
-                value={qbUnitId}
+                value={effectiveQbUnitId}
                 onChange={(e) => {
                   setQbUnitId(e.target.value);
                   setQbLessonId('');

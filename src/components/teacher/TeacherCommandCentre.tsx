@@ -75,6 +75,7 @@ import {
   TeacherPlanningTab,
 } from './TeacherPlanningTab';
 import { TeacherProfileTab } from './TeacherProfileTab';
+import { TeacherPupilProfileModal } from './TeacherPupilProfileModal';
 import { VirtualClassroomTab } from './VirtualClassroomTab';
 
 type TeacherTab =
@@ -255,6 +256,10 @@ export function TeacherCommandCentre({
   const [messagesInitialStudentCode, setMessagesInitialStudentCode] = useState<string | null>(null);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showBrandStudio, setShowBrandStudio] = useState(false);
+  const [pupilProfileTarget, setPupilProfileTarget] = useState<{
+    studentCode: string;
+    focusLessonId?: string;
+  } | null>(null);
 
   const classroomTimer = useClassroomTimer(5);
   const autoLockMinutes: 5 | 10 | 15 =
@@ -272,7 +277,13 @@ export function TeacherCommandCentre({
     setShowMessagesModal(false);
     setShowNotificationsModal(false);
     setShowBrandStudio(false);
+    setPupilProfileTarget(null);
   }, []);
+
+  const openStudentProfile = useCallback((studentCode: string, focusLessonId?: string) => {
+    closeAllModals();
+    setPupilProfileTarget({ studentCode, focusLessonId });
+  }, [closeAllModals]);
 
   const anyModalOpen =
     mobileNavOpen ||
@@ -282,7 +293,8 @@ export function TeacherCommandCentre({
     showTimerFullscreen ||
     showMessagesModal ||
     showNotificationsModal ||
-    showBrandStudio;
+    showBrandStudio ||
+    Boolean(pupilProfileTarget);
 
   useEffect(() => {
     if (!anyModalOpen) return;
@@ -436,6 +448,10 @@ export function TeacherCommandCentre({
     setShowCurrentPin(false);
     setShowNewPin(false);
     setPinSavedMsg(null);
+    setCoverPinDraft(db.settings.schedule.coverPin ?? '2468');
+    setSltPinDraft(db.settings.schedule.sltPin ?? '7890');
+    setRbacPinSaved(false);
+    setRolloverMsg(null);
     setCloudMsg(null);
     setBackupMsg(null);
     setConfirmReset(false);
@@ -995,6 +1011,7 @@ export function TeacherCommandCentre({
                     closeAllModals();
                     setShowTimerFullscreen(true);
                   }}
+                  onOpenStudentProfile={openStudentProfile}
                 />
               )}
               {activeTab === 'lab' && (
@@ -1010,7 +1027,9 @@ export function TeacherCommandCentre({
               {activeTab === 'controls' && <TeacherControlsAndLogsTab />}
               {activeTab === 'awards' && <AwardsCertificatesTab />}
               {activeTab === 'curriculum' && <CurriculumTab />}
-              {activeTab === 'analytics' && <AnalyticsRosterTab />}
+              {activeTab === 'analytics' && (
+                <AnalyticsRosterTab onOpenStudentProfile={openStudentProfile} />
+              )}
               {activeTab === 'slt' && <SltReportsTab />}
               {activeTab === 'profile' && <TeacherProfileTab />}
             </StageReveal>
@@ -1517,6 +1536,7 @@ export function TeacherCommandCentre({
         open={showMessagesModal}
         onClose={() => setShowMessagesModal(false)}
         initialStudentCode={messagesInitialStudentCode}
+        onOpenStudentProfile={(studentCode) => openStudentProfile(studentCode)}
       />
 
       {/* Teacher Notifications Center & Pupil Notice Broadcaster */}
@@ -1528,7 +1548,16 @@ export function TeacherCommandCentre({
           setMessagesInitialStudentCode(studentCode);
           setShowMessagesModal(true);
         }}
+        onOpenStudentProfile={openStudentProfile}
         onOpenHeatmap={() => setActiveTab('heatmap')}
+      />
+
+      {/* Comprehensive Teacher View of Student Profile (Tracking, Silent Hand Support, Messaging & Reports) */}
+      <TeacherPupilProfileModal
+        open={Boolean(pupilProfileTarget)}
+        studentCode={pupilProfileTarget?.studentCode ?? null}
+        focusLessonId={pupilProfileTarget?.focusLessonId ?? null}
+        onClose={() => setPupilProfileTarget(null)}
       />
 
       {/* Master Brand Studio House Style & Deep-Link Directory Modal */}

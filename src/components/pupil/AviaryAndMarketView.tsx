@@ -134,6 +134,14 @@ export function AviaryAndMarketView({
   );
   const allowTrading = controls.allowBirdTrading;
   const allowMarketShop = controls.allowMarketShop;
+  const allowMagicalEgg = controls.allowMagicalEgg;
+
+  const effectiveStallBirdId = gamification.hatchedBirds.some((b) => b.id === stallBirdId)
+    ? stallBirdId
+    : gamification.hatchedBirds[0]?.id ?? '';
+  const effectiveSwapOfferBirdId = gamification.hatchedBirds.some((b) => b.id === swapOfferBirdId)
+    ? swapOfferBirdId
+    : gamification.hatchedBirds[0]?.id ?? '';
   const scarcityStatus = useMemo(
     () =>
       dataService.getUnitBirdScarcityStatus(
@@ -197,7 +205,7 @@ export function AviaryAndMarketView({
       {
         id: 'set_house_quartet',
         title: 'NIS 4-House Colour Quartet',
-        desc: 'Hatch or trade in Class Market to hold Cobalt, Vermilion, Emerald, and Marigold birds!',
+        desc: 'Hatch or trade in Class Market to hold Bell (Yellow), Wright (Green), Edison (Blue), and Curie (Red) birds!',
         progress: ownedHouseColors.size,
         target: 4,
         coins: 200,
@@ -206,10 +214,10 @@ export function AviaryAndMarketView({
         unlocked: ownedHouseColors.size >= 4,
         claimed: claimed.has('set_house_quartet'),
         chips: [
-          { label: 'Cobalt', done: ownedHouseColors.has('blue'), hex: '#2554D4' },
-          { label: 'Vermilion', done: ownedHouseColors.has('red'), hex: '#E04E32' },
-          { label: 'Emerald', done: ownedHouseColors.has('green'), hex: '#0F8B6D' },
-          { label: 'Marigold', done: ownedHouseColors.has('yellow'), hex: '#D98A16' },
+          { label: 'Bell (Yellow)', done: ownedHouseColors.has('yellow'), hex: '#EAB308' },
+          { label: 'Wright (Green)', done: ownedHouseColors.has('green'), hex: '#009E49' },
+          { label: 'Edison (Blue)', done: ownedHouseColors.has('blue'), hex: '#0057E7' },
+          { label: 'Curie (Red)', done: ownedHouseColors.has('red'), hex: '#D61C24' },
         ],
       },
       {
@@ -293,7 +301,7 @@ export function AviaryAndMarketView({
   };
 
   const handleOpenClassStall = () => {
-    const targetId = stallBirdId || gamification.hatchedBirds[0]?.id;
+    const targetId = effectiveStallBirdId;
     if (!targetId) {
       setStatusMsg({ kind: 'err', text: 'Hatch a Magical Bird first to open a stall in your Class Market!' });
       return;
@@ -315,7 +323,7 @@ export function AviaryAndMarketView({
   };
 
   const handleAcceptStallTrade = (code: string) => {
-    const offeredId = swapOfferBirdId || gamification.hatchedBirds[0]?.id;
+    const offeredId = effectiveSwapOfferBirdId;
     const offeredBirdSnapshot = gamification.hatchedBirds.find((b) => b.id === offeredId) ?? null;
     const matchedOfferSnapshot = classOnlyOpenOffers.find((o) => o.code === code) ?? null;
     if (!offeredId || !offeredBirdSnapshot) {
@@ -643,7 +651,7 @@ export function AviaryAndMarketView({
                       1. Pick your bird to offer in a Class {student.className} swap:
                     </label>
                     <select
-                      value={swapOfferBirdId || gamification.hatchedBirds[0]?.id || ''}
+                      value={effectiveSwapOfferBirdId}
                       onChange={(e) => setSwapOfferBirdId(e.target.value)}
                       className="w-full rounded-xl border-2 border-[#111827]/15 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-[#111827]"
                     >
@@ -781,7 +789,7 @@ export function AviaryAndMarketView({
                         Bird to Put on Your Stall
                       </label>
                       <select
-                        value={stallBirdId || gamification.hatchedBirds[0]?.id || ''}
+                        value={effectiveStallBirdId}
                         onChange={(e) => setStallBirdId(e.target.value)}
                         className="w-full rounded-xl border-2 border-[#111827]/15 bg-[#F7F6F2] px-3 py-2 text-xs font-bold text-[#111827]"
                       >
@@ -1106,22 +1114,31 @@ export function AviaryAndMarketView({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => handleBuyGoldenEgg('coins')}
-                  className="aaa-bevel-btn aaa-btn-gold px-4 py-2.5 text-xs"
-                >
-                  <Coins className="h-4 w-4" />
-                  <span>Open (250 Coins)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleBuyGoldenEgg('gems')}
-                  className="aaa-bevel-btn aaa-btn-blue px-4 py-2.5 text-xs"
-                >
-                  <Gem className="h-4 w-4" />
-                  <span>Open (15 Gems)</span>
-                </button>
+                {allowMagicalEgg ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleBuyGoldenEgg('coins')}
+                      className="aaa-bevel-btn aaa-btn-gold px-4 py-2.5 text-xs"
+                    >
+                      <Coins className="h-4 w-4" />
+                      <span>Open (250 Coins)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleBuyGoldenEgg('gems')}
+                      className="aaa-bevel-btn aaa-btn-blue px-4 py-2.5 text-xs"
+                    >
+                      <Gem className="h-4 w-4" />
+                      <span>Open (15 Gems)</span>
+                    </button>
+                  </>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#E04E32]/40 bg-[#FEE2E2]/70 px-3 py-2 text-xs font-extrabold text-[#991B1B]">
+                    <Lock className="h-3.5 w-3.5" />
+                    Egg hatching paused by teacher
+                  </span>
+                )}
               </div>
             </div>
 

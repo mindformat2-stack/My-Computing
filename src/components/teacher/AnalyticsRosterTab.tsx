@@ -29,6 +29,7 @@ import {
 } from '../../utils/aflHelpers';
 import { printDomElement } from '../../utils/printHelper';
 import { LabSeatingPlanPanel } from './LabSeatingPlanPanel';
+import { StrandRagBreakdownChart } from './StrandRagBreakdownChart';
 import { YearGroupRagChart } from './YearGroupRagChart';
 
 const YEAR_OPTIONS: Array<'All Years' | YearGroup> = [
@@ -39,7 +40,11 @@ const YEAR_OPTIONS: Array<'All Years' | YearGroup> = [
   'Year 6',
 ];
 
-export function AnalyticsRosterTab() {
+interface AnalyticsRosterTabProps {
+  onOpenStudentProfile?: (studentCode: string) => void;
+}
+
+export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabProps = {}) {
   const db = useAfLDatabase();
   const [rosterView, setRosterView] = useState<'markbook' | 'seating'>('markbook');
   const [selectedYear, setSelectedYear] = useState<'All Years' | YearGroup>('Year 3');
@@ -400,6 +405,13 @@ export function AnalyticsRosterTab() {
         onSelectYearGroup={(yg) => setSelectedYear(yg)}
       />
 
+      {/* ======================== VISUAL CHART: RAG BREAKDOWN BY COMPUTING STRAND ======================== */}
+      <StrandRagBreakdownChart
+        termFilter={selectedTerm}
+        yearFilter={selectedYear}
+        classFilter={selectedClass}
+      />
+
       {/* ======================== SECTION 1: UNIT & TERM ANALYTICS ======================== */}
       <section className="studio-card overflow-hidden no-print">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
@@ -536,8 +548,24 @@ export function AnalyticsRosterTab() {
               {pupilRows.map((row) => (
                 <tr key={row.student.code} className="hover:bg-slate-50/70 transition-colors">
                   <td className="px-5 py-3">
-                    <div className="font-semibold text-slate-900">{row.student.displayName}</div>
-                    <div className="font-mono text-[11px] text-slate-400">{row.student.code}</div>
+                    {onOpenStudentProfile ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenStudentProfile(row.student.code)}
+                        className="text-left group"
+                        title="Open complete Teacher Pupil Profile"
+                      >
+                        <div className="font-semibold text-slate-900 group-hover:text-[#2554D4] group-hover:underline">
+                          {row.student.displayName}
+                        </div>
+                        <div className="font-mono text-[11px] text-slate-400">{row.student.code}</div>
+                      </button>
+                    ) : (
+                      <>
+                        <div className="font-semibold text-slate-900">{row.student.displayName}</div>
+                        <div className="font-mono text-[11px] text-slate-400">{row.student.code}</div>
+                      </>
+                    )}
                   </td>
 
                   <td className="px-3 py-3 text-center text-xs font-mono font-semibold">

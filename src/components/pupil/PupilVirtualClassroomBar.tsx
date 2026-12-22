@@ -14,11 +14,22 @@ import {
 import { useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student, VirtualPushedActivity } from '../../types/afl';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import {
   InteractiveVisualAidsDeck,
   type VisualAidId,
 } from '../shared/InteractiveVisualAidsDeck';
 import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
+
+function isSafeHttpUrl(raw?: string): boolean {
+  if (!raw) return false;
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
 
 interface PupilVirtualClassroomBarProps {
   student: Student;
@@ -59,13 +70,22 @@ export function PupilVirtualClassroomBar({
     ? db.lessons.find((l) => l.id === pushed.lessonId) ?? null
     : null;
 
+  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
+  const gamification = dataService.getPupilGamification(student.code);
+
   const activeRaceQuestion = showRace
     ? plenaryRace!.questions[plenaryRace!.currentQuestionIdx] ?? null
     : null;
   const raceQuestionKey = showRace
     ? `${plenaryRace!.id}::${plenaryRace!.currentQuestionIdx}`
     : '';
+  const raceActivityKey = showRace
+    ? `plenary_race_${plenaryRace!.id}_q${plenaryRace!.currentQuestionIdx}`
+    : '';
   const chosenRaceIdx = answeredRaceQuestions[raceQuestionKey];
+  const alreadyAnsweredInDb = Boolean(
+    raceActivityKey && gamification.claimedActivityKeys?.includes(raceActivityKey)
+  );
 
   return (
     <div className="no-print">
@@ -86,10 +106,18 @@ export function PupilVirtualClassroomBar({
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-black">
-                <span className="rounded-md bg-blue-100 px-2 py-0.5 text-blue-900">Cobalt: {plenaryRace!.houseScores.Cobalt}</span>
-                <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-900">Vermilion: {plenaryRace!.houseScores.Vermilion}</span>
-                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-900">Emerald: {plenaryRace!.houseScores.Emerald}</span>
-                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900">Marigold: {plenaryRace!.houseScores.Marigold}</span>
+                <span className="rounded-md bg-[#FFE600] px-2 py-0.5 text-[#0A1138]">
+                  BELL: {plenaryRace!.houseScores?.Bell ?? 0}
+                </span>
+                <span className="rounded-md bg-[#009E49] px-2 py-0.5 text-white">
+                  WRIGHT: {plenaryRace!.houseScores?.Wright ?? 0}
+                </span>
+                <span className="rounded-md bg-[#0057E7] px-2 py-0.5 text-white">
+                  EDISON: {plenaryRace!.houseScores?.Edison ?? 0}
+                </span>
+                <span className="rounded-md bg-[#D61C24] px-2 py-0.5 text-white">
+                  CURIE: {plenaryRace!.houseScores?.Curie ?? 0}
+                </span>
               </div>
             </div>
 
@@ -98,7 +126,7 @@ export function PupilVirtualClassroomBar({
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
               {activeRaceQuestion.options.map((opt, idx) => {
-                const alreadyPicked = chosenRaceIdx !== undefined;
+                const alreadyPicked = chosenRaceIdx !== undefined || alreadyAnsweredInDb;
                 const isSelected = chosenRaceIdx === idx;
                 const isCorrect = idx === activeRaceQuestion.correctIndex;
                 return (
@@ -108,7 +136,11 @@ export function PupilVirtualClassroomBar({
                     disabled={alreadyPicked}
                     onClick={() => {
                       setAnsweredRaceQuestions((prev) => ({ ...prev, [raceQuestionKey]: idx }));
-                      dataService.recordPlenaryRaceAnswer(student, isCorrect);
+                      dataService.recordPlenaryRaceAnswer(
+                        student,
+                        isCorrect,
+                        plenaryRace!.currentQuestionIdx
+                      );
                     }}
                     className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-all disabled:cursor-default ${
                       alreadyPicked && isCorrect
@@ -124,11 +156,13 @@ export function PupilVirtualClassroomBar({
                 );
               })}
             </div>
-            {chosenRaceIdx !== undefined && (
+            {(chosenRaceIdx !== undefined || alreadyAnsweredInDb) && (
               <p className="text-xs font-extrabold text-emerald-800">
-                {chosenRaceIdx === activeRaceQuestion.correctIndex
-                  ? '+10 House Points scored for your House!'
-                  : '+2 Participation Points scored for your House — keep going!'}
+                {chosenRaceIdx === undefined
+                  ? 'You have already answered this race question — House Points & Coins saved!'
+                  : chosenRaceIdx === activeRaceQuestion.correctIndex
+                    ? '+10 House Points scored for your House!'
+                    : '+2 Participation Points scored for your House — keep going!'}
               </p>
             )}
           </div>
@@ -154,9 +188,9 @@ export function PupilVirtualClassroomBar({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            {session.meetingUrl && (
+            {isSafeHttpUrl(session.meetingUrl) && (
               <a
-                href={session.meetingUrl}
+                href={session.meetingUrl!.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] transition-colors"
@@ -210,7 +244,7 @@ export function PupilVirtualClassroomBar({
             {/* Live Whiteboard & Checklist */}
             <div className="lg:col-span-5 rounded-xl border border-blue-200 bg-white p-3.5 space-y-2 text-xs">
               <div className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
-                Mr. Mohammed Omar’s Live Board
+                {liveTeacherName}’s Live Board
               </div>
               {session.whiteboardNote && (
                 <p className="font-semibold text-slate-800 leading-relaxed">

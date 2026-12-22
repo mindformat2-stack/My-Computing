@@ -257,6 +257,12 @@ export function TeacherPlanningTab({
     [db.students, selectedClassName]
   );
 
+  useEffect(() => {
+    if (selectedPupilCode && !classStudents.some((s) => s.code === selectedPupilCode)) {
+      setSelectedPupilCode('');
+    }
+  }, [classStudents, selectedPupilCode]);
+
   // Sync quick-edit draft whenever selectedLesson changes
   useEffect(() => {
     if (!selectedLesson) return;

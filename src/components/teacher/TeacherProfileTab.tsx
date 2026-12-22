@@ -22,10 +22,12 @@ import type { Student, StudentProfile, TeacherProfile, YearGroup } from '../../t
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
 import {
   createDefaultTeacherProfile,
+  getSchoolHouseMeta,
   PROFILE_LIMITS,
   PUPIL_HOUSE_OPTIONS,
   PUPIL_TOOL_OPTIONS,
   PUPIL_TOPIC_OPTIONS,
+  SCHOOL_HOUSES,
   sanitiseStudentProfile,
   sanitiseTeacherProfile,
 } from '../../utils/profileHelpers';
@@ -645,19 +647,25 @@ export function TeacherProfileTab() {
                               {p?.classroomPoints ?? 0}
                             </span>
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 font-mono text-xs font-extrabold text-amber-800 tabular-nums">
-                              <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
-                              {p?.classroomPoints ?? 0}
-                            </span>
-                          </td>
                           <td className="px-4 py-3 text-xs text-slate-600">
                             <div>
-                              {p?.houseTeam ? (
-                                <span className="font-semibold text-slate-800">{p.houseTeam}</span>
-                              ) : (
-                                <span className="text-slate-400">No house set</span>
-                              )}
+                              {(() => {
+                                const hm = getSchoolHouseMeta(p?.houseTeam);
+                                if (hm) {
+                                  return (
+                                    <span
+                                      className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide ${hm.badgeCls}`}
+                                    >
+                                      {hm.name}
+                                    </span>
+                                  );
+                                }
+                                return p?.houseTeam ? (
+                                  <span className="font-semibold text-slate-800">{p.houseTeam}</span>
+                                ) : (
+                                  <span className="text-slate-400">No house set</span>
+                                );
+                              })()}
                               {p?.favouriteTopic && (
                                 <>
                                   <span className="mx-1.5 text-slate-300">·</span>
@@ -798,25 +806,6 @@ export function TeacherProfileTab() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Saved Classroom Points
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={99999}
-                    value={pupilDraft.classroomPoints ?? 0}
-                    onChange={(e) =>
-                      setPupilDraft((prev) => ({
-                        ...prev,
-                        classroomPoints: Math.max(0, Number.parseInt(e.target.value || '0', 10) || 0),
-                      }))
-                    }
-                    className="studio-input w-full text-sm font-mono font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
                     School House / Team
                   </label>
                   <select
@@ -829,7 +818,7 @@ export function TeacherProfileTab() {
                     <option value="">Not assigned</option>
                     {PUPIL_HOUSE_OPTIONS.map((h) => (
                       <option key={h} value={h}>
-                        {h}
+                        {SCHOOL_HOUSES[h].name} ({SCHOOL_HOUSES[h].colourName})
                       </option>
                     ))}
                   </select>

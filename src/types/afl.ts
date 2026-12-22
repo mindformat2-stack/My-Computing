@@ -645,6 +645,19 @@ export interface CustomTeacherQuestion {
   createdAt: string;
 }
 
+export type SchoolHouseId = 'Bell' | 'Wright' | 'Edison' | 'Curie';
+
+export interface ClassPointAward {
+  id: string;
+  className: string;
+  points: number;
+  reason: string;
+  awardedBy: string;
+  lessonId?: string;
+  lessonTitle?: string;
+  awardedAt: string;
+}
+
 export interface LivePlenaryRace {
   id: string;
   title: string;
@@ -652,8 +665,8 @@ export interface LivePlenaryRace {
   startedAt: string;
   currentQuestionIdx: number;
   questions: Array<{ prompt: string; options: string[]; correctIndex: number }>;
-  houseScores: Record<'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold', number>;
-  answeredByStudent: Record<string, { score: number; house: 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold' }>;
+  houseScores: Record<SchoolHouseId, number>;
+  answeredByStudent: Record<string, { score: number; house: SchoolHouseId }>;
 }
 
 export type BehaviourLevel = 'exemplary' | 'good' | 'reminder' | 'concern';
@@ -733,7 +746,12 @@ export interface ScheduleSettings {
   platformActivityLog?: PlatformActivityLogEntry[]; // Bounded recent platform activity audit log (max 180)
   unitBirdScarcity?: UnitBirdScarcityConfig; // Unit-wide scarce Super Rare & Legendary bird rules + Golden Sparks
   teacherAutoLockMinutes?: 5 | 10 | 15; // Configurable Teacher inactivity auto-lock (default 10 min)
-  classroomFocusLight?: 'green' | 'amber' | 'red'; // Synced Lab / Partner / Eyes on Board classroom signal
+  classroomFocusLight?: 'green' | 'amber' | 'red'; // Synced Lab / Partner / Eyes on Board classroom signal (only amber/red show banners when pushed)
+  pushedFocusSignal?: {
+    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff';
+    className?: string; // undefined = all classes
+    pushedAt: string;
+  } | null; // Explicit teacher-pushed focus banner (null by default so pupils see none on login)
   virtualClassroom?: VirtualClassroomSession | null; // Live Online Virtual Classroom session, whiteboard & pushed assessments
   plenaryRace?: LivePlenaryRace | null; // Live House-Team Plenary Race synced across 25-PC Lab
   customQuestionsByLesson?: Record<string, CustomTeacherQuestion[]>; // Teacher Question Bank custom questions
@@ -744,6 +762,9 @@ export interface ScheduleSettings {
   behaviourRecords?: BehaviourRecord[]; // Teacher-logged Behaviour Level (L1-L4) commendations & pastoral concerns
   lessonFeedback?: LessonFeedbackEntry[]; // Structured WWW / EBI lesson feedback with pupil acknowledgement
   adaptiveRagPacks?: AdaptiveRagPack[]; // Auto-generated RAG adaptive explanations & activities per pupil/lesson
+  classPointsByClass?: Record<string, number>; // Running Class Points awarded by teacher per class (e.g. 3B, 4E, 5G)
+  classPointHistory?: ClassPointAward[]; // Bounded audit history of teacher-awarded Class Points (max 150)
+  houseBonusPoints?: Partial<Record<SchoolHouseId, number>>; // Teacher-awarded House Bonus Points (Bell, Wright, Edison, Curie)
 }
 
 export interface AssignedAid {

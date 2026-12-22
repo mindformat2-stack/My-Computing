@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   Blocks,
+  BookOpen,
   CheckCircle2,
   Compass,
   ExternalLink,
@@ -8,6 +9,7 @@ import {
   HelpCircle,
   Home,
   Laptop,
+  Layers,
   Lightbulb,
   PlayCircle,
   Presentation,
@@ -17,9 +19,10 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
-import { dataService } from '../../services/dataService';
+import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, Unit } from '../../types/afl';
 import { printDomElement } from '../../utils/printHelper';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { ComputingToolSpotlight } from '../shared/ComputingToolStudio';
 import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
 import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
@@ -27,7 +30,7 @@ import {
   getLocalUnitBlueprintSvg,
   getUnitCurriculumIconId,
 } from '../../data/houseStyleAssets';
-import { HouseStyleIcon, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 import {
   ScratchCopyLinkButton,
   ScratchLessonSpotlight,
@@ -37,7 +40,7 @@ import { Year3OnlineSafetyCharter } from '../shared/Year3OnlineSafetyCharter';
 import { AiStudyCoach } from './AiStudyCoach';
 import { VisualCodePreview } from './VisualCodePreview';
 
-type PackCategory = 'steps' | 'studio' | 'practice' | 'rescue';
+type PackCategory = 'steps' | 'presentation' | 'studio' | 'practice' | 'rescue' | 'coach' | 'all';
 
 function isSafeHttpUrl(raw: string): boolean {
   try {
@@ -80,6 +83,8 @@ export function HomeLearningPackView({
   onOpenScratchGuide,
   onOpenToolsGuide,
 }: HomeLearningPackViewProps) {
+  const db = useAfLDatabase();
+  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>(() =>
     loadCheckedStepsMap(studentCode, lesson.id)
   );
@@ -97,7 +102,7 @@ export function HomeLearningPackView({
 
   const handleSelectCategory = (cat: PackCategory) => {
     setActiveCategory(cat);
-    if (cat === 'practice' && studentCode) {
+    if (cat === 'presentation' && studentCode) {
       dataService.markLessonStepCompleted(studentCode, lesson.id, 'slidesViewed');
     }
   };
@@ -143,14 +148,16 @@ export function HomeLearningPackView({
   }
 
   const completedCount = pack.stepByStep.filter((_, idx) => checkedSteps[idx]).length;
-  const showSteps = activeCategory === 'steps';
-  const showStudio = activeCategory === 'studio';
-  const showPractice = activeCategory === 'practice';
-  const showRescue = activeCategory === 'rescue';
+  const showSteps = activeCategory === 'steps' || activeCategory === 'all';
+  const showPresentation = activeCategory === 'presentation' || activeCategory === 'all';
+  const showStudio = activeCategory === 'studio' || activeCategory === 'all';
+  const showPractice = activeCategory === 'practice' || activeCategory === 'all';
+  const showRescue = activeCategory === 'rescue' || activeCategory === 'all';
+  const showCoach = activeCategory === 'coach' || activeCategory === 'all';
 
   return (
-    <div ref={packRef} className="space-y-5 print-home-pack">
-      {/* Calm 4-Tab Kid-Friendly Lesson Pack Switcher */}
+    <div ref={packRef} className="space-y-6 print-home-pack">
+      {/* Organised Lesson Category Switcher Bar — Symmetrical Equal-Size Grid */}
       <section className="studio-card lesson-frame-ink overflow-hidden no-print">
         <div className="grid h-1.5 w-full grid-cols-4" aria-hidden="true">
           <div className="bg-[#2554D4]" />
@@ -158,87 +165,127 @@ export function HomeLearningPackView({
           <div className="bg-[#0F8B6D]" />
           <div className="bg-[#D98A16]" />
         </div>
-        <div className="p-3.5 sm:p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2554D4]">
-                Lesson Pack · {weekLabel ?? `Lesson ${lesson.lessonNumber}`}
-              </p>
-              <p className="text-xs text-[#475467]">
-                Take it one calm tab at a time — start with Big Idea &amp; Steps, then try the Simulator!
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handlePrintCard}
-              title="Print Study Card"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 shrink-0"
-            >
-              <Printer className="h-3.5 w-3.5 text-[#2554D4]" />
-              <span>Print Card</span>
-            </button>
-          </div>
+        <div className="p-4 sm:p-5 space-y-3.5">
+        <div className="space-y-0.5">
+          <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#2554D4] whitespace-nowrap truncate">
+            Lesson Pack Categories · {weekLabel ?? `Lesson ${lesson.lessonNumber}`}
+          </p>
+          <p className="text-xs text-[#475467]">
+            Work through sections 1 to 6 one step at a time, or tap Show All to view the full sheet.
+          </p>
+        </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('steps')}
-              className={`${
-                activeCategory === 'steps' ? 'studio-tab-active' : 'studio-tab-inactive'
-              } h-10 w-full px-2.5 text-xs justify-center`}
-            >
-              <Compass className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">1. Big Idea ({completedCount}/{pack.stepByStep.length})</span>
-            </button>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button
+            type="button"
+            onClick={() => handleSelectCategory('steps')}
+            title={`1. Big Idea & Steps (${completedCount}/${pack.stepByStep.length})`}
+            className={`${
+              activeCategory === 'steps' ? 'studio-tab-active' : 'studio-tab-inactive'
+            } h-10 w-full px-2.5 text-xs justify-start sm:justify-center`}
+          >
+            <Compass className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">1. Big Idea ({completedCount}/{pack.stepByStep.length})</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('studio')}
-              className={`${
-                activeCategory === 'studio' ? 'studio-tab-active' : 'studio-tab-inactive'
-              } h-10 w-full px-2.5 text-xs justify-center`}
-            >
-              {scratchLesson ? (
-                <Blocks className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <Wrench className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span className="truncate">2. Simulator &amp; Tools</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => handleSelectCategory('presentation')}
+            title="2. Lesson Presentation"
+            className={`${
+              activeCategory === 'presentation' ? 'studio-tab-active' : 'studio-tab-inactive'
+            } h-10 w-full px-2.5 text-xs justify-start sm:justify-center`}
+          >
+            <Presentation className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">2. Lesson Slides</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('practice')}
-              className={`${
-                activeCategory === 'practice' ? 'studio-tab-active' : 'studio-tab-inactive'
-              } h-10 w-full px-2.5 text-xs justify-center`}
-            >
-              <Presentation className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">3. Slides &amp; Example</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => handleSelectCategory('studio')}
+            title={`3. ${scratchLesson ? 'Scratch Block Guide' : 'Software Visual Guide'}`}
+            className={`${
+              activeCategory === 'studio' ? 'studio-tab-active' : 'studio-tab-inactive'
+            } h-10 w-full px-2.5 text-xs justify-start sm:justify-center`}
+          >
+            {scratchLesson ? (
+              <Blocks className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <Wrench className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="truncate">3. {scratchLesson ? 'Scratch Guide' : 'Visual Guide'}</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('rescue')}
-              className={`${
-                activeCategory === 'rescue' ? 'studio-tab-active' : 'studio-tab-inactive'
-              } h-10 w-full px-2.5 text-xs justify-center`}
-            >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">4. Fixes &amp; AI Coach</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setActiveCategory('practice')}
+            title="4. Example & Home Task"
+            className={`${
+              activeCategory === 'practice' ? 'studio-tab-active' : 'studio-tab-inactive'
+            } h-10 w-full px-2.5 text-xs justify-start sm:justify-center`}
+          >
+            <Lightbulb className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">4. Example &amp; Task</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveCategory('rescue')}
+            title="5. Quick Fixes & Resources"
+            className={`${
+              activeCategory === 'rescue' ? 'studio-tab-active' : 'studio-tab-inactive'
+            } h-10 w-full px-2.5 text-xs justify-start sm:justify-center`}
+          >
+            <HelpCircle className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">5. Quick Fixes</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveCategory('coach')}
+            title="6. Ask AI Coach"
+            className={`${
+              activeCategory === 'coach' ? 'studio-tab-active' : 'studio-tab-inactive'
+            } h-10 w-full px-2.5 text-xs justify-start sm:justify-center`}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">6. Ask AI Coach</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveCategory('all')}
+            title="Show All Sections"
+            className={`${
+              activeCategory === 'all' ? 'studio-tab-active' : 'studio-tab-inactive'
+            } h-10 w-full px-2.5 text-xs justify-start sm:justify-center`}
+          >
+            <Layers className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Show All</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handlePrintCard}
+            title="Print Study Card"
+            className="studio-tab-inactive h-10 w-full px-2.5 text-xs font-semibold text-[#111827] justify-start sm:justify-center"
+          >
+            <Printer className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+            <span className="truncate">Print Card</span>
+          </button>
+        </div>
         </div>
       </section>
 
-      {/* ======================== TAB 1: BIG IDEA & STEP-BY-STEP GUIDE ======================== */}
-      <div className={showSteps ? 'space-y-5' : 'hidden print:block print:space-y-6'}>
-        <section className="studio-card lesson-frame-cobalt p-5 sm:p-6">
+      {/* ======================== CATEGORY 1: BIG IDEA & STEPS ======================== */}
+      <div className={showSteps ? 'space-y-6' : 'hidden print:block print:space-y-6'}>
+        {/* Start Here: Big Idea Card */}
+        <section className="studio-card lesson-frame-cobalt p-5 sm:p-7">
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-2 min-w-0 flex-1 max-w-3xl">
               <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-[#2554D4] whitespace-nowrap overflow-x-auto">
                 <Compass className="h-3.5 w-3.5 shrink-0" />
-                <span>Part 1 · Big Idea</span>
+                <span>Section 1</span>
                 {weekLabel && (
                   <>
                     <span className="text-[#111827]/25" aria-hidden="true">·</span>
@@ -268,7 +315,7 @@ export function HomeLearningPackView({
           </div>
 
           {/* Unit & Software Context Strip */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-3.5 text-xs text-slate-600">
+          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-4 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1.5">
               <HouseStyleIcon id={getUnitCurriculumIconId(unit)} className="h-5 w-5" />
               <strong className="text-slate-900">Strand:</strong> {unit.strand ?? 'Computing'}
@@ -281,7 +328,7 @@ export function HomeLearningPackView({
             )}
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-amber-500" />
-              <strong className="text-slate-900">Pathways:</strong> Support, Core &amp; Stretch included
+              <strong className="text-slate-900">Pathways:</strong> Support, Core &amp; Stretch tasks included
             </span>
           </div>
 
@@ -289,25 +336,33 @@ export function HomeLearningPackView({
             const blueprintSvg = getLocalUnitBlueprintSvg(unit);
             if (!blueprintSvg) return null;
             return (
-              <div className="mt-4 overflow-hidden rounded-xl border border-[#111827]/12 bg-[#F7F6F2]">
+              <div className="mt-5 overflow-hidden rounded-xl border border-[#111827]/12 bg-[#F7F6F2]">
                 <img
                   src={blueprintSvg}
                   alt={`${unit.yearGroup} ${unit.title} concept blueprint`}
-                  className="w-full h-auto max-h-[280px] object-contain block mx-auto"
+                  className="w-full h-auto object-contain block"
                 />
               </div>
             );
           })()}
         </section>
 
+        {/* Interactive Visual Concept Lab, Strand Poster & Word Wall Explorer (All 144 Lessons) */}
+        <LessonVisualConceptBoard lesson={lesson} unit={unit} />
+
+        {/* Dedicated Year 3 Term 1 Digital Citizenship & Safe Searching Check-In */}
+        {unit.yearGroup === 'Year 3' && unit.term === 'Term 1' && (
+          <Year3OnlineSafetyCharter studentCode={studentCode} />
+        )}
+
         {/* Step-by-Step Interactive Checklist */}
-        <section className="studio-card lesson-frame-emerald p-5 sm:p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-3.5">
+        <section className="studio-card lesson-frame-emerald p-6 sm:p-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 pb-4">
             <div>
               <h2 className="font-display text-lg font-bold text-slate-900">
-                Step-by-Step Guide (Tick Each Step!)
+                Step-by-Step Guide (Follow Along!)
               </h2>
-              <p className="mt-0.5 text-xs sm:text-sm text-slate-600">
+              <p className="mt-0.5 text-sm text-slate-600">
                 Tick each step as you read or try it on your device at school or home.
               </p>
             </div>
@@ -316,13 +371,13 @@ export function HomeLearningPackView({
             </span>
           </div>
 
-          <ol className="mt-4 space-y-2.5">
+          <ol className="mt-5 space-y-3">
             {pack.stepByStep.map((step, idx) => {
               const done = Boolean(checkedSteps[idx]);
               return (
                 <li key={idx}>
                   <div
-                    className={`flex items-start justify-between gap-3 rounded-xl border-2 p-3.5 transition-colors ${
+                    className={`flex items-start justify-between gap-3 rounded-xl border-2 p-4 transition-colors ${
                       done
                         ? 'border-emerald-400 bg-emerald-50/70'
                         : 'border-slate-300 bg-slate-50/60 hover:border-indigo-500 hover:bg-white'
@@ -331,7 +386,7 @@ export function HomeLearningPackView({
                     <button
                       type="button"
                       onClick={() => toggleStep(idx)}
-                      className="print-keep-btn flex flex-1 items-start gap-3 text-left"
+                      className="print-keep-btn flex flex-1 items-start gap-3.5 text-left"
                     >
                       <span
                         className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold transition-colors ${
@@ -360,27 +415,48 @@ export function HomeLearningPackView({
             })}
           </ol>
 
-          <div className="mt-4 flex justify-end border-t border-slate-200 pt-3.5 no-print">
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('studio')}
-              className="studio-btn-accent text-xs px-4 py-2"
-            >
-              Next: 2. Open Simulator &amp; Tools
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
+          {activeCategory === 'steps' && (
+            <div className="mt-5 flex justify-end border-t border-slate-200 pt-4 no-print">
+              <button
+                type="button"
+                onClick={() => handleSelectCategory('presentation')}
+                className="studio-btn-accent text-xs px-4 py-2"
+              >
+                Next: 2. Lesson Presentation
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
-      {/* ======================== TAB 2: INTERACTIVE SIMULATOR & TOOLS ======================== */}
-      <div className={showStudio ? 'space-y-5' : 'hidden print:block print:space-y-6'}>
-        <LessonVisualConceptBoard lesson={lesson} unit={unit} />
+      {/* ======================== CATEGORY 2: INTERACTIVE LESSON PRESENTATION TEACHING AID ======================== */}
+      <div className={showPresentation ? 'space-y-6' : 'hidden'}>
+        <LessonPresentationDeck lesson={lesson} unit={unit} weekLabel={weekLabel} />
 
-        {unit.yearGroup === 'Year 3' && unit.term === 'Term 1' && (
-          <Year3OnlineSafetyCharter studentCode={studentCode} />
+        {activeCategory === 'presentation' && (
+          <div className="grid grid-cols-2 gap-2.5 no-print">
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('steps')}
+              className="studio-btn-secondary h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
+            >
+              <span className="truncate">← Back to Big Idea</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('studio')}
+              className="studio-btn-accent h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
+            >
+              <span className="truncate">Next: 3. {scratchLesson ? 'Scratch Guide' : 'Visual Guide'}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            </button>
+          </div>
         )}
+      </div>
 
+      {/* ======================== CATEGORY 2: SCRATCH / TOOL STUDIO ======================== */}
+      <div className={showStudio ? 'space-y-6' : 'hidden print:block print:space-y-6'}>
         <ScratchLessonSpotlight
           lesson={lesson}
           unit={unit}
@@ -392,30 +468,31 @@ export function HomeLearningPackView({
           onOpenAllTools={onOpenToolsGuide}
         />
 
-        <div className="grid grid-cols-2 gap-2.5 no-print">
-          <button
-            type="button"
-            onClick={() => handleSelectCategory('steps')}
-            className="studio-btn-secondary h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
-          >
-            <span className="truncate">← Back to Big Idea</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSelectCategory('practice')}
-            className="studio-btn-accent h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
-          >
-            <span className="truncate">Next: 3. Slides &amp; Example</span>
-            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-          </button>
-        </div>
+        {activeCategory === 'studio' && (
+          <div className="grid grid-cols-2 gap-2.5 no-print">
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('steps')}
+              className="studio-btn-secondary h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
+            >
+              <span className="truncate">← Back to Big Idea</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('practice')}
+              className="studio-btn-accent h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
+            >
+              <span className="truncate">Next: 4. Example &amp; Task</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* ======================== TAB 3: SLIDES, WORKED EXAMPLE & PATHWAYS ======================== */}
-      <div className={showPractice ? 'space-y-5' : 'hidden print:block print:space-y-6'}>
-        <LessonPresentationDeck lesson={lesson} unit={unit} weekLabel={weekLabel} />
-
-        <section className="studio-card lesson-frame-emerald p-5 sm:p-6 space-y-4">
+      {/* ======================== CATEGORY 4: WORKED EXAMPLE & TRY AT HOME ======================== */}
+      <div className={showPractice ? 'space-y-6' : 'hidden print:block print:space-y-6'}>
+        {/* Worked Example + Visual Preview */}
+        <section className="studio-card lesson-frame-emerald p-6 sm:p-7 space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
@@ -442,14 +519,14 @@ export function HomeLearningPackView({
             </div>
           )}
 
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-950">
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 px-4 py-3.5 text-sm text-emerald-950">
             <strong className="font-bold">Key Takeaway: </strong>
             {pack.workedExample.takeaway}
           </div>
         </section>
 
         {/* Differentiated Practice Pathways (Support / Core / Stretch) */}
-        <section className="studio-card lesson-frame-cobalt p-5 sm:p-6 flex flex-col justify-between gap-4">
+        <section className="studio-card lesson-frame-cobalt p-6 flex flex-col justify-between gap-5">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -561,32 +638,35 @@ export function HomeLearningPackView({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5 border-t border-[#111827]/12 pt-4 no-print">
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('studio')}
-              className="studio-btn-secondary h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
-            >
-              <span className="truncate">← Back to Simulator</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectCategory('rescue')}
-              className="studio-btn-accent h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
-            >
-              <span className="truncate">Next: 4. Fixes &amp; AI Coach</span>
-              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
-            </button>
-          </div>
+          {activeCategory === 'practice' && (
+            <div className="grid grid-cols-2 gap-2.5 border-t border-[#111827]/12 pt-4 no-print">
+              <button
+                type="button"
+                onClick={() => setActiveCategory('studio')}
+                className="studio-btn-secondary h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
+              >
+                <span className="truncate">← Back to Visual Guide</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveCategory('rescue')}
+                className="studio-btn-accent h-10 w-full text-xs px-3 whitespace-nowrap overflow-hidden"
+              >
+                <span className="truncate">Next: 5. Quick Fixes</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
-      {/* ======================== TAB 4: QUICK FIXES, RESOURCES & AI COACH ======================== */}
-      <div className={showRescue ? 'space-y-5' : 'hidden print:block print:space-y-6'}>
-        <section className="studio-card lesson-frame-marigold p-5 sm:p-6 space-y-4">
+      {/* ======================== CATEGORY 4: QUICK FIXES & TEACHER LINKS ======================== */}
+      <div className={showRescue ? 'space-y-6' : 'hidden print:block print:space-y-6'}>
+        {/* Got Stuck? Quick Rescue */}
+        <section className="studio-card lesson-frame-marigold p-6 space-y-4">
           <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D98A16]">
             <HelpCircle className="h-4 w-4 text-[#D98A16]" />
-            <span>Got Stuck? Quick Troubleshooting</span>
+            <span>Section 5 · Got Stuck? Quick Troubleshooting</span>
           </div>
           <h2 className="font-display text-lg font-bold text-[#111827]">
             Common Troubleshooting Fixes
@@ -605,11 +685,12 @@ export function HomeLearningPackView({
           </div>
         </section>
 
+        {/* Extra Resources Uploaded by Computing Teacher */}
         {pack.externalResources && pack.externalResources.length > 0 && (
-          <section className="studio-card lesson-frame-vermilion p-5 sm:p-6 space-y-4">
+          <section className="studio-card lesson-frame-vermilion p-6 space-y-4">
             <div>
               <h2 className="font-display text-base font-bold text-slate-900">
-                Extra Resources from {SCHOOL_INFO.teacherName}
+                Extra Resources from {liveTeacherName}
               </h2>
               <p className="text-xs text-slate-600">
                 Lesson slides, worksheets, and interactive links attached for this week.
@@ -655,12 +736,15 @@ export function HomeLearningPackView({
             </div>
           </section>
         )}
+      </div>
 
+      {/* ======================== CATEGORY 6: AI COMPUTING STUDY COACH ======================== */}
+      <div className={showCoach ? 'space-y-6' : 'hidden'}>
         <AiStudyCoach lesson={lesson} unit={unit} />
       </div>
 
-      {/* Clear CTA to Step 3 Check-In & Mini-Game */}
-      <div className="studio-card lesson-frame-cobalt flex flex-wrap items-center justify-between gap-4 bg-[#2554D4]/6 p-5 no-print">
+      {/* Clear CTA to Step 1 Check-In & Mini-Game */}
+      <div className="studio-card lesson-frame-cobalt flex flex-wrap items-center justify-between gap-4 bg-[#2554D4]/6 p-6 no-print">
         <div>
           <h3 className="font-display text-base font-extrabold text-indigo-950">
             Ready to test what you learnt?

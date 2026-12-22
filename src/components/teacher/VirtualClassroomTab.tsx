@@ -80,8 +80,28 @@ export function VirtualClassroomTab() {
   const [targetClass, setTargetClass] = useState<string>(
     session?.targetClassName ?? availableClasses[0]?.className ?? ''
   );
+  const effectiveTargetClass = useMemo(
+    () =>
+      availableClasses.some((c) => c.className === targetClass)
+        ? targetClass
+        : availableClasses[0]?.className ?? '',
+    [availableClasses, targetClass]
+  );
   const [meetingUrlDraft, setMeetingUrlDraft] = useState(session?.meetingUrl ?? '');
   const [meetingUrlError, setMeetingUrlError] = useState<string | null>(null);
+
+  const patchLiveSessionMeta = (patch: Partial<VirtualClassroomSession>) => {
+    if (!session?.active) return;
+    dataService.updateVirtualClassroom((curr) =>
+      curr && curr.active
+        ? {
+            ...curr,
+            ...patch,
+            updatedAt: new Date().toISOString(),
+          }
+        : curr
+    );
+  };
 
   // Live Whiteboard state
   const [whiteboardDraft, setWhiteboardDraft] = useState(
@@ -101,21 +121,21 @@ export function VirtualClassroomTab() {
 
   // Push Activity state
   const [selectedUnitId, setSelectedUnitId] = useState<string>(activeUnits[0]?.id ?? '');
+  const effectiveUnit = useMemo(
+    () => activeUnits.find((u) => u.id === selectedUnitId) ?? activeUnits[0] ?? null,
+    [activeUnits, selectedUnitId]
+  );
   const unitLessons = useMemo(
     () =>
       db.lessons
-        .filter((l) => l.unitId === selectedUnitId)
+        .filter((l) => l.unitId === (effectiveUnit?.id ?? ''))
         .sort((a, b) => a.lessonNumber - b.lessonNumber),
-    [db.lessons, selectedUnitId]
+    [db.lessons, effectiveUnit]
   );
   const [selectedLessonId, setSelectedLessonId] = useState<string>('');
   const effectiveLesson = useMemo(
     () => unitLessons.find((l) => l.id === selectedLessonId) ?? unitLessons[0] ?? null,
     [unitLessons, selectedLessonId]
-  );
-  const effectiveUnit = useMemo(
-    () => activeUnits.find((u) => u.id === selectedUnitId) ?? activeUnits[0] ?? null,
-    [activeUnits, selectedUnitId]
   );
   const [selectedVisualAidId, setSelectedVisualAidId] = useState<VisualAidId>('microbit-hardware');
   const [pushInstruction, setPushInstruction] = useState('');
@@ -148,7 +168,7 @@ export function VirtualClassroomTab() {
         title: titleDraft.trim() || 'Live KS2 Computing Virtual Lesson',
         targetScope,
         targetYearGroup: targetScope === 'year' ? targetYear : undefined,
-        targetClassName: targetScope === 'class' ? targetClass : undefined,
+        targetClassName: targetScope === 'class' ? effectiveTargetClass : undefined,
         meetingUrl: sanitiseMeetingUrl(meetingUrlDraft) || undefined,
         whiteboardNote: whiteboardDraft.trim(),
         whiteboardChecklist: checklistDraft.filter(Boolean),
@@ -190,7 +210,7 @@ export function VirtualClassroomTab() {
       title: titleDraft.trim() || 'Live KS2 Computing Virtual Lesson',
       targetScope,
       targetYearGroup: targetScope === 'year' ? targetYear : undefined,
-      targetClassName: targetScope === 'class' ? targetClass : undefined,
+      targetClassName: targetScope === 'class' ? effectiveTargetClass : undefined,
       meetingUrl: sanitiseMeetingUrl(meetingUrlDraft) || undefined,
       whiteboardNote: whiteboardDraft.trim(),
       whiteboardChecklist: checklistDraft.filter(Boolean),
@@ -398,6 +418,11 @@ export function VirtualClassroomTab() {
               type="text"
               value={titleDraft}
               onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={() =>
+                patchLiveSessionMeta({
+                  title: titleDraft.trim() || 'Live KS2 Computing Virtual Lesson',
+                })
+              }
               className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
             />
           </div>
@@ -410,7 +435,15 @@ export function VirtualClassroomTab() {
               <select
                 id="vc-scope"
                 value={targetScope}
-                onChange={(e) => setTargetScope(e.target.value as 'all' | 'year' | 'class')}
+                onChange={(e) => {
+                  const nextScope = e.target.value as 'all' | 'year' | 'class';
+                  setTargetScope(nextScope);
+                  patchLiveSessionMeta({
+                    targetScope: nextScope,
+                    targetYearGroup: nextScope === 'year' ? targetYear : undefined,
+                    targetClassName: nextScope === 'class' ? effectiveTargetClass : undefined,
+                  });
+                }}
                 className="studio-input py-1.5 px-2.5 text-xs font-bold"
               >
                 <option value="all">All KS2 Classes</option>
@@ -422,7 +455,15 @@ export function VirtualClassroomTab() {
                 <select
                   aria-label="Select target year group"
                   value={targetYear}
-                  onChange={(e) => setTargetYear(e.target.value as YearGroup)}
+                  onChange={(e) => {
+                    const nextYear = e.target.value as YearGroup;
+                    setTargetYear(nextYear);
+                    patchLiveSessionMeta({
+                      targetScope: 'year',
+                      targetYearGroup: nextYear,
+                      targetClassName: undefined,
+                    });
+                  }}
                   className="studio-input flex-1 py-1.5 px-2.5 text-xs font-bold"
                 >
                   {YEAR_OPTIONS.map((y) => (
@@ -436,8 +477,16 @@ export function VirtualClassroomTab() {
               {targetScope === 'class' && (
                 <select
                   aria-label="Select target class"
-                  value={targetClass}
-                  onChange={(e) => setTargetClass(e.target.value)}
+                  value={effectiveTargetClass}
+                  onChange={(e) => {
+                    const nextClass = e.target.value;
+                    setTargetClass(nextClass);
+                    patchLiveSessionMeta({
+                      targetScope: 'class',
+                      targetYearGroup: undefined,
+                      targetClassName: nextClass,
+                    });
+                  }}
                   className="studio-input flex-1 py-1.5 px-2.5 text-xs font-bold"
                 >
                   {availableClasses.map((c) => (
@@ -464,6 +513,16 @@ export function VirtualClassroomTab() {
                 onChange={(e) => {
                   setMeetingUrlDraft(e.target.value);
                   setMeetingUrlError(null);
+                }}
+                onBlur={() => {
+                  if (!session?.active) return;
+                  if (meetingUrlDraft.trim() && !sanitiseMeetingUrl(meetingUrlDraft)) {
+                    setMeetingUrlError('Online meeting link must start with https:// (e.g. Microsoft Teams link).');
+                    return;
+                  }
+                  patchLiveSessionMeta({
+                    meetingUrl: sanitiseMeetingUrl(meetingUrlDraft) || undefined,
+                  });
                 }}
                 className="studio-input w-full pl-8 py-1.5 px-3 text-xs font-semibold"
               />
@@ -524,7 +583,7 @@ export function VirtualClassroomTab() {
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Curriculum Unit (All 24 Units)</label>
                 <select
-                  value={selectedUnitId}
+                  value={effectiveUnit?.id ?? ''}
                   onChange={(e) => {
                     setSelectedUnitId(e.target.value);
                     setSelectedLessonId('');

@@ -1,5 +1,5 @@
 import { CheckCircle2, Coins, Gamepad2, Gem, Sparkles, Star, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, MagicalBird, Student, Unit } from '../../types/afl';
 import { RARITY_CINEMATIC } from '../../utils/aaaGameAssets';
@@ -91,6 +91,20 @@ export function MagicalEggWidget({
   const [floatingReward, setFloatingReward] = useState<{ id: number; text: string } | null>(null);
   const [birdCelebrating, setBirdCelebrating] = useState(false);
   const [cinematicHatchBird, setCinematicHatchBird] = useState<MagicalBird | null>(null);
+
+  // Keep the egg question aligned with the pupil's currently selected lesson
+  useEffect(() => {
+    const latest = dataService.getPupilGamification(student.code);
+    setCurrentQ(
+      pickNextUnseenQuestion(
+        questions,
+        latest.seenQuestionIds ?? [],
+        latest.abilityTier ?? 'core'
+      ).question
+    );
+    setSelectedOption(null);
+    setFeedback(null);
+  }, [activeLesson?.id, student.code, questions]);
 
   const triggerFloatingReward = (text: string) => {
     const id = Date.now();
@@ -236,12 +250,22 @@ export function MagicalEggWidget({
 
               <button
                 type="button"
-                onClick={gamification.eggStage === 4 ? handleHatch : () => setQuestionOpen(true)}
-                className="group relative flex items-center justify-center rounded-full p-1 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                disabled={!controls.allowMagicalEgg}
+                onClick={() => {
+                  if (!controls.allowMagicalEgg) return;
+                  if (gamification.eggStage === 4) {
+                    handleHatch();
+                  } else {
+                    setQuestionOpen(true);
+                  }
+                }}
+                className="group relative flex items-center justify-center rounded-full p-1 transition-transform hover:scale-105 disabled:cursor-not-allowed disabled:opacity-75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                 title={
-                  gamification.eggStage === 4
-                    ? 'Tap to hatch your Magical Egg!'
-                    : 'Tap to answer a question and crack your Magical Egg'
+                  !controls.allowMagicalEgg
+                    ? 'Egg hatching is paused by your teacher for now'
+                    : gamification.eggStage === 4
+                      ? 'Tap to hatch your Magical Egg!'
+                      : 'Tap to answer a question and crack your Magical Egg'
                 }
               >
                 <MagicalEggSvg

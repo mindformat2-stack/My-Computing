@@ -1,8 +1,10 @@
 import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import safetyPosterImg from '../../assets/images/ks2_online_safety_shield_1796934560323.jpg';
+import { dataService } from '../../services/dataService';
 import { SpeechButton } from './SpeechButton';
 
-const SAFETY_POSTER_SRC = '/src/assets/images/ks2_online_safety_shield_1796934560323.jpg';
+const SAFETY_POSTER_SRC = safetyPosterImg;
 
 interface SafetyScenario {
   id: string;
@@ -99,6 +101,18 @@ export function Year3OnlineSafetyCharter({
         window.localStorage.setItem(storageKey, JSON.stringify(next));
       } catch {
         // Ignore storage quota errors
+      }
+    }
+    if (studentCode) {
+      const nextCorrect = YEAR3_SAFETY_SCENARIOS.filter((s) => next[s.id] === s.correctIndex).length;
+      if (nextCorrect === YEAR3_SAFETY_SCENARIOS.length) {
+        dataService.awardActivityReward(studentCode, {
+          activityKey: 'y3_online_safety_charter',
+          label: 'Year 3 Online Safety Charter Complete',
+          coins: 20,
+          gems: 1,
+          xpBonus: 20,
+        });
       }
     }
   };

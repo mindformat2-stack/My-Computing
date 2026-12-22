@@ -54,6 +54,10 @@ import {
   InteractiveVariablesGameLab,
   InteractiveVectorCanvasLab,
 } from './Ks2MediaAndCodingSimulators';
+import strandCreatingMediaImg from '../../assets/images/strand_creating_media_1796934558240.jpg';
+import strandDataInformationImg from '../../assets/images/strand_data_information_1796934559332.jpg';
+import strandProgrammingLogicImg from '../../assets/images/strand_programming_logic_1796934558502.jpg';
+import strandSystemsNetworksImg from '../../assets/images/strand_systems_networks_1796934557602.jpg';
 import { CelebrationBurst } from './MotionPrimitives';
 
 const STRAND_POSTERS: Record<
@@ -61,25 +65,25 @@ const STRAND_POSTERS: Record<
   { src: string; alt: string; subtitle: string; gradient: string }
 > = {
   'Computing Systems & Networks': {
-    src: '/src/assets/images/strand_systems_networks_1796934557602.jpg',
+    src: strandSystemsNetworksImg,
     alt: 'School computer network diagram showing laptops, Wi-Fi access point, switch, server, and internet globe',
     subtitle: 'How digital devices, networks, and the World Wide Web move information safely',
     gradient: 'from-slate-900 via-indigo-950 to-sky-900',
   },
   'Creating Media': {
-    src: '/src/assets/images/strand_creating_media_1796934558240.jpg',
+    src: strandCreatingMediaImg,
     alt: 'Creative digital media studio showing 3D CAD blocks, audio waveform monitor, and desktop publishing layout',
     subtitle: 'Designing clear, purposeful animations, documents, audio, vector art, and 3D models',
     gradient: 'from-slate-900 via-violet-950 to-teal-900',
   },
   Programming: {
-    src: '/src/assets/images/strand_programming_logic_1796934558502.jpg',
+    src: strandProgrammingLogicImg,
     alt: 'Programming workbench showing interlocking visual blocks, micro:bit LED board, and polygon path',
     subtitle: 'Building, testing, and debugging Sequence, Repetition, Selection, and Variables',
     gradient: 'from-slate-900 via-indigo-950 to-emerald-900',
   },
   'Data & Information': {
-    src: '/src/assets/images/strand_data_information_1796934559332.jpg',
+    src: strandDataInformationImg,
     alt: 'Data studio showing spreadsheet bar and pie charts, branching decision tree, and classroom sensor probes',
     subtitle: 'Organising, querying, logging, and visualising accurate data to answer real questions',
     gradient: 'from-slate-900 via-sky-950 to-emerald-900',
@@ -239,6 +243,7 @@ export function LessonVisualConceptBoard({
         {showWordWall && unit.wordWall.length > 0 && (
           <InteractiveVocabularyExplorer
             unit={unit}
+            lesson={lesson}
             initialWordIndex={initialVocabIdx}
             compact={compact}
           />

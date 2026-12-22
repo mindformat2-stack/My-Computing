@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
+  Trophy,
   Users,
   UserX,
   X,
@@ -20,6 +21,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 import type { RagRating, YearGroup } from '../../types/afl';
 import {
   buildPlenaryInsights,
@@ -37,6 +39,7 @@ import {
   ProjectorHouseTallyPanel,
   ProjectorStepsAndVocabPanel,
 } from './ProjectorClassroomTools';
+import { ProjectorLessonResourcesPanel } from './ProjectorLessonResourcesPanel';
 import { ProjectorSpotlightSection } from './ProjectorSpotlightSection';
 
 const YEAR_GROUPS: Array<'All Years' | YearGroup> = [
@@ -52,12 +55,14 @@ interface HeatmapTabProps {
   onToggleProjector: () => void;
   sharedTimer?: ClassroomTimerController;
   onOpenFullscreenTimer?: () => void;
+  onOpenStudentProfile?: (studentCode: string, focusLessonId?: string) => void;
 }
 
 export function HeatmapTab({
   projectorMode,
   sharedTimer,
   onOpenFullscreenTimer,
+  onOpenStudentProfile,
 }: HeatmapTabProps) {
   const fallbackTimer = useClassroomTimer(5);
   const activeTimer = sharedTimer ?? fallbackTimer;
@@ -71,8 +76,8 @@ export function HeatmapTab({
   const [sentAidCode, setSentAidCode] = useState<string | null>(null);
   const [sortByPriority, setSortByPriority] = useState(true);
   const [projectorTool, setProjectorTool] = useState<
-    'spotlight' | 'steps-vocab' | 'poll' | 'houses'
-  >('spotlight');
+    'resources' | 'spotlight' | 'steps-vocab' | 'poll' | 'houses'
+  >('resources');
 
   const classroomFocusLight = db.settings.schedule.classroomFocusLight ?? 'green';
 
@@ -428,6 +433,38 @@ export function HeatmapTab({
             })}
           </div>
 
+          {/* Live Teacher Class Points Quick Awarder */}
+          {selectedClass && (
+            <div className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50/70 px-2 py-1">
+              <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
+              <span className="font-mono text-[11px] font-extrabold text-[#1E3A8A] tabular-nums pr-1">
+                Class {selectedClass}: {db.settings.schedule.classPointsByClass?.[selectedClass] ?? 0} pts
+              </span>
+              {[1, 2].map((pts) => (
+                <button
+                  key={pts}
+                  type="button"
+                  onClick={() => {
+                    dataService.awardClassPoints({
+                      className: selectedClass,
+                      points: pts,
+                      reason: activeLesson
+                        ? `Great teamwork during ${activeLesson.title}`
+                        : 'Great Computing lesson focus',
+                      lessonId: activeLesson?.id,
+                      lessonTitle: activeLesson?.title,
+                    });
+                    magicSoundFx.playSpellMatch(2);
+                  }}
+                  className="rounded-md bg-[#0057E7] px-2 py-0.5 text-[11px] font-extrabold text-white hover:bg-[#0044B8] transition-colors"
+                  title={`Award +${pts} Class ${pts === 1 ? 'Point' : 'Points'} to Class ${selectedClass}`}
+                >
+                  +{pts}
+                </button>
+              ))}
+            </div>
+          )}
+
           {!projectorMode && (
             <>
               <span>
@@ -485,7 +522,14 @@ export function HeatmapTab({
               >
                 <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
                 <div className="text-sm">
-                  <span className="font-semibold text-slate-900">{item.displayName}</span>
+                  <button
+                    type="button"
+                    onClick={() => onOpenStudentProfile?.(item.studentCode, activeLesson.id)}
+                    className="font-semibold text-slate-900 hover:text-[#2554D4] hover:underline text-left"
+                    title="Open pupil profile to inspect exact need"
+                  >
+                    {item.displayName}
+                  </button>
                   <span className="ml-2 text-xs text-slate-500">
                     Obj {item.objectiveNumbers.join(', ')}
                   </span>
@@ -523,7 +567,7 @@ export function HeatmapTab({
         /* ======================== PROJECTOR MODE (+25% SCALE & MAX CONTRAST) ======================== */
         <div className="projector-scale space-y-5">
           {/* Top Classroom Focus / Noise Signal Bar (Eyes Front · Quiet Coding · Save & Log Off) */}
-          <ProjectorFocusBanner />
+          <ProjectorFocusBanner selectedClass={selectedClass} />
 
           {/* High-Contrast Class Mastery Meter */}
           <div
@@ -591,10 +635,11 @@ export function HeatmapTab({
             </div>
           </div>
 
-          {/* Clean 4-Tab Whiteboard Tool Switcher (keeps projector screen uncluttered) */}
+          {/* Clean 5-Tab Whiteboard Tool Switcher (Step-by-Step Lesson Resources + Classroom Tools) */}
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-300 bg-white p-1.5 shadow-xs">
             {(
               [
+                { id: 'resources', label: 'Lesson Plan & Resources' },
                 { id: 'spotlight', label: 'Q&A, Points & Timer' },
                 { id: 'steps-vocab', label: 'Steps & Key Words' },
                 { id: 'poll', label: 'Live Exit Poll' },
@@ -617,6 +662,15 @@ export function HeatmapTab({
           </div>
 
           {/* Active Projector Interactive Section */}
+          {projectorTool === 'resources' && (
+            <ProjectorLessonResourcesPanel
+              selectedClass={selectedClass}
+              activeUnit={activeUnit}
+              activeLesson={activeLesson}
+              onJumpToPoll={() => setProjectorTool('poll')}
+            />
+          )}
+
           {projectorTool === 'spotlight' && (
             <ProjectorSpotlightSection
               selectedClass={selectedClass}
@@ -846,14 +900,23 @@ export function HeatmapTab({
                         className={`sticky left-0 z-10 ${stickyCellBg} px-3.5 py-2.5 shadow-[2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className="font-semibold text-slate-900 text-xs sm:text-sm whitespace-nowrap">{pupil.displayName}</span>
+                          <button
+                            type="button"
+                            onClick={() => onOpenStudentProfile?.(pupil.code, activeLesson.id)}
+                            className="font-semibold text-slate-900 hover:text-[#2554D4] hover:underline text-xs sm:text-sm whitespace-nowrap text-left"
+                            title="Open complete Teacher Pupil Profile"
+                          >
+                            {pupil.displayName}
+                          </button>
                           {hasSilentHand && (
-                            <span
-                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-white animate-pulse shrink-0"
-                              title="Silent Hand raised"
+                            <button
+                              type="button"
+                              onClick={() => onOpenStudentProfile?.(pupil.code, activeLesson.id)}
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-white animate-pulse shrink-0 hover:bg-rose-600"
+                              title="Silent Hand raised — click to open pupil profile"
                             >
                               <Hand className="h-3 w-3" />
-                            </span>
+                            </button>
                           )}
                         </div>
                         <div className="font-mono text-[11px] text-slate-400 tabular-nums">

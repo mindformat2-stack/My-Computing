@@ -13,7 +13,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataService } from '../../services/dataService';
+import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   AbilityTier,
   Lesson,
@@ -21,7 +21,7 @@ import type {
   Student,
   Unit,
 } from '../../types/afl';
-import { GAME_WORLD_CROPS } from '../../utils/aaaGameAssets';
+import { ARCADE_HERO_BANNER_ART, GAME_WORLD_CROPS } from '../../utils/aaaGameAssets';
 import {
   ABILITY_TIER_META,
   buildCurriculumQuestionsForLesson,
@@ -85,6 +85,7 @@ export function GameHubView({
   onLaunchGame,
   onGoToLessonStep,
 }: GameHubViewProps) {
+  const db = useAfLDatabase();
   const [localActiveGame, setLocalActiveGame] = useState<ActiveGameId>(null);
   const [previewBypass, setPreviewBypass] = useState(false);
 
@@ -98,7 +99,7 @@ export function GameHubView({
 
   const controls = useMemo(
     () => dataService.getEffectiveControlsForClass(student.className),
-    [student.className]
+    [db.settings.schedule.teacherControls, student.className]
   );
 
   const questions = useMemo(
@@ -147,6 +148,7 @@ export function GameHubView({
     gamification.gameHighScores.skyDash +
     gamification.gameHighScores.bugBuster +
     gamification.gameHighScores.vaultHeist +
+    (gamification.gameHighScores.packetPost ?? 0) +
     (gamification.gameHighScores.mazeRunner ?? 0) +
     (gamification.gameHighScores.phishGuard ?? 0) +
     (gamification.gameHighScores.binaryBlitz ?? 0);
@@ -154,6 +156,7 @@ export function GameHubView({
   const games: Array<{
     id: Exclude<ActiveGameId, null>;
     title: string;
+    subtitle: string;
     tagline: string;
     accent: GameWindowAccent;
     houseCard: string;
@@ -165,6 +168,7 @@ export function GameHubView({
     {
       id: 'treasure',
       title: 'Treasure Hunt Island',
+      subtitle: 'Featured Quest · Easy → Expert',
       tagline: 'Starts Easy on Sunny Shore and climbs to the Golden Temple — dig clues & chests!',
       accent: 'yellow',
       houseCard: 'house-card-yellow',
@@ -176,6 +180,7 @@ export function GameHubView({
     {
       id: 'skydash',
       title: 'Sky Dash Cloud Track',
+      subtitle: 'Speed Runner · Easy → Expert',
       tagline: 'Starts calm and speeds up from Easy to Expert — dodge double Storm Crystals!',
       accent: 'blue',
       houseCard: 'house-card-blue',
@@ -187,6 +192,7 @@ export function GameHubView({
     {
       id: 'bugbuster',
       title: 'Bug Buster Defence',
+      subtitle: 'Laser Fortress · 4 Boss Tiers',
       tagline: 'Green, Yellow, Blue & Crimson Boss Flies resist your laser beams as waves get harder!',
       accent: 'green',
       houseCard: 'house-card-green',
@@ -198,6 +204,7 @@ export function GameHubView({
     {
       id: 'vault',
       title: 'Royal Vault Heist',
+      subtitle: 'Code Cracker · Master Locks',
       tagline: 'Starts with 3-number locks and climbs to tougher 4-number Master Vaults!',
       accent: 'red',
       houseCard: 'house-card-red',
@@ -209,50 +216,38 @@ export function GameHubView({
     {
       id: 'maze-runner',
       title: 'Algorithm Maze Runner',
-      tagline: 'Program your Qatar Oasis Rover using sequences & REPEAT loops to collect Data Crystals!',
+      subtitle: 'Qatar Oasis Rover · 3 Worlds',
+      tagline: 'Program your Oasis Rover with sequences & REPEAT loops to collect glowing Data Crystals!',
       accent: 'blue',
       houseCard: 'house-card-blue',
       btnClass: 'aaa-btn-blue',
       rewardLabel: '+25–55 Coins & 1 Gem',
       bestScore: gamification.gameHighScores.mazeRunner ?? 0,
-      worldArt: {
-        ...GAME_WORLD_CROPS.skyDash,
-        image: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1E3A8A"/><stop offset="55%" stop-color="#2554D4"/><stop offset="100%" stop-color="#0F8B6D"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><g stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"><path d="M80 40V320M160 40V320M240 40V320M320 40V320M400 40V320M480 40V320M560 40V320M80 40H560M80 110H560M80 180H560M80 250H560M80 320H560"/></g><path d="M120 285H280V145H440V75H520" fill="none" stroke="#FBBF24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="16 12"/><rect x="92" y="257" width="56" height="56" rx="14" fill="#FFFFFF"/><text x="120" y="294" text-anchor="middle" font-family="monospace" font-size="28" font-weight="900" fill="#2554D4">E</text><polygon points="280,126 296,145 280,164 264,145" fill="#FDE047"/><polygon points="440,126 456,145 440,164 424,145" fill="#34D399"/><circle cx="520" cy="75" r="24" fill="#0F8B6D" stroke="#FFFFFF" stroke-width="5"/><text x="520" y="83" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="900" fill="#FFFFFF">GO</text></svg>`
-        )}`,
-      },
+      worldArt: GAME_WORLD_CROPS.mazeRunner,
     },
     {
       id: 'phish-guard',
       title: 'Phish or Safe? Cyber Blitz',
-      tagline: '45-second rapid-fire e-safety challenge — spot phishing scams and protect your login!',
+      subtitle: 'Shield Command · 3 Threat Waves',
+      tagline: 'Deflect phishing traps on the holographic Cyber Command Deck and protect your login!',
       accent: 'red',
       houseCard: 'house-card-red',
       btnClass: 'aaa-btn-red',
       rewardLabel: '+15–40 Coins & Cyber Gem',
       bestScore: gamification.gameHighScores.phishGuard ?? 0,
-      worldArt: {
-        ...GAME_WORLD_CROPS.vaultHeist,
-        image: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7F1D1D"/><stop offset="55%" stop-color="#E04E32"/><stop offset="100%" stop-color="#D98A16"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><circle cx="320" cy="160" r="120" fill="#FFFFFF" fill-opacity="0.08"/><path d="M320 56L412 94V174C412 232 372 276 320 298C268 276 228 232 228 174V94L320 56Z" fill="#111827" fill-opacity="0.72" stroke="#FEF08A" stroke-width="6"/><path d="M286 172L310 196L358 140" fill="none" stroke="#34D399" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><rect x="70" y="76" width="128" height="44" rx="12" fill="#FFFFFF" fill-opacity="0.16"/><rect x="442" y="216" width="128" height="44" rx="12" fill="#FFFFFF" fill-opacity="0.16"/><text x="134" y="104" text-anchor="middle" font-family="monospace" font-size="18" font-weight="800" fill="#FEF08A">HTTPS ✓</text><text x="506" y="244" text-anchor="middle" font-family="monospace" font-size="16" font-weight="800" fill="#FFFFFF">PHISH !</text></svg>`
-        )}`,
-      },
+      worldArt: GAME_WORLD_CROPS.phishGuard,
     },
     {
       id: 'binary-blitz',
       title: 'Binary Blitz',
-      tagline: 'Flip live 1 and 0 bit switches to match target decimal numbers before the 60s timer runs out!',
+      subtitle: 'Quantum Core · Power Overdrive',
+      tagline: 'Charge the emerald Quantum Processor Core by flipping live 1 and 0 circuit breakers!',
       accent: 'green',
       houseCard: 'house-card-green',
       btnClass: 'aaa-btn-green',
-      rewardLabel: '+10 Coins per Binary Solve',
+      rewardLabel: '+10 Coins per Core Charge',
       bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
-      worldArt: {
-        ...GAME_WORLD_CROPS.bugBuster,
-        image: `data:image/svg+xml;utf8,${encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#064E3B"/><stop offset="55%" stop-color="#0F8B6D"/><stop offset="100%" stop-color="#2554D4"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/><g font-family="monospace" font-weight="900" text-anchor="middle"><rect x="64" y="96" width="108" height="128" rx="18" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/><text x="118" y="128" font-size="18" fill="#ECFDF5">+8</text><text x="118" y="190" font-size="54" fill="#FFFFFF">1</text><rect x="196" y="96" width="108" height="128" rx="18" fill="#0F172A" fill-opacity="0.5" stroke="#94A3B8" stroke-width="3"/><text x="250" y="128" font-size="18" fill="#CBD5E1">+4</text><text x="250" y="190" font-size="54" fill="#CBD5E1">0</text><rect x="328" y="96" width="108" height="128" rx="18" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/><text x="382" y="128" font-size="18" fill="#ECFDF5">+2</text><text x="382" y="190" font-size="54" fill="#FFFFFF">1</text><rect x="460" y="96" width="108" height="128" rx="18" fill="#10B981" stroke="#FFFFFF" stroke-width="4"/><text x="514" y="128" font-size="18" fill="#ECFDF5">+1</text><text x="514" y="190" font-size="54" fill="#FFFFFF">1</text></g><text x="320" y="270" text-anchor="middle" font-family="monospace" font-size="24" font-weight="900" fill="#FEF08A">1011₂ = 11₁₀</text></svg>`
-        )}`,
-      },
+      worldArt: GAME_WORLD_CROPS.binaryBlitz,
     },
   ];
 
@@ -428,141 +423,152 @@ export function GameHubView({
   // =========================================================================
   return (
     <div className="space-y-6">
-      {/* Unlocked Celebration & Kid-Friendly Challenge Level Selector */}
-      <section className="house-card-green bg-white p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-[#0F8B6D]/12 px-3 py-1 text-xs font-extrabold text-[#065F46]">
-              <Sparkles className="h-4 w-4" />
-              <span>Ready to Play · All {games.length} Arcade Worlds Open!</span>
+      {/* Cinematic Interactive KS2 Arcade Hero Showcase */}
+      <section className="house-card-green relative overflow-hidden bg-slate-950 text-white">
+        <img
+          src={ARCADE_HERO_BANNER_ART}
+          alt="Interactive KS2 Computing Arcade Pavilion"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/76 to-slate-950/55" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/90 to-transparent" />
+
+        <div className="relative z-10 p-5 sm:p-7 space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-emerald-300">
+                <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
+                <span>Interactive KS2 Arcade · All {games.length} Adventure Worlds Open</span>
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
+                KS2 Computing Adventure Arcade
+              </h2>
+              <p className="text-sm font-medium text-slate-200 leading-relaxed">
+                Practise what you learnt in{' '}
+                <strong className="text-amber-200">{lesson?.title ?? 'your Computing unit'}</strong> while winning Coins, Gems, and magical egg cracks across {games.length} cinematic worlds!
+              </p>
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827]">
-              KS2 Computing Adventure Games
-            </h2>
-            <p className="text-sm font-medium text-[#475467]">
-              Practise what you learnt in{' '}
-              <strong>{lesson?.title ?? 'your Computing unit'}</strong> while winning Coins, Gems, and egg cracks!
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold">
-            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#2554D4] bg-blue-50 px-3 py-1.5 text-[#1E3A8A]">
-              <Star className="h-4 w-4 text-[#2554D4] fill-[#2554D4]" />
-              Main Score: {mainTotalScore} (Lv {rankLevel} · {rankTitle})
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#0F8B6D] bg-[#D1FAE5] px-3 py-1.5 text-[#065F46]">
-              <Trophy className="h-4 w-4 text-[#0F8B6D]" />
-              Games Best: {totalGameHighScores}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-[#D98A16] bg-[#FEF3C7] px-3 py-1.5 text-[#92400E]">
-              <Coins className="h-4 w-4 text-[#D98A16]" />
-              {gamification.coins} Coins
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border-2 border-sky-400 bg-sky-50 px-3 py-1.5 text-sky-900">
-              <Gem className="h-4 w-4 text-sky-600" />
-              {gamification.gems} Gems
-            </span>
-          </div>
-        </div>
-
-        {/* Friendly Challenge Level Picker */}
-        <div className="rounded-2xl border-2 border-[#111827]/12 bg-[#F7F6F2] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <p className="text-xs font-extrabold text-[#111827]">
-              {controls.lockedAbilityTier !== 'auto'
-                ? `Your Teacher Set Today’s Level: ${ABILITY_TIER_META[preferredTier].label}`
-                : 'Pick Your Question Level'}
-            </p>
-            <p className="text-[11px] font-medium text-[#475467]">
-              {ABILITY_TIER_META[preferredTier].desc}
-            </p>
-          </div>
-
-          {controls.allowAbilityTierSwitch && controls.lockedAbilityTier === 'auto' ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {(['foundation', 'core', 'stretch'] as const).map((tier) => {
-                const meta = ABILITY_TIER_META[tier];
-                const active = preferredTier === tier;
-                return (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={() => dataService.setPupilAbilityTier(student.code, tier)}
-                    className={`tap-bouncy rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all ${
-                      active
-                        ? tier === 'foundation'
-                          ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                          : tier === 'stretch'
-                            ? 'border-[#D98A16] bg-[#D98A16] text-white'
-                            : 'border-[#2554D4] bg-[#2554D4] text-white'
-                        : 'border-[#111827]/15 bg-white text-[#111827] hover:border-[#2554D4]'
-                    }`}
-                  >
-                    {meta.shortLabel}
-                    {meta.coinBonus > 0 ? ` (+${meta.coinBonus}c)` : ''}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/60 bg-slate-950/80 px-3 py-1.5 text-blue-200 backdrop-blur-md">
+                <Star className="h-4 w-4 text-blue-400 fill-blue-400" />
+                Main Score: {mainTotalScore} (Lv {rankLevel} · {rankTitle})
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/60 bg-slate-950/80 px-3 py-1.5 text-emerald-200 backdrop-blur-md">
+                <Trophy className="h-4 w-4 text-emerald-400" />
+                Games Best: {totalGameHighScores}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/60 bg-slate-950/80 px-3 py-1.5 text-amber-200 backdrop-blur-md">
+                <Coins className="h-4 w-4 text-amber-400" />
+                {gamification.coins} Coins
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/60 bg-slate-950/80 px-3 py-1.5 text-sky-200 backdrop-blur-md">
+                <Gem className="h-4 w-4 text-sky-400" />
+                {gamification.gems} Gems
+              </span>
             </div>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-white px-3 py-1.5 text-xs font-extrabold text-[#2554D4]">
-              <Lock className="h-3.5 w-3.5" />
-              {ABILITY_TIER_META[preferredTier].label} Level
-            </span>
-          )}
+          </div>
+
+          {/* Friendly Challenge Level Picker (Frosted Glass Dock) */}
+          <div className="rounded-2xl border border-white/15 bg-slate-950/75 p-4 backdrop-blur-md flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <p className="text-xs font-extrabold text-white">
+                {controls.lockedAbilityTier !== 'auto'
+                  ? `Your Teacher Set Today’s Level: ${ABILITY_TIER_META[preferredTier].label}`
+                  : 'Pick Your Question Level'}
+              </p>
+              <p className="text-[11px] font-medium text-slate-300">
+                {ABILITY_TIER_META[preferredTier].desc}
+              </p>
+            </div>
+
+            {controls.allowAbilityTierSwitch && controls.lockedAbilityTier === 'auto' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {(['foundation', 'core', 'stretch'] as const).map((tier) => {
+                  const meta = ABILITY_TIER_META[tier];
+                  const active = preferredTier === tier;
+                  return (
+                    <button
+                      key={tier}
+                      type="button"
+                      onClick={() => dataService.setPupilAbilityTier(student.code, tier)}
+                      className={`tap-bouncy rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap ${
+                        active
+                          ? tier === 'foundation'
+                            ? 'border-emerald-300 bg-[#0F8B6D] text-white shadow-md'
+                            : tier === 'stretch'
+                              ? 'border-amber-300 bg-[#D98A16] text-white shadow-md'
+                              : 'border-sky-300 bg-[#2554D4] text-white shadow-md'
+                          : 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/20'
+                      }`}
+                    >
+                      {meta.shortLabel}
+                      {meta.coinBonus > 0 ? ` (+${meta.coinBonus}c)` : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-slate-900/90 px-3 py-1.5 text-xs font-extrabold text-sky-200">
+                <Lock className="h-3.5 w-3.5" />
+                {ABILITY_TIER_META[preferredTier].label} Level
+              </span>
+            )}
+          </div>
         </div>
       </section>
 
-      {/* Balanced 7-World Grid (Featured Hero Banner + Symmetrical 3x2 Arcade Grid, Zero Orphan Cards) */}
+      {/* Balanced 7-World Cinematic Arcade Grid (Featured Hero Banner + Symmetrical 3x2 Arcade Grid) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5">
         {games.map((g, idx) => (
           <div
             key={g.id}
-            className={`${g.houseCard} group overflow-hidden bg-white flex flex-col justify-between transition-transform duration-300 hover:-translate-y-1 ${
+            className={`${g.houseCard} group overflow-hidden bg-slate-950 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${
               idx === 0 ? 'md:col-span-2 lg:col-span-6' : 'lg:col-span-2'
             }`}
           >
-            <div className={`relative overflow-hidden ${idx === 0 ? 'h-48 sm:h-52' : 'h-44 sm:h-48'}`}>
+            <div className={`relative overflow-hidden ${idx === 0 ? 'h-52 sm:h-56' : 'h-48 sm:h-52'}`}>
               <img
                 src={g.worldArt.image}
                 alt={g.title}
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-108"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-slate-950/15" />
 
               <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-xl border border-amber-300/70 bg-slate-950/80 px-2.5 py-1 font-mono text-[11px] font-extrabold text-amber-200 backdrop-blur-md">
                   <Coins className="h-3.5 w-3.5 text-amber-400" />
                   {g.rewardLabel}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-xl border border-white/30 bg-slate-950/80 px-2.5 py-1 font-mono text-[11px] font-extrabold text-white backdrop-blur-md">
+                <span className="inline-flex items-center gap-1 rounded-xl border border-white/30 bg-slate-950/80 px-2.5 py-1 font-mono text-[11px] font-extrabold text-white backdrop-blur-md tabular-nums">
                   <Trophy className="h-3.5 w-3.5 text-amber-300" />
                   Best {g.bestScore}
                 </span>
               </div>
 
               <div className="absolute bottom-3 left-4 right-4 text-white">
-                <h3 className={`font-display font-extrabold drop-shadow ${idx === 0 ? 'text-2xl' : 'text-lg'}`}>
+                <h3 className={`font-display font-extrabold drop-shadow ${idx === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'}`}>
                   {g.title}
                 </h3>
-                <p className="text-xs font-semibold text-slate-200 line-clamp-2">{g.tagline}</p>
+                <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">{g.tagline}</p>
               </div>
             </div>
 
-            <div className="p-3.5 bg-white flex items-center justify-between gap-2.5">
+            <div className="p-3.5 bg-white flex items-center justify-between gap-2.5 border-t border-slate-100">
               <div className="min-w-0 space-y-0.5">
                 <span className="block text-xs font-extrabold text-[#111827] truncate">
-                  {idx === 0 ? 'Featured Quest · Easy → Expert' : 'Interactive KS2 Arcade'}
+                  {g.subtitle}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#475467]">
+                <span className="block text-[11px] font-semibold text-[#475467] tabular-nums">
                   Best: {g.bestScore} pts
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => openGame(g.id)}
-                className={`aaa-bevel-btn ${g.btnClass} px-4 py-2 text-xs shrink-0`}
+                className={`aaa-bevel-btn ${g.btnClass} px-4 py-2 text-xs shrink-0 whitespace-nowrap`}
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
                 <span>PLAY</span>
@@ -620,13 +626,28 @@ export function GameHubView({
             />
           )}
           {localActiveGame === 'maze-runner' && (
-            <AlgorithmMazeRunnerGame student={student} onBack={() => setLocalActiveGame(null)} />
+            <AlgorithmMazeRunnerGame
+              student={student}
+              bestScore={gamification.gameHighScores.mazeRunner ?? 0}
+              mainTotalScore={mainTotalScore}
+              onBack={() => setLocalActiveGame(null)}
+            />
           )}
           {localActiveGame === 'phish-guard' && (
-            <PhishOrSafeGame student={student} onBack={() => setLocalActiveGame(null)} />
+            <PhishOrSafeGame
+              student={student}
+              bestScore={gamification.gameHighScores.phishGuard ?? 0}
+              mainTotalScore={mainTotalScore}
+              onBack={() => setLocalActiveGame(null)}
+            />
           )}
           {localActiveGame === 'binary-blitz' && (
-            <BinaryBlitzGame student={student} onBack={() => setLocalActiveGame(null)} />
+            <BinaryBlitzGame
+              student={student}
+              bestScore={gamification.gameHighScores.binaryBlitz ?? 0}
+              mainTotalScore={mainTotalScore}
+              onBack={() => setLocalActiveGame(null)}
+            />
           )}
         </GameChildWindow>
       )}

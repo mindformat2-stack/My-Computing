@@ -34,9 +34,11 @@ import {
 import type {
   AfLDatabase,
   BirdRarity,
+  ClassPointAward,
   ClassroomPointAward,
   LessonReflectionNote,
   ProjectorExitPoll,
+  SchoolHouseId,
   StarOfTheWeekRecord,
   TermPointsArchive,
   VirtualClassroomSession,
@@ -93,6 +95,7 @@ import {
 } from '../utils/magicalBirds';
 import {
   createDefaultTeacherProfile,
+  resolveStudentHouse,
   sanitiseStudentProfile,
   sanitiseTeacherProfile,
 } from '../utils/profileHelpers';
@@ -135,12 +138,29 @@ function toFirestoreId(raw: string): string {
   return cleaned.slice(0, 128) || 'doc';
 }
 
-function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
+function deepStripUndefinedValue(val: unknown): unknown {
+  if (val === null || typeof val !== 'object') return val;
+  if (Array.isArray(val)) {
+    return val
+      .filter((item) => item !== undefined)
+      .map((item) => deepStripUndefinedValue(item));
+  }
+  const proto = Object.getPrototypeOf(val);
+  if (proto !== Object.prototype && proto !== null) {
+    // Preserve Date and Firestore FieldValue sentinels untouched
+    return val;
+  }
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(obj)) {
-    if (v !== undefined) out[k] = v;
+  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+    if (v !== undefined) {
+      out[k] = deepStripUndefinedValue(v);
+    }
   }
   return out;
+}
+
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
+  return deepStripUndefinedValue(obj) as Record<string, unknown>;
 }
 
 /**
@@ -366,8 +386,8 @@ class AfLDataService {
           schoolName: tp.schoolName || 'Newton International School West Bay',
           teacherName: tp.displayName || 'Mr. Mohammed Omar',
           teacherPin: local.settings.teacherPin || '2361',
-          schedule: local.settings.schedule,
-          teacherProfile: tp,
+          schedule: deepStripUndefinedValue(local.settings.schedule),
+          teacherProfile: deepStripUndefinedValue(tp),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -474,12 +494,17 @@ class AfLDataService {
         schoolName: tp.schoolName,
         teacherName: tp.displayName,
         teacherPin: db.settings.teacherPin,
-        schedule: db.settings.schedule,
-        teacherProfile: tp,
+        schedule: deepStripUndefinedValue(db.settings.schedule),
+        teacherProfile: deepStripUndefinedValue(tp),
         updatedAt: serverTimestamp(),
       });
-    } catch {
-      // Ignore if just created
+    } catch (error) {
+      this.setSyncStatus({ error: 'Workspace settings sync failed; saved locally.' });
+      try {
+        handleFirestoreError(error, OperationType.WRITE, `schools/${uid}`);
+      } catch {
+        // Never crash classroom workflow
+      }
     }
 
     const tasks: Array<Promise<void>> = [];
@@ -489,7 +514,11 @@ class AfLDataService {
         this.upsertDoc(
           'students',
           s.code,
-          { ...s, ...(cleanProfile ? { profile: cleanProfile } : {}) },
+          {
+            ...s,
+            ...(cleanProfile ? { profile: cleanProfile } : {}),
+            ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
+          },
           {
             firstName: s.firstName,
             lastName: s.lastName,
@@ -498,6 +527,7 @@ class AfLDataService {
             yearGroup: s.yearGroup,
             active: s.active,
             ...(cleanProfile ? { profile: cleanProfile } : {}),
+            ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
           }
         )
       );
@@ -736,6 +766,9 @@ class AfLDataService {
   public resetDemoData(): AfLDatabase {
     const fresh = createSeedDatabase();
     this.saveLocalOnly(fresh);
+    if (this.isCloudActive()) {
+      void this.syncLocalSnapshotToCloud();
+    }
     return fresh;
   }
 
@@ -786,9 +819,15 @@ class AfLDataService {
           schedule: candidate.settings?.schedule
             ? { ...createDefaultScheduleSettings(), ...candidate.settings.schedule }
             : createDefaultScheduleSettings(),
+          teacherProfile: candidate.settings?.teacherProfile
+            ? sanitiseTeacherProfile(candidate.settings.teacherProfile)
+            : createDefaultTeacherProfile(),
         },
       };
       this.saveLocalOnly(restored);
+      if (this.isCloudActive()) {
+        void this.syncLocalSnapshotToCloud();
+      }
       return {
         ok: true,
         message: `Restored ${restored.units.length} units, ${restored.lessons.length} lessons, and ${restored.students.length} pupils successfully.`,
@@ -814,7 +853,18 @@ class AfLDataService {
       void updateDoc(doc(firestoreDb, 'schools', uid), {
         teacherPin: cleaned,
         updatedAt: serverTimestamp(),
-      }).catch(() => {});
+      })
+        .then(() => {
+          this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+        })
+        .catch((error) => {
+          this.setSyncStatus({ error: 'PIN cloud sync failed; saved locally.' });
+          try {
+            handleFirestoreError(error, OperationType.WRITE, `schools/${uid}`);
+          } catch {
+            // Never crash classroom workflow
+          }
+        });
     }
   }
 
@@ -840,9 +890,20 @@ class AfLDataService {
     const uid = this.schoolUid();
     if (this.isCloudActive() && uid) {
       void updateDoc(doc(firestoreDb, 'schools', uid), {
-        schedule: nextSchedule,
+        schedule: deepStripUndefinedValue(nextSchedule),
         updatedAt: serverTimestamp(),
-      }).catch(() => {});
+      })
+        .then(() => {
+          this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+        })
+        .catch((error) => {
+          this.setSyncStatus({ error: 'Schedule cloud sync failed; saved locally.' });
+          try {
+            handleFirestoreError(error, OperationType.WRITE, `schools/${uid}`);
+          } catch {
+            // Never crash classroom workflow
+          }
+        });
     }
   }
 
@@ -1042,25 +1103,34 @@ class AfLDataService {
 
   public recordPlenaryRaceAnswer(
     student: Student,
-    isCorrect: boolean
+    isCorrect: boolean,
+    questionIdx?: number
   ): void {
+    const currentRace = this.load().settings.schedule.plenaryRace;
+    if (!currentRace || !currentRace.active) return;
+    const qIdx = typeof questionIdx === 'number' ? questionIdx : currentRace.currentQuestionIdx;
+    const rewardKey = `plenary_race_${currentRace.id}_q${qIdx}`;
+    const gam = this.getPupilGamification(student.code);
+    if ((gam.claimedActivityKeys ?? []).includes(rewardKey)) {
+      return;
+    }
+
     this.updatePlenaryRace((curr) => {
       if (!curr || !curr.active) return curr;
-      const houseRaw = (student.profile?.houseTeam || '').toLowerCase();
-      const house: 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold' = houseRaw.includes('red') || houseRaw.includes('vermilion')
-        ? 'Vermilion'
-        : houseRaw.includes('green') || houseRaw.includes('emerald')
-          ? 'Emerald'
-          : houseRaw.includes('yellow') || houseRaw.includes('marigold') || houseRaw.includes('gold')
-            ? 'Marigold'
-            : 'Cobalt';
+      const house: SchoolHouseId = resolveStudentHouse(student.profile?.houseTeam, student.code);
       const points = isCorrect ? 10 : 2;
       const prevStudent = curr.answeredByStudent[student.code];
+      const baseScores: Record<SchoolHouseId, number> = {
+        Bell: curr.houseScores?.Bell ?? 0,
+        Wright: curr.houseScores?.Wright ?? 0,
+        Edison: curr.houseScores?.Edison ?? 0,
+        Curie: curr.houseScores?.Curie ?? 0,
+      };
       return {
         ...curr,
         houseScores: {
-          ...curr.houseScores,
-          [house]: (curr.houseScores[house] ?? 0) + points,
+          ...baseScores,
+          [house]: baseScores[house] + points,
         },
         answeredByStudent: {
           ...curr.answeredByStudent,
@@ -1070,6 +1140,14 @@ class AfLDataService {
           },
         },
       };
+    });
+
+    this.awardActivityReward(student.code, {
+      activityKey: rewardKey,
+      label: isCorrect ? 'Plenary House Race — Correct Answer' : 'Plenary House Race — Great Effort',
+      coins: isCorrect ? 8 : 3,
+      gems: 0,
+      xpBonus: isCorrect ? 10 : 4,
     });
   }
 
@@ -1085,24 +1163,53 @@ class AfLDataService {
       'Year 6': null,
     };
 
+    const changedStudents: Student[] = [];
     const nextStudents = db.students.map((s) => {
       if (!s.active || SAMPLE_KS2_STUDENTS.some((smp) => smp.code === s.code)) return s;
       const nextYear = nextYearMap[s.yearGroup];
       if (!nextYear) {
         archivedY6 += 1;
-        return { ...s, active: false };
+        const archived = { ...s, active: false };
+        changedStudents.push(archived);
+        return archived;
       }
       promoted += 1;
       const nextClassNum = nextYear.replace('Year ', '');
       const suffix = s.className.replace(/^\d+/, '') || 'A';
-      return {
+      const updated: Student = {
         ...s,
         yearGroup: nextYear,
         className: `${nextClassNum}${suffix}`,
       };
+      changedStudents.push(updated);
+      return updated;
     });
 
     this.saveLocalOnly({ ...db, students: nextStudents });
+    if (this.isCloudActive() && changedStudents.length > 0) {
+      for (const s of changedStudents) {
+        const cleanProfile = s.profile ? sanitiseStudentProfile(s.profile) : undefined;
+        void this.upsertDoc(
+          'students',
+          s.code,
+          {
+            ...s,
+            ...(cleanProfile ? { profile: cleanProfile } : {}),
+            ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
+          },
+          {
+            firstName: s.firstName,
+            lastName: s.lastName,
+            displayName: s.displayName,
+            className: s.className,
+            yearGroup: s.yearGroup,
+            active: s.active,
+            ...(cleanProfile ? { profile: cleanProfile } : {}),
+            ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
+          }
+        );
+      }
+    }
     this.logPlatformActivity({
       actorRole: 'teacher',
       actorName: 'Computing Teacher',
@@ -1274,7 +1381,9 @@ class AfLDataService {
     lessonTitle?: string;
   }): DirectMessage | null {
     const db = this.load();
-    if (db.settings.schedule.allowStudentMessages === false) return null;
+    if (!this.getEffectiveControlsForClass(params.student.className).allowStudentMessages) {
+      return null;
+    }
     const cleanedBody = params.body.trim().slice(0, 400);
     if (!cleanedBody) return null;
 
@@ -2820,6 +2929,134 @@ class AfLDataService {
     return updatedStudents.length;
   }
 
+  /**
+   * Awards teacher-given Class Points directly to a class team (e.g. Class 3B, 4E, 5G, 6T).
+   * Persists in ScheduleSettings so both Teacher & Pupil portals reflect live Class Points.
+   * Optionally also awards individual Classroom Points to every pupil in that class.
+   */
+  public awardClassPoints(params: {
+    className: string;
+    points: number;
+    reason?: string;
+    lessonId?: string;
+    lessonTitle?: string;
+    alsoAwardPupils?: boolean;
+  }): { totalClassPoints: number; award: ClassPointAward; pupilCount: number } | null {
+    const cleanClass = params.className.trim().slice(0, 60);
+    if (!cleanClass) return null;
+    const cleanPoints = Math.max(1, Math.min(50, Math.round(params.points)));
+    const now = new Date().toISOString();
+    const db = this.load();
+    const teacherName =
+      db.settings.teacherProfile?.displayName || 'Computing Teacher';
+    const cleanReason = (params.reason?.trim() || 'Superb Whole-Class Teamwork').slice(0, 140);
+
+    const award: ClassPointAward = {
+      id: `cpts_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      className: cleanClass,
+      points: cleanPoints,
+      reason: cleanReason,
+      awardedBy: teacherName.slice(0, 80),
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      ...(params.lessonTitle ? { lessonTitle: params.lessonTitle.slice(0, 120) } : {}),
+      awardedAt: now,
+    };
+
+    const existingMap = db.settings.schedule.classPointsByClass ?? {};
+    const nextTotal = Math.min(99999, (existingMap[cleanClass] ?? 0) + cleanPoints);
+    const nextMap: Record<string, number> = {
+      ...existingMap,
+      [cleanClass]: nextTotal,
+    };
+    const nextHistory = [award, ...(db.settings.schedule.classPointHistory ?? [])].slice(0, 150);
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      classPointsByClass: nextMap,
+      classPointHistory: nextHistory,
+    });
+
+    let pupilCount = 0;
+    if (params.alsoAwardPupils) {
+      pupilCount = this.awardWholeClassPoints({
+        className: cleanClass,
+        points: Math.min(25, cleanPoints),
+        reason: `Class Points Bonus: ${cleanReason}`,
+        lessonId: params.lessonId,
+        lessonTitle: params.lessonTitle,
+      });
+    } else {
+      this.pushNotification({
+        audience: 'class',
+        targetId: cleanClass,
+        kind: 'award',
+        title: `Class ${cleanClass} earned +${cleanPoints} Class ${cleanPoints === 1 ? 'Point' : 'Points'}!`,
+        body: `${cleanReason} — Class ${cleanClass} now has ${nextTotal} Class Points!`,
+        lessonId: params.lessonId,
+      });
+    }
+
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: teacherName,
+      category: 'teacher',
+      action: `Awarded +${cleanPoints} Class Points to Class ${cleanClass}`,
+      detail: cleanReason,
+      className: cleanClass,
+    });
+
+    return { totalClassPoints: nextTotal, award, pupilCount };
+  }
+
+  public undoClassPointAward(awardId: string): number | null {
+    const db = this.load();
+    const history = db.settings.schedule.classPointHistory ?? [];
+    const target = history.find((item) => item.id === awardId);
+    if (!target) return null;
+
+    const existingMap = db.settings.schedule.classPointsByClass ?? {};
+    const nextTotal = Math.max(0, (existingMap[target.className] ?? 0) - target.points);
+    const nextMap: Record<string, number> = {
+      ...existingMap,
+      [target.className]: nextTotal,
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      classPointsByClass: nextMap,
+      classPointHistory: history.filter((item) => item.id !== awardId),
+    });
+
+    return nextTotal;
+  }
+
+  public awardHouseBonusPoints(params: {
+    house: SchoolHouseId;
+    points: number;
+    reason?: string;
+  }): number {
+    const db = this.load();
+    const cleanPoints = Math.max(-25, Math.min(50, Math.round(params.points)));
+    const existing = db.settings.schedule.houseBonusPoints ?? {};
+    const nextTotal = Math.max(0, Math.min(99999, (existing[params.house] ?? 0) + cleanPoints));
+    this.persistSchedule({
+      ...db.settings.schedule,
+      houseBonusPoints: {
+        ...existing,
+        [params.house]: nextTotal,
+      },
+    });
+    return nextTotal;
+  }
+
+  public resetHouseBonusPoints(): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      houseBonusPoints: { Bell: 0, Wright: 0, Edison: 0, Curie: 0 },
+    });
+  }
+
   public archiveAndResetTermPoints(termLabel: string): TermPointsArchive {
     const db = this.load();
     const now = new Date().toISOString();
@@ -2865,6 +3102,9 @@ class AfLDataService {
     const nextSchedule: ScheduleSettings = {
       ...db.settings.schedule,
       termPointsArchives: [archive, ...existingArchives].slice(0, 24),
+      classPointsByClass: {},
+      classPointHistory: [],
+      houseBonusPoints: { Bell: 0, Wright: 0, Edison: 0, Curie: 0 },
     };
 
     this.saveLocalOnly({
@@ -3763,6 +4003,18 @@ class AfLDataService {
     studentCode: string,
     birdId: string
   ): { ok: boolean; coinsEarned: number; gemsEarned: number; error?: string } {
+    const db = this.load();
+    const student = db.students.find((s) => s.code === studentCode);
+    const controls = this.getEffectiveControlsForClass(student?.className);
+    if (!controls.allowMarketShop) {
+      return {
+        ok: false,
+        coinsEarned: 0,
+        gemsEarned: 0,
+        error: 'The Coin & Gem Shop is paused by your teacher at the moment.',
+      };
+    }
+
     const prev = this.getPupilGamification(studentCode);
     const target = prev.hatchedBirds.find((b) => b.id === birdId);
     if (!target) {

@@ -516,6 +516,14 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
     [db.students, student]
   );
   const profile = useMemo(() => sanitiseStudentProfile(liveStudent.profile), [liveStudent.profile]);
+  const gamification = useMemo(
+    () => dataService.getPupilGamification(liveStudent.code),
+    [db.settings.schedule.pupilGamification, liveStudent.code]
+  );
+  const rewardedIds = useMemo(
+    () => gamification.claimedActivityKeys ?? [],
+    [gamification.claimedActivityKeys]
+  );
 
   const [activeSubTab, setActiveSubTab] = useState<StudioTabId>('sadu');
 
@@ -598,13 +606,31 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
       summary: `Woven using a Repeat(${saduRepeats}) loop with ${saduMirror ? 'mirror symmetry' : 'repeating bands'} in Qatar heritage yarn colours.`,
       dataUrl: bannerUrl,
     });
+    dataService.awardActivityReward(liveStudent.code, {
+      activityKey: 'sadu_banner',
+      label: 'Digital Sadu Loom Banner',
+      coins: 20,
+      gems: 1,
+      xpBonus: 20,
+    });
     setSaduBannerNotice('Saved! Your woven Sadu pattern is now your Profile Banner & added to your Portfolio.');
     window.setTimeout(() => setSaduBannerNotice(null), 3500);
   };
 
-  // ---- 2027 Quest State ----
+  // ---- 2027 Quest State (persisted via rewardedActivityIds) ----
   const [questYear, setQuestYear] = useState<YearGroup>(liveStudent.yearGroup);
-  const [checkedQuests, setCheckedQuests] = useState<string[]>([]);
+  const persistedCheckedQuests = useMemo(
+    () =>
+      rewardedIds
+        .filter((id) => id.startsWith('quest2027_'))
+        .map((id) => id.slice('quest2027_'.length)),
+    [rewardedIds]
+  );
+  const [localCheckedQuests, setLocalCheckedQuests] = useState<string[]>([]);
+  const checkedQuests = useMemo(
+    () => Array.from(new Set([...persistedCheckedQuests, ...localCheckedQuests])),
+    [persistedCheckedQuests, localCheckedQuests]
+  );
   const readinessPct = Math.min(100, 62 + checkedQuests.length * 10);
 
   // ---- Packet Post Office Mini-Game State ----
@@ -614,8 +640,7 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
   const [packetFeedback, setPacketFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [packetFinished, setPacketFinished] = useState(false);
 
-  const packetBestScore =
-    dataService.getPupilGamification(liveStudent.code).gameHighScores.packetPost ?? 0;
+  const packetBestScore = gamification.gameHighScores.packetPost ?? 0;
 
   const handleRoutePacket = (chosen: PacketTarget) => {
     if (packetFinished) return;
@@ -666,11 +691,21 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
   const handleDiagnoseBug = (optionIdx: number) => {
     setDoctorChoiceIdx(optionIdx);
     const chosen = activeDoctorCase.options[optionIdx];
-    if (chosen?.isCorrect && !solvedDoctorCases.includes(activeDoctorCase.id)) {
+    const activityKey = `codedoctor_${activeDoctorCase.id}`;
+    const alreadySolved =
+      solvedDoctorCases.includes(activeDoctorCase.id) || rewardedIds.includes(activityKey);
+    if (chosen?.isCorrect && !alreadySolved) {
       setSolvedDoctorCases((prev) => [...prev, activeDoctorCase.id]);
       dataService.updateStudentProfile(liveStudent.code, {
         ...profile,
         codeDoctorStamps: earnedStampsCount + 1,
+      });
+      dataService.awardActivityReward(liveStudent.code, {
+        activityKey,
+        label: `Code Doctor: ${activeDoctorCase.title}`,
+        coins: 15,
+        gems: 1,
+        xpBonus: 15,
       });
     }
   };
@@ -708,6 +743,12 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
       ...profile,
       unearthedMinerals: [...unearthedMinerals, id],
     });
+    dataService.awardActivityReward(liveStudent.code, {
+      activityKey: `mineral_${id}`,
+      label: `Tech Mineral Unearthed (${id})`,
+      coins: 10,
+      xpBonus: 10,
+    });
   };
 
   const classmates = useMemo(
@@ -728,7 +769,9 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
   const [kudosStatus, setKudosStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    if (classmates.length > 0 && !classmates.some((c) => c.code === kudosTargetCode)) {
+    if (classmates.length === 0) {
+      if (kudosTargetCode !== '') setKudosTargetCode('');
+    } else if (!classmates.some((c) => c.code === kudosTargetCode)) {
       setKudosTargetCode(classmates[0].code);
     }
   }, [classmates, kudosTargetCode]);
@@ -1119,11 +1162,18 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
                     <button
                       key={q.id}
                       type="button"
-                      onClick={() =>
-                        setCheckedQuests((prev) =>
-                          prev.includes(q.id) ? prev.filter((id) => id !== q.id) : [...prev, q.id]
-                        )
-                      }
+                      onClick={() => {
+                        if (done) return;
+                        setLocalCheckedQuests((prev) =>
+                          prev.includes(q.id) ? prev : [...prev, q.id]
+                        );
+                        dataService.awardActivityReward(liveStudent.code, {
+                          activityKey: `quest2027_${q.id}`,
+                          label: `2027 Heritage Quest: ${q.title}`,
+                          coins: 15,
+                          xpBonus: 15,
+                        });
+                      }}
                       className={`text-left rounded-xl border-2 p-4 transition-all space-y-1.5 ${
                         done
                           ? 'border-[#0F8B6D] bg-emerald-50/70'

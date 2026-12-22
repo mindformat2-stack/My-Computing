@@ -74,8 +74,15 @@ export function ClassroomLabMagicTab({
   const spinTimerRef = useRef<number | null>(null);
   const labMapRef = useRef<HTMLDivElement | null>(null);
 
-  // Voice Light & Sound state
-  const [focusLevel, setFocusLevel] = useState<FocusLevel>('whisper');
+  // Voice Light & Sound state (synced with schedule.classroomFocusLight in DB)
+  const storedLight = db.settings.schedule.classroomFocusLight ?? 'green';
+  const focusLevel: FocusLevel =
+    storedLight === 'red' ? 'silent' : storedLight === 'green' ? 'share' : 'whisper';
+  const handleSelectFocusLevel = (level: FocusLevel) => {
+    const nextLight: 'green' | 'amber' | 'red' =
+      level === 'silent' ? 'red' : level === 'share' ? 'green' : 'amber';
+    dataService.updateScheduleSettings({ classroomFocusLight: nextLight });
+  };
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   const classesInYear = useMemo(() => {
@@ -776,7 +783,7 @@ export function ClassroomLabMagicTab({
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      setFocusLevel(item.id);
+                      handleSelectFocusLevel(item.id);
                       if (soundEnabled) magicSoundFx.playTap();
                     }}
                     className={`w-full rounded-2xl border-2 p-4 text-left transition-all ${

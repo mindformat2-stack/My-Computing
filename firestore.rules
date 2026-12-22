@@ -330,9 +330,18 @@ service cloud.firestore {
         && (!('answeredByStudent' in pr) || (pr.answeredByStudent is map && pr.answeredByStudent.size() <= 60));
     }
 
+    function isValidPushedFocusSignal(sig) {
+      return sig is map
+        && sig.size() <= 3
+        && sig.keys().hasOnly(['mode', 'className', 'pushedAt'])
+        && 'mode' in sig && sig.mode is string && sig.mode in ['eyes-front', 'quiet-coding', 'save-logoff']
+        && (!('className' in sig) || sig.className == null || (sig.className is string && sig.className.size() <= 60))
+        && 'pushedAt' in sig && sig.pushedAt is string && sig.pushedAt.size() <= 40;
+    }
+
     function isValidSchedule(sc) {
       return sc is map
-        && sc.size() <= 42
+        && sc.size() <= 46
         && sc.keys().hasOnly([
           'activeTerm',
           'unlockMode',
@@ -362,6 +371,7 @@ service cloud.firestore {
           'unitBirdScarcity',
           'teacherAutoLockMinutes',
           'classroomFocusLight',
+          'pushedFocusSignal',
           'virtualClassroom',
           'plenaryRace',
           'customQuestionsByLesson',
@@ -371,7 +381,10 @@ service cloud.firestore {
           'autoRagAdaptivePacks',
           'behaviourRecords',
           'lessonFeedback',
-          'adaptiveRagPacks'
+          'adaptiveRagPacks',
+          'classPointsByClass',
+          'classPointHistory',
+          'houseBonusPoints'
         ])
         && (!('activeTerm' in sc) || (sc.activeTerm is string && sc.activeTerm in ['Term 1', 'Term 2', 'Term 3']))
         && (!('unlockMode' in sc) || (sc.unlockMode is string && sc.unlockMode in ['calendar-auto', 'manual']))
@@ -401,6 +414,7 @@ service cloud.firestore {
         && (!('unitBirdScarcity' in sc) || isValidUnitBirdScarcity(sc.unitBirdScarcity))
         && (!('teacherAutoLockMinutes' in sc) || (sc.teacherAutoLockMinutes is int && sc.teacherAutoLockMinutes in [5, 10, 15]))
         && (!('classroomFocusLight' in sc) || (sc.classroomFocusLight is string && sc.classroomFocusLight in ['green', 'amber', 'red']))
+        && (!('pushedFocusSignal' in sc) || sc.pushedFocusSignal == null || isValidPushedFocusSignal(sc.pushedFocusSignal))
         && (!('virtualClassroom' in sc) || sc.virtualClassroom == null || isValidVirtualClassroom(sc.virtualClassroom))
         && (!('plenaryRace' in sc) || sc.plenaryRace == null || isValidPlenaryRace(sc.plenaryRace))
         && (!('customQuestionsByLesson' in sc) || (sc.customQuestionsByLesson is map && sc.customQuestionsByLesson.size() <= 200))
@@ -410,7 +424,10 @@ service cloud.firestore {
         && (!('autoRagAdaptivePacks' in sc) || sc.autoRagAdaptivePacks is bool)
         && (!('behaviourRecords' in sc) || (sc.behaviourRecords is list && sc.behaviourRecords.size() <= 300))
         && (!('lessonFeedback' in sc) || (sc.lessonFeedback is list && sc.lessonFeedback.size() <= 300))
-        && (!('adaptiveRagPacks' in sc) || (sc.adaptiveRagPacks is list && sc.adaptiveRagPacks.size() <= 250));
+        && (!('adaptiveRagPacks' in sc) || (sc.adaptiveRagPacks is list && sc.adaptiveRagPacks.size() <= 250))
+        && (!('classPointsByClass' in sc) || (sc.classPointsByClass is map && sc.classPointsByClass.size() <= 40))
+        && (!('classPointHistory' in sc) || (sc.classPointHistory is list && sc.classPointHistory.size() <= 150 && (sc.classPointHistory.size() == 0 || sc.classPointHistory[0] is map)))
+        && (!('houseBonusPoints' in sc) || (sc.houseBonusPoints is map && sc.houseBonusPoints.size() <= 4 && sc.houseBonusPoints.keys().hasOnly(['Bell', 'Wright', 'Edison', 'Curie'])));
     }
 
     function isValidExceedingChallenge(ec) {

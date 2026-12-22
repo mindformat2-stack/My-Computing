@@ -19,7 +19,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import presentationCoverImg from '../../assets/images/presentation_studio_cover_1796897208248.jpg';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { useAfLDatabase } from '../../services/dataService';
 import {
   type AiLessonSlidesDeck,
   type AiPresentationSlide,
@@ -28,15 +30,14 @@ import {
   stopAiStudioAudio,
 } from '../../services/geminiClient';
 import type { Lesson, LessonResourceLink, Unit } from '../../types/afl';
-import { isQuizQuestion } from '../../utils/aflHelpers';
+import { getLessonKeyWords, isQuizQuestion } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { VisualCodePreview } from '../pupil/VisualCodePreview';
 import { LessonVisualConceptBoard } from './LessonVisualConceptBoard';
-import { SCHOOL_INFO } from './SchoolBrandMark';
 import { SpeechButton } from './SpeechButton';
 
-const PRESENTATION_COVER_IMG =
-  '/src/assets/images/presentation_studio_cover_1796897208248.jpg';
+const PRESENTATION_COVER_IMG = presentationCoverImg;
 
 interface LessonPresentationDeckProps {
   lesson: Lesson;
@@ -147,7 +148,9 @@ function buildBuiltInDeck(lesson: Lesson, unit: Unit, weekLabel?: string): AiLes
       kicker: 'Slide 2 · The Big Idea',
       headline: 'What Are We Learning Today?',
       leadText: pack?.bigIdea ?? lesson.learningObjective,
-      bullets: unit.wordWall.slice(0, 4).map((w) => `${w.term} — ${w.definition}`),
+      bullets: getLessonKeyWords(unit, lesson)
+        .slice(0, 4)
+        .map((w) => `${w.term} — ${w.definition}`),
       spotlightLabel: 'Teacher Tip',
       spotlightText: lesson.quickTip,
       speakerScript: `Here is the big idea in plain English. ${pack?.bigIdea ?? lesson.learningObjective}`,
@@ -229,6 +232,8 @@ export function LessonPresentationDeck({
   compact = false,
   onAssignPresentationAid,
 }: LessonPresentationDeckProps) {
+  const db = useAfLDatabase();
+  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
   const builtInDeck = useMemo(
     () => buildBuiltInDeck(lesson, unit, weekLabel),
     [lesson, unit, weekLabel]
@@ -892,7 +897,7 @@ export function LessonPresentationDeck({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-base font-extrabold text-slate-900">
-                Classroom Presentations from {SCHOOL_INFO.teacherName} ({teacherSlideResources.length})
+                Classroom Presentations from {liveTeacherName} ({teacherSlideResources.length})
               </h3>
               <p className="text-xs text-slate-600">
                 Teacher-uploaded slide decks attached as a visual teaching aid for this week’s lesson.

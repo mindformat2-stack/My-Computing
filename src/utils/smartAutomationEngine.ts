@@ -541,6 +541,10 @@ export function buildUnitSummaryReportData(
   }.${behaviourLine}`;
 
   const subject = `Computing Unit Summary Report — ${student.displayName} (${student.className}) · ${unit.title}`;
+  const portalUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://mycomputing.ai.studio';
   const classDojoText = [
     `MyComputing Unit Summary — ${student.displayName} (Class ${student.className}, ${student.yearGroup})`,
     `Unit: ${unit.title} (${unit.term})`,
@@ -548,7 +552,7 @@ export function buildUnitSummaryReportData(
     `Key Terms Practised: ${unit.wordWall.slice(0, 4).map((w) => w.term).join(', ')}`,
     feedbackEntries[0]
       ? `Teacher WWW: ${feedbackEntries[0].www}\nNext Step (EBI): ${feedbackEntries[0].ebi}`
-      : `Home Tip: Ask ${firstName} to show you their interactive simulator or Creative Studio portfolio at https://mycomputing.ai.studio.`,
+      : `Home Tip: Ask ${firstName} to show you their interactive simulator or Creative Studio portfolio at ${portalUrl}.`,
     `— ${SCHOOL_INFO.teacherName}, ${SCHOOL_INFO.schoolName}`,
   ].join('\n');
 

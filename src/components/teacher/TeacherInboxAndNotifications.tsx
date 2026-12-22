@@ -41,12 +41,14 @@ interface TeacherMessagesModalProps {
   open: boolean;
   onClose: () => void;
   initialStudentCode?: string | null;
+  onOpenStudentProfile?: (studentCode: string) => void;
 }
 
 export function TeacherMessagesModal({
   open,
   onClose,
   initialStudentCode,
+  onOpenStudentProfile,
 }: TeacherMessagesModalProps) {
   const db = useAfLDatabase();
   useLockBodyScroll(open);
@@ -377,6 +379,19 @@ export function TeacherMessagesModal({
                       </p>
                     </div>
                   </div>
+                  {onOpenStudentProfile && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenStudentProfile(activeStudent.code);
+                      }}
+                      className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap shrink-0"
+                    >
+                      <User className="h-3.5 w-3.5" />
+                      Open Pupil Profile
+                    </button>
+                  )}
                 </div>
 
                 {/* Full-Height Conversation Thread */}
@@ -479,6 +494,7 @@ interface TeacherNotificationsModalProps {
   open: boolean;
   onClose: () => void;
   onOpenStudentThread: (studentCode: string) => void;
+  onOpenStudentProfile: (studentCode: string, focusLessonId?: string) => void;
   onOpenHeatmap: () => void;
 }
 
@@ -486,6 +502,7 @@ export function TeacherNotificationsModal({
   open,
   onClose,
   onOpenStudentThread,
+  onOpenStudentProfile,
   onOpenHeatmap,
 }: TeacherNotificationsModalProps) {
   const db = useAfLDatabase();
@@ -546,10 +563,20 @@ export function TeacherNotificationsModal({
   const handleOpenAlert = (notif: AppNotification) => {
     dataService.markNotificationRead(notif.id, 'teacher');
     onClose();
-    if (notif.kind === 'student-message' && notif.studentCode) {
-      onOpenStudentThread(notif.studentCode);
-    } else if (notif.kind === 'silent-hand') {
-      onOpenHeatmap();
+    const resolvedStudentCode =
+      notif.studentCode ||
+      db.students.find((s) => notif.title.toLowerCase().includes(s.displayName.toLowerCase()))?.code;
+
+    if (notif.kind === 'silent-hand') {
+      if (resolvedStudentCode) {
+        onOpenStudentProfile(resolvedStudentCode, notif.lessonId);
+      } else {
+        onOpenHeatmap();
+      }
+    } else if (notif.kind === 'student-message' && resolvedStudentCode) {
+      onOpenStudentThread(resolvedStudentCode);
+    } else if (resolvedStudentCode) {
+      onOpenStudentProfile(resolvedStudentCode, notif.lessonId);
     }
   };
 
@@ -678,9 +705,17 @@ export function TeacherNotificationsModal({
                             )}
                           </div>
                           <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{notif.body}</p>
-                          <p className="mt-1 text-[10px] text-slate-400">
-                            {formatShortTime(notif.createdAt)}
-                          </p>
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                            <span>{formatShortTime(notif.createdAt)}</span>
+                            {notif.kind === 'silent-hand' && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-bold text-rose-700">
+                                  Click to open pupil profile &amp; check need
+                                </span>
+                              </>
+                            )}
+                          </div>
                         </div>
                       </button>
                       <button

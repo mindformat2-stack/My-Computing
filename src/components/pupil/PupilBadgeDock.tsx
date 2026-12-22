@@ -5,6 +5,7 @@ import { dataService } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import type { BadgeIconKey, PupilBadgeStatus } from '../../utils/awardsAndLabHelpers';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { BadgeEmblem } from '../shared/BadgeEmblem';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
@@ -43,6 +44,7 @@ const TIER_PRINT_COLOURS: Record<PupilBadgeStatus['tier'], { bg: string; border:
 
 export function printVisualBadgesSheet(student: Student, badges: PupilBadgeStatus[]) {
   const earnedCount = badges.filter((b) => b.unlocked).length;
+  const liveTeacher = sanitiseTeacherProfile(dataService.getSnapshot().settings.teacherProfile);
   const dateStr = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -97,7 +99,7 @@ export function printVisualBadgesSheet(student: Student, badges: PupilBadgeStatu
 
       <div style="margin-top:16px; display:flex; justify-content:space-between; font-size:11px; color:#64748b; border-top:1px solid #e2e8f0; padding-top:10px;">
         <span>MyComputing · Visual Badges Sticker &amp; Progress Sheet</span>
-        <span>${escapePrintHtml(SCHOOL_INFO.teacherName)} · ${escapePrintHtml(SCHOOL_INFO.teacherRole)}</span>
+        <span>${escapePrintHtml(liveTeacher.displayName)} · ${escapePrintHtml(liveTeacher.roleTitle || SCHOOL_INFO.teacherRole)}</span>
       </div>
     </div>
   `;

@@ -21,7 +21,9 @@ import type { Lesson, Unit } from '../../types/afl';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { SpeechButton } from '../shared/SpeechButton';
 
-const OWL_EMBLEM_IMG = '/src/assets/images/ai_study_owl_emblem_1796897209252.jpg';
+import owlEmblemImg from '../../assets/images/ai_study_owl_emblem_1796897209252.jpg';
+
+const OWL_EMBLEM_IMG = owlEmblemImg;
 
 interface AiStudyCoachProps {
   lesson: Lesson;

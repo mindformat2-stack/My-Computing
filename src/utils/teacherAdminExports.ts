@@ -220,6 +220,11 @@ export function buildFridayParentDigest(params: {
     : unit.yearGroup;
   const subject = `NIS West Bay Computing Weekly Digest — ${scopeTitle}: ${unit.title}`;
 
+  const portalUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://mycomputing.ai.studio';
+
   const plainText = [
     `Dear ${scopeTitle} Parents & Carers,`,
     '',
@@ -229,7 +234,7 @@ export function buildFridayParentDigest(params: {
     '3 Questions to Ask at Dinner:',
     ...dinnerQuestions,
     '',
-    'Home Practice Tip: Pupils can sign in anytime at https://mycomputing.ai.studio with their personal Computing code to review slides, practise the Word Wall, and earn Aviary rewards.',
+    `Home Practice Tip: Pupils can sign in anytime at ${portalUrl} with their personal Computing code to review slides, practise the Word Wall, and earn Aviary rewards.`,
     '',
     'Warm regards,',
     'Mr. Mohammed Omar — KS2 Computing Specialist, Newton International School West Bay',
@@ -250,7 +255,7 @@ export function buildFridayParentDigest(params: {
             .join('')}
         </ol>
       </div>
-      <p><strong>Home Practice:</strong> Pupils can sign in anytime at <a href="https://mycomputing.ai.studio">https://mycomputing.ai.studio</a> with their personal Computing code to review slides, practise key vocabulary, and build their skills.</p>
+      <p><strong>Home Practice:</strong> Pupils can sign in anytime at <a href="${escapePrintHtml(portalUrl)}">${escapePrintHtml(portalUrl)}</a> with their personal Computing code to review slides, practise key vocabulary, and build their skills.</p>
       <p>Warm regards,<br/><strong>Mr. Mohammed Omar — KS2 Computing Specialist, Newton International School West Bay</strong></p>
     </div>
   `.trim();
@@ -273,6 +278,11 @@ export function buildStarOfWeekOutlookEmail(params: {
     reason?.trim() ||
     `outstanding effort, curiosity, and digital problem-solving during our ${unitTitle || 'KS2 Computing'} lessons`;
 
+  const portalUrl =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://mycomputing.ai.studio';
+
   const body = [
     `Dear Parents/Carers of ${student.displayName},`,
     '',
@@ -280,7 +290,7 @@ export function buildStarOfWeekOutlookEmail(params: {
     '',
     `This week, ${firstName} stood out for ${highlight}. Their positive attitude, focus in the Computing Lab, and willingness to think carefully through challenges set a wonderful example for the whole class.`,
     '',
-    `Please join me in celebrating ${firstName}'s achievement at home. You can also view their digital badges and progress together on MyComputing (https://mycomputing.ai.studio).`,
+    `Please join me in celebrating ${firstName}'s achievement at home. You can also view their digital badges and progress together on MyComputing (${portalUrl}).`,
     '',
     'Kind regards,',
     'Mr. Mohammed Omar — KS2 Computing Specialist, Newton International School West Bay',

@@ -146,7 +146,7 @@ export function PupilHelpHubView({
             <Gamepad2 className="h-6 w-6 text-[#0F8B6D]" />
             <h3 className="font-display text-sm font-extrabold text-[#111827]">Game Hub</h3>
             <p className="text-xs text-[#475467]">
-              Unlocks after your 3 lesson steps! Play 4 Computing adventure games to earn Coins, Gems, and egg cracks.
+              Unlocks after your 3 lesson steps! Play 7 Computing adventure games to earn Coins, Gems, and egg cracks.
             </p>
           </button>
 
@@ -182,7 +182,7 @@ export function PupilHelpHubView({
           <div className="flex items-center gap-2">
             <Gamepad2 className="h-5 w-5 text-[#D98A16]" />
             <h2 className="font-display text-lg font-extrabold text-[#111827]">
-              2. How to Unlock &amp; Play the 4 Games
+              2. How to Unlock &amp; Play the 7 Games
             </h2>
           </div>
           <p className="text-xs font-medium text-[#475467]">
@@ -200,6 +200,9 @@ export function PupilHelpHubView({
             </li>
             <li className="rounded-xl bg-[#F7F6F2] p-3">
               <strong>Royal Vault Heist:</strong> Answer 3 questions to crack the secret Vault PIN, then choose treasure doors carefully to bank huge Coins or Gems!
+            </li>
+            <li className="rounded-xl bg-[#F7F6F2] p-3">
+              <strong>Algorithm Maze Runner, Phish or Safe? &amp; Binary Blitz:</strong> Program a desert rover through oasis mazes, spot safe vs phishing messages, and decode 8-bit binary numbers!
             </li>
           </ul>
         </section>

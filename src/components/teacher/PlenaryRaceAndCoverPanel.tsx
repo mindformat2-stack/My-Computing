@@ -13,30 +13,21 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { LivePlenaryRace, QuizQuestion } from '../../types/afl';
+import type { LivePlenaryRace, QuizQuestion, SchoolHouseId } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
+import { resolveStudentHouse, SCHOOL_HOUSE_LIST } from '../../utils/profileHelpers';
 import { FourStrandBar, HouseStyleIcon, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
-const HOUSES: Array<{
-  id: 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold';
-  label: string;
-  barCls: string;
-  badgeCls: string;
-}> = [
-  { id: 'Cobalt', label: 'Cobalt House', barCls: 'bg-[#2554D4]', badgeCls: 'border-blue-300 bg-blue-50 text-blue-950' },
-  { id: 'Vermilion', label: 'Vermilion House', barCls: 'bg-[#E04E32]', badgeCls: 'border-rose-300 bg-rose-50 text-rose-950' },
-  { id: 'Emerald', label: 'Emerald House', barCls: 'bg-[#0F8B6D]', badgeCls: 'border-emerald-300 bg-emerald-50 text-emerald-950' },
-  { id: 'Marigold', label: 'Marigold House', barCls: 'bg-[#D98A16]', badgeCls: 'border-amber-300 bg-amber-50 text-amber-950' },
-];
-
-function mapStudentHouse(raw?: string): 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold' {
-  const lower = (raw || '').toLowerCase();
-  if (lower.includes('red') || lower.includes('vermilion')) return 'Vermilion';
-  if (lower.includes('green') || lower.includes('emerald')) return 'Emerald';
-  if (lower.includes('yellow') || lower.includes('marigold') || lower.includes('gold')) return 'Marigold';
-  return 'Cobalt';
-}
+const HOUSES = SCHOOL_HOUSE_LIST.map((h) => ({
+  id: h.id,
+  label: `${h.name} House`,
+  colourName: h.colourName,
+  barCls: h.barCls,
+  badgeCls: h.softCardCls,
+  bannerBgCls: h.bannerBgCls,
+  bannerTextCls: h.bannerTextCls,
+}));
 
 export function PlenaryRaceAndCoverPanel() {
   const db = useAfLDatabase();
@@ -44,41 +35,81 @@ export function PlenaryRaceAndCoverPanel() {
 
   const activeUnits = useMemo(() => db.units.filter((u) => !u.isArchived), [db.units]);
   const [raceUnitId, setRaceUnitId] = useState<string>(activeUnits[0]?.id ?? '');
-  const [coverClassName, setCoverClassName] = useState<string>(db.classStates[0]?.className ?? '3A');
+  const effectiveRaceUnitId = useMemo(
+    () => (activeUnits.some((u) => u.id === raceUnitId) ? raceUnitId : activeUnits[0]?.id ?? ''),
+    [activeUnits, raceUnitId]
+  );
+  const [coverClassName, setCoverClassName] = useState<string>(db.classStates[0]?.className ?? '');
+  const effectiveCoverClassName = useMemo(
+    () =>
+      db.classStates.some((c) => c.className === coverClassName)
+        ? coverClassName
+        : db.classStates[0]?.className ?? '',
+    [db.classStates, coverClassName]
+  );
+  const portalOrigin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : 'https://mycomputing.ai.studio';
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [sentAidKey, setSentAidKey] = useState<string | null>(null);
 
-  // Bonus 2: 4-House Computing Cup combines Verified Greens (5 pts each) + Live Plenary Race points
+  // 4-House Computing Cup combines Verified Greens (5 pts each) + Live Plenary Race + Teacher House Bonus
   const houseCupStandings = useMemo(() => {
-    const totals: Record<'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold', { cupPoints: number; racePoints: number; verifiedGreens: number }> = {
-      Cobalt: { cupPoints: 0, racePoints: race?.houseScores.Cobalt ?? 0, verifiedGreens: 0 },
-      Vermilion: { cupPoints: 0, racePoints: race?.houseScores.Vermilion ?? 0, verifiedGreens: 0 },
-      Emerald: { cupPoints: 0, racePoints: race?.houseScores.Emerald ?? 0, verifiedGreens: 0 },
-      Marigold: { cupPoints: 0, racePoints: race?.houseScores.Marigold ?? 0, verifiedGreens: 0 },
+    const bonuses = db.settings.schedule.houseBonusPoints ?? {};
+    const totals: Record<
+      SchoolHouseId,
+      { cupPoints: number; racePoints: number; bonusPoints: number; verifiedGreens: number }
+    > = {
+      Bell: {
+        cupPoints: 0,
+        racePoints: race?.houseScores?.Bell ?? 0,
+        bonusPoints: bonuses.Bell ?? 0,
+        verifiedGreens: 0,
+      },
+      Wright: {
+        cupPoints: 0,
+        racePoints: race?.houseScores?.Wright ?? 0,
+        bonusPoints: bonuses.Wright ?? 0,
+        verifiedGreens: 0,
+      },
+      Edison: {
+        cupPoints: 0,
+        racePoints: race?.houseScores?.Edison ?? 0,
+        bonusPoints: bonuses.Edison ?? 0,
+        verifiedGreens: 0,
+      },
+      Curie: {
+        cupPoints: 0,
+        racePoints: race?.houseScores?.Curie ?? 0,
+        bonusPoints: bonuses.Curie ?? 0,
+        verifiedGreens: 0,
+      },
     };
 
-    const studentHouseByCode = new Map<string, 'Cobalt' | 'Vermilion' | 'Emerald' | 'Marigold'>();
+    const studentHouseByCode = new Map<string, SchoolHouseId>();
     db.students.forEach((s) => {
-      studentHouseByCode.set(s.code, mapStudentHouse(s.profile?.houseTeam));
+      studentHouseByCode.set(s.code, resolveStudentHouse(s.profile?.houseTeam, s.code));
     });
 
     db.assessments.forEach((a) => {
       if (a.verifiedGreen && a.currentRating === 'green') {
-        const house = studentHouseByCode.get(a.studentCode) ?? 'Cobalt';
+        const house = studentHouseByCode.get(a.studentCode) ?? 'Edison';
         totals[house].verifiedGreens += 1;
       }
     });
 
-    (Object.keys(totals) as Array<keyof typeof totals>).forEach((h) => {
-      totals[h].cupPoints = totals[h].verifiedGreens * 5 + totals[h].racePoints;
+    (Object.keys(totals) as SchoolHouseId[]).forEach((h) => {
+      totals[h].cupPoints =
+        totals[h].verifiedGreens * 5 + totals[h].racePoints + totals[h].bonusPoints;
     });
 
     const maxPoints = Math.max(10, ...Object.values(totals).map((t) => t.cupPoints));
     return { totals, maxPoints };
-  }, [db.students, db.assessments, race]);
+  }, [db.students, db.assessments, db.settings.schedule.houseBonusPoints, race]);
 
   const handleLaunchRace = () => {
-    const unit = activeUnits.find((u) => u.id === raceUnitId) ?? activeUnits[0];
+    const unit = activeUnits.find((u) => u.id === effectiveRaceUnitId) ?? activeUnits[0];
     if (!unit) return;
     const unitLessons = db.lessons
       .filter((l) => l.unitId === unit.id)
@@ -120,7 +151,7 @@ export function PlenaryRaceAndCoverPanel() {
       startedAt: new Date().toISOString(),
       currentQuestionIdx: 0,
       questions: collected.slice(0, 3),
-      houseScores: { Cobalt: 0, Vermilion: 0, Emerald: 0, Marigold: 0 },
+      houseScores: { Bell: 0, Wright: 0, Edison: 0, Curie: 0 },
       answeredByStudent: {},
     };
     dataService.updatePlenaryRace(() => nextRace);
@@ -140,7 +171,7 @@ export function PlenaryRaceAndCoverPanel() {
 
   // Sprint 8: Cover Teacher 1-Click Lesson Pack (A4 Print)
   const handlePrintCoverPack = () => {
-    const cs = db.classStates.find((c) => c.className === coverClassName) ?? db.classStates[0];
+    const cs = db.classStates.find((c) => c.className === effectiveCoverClassName) ?? db.classStates[0];
     if (!cs) return;
     const unit = db.units.find((u) => u.id === cs.activeUnitId);
     const lesson = db.lessons.find((l) => l.id === cs.activeLessonId);
@@ -169,7 +200,7 @@ export function PlenaryRaceAndCoverPanel() {
           </div>
           <div style="text-align:right;font-size:11px;color:#475467;">
             <div><strong>Specialist:</strong> ${escapePrintHtml(SCHOOL_INFO.teacherName)}</div>
-            <div><strong>Portal:</strong> https://mycomputing.ai.studio</div>
+            <div><strong>Portal:</strong> ${escapePrintHtml(portalOrigin)}</div>
             <div><strong>Pupils on roll:</strong> ${classPupils.length}</div>
           </div>
         </div>
@@ -178,7 +209,7 @@ export function PlenaryRaceAndCoverPanel() {
           <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#1E3A8A;">Learning Objective &amp; 45-Minute Running Order</div>
           <p style="margin:4px 0 8px;font-size:13px;font-weight:700;">${escapePrintHtml(lesson?.learningObjective ?? 'Complete the active lesson guide, interactive simulator, and AfL check-in.')}</p>
           <ol style="margin:0;padding-left:18px;font-size:12px;line-height:1.55;">
-            <li><strong>0–8 min (Log In &amp; Starter):</strong> Pupils scan QR cards or enter codes at <code>mycomputing.ai.studio</code> and open <em>My Lesson → Slides &amp; Visual Aids</em>.</li>
+            <li><strong>0–8 min (Log In &amp; Starter):</strong> Pupils scan QR cards or enter codes at <code>${escapePrintHtml(portalOrigin)}</code> and open <em>My Lesson → Slides &amp; Visual Aids</em>.</li>
             <li><strong>8–32 min (Guided Practical / Simulator):</strong> Pupils complete the Lesson Guide steps and built-in zero-install Simulator (zero extra software setup needed!).</li>
             <li><strong>32–42 min (AfL Check-In &amp; Quiz):</strong> Pupils rate their &ldquo;I can…&rdquo; goals (Red/Amber/Green) and complete the Step 2 Prove-Your-Green mini-game.</li>
             <li><strong>42–45 min (Plenary &amp; Lock):</strong> Pupils tap a 1-tap Exit Reflection chip and click <em>Finish &amp; Lock</em> before pushing chairs in.</li>
@@ -279,7 +310,7 @@ export function PlenaryRaceAndCoverPanel() {
   };
 
   const handleCopyCatchUpReminder = async (item: (typeof absenteeQueue)[number]) => {
-    const text = `Subject: Computing Catch-Up Pack — ${item.studentName} (Class ${item.className})\n\nDear Parent/Carer,\n\nWe missed ${item.studentName} in Computing this week! They can easily catch up on "${item.unitTitle} — Lesson ${item.lessonNumber}: ${item.lessonTitle}" in 10 minutes at home using our zero-install simulator at https://mycomputing.ai.studio with their pupil code (${item.studentCode}).\n\nWarm regards,\n${SCHOOL_INFO.teacherName}\nKS2 Computing Specialist — ${SCHOOL_INFO.schoolName}`;
+    const text = `Subject: Computing Catch-Up Pack — ${item.studentName} (Class ${item.className})\n\nDear Parent/Carer,\n\nWe missed ${item.studentName} in Computing this week! They can easily catch up on "${item.unitTitle} — Lesson ${item.lessonNumber}: ${item.lessonTitle}" in 10 minutes at home using our zero-install simulator at ${portalOrigin} with their pupil code (${item.studentCode}).\n\nWarm regards,\n${SCHOOL_INFO.teacherName}\nKS2 Computing Specialist — ${SCHOOL_INFO.schoolName}`;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
@@ -312,7 +343,7 @@ export function PlenaryRaceAndCoverPanel() {
               <>
                 <select
                   aria-label="Select unit for Plenary Race"
-                  value={raceUnitId}
+                  value={effectiveRaceUnitId}
                   onChange={(e) => setRaceUnitId(e.target.value)}
                   className="studio-input py-1.5 px-2.5 text-xs font-bold max-w-[230px]"
                 >
@@ -447,7 +478,7 @@ export function PlenaryRaceAndCoverPanel() {
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <select
               aria-label="Select class for Cover Pack"
-              value={coverClassName}
+              value={effectiveCoverClassName}
               onChange={(e) => setCoverClassName(e.target.value)}
               className="studio-input flex-1 py-2 px-3 text-xs font-bold"
             >

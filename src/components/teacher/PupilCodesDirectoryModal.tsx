@@ -172,12 +172,16 @@ export function PupilCodesDirectoryModal({
       year: 'numeric',
     }).format(new Date());
 
+    const portalOrigin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://mycomputing.ai.studio';
     const qrMap = new Map<string, string>();
     if (includeQrCodes) {
       await Promise.all(
         targetStudents.map(async (pupil) => {
           try {
-            const url = `https://mycomputing.ai.studio/?code=${encodeURIComponent(pupil.code)}`;
+            const url = `${portalOrigin}/?code=${encodeURIComponent(pupil.code)}`;
             const dataUrl = await QRCode.toDataURL(url, {
               width: 112,
               margin: 1,

@@ -1,4 +1,9 @@
-import type { ClassroomPointAward, StudentProfile, TeacherProfile } from '../types/afl';
+import type {
+  ClassroomPointAward,
+  SchoolHouseId,
+  StudentProfile,
+  TeacherProfile,
+} from '../types/afl';
 
 export const PROFILE_LIMITS = {
   teacherDisplayName: 120,
@@ -20,12 +25,143 @@ export const PROFILE_LIMITS = {
   updatedAt: 40,
 } as const;
 
-export const PUPIL_HOUSE_OPTIONS = [
-  'Falcons',
-  'Oryx',
-  'Pearls',
-  'Dunes',
+export const PUPIL_HOUSE_OPTIONS: readonly SchoolHouseId[] = [
+  'Bell',
+  'Wright',
+  'Edison',
+  'Curie',
 ] as const;
+
+export interface SchoolHouseMeta {
+  id: SchoolHouseId;
+  name: string;
+  colourName: 'Yellow' | 'Green' | 'Blue' | 'Red';
+  hex: string;
+  accentHex: string;
+  bannerBgCls: string;
+  bannerTextCls: string;
+  badgeCls: string;
+  softCardCls: string;
+  barCls: string;
+  dotCls: string;
+}
+
+export const SCHOOL_HOUSES: Record<SchoolHouseId, SchoolHouseMeta> = {
+  Bell: {
+    id: 'Bell',
+    name: 'Bell',
+    colourName: 'Yellow',
+    hex: '#FFE600',
+    accentHex: '#CA8A04',
+    bannerBgCls: 'bg-[#FFE600]',
+    bannerTextCls: 'text-[#0A1138]',
+    badgeCls: 'border-yellow-400 bg-[#FFE600] text-[#0A1138]',
+    softCardCls: 'border-yellow-400 bg-yellow-50/80',
+    barCls: 'bg-[#FACC15]',
+    dotCls: 'bg-[#FACC15]',
+  },
+  Wright: {
+    id: 'Wright',
+    name: 'Wright',
+    colourName: 'Green',
+    hex: '#009E49',
+    accentHex: '#047857',
+    bannerBgCls: 'bg-[#009E49]',
+    bannerTextCls: 'text-white',
+    badgeCls: 'border-[#00823B] bg-[#009E49] text-white',
+    softCardCls: 'border-[#009E49] bg-emerald-50/75',
+    barCls: 'bg-[#009E49]',
+    dotCls: 'bg-[#009E49]',
+  },
+  Edison: {
+    id: 'Edison',
+    name: 'Edison',
+    colourName: 'Blue',
+    hex: '#0057E7',
+    accentHex: '#1D4ED8',
+    bannerBgCls: 'bg-[#0057E7]',
+    bannerTextCls: 'text-white',
+    badgeCls: 'border-[#0044B8] bg-[#0057E7] text-white',
+    softCardCls: 'border-[#0057E7] bg-blue-50/75',
+    barCls: 'bg-[#0057E7]',
+    dotCls: 'bg-[#0057E7]',
+  },
+  Curie: {
+    id: 'Curie',
+    name: 'Curie',
+    colourName: 'Red',
+    hex: '#D61C24',
+    accentHex: '#B91C1C',
+    bannerBgCls: 'bg-[#D61C24]',
+    bannerTextCls: 'text-white',
+    badgeCls: 'border-[#B31219] bg-[#D61C24] text-white',
+    softCardCls: 'border-[#D61C24] bg-red-50/75',
+    barCls: 'bg-[#D61C24]',
+    dotCls: 'bg-[#D61C24]',
+  },
+};
+
+export const SCHOOL_HOUSE_LIST: SchoolHouseMeta[] = PUPIL_HOUSE_OPTIONS.map(
+  (id) => SCHOOL_HOUSES[id]
+);
+
+/**
+ * Maps current and legacy house names/colours into the 4 official NIS houses:
+ * Bell (Yellow), Wright (Green), Edison (Blue), Curie (Red).
+ */
+export function normaliseSchoolHouse(raw?: string | null): SchoolHouseId | null {
+  const lower = (raw ?? '').trim().toLowerCase();
+  if (!lower) return null;
+  if (
+    lower.includes('bell') ||
+    lower.includes('yellow') ||
+    lower.includes('marigold') ||
+    lower.includes('gold') ||
+    lower.includes('dune')
+  ) {
+    return 'Bell';
+  }
+  if (
+    lower.includes('wright') ||
+    lower.includes('green') ||
+    lower.includes('emerald') ||
+    lower.includes('pearl')
+  ) {
+    return 'Wright';
+  }
+  if (
+    lower.includes('edison') ||
+    lower.includes('blue') ||
+    lower.includes('cobalt') ||
+    lower.includes('falcon')
+  ) {
+    return 'Edison';
+  }
+  if (
+    lower.includes('curie') ||
+    lower.includes('red') ||
+    lower.includes('vermilion') ||
+    lower.includes('oryx')
+  ) {
+    return 'Curie';
+  }
+  return null;
+}
+
+export function getSchoolHouseMeta(raw?: string | null): SchoolHouseMeta | null {
+  const id = normaliseSchoolHouse(raw);
+  return id ? SCHOOL_HOUSES[id] : null;
+}
+
+export function resolveStudentHouse(raw?: string | null, fallbackCode?: string): SchoolHouseId {
+  const mapped = normaliseSchoolHouse(raw);
+  if (mapped) return mapped;
+  if (fallbackCode) {
+    const hash = fallbackCode.split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
+    return PUPIL_HOUSE_OPTIONS[hash % PUPIL_HOUSE_OPTIONS.length];
+  }
+  return 'Edison';
+}
 
 export const PUPIL_TOPIC_OPTIONS = [
   'Scratch Programming',
@@ -327,9 +463,12 @@ export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): St
         }))
     : [];
 
+  const cleanedHouse = cleanText(raw?.houseTeam, PROFILE_LIMITS.studentHouseTeam);
+  const normalisedHouse = normaliseSchoolHouse(cleanedHouse) ?? cleanedHouse;
+
   return {
     preferredName: cleanText(raw?.preferredName, PROFILE_LIMITS.studentPreferredName),
-    houseTeam: cleanText(raw?.houseTeam, PROFILE_LIMITS.studentHouseTeam),
+    houseTeam: normalisedHouse,
     favouriteTopic: cleanText(raw?.favouriteTopic, PROFILE_LIMITS.studentFavouriteTopic),
     favouriteTool: cleanText(raw?.favouriteTool, PROFILE_LIMITS.studentFavouriteTool),
     codingGoal: cleanText(raw?.codingGoal, PROFILE_LIMITS.studentCodingGoal),

@@ -210,8 +210,8 @@ export function CurriculumTab() {
     const id = `unit-${Date.now()}`;
     const created: Unit = {
       id,
-      yearGroup: 'Year 5',
-      term: 'Term 2',
+      yearGroup: builderYearFilter,
+      term: builderTermFilter === 'All' ? 'Term 2' : builderTermFilter,
       title: 'New Computing Unit',
       wordWall: [{ term: 'Algorithm', definition: 'A step-by-step set of instructions.' }],
       isArchived: false,
@@ -219,7 +219,7 @@ export function CurriculumTab() {
     dataService.saveUnit(created);
     setSelectedUnitId(id);
     setUnitDraft(structuredClone(created));
-    showToast('New unit created.');
+    showToast(`New ${created.yearGroup} (${created.term}) unit created.`);
   };
 
   const handleSaveUnit = () => {
@@ -706,15 +706,16 @@ export function CurriculumTab() {
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
                   {(() => {
+                    const localBlueprint = getLocalUnitBlueprintSvg(unitDraft);
                     const blueprint = getUnitBlueprintLink(unitDraft);
-                    if (!blueprint) return null;
+                    if (!localBlueprint) return null;
                     return (
                       <a
-                        href={blueprint.url}
+                        href={localBlueprint}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
-                        title={`Open ${blueprint.code.toUpperCase()} blueprint in Master Brand Studio`}
+                        title={`Open ${blueprint ? blueprint.code.toUpperCase() : unitDraft.title} official curriculum blueprint SVG`}
                       >
                         <span>Unit Blueprint</span>
                         <ExternalLink className="h-3.5 w-3.5 text-[#2554D4]" />

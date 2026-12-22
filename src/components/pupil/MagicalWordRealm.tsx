@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
+import magicalWordRealmBannerImg from '../../assets/images/magical_word_realm_banner_1796897209609.jpg';
+import { dataService } from '../../services/dataService';
 import {
   type AiWordQuestPack,
   generateAiWordQuest,
@@ -29,8 +31,7 @@ import { AmbientAuroraGlow, CelebrationBurst } from '../shared/MotionPrimitives'
 import { SpeechButton } from '../shared/SpeechButton';
 import { ComputingSprint } from './ComputingSprint';
 
-const MAGICAL_BANNER_IMG =
-  '/src/assets/images/magical_word_realm_banner_1796897209609.jpg';
+const MAGICAL_BANNER_IMG = magicalWordRealmBannerImg;
 
 type MagicMode = 'match' | 'forge' | 'ai-quest' | 'sprint';
 
@@ -184,21 +185,48 @@ export function MagicalWordRealm({
           {mode === 'match' && (
             <SpellcraftMatchArena
               words={unit.wordWall}
-              onEarnStars={(s) => setRealmStars((prev) => prev + s)}
+              onEarnStars={(s) => {
+                setRealmStars((prev) => prev + s);
+                dataService.awardActivityReward(student.code, {
+                  activityKey: `wordrealm_match_${unit.id}_${new Date().toISOString().slice(0, 10)}`,
+                  label: `Spellcraft Match (${unit.title})`,
+                  coins: s * 5,
+                  gems: s >= 3 ? 1 : 0,
+                  xpBonus: s * 6,
+                });
+              }}
             />
           )}
 
           {mode === 'forge' && (
             <RuneLetterForgeArena
               words={unit.wordWall}
-              onEarnStars={(s) => setRealmStars((prev) => prev + s)}
+              onEarnStars={(s) => {
+                setRealmStars((prev) => prev + s);
+                dataService.awardActivityReward(student.code, {
+                  activityKey: `wordrealm_forge_${unit.id}_${new Date().toISOString().slice(0, 10)}`,
+                  label: `Rune Letter Forge (${unit.title})`,
+                  coins: s * 5,
+                  gems: 1,
+                  xpBonus: s * 6,
+                });
+              }}
             />
           )}
 
           {mode === 'ai-quest' && (
             <AiRiddleWeaverArena
               unit={unit}
-              onEarnStars={(s) => setRealmStars((prev) => prev + s)}
+              onEarnStars={(s) => {
+                setRealmStars((prev) => prev + s);
+                dataService.awardActivityReward(student.code, {
+                  activityKey: `wordrealm_aiquest_${unit.id}_${new Date().toISOString().slice(0, 10)}`,
+                  label: `AI Riddle Weaver (${unit.title})`,
+                  coins: s * 6,
+                  gems: 1,
+                  xpBonus: s * 7,
+                });
+              }}
             />
           )}
 

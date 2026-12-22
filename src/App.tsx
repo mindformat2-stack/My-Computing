@@ -8,6 +8,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { StageReveal } from './components/shared/MotionPrimitives';
+import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
 import { dataService, useAfLDatabase } from './services/dataService';
 import type { TeacherRole } from './types/afl';
 import { sanitiseLoginCode } from './utils/aflHelpers';
@@ -164,6 +165,7 @@ export default function App() {
       : null;
 
   const preferReducedMotion = Boolean(activePupil?.profile?.accessibility?.reducedMotion);
+  const preferHighContrast = Boolean(activePupil?.profile?.accessibility?.highContrast);
 
   const stageKey =
     view.kind === 'pupil' ? `pupil-${view.studentCode}` : view.kind;
@@ -246,7 +248,13 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={preferReducedMotion ? 'always' : 'user'}>
       <ErrorBoundary>
-        <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
+        <div className="relative z-0 min-h-screen isolate">
+          <SereneAuroraBackground
+            reducedMotion={preferReducedMotion}
+            highContrast={preferHighContrast}
+          />
+          <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
+        </div>
       </ErrorBoundary>
     </MotionConfig>
   );

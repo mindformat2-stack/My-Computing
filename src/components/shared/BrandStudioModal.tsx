@@ -7,7 +7,6 @@ import {
   BRAND_UI_AND_PRINTABLE_LINKS,
   BRAND_UNIT_BLUEPRINT_LINKS,
   HOUSE_STYLE_TOKENS,
-  MASTER_BRAND_STUDIO_URL,
 } from '../../data/brandStudioLinks';
 import {
   HOUSE_STYLE_CRESTS,
@@ -52,6 +51,26 @@ const TEMPLATE_ASSET_BY_ID: Record<string, string> = {
   'touchpoint-poster': HOUSE_STYLE_TEMPLATES.poster,
   'touchpoint-web': HOUSE_STYLE_TEMPLATES.web,
 };
+
+const LOCKUP_ASSET_BY_ID: Record<string, string> = {
+  'cobrand-nis': HOUSE_STYLE_CRESTS.nisWestBay,
+  horizontal: HOUSE_STYLE_LOGOS.emblemSvg,
+  stacked: HOUSE_STYLE_LOGOS.stacked,
+  emblem: HOUSE_STYLE_LOGOS.emblem,
+  'poster-header': HOUSE_STYLE_TEMPLATES.poster,
+};
+
+const SECTION_TAB_BY_ID: Record<string, StudioSectionTab> = {
+  top: 'overview',
+  'the-brief': 'lockups',
+  'icon-foundry': 'icons',
+  'ui-elements': 'lockups',
+  'curriculum-atlas': 'units',
+  'visual-language': 'overview',
+  'export-kit': 'lockups',
+};
+
+const BRAND_MANIFEST_LOCAL_URL = '/assets/house-style/00-START-HERE/brand-manifest.json';
 
 export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
   const [tab, setTab] = useState<StudioSectionTab>('overview');
@@ -122,12 +141,12 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
 
             <div className="flex items-center gap-2 shrink-0">
               <a
-                href={MASTER_BRAND_STUDIO_URL}
+                href={BRAND_MANIFEST_LOCAL_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="studio-btn-primary text-xs px-3.5 py-2 whitespace-nowrap"
               >
-                <span>Open Full Studio</span>
+                <span>Brand Manifest JSON</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
               <button
@@ -287,23 +306,22 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                 </div>
               </section>
 
-              {/* Direct Section Links */}
+              {/* Direct Section Navigation */}
               <section className="studio-card p-5 space-y-3">
                 <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#475467]">
-                  Direct Master Brand Studio Sections
+                  Jump to Brand Studio Sections
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {BRAND_SECTION_LINKS.map((link) => (
-                    <a
+                    <button
                       key={link.id}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex h-10 items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
+                      type="button"
+                      onClick={() => setTab(SECTION_TAB_BY_ID[link.id] ?? 'overview')}
+                      className="flex h-10 items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 text-left text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
                     >
                       <span className="truncate">{link.label}</span>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#475467]" />
-                    </a>
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                    </button>
                   ))}
                 </div>
               </section>
@@ -343,18 +361,21 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                 </div>
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-2">
-                  {BRAND_LOCKUP_LINKS.map((link) => (
-                    <a
-                      key={link.id}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex h-10 items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
-                    >
-                      <span className="truncate">{link.label}</span>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#475467]" />
-                    </a>
-                  ))}
+                  {BRAND_LOCKUP_LINKS.map((link) => {
+                    const localAsset = LOCKUP_ASSET_BY_ID[link.id] ?? HOUSE_STYLE_LOGOS.emblem;
+                    return (
+                      <a
+                        key={link.id}
+                        href={localAsset}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex h-10 items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
+                      >
+                        <span className="truncate">{link.label}</span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#475467]" />
+                      </a>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -368,7 +389,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                     return (
                       <a
                         key={link.id}
-                        href={link.url}
+                        href={tplSrc ?? BRAND_MANIFEST_LOCAL_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="group overflow-hidden rounded-xl border border-[#111827]/12 bg-white hover:border-[#2554D4] transition-colors"
@@ -427,7 +448,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                   return (
                     <a
                       key={icon.id}
-                      href={icon.url}
+                      href={localSvg ?? BRAND_MANIFEST_LOCAL_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex h-16 items-center justify-between gap-2.5 rounded-xl border border-[#111827]/12 bg-white px-3 text-xs hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
@@ -489,7 +510,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                   return (
                     <a
                       key={unit.code}
-                      href={unit.url}
+                      href={localSvg ?? BRAND_MANIFEST_LOCAL_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group overflow-hidden rounded-xl border border-[#111827]/12 bg-white hover:border-[#2554D4] transition-colors"

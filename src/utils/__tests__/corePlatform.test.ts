@@ -122,10 +122,23 @@ test('Default Specialist Admin PIN is 2361 and firestore.rules allows all Studen
     ],
   });
 
+  assert.equal(fullProfile.houseTeam, 'Edison');
+
   for (const key of Object.keys(fullProfile)) {
     assert.ok(
       rulesText.includes(`'${key}'`),
       `Expected firestore.rules isValidStudentProfile to allow key '${key}'`
+    );
+  }
+  for (const scheduleKey of [
+    'pushedFocusSignal',
+    'classPointsByClass',
+    'classPointHistory',
+    'houseBonusPoints',
+  ]) {
+    assert.ok(
+      rulesText.includes(`'${scheduleKey}'`),
+      `Expected firestore.rules isValidSchedule to allow key '${scheduleKey}'`
     );
   }
   assert.ok(rulesText.includes("'supportFlags'"), 'Expected firestore.rules to allow supportFlags on students');

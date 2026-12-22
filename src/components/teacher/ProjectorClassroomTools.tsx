@@ -11,23 +11,31 @@ import {
   Plus,
   RotateCcw,
   Shield,
+  Sparkles,
   ThumbsDown,
   ThumbsUp,
   Trophy,
+  Users,
   VolumeX,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { dataService } from '../../services/dataService';
+import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   Lesson,
   ProjectorExitPoll,
   QuizQuestion,
+  SchoolHouseId,
   Student,
   Unit,
 } from '../../types/afl';
+import { getLessonKeyWords } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
-import { PUPIL_HOUSE_OPTIONS } from '../../utils/profileHelpers';
+import {
+  normaliseSchoolHouse,
+  SCHOOL_HOUSE_LIST,
+  SCHOOL_HOUSES,
+} from '../../utils/profileHelpers';
 
 // ============================================================================
 // 1. VISUAL NOISE / FOCUS MODE INDICATOR (PAIRS WITH NETSUPPORT LOCK/UNLOCK)
@@ -70,31 +78,68 @@ const FOCUS_PRESETS: FocusPreset[] = [
   },
 ];
 
-export function ProjectorFocusBanner() {
+export function ProjectorFocusBanner({ selectedClass }: { selectedClass?: string }) {
+  const db = useAfLDatabase();
   const [mode, setMode] = useState<FocusModeId>('none');
+  const pushedSignal = db.settings.schedule.pushedFocusSignal ?? null;
+
+  const isPushedForMode =
+    mode !== 'none' &&
+    pushedSignal?.mode === mode &&
+    (!selectedClass || !pushedSignal.className || pushedSignal.className === selectedClass);
+
   const activePreset = FOCUS_PRESETS.find((p) => p.id === mode) ?? null;
 
   const handleSelect = (nextMode: FocusModeId) => {
-    setMode((prev) => (prev === nextMode ? 'none' : nextMode));
+    const toggled = mode === nextMode ? 'none' : nextMode;
+    setMode(toggled);
+    if (toggled === 'none' && pushedSignal) {
+      dataService.updateScheduleSettings({ pushedFocusSignal: null });
+    }
+    magicSoundFx.playTap();
+  };
+
+  const handlePushToPupils = (targetMode: Exclude<FocusModeId, 'none'>) => {
+    dataService.updateScheduleSettings({
+      pushedFocusSignal: {
+        mode: targetMode,
+        ...(selectedClass ? { className: selectedClass } : {}),
+        pushedAt: new Date().toISOString(),
+      },
+    });
+    magicSoundFx.playTap();
+  };
+
+  const handleClearAll = () => {
+    setMode('none');
+    dataService.updateScheduleSettings({ pushedFocusSignal: null });
     magicSoundFx.playTap();
   };
 
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 shadow-xs">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-          Classroom Focus Signal
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+            Classroom Focus Signal
+          </span>
+          {pushedSignal && (
+            <span className="text-[11px] font-semibold text-indigo-800">
+              · Live on {pushedSignal.className ? `Class ${pushedSignal.className}` : 'All Pupils'} screens
+            </span>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {FOCUS_PRESETS.map((preset) => {
             const active = mode === preset.id;
+            const pushedHere = pushedSignal?.mode === preset.id;
             return (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => handleSelect(preset.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                  active
+                  active || pushedHere
                     ? preset.btnActiveClass
                     : 'border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100'
                 }`}
@@ -106,12 +151,12 @@ export function ProjectorFocusBanner() {
               </button>
             );
           })}
-          {mode !== 'none' && (
+          {(mode !== 'none' || pushedSignal) && (
             <button
               type="button"
-              onClick={() => setMode('none')}
+              onClick={handleClearAll}
               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-              title="Hide focus banner"
+              title="Hide focus banner and clear from pupil screens"
             >
               <X className="h-3.5 w-3.5" />
               Hide
@@ -120,7 +165,7 @@ export function ProjectorFocusBanner() {
         </div>
       </div>
 
-      {activePreset && (
+      {activePreset && activePreset.id !== 'none' && (
         <div
           className={`rounded-2xl border-2 px-6 py-4 shadow-sm flex flex-wrap items-center justify-between gap-3 ${activePreset.bannerClass}`}
         >
@@ -139,13 +184,32 @@ export function ProjectorFocusBanner() {
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setMode('none')}
-            className="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 transition-colors"
-          >
-            Clear Banner
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isPushedForMode ? (
+              <button
+                type="button"
+                onClick={() => dataService.updateScheduleSettings({ pushedFocusSignal: null })}
+                className="rounded-xl bg-emerald-500/25 border border-emerald-200/50 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-500/35 transition-colors whitespace-nowrap"
+              >
+                Pushed to {selectedClass ? `Class ${selectedClass}` : 'Pupils'} · Stop Pushing
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handlePushToPupils(activePreset.id as Exclude<FocusModeId, 'none'>)}
+                className="rounded-xl bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-100 transition-colors whitespace-nowrap"
+              >
+                Push to {selectedClass ? `Class ${selectedClass}` : 'Pupil Screens'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="rounded-xl bg-white/15 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/25 transition-colors whitespace-nowrap"
+            >
+              Clear Banner
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -170,7 +234,10 @@ export function ProjectorStepsAndVocabPanel({
     return activeLesson.objectives.map((o) => o.text);
   }, [activeLesson]);
 
-  const wordWall = activeUnit.wordWall ?? [];
+  const wordWall = useMemo(
+    () => getLessonKeyWords(activeUnit, activeLesson),
+    [activeUnit, activeLesson]
+  );
 
   const [completedIndices, setCompletedIndices] = useState<number[]>([]);
   const [vocabStart, setVocabStart] = useState(0);
@@ -269,11 +336,17 @@ export function ProjectorStepsAndVocabPanel({
       {/* Right: Key Vocabulary Spotlight (1-3 Huge Words) */}
       <section className="lg:col-span-5 rounded-2xl border-2 border-indigo-900 bg-indigo-50/40 p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-indigo-800" />
-            <h3 className="font-display text-lg font-extrabold text-slate-950">
-              Key Words Spotlight
-            </h3>
+          <div>
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-indigo-800" />
+              <h3 className="font-display text-lg font-extrabold text-slate-950">
+                Key Words Spotlight
+              </h3>
+            </div>
+            <p className="mt-0.5 text-xs font-semibold text-indigo-800">
+              Lesson {activeLesson.lessonNumber} only · {wordWall.length} key term
+              {wordWall.length === 1 ? '' : 's'}
+            </p>
           </div>
           <div className="flex items-center gap-1">
             {([1, 2, 3] as const).map((n) => (
@@ -303,7 +376,9 @@ export function ProjectorStepsAndVocabPanel({
         </div>
 
         {visibleWords.length === 0 ? (
-          <p className="text-sm text-slate-600">No vocabulary terms defined for this unit yet.</p>
+          <p className="text-sm text-slate-600">
+            No key vocabulary terms defined for Lesson {activeLesson.lessonNumber} yet.
+          </p>
         ) : (
           <div className="space-y-3">
             {visibleWords.map((item) => (
@@ -611,7 +686,7 @@ export function ProjectorExitPollPanel({
 }
 
 // ============================================================================
-// 4. CLASSROOM CHALLENGE / HOUSE POINTS TALLY (FALCONS, ORYX, PEARLS, DUNES)
+// 4. HOUSE POINTS TALLY (BELL · WRIGHT · EDISON · CURIE) & LIVE CLASS POINTS
 // ============================================================================
 interface ProjectorHouseTallyPanelProps {
   selectedClass: string;
@@ -619,78 +694,156 @@ interface ProjectorHouseTallyPanelProps {
   allStudents: Student[];
 }
 
-const HOUSE_STYLES: Record<
-  string,
-  { border: string; bg: string; badge: string; bar: string }
-> = {
-  Falcons: {
-    border: 'border-indigo-300',
-    bg: 'bg-indigo-50/60',
-    badge: 'bg-indigo-800 text-white',
-    bar: 'bg-indigo-700',
-  },
-  Oryx: {
-    border: 'border-emerald-300',
-    bg: 'bg-emerald-50/60',
-    badge: 'bg-emerald-700 text-white',
-    bar: 'bg-emerald-600',
-  },
-  Pearls: {
-    border: 'border-sky-300',
-    bg: 'bg-sky-50/60',
-    badge: 'bg-sky-700 text-white',
-    bar: 'bg-sky-600',
-  },
-  Dunes: {
-    border: 'border-amber-300',
-    bg: 'bg-amber-50/60',
-    badge: 'bg-amber-500 text-slate-950',
-    bar: 'bg-amber-500',
-  },
-};
+const CLASS_POINT_PRESETS = [
+  'Quiet Lab Entry',
+  'Focused Coding',
+  'Superb Teamwork',
+  '100% Logged Off Neatly',
+];
 
 export function ProjectorHouseTallyPanel({
   selectedClass,
   classStudents,
   allStudents,
 }: ProjectorHouseTallyPanelProps) {
+  const db = useAfLDatabase();
   const [scope, setScope] = useState<'class' | 'school'>('class');
-  const [sessionBonus, setSessionBonus] = useState<Record<string, number>>({});
+  const [classReason, setClassReason] = useState<string>(CLASS_POINT_PRESETS[0]);
+  const [classAwardFlash, setClassAwardFlash] = useState<string | null>(null);
 
   const pool = scope === 'class' ? classStudents : allStudents;
+  const savedHouseBonuses = db.settings.schedule.houseBonusPoints ?? {};
+  const classPointsTotal = db.settings.schedule.classPointsByClass?.[selectedClass] ?? 0;
+  const recentClassAwards = useMemo(
+    () =>
+      (db.settings.schedule.classPointHistory ?? [])
+        .filter((a) => a.className === selectedClass)
+        .slice(0, 3),
+    [db.settings.schedule.classPointHistory, selectedClass]
+  );
 
   const standings = useMemo(() => {
-    return PUPIL_HOUSE_OPTIONS.map((house) => {
-      const members = pool.filter((s) => s.active && s.profile?.houseTeam === house);
+    return SCHOOL_HOUSE_LIST.map((meta) => {
+      const members = pool.filter(
+        (s) => s.active && normaliseSchoolHouse(s.profile?.houseTeam) === meta.id
+      );
       const savedPts = members.reduce((sum, s) => sum + (s.profile?.classroomPoints ?? 0), 0);
-      const bonus = sessionBonus[house] ?? 0;
+      const bonus = savedHouseBonuses[meta.id] ?? 0;
       return {
-        house,
+        meta,
         memberCount: members.length,
         savedPts,
         bonus,
         total: savedPts + bonus,
       };
     }).sort((a, b) => b.total - a.total);
-  }, [pool, sessionBonus]);
+  }, [pool, savedHouseBonuses]);
 
   const maxTotal = Math.max(1, ...standings.map((s) => s.total));
 
-  const addHouseBonus = (house: string, pts: number) => {
-    setSessionBonus((prev) => ({ ...prev, [house]: (prev[house] ?? 0) + pts }));
+  const addHouseBonus = (house: SchoolHouseId, pts: number) => {
+    dataService.awardHouseBonusPoints({ house, points: pts });
     magicSoundFx.playSpellMatch(2);
   };
 
+  const handleAwardClassPoints = (pts: number) => {
+    if (!selectedClass) return;
+    const res = dataService.awardClassPoints({
+      className: selectedClass,
+      points: pts,
+      reason: classReason,
+    });
+    if (res) {
+      magicSoundFx.playVictoryFanfare();
+      setClassAwardFlash(`+${pts} Class ${pts === 1 ? 'Point' : 'Points'} for Class ${selectedClass}!`);
+      window.setTimeout(() => setClassAwardFlash(null), 2600);
+    }
+  };
+
   return (
-    <section className="rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-5">
+    <section className="rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-6">
+      {/* Live Teacher Class Points Banner */}
+      <div className="rounded-2xl border-2 border-[#0057E7]/30 bg-blue-50/50 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0057E7] text-white shrink-0">
+              <Users className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0057E7]">
+                Teacher Class Points · Team Cup
+              </p>
+              <h3 className="font-display text-lg font-extrabold text-slate-950">
+                Class {selectedClass} —{' '}
+                <span className="font-mono text-[#0057E7] tabular-nums">
+                  {classPointsTotal} Class {classPointsTotal === 1 ? 'Point' : 'Points'}
+                </span>
+              </h3>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[1, 2, 5, 10].map((pts) => (
+              <button
+                key={pts}
+                type="button"
+                onClick={() => handleAwardClassPoints(pts)}
+                className="inline-flex items-center gap-1 rounded-xl bg-[#0057E7] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#0044B8] transition-colors shadow-xs"
+              >
+                <Sparkles className="h-3.5 w-3.5" />+{pts} Class {pts === 1 ? 'Pt' : 'Pts'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold text-slate-600">Reason:</span>
+          {CLASS_POINT_PRESETS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setClassReason(preset)}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                classReason === preset
+                  ? 'border-[#0057E7] bg-[#0057E7] text-white'
+                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {preset}
+            </button>
+          ))}
+          {classAwardFlash && (
+            <span className="ml-auto rounded-lg bg-[#009E49] px-3 py-1 text-xs font-extrabold text-white">
+              {classAwardFlash}
+            </span>
+          )}
+        </div>
+
+        {recentClassAwards.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-blue-200/70 pt-2.5 text-[11px] text-slate-700">
+            <span className="font-bold text-slate-500">Recent:</span>
+            {recentClassAwards.map((aw) => (
+              <span
+                key={aw.id}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-0.5 font-semibold"
+              >
+                <span className="font-mono font-extrabold text-[#0057E7]">+{aw.points}</span>
+                <span>{aw.reason}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 4 Official School Houses Tally: Bell (Yellow), Wright (Green), Edison (Blue), Curie (Red) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-slate-950 shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFE600] text-[#0A1138] border border-yellow-400 shrink-0">
             <Trophy className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-              House Computing Challenge
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              House Computing Challenge · Bell · Wright · Edison · Curie
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
               House Points Tally ({scope === 'class' ? `Class ${selectedClass}` : 'All Years'})
@@ -704,7 +857,7 @@ export function ProjectorHouseTallyPanel({
             onClick={() => setScope('class')}
             className={`rounded-lg px-3 py-1.5 text-xs font-bold border ${
               scope === 'class'
-                ? 'border-indigo-900 bg-indigo-800 text-white'
+                ? 'border-slate-900 bg-slate-900 text-white'
                 : 'border-slate-300 bg-slate-50 text-slate-700'
             }`}
           >
@@ -715,7 +868,7 @@ export function ProjectorHouseTallyPanel({
             onClick={() => setScope('school')}
             className={`rounded-lg px-3 py-1.5 text-xs font-bold border ${
               scope === 'school'
-                ? 'border-indigo-900 bg-indigo-800 text-white'
+                ? 'border-slate-900 bg-slate-900 text-white'
                 : 'border-slate-300 bg-slate-50 text-slate-700'
             }`}
           >
@@ -726,57 +879,58 @@ export function ProjectorHouseTallyPanel({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {standings.map((item, rankIdx) => {
-          const style = HOUSE_STYLES[item.house] ?? HOUSE_STYLES.Falcons;
+          const meta = SCHOOL_HOUSES[item.meta.id];
           const widthPct = Math.round((item.total / maxTotal) * 100);
           return (
             <div
-              key={item.house}
-              className={`rounded-2xl border-2 p-4 space-y-3 ${style.border} ${style.bg}`}
+              key={meta.id}
+              className={`rounded-2xl border-2 overflow-hidden bg-white shadow-xs ${meta.softCardCls}`}
             >
-              <div className="flex items-center justify-between gap-2">
+              {/* Authentic School House Colour Header Banner */}
+              <div
+                className={`flex items-center justify-between px-4 py-2.5 ${meta.bannerBgCls} ${meta.bannerTextCls}`}
+              >
                 <div className="flex items-center gap-2.5">
-                  <span
-                    className={`inline-flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold ${style.badge}`}
-                  >
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-black/15 font-mono text-xs font-extrabold">
                     #{rankIdx + 1}
                   </span>
-                  <div>
-                    <h4 className="font-display text-lg font-extrabold text-slate-950 flex items-center gap-1.5">
-                      <Shield className="h-4 w-4 opacity-80" />
-                      {item.house}
-                    </h4>
-                    <p className="text-[11px] font-semibold text-slate-600">
-                      {item.memberCount} pupils assigned · {item.savedPts} profile pts
-                    </p>
+                  <h4 className="font-display text-lg font-black uppercase tracking-wide flex items-center gap-1.5">
+                    <Shield className="h-4 w-4" />
+                    {meta.name}
+                  </h4>
+                  <span className="text-[11px] font-bold opacity-85">({meta.colourName})</span>
+                </div>
+                <div className="font-mono text-2xl font-black tabular-nums">{item.total}</div>
+              </div>
+
+              <div className="p-4 space-y-3 bg-white/85">
+                <p className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                  {item.memberCount} pupils · {item.savedPts} pupil pts · +{item.bonus} house bonus
+                </p>
+
+                <div className="h-3.5 w-full overflow-hidden rounded-full bg-slate-100 border border-slate-200">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${meta.barCls}`}
+                    style={{ width: `${Math.max(item.total > 0 ? 6 : 0, widthPct)}%` }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] font-bold text-slate-600">
+                    Teacher House Points:
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 5].map((pts) => (
+                      <button
+                        key={pts}
+                        type="button"
+                        onClick={() => addHouseBonus(meta.id, pts)}
+                        className="rounded-lg bg-white border border-slate-300 px-2.5 py-1 text-xs font-extrabold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
+                      >
+                        +{pts}
+                      </button>
+                    ))}
                   </div>
-                </div>
-                <div className="font-mono text-2xl font-extrabold text-slate-950 tabular-nums">
-                  {item.total}
-                </div>
-              </div>
-
-              <div className="h-3.5 w-full overflow-hidden rounded-full bg-white border border-slate-200">
-                <div
-                  className={`h-full rounded-full transition-all duration-300 ${style.bar}`}
-                  style={{ width: `${Math.max(item.total > 0 ? 6 : 0, widthPct)}%` }}
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] font-bold text-slate-600">
-                  Live House Bonus: +{item.bonus}
-                </span>
-                <div className="flex items-center gap-1">
-                  {[1, 2, 5].map((pts) => (
-                    <button
-                      key={pts}
-                      type="button"
-                      onClick={() => addHouseBonus(item.house, pts)}
-                      className="rounded-lg bg-white border border-slate-300 px-2.5 py-1 text-xs font-extrabold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
-                    >
-                      +{pts}
-                    </button>
-                  ))}
                 </div>
               </div>
             </div>

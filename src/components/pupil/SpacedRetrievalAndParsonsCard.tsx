@@ -6,10 +6,11 @@ import {
   Sparkles,
   XCircle,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { useAfLDatabase } from '../../services/dataService';
+import { useEffect, useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, QuizQuestion, Student, Unit } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 
 interface Props {
@@ -73,6 +74,7 @@ const PARSONS_BY_YEAR: Record<string, { title: string; predictPrompt: string; or
 
 export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesson }: Props) {
   const db = useAfLDatabase();
+  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
 
   // 1. Spaced Retrieval Question ("Brain Boost") — prioritises teacher custom questions for this lesson,
   //    or pulls a flashback question from an earlier lesson in this unit / year group.
@@ -95,7 +97,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
         correctIndex: q.correctIndex,
         explanation: q.misconceptionTag
           ? `Key check (${q.bloomLevel}): watch out for "${q.misconceptionTag}".`
-          : `Well done tackling Mr. Mohammed Omar's ${q.bloomLevel} challenge!`,
+          : `Well done tackling ${liveTeacherName}'s ${q.bloomLevel} challenge!`,
       };
     }
 
@@ -133,7 +135,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
       }
     }
     return null;
-  }, [db.lessons, db.units, db.settings.schedule.customQuestionsByLesson, activeLesson, activeUnit, student.yearGroup]);
+  }, [db.lessons, db.units, db.settings.schedule.customQuestionsByLesson, activeLesson, activeUnit, student.yearGroup, liveTeacherName]);
 
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
 
@@ -143,6 +145,16 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
     parsonsSpec.scrambledOrder.map((idx) => parsonsSpec.ordered[idx].id)
   );
   const [parsonsResult, setParsonsResult] = useState<'idle' | 'correct' | 'try-again'>('idle');
+
+  // Reset interactive state whenever the active lesson or year group changes
+  useEffect(() => {
+    setSelectedChoice(null);
+  }, [activeLesson.id]);
+
+  useEffect(() => {
+    setOrderIds(parsonsSpec.scrambledOrder.map((idx) => parsonsSpec.ordered[idx].id));
+    setParsonsResult('idle');
+  }, [student.yearGroup, activeLesson.id, parsonsSpec]);
 
   const moveBlock = (index: number, delta: -1 | 1) => {
     const target = index + delta;
@@ -155,10 +167,33 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
     setParsonsResult('idle');
   };
 
+  const handleChooseRetrieval = (idx: number) => {
+    if (selectedChoice !== null || !retrievalItem) return;
+    setSelectedChoice(idx);
+    if (idx === retrievalItem.correctIndex) {
+      dataService.awardActivityReward(student.code, {
+        activityKey: `brain_boost_${activeLesson.id}`,
+        label: `Brain Boost Retrieval (${activeLesson.title})`,
+        coins: 10,
+        gems: 0,
+        xpBonus: 12,
+      });
+    }
+  };
+
   const checkParsonsOrder = () => {
     const expected = parsonsSpec.ordered.map((s) => s.id);
     const matches = orderIds.every((id, i) => id === expected[i]);
     setParsonsResult(matches ? 'correct' : 'try-again');
+    if (matches) {
+      dataService.awardActivityReward(student.code, {
+        activityKey: `parsons_${student.yearGroup}_${activeLesson.id}`,
+        label: `Parsons Code Puzzle (${student.yearGroup})`,
+        coins: 12,
+        gems: 1,
+        xpBonus: 15,
+      });
+    }
   };
 
   const resetParsons = () => {
@@ -201,7 +236,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
                 <button
                   key={idx}
                   type="button"
-                  onClick={() => setSelectedChoice(idx)}
+                  onClick={() => handleChooseRetrieval(idx)}
                   className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition-colors ${btnCls}`}
                 >
                   <span>

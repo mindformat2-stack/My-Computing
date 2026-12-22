@@ -64,7 +64,11 @@ export function BehaviourAndFeedbackHub() {
 
   const [selectedClass, setSelectedClass] = useState<string>('');
   useEffect(() => {
-    if (classesInYear.length > 0 && !classesInYear.includes(selectedClass)) {
+    if (classesInYear.length === 0) {
+      if (selectedClass) setSelectedClass('');
+      return;
+    }
+    if (!classesInYear.includes(selectedClass)) {
       setSelectedClass(classesInYear[0]);
     }
   }, [classesInYear, selectedClass]);
@@ -76,7 +80,11 @@ export function BehaviourAndFeedbackHub() {
 
   const [selectedStudentCode, setSelectedStudentCode] = useState<string>('');
   useEffect(() => {
-    if (studentsInClass.length > 0 && !studentsInClass.some((s) => s.code === selectedStudentCode)) {
+    if (studentsInClass.length === 0) {
+      if (selectedStudentCode) setSelectedStudentCode('');
+      return;
+    }
+    if (!studentsInClass.some((s) => s.code === selectedStudentCode)) {
       setSelectedStudentCode(studentsInClass[0].code);
     }
   }, [studentsInClass, selectedStudentCode]);

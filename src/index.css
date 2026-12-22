@@ -91,6 +91,10 @@
 }
 
 @layer base {
+  html {
+    background-color: #f8fafc;
+  }
+
   html,
   body {
     overflow-x: clip;
@@ -98,12 +102,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--studio-canvas);
-    background-image:
-      linear-gradient(to right, rgba(17, 24, 39, 0.032) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(17, 24, 39, 0.032) 1px, transparent 1px);
-    background-size: 24px 24px;
-    color: var(--ink-primary);
+    background-color: transparent;
+    color: #0f172a;
     line-height: 1.6;
   }
 
@@ -135,32 +135,40 @@
 /* Centralised Daylight Atelier Surface & Interaction Utilities */
 @layer components {
   .atelier-canvas {
-    background-color: #f7f6f2;
+    background-color: transparent;
     background-image:
-      linear-gradient(to right, rgba(17, 24, 39, 0.032) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(17, 24, 39, 0.032) 1px, transparent 1px);
+      linear-gradient(to right, rgba(15, 23, 42, 0.022) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.022) 1px, transparent 1px);
     background-size: 24px 24px;
   }
 
   .studio-card {
-    background-color: #ffffff;
-    border: 1px solid rgba(17, 24, 39, 0.12);
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(15, 23, 42, 0.11);
+    color: #0f172a;
     min-width: 0;
     overflow-wrap: break-word;
-    @apply rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition-shadow duration-200;
+    @apply rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-shadow duration-200;
   }
 
   .studio-card-interactive {
-    background-color: #ffffff;
-    border: 1px solid rgba(17, 24, 39, 0.12);
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(15, 23, 42, 0.11);
+    color: #0f172a;
     min-width: 0;
     overflow-wrap: break-word;
-    @apply rounded-2xl shadow-[0_1px_2px_rgba(17,24,39,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2554D4]/45 hover:shadow-[0_6px_18px_rgba(17,24,39,0.07)];
+    @apply rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2554D4]/45 hover:bg-white/95 hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)];
   }
 
   .studio-panel {
-    background-color: #f7f6f2;
-    border: 1px solid rgba(17, 24, 39, 0.12);
+    background-color: rgba(248, 250, 252, 0.84);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(15, 23, 42, 0.1);
     min-width: 0;
     overflow-wrap: break-word;
     @apply rounded-xl;
@@ -196,10 +204,12 @@
     box-shadow: 0 2px 10px rgba(17, 24, 39, 0.07);
   }
 
-  /* Modular House-Style Divided Cards mapped to --house-* variables with AAA 3D Bevel & Glow */
+  /* Modular House-Style Divided Cards mapped to --house-* variables with AAA 3D Bevel & Translucent Glass Surface */
   .house-card-red,
   .house-card-vermilion {
-    background-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 3px solid var(--house-red);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -210,7 +220,9 @@
 
   .house-card-blue,
   .house-card-cobalt {
-    background-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 3px solid var(--house-blue);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -221,7 +233,9 @@
 
   .house-card-green,
   .house-card-emerald {
-    background-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 3px solid var(--house-green);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -233,7 +247,9 @@
   .house-card-yellow,
   .house-card-marigold,
   .house-card-amber {
-    background-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     border: 3px solid var(--house-yellow);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -707,6 +723,246 @@
   animation-iteration-count: infinite;
 }
 
+/* ============================================================================
+   ELEGANT LESSON-THEMED FLIP CARD BACKDROP ANIMATIONS
+   Whisper-smooth, GPU-composited (transform / opacity / stroke-dashoffset),
+   exciting yet never disruptive to pupil reading.
+   ============================================================================ */
+@keyframes flipOrbDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(-14px, 12px, 0) scale(1.12);
+    opacity: 0.95;
+  }
+}
+
+@keyframes flipOrbDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate3d(16px, -10px, 0) scale(0.95);
+    opacity: 0.92;
+  }
+}
+
+@keyframes flipSatinSheen {
+  0%, 74% {
+    transform: translate3d(-120%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  82% {
+    opacity: 1;
+  }
+  96%, 100% {
+    transform: translate3d(380%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes flipDashFlow {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -56;
+  }
+}
+
+@keyframes flipFloatSoftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes flipFloatSoftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 5px, 0);
+  }
+}
+
+@keyframes flipBreatheSoft {
+  0%, 100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes flipSpinSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes flipSpinReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.flip-card-orb-a {
+  animation: flipOrbDriftA 14s ease-in-out infinite;
+}
+
+.flip-card-orb-b {
+  animation: flipOrbDriftB 17s ease-in-out infinite;
+}
+
+.flip-card-sheen {
+  animation: flipSatinSheen 9.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.flip-svg-dash {
+  animation: flipDashFlow 6.5s linear infinite;
+}
+
+.flip-svg-float-a {
+  animation: flipFloatSoftA 7.5s ease-in-out infinite;
+}
+
+.flip-svg-float-b {
+  animation: flipFloatSoftB 9s ease-in-out infinite;
+}
+
+.flip-svg-breathe {
+  animation: flipBreatheSoft 4.8s ease-in-out infinite;
+}
+
+.flip-svg-spin-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flipSpinSlow 42s linear infinite;
+}
+
+.flip-svg-spin-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flipSpinReverse 38s linear infinite;
+}
+
+[data-high-contrast='true'] .flip-card-backdrop,
+[data-high-contrast='true'] .serene-aurora-bg {
+  display: none !important;
+}
+
+/* ============================================================================
+   GLOBAL "SERENE AURORA & GOLDEN SPARKLES" AMBIENT BACKGROUND ANIMATIONS
+   Pure GPU-composited (transform & opacity) at 60fps for school laptops & iPads.
+   ============================================================================ */
+@keyframes sereneOrbDrift1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: translate3d(5vw, 4vh, 0) scale(1.09);
+    opacity: 1;
+  }
+}
+
+@keyframes sereneOrbDrift2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.02);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate3d(-5.5vw, 5vh, 0) scale(0.95);
+    opacity: 1;
+  }
+}
+
+@keyframes sereneOrbDrift3 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.98);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(4vw, -5vh, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes sereneOrbDrift4 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.86;
+  }
+  50% {
+    transform: translate3d(-4.5vw, -4vh, 0) scale(1.07);
+    opacity: 1;
+  }
+}
+
+@keyframes sereneMoteFloatUp {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.7);
+    opacity: 0;
+  }
+  16% {
+    opacity: var(--mote-peak-opacity, 0.48);
+  }
+  55% {
+    transform: translate3d(var(--mote-drift-x, 14px), -55vh, 0) scale(1.08);
+    opacity: var(--mote-peak-opacity, 0.48);
+  }
+  88% {
+    opacity: calc(var(--mote-peak-opacity, 0.48) * 0.55);
+  }
+  100% {
+    transform: translate3d(calc(var(--mote-drift-x, 14px) * -0.5), -112vh, 0) scale(0.75);
+    opacity: 0;
+  }
+}
+
+.serene-orb {
+  will-change: transform, opacity;
+}
+
+.serene-orb-1 {
+  animation: sereneOrbDrift1 25s ease-in-out infinite;
+}
+
+.serene-orb-2 {
+  animation: sereneOrbDrift2 29s ease-in-out infinite;
+}
+
+.serene-orb-3 {
+  animation: sereneOrbDrift3 23s ease-in-out infinite;
+}
+
+.serene-orb-4 {
+  animation: sereneOrbDrift4 27s ease-in-out infinite;
+}
+
+.serene-mote {
+  will-change: transform, opacity;
+  animation-name: sereneMoteFloatUp;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+[data-aurora-reduced='true'] .serene-orb {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .verified-gold-ring-animate,
   .animate-aurora-slow,
@@ -723,8 +979,23 @@
   .animate-coin-float,
   .animate-bird-hop,
   .animate-legendary-aura,
+  .flip-card-orb-a,
+  .flip-card-orb-b,
+  .flip-card-sheen,
+  .flip-svg-dash,
+  .flip-svg-float-a,
+  .flip-svg-float-b,
+  .flip-svg-breathe,
+  .flip-svg-spin-slow,
+  .flip-svg-spin-reverse,
+  .serene-orb,
+  .serene-mote,
   .studio-btn-primary:hover:not(:disabled)::after {
     animation: none !important;
+  }
+
+  .serene-motes-layer {
+    display: none !important;
   }
 
   .studio-card-interactive:hover,

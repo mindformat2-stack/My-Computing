@@ -16,6 +16,7 @@ import type {
   TeacherNote,
   TrendDirection,
   Unit,
+  WordWallItem,
   YearGroup,
 } from '../types/afl';
 
@@ -967,4 +968,130 @@ export function getGameTypeLabel(gameType: Lesson['gameType']): string {
     case 'sequence':
       return 'Sequence Builder';
   }
+}
+
+const KEYWORD_STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'from',
+  'that',
+  'this',
+  'your',
+  'into',
+  'using',
+  'make',
+  'tool',
+  'data',
+  'code',
+  'block',
+]);
+
+/**
+ * Returns only the vocabulary items from a unit's wordWall that directly relate to
+ * the current lesson (matching title, objectives, homePack, teachingAids, quickTip,
+ * and lesson game items), falling back to a small deterministic lesson-number slice
+ * when no literal term matches exist.
+ */
+export function getLessonKeyWords(unit: Unit, lesson: Lesson): WordWallItem[] {
+  const wall = unit.wordWall ?? [];
+  if (wall.length === 0) return [];
+
+  const primaryCorpus = [
+    lesson.title,
+    lesson.learningObjective,
+    ...lesson.objectives.map((o) => o.text),
+    lesson.quickTip,
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  const gameStrings: string[] = [];
+  for (const item of lesson.gameData ?? []) {
+    if (isQuizQuestion(item)) {
+      gameStrings.push(item.prompt, item.explanation, ...(item.options ?? []));
+    } else if (isMatchPair(item)) {
+      gameStrings.push(item.left, item.right);
+    } else if (isBugQuestion(item)) {
+      gameStrings.push(item.prompt, item.explanation, ...(item.codeLines ?? []));
+    } else if (isSequenceQuestion(item)) {
+      gameStrings.push(item.prompt, item.explanation, ...(item.steps ?? []));
+    }
+  }
+
+  const secondaryCorpus = [
+    lesson.homePack?.bigIdea ?? '',
+    ...(lesson.homePack?.stepByStep ?? []),
+    lesson.homePack?.workedExample?.title ?? '',
+    lesson.homePack?.workedExample?.walkthrough ?? '',
+    lesson.homePack?.workedExample?.takeaway ?? '',
+    lesson.homePack?.tryAtHome?.title ?? '',
+    lesson.homePack?.tryAtHome?.instructions ?? '',
+    lesson.teachingAids?.liveDemoScript ?? '',
+    lesson.teachingAids?.plenaryQuestion ?? '',
+    ...(lesson.teachingAids?.commonMisconceptions ?? []).map(
+      (m) => `${m.misconception} ${m.quickFix}`
+    ),
+    lesson.exceedingChallenge?.prompt ?? '',
+    lesson.exceedingChallenge?.explanation ?? '',
+    ...gameStrings,
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  const scored = wall.map((item, index) => {
+    const cleanTerm = item.term.toLowerCase().replace(/\([^)]*\)/g, '').trim();
+    const parts = cleanTerm
+      .split(/[\s/\-–—]+/)
+      .map((p) => p.replace(/[^a-z0-9]/g, ''))
+      .filter((p) => p.length >= 3 && !KEYWORD_STOP_WORDS.has(p));
+
+    let score = 0;
+
+    if (cleanTerm.length >= 3) {
+      const exactRe = new RegExp(`\\b${escapeRegex(cleanTerm)}s?\\b`, 'i');
+      if (exactRe.test(primaryCorpus)) score += 10;
+      if (exactRe.test(secondaryCorpus)) score += 6;
+    }
+
+    for (const token of parts) {
+      const tokenRe = new RegExp(`\\b${escapeRegex(token)}[a-z]{0,3}\\b`, 'i');
+      if (tokenRe.test(primaryCorpus)) score += 4;
+      else if (tokenRe.test(secondaryCorpus)) score += 2;
+    }
+
+    return { item, index, score };
+  });
+
+  const matched = scored
+    .filter((entry) => entry.score >= 4)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 5)
+    .map((entry) => entry.item);
+
+  if (matched.length >= 2) {
+    return matched;
+  }
+
+  const weakMatched = scored
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .slice(0, 4)
+    .map((entry) => entry.item);
+
+  if (weakMatched.length > 0) {
+    return weakMatched;
+  }
+
+  // Deterministic lesson-scoped slice (2-3 terms) if a custom lesson has no text overlap
+  const sliceSize = Math.min(3, Math.max(2, Math.ceil(wall.length / 6)));
+  const start = ((Math.max(1, lesson.lessonNumber) - 1) * sliceSize) % wall.length;
+  const fallback: WordWallItem[] = [];
+  for (let i = 0; i < Math.min(sliceSize, wall.length); i += 1) {
+    fallback.push(wall[(start + i) % wall.length]);
+  }
+  return fallback;
 }

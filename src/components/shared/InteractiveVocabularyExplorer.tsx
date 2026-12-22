@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
-import type { Unit, WordWallItem } from '../../types/afl';
+import type { Lesson, Unit, WordWallItem } from '../../types/afl';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import {
@@ -28,11 +28,16 @@ import {
   CelebrationBurst,
 } from './MotionPrimitives';
 import { SpeechButton } from './SpeechButton';
+import {
+  getUnitFlipCardTheme,
+  UnitFlipCardBackdrop,
+} from './UnitFlipCardBackdrop';
 
 type ExplorerMode = 'flip' | 'quiz' | 'spell' | 'grid';
 
 interface InteractiveVocabularyExplorerProps {
   unit: Unit;
+  lesson?: Lesson | null;
   initialWordIndex?: number;
   compact?: boolean;
 }
@@ -89,10 +94,12 @@ function buildContextPrompt(word: WordWallItem, unit: Unit): string {
 
 export function InteractiveVocabularyExplorer({
   unit,
+  lesson = null,
   initialWordIndex = 0,
   compact = false,
 }: InteractiveVocabularyExplorerProps) {
   const words = unit.wordWall;
+  const cardTheme = useMemo(() => getUnitFlipCardTheme(unit, lesson), [unit, lesson]);
   const [mode, setMode] = useState<ExplorerMode>('flip');
   const [selectedIdx, setSelectedIdx] = useState<number>(
     Math.min(initialWordIndex, Math.max(0, words.length - 1))
@@ -361,22 +368,29 @@ export function InteractiveVocabularyExplorer({
                       initial={{ rotateY: -80, opacity: 0 }}
                       animate={{ rotateY: 0, opacity: 1 }}
                       exit={{ rotateY: 80, opacity: 0 }}
-                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                      className={`rounded-2xl border border-[#2554D4]/30 bg-white p-4 sm:p-6 shadow-xs flex flex-col justify-between gap-4 overflow-hidden ${
-                        compact ? 'min-h-[210px]' : 'min-h-[235px]'
+                      transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                      className={`relative rounded-2xl border-2 ${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass} p-4 sm:p-6 shadow-sm flex flex-col justify-between gap-4 overflow-hidden transition-colors ${
+                        compact ? 'min-h-[215px]' : 'min-h-[245px]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#475467] whitespace-nowrap">
-                        <span className="font-mono font-bold text-[#2554D4] tabular-nums truncate">
+                      <UnitFlipCardBackdrop
+                        unit={unit}
+                        lesson={lesson}
+                        side="front"
+                        variant="hero"
+                      />
+
+                      <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#475467] whitespace-nowrap">
+                        <span className={`font-mono font-bold ${cardTheme.frontAccentTextClass} tabular-nums truncate`}>
                           Card {selectedIdx + 1}/{words.length} · {unit.yearGroup}
                         </span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#2554D4] shrink-0">
+                        <span className={`inline-flex items-center gap-1 font-semibold ${cardTheme.frontAccentTextClass} shrink-0`}>
                           <RotateCw className="h-3.5 w-3.5" />
                           Tap to flip
                         </span>
                       </div>
 
-                      <div className="my-auto py-2 text-center space-y-2 min-w-0">
+                      <div className="relative z-10 my-auto py-2 text-center space-y-2 min-w-0">
                         <div className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#111827] leading-snug break-words px-1">
                           {activeWord.term}
                         </div>
@@ -385,13 +399,15 @@ export function InteractiveVocabularyExplorer({
                         </p>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 border-t border-[#111827]/10 pt-3 text-[11px] sm:text-xs whitespace-nowrap">
+                      <div className="relative z-10 flex items-center justify-between gap-2 border-t border-[#111827]/10 pt-3 text-[11px] sm:text-xs whitespace-nowrap">
                         <span className="text-[#475467] truncate min-w-0">
                           {isCurrentMastered
                             ? 'Star collected for this term!'
-                            : unit.title}
+                            : lesson
+                              ? `${unit.title} · L${lesson.lessonNumber}`
+                              : unit.title}
                         </span>
-                        <span className="font-bold text-[#2554D4] shrink-0">Reveal →</span>
+                        <span className={`font-bold ${cardTheme.frontAccentTextClass} shrink-0`}>Reveal →</span>
                       </div>
                     </motion.div>
                   ) : (
@@ -400,13 +416,20 @@ export function InteractiveVocabularyExplorer({
                       initial={{ rotateY: 80, opacity: 0 }}
                       animate={{ rotateY: 0, opacity: 1 }}
                       exit={{ rotateY: -80, opacity: 0 }}
-                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                      className={`rounded-2xl border-2 border-[#0F8B6D] bg-[#0F8B6D]/6 p-4 sm:p-6 shadow-xs flex flex-col justify-between gap-4 overflow-hidden ${
-                        compact ? 'min-h-[210px]' : 'min-h-[235px]'
+                      transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                      className={`relative rounded-2xl border-2 ${cardTheme.backBorderClass} ${cardTheme.backSurfaceClass} p-4 sm:p-6 shadow-sm flex flex-col justify-between gap-4 overflow-hidden ${
+                        compact ? 'min-h-[215px]' : 'min-h-[245px]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs whitespace-nowrap">
-                        <span className="font-display font-extrabold text-[#0B6650] truncate min-w-0">
+                      <UnitFlipCardBackdrop
+                        unit={unit}
+                        lesson={lesson}
+                        side="back"
+                        variant="hero"
+                      />
+
+                      <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] sm:text-xs whitespace-nowrap">
+                        <span className={`font-display font-extrabold ${cardTheme.backAccentTextClass} truncate min-w-0`}>
                           {activeWord.term}
                         </span>
                         <span className="inline-flex items-center gap-1 font-semibold text-[#475467] shrink-0">
@@ -415,7 +438,7 @@ export function InteractiveVocabularyExplorer({
                         </span>
                       </div>
 
-                      <div className="my-auto space-y-3 min-w-0">
+                      <div className="relative z-10 my-auto space-y-3 min-w-0">
                         <p className="font-display text-sm sm:text-base font-bold text-[#111827] leading-relaxed">
                           {activeWord.definition}
                         </p>
@@ -430,7 +453,7 @@ export function InteractiveVocabularyExplorer({
                             <div
                               dir="rtl"
                               lang="ar"
-                              className="rounded-xl border border-amber-300 bg-amber-50/90 px-3.5 py-2 text-right"
+                              className="rounded-xl border border-amber-300 bg-amber-50/95 px-3.5 py-2 text-right"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
@@ -444,7 +467,7 @@ export function InteractiveVocabularyExplorer({
                             </div>
                           );
                         })()}
-                        <div className="rounded-xl border border-[#111827]/12 bg-white px-3.5 py-2.5 text-xs text-[#475467] flex items-start gap-2">
+                        <div className="rounded-xl border border-[#111827]/12 bg-white/90 backdrop-blur-[2px] px-3.5 py-2.5 text-xs text-[#475467] flex items-start gap-2">
                           <Lightbulb className="h-4 w-4 text-[#D98A16] shrink-0 mt-0.5" />
                           <div className="min-w-0">
                             <strong className="text-[#111827]">Spot It in Action: </strong>
@@ -453,7 +476,7 @@ export function InteractiveVocabularyExplorer({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 border-t border-[#0F8B6D]/25 pt-2.5 text-[11px] sm:text-xs text-[#0B6650] font-semibold whitespace-nowrap">
+                      <div className={`relative z-10 flex items-center justify-between gap-2 border-t border-[#111827]/12 pt-2.5 text-[11px] sm:text-xs ${cardTheme.backAccentTextClass} font-semibold whitespace-nowrap`}>
                         <span className="truncate min-w-0">Tap “I Know This!” to collect your star.</span>
                         <span className="font-mono shrink-0">{unit.yearGroup}</span>
                       </div>
@@ -568,6 +591,8 @@ export function InteractiveVocabularyExplorer({
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           >
             <ExplorerAllCardsGrid
+              unit={unit}
+              lesson={lesson}
               words={words}
               mastered={mastered}
               onToggleMastered={toggleTermMastered}
@@ -998,15 +1023,20 @@ function ExplorerMiniSpellForge({
  * SUB-MODE 4: ALL TERMS INTERACTIVE 3D MINI FLIP-CARD GRID
  * ============================================================================ */
 function ExplorerAllCardsGrid({
+  unit,
+  lesson = null,
   words,
   mastered,
   onToggleMastered,
 }: {
+  unit: Unit;
+  lesson?: Lesson | null;
   words: WordWallItem[];
   mastered: string[];
   onToggleMastered: (term: string) => void;
 }) {
   const [flippedSet, setFlippedSet] = useState<Record<string, boolean>>({});
+  const cardTheme = useMemo(() => getUnitFlipCardTheme(unit, lesson), [unit, lesson]);
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
@@ -1045,14 +1075,21 @@ function ExplorerAllCardsGrid({
                     initial={{ rotateY: -80, opacity: 0 }}
                     animate={{ rotateY: 0, opacity: 1 }}
                     exit={{ rotateY: 80, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className={`h-full min-h-[168px] rounded-xl border p-4 flex flex-col justify-between gap-2 overflow-hidden transition-colors ${
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className={`relative h-full min-h-[172px] rounded-xl border-2 p-4 flex flex-col justify-between gap-2 overflow-hidden transition-colors shadow-xs ${
                       isDone
-                        ? 'border-[#0F8B6D]/45 bg-[#0F8B6D]/8'
-                        : 'border-[#111827]/15 bg-white hover:border-[#2554D4]'
+                        ? 'border-[#0F8B6D]/55 bg-gradient-to-br from-[#FFFFFF] via-[#F2FBF7] to-[#E2F6EE]'
+                        : `${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass}`
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <UnitFlipCardBackdrop
+                      unit={unit}
+                      lesson={lesson}
+                      side="front"
+                      variant="grid"
+                    />
+
+                    <div className="relative z-10 flex items-center justify-between gap-2">
                       <span className="font-mono text-[10px] font-bold text-[#475467]">
                         #{String(idx + 1).padStart(2, '0')}
                       </span>
@@ -1065,7 +1102,7 @@ function ExplorerAllCardsGrid({
                           className={`rounded-lg p-1.5 transition-colors ${
                             isDone
                               ? 'bg-[#0F8B6D] text-white'
-                              : 'bg-[#F7F6F2] text-[#475467] hover:bg-[#D98A16]/20 hover:text-[#D98A16]'
+                              : 'bg-white/85 text-[#475467] hover:bg-[#D98A16]/20 hover:text-[#D98A16]'
                           }`}
                         >
                           <Star className={`h-3.5 w-3.5 ${isDone ? 'fill-white' : ''}`} />
@@ -1073,11 +1110,11 @@ function ExplorerAllCardsGrid({
                       </div>
                     </div>
 
-                    <p className="font-display text-sm sm:text-base font-extrabold text-[#111827] leading-snug break-words">
+                    <p className="relative z-10 font-display text-sm sm:text-base font-extrabold text-[#111827] leading-snug break-words">
                       {item.term}
                     </p>
 
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#2554D4] whitespace-nowrap">
+                    <div className={`relative z-10 flex items-center justify-between text-[11px] font-semibold ${isDone ? 'text-[#0B6650]' : cardTheme.frontAccentTextClass} whitespace-nowrap`}>
                       <span>{isDone ? 'Star Earned' : 'Tap to flip'}</span>
                       <RotateCw className="h-3 w-3 shrink-0" />
                     </div>
@@ -1088,14 +1125,24 @@ function ExplorerAllCardsGrid({
                     initial={{ rotateY: 80, opacity: 0 }}
                     animate={{ rotateY: 0, opacity: 1 }}
                     exit={{ rotateY: -80, opacity: 0 }}
-                    transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                    className="h-full min-h-[168px] rounded-xl border border-[#2554D4] bg-[#2554D4]/6 p-4 flex flex-col justify-between gap-2 overflow-hidden"
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                    className={`relative h-full min-h-[172px] rounded-xl border-2 ${cardTheme.backBorderClass} ${cardTheme.backSurfaceClass} p-4 flex flex-col justify-between gap-2 overflow-hidden shadow-xs`}
                   >
-                    <p className="text-xs font-extrabold text-[#111827] truncate">{item.term}</p>
-                    <p className="text-xs text-[#475467] leading-relaxed">
+                    <UnitFlipCardBackdrop
+                      unit={unit}
+                      lesson={lesson}
+                      side="back"
+                      variant="grid"
+                    />
+                    <p className={`relative z-10 text-xs font-extrabold ${cardTheme.backAccentTextClass} truncate`}>
+                      {item.term}
+                    </p>
+                    <p className="relative z-10 text-xs font-medium text-[#111827] leading-relaxed">
                       {item.definition}
                     </p>
-                    <span className="text-[10px] font-bold text-[#2554D4] whitespace-nowrap">Tap to flip back</span>
+                    <span className={`relative z-10 text-[10px] font-bold ${cardTheme.backAccentTextClass} whitespace-nowrap`}>
+                      Tap to flip back
+                    </span>
                   </motion.div>
                 )}
               </AnimatePresence>

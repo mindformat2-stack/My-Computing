@@ -67,7 +67,10 @@ export function PupilTeacherMessageModal({
     () => sanitiseTeacherProfile(db.settings.teacherProfile),
     [db.settings.teacherProfile]
   );
-  const allowStudentMessages = db.settings.schedule.allowStudentMessages !== false;
+  const allowStudentMessages = useMemo(
+    () => dataService.getEffectiveControlsForClass(student.className).allowStudentMessages,
+    [db.settings.schedule.teacherControls, db.settings.schedule.allowStudentMessages, student.className]
+  );
 
   const [draft, setDraft] = useState('');
   const [selectedPrompt, setSelectedPrompt] = useState('');

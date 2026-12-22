@@ -126,6 +126,13 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
       } → Output=${output}).`,
       dataUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
     });
+    dataService.awardActivityReward(student.code, {
+      activityKey: 'binary_pixel_art',
+      label: 'Binary Pixel Art & Logic Lab',
+      coins: 20,
+      gems: 1,
+      xpBonus: 20,
+    });
     setSavedMsg('Saved to your Computing Evidence Portfolio & unlocked Binary Master badge!');
     window.setTimeout(() => setSavedMsg(null), 4000);
   };
@@ -396,9 +403,8 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
   const [lock4Solved, setLock4Solved] = useState(false);
   const [lock4Feedback, setLock4Feedback] = useState<string | null>(null);
 
-  const [badgeClaimed, setBadgeClaimed] = useState(
-    Boolean(student.profile?.cyberSafetyAmbassadorEarned)
-  );
+  const [localClaimed, setLocalClaimed] = useState(false);
+  const badgeClaimed = Boolean(student.profile?.cyberSafetyAmbassadorEarned) || localClaimed;
 
   const passChecks = useMemo(() => {
     const len = testPassphrase.length >= 10;
@@ -423,7 +429,14 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
       summary:
         'Mastered Phishing Detection, Strong Passphrase Crafting, App Privacy Permissions, and Respectful Image Copyright.',
     });
-    setBadgeClaimed(true);
+    dataService.awardActivityReward(student.code, {
+      activityKey: 'cyber_safety_ambassador',
+      label: 'Cyber Safety Ambassador Escape Room',
+      coins: 30,
+      gems: 2,
+      xpBonus: 30,
+    });
+    setLocalClaimed(true);
   };
 
   return (

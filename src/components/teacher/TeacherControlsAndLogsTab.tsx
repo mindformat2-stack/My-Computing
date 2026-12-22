@@ -15,7 +15,7 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   AbilityTier,
@@ -122,8 +122,14 @@ export function TeacherControlsAndLogsTab() {
 
   // 1. Force Lesson state
   const [forceScope, setForceScope] = useState<'class' | 'year'>('class');
-  const [forceClass, setForceClass] = useState<string>(allClasses[0] ?? '3A');
+  const [forceClass, setForceClass] = useState<string>(allClasses[0] ?? '');
   const [forceYear, setForceYear] = useState<YearGroup>('Year 3');
+
+  useEffect(() => {
+    if (allClasses.length > 0 && !allClasses.includes(forceClass)) {
+      setForceClass(allClasses[0]);
+    }
+  }, [allClasses, forceClass]);
 
   const derivedForceYear = useMemo<YearGroup>(() => {
     if (forceScope === 'year') return forceYear;
@@ -163,6 +169,12 @@ export function TeacherControlsAndLogsTab() {
 
   // 2. Controls scope state
   const [controlScope, setControlScope] = useState<string>('GLOBAL');
+  useEffect(() => {
+    if (controlScope !== 'GLOBAL' && allClasses.length > 0 && !allClasses.includes(controlScope)) {
+      setControlScope('GLOBAL');
+    }
+  }, [allClasses, controlScope]);
+
   const effectiveControls = useMemo(
     () =>
       dataService.getEffectiveControlsForClass(
@@ -176,7 +188,13 @@ export function TeacherControlsAndLogsTab() {
   );
 
   // 3. Rare Bird Scarcity & Sparks state
-  const [sparkClass, setSparkClass] = useState<string>(allClasses[0] ?? '3A');
+  const [sparkClass, setSparkClass] = useState<string>(allClasses[0] ?? '');
+  useEffect(() => {
+    if (allClasses.length > 0 && !allClasses.includes(sparkClass)) {
+      setSparkClass(allClasses[0]);
+    }
+  }, [allClasses, sparkClass]);
+
   const sparkClassYear = useMemo<YearGroup>(() => {
     const match = db.students.find((s) => s.active && s.className === sparkClass);
     return match?.yearGroup ?? 'Year 3';
@@ -202,6 +220,11 @@ export function TeacherControlsAndLogsTab() {
 
   const [maxSuperDraft, setMaxSuperDraft] = useState<number>(scarcityStatus.maxSuperRare);
   const [maxLegendDraft, setMaxLegendDraft] = useState<number>(scarcityStatus.maxLegendary);
+  useEffect(() => {
+    setMaxSuperDraft(scarcityStatus.maxSuperRare);
+    setMaxLegendDraft(scarcityStatus.maxLegendary);
+  }, [scarcityStatus.maxSuperRare, scarcityStatus.maxLegendary]);
+
   const [sparkSearch, setSparkSearch] = useState('');
   const [sparkFeedback, setSparkFeedback] = useState<string | null>(null);
 
@@ -216,6 +239,11 @@ export function TeacherControlsAndLogsTab() {
   // 4. Platform Activity Log state
   const [logCategory, setLogCategory] = useState<PlatformActivityCategory | 'all'>('all');
   const [logClassFilter, setLogClassFilter] = useState<string>('ALL');
+  useEffect(() => {
+    if (logClassFilter !== 'ALL' && allClasses.length > 0 && !allClasses.includes(logClassFilter)) {
+      setLogClassFilter('ALL');
+    }
+  }, [allClasses, logClassFilter]);
   const [logSearch, setLogSearch] = useState('');
   const [confirmClearLog, setConfirmClearLog] = useState(false);
 

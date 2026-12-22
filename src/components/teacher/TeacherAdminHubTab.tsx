@@ -11,7 +11,9 @@ import {
   Monitor,
   NotebookPen,
   Printer,
+  RotateCcw,
   Send,
+  Shield,
   Sparkles,
   Star,
   Trash2,
@@ -24,6 +26,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   AfLDatabase,
+  SchoolHouseId,
   StarOfTheWeekRecord,
   Student,
   TermId,
@@ -37,7 +40,14 @@ import {
 import { computePupilTermMarkOutOf25 } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
-import { PUPIL_HOUSE_OPTIONS, sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import {
+  getSchoolHouseMeta,
+  normaliseSchoolHouse,
+  PUPIL_HOUSE_OPTIONS,
+  SCHOOL_HOUSE_LIST,
+  SCHOOL_HOUSES,
+  sanitiseTeacherProfile,
+} from '../../utils/profileHelpers';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { BehaviourAndFeedbackHub } from './BehaviourAndFeedbackHub';
@@ -293,11 +303,15 @@ export function TeacherAdminHubTab() {
     }
   }, [lbClasses, lbClass]);
 
+  const [alsoAwardPupilsWithClassPts, setAlsoAwardPupilsWithClassPts] = useState(false);
+
   const leaderboardRows = useMemo(() => {
     return activeStudents
       .filter((s) => (lbYear === 'All' ? true : s.yearGroup === lbYear))
       .filter((s) => (lbClass === 'All' ? true : s.className === lbClass))
-      .filter((s) => (lbHouse === 'All' ? true : s.profile?.houseTeam === lbHouse))
+      .filter((s) =>
+        lbHouse === 'All' ? true : normaliseSchoolHouse(s.profile?.houseTeam) === lbHouse
+      )
       .map((s) => ({
         student: s,
         points: s.profile?.classroomPoints ?? 0,
@@ -311,24 +325,88 @@ export function TeacherAdminHubTab() {
       );
   }, [activeStudents, lbYear, lbClass, lbHouse, db]);
 
-  const handleAwardClassBonus = () => {
+  const classPointsStandings = useMemo(() => {
+    const classPtsMap = db.settings.schedule.classPointsByClass ?? {};
+    const classYearMap = new Map<string, YearGroup>();
+    db.classStates.forEach((c) => classYearMap.set(c.className, c.yearGroup));
+    activeStudents.forEach((s) => {
+      if (!classYearMap.has(s.className)) classYearMap.set(s.className, s.yearGroup);
+    });
+    return allClasses
+      .filter((cls) => (lbYear === 'All' ? true : classYearMap.get(cls) === lbYear))
+      .map((cls) => {
+        const pupils = activeStudents.filter((s) => s.className === cls);
+        const pupilTotal = pupils.reduce((sum, s) => sum + (s.profile?.classroomPoints ?? 0), 0);
+        const teacherClassPts = classPtsMap[cls] ?? 0;
+        return {
+          className: cls,
+          yearGroup: classYearMap.get(cls) ?? pupils[0]?.yearGroup ?? 'Year 3',
+          pupilCount: pupils.length,
+          teacherClassPts,
+          pupilTotal,
+          combinedTotal: teacherClassPts + pupilTotal,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.teacherClassPts - a.teacherClassPts ||
+          b.combinedTotal - a.combinedTotal ||
+          a.className.localeCompare(b.className, undefined, { numeric: true })
+      );
+  }, [allClasses, activeStudents, db.classStates, db.settings.schedule.classPointsByClass, lbYear]);
+
+  const recentClassPointHistory = useMemo(
+    () => (db.settings.schedule.classPointHistory ?? []).slice(0, 12),
+    [db.settings.schedule.classPointHistory]
+  );
+
+  const housePointsStandings = useMemo(() => {
+    const bonuses = db.settings.schedule.houseBonusPoints ?? {};
+    return SCHOOL_HOUSE_LIST.map((meta) => {
+      const members = activeStudents.filter(
+        (s) => normaliseSchoolHouse(s.profile?.houseTeam) === meta.id
+      );
+      const pupilPts = members.reduce((sum, s) => sum + (s.profile?.classroomPoints ?? 0), 0);
+      const bonusPts = bonuses[meta.id] ?? 0;
+      return {
+        meta,
+        memberCount: members.length,
+        pupilPts,
+        bonusPts,
+        total: pupilPts + bonusPts,
+      };
+    }).sort((a, b) => b.total - a.total);
+  }, [activeStudents, db.settings.schedule.houseBonusPoints]);
+
+  const handleAwardClassPoints = () => {
     if (!bonusClass) return;
-    const count = dataService.awardWholeClassPoints({
+    const res = dataService.awardClassPoints({
       className: bonusClass,
       points: bonusPoints,
       reason: bonusReason,
+      alsoAwardPupils: alsoAwardPupilsWithClassPts,
     });
-    if (count > 0) {
+    if (res) {
       magicSoundFx.playVictoryFanfare();
-      flashNotice(`Awarded +${bonusPoints} pts to all ${count} pupils in Class ${bonusClass}!`);
+      flashNotice(
+        alsoAwardPupilsWithClassPts
+          ? `Awarded +${bonusPoints} Class Points to Class ${bonusClass} (now ${res.totalClassPoints}) and +${bonusPoints} pts to all ${res.pupilCount} pupils!`
+          : `Awarded +${bonusPoints} Class Points to Class ${bonusClass} (now ${res.totalClassPoints} Class Points)!`
+      );
     }
+  };
+
+  const handleAwardHouseBonus = (house: SchoolHouseId, pts: number) => {
+    const total = dataService.awardHouseBonusPoints({ house, points: pts });
+    magicSoundFx.playSpellMatch(2);
+    flashNotice(`Awarded +${pts} House Points to ${house} (bonus total: +${total})!`);
   };
 
   const handleConfirmTermReset = () => {
     const archive = dataService.archiveAndResetTermPoints(resetTermLabel);
     setConfirmTermReset(false);
     flashNotice(
-      `Archived ${archive.totalPoints} points for "${archive.termLabel}" and reset current points to 0.`
+      `Archived ${archive.totalPoints} points for "${archive.termLabel}" and reset pupil, class, and house bonus points to 0.`
     );
   };
 
@@ -350,7 +428,14 @@ export function TeacherAdminHubTab() {
   }, [allClasses, reportClass]);
 
   useEffect(() => {
-    if (reportClassPupils.length > 0 && !reportClassPupils.some((p) => p.code === reportStudentCode)) {
+    if (reportClassPupils.length === 0) {
+      if (reportStudentCode) {
+        setReportStudentCode('');
+        setReportComment('');
+      }
+      return;
+    }
+    if (!reportClassPupils.some((p) => p.code === reportStudentCode)) {
       setReportStudentCode(reportClassPupils[0].code);
       setReportComment('');
     }
@@ -479,7 +564,11 @@ export function TeacherAdminHubTab() {
   }, [db.units, db.lessons, refYearGroup]);
 
   useEffect(() => {
-    if (refLessons.length > 0 && !refLessons.some((l) => l.id === refLessonId)) {
+    if (refLessons.length === 0) {
+      if (refLessonId) setRefLessonId('');
+      return;
+    }
+    if (!refLessons.some((l) => l.id === refLessonId)) {
       const classState = db.classStates.find((c) => c.className === refClass);
       const preferred =
         classState && refLessons.some((l) => l.id === classState.activeLessonId)
@@ -517,6 +606,11 @@ export function TeacherAdminHubTab() {
 
   // ==================== 6. ATTENDANCE & CATCH-UP TRACKER ====================
   const [catchUpClass, setCatchUpClass] = useState<string>('All');
+  useEffect(() => {
+    if (catchUpClass !== 'All' && allClasses.length > 0 && !allClasses.includes(catchUpClass)) {
+      setCatchUpClass('All');
+    }
+  }, [allClasses, catchUpClass]);
   const [sentCatchUpKey, setSentCatchUpKey] = useState<string | null>(null);
 
   const catchUpItems = useMemo(() => {
@@ -886,13 +980,29 @@ export function TeacherAdminHubTab() {
       {/* ======================== SUB-TAB 2: LEADERBOARD, CLASS BONUS & TERM RESET ======================== */}
       {subTab === 'leaderboard' && (
         <div className="space-y-6">
-          {/* Whole-Class Bonus Points Award Strip */}
-          <div className="studio-card p-5 space-y-3">
-            <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-indigo-700" />
-              <h2 className="font-display text-base font-extrabold text-slate-900">
-                Award Whole-Class Bonus Points
-              </h2>
+          {/* Teacher Class Points Awarder */}
+          <div className="studio-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Users className="h-4 w-4 text-[#0057E7]" />
+                <div>
+                  <h2 className="font-display text-base font-extrabold text-slate-900">
+                    Award Teacher Class Points
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Reward an entire class team for quiet lab entry, teamwork, or neat logging off.
+                  </p>
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={alsoAwardPupilsWithClassPts}
+                  onChange={(e) => setAlsoAwardPupilsWithClassPts(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-[#0057E7]"
+                />
+                Also add to every pupil’s individual points
+              </label>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
               <div className="sm:col-span-3">
@@ -904,21 +1014,21 @@ export function TeacherAdminHubTab() {
                 >
                   {allClasses.map((cls) => (
                     <option key={cls} value={cls}>
-                      Class {cls}
+                      Class {cls} ({db.settings.schedule.classPointsByClass?.[cls] ?? 0} Class Pts)
                     </option>
                   ))}
                 </select>
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Points</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Class Points</label>
                 <select
                   value={String(bonusPoints)}
                   onChange={(e) => setBonusPoints(Number(e.target.value))}
                   className="studio-input w-full text-xs font-semibold"
                 >
-                  {[1, 2, 3, 5].map((p) => (
+                  {[1, 2, 3, 5, 10].map((p) => (
                     <option key={p} value={p}>
-                      +{p} {p === 1 ? 'pt' : 'pts'}
+                      +{p} {p === 1 ? 'Class Pt' : 'Class Pts'}
                     </option>
                   ))}
                 </select>
@@ -937,21 +1047,191 @@ export function TeacherAdminHubTab() {
               <div className="sm:col-span-2">
                 <button
                   type="button"
-                  onClick={handleAwardClassBonus}
+                  onClick={handleAwardClassPoints}
                   className="studio-btn-primary w-full justify-center text-xs py-2.5"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  Award All
+                  Award Class
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Leaderboard Table */}
+          {/* 4 Official School Houses Cup: Bell (Yellow), Wright (Green), Edison (Blue), Curie (Red) */}
+          <div className="studio-card p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-amber-600" />
+                <h3 className="font-display text-base font-extrabold text-slate-900">
+                  School House Points Cup (Bell · Wright · Edison · Curie)
+                </h3>
+              </div>
+              <span className="text-xs text-slate-500">
+                Combines pupil classroom points + teacher house bonus points
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {housePointsStandings.map((item, rankIdx) => (
+                <div
+                  key={item.meta.id}
+                  className={`rounded-2xl border-2 overflow-hidden bg-white ${item.meta.softCardCls}`}
+                >
+                  <div
+                    className={`flex items-center justify-between px-3.5 py-2 ${item.meta.bannerBgCls} ${item.meta.bannerTextCls}`}
+                  >
+                    <div className="flex items-center gap-1.5 font-display text-sm font-black uppercase tracking-wide">
+                      <Shield className="h-3.5 w-3.5" />
+                      #{rankIdx + 1} {item.meta.name}
+                    </div>
+                    <span className="font-mono text-base font-black tabular-nums">
+                      {item.total}
+                    </span>
+                  </div>
+                  <div className="p-3 bg-white/90 space-y-2">
+                    <p className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                      {item.meta.colourName} · {item.memberCount} pupils · +{item.bonusPts} bonus
+                    </p>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 5].map((pts) => (
+                        <button
+                          key={pts}
+                          type="button"
+                          onClick={() => handleAwardHouseBonus(item.meta.id, pts)}
+                          className="flex-1 rounded-lg border border-slate-300 bg-white py-1 text-[11px] font-extrabold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
+                        >
+                          +{pts}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Class Points League Table + Recent Teacher Class Awards */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="studio-card overflow-hidden lg:col-span-7">
+              <div className="border-b border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-base font-extrabold text-slate-900">
+                  Class Points Leaderboard
+                </h3>
+                <span className="text-xs text-slate-500">
+                  Teacher-awarded team points per class
+                </span>
+              </div>
+              <div className="overflow-x-auto max-h-[340px]">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 sticky top-0">
+                    <tr>
+                      <th className="px-4 py-2.5 w-14">Rank</th>
+                      <th className="px-4 py-2.5">Class</th>
+                      <th className="px-4 py-2.5">Year</th>
+                      <th className="px-4 py-2.5 text-right">Class Pts</th>
+                      <th className="px-4 py-2.5 text-right">Pupil Pts</th>
+                      <th className="px-4 py-2.5 text-right">Quick Award</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 tabular-nums">
+                    {classPointsStandings.map((row, idx) => (
+                      <tr key={row.className} className="hover:bg-slate-50">
+                        <td className="px-4 py-2.5 font-mono font-extrabold text-slate-700">
+                          #{idx + 1}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold text-slate-950">
+                          Class {row.className}
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-600">{row.yearGroup}</td>
+                        <td className="px-4 py-2.5 text-right">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono font-extrabold text-[#0057E7]">
+                            <Trophy className="h-3 w-3" />
+                            {row.teacherClassPts}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-600">
+                          {row.pupilTotal}
+                        </td>
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = dataService.awardClassPoints({
+                                className: row.className,
+                                points: 1,
+                                reason: 'Great Computing lesson focus',
+                              });
+                              if (res) {
+                                magicSoundFx.playSpellMatch(2);
+                                flashNotice(
+                                  `+1 Class Point for Class ${row.className} (Total: ${res.totalClassPoints})`
+                                );
+                              }
+                            }}
+                            className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-[11px] font-extrabold text-[#0057E7] hover:bg-[#0057E7] hover:text-white transition-colors"
+                          >
+                            +1
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="studio-card p-4 space-y-3 lg:col-span-5">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+                <h3 className="font-display text-sm font-extrabold text-slate-900">
+                  Recent Class Point Awards
+                </h3>
+                <span className="font-mono text-[11px] font-semibold text-slate-500">
+                  {recentClassPointHistory.length} recent
+                </span>
+              </div>
+              {recentClassPointHistory.length === 0 ? (
+                <p className="text-xs text-slate-500 py-6 text-center">
+                  No Class Points awarded yet. Use the form above or quick +1 buttons to reward a class!
+                </p>
+              ) : (
+                <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
+                  {recentClassPointHistory.map((aw) => (
+                    <div
+                      key={aw.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold text-slate-950">Class {aw.className}</span>
+                          <span className="rounded bg-[#0057E7] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                            +{aw.points}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-600 truncate">{aw.reason}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dataService.undoClassPointAward(aw.id);
+                          flashNotice(`Undid +${aw.points} Class Points for Class ${aw.className}.`);
+                        }}
+                        className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-rose-400 hover:text-rose-700"
+                        title="Undo this Class Point award"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        Undo
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Individual Pupil Classroom Points Leaderboard Table */}
           <div className="studio-card overflow-hidden">
             <div className="border-b border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
               <h3 className="font-display text-base font-extrabold text-slate-900">
-                Classroom Points Leaderboard
+                Individual Pupil Classroom Points Leaderboard
               </h3>
               <div className="flex flex-wrap items-center gap-2">
                 <select
@@ -989,7 +1269,7 @@ export function TeacherAdminHubTab() {
                   <option value="All">All Houses</option>
                   {PUPIL_HOUSE_OPTIONS.map((h) => (
                     <option key={h} value={h}>
-                      {h}
+                      {SCHOOL_HOUSES[h].name} ({SCHOOL_HOUSES[h].colourName})
                     </option>
                   ))}
                 </select>
@@ -1004,42 +1284,53 @@ export function TeacherAdminHubTab() {
                     <th className="px-4 py-2.5">Pupil</th>
                     <th className="px-4 py-2.5">Class</th>
                     <th className="px-4 py-2.5">House</th>
-                    <th className="px-4 py-2.5 text-right">Classroom Pts</th>
+                    <th className="px-4 py-2.5 text-right">Pupil Pts</th>
                     <th className="px-4 py-2.5 text-right">Total XP</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">
-                  {leaderboardRows.slice(0, 40).map((row, idx) => (
-                    <tr key={row.student.code} className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 font-mono font-extrabold text-slate-700">
-                        #{idx + 1}
-                      </td>
-                      <td className="px-4 py-2.5 font-bold text-slate-950">
-                        <div className="flex items-center gap-2.5">
-                          <ProfileAvatar
-                            name={row.student.profile?.preferredName || row.student.displayName}
-                            avatarDataUrl={row.student.profile?.avatarDataUrl}
-                            avatarPresetId={row.student.profile?.avatarPresetId}
-                            size="xs"
-                          />
-                          <span>{row.student.displayName}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-slate-700">{row.student.className}</td>
-                      <td className="px-4 py-2.5 text-slate-600">
-                        {row.student.profile?.houseTeam || '—'}
-                      </td>
-                      <td className="px-4 py-2.5 text-right">
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-0.5 font-mono font-extrabold text-amber-800">
-                          <Star className="h-3 w-3 fill-amber-500 text-amber-600" />
-                          {row.points}
-                        </span>
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-700">
-                        {row.awards.xp}
-                      </td>
-                    </tr>
-                  ))}
+                  {leaderboardRows.slice(0, 40).map((row, idx) => {
+                    const hm = getSchoolHouseMeta(row.student.profile?.houseTeam);
+                    return (
+                      <tr key={row.student.code} className="hover:bg-slate-50">
+                        <td className="px-4 py-2.5 font-mono font-extrabold text-slate-700">
+                          #{idx + 1}
+                        </td>
+                        <td className="px-4 py-2.5 font-bold text-slate-950">
+                          <div className="flex items-center gap-2.5">
+                            <ProfileAvatar
+                              name={row.student.profile?.preferredName || row.student.displayName}
+                              avatarDataUrl={row.student.profile?.avatarDataUrl}
+                              avatarPresetId={row.student.profile?.avatarPresetId}
+                              size="xs"
+                            />
+                            <span>{row.student.displayName}</span>
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-700">{row.student.className}</td>
+                        <td className="px-4 py-2.5 text-slate-600">
+                          {hm ? (
+                            <span
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide ${hm.badgeCls}`}
+                            >
+                              {hm.name}
+                            </span>
+                          ) : (
+                            row.student.profile?.houseTeam || '—'
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-0.5 font-mono font-extrabold text-amber-800">
+                            <Star className="h-3 w-3 fill-amber-500 text-amber-600" />
+                            {row.points}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-700">
+                          {row.awards.xp}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -30,6 +30,7 @@
         "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
         "active": { "type": "boolean" },
         "profile": { "type": "object", "description": "Pupil profile portrait/avatar and school-friendly basic details (preferred name, house, favourite topic/tool, goal, about me)." },
+        "supportFlags": { "type": "object", "description": "Teacher-only private SEND, EAL, Greater Depth flags and support note (never exposed to pupils)." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

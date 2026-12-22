@@ -59,7 +59,11 @@ export function UnitAndTermReportsPanel() {
   }, [activeStudents, selectedYear]);
 
   useEffect(() => {
-    if (classesInYear.length > 0 && !classesInYear.includes(selectedClass)) {
+    if (classesInYear.length === 0) {
+      if (selectedClass) setSelectedClass('');
+      return;
+    }
+    if (!classesInYear.includes(selectedClass)) {
       setSelectedClass(classesInYear[0]);
     }
   }, [classesInYear, selectedClass]);
@@ -70,7 +74,11 @@ export function UnitAndTermReportsPanel() {
   );
 
   useEffect(() => {
-    if (studentsInClass.length > 0 && !studentsInClass.some((s) => s.code === selectedStudentCode)) {
+    if (studentsInClass.length === 0) {
+      if (selectedStudentCode) setSelectedStudentCode('');
+      return;
+    }
+    if (!studentsInClass.some((s) => s.code === selectedStudentCode)) {
       setSelectedStudentCode(studentsInClass[0].code);
     }
   }, [studentsInClass, selectedStudentCode]);
@@ -84,7 +92,11 @@ export function UnitAndTermReportsPanel() {
   );
 
   useEffect(() => {
-    if (unitsInYear.length > 0 && !unitsInYear.some((u) => u.id === selectedUnitId)) {
+    if (unitsInYear.length === 0) {
+      if (selectedUnitId) setSelectedUnitId('');
+      return;
+    }
+    if (!unitsInYear.some((u) => u.id === selectedUnitId)) {
       setSelectedUnitId(unitsInYear[0].id);
     }
   }, [unitsInYear, selectedUnitId]);

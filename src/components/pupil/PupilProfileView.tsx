@@ -19,10 +19,12 @@ import type { Student, StudentProfile } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
 import {
+  getSchoolHouseMeta,
   PROFILE_LIMITS,
   PUPIL_HOUSE_OPTIONS,
   PUPIL_TOOL_OPTIONS,
   PUPIL_TOPIC_OPTIONS,
+  SCHOOL_HOUSES,
   sanitiseStudentProfile,
   sanitiseTeacherProfile,
 } from '../../utils/profileHelpers';
@@ -75,7 +77,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
 
   const gamification = useMemo(
     () => dataService.getPupilGamification(liveStudent.code),
-    [db.gameScores, liveStudent.code]
+    [db.settings.schedule.pupilGamification, liveStudent.code]
   );
 
   const equippedEffects = useMemo(
@@ -193,9 +195,23 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">School House</span>
-                <span className="font-semibold text-slate-900">
-                  {draft.houseTeam || 'Not chosen yet'}
-                </span>
+                {(() => {
+                  const hm = getSchoolHouseMeta(draft.houseTeam);
+                  if (!hm) {
+                    return (
+                      <span className="font-semibold text-slate-900">
+                        {draft.houseTeam || 'Not chosen yet'}
+                      </span>
+                    );
+                  }
+                  return (
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide ${hm.badgeCls}`}
+                    >
+                      {hm.name} · {hm.colourName}
+                    </span>
+                  );
+                })()}
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-slate-500">Favourite Topic</span>
@@ -227,7 +243,16 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
                   {liveStudent.profile?.classroomPoints ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-amber-900">Class Pts</div>
+                <div className="text-[11px] font-semibold text-amber-900">My Pts</div>
+              </div>
+              <div className="rounded-lg bg-blue-50/80 border border-blue-200/80 py-1.5 px-1">
+                <div className="inline-flex items-center justify-center gap-1 font-mono text-base font-extrabold text-[#0057E7]">
+                  <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
+                  {db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0}
+                </div>
+                <div className="text-[11px] font-semibold text-[#1E3A8A]">
+                  Class {liveStudent.className}
+                </div>
               </div>
               <div className="py-1.5">
                 <div className="font-mono text-base font-bold text-slate-900">
@@ -240,12 +265,6 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   {awardsProfile.unlockedBadgeCount}
                 </div>
                 <div className="text-[11px] text-slate-500">Badges</div>
-              </div>
-              <div className="py-1.5">
-                <div className="font-mono text-base font-bold text-slate-900">
-                  {awardsProfile.stats.verifiedGreenCount}
-                </div>
-                <div className="text-[11px] text-slate-500">Verified ✓</div>
               </div>
             </div>
 
@@ -305,6 +324,37 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       </span>
                     </div>
                   ))}
+                </div>
+              </div>
+            )}
+            {((db.settings.schedule.classPointHistory ?? []).filter(
+              (c) => c.className === liveStudent.className
+            ).length > 0) && (
+              <div className="border-t border-slate-200/80 pt-4 space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#0057E7]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
+                    Class {liveStudent.className} Team Points
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-slate-600">
+                    {db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0} total
+                  </span>
+                </div>
+                <div className="space-y-1.5">
+                  {(db.settings.schedule.classPointHistory ?? [])
+                    .filter((c) => c.className === liveStudent.className)
+                    .slice(0, 3)
+                    .map((entry) => (
+                      <div
+                        key={entry.id}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-blue-200/70 bg-blue-50/50 px-2.5 py-1.5 text-xs"
+                      >
+                        <p className="font-semibold text-slate-800 truncate">{entry.reason}</p>
+                        <span className="shrink-0 rounded-md bg-[#0057E7] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                          +{entry.points}
+                        </span>
+                      </div>
+                    ))}
                 </div>
               </div>
             )}
@@ -587,9 +637,13 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   className="studio-input w-full text-sm"
                 >
                   <option value="">Choose your house</option>
+                  {draft.houseTeam &&
+                    !(PUPIL_HOUSE_OPTIONS as readonly string[]).includes(draft.houseTeam) && (
+                      <option value={draft.houseTeam}>{draft.houseTeam}</option>
+                    )}
                   {PUPIL_HOUSE_OPTIONS.map((house) => (
                     <option key={house} value={house}>
-                      {house}
+                      {SCHOOL_HOUSES[house].name} ({SCHOOL_HOUSES[house].colourName})
                     </option>
                   ))}
                 </select>
@@ -611,6 +665,10 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   className="studio-input w-full text-sm"
                 >
                   <option value="">Pick your favourite topic</option>
+                  {draft.favouriteTopic &&
+                    !(PUPIL_TOPIC_OPTIONS as readonly string[]).includes(draft.favouriteTopic) && (
+                      <option value={draft.favouriteTopic}>{draft.favouriteTopic}</option>
+                    )}
                   {PUPIL_TOPIC_OPTIONS.map((topic) => (
                     <option key={topic} value={topic}>
                       {topic}
@@ -635,6 +693,10 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   className="studio-input w-full text-sm"
                 >
                   <option value="">Pick your favourite tool</option>
+                  {draft.favouriteTool &&
+                    !(PUPIL_TOOL_OPTIONS as readonly string[]).includes(draft.favouriteTool) && (
+                      <option value={draft.favouriteTool}>{draft.favouriteTool}</option>
+                    )}
                   {PUPIL_TOOL_OPTIONS.map((tool) => (
                     <option key={tool} value={tool}>
                       {tool}
