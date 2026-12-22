@@ -84,7 +84,11 @@ import type {
   AdaptiveRagPack,
   BehaviourLevel,
   BehaviourRecord,
+  BugJournalEntry,
+  LabObservationEntry,
   LessonFeedbackEntry,
+  PupilWorkSubmission,
+  StarterWarmupRecord,
   UnitBirdScarcityConfig,
   YearGroup,
 } from '../types/afl';
@@ -2442,7 +2446,7 @@ class AfLDataService {
       id,
       studentCode,
       unitId,
-      note: note.trim(),
+      note: note.trim().slice(0, 1200),
       ...(existing?.practicalLevel ? { practicalLevel: existing.practicalLevel } : {}),
       updatedAt: now,
     };
@@ -5040,6 +5044,275 @@ class AfLDataService {
       xpBonus: 15,
     });
     return true;
+  }
+
+  // ===================== PHASE 4: STARTER, BUG JOURNAL, SUBMISSIONS & WALK-AROUND OBSERVATIONS =====================
+
+  public recordBugJournalEntry(
+    params: Omit<BugJournalEntry, 'id' | 'missedAt'>
+  ): BugJournalEntry | null {
+    const db = this.load();
+    const promptClean = params.questionPrompt.trim().slice(0, 320);
+    if (!promptClean || !Array.isArray(params.options) || params.options.length < 2) return null;
+
+    const existing = db.settings.schedule.bugJournalEntries ?? [];
+    const alreadyOpen = existing.find(
+      (b) =>
+        b.studentCode === params.studentCode &&
+        b.questionPrompt === promptClean &&
+        !b.fixedAt
+    );
+    if (alreadyOpen) return alreadyOpen;
+
+    const entry: BugJournalEntry = {
+      id: `bug_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.studentCode,
+      unitId: params.unitId,
+      lessonId: params.lessonId,
+      lessonTitle: params.lessonTitle.trim().slice(0, 120),
+      questionPrompt: promptClean,
+      options: params.options.slice(0, 4).map((o) => o.trim().slice(0, 220)),
+      correctIndex: Math.max(0, Math.min(params.correctIndex, Math.min(3, params.options.length - 1))),
+      explanation: params.explanation.trim().slice(0, 320),
+      missedAt: new Date().toISOString(),
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      bugJournalEntries: [entry, ...existing].slice(0, 300),
+    });
+    return entry;
+  }
+
+  public markBugJournalFixed(entryId: string, studentCode: string): boolean {
+    const db = this.load();
+    const now = new Date().toISOString();
+    let fixed = false;
+    const next = (db.settings.schedule.bugJournalEntries ?? []).map((b) => {
+      if (b.id === entryId && b.studentCode === studentCode && !b.fixedAt) {
+        fixed = true;
+        return { ...b, fixedAt: now };
+      }
+      return b;
+    });
+    if (!fixed) return false;
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      bugJournalEntries: next,
+    });
+    this.awardActivityReward(studentCode, {
+      activityKey: `bug_fix_${entryId}`,
+      label: 'Fixed a Bug in My Bug Journal (Growth Mindset!)',
+      coins: 20,
+      gems: 0,
+      xpBonus: 20,
+    });
+    return true;
+  }
+
+  public recordStarterWarmupComplete(
+    studentCode: string,
+    scoreOutOf3: number
+  ): StarterWarmupRecord {
+    const db = this.load();
+    const today = new Date().toISOString().slice(0, 10);
+    const map = { ...(db.settings.schedule.starterStreaksByStudent ?? {}) };
+    const prev = map[studentCode];
+
+    const alreadyDoneToday = prev?.lastDate === today;
+    const nextRecord: StarterWarmupRecord = alreadyDoneToday
+      ? prev
+      : {
+          lastDate: today,
+          streak: (prev?.streak ?? 0) + 1,
+          totalCompleted: (prev?.totalCompleted ?? 0) + 1,
+        };
+
+    map[studentCode] = nextRecord;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      starterStreaksByStudent: map,
+    });
+
+    if (!alreadyDoneToday) {
+      this.awardActivityReward(studentCode, {
+        activityKey: `starter_warmup_${today}`,
+        label: `60-Second Lab Starter (${Math.max(0, Math.min(3, scoreOutOf3))}/3)`,
+        coins: 15,
+        gems: 0,
+        xpBonus: 15,
+      });
+    }
+    return nextRecord;
+  }
+
+  public submitPupilWorkSnapshot(params: {
+    student: Student;
+    unitId: string;
+    lessonId: string;
+    lessonTitle: string;
+    toolName: string;
+    reflection: string;
+    snapshotDataUrl?: string;
+  }): PupilWorkSubmission {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const today = now.slice(0, 10);
+    const cleanReflection = params.reflection.trim().slice(0, 260) || 'I built and tested my project!';
+    const cleanTool = params.toolName.trim().slice(0, 80) || 'Computing Simulator';
+    const safeSnapshot =
+      params.snapshotDataUrl && params.snapshotDataUrl.length <= 45000
+        ? params.snapshotDataUrl
+        : undefined;
+
+    const submission: PupilWorkSubmission = {
+      id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      yearGroup: params.student.yearGroup,
+      unitId: params.unitId,
+      lessonId: params.lessonId,
+      lessonTitle: params.lessonTitle.trim().slice(0, 120),
+      toolName: cleanTool,
+      reflection: cleanReflection,
+      ...(safeSnapshot ? { snapshotDataUrl: safeSnapshot } : {}),
+      submittedAt: now,
+    };
+
+    const existingSubs = db.settings.schedule.pupilSubmissions ?? [];
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const teacherNotif: AppNotification = {
+      id: `ntf_sub_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      audience: 'teacher',
+      kind: 'announcement',
+      title: `Work Submitted: ${params.student.displayName} (${params.student.className})`,
+      body: `${cleanTool} — "${cleanReflection}"`.slice(0, 180),
+      createdAt: now,
+      lessonId: params.lessonId,
+      studentCode: params.student.code,
+      readByIds: [],
+    };
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      pupilSubmissions: [submission, ...existingSubs].slice(0, 250),
+      notifications: [teacherNotif, ...existingNotifs].slice(0, 250),
+    });
+
+    this.appendPupilEvidenceSnapshot(params.student.code, {
+      title: `${cleanTool} · ${params.lessonTitle.slice(0, 48)}`,
+      unitId: params.unitId,
+      lessonId: params.lessonId,
+      kind: 'simulator',
+      ...(safeSnapshot ? { dataUrl: safeSnapshot } : {}),
+      summary: cleanReflection,
+    });
+
+    this.awardActivityReward(params.student.code, {
+      activityKey: `work_sub_${params.lessonId}_${toFirestoreId(cleanTool)}_${today}`,
+      label: `Submitted ${cleanTool} Work to Teacher`,
+      coins: 15,
+      gems: 0,
+      xpBonus: 15,
+    });
+
+    return submission;
+  }
+
+  public reviewPupilSubmission(
+    submissionId: string,
+    action: 'verify' | 'star' | 'feedback'
+  ): PupilWorkSubmission | null {
+    const db = this.load();
+    let updated: PupilWorkSubmission | null = null;
+    const nextSubs = (db.settings.schedule.pupilSubmissions ?? []).map((sub) => {
+      if (sub.id !== submissionId) return sub;
+      updated = {
+        ...sub,
+        ...(action === 'verify' ? { verifiedByTeacher: true } : {}),
+        ...(action === 'star' ? { teacherStarAwarded: true } : {}),
+        ...(action === 'feedback' ? { teacherFeedbackSent: true } : {}),
+      };
+      return updated;
+    });
+
+    if (!updated) return null;
+    const sub = updated as PupilWorkSubmission;
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      pupilSubmissions: nextSubs,
+    });
+
+    if (action === 'star') {
+      this.awardClassroomPoints({
+        studentCode: sub.studentCode,
+        points: 5,
+        reason: `Star Practical Work: ${sub.toolName}`,
+        lessonId: sub.lessonId,
+        lessonTitle: sub.lessonTitle,
+      });
+    } else if (action === 'verify') {
+      this.pushNotification({
+        audience: 'student',
+        targetId: sub.studentCode,
+        kind: 'award',
+        title: `Mr. Mohammed Omar verified your ${sub.toolName} work!`,
+        body: `Brilliant effort on ${sub.lessonTitle}. Keep up the awesome Computing!`,
+        lessonId: sub.lessonId,
+        studentCode: sub.studentCode,
+      });
+    }
+
+    return sub;
+  }
+
+  public recordLabObservation(params: {
+    student: Student;
+    pcNumber?: number;
+    tag: string;
+    note: string;
+    recordedBy?: string;
+  }): LabObservationEntry {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const cleanTag = params.tag.trim().slice(0, 80) || 'Lab Observation';
+    const cleanNote = params.note.trim().slice(0, 320);
+    const entry: LabObservationEntry = {
+      id: `obs_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      ...(typeof params.pcNumber === 'number' && params.pcNumber >= 1 && params.pcNumber <= 25
+        ? { pcNumber: params.pcNumber }
+        : {}),
+      tag: cleanTag,
+      note: cleanNote || cleanTag,
+      recordedAt: now,
+      recordedBy: params.recordedBy?.trim().slice(0, 80) || 'Mr. Mohammed Omar',
+    };
+
+    const existing = db.settings.schedule.labObservations ?? [];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      labObservations: [entry, ...existing].slice(0, 300),
+    });
+
+    // Also append seamlessly into the pupil's active unit teacher note so it flows into Unit & Term Reports!
+    const ctx = detectStudentActiveContext(db, params.student.code);
+    if (ctx.unit) {
+      const existingNote =
+        db.teacherNotes.find(
+          (n) => n.studentCode === params.student.code && n.unitId === ctx.unit!.id
+        )?.note ?? '';
+      const line = `[${now.slice(0, 10)} · ${cleanTag}] ${entry.note}`;
+      const mergedNote = existingNote ? `${existingNote}\n${line}` : line;
+      this.saveTeacherNote(params.student.code, ctx.unit.id, mergedNote.slice(0, 1200));
+    }
+
+    return entry;
   }
 }
 

@@ -1,0 +1,647 @@
+import {
+  AlertTriangle,
+  Award,
+  Check,
+  CheckCircle2,
+  Clock,
+  Gift,
+  Hand,
+  Layers,
+  Pause,
+  Play,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Star,
+  Users,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type { Lesson, PupilWorkSubmission, Student, Unit } from '../../types/afl';
+import { buildDifferentiationGroups } from '../../utils/phase4ClassroomEngine';
+import {
+  BEHAVIOUR_LEVEL_META,
+  suggestLessonFeedback,
+} from '../../utils/smartAutomationEngine';
+import type { ClassroomTimerController } from './LuxuryClassroomTimer';
+
+interface LiveLabCockpitPanelProps {
+  selectedClass: string;
+  activeUnit?: Unit;
+  activeLesson?: Lesson;
+  classPupils: Student[];
+  silentHandsCount: number;
+  timer: ClassroomTimerController;
+  onQuickSendAid: (student: Student) => void;
+}
+
+export function LiveLabCockpitPanel({
+  selectedClass,
+  activeUnit,
+  activeLesson,
+  classPupils,
+  silentHandsCount,
+  timer,
+  onQuickSendAid,
+}: LiveLabCockpitPanelProps) {
+  const db = useAfLDatabase();
+  const [statusFlash, setStatusFlash] = useState<string | null>(null);
+  const classroomFocusLight = db.settings.schedule.classroomFocusLight ?? 'green';
+  const seating = db.settings.schedule.labSeatingPlans?.[selectedClass] ?? [];
+
+  const pcByStudent = useMemo(() => {
+    const map = new Map<string, number>();
+    seating.forEach((code, idx) => {
+      if (code) map.set(code, idx + 1);
+    });
+    return map;
+  }, [seating]);
+
+  const flash = (msg: string) => {
+    setStatusFlash(msg);
+    window.setTimeout(() => setStatusFlash(null), 3200);
+  };
+
+  const handleQuickBehaviour = (student: Student, level: 'exemplary' | 'reminder') => {
+    dataService.recordBehaviourEntry({
+      student,
+      level,
+      category:
+        level === 'exemplary'
+          ? 'Exemplary Lab Focus & Debugging'
+          : 'Gentle Refocus / On-Task Reminder',
+      comment:
+        level === 'exemplary'
+          ? 'Logged via 1-Screen Live Lab Cockpit (+L1 Star).'
+          : 'Logged via 1-Screen Live Lab Cockpit (L3 Reminder).',
+      lessonId: activeLesson?.id,
+      lessonTitle: activeLesson?.title,
+    });
+    if (level === 'exemplary') {
+      dataService.awardClassroomPoints({
+        studentCode: student.code,
+        points: 2,
+        reason: 'Live Lab Cockpit Exemplary Focus',
+        lessonId: activeLesson?.id,
+        lessonTitle: activeLesson?.title,
+      });
+    }
+    flash(
+      level === 'exemplary'
+        ? `Logged L1 Exemplary + 2 pts for ${student.displayName}!`
+        : `Logged L3 Pastoral Reminder for ${student.displayName}.`
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Top 1-Screen Command Bar: Focus Light + Quick Timer + Silent Hands */}
+      <div className="studio-card p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 bg-white">
+        {/* Synced Focus Light */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            Focus Light:
+          </span>
+          {(
+            [
+              { id: 'green' as const, label: 'Lab Work', cls: 'bg-[#0F8B6D] text-white' },
+              { id: 'amber' as const, label: 'Partner Voice', cls: 'bg-[#D98A16] text-white' },
+              { id: 'red' as const, label: 'Eyes on Board', cls: 'bg-[#E04E32] text-white' },
+            ] as const
+          ).map((sig) => {
+            const active = classroomFocusLight === sig.id;
+            return (
+              <button
+                key={sig.id}
+                type="button"
+                onClick={() =>
+                  dataService.updateScheduleSettings({ classroomFocusLight: sig.id })
+                }
+                className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
+                  active
+                    ? `${sig.cls} shadow-xs ring-2 ring-offset-1 ring-slate-900/20`
+                    : 'border border-slate-300 bg-[#F7F6F2] text-slate-700 hover:bg-white'
+                }`}
+              >
+                {sig.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Inline Quick Timer */}
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F7F6F2] px-2.5 py-1.5">
+          <Clock className="h-4 w-4 text-[#2554D4]" />
+          <span className="font-mono text-sm font-black text-[#111827] tabular-nums min-w-[50px]">
+            {timer.formattedClock}
+          </span>
+          {[1, 3, 5].map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => timer.selectPreset(m, true)}
+              className="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]"
+            >
+              {m}m
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={timer.toggleRunning}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#2554D4] px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-[#1A3DA0]"
+          >
+            {timer.isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+            {timer.isRunning ? 'Pause' : 'Start'}
+          </button>
+          <button
+            type="button"
+            onClick={timer.reset}
+            aria-label="Reset timer"
+            className="rounded-lg border border-slate-300 bg-white p-1 text-slate-600 hover:bg-slate-100"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {/* Silent Hands Counter */}
+        <div
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
+            silentHandsCount > 0
+              ? 'border-[#E04E32] bg-rose-50 text-[#9A2E1A] animate-pulse'
+              : 'border-emerald-200 bg-emerald-50 text-[#0B6650]'
+          }`}
+        >
+          <Hand className="h-3.5 w-3.5" />
+          <span>
+            {silentHandsCount > 0
+              ? `${silentHandsCount} Silent Hand${silentHandsCount === 1 ? '' : 's'} Waiting`
+              : '0 Silent Hands'}
+          </span>
+        </div>
+      </div>
+
+      {statusFlash && (
+        <div className="rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-3.5 py-2 text-xs font-bold text-[#0B6650]">
+          ✓ {statusFlash}
+        </div>
+      )}
+
+      {/* Live Pupil Action Tiles */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        {classPupils.map((pupil) => {
+          const pcNum = pcByStudent.get(pupil.code);
+          const recs = activeLesson
+            ? db.assessments.filter(
+                (a) => a.studentCode === pupil.code && a.lessonId === activeLesson.id
+              )
+            : [];
+          const hasHand = recs.some((a) => a.needsHelp && !a.absent);
+          const isAbsent = recs.some((a) => a.absent);
+          const latestBeh = (db.settings.schedule.behaviourRecords ?? [])
+            .filter((b) => b.studentCode === pupil.code)
+            .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
+          const behMeta = latestBeh ? BEHAVIOUR_LEVEL_META[latestBeh.level] : null;
+
+          return (
+            <div
+              key={pupil.code}
+              className={`rounded-2xl border bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-2.5 ${
+                hasHand
+                  ? 'border-2 border-[#E04E32] bg-rose-50/40'
+                  : isAbsent
+                    ? 'border-slate-200 opacity-60'
+                    : 'border-slate-200'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    {pcNum && (
+                      <span className="rounded-md bg-[#EEF3FF] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#1A3DA0]">
+                        PC {String(pcNum).padStart(2, '0')}
+                      </span>
+                    )}
+                    <span className="font-display text-sm font-extrabold text-[#111827] truncate">
+                      {pupil.displayName}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {(activeLesson?.objectives ?? []).map((obj, idx) => {
+                      const rec = recs.find((r) => r.objectiveId === obj.id);
+                      const dotCls =
+                        rec?.currentRating === 'green'
+                          ? 'bg-[#0F8B6D]'
+                          : rec?.currentRating === 'amber'
+                            ? 'bg-[#D98A16]'
+                            : rec?.currentRating === 'red'
+                              ? 'bg-[#E04E32]'
+                              : 'bg-slate-200';
+                      return (
+                        <span
+                          key={obj.id}
+                          title={`Obj ${idx + 1}: ${rec?.currentRating ?? 'Not rated'}`}
+                          className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-black text-white ${dotCls}`}
+                        >
+                          {idx + 1}
+                        </span>
+                      );
+                    })}
+                    {behMeta && (
+                      <span
+                        className={`rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold ${behMeta.pillCls}`}
+                      >
+                        {behMeta.shortLabel}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {hasHand && (
+                  <span
+                    title="Silent Hand raised"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E04E32] text-white animate-pulse"
+                  >
+                    <Hand className="h-3.5 w-3.5" />
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => handleQuickBehaviour(pupil, 'exemplary')}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-extrabold text-[#0B6650] hover:bg-emerald-100"
+                  title="Award L1 Exemplary Behaviour + 2 Classroom Points"
+                >
+                  <Star className="h-3 w-3" />
+                  L1 ★
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickBehaviour(pupil, 'reminder')}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100"
+                  title="Log L3 Gentle Refocus Reminder"
+                >
+                  <AlertTriangle className="h-3 w-3" />
+                  L3
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onQuickSendAid(pupil)}
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#2554D4]/30 bg-[#EEF3FF] px-2 py-1 text-[11px] font-extrabold text-[#1A3DA0] hover:bg-blue-100"
+                  title={`Send Quick Help Pack for ${activeUnit?.title ?? 'Unit'}`}
+                >
+                  <Gift className="h-3 w-3" />
+                  Aid
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+interface MarkingGalleryAndGroupsPanelProps {
+  selectedClass: string;
+  activeUnit?: Unit;
+  activeLesson?: Lesson;
+}
+
+export function MarkingGalleryAndGroupsPanel({
+  selectedClass,
+  activeUnit,
+  activeLesson,
+}: MarkingGalleryAndGroupsPanelProps) {
+  const db = useAfLDatabase();
+  const [filterScope, setFilterScope] = useState<'class' | 'all'>('class');
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const flash = (msg: string) => {
+    setActionNotice(msg);
+    window.setTimeout(() => setActionNotice(null), 3500);
+  };
+
+  const submissions = useMemo(() => {
+    const all = db.settings.schedule.pupilSubmissions ?? [];
+    if (filterScope === 'all') return all;
+    return all.filter((s) => s.className === selectedClass);
+  }, [db.settings.schedule.pupilSubmissions, filterScope, selectedClass]);
+
+  const diffGroups = useMemo(
+    () => buildDifferentiationGroups(db, selectedClass),
+    [db, selectedClass]
+  );
+
+  const handleAutoFeedback = (sub: PupilWorkSubmission) => {
+    const student = db.students.find((s) => s.code === sub.studentCode);
+    const unit = db.units.find((u) => u.id === sub.unitId) ?? activeUnit;
+    const lesson = db.lessons.find((l) => l.id === sub.lessonId) ?? activeLesson;
+    if (!student || !unit || !lesson) {
+      dataService.reviewPupilSubmission(sub.id, 'feedback');
+      flash(`Sent positive feedback note to ${sub.studentName}.`);
+      return;
+    }
+    const suggestion = suggestLessonFeedback({
+      student,
+      unit,
+      lesson,
+      rag: 'green',
+      bestQuizPct: 85,
+      behaviourLevel: 'exemplary',
+    });
+    dataService.saveLessonFeedback({
+      student,
+      unitId: unit.id,
+      lessonId: lesson.id,
+      lessonTitle: lesson.title,
+      www: `${suggestion.www} Especially liked your ${sub.toolName} work ("${sub.reflection}").`,
+      ebi: suggestion.ebi,
+    });
+    dataService.reviewPupilSubmission(sub.id, 'feedback');
+    flash(`Sent Auto WWW/EBI feedback to ${student.displayName}!`);
+  };
+
+  const handleAssignGuidedScaffold = () => {
+    if (!activeLesson || diffGroups.guidedSupport.length === 0) return;
+    const count = dataService.bulkAssignAidToPupils({
+      lessonId: activeLesson.id,
+      aidId: `guided_scaffold_${activeLesson.id}`,
+      aidTitle: `Guided Step-by-Step Scaffold: ${activeLesson.title}`,
+      category: 'starter-scaffold',
+      className: selectedClass,
+      studentCodes: diffGroups.guidedSupport.map((m) => m.student.code),
+      teacherNote:
+        'Use this step-by-step guide alongside the simulator — Mr. Mohammed Omar is checking in with your group first!',
+    });
+    flash(`Assigned Guided Support scaffold to ${count} pupil${count === 1 ? '' : 's'} in ${selectedClass}!`);
+  };
+
+  return (
+    <div className="space-y-5">
+      {actionNotice && (
+        <div className="rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-4 py-2.5 text-xs font-extrabold text-[#0B6650]">
+          ✓ {actionNotice}
+        </div>
+      )}
+
+      {/* SECTION A: SMART MARKING GALLERY */}
+      <section className="studio-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+              Zero-Login Practical Evidence Stream
+            </p>
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+              Smart Marking Gallery ({submissions.length})
+            </h3>
+            <p className="text-xs text-slate-600">
+              Every 1-click Simulator &amp; Creative Studio submission lands here for instant 1-tap verification, stars, and WWW/EBI feedback.
+            </p>
+          </div>
+
+          <div className="inline-flex rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
+            <button
+              type="button"
+              onClick={() => setFilterScope('class')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold ${
+                filterScope === 'class' ? 'bg-[#2554D4] text-white' : 'text-slate-700'
+              }`}
+            >
+              Class {selectedClass}
+            </button>
+            <button
+              type="button"
+              onClick={() => setFilterScope('all')}
+              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold ${
+                filterScope === 'all' ? 'bg-[#2554D4] text-white' : 'text-slate-700'
+              }`}
+            >
+              All Classes
+            </button>
+          </div>
+        </div>
+
+        {submissions.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-[#F7F6F2] p-6 text-center space-y-1">
+            <Layers className="mx-auto h-7 w-7 text-slate-400" />
+            <p className="font-display text-sm font-extrabold text-slate-800">
+              No pupil work submissions yet for {filterScope === 'class' ? `Class ${selectedClass}` : 'any class'}
+            </p>
+            <p className="text-xs text-slate-500">
+              When pupils click “Submit to Mr. Mohammed Omar” inside any of the 24 Simulators or Creative Studio, their work appears right here!
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+            {submissions.slice(0, 18).map((sub) => (
+              <article
+                key={sub.id}
+                className="rounded-2xl border border-slate-200 bg-[#F7F6F2]/60 p-4 flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-display text-sm font-extrabold text-[#111827] block truncate">
+                        {sub.studentName}
+                      </span>
+                      <span className="font-mono text-[11px] font-bold text-slate-500">
+                        {sub.className} · {sub.toolName}
+                      </span>
+                    </div>
+                    {sub.verifiedByTeacher && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0F8B6D] px-2 py-0.5 text-[10px] font-extrabold text-white shrink-0">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Verified
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-[#2554D4] truncate">
+                    {sub.lessonTitle}
+                  </p>
+                  <p className="rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-700 leading-relaxed">
+                    “{sub.reflection}”
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-200">
+                  <button
+                    type="button"
+                    disabled={sub.verifiedByTeacher}
+                    onClick={() => {
+                      dataService.reviewPupilSubmission(sub.id, 'verify');
+                      flash(`Verified ${sub.studentName}’s ${sub.toolName} work!`);
+                    }}
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition-colors ${
+                      sub.verifiedByTeacher
+                        ? 'bg-emerald-100 text-emerald-800 cursor-default'
+                        : 'bg-[#0F8B6D] text-white hover:bg-[#0B6650]'
+                    }`}
+                  >
+                    <Check className="h-3 w-3" />
+                    {sub.verifiedByTeacher ? 'Verified' : 'Verify ✓'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sub.teacherStarAwarded}
+                    onClick={() => {
+                      dataService.reviewPupilSubmission(sub.id, 'star');
+                      flash(`Awarded +5 Classroom Stars to ${sub.studentName}!`);
+                    }}
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition-colors ${
+                      sub.teacherStarAwarded
+                        ? 'bg-amber-100 text-amber-800 cursor-default'
+                        : 'bg-[#D98A16] text-white hover:bg-[#B8700D]'
+                    }`}
+                  >
+                    <Award className="h-3 w-3" />
+                    {sub.teacherStarAwarded ? '+5 ★ Sent' : '+5 Stars'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sub.teacherFeedbackSent}
+                    onClick={() => handleAutoFeedback(sub)}
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition-colors ${
+                      sub.teacherFeedbackSent
+                        ? 'bg-blue-100 text-blue-800 cursor-default'
+                        : 'bg-[#2554D4] text-white hover:bg-[#1A3DA0]'
+                    }`}
+                  >
+                    <Send className="h-3 w-3" />
+                    {sub.teacherFeedbackSent ? 'WWW Sent' : 'WWW/EBI'}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* SECTION B: AUTO DIFFERENTIATION GROUPS */}
+      <section className="studio-card p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+              Live AfL &amp; Quiz Auto-Grouping
+            </p>
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+              Auto Differentiation Groups — Class {selectedClass}
+            </h3>
+            <p className="text-xs text-slate-600">
+              Automatically sorts pupils from recent RAG check-ins &amp; quiz scores so you know who needs a scaffold first and who can mentor.
+            </p>
+          </div>
+          {diffGroups.guidedSupport.length > 0 && activeLesson && (
+            <button
+              type="button"
+              onClick={handleAssignGuidedScaffold}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04E32] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B83921] transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Assign Group Scaffold to Guided ({diffGroups.guidedSupport.length})
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+          {/* Group 1: Guided Support */}
+          <div className="rounded-2xl border-2 border-[#E04E32]/35 bg-[#FFF5F2] p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-sm font-extrabold text-[#9A2E1A]">
+                1. Guided Support
+              </span>
+              <span className="rounded-full bg-[#E04E32] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                {diffGroups.guidedSupport.length}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600">
+              Silent Hand, Red RAG, or quiz &lt; 60% — work with Mr. Mohammed Omar first.
+            </p>
+            <div className="space-y-1.5">
+              {diffGroups.guidedSupport.length === 0 ? (
+                <p className="text-xs italic text-slate-500">No pupils currently flagged for guided support ✓</p>
+              ) : (
+                diffGroups.guidedSupport.map((m) => (
+                  <div
+                    key={m.student.code}
+                    className="rounded-xl border border-rose-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
+                    <span className="font-mono text-[10px] font-bold text-[#9A2E1A] shrink-0">
+                      {m.reason}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Group 2: Independent Core */}
+          <div className="rounded-2xl border-2 border-[#D98A16]/35 bg-[#FFF8EB] p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-sm font-extrabold text-[#9A5D0A]">
+                2. Independent Core
+              </span>
+              <span className="rounded-full bg-[#D98A16] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                {diffGroups.independentCore.length}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600">
+              Building secure mastery on the core lesson pathway &amp; simulator.
+            </p>
+            <div className="space-y-1.5">
+              {diffGroups.independentCore.length === 0 ? (
+                <p className="text-xs italic text-slate-500">No pupils in this band yet.</p>
+              ) : (
+                diffGroups.independentCore.map((m) => (
+                  <div
+                    key={m.student.code}
+                    className="rounded-xl border border-amber-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
+                    <span className="font-mono text-[10px] font-bold text-[#9A5D0A] shrink-0">
+                      {m.reason}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* Group 3: Greater Depth Mentors */}
+          <div className="rounded-2xl border-2 border-[#0F8B6D]/35 bg-[#ECFBF6] p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-sm font-extrabold text-[#0B6650] inline-flex items-center gap-1.5">
+                <Users className="h-4 w-4" />
+                3. Greater Depth Mentors
+              </span>
+              <span className="rounded-full bg-[#0F8B6D] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                {diffGroups.greaterDepthMentors.length}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-600">
+              85%+ quiz / Verified Green — ready for Boss Challenge &amp; peer mentoring!
+            </p>
+            <div className="space-y-1.5">
+              {diffGroups.greaterDepthMentors.length === 0 ? (
+                <p className="text-xs italic text-slate-500">No mentors identified yet for this class.</p>
+              ) : (
+                diffGroups.greaterDepthMentors.map((m) => (
+                  <div
+                    key={m.student.code}
+                    className="rounded-xl border border-emerald-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
+                    <span className="font-mono text-[10px] font-bold text-[#0B6650] shrink-0">
+                      {m.reason}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -718,6 +718,56 @@ export interface AdaptiveRagPack {
   completedAt?: string;
 }
 
+export interface BugJournalEntry {
+  id: string;
+  studentCode: string;
+  unitId: string;
+  lessonId: string;
+  lessonTitle: string;
+  questionPrompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  missedAt: string;
+  fixedAt?: string;
+}
+
+export interface StarterWarmupRecord {
+  lastDate: string; // YYYY-MM-DD
+  streak: number;
+  totalCompleted: number;
+}
+
+export interface PupilWorkSubmission {
+  id: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  yearGroup: YearGroup;
+  unitId: string;
+  lessonId: string;
+  lessonTitle: string;
+  toolName: string;
+  reflection: string;
+  snapshotDataUrl?: string;
+  submittedAt: string;
+  verifiedByTeacher?: boolean;
+  teacherStarAwarded?: boolean;
+  teacherFeedbackSent?: boolean;
+}
+
+export interface LabObservationEntry {
+  id: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  pcNumber?: number;
+  tag: string;
+  note: string;
+  recordedAt: string;
+  recordedBy: string;
+}
+
 export interface ScheduleSettings {
   activeTerm: TermId;
   unlockMode: 'calendar-auto' | 'manual';
@@ -765,6 +815,10 @@ export interface ScheduleSettings {
   classPointsByClass?: Record<string, number>; // Running Class Points awarded by teacher per class (e.g. 3B, 4E, 5G)
   classPointHistory?: ClassPointAward[]; // Bounded audit history of teacher-awarded Class Points (max 150)
   houseBonusPoints?: Partial<Record<SchoolHouseId, number>>; // Teacher-awarded House Bonus Points (Bell, Wright, Edison, Curie)
+  bugJournalEntries?: BugJournalEntry[]; // Pupil Mistake-to-Mastery Fix-It Journal (bounded <= 300)
+  starterStreaksByStudent?: Record<string, StarterWarmupRecord>; // 60-second Lab Starter daily streaks per studentCode
+  pupilSubmissions?: PupilWorkSubmission[]; // 1-click Simulator & Creative Studio work submissions for Teacher Marking Gallery
+  labObservations?: LabObservationEntry[]; // Walk-around tablet desk observation chips & voice notes
 }
 
 export interface AssignedAid {

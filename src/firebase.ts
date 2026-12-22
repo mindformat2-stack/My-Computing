@@ -19,6 +19,7 @@ function initOfflineFirestore(): Firestore {
     return initializeFirestore(
       app,
       {
+        ignoreUndefinedProperties: true,
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),

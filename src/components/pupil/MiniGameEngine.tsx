@@ -278,6 +278,18 @@ export function MiniGameEngine({
                   key={`quiz-${lesson.id}-${playNonce}`}
                   questions={quizQuestions}
                   onComplete={handleFinishGame}
+                  onQuestionMissed={(missedQ) => {
+                    dataService.recordBugJournalEntry({
+                      studentCode: student.code,
+                      unitId: unit.id,
+                      lessonId: lesson.id,
+                      lessonTitle: lesson.title,
+                      questionPrompt: missedQ.prompt,
+                      options: missedQ.options,
+                      correctIndex: missedQ.correctIndex,
+                      explanation: missedQ.explanation,
+                    });
+                  }}
                 />
               )}
               {lesson.gameType === 'match' && (
@@ -549,9 +561,11 @@ function ProgressiveHint({ hint }: { hint?: string }) {
 function LightningQuizRunner({
   questions,
   onComplete,
+  onQuestionMissed,
 }: {
   questions: QuizQuestion[];
   onComplete: (scorePct: number) => void;
+  onQuestionMissed?: (q: QuizQuestion) => void;
 }) {
   // Shuffle each question's answer options once on mount so the correct choice varies across A–D
   const [shuffledQuestions] = useState<QuizQuestion[]>(() =>
@@ -599,6 +613,9 @@ function LightningQuizRunner({
   const handleChoose = (optIdx: number) => {
     if (answered) return;
     setAnswers((prev) => ({ ...prev, [index]: optIdx }));
+    if (optIdx !== current.correctIndex) {
+      onQuestionMissed?.(current);
+    }
     setAutoAdvancePending(true);
   };
 

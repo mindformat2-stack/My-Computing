@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
-import type { Lesson, Unit } from '../../types/afl';
+import type { Lesson, Student, Unit } from '../../types/afl';
 import {
   type CanonicalStrand,
   getNationalCurriculumObjectives,
@@ -59,6 +59,7 @@ import strandDataInformationImg from '../../assets/images/strand_data_informatio
 import strandProgrammingLogicImg from '../../assets/images/strand_programming_logic_1796934558502.jpg';
 import strandSystemsNetworksImg from '../../assets/images/strand_systems_networks_1796934557602.jpg';
 import { CelebrationBurst } from './MotionPrimitives';
+import { QuickSubmitWorkBar } from '../pupil/QuickSubmitWorkBar';
 
 const STRAND_POSTERS: Record<
   CanonicalStrand,
@@ -93,6 +94,7 @@ const STRAND_POSTERS: Record<
 interface LessonVisualConceptBoardProps {
   lesson: Lesson;
   unit: Unit;
+  student?: Student;
   compact?: boolean;
   showWordWall?: boolean;
 }
@@ -100,6 +102,7 @@ interface LessonVisualConceptBoardProps {
 export function LessonVisualConceptBoard({
   lesson,
   unit,
+  student,
   compact = false,
   showWordWall = true,
 }: LessonVisualConceptBoardProps) {
@@ -237,6 +240,17 @@ export function LessonVisualConceptBoard({
         )}
         {strand === 'Creating Media' && (
           <InteractiveMediaLab unit={unit} lesson={lesson} />
+        )}
+
+        {/* 1-Click Submit Simulator Creation to Mr. Mohammed Omar */}
+        {student && (
+          <QuickSubmitWorkBar
+            student={student}
+            unitId={unit.id}
+            lessonId={lesson.id}
+            lessonTitle={lesson.title}
+            toolName={unit.softwareTool || `${strand} Simulator`}
+          />
         )}
 
         {/* Upgraded Interactive Vocabulary Explorer (3D Flip, Lightning Quiz, Spell Forge, All Cards) */}

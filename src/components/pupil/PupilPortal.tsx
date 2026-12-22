@@ -33,6 +33,8 @@ import {
   Sparkles,
   Star,
   Trophy,
+  Volume2,
+  VolumeX,
   Wand2,
   X,
 } from 'lucide-react';
@@ -88,6 +90,7 @@ import { PupilHelpHubView } from './PupilHelpHubView';
 import { PupilBadgeDock } from './PupilBadgeDock';
 import { PupilProfileView } from './PupilProfileView';
 import { PupilTrophyRoom } from './PupilTrophyRoom';
+import { PupilLabStarterAndBugJournal } from './PupilLabStarterAndBugJournal';
 import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
 import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
@@ -687,8 +690,61 @@ export function PupilPortal({
     );
   }, [displayedWordWallUnit, wordSearch]);
 
-  const handleFinishAndLock = () => {
+  const [lessonAudioPlaying, setLessonAudioPlaying] = useState(false);
+  const [lessonAudioRate, setLessonAudioRate] = useState<0.85 | 1>(1);
+
+  const stopLessonAudio = () => {
     stopSpeech();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setLessonAudioPlaying(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [activeLesson?.id]);
+
+  const handleToggleLessonAudio = () => {
+    if (lessonAudioPlaying) {
+      stopLessonAudio();
+      return;
+    }
+    if (!activeLesson || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const pack = activeLesson.homePack;
+    const stepsText = (pack?.stepByStep ?? []).slice(0, 4).join('. ');
+    const vocabText = (activeUnit?.wordWall ?? [])
+      .slice(0, 3)
+      .map((w) => {
+        const ar = accessibilityPrefs.arabicGlossary ? lookupArabicComputingTerm(w.term) : null;
+        return `${w.term}: ${w.definition}${ar ? `. In Arabic: ${ar.arabic}` : ''}`;
+      })
+      .join('. ');
+    const fullNarration = [
+      `Lesson ${activeLesson.lessonNumber}: ${activeLesson.title}.`,
+      pack?.bigIdea ? `Big Idea: ${pack.bigIdea}.` : activeLesson.learningObjective,
+      stepsText ? `Step-by-step guide: ${stepsText}.` : '',
+      vocabText ? `Key Computing vocabulary: ${vocabText}.` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const utterance = new SpeechSynthesisUtterance(fullNarration);
+    utterance.lang = 'en-GB';
+    utterance.rate = lessonAudioRate;
+    utterance.onend = () => setLessonAudioPlaying(false);
+    utterance.onerror = () => setLessonAudioPlaying(false);
+    setLessonAudioPlaying(true);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handleFinishAndLock = () => {
+    stopLessonAudio();
     onLockLogout('Session locked safely. Well done for working on your Computing pack today!');
   };
 
@@ -1389,6 +1445,63 @@ export function PupilPortal({
           </section>
         )}
 
+        {/* 1-Tap Listen to This Lesson Audio Bar + 60-Second Lab Starter & My Bug Journal */}
+        {activeTab === 'pack' && activeLesson && (
+          <div className="space-y-2.5 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2554D4]/25 bg-white px-3.5 py-2 shadow-2xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <Volume2 className="h-4 w-4 text-[#2554D4] shrink-0" />
+                <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827] truncate">
+                  Audio Lesson Reader · {activeLesson.title}
+                </span>
+              </div>
+              <div className="inline-flex items-center rounded-xl border border-slate-300 bg-[#F7F6F2] p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleToggleLessonAudio}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                    lessonAudioPlaying
+                      ? 'bg-[#E04E32] text-white'
+                      : 'text-slate-800 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+                  }`}
+                  title="Listen to today’s lesson Big Idea, Steps, and key words aloud"
+                >
+                  {lessonAudioPlaying ? (
+                    <>
+                      <VolumeX className="h-3.5 w-3.5 shrink-0" />
+                      <span>Stop Audio</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                      <span>Listen to Lesson</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextRate: 0.85 | 1 = lessonAudioRate === 1 ? 0.85 : 1;
+                    setLessonAudioRate(nextRate);
+                    if (lessonAudioPlaying) {
+                      stopLessonAudio();
+                    }
+                  }}
+                  className="rounded-lg border-l border-slate-200 px-2 py-1 font-mono text-[10px] font-extrabold text-slate-600 hover:bg-white"
+                  title="Switch reading speed between 0.85x (calm/EAL) and 1.0x (normal)"
+                >
+                  {lessonAudioRate === 0.85 ? '0.85×' : '1.0×'}
+                </button>
+              </div>
+            </div>
+
+            <PupilLabStarterAndBugJournal
+              student={liveStudent}
+              activeLesson={activeLesson}
+            />
+          </div>
+        )}
+
         {/* Live Anonymous Class Exit Ticket Poll (only shown while teacher opens a poll for this class) */}
         {db.settings.schedule.activeExitPoll &&
           db.settings.schedule.activeExitPoll.isOpen &&
@@ -2049,6 +2162,7 @@ export function PupilPortal({
                   <HomeLearningPackView
                     lesson={activeLesson}
                     unit={activeUnit}
+                    student={liveStudent}
                     studentCode={liveStudent.code}
                     weekLabel={activeSlot?.week.label}
                     dateRangeLabel={activeSlot?.week.dateRangeLabel}

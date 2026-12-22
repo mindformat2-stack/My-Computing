@@ -300,11 +300,48 @@ service cloud.firestore {
         && (!('meetingUrl' in vc) || vc.meetingUrl == null || (vc.meetingUrl is string && vc.meetingUrl.size() <= 500))
         && (!('whiteboardNote' in vc) || (vc.whiteboardNote is string && vc.whiteboardNote.size() <= 1500))
         && (!('whiteboardChecklist' in vc) || (vc.whiteboardChecklist is list && vc.whiteboardChecklist.size() <= 20))
-        && (!('pushedActivity' in vc) || vc.pushedActivity == null || (vc.pushedActivity is map && vc.pushedActivity.size() <= 10))
-        && (!('livePoll' in vc) || vc.livePoll == null || (vc.livePoll is map && vc.livePoll.size() <= 10))
-        && (!('pupilStatuses' in vc) || (vc.pupilStatuses is map && vc.pupilStatuses.size() <= 60))
+        && (!('pushedActivity' in vc) || vc.pushedActivity == null || isValidPushedActivity(vc.pushedActivity))
+        && (!('livePoll' in vc) || vc.livePoll == null || isValidLivePoll(vc.livePoll))
+        && (!('pupilStatuses' in vc) || (vc.pupilStatuses is map && vc.pupilStatuses.size() <= 600))
         && (!('startedAt' in vc) || vc.startedAt == null || (vc.startedAt is string && vc.startedAt.size() <= 40))
         && (!('updatedAt' in vc) || (vc.updatedAt is string && vc.updatedAt.size() <= 40));
+    }
+
+    function isValidPushedActivity(pa) {
+      return pa is map
+        && pa.size() <= 8
+        && pa.keys().hasOnly(['id', 'kind', 'title', 'instruction', 'unitId', 'lessonId', 'visualAidId', 'pushedAt'])
+        && (!('id' in pa) || (pa.id is string && pa.id.size() <= 80))
+        && (!('kind' in pa) || (pa.kind is string && pa.kind in ['simulator', 'slides', 'guide', 'checkin', 'studio', 'visual-aid']))
+        && (!('title' in pa) || (pa.title is string && pa.title.size() <= 180))
+        && (!('instruction' in pa) || (pa.instruction is string && pa.instruction.size() <= 600))
+        && (!('unitId' in pa) || pa.unitId == null || (pa.unitId is string && pa.unitId.size() <= 128))
+        && (!('lessonId' in pa) || pa.lessonId == null || (pa.lessonId is string && pa.lessonId.size() <= 128))
+        && (!('visualAidId' in pa) || pa.visualAidId == null || (pa.visualAidId is string && pa.visualAidId.size() <= 80))
+        && (!('pushedAt' in pa) || (pa.pushedAt is string && pa.pushedAt.size() <= 40));
+    }
+
+    function isValidLivePoll(lp) {
+      return lp is map
+        && lp.size() <= 7
+        && lp.keys().hasOnly(['id', 'question', 'options', 'correctIndex', 'pushedAt', 'closed', 'responses'])
+        && (!('id' in lp) || (lp.id is string && lp.id.size() <= 80))
+        && (!('question' in lp) || (lp.question is string && lp.question.size() <= 320))
+        && (!('options' in lp) || (lp.options is list && lp.options.size() <= 6))
+        && (!('correctIndex' in lp) || lp.correctIndex == null || (lp.correctIndex is int && lp.correctIndex >= 0 && lp.correctIndex <= 5))
+        && (!('pushedAt' in lp) || (lp.pushedAt is string && lp.pushedAt.size() <= 40))
+        && (!('closed' in lp) || lp.closed is bool)
+        && (!('responses' in lp) || (lp.responses is map && lp.responses.size() <= 600));
+    }
+
+    function isValidHouseScores(hs) {
+      return hs is map
+        && hs.size() <= 4
+        && hs.keys().hasOnly(['Cobalt', 'Vermilion', 'Emerald', 'Marigold'])
+        && (!('Cobalt' in hs) || (hs.Cobalt is number && hs.Cobalt >= 0 && hs.Cobalt <= 100000))
+        && (!('Vermilion' in hs) || (hs.Vermilion is number && hs.Vermilion >= 0 && hs.Vermilion <= 100000))
+        && (!('Emerald' in hs) || (hs.Emerald is number && hs.Emerald >= 0 && hs.Emerald <= 100000))
+        && (!('Marigold' in hs) || (hs.Marigold is number && hs.Marigold >= 0 && hs.Marigold <= 100000));
     }
 
     function isValidPlenaryRace(pr) {
@@ -326,8 +363,8 @@ service cloud.firestore {
         && (!('startedAt' in pr) || (pr.startedAt is string && pr.startedAt.size() <= 40))
         && (!('currentQuestionIdx' in pr) || (pr.currentQuestionIdx is int && pr.currentQuestionIdx >= 0 && pr.currentQuestionIdx <= 50))
         && (!('questions' in pr) || (pr.questions is list && pr.questions.size() <= 25))
-        && (!('houseScores' in pr) || (pr.houseScores is map && pr.houseScores.size() <= 4))
-        && (!('answeredByStudent' in pr) || (pr.answeredByStudent is map && pr.answeredByStudent.size() <= 60));
+        && (!('houseScores' in pr) || isValidHouseScores(pr.houseScores))
+        && (!('answeredByStudent' in pr) || (pr.answeredByStudent is map && pr.answeredByStudent.size() <= 600));
     }
 
     function isValidPushedFocusSignal(sig) {
@@ -384,7 +421,11 @@ service cloud.firestore {
           'adaptiveRagPacks',
           'classPointsByClass',
           'classPointHistory',
-          'houseBonusPoints'
+          'houseBonusPoints',
+          'bugJournalEntries',
+          'starterStreaksByStudent',
+          'pupilSubmissions',
+          'labObservations'
         ])
         && (!('activeTerm' in sc) || (sc.activeTerm is string && sc.activeTerm in ['Term 1', 'Term 2', 'Term 3']))
         && (!('unlockMode' in sc) || (sc.unlockMode is string && sc.unlockMode in ['calendar-auto', 'manual']))
@@ -418,8 +459,8 @@ service cloud.firestore {
         && (!('virtualClassroom' in sc) || sc.virtualClassroom == null || isValidVirtualClassroom(sc.virtualClassroom))
         && (!('plenaryRace' in sc) || sc.plenaryRace == null || isValidPlenaryRace(sc.plenaryRace))
         && (!('customQuestionsByLesson' in sc) || (sc.customQuestionsByLesson is map && sc.customQuestionsByLesson.size() <= 200))
-        && (!('coverPin' in sc) || (sc.coverPin is string && sc.coverPin.size() >= 4 && sc.coverPin.size() <= 6))
-        && (!('sltPin' in sc) || (sc.sltPin is string && sc.sltPin.size() >= 4 && sc.sltPin.size() <= 6))
+        && (!('coverPin' in sc) || (sc.coverPin is string && sc.coverPin.matches('^[0-9]{4,6}$')))
+        && (!('sltPin' in sc) || (sc.sltPin is string && sc.sltPin.matches('^[0-9]{4,6}$')))
         && (!('autoReplyToMessages' in sc) || sc.autoReplyToMessages is bool)
         && (!('autoRagAdaptivePacks' in sc) || sc.autoRagAdaptivePacks is bool)
         && (!('behaviourRecords' in sc) || (sc.behaviourRecords is list && sc.behaviourRecords.size() <= 300))
@@ -427,7 +468,11 @@ service cloud.firestore {
         && (!('adaptiveRagPacks' in sc) || (sc.adaptiveRagPacks is list && sc.adaptiveRagPacks.size() <= 250))
         && (!('classPointsByClass' in sc) || (sc.classPointsByClass is map && sc.classPointsByClass.size() <= 40))
         && (!('classPointHistory' in sc) || (sc.classPointHistory is list && sc.classPointHistory.size() <= 150 && (sc.classPointHistory.size() == 0 || sc.classPointHistory[0] is map)))
-        && (!('houseBonusPoints' in sc) || (sc.houseBonusPoints is map && sc.houseBonusPoints.size() <= 4 && sc.houseBonusPoints.keys().hasOnly(['Bell', 'Wright', 'Edison', 'Curie'])));
+        && (!('houseBonusPoints' in sc) || (sc.houseBonusPoints is map && sc.houseBonusPoints.size() <= 4 && sc.houseBonusPoints.keys().hasOnly(['Bell', 'Wright', 'Edison', 'Curie'])))
+        && (!('bugJournalEntries' in sc) || (sc.bugJournalEntries is list && sc.bugJournalEntries.size() <= 300))
+        && (!('starterStreaksByStudent' in sc) || (sc.starterStreaksByStudent is map && sc.starterStreaksByStudent.size() <= 600))
+        && (!('pupilSubmissions' in sc) || (sc.pupilSubmissions is list && sc.pupilSubmissions.size() <= 250))
+        && (!('labObservations' in sc) || (sc.labObservations is list && sc.labObservations.size() <= 300));
     }
 
     function isValidExceedingChallenge(ec) {
@@ -439,6 +484,14 @@ service cloud.firestore {
         && ec.options is list && ec.options.size() >= 2 && ec.options.size() <= 6
         && ec.correctIndex is int && ec.correctIndex >= 0 && ec.correctIndex < ec.options.size()
         && ec.explanation is string && ec.explanation.size() <= 800;
+    }
+
+    function isValidFormulaBar(fb) {
+      return fb is map
+        && fb.size() <= 2
+        && fb.keys().hasOnly(['cellRef', 'formula'])
+        && (!('cellRef' in fb) || (fb.cellRef is string && fb.cellRef.size() <= 16))
+        && (!('formula' in fb) || (fb.formula is string && fb.formula.size() <= 160));
     }
 
     function isValidVisualPreview(vp) {
@@ -465,7 +518,7 @@ service cloud.firestore {
             && (!('caption' in vp) || (vp.caption is string && vp.caption.size() <= 300))
             && (!('columns' in vp) || (vp.columns is list && vp.columns.size() <= 15))
             && (!('rows' in vp) || (vp.rows is list && vp.rows.size() <= 25))
-            && (!('formulaBar' in vp) || (vp.formulaBar is map && vp.formulaBar.size() <= 4)))
+            && (!('formulaBar' in vp) || isValidFormulaBar(vp.formulaBar)))
           || (vp.kind == 'network'
             && vp.keys().hasOnly(['kind', 'title', 'caption', 'nodes', 'highlightPacket'])
             && (!('title' in vp) || (vp.title is string && vp.title.size() <= 160))
@@ -520,7 +573,7 @@ service cloud.firestore {
         && (data.ownerUid == request.auth.uid || isAdmin())
         && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 160
         && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120
-        && data.teacherPin is string && data.teacherPin.size() >= 4 && data.teacherPin.size() <= 6
+        && data.teacherPin is string && data.teacherPin.matches('^[0-9]{4,6}$')
         && (!('schedule' in data) || isValidSchedule(data.schedule))
         && (!('teacherProfile' in data) || isValidTeacherProfile(data.teacherProfile))
         && data.createdAt is timestamp
@@ -664,7 +717,7 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidStudentCode(data.studentCode)
         && isValidId(data.unitId)
-        && data.note is string && data.note.size() <= 1000
+        && data.note is string && data.note.size() <= 1200
         && (!('practicalLevel' in data) || data.practicalLevel == null || isValidPracticalLevel(data.practicalLevel))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -699,6 +752,7 @@ service cloud.firestore {
       allow create: if isVerifiedUser()
         && isValidId(schoolId)
         && isValidSchool(incoming())
+        && incoming().ownerUid == schoolId
         && (schoolId == request.auth.uid || isAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
@@ -719,6 +773,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(studentId)
           && isValidStudent(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -740,6 +795,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(unitId)
           && isValidUnit(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -761,6 +817,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(lessonId)
           && isValidLesson(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -782,6 +839,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(classStateId)
           && isValidClassState(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -803,6 +861,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(assessmentId)
           && isValidAssessment(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -824,6 +883,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(gameScoreId)
           && isValidGameScore(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -834,6 +894,8 @@ service cloud.firestore {
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().firstScorePct == existing().firstScorePct
+          && incoming().bestScorePct >= existing().bestScorePct
+          && incoming().attempts >= existing().attempts
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['bestScorePct', 'attempts', 'exceedingComplete', 'updatedAt']);
         allow delete: if isValidId(gameScoreId) && isSchoolOwner(schoolId);
@@ -846,6 +908,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(sprintScoreId)
           && isValidSprintScore(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -855,6 +918,9 @@ service cloud.firestore {
           && isSchoolOwner(schoolId)
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
+          && incoming().bestSprintScore >= existing().bestSprintScore
+          && incoming().bestStreak >= existing().bestStreak
+          && incoming().attempts >= existing().attempts
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'bestSprintScore', 'bestStreak', 'attempts', 'updatedAt']);
         allow delete: if isValidId(sprintScoreId) && isSchoolOwner(schoolId);
@@ -867,6 +933,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(noteId)
           && isValidTeacherNote(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
@@ -888,6 +955,7 @@ service cloud.firestore {
         allow create: if isVerifiedUser()
           && isValidId(assignedAidId)
           && isValidAssignedAid(incoming())
+          && incoming().ownerUid == schoolId
           && isSchoolOwner(schoolId)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;

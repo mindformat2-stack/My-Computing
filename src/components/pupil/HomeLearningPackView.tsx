@@ -20,7 +20,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { Lesson, Unit } from '../../types/afl';
+import type { Lesson, Student, Unit } from '../../types/afl';
 import { printDomElement } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { ComputingToolSpotlight } from '../shared/ComputingToolStudio';
@@ -54,6 +54,7 @@ function isSafeHttpUrl(raw: string): boolean {
 interface HomeLearningPackViewProps {
   lesson: Lesson;
   unit: Unit;
+  student?: Student;
   studentCode?: string;
   weekLabel?: string;
   dateRangeLabel?: string;
@@ -76,6 +77,7 @@ function loadCheckedStepsMap(studentCode: string | undefined, lessonId: string):
 export function HomeLearningPackView({
   lesson,
   unit,
+  student,
   studentCode,
   weekLabel,
   dateRangeLabel,
@@ -348,7 +350,7 @@ export function HomeLearningPackView({
         </section>
 
         {/* Interactive Visual Concept Lab, Strand Poster & Word Wall Explorer (All 144 Lessons) */}
-        <LessonVisualConceptBoard lesson={lesson} unit={unit} />
+        <LessonVisualConceptBoard lesson={lesson} unit={unit} student={student} />
 
         {/* Dedicated Year 3 Term 1 Digital Citizenship & Safe Searching Check-In */}
         {unit.yearGroup === 'Year 3' && unit.term === 'Term 1' && (

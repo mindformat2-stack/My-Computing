@@ -29,6 +29,7 @@ import type { PeerKudosStamp, Student, YearGroup } from '../../types/afl';
 import { sanitiseStudentProfile } from '../../utils/profileHelpers';
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { BinaryAndLogicGateLab, CyberSafetyEscapeRoom } from './BinaryAndCyberLabs';
+import { QuickSubmitWorkBar } from './QuickSubmitWorkBar';
 
 type StudioTabId =
   | 'sadu'
@@ -1721,6 +1722,31 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
           TAB 8: CYBER-SAFETY ESCAPE ROOM
           ============================================================ */}
       {activeSubTab === 'cyber' && <CyberSafetyEscapeRoom student={liveStudent} />}
+
+      {/* 1-Click Submit Creative Studio Creation to Mr. Mohammed Omar */}
+      <QuickSubmitWorkBar
+        student={liveStudent}
+        unitId="creative-studio"
+        lessonId={`studio-${activeSubTab}`}
+        lessonTitle={`Creative Studio · ${
+          activeSubTab === 'sadu'
+            ? 'Digital Sadu Loom'
+            : activeSubTab === 'quest2027'
+              ? '2027 Heritage Quest'
+              : activeSubTab === 'packets'
+                ? 'Packet Post Office'
+                : activeSubTab === 'codedoctor'
+                  ? 'Code Doctor'
+                  : activeSubTab === 'aidetective'
+                    ? 'AI Detective Lab'
+                    : activeSubTab === 'minerals'
+                      ? 'Tech Minerals & Kudos'
+                      : activeSubTab === 'binary'
+                        ? 'Binary & Logic Gates'
+                        : 'Cyber Escape Room'
+        }`}
+        toolName="Creative Studio"
+      />
     </div>
   );
 }

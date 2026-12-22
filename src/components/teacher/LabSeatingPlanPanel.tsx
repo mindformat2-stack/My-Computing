@@ -3,9 +3,12 @@ import {
   AlertTriangle,
   ArrowLeftRight,
   CheckCircle2,
+  ClipboardEdit,
   Hand,
   ListChecks,
   Mail,
+  Mic,
+  MicOff,
   Monitor,
   Printer,
   Shuffle,
@@ -17,7 +20,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { RagRating, YearGroup } from '../../types/afl';
+import type { RagRating, Student, YearGroup } from '../../types/afl';
+import { OBSERVATION_CHIPS } from '../../utils/phase4ClassroomEngine';
 import { printDomElement } from '../../utils/printHelper';
 import { EducatorAttribution, FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
@@ -64,7 +68,91 @@ export function LabSeatingPlanPanel({
   const [swapSourcePc, setSwapSourcePc] = useState<number | null>(null);
   const [faultPickerPc, setFaultPickerPc] = useState<number | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [observeTarget, setObserveTarget] = useState<{ student: Student; pcNumber: number } | null>(
+    null
+  );
+  const [observeChip, setObserveChip] = useState<string>(OBSERVATION_CHIPS[0]);
+  const [observeNote, setObserveNote] = useState('');
+  const [voiceListening, setVoiceListening] = useState(false);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const printAreaRef = useRef<HTMLDivElement | null>(null);
+
+  const stopVoiceDictation = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    recognitionRef.current = null;
+    setVoiceListening(false);
+  };
+
+  useEffect(() => {
+    return () => stopVoiceDictation();
+  }, []);
+
+  const handleToggleVoiceDictation = () => {
+    if (voiceListening) {
+      stopVoiceDictation();
+      return;
+    }
+    type SpeechRecCtor = new () => {
+      lang: string;
+      interimResults: boolean;
+      continuous: boolean;
+      onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+      onerror: (() => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+    };
+    const w = window as unknown as {
+      SpeechRecognition?: SpeechRecCtor;
+      webkitSpeechRecognition?: SpeechRecCtor;
+    };
+    const RecCtor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+    if (!RecCtor) {
+      setStatusMsg('Voice dictation is not supported in this browser — tap an observation chip or type your note!');
+      window.setTimeout(() => setStatusMsg(null), 3500);
+      return;
+    }
+    const rec = new RecCtor();
+    rec.lang = 'en-GB';
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onresult = (ev) => {
+      const parts: string[] = [];
+      for (let i = 0; i < ev.results.length; i++) {
+        const alt = ev.results[i]?.[0]?.transcript;
+        if (alt) parts.push(alt.trim());
+      }
+      if (parts.length > 0) {
+        setObserveNote((prev) => (prev ? `${prev} ${parts.join(' ')}` : parts.join(' ')));
+      }
+    };
+    rec.onerror = () => setVoiceListening(false);
+    rec.onend = () => setVoiceListening(false);
+    recognitionRef.current = rec;
+    setVoiceListening(true);
+    rec.start();
+  };
+
+  const handleSaveDeskObservation = () => {
+    if (!observeTarget) return;
+    stopVoiceDictation();
+    dataService.recordLabObservation({
+      student: observeTarget.student,
+      pcNumber: observeTarget.pcNumber,
+      tag: observeChip,
+      note: observeNote.trim() || observeChip,
+    });
+    setStatusMsg(
+      `Saved lab observation for ${observeTarget.student.displayName} (PC ${String(observeTarget.pcNumber).padStart(2, '0')}) — added to Unit Report!`
+    );
+    window.setTimeout(() => setStatusMsg(null), 3500);
+    setObserveNote('');
+    setObserveTarget(null);
+  };
 
   const labPcFaults = db.settings.schedule.labPcFaults ?? {};
   const activeFaultList = useMemo(
@@ -687,6 +775,22 @@ export function LabSeatingPlanPanel({
                               {pupil && (
                                 <button
                                   type="button"
+                                  onClick={() => {
+                                    stopVoiceDictation();
+                                    setObserveTarget({ student: pupil, pcNumber });
+                                    setObserveChip(OBSERVATION_CHIPS[0]);
+                                    setObserveNote('');
+                                  }}
+                                  title={`Walk-Around Observation for ${pupil.displayName} (${pcLabel})`}
+                                  aria-label={`Observe ${pupil.displayName} at ${pcLabel}`}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#0F8B6D]/40 bg-[#ECFBF6] text-[#0B6650] hover:bg-[#0F8B6D] hover:text-white transition-colors"
+                                >
+                                  <ClipboardEdit className="h-3 w-3" />
+                                </button>
+                              )}
+                              {pupil && (
+                                <button
+                                  type="button"
                                   onClick={() => handleAssignPc(pcNumber, '')}
                                   title={`Clear ${pcLabel}`}
                                   aria-label={`Remove ${pupil.displayName} from ${pcLabel}`}
@@ -919,6 +1023,155 @@ export function LabSeatingPlanPanel({
             </div>
           )}
         </section>
+      )}
+
+      {/* Walk-Around Tablet Observation Drawer (8 One-Tap Chips + Optional Voice Dictation) */}
+      {observeTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs no-print"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Walk-Around Observation for ${observeTarget.student.displayName}`}
+        >
+          <div className="w-full max-w-lg rounded-2xl border-2 border-[#0F8B6D] bg-white p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+                  Walk-Around Lab Observation · PC {String(observeTarget.pcNumber).padStart(2, '0')}
+                </p>
+                <h3 className="font-display text-lg font-extrabold text-[#111827]">
+                  {observeTarget.student.displayName} ({observeTarget.student.className})
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Saved observations automatically flow into Unit &amp; End-of-Term Reports.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  stopVoiceDictation();
+                  setObserveTarget(null);
+                }}
+                aria-label="Close observation drawer"
+                className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* 8 One-Tap Observation Chips */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                1-Tap Observation Chips
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {OBSERVATION_CHIPS.map((chip) => {
+                  const active = observeChip === chip;
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => setObserveChip(chip)}
+                      className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                        active
+                          ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
+                          : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:border-[#0F8B6D]'
+                      }`}
+                    >
+                      {chip}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Note + Optional Voice Dictation */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="walk-around-obs-note"
+                  className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500"
+                >
+                  Quick Note or Voice Dictation
+                </label>
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceDictation}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors ${
+                    voiceListening
+                      ? 'border-[#E04E32] bg-[#E04E32] text-white animate-pulse'
+                      : 'border-[#2554D4]/30 bg-[#EEF3FF] text-[#1A3DA0] hover:bg-blue-100'
+                  }`}
+                >
+                  {voiceListening ? (
+                    <>
+                      <MicOff className="h-3.5 w-3.5" />
+                      Stop Voice
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-3.5 w-3.5" />
+                      Dictate Note
+                    </>
+                  )}
+                </button>
+              </div>
+              <textarea
+                id="walk-around-obs-note"
+                rows={3}
+                value={observeNote}
+                onChange={(e) => setObserveNote(e.target.value)}
+                maxLength={300}
+                placeholder={`Optional extra detail (defaults to "${observeChip}")...`}
+                className="studio-input w-full p-3 text-xs"
+              />
+            </div>
+
+            {/* Last 3 Saved Observations for This Pupil */}
+            {(() => {
+              const recent = (db.settings.schedule.labObservations ?? [])
+                .filter((o) => o.studentCode === observeTarget.student.code)
+                .slice(0, 3);
+              if (recent.length === 0) return null;
+              return (
+                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-[#F7F6F2] p-3">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                    Recent Saved Observations ({recent.length})
+                  </div>
+                  {recent.map((r) => (
+                    <div key={r.id} className="text-[11px] text-slate-700">
+                      <span className="font-mono text-[10px] text-slate-500">
+                        {r.recordedAt.slice(0, 10)}
+                      </span>{' '}
+                      · <strong className="text-[#0B6650]">{r.tag}:</strong> {r.note}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  stopVoiceDictation();
+                  setObserveTarget(null);
+                }}
+                className="studio-btn-secondary text-xs px-3.5 py-2"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveDeskObservation}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                Save to Unit Report
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

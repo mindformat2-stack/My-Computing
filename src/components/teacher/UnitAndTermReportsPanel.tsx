@@ -6,11 +6,14 @@ import {
   FileText,
   Mail,
   Printer,
+  Sparkles,
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAfLDatabase } from '../../services/dataService';
 import type { TermId, YearGroup } from '../../types/afl';
-import { printDomElement } from '../../utils/printHelper';
+import { buildBilingualParentFridgeCardHtml } from '../../utils/phase4ClassroomEngine';
+import { printDomElement, printHtmlDocument } from '../../utils/printHelper';
 import {
   BEHAVIOUR_LEVEL_META,
   buildEndOfTermReportData,
@@ -137,6 +140,26 @@ export function UnitAndTermReportsPanel() {
           ? `End-of-${termReport.term} Report — ${termReport.student.displayName}`
           : 'MyComputing Report';
     printDomElement(printRef.current, { title });
+  };
+
+  const handlePrintBilingualFridgeCard = async () => {
+    if (!selectedStudentCode) return;
+    let qrDataUrl: string | undefined;
+    try {
+      qrDataUrl = await QRCode.toDataURL(
+        `https://mycomputing.ai.studio/?code=${encodeURIComponent(selectedStudentCode)}`,
+        { width: 160, margin: 1 }
+      );
+    } catch {
+      qrDataUrl = undefined;
+    }
+    const card = buildBilingualParentFridgeCardHtml(db, selectedStudentCode, qrDataUrl);
+    if (!card) return;
+    printHtmlDocument({
+      title: card.title,
+      bodyHtml: `<style>${card.styles}</style>${card.html}`,
+    });
+    flashNotice('Opened Bilingual Parent Fridge Card (EN + عربي) ready to print or save as PDF!');
   };
 
   const handleExportWholeClassTermCsv = () => {
@@ -351,6 +374,15 @@ export function UnitAndTermReportsPanel() {
           >
             <Printer className="h-3.5 w-3.5" />
             Print Official A4 PDF
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handlePrintBilingualFridgeCard()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D98A16] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B8700D]"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Print Bilingual Fridge Card (EN + عربي)
           </button>
 
           <a

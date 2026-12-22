@@ -41,6 +41,10 @@ import {
 } from './ProjectorClassroomTools';
 import { ProjectorLessonResourcesPanel } from './ProjectorLessonResourcesPanel';
 import { ProjectorSpotlightSection } from './ProjectorSpotlightSection';
+import {
+  LiveLabCockpitPanel,
+  MarkingGalleryAndGroupsPanel,
+} from './LiveLabCockpitAndMarking';
 
 const YEAR_GROUPS: Array<'All Years' | YearGroup> = [
   'All Years',
@@ -75,6 +79,7 @@ export function HeatmapTab({
   const [anonymiseReflections, setAnonymiseReflections] = useState(false);
   const [sentAidCode, setSentAidCode] = useState<string | null>(null);
   const [sortByPriority, setSortByPriority] = useState(true);
+  const [teacherViewMode, setTeacherViewMode] = useState<'grid' | 'cockpit' | 'marking'>('grid');
   const [projectorTool, setProjectorTool] = useState<
     'resources' | 'spotlight' | 'steps-vocab' | 'poll' | 'houses'
   >('resources');
@@ -810,8 +815,69 @@ export function HeatmapTab({
           )}
         </div>
       ) : (
-        /* ======================== LIVE TEACHER AfL HEATMAP GRID ======================== */
-        <div className="studio-card overflow-hidden">
+        /* ======================== LIVE TEACHER WORKSPACE (3-MODE SWITCHER) ======================== */
+        <div className="space-y-4">
+          {/* Segmented 3-Mode Classroom Switcher (Zero Sidebar Bloat!) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-2xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'grid' as const, label: 'AfL Heatmap Grid' },
+                  { id: 'cockpit' as const, label: '1-Screen Lab Cockpit' },
+                  {
+                    id: 'marking' as const,
+                    label: `Marking Gallery & Auto Groups (${
+                      (db.settings.schedule.pupilSubmissions ?? []).filter(
+                        (s) => s.className === selectedClass && !s.verifiedByTeacher
+                      ).length
+                    })`,
+                  },
+                ] as const
+              ).map((m) => {
+                const active = teacherViewMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setTeacherViewMode(m.id)}
+                    className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#2554D4] text-white shadow-xs'
+                        : 'bg-[#F7F6F2] text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+            <span className="font-mono text-[11px] font-bold text-slate-500">
+              {selectedClass} · {classAggregates.presentCount} present · {classAggregates.overallGreenPct}% Green
+            </span>
+          </div>
+
+          {teacherViewMode === 'cockpit' && (
+            <LiveLabCockpitPanel
+              selectedClass={selectedClass}
+              activeUnit={activeUnit}
+              activeLesson={activeLesson}
+              classPupils={displayedPupils}
+              silentHandsCount={silentHands.length}
+              timer={activeTimer}
+              onQuickSendAid={(pupil) => handleQuickSendStarterAid(pupil.code, pupil.className)}
+            />
+          )}
+
+          {teacherViewMode === 'marking' && (
+            <MarkingGalleryAndGroupsPanel
+              selectedClass={selectedClass}
+              activeUnit={activeUnit}
+              activeLesson={activeLesson}
+            />
+          )}
+
+          {teacherViewMode === 'grid' && (
+            <div className="studio-card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
             <div>
               <h2 className="font-display text-base font-bold text-slate-900">
@@ -1092,6 +1158,8 @@ export function HeatmapTab({
               </tbody>
             </table>
           </div>
+        </div>
+          )}
         </div>
       )}
 

@@ -148,6 +148,10 @@ test('Default Specialist Admin PIN is 2361 and firestore.rules allows all Studen
     'behaviourRecords',
     'lessonFeedback',
     'adaptiveRagPacks',
+    'bugJournalEntries',
+    'starterStreaksByStudent',
+    'pupilSubmissions',
+    'labObservations',
   ]) {
     assert.ok(
       rulesText.includes(`'${schedKey}'`),
@@ -213,5 +217,31 @@ test('Unit Summary Report, End-of-Term Report, and Behaviour Parent Dispatch pro
   });
   assert.ok(parentMsg.subject.includes('L4 Concern'));
   assert.ok(parentMsg.outlookMailto.startsWith('mailto:?subject='));
+});
+
+test('Phase 4 Classroom Engine builds 3-question Lab Starter, Auto Differentiation Groups, and Bilingual EN+Arabic Fridge Card', async () => {
+  const {
+    buildSpacedRetrievalStarter,
+    buildDifferentiationGroups,
+    buildBilingualParentFridgeCardHtml,
+  } = await import('../phase4ClassroomEngine');
+  const db = createSeedDatabase();
+  const s301 = db.students.find((s) => s.code === 'S301')!;
+
+  const starter = buildSpacedRetrievalStarter(db, s301);
+  assert.equal(starter.length, 3, 'Expected 3 spaced-retrieval starter questions');
+  assert.ok(starter.every((q) => q.options.length >= 2 && q.correctIndex >= 0));
+
+  const groups = buildDifferentiationGroups(db, s301.className);
+  const totalGrouped =
+    groups.guidedSupport.length +
+    groups.independentCore.length +
+    groups.greaterDepthMentors.length;
+  assert.ok(totalGrouped >= 1, 'Expected active pupils to be grouped into differentiation tiers');
+
+  const card = buildBilingualParentFridgeCardHtml(db, s301.code, 'data:image/png;base64,test');
+  assert.ok(card, 'Expected bilingual fridge card output');
+  assert.ok(card!.html.includes('dir="rtl"'), 'Expected RTL Arabic section in fridge card');
+  assert.ok(card!.html.includes('https://mycomputing.ai.studio'), 'Expected mycomputing.ai.studio URL in fridge card');
 });
 
