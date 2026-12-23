@@ -20,6 +20,7 @@ import {
   type VisualAidId,
 } from '../shared/InteractiveVisualAidsDeck';
 import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
+import { LiveInkWhiteboard } from '../shared/LiveInkWhiteboard';
 
 function isSafeHttpUrl(raw?: string): boolean {
   if (!raw) return false;
@@ -54,7 +55,12 @@ export function PupilVirtualClassroomBar({
       (session!.targetScope === 'year' && session!.targetYearGroup === student.yearGroup) ||
       (session!.targetScope === 'class' && session!.targetClassName === student.className));
 
-  const showRace = Boolean(plenaryRace && plenaryRace.active);
+  const showRace =
+    Boolean(plenaryRace && plenaryRace.active) &&
+    (!plenaryRace?.targetScope ||
+      plenaryRace.targetScope === 'all' ||
+      (plenaryRace.targetScope === 'year' && plenaryRace.targetYearGroup === student.yearGroup) ||
+      (plenaryRace.targetScope === 'class' && plenaryRace.targetClassName === student.className));
 
   if (!isTargeted && !showRace) return null;
 
@@ -257,6 +263,14 @@ export function PupilVirtualClassroomBar({
                     <li key={`${step}-${i}`}>{step}</li>
                   ))}
                 </ol>
+              )}
+              {(session.whiteboardInkStrokes?.length ?? 0) > 0 && (
+                <div className="pt-2">
+                  <LiveInkWhiteboard
+                    strokes={session.whiteboardInkStrokes ?? []}
+                    readOnly
+                  />
+                </div>
               )}
             </div>
 

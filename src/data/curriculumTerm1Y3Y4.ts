@@ -1429,7 +1429,7 @@ export const YEAR4_TERM1_LESSONS: Lesson[] = [
     misconceptions: [
       { misconception: 'Thinking every single link opens a completely different website.', quickFix: 'Show how internal links stay on the same domain and simply turn pages inside the same website.' },
     ],
-    plenaryQuestion: 'In `https://www.nasa.gov/kidsclub`, which part is the website domain and which part is the specific page?',
+    plenaryQuestion: 'In `https://www.nasa.gov/learning-resources/nasa-kids-club/`, which part is the website domain and which part is the specific page?',
     starterFocus: 'Identify the domain name in 4 kid-friendly URLs and match Home Page vs Sub-page.',
     stretchPrompt: 'Compare `.gov`, `.edu`, `.org`, and `.com` endings and explain what each tells a careful reader.',
     parentNote: 'Next time you visit a learning site together, ask your child to spot the main domain name in the browser address bar.',

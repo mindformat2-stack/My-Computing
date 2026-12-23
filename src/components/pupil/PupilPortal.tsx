@@ -59,6 +59,7 @@ import type {
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
 import { buildCurriculumQuestionsForLesson } from '../../utils/magicalBirds';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 import { getSchoolHouseMeta, sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import {
   getUnseenProfileUnlocks,
@@ -191,12 +192,24 @@ export function PupilPortal({
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [activeGameWindow, setActiveGameWindow] = useState<ActiveGameId>(null);
 
+  const [audioMuted, setAudioMuted] = useState(() => magicSoundFx.isMuted());
+
+  useEffect(() => {
+    magicSoundFx.setTeacherSilentLab(Boolean(db.settings.schedule.mutePupilAudio));
+    setAudioMuted(magicSoundFx.isMuted());
+  }, [db.settings.schedule.mutePupilAudio]);
+
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => setAudioMuted(magicSoundFx.isMuted()));
+  }, []);
+
   const accessibilityPrefs: PupilAccessibilityPrefs = useMemo(
     () => ({
       readingFriendly: Boolean(liveStudent.profile?.accessibility?.readingFriendly),
       highContrast: Boolean(liveStudent.profile?.accessibility?.highContrast),
       reducedMotion: Boolean(liveStudent.profile?.accessibility?.reducedMotion),
       arabicGlossary: Boolean(liveStudent.profile?.accessibility?.arabicGlossary),
+      calmFocusMode: Boolean(liveStudent.profile?.accessibility?.calmFocusMode),
     }),
     [liveStudent.profile?.accessibility]
   );
@@ -784,6 +797,28 @@ export function PupilPortal({
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {/* Global Sound Effects Mute / Silent Lab Indicator */}
+            <button
+              type="button"
+              disabled={Boolean(db.settings.schedule.mutePupilAudio)}
+              onClick={() => magicSoundFx.toggleMuted()}
+              aria-label={audioMuted ? 'Unmute sound effects' : 'Mute sound effects'}
+              title={
+                db.settings.schedule.mutePupilAudio
+                  ? 'Silent Lab Mode is ON (teacher muted room audio)'
+                  : audioMuted
+                    ? 'Sound effects muted — click to unmute'
+                    : 'Mute sound effects'
+              }
+              className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center justify-center rounded-xl border-2 px-2 text-xs font-extrabold transition-colors shrink-0 ${
+                audioMuted
+                  ? 'border-amber-400 bg-amber-50 text-amber-900'
+                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#2554D4]'
+              }`}
+            >
+              {audioMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
+
             {/* Aa EAL / SEND Accessibility Toolbar */}
             <div className="relative">
               <button
@@ -847,6 +882,11 @@ export function PupilPortal({
                         key: 'arabicGlossary' as const,
                         label: 'Arabic Word Wall Support',
                         desc: 'Shows العربية terms & hints',
+                      },
+                      {
+                        key: 'calmFocusMode' as const,
+                        label: 'Calm Single-Card Focus',
+                        desc: 'Hides extra bars for distraction-free focus',
                       },
                     ] as const
                   ).map((opt) => {
@@ -1146,11 +1186,11 @@ export function PupilPortal({
       </div>
 
       {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-3 pb-6">
+      <main id="pupil-main-content" className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-3 pb-6">
         {/* Contextual Sub-Navigation Pill Strip inside Learn or Rewards (Zero Hidden Menus!) */}
-        {isLearnHub && (
+        {isLearnHub && !accessibilityPrefs.calmFocusMode && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-            <div className="flex flex-wrap items-center gap-1">
+            <div role="tablist" aria-label="Learn sections" className="flex flex-wrap items-center gap-1">
               {(
                 [
                   { id: 'pack' as const, label: 'My Lesson', icon: BookOpen },
@@ -1165,8 +1205,10 @@ export function PupilPortal({
                   <button
                     key={sub.id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => openSecondaryTab(sub.id)}
-                    className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                    className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
                       active
                         ? 'bg-[#2554D4] text-white shadow-2xs'
                         : 'text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
@@ -1185,9 +1227,9 @@ export function PupilPortal({
           </div>
         )}
 
-        {isRewardsHub && (
+        {isRewardsHub && !accessibilityPrefs.calmFocusMode && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-            <div className="flex flex-wrap items-center gap-1">
+            <div role="tablist" aria-label="Rewards sections" className="flex flex-wrap items-center gap-1">
               {(
                 [
                   { id: 'aviary' as const, label: 'Qatar Aviary & Shop', icon: Award },
@@ -1201,8 +1243,10 @@ export function PupilPortal({
                   <button
                     key={sub.id}
                     type="button"
+                    role="tab"
+                    aria-selected={active}
                     onClick={() => openSecondaryTab(sub.id)}
-                    className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                    className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
                       active
                         ? 'bg-[#D98A16] text-white shadow-2xs'
                         : 'text-slate-700 hover:bg-[#FFF8EB] hover:text-[#9A5D0A]'
@@ -1882,7 +1926,7 @@ export function PupilPortal({
                       unit={activeUnit}
                       weekLabel={activeSlot?.week.label}
                     />
-                    <AiStudyCoach lesson={activeLesson} unit={activeUnit} />
+                    <AiStudyCoach lesson={activeLesson} unit={activeUnit} student={student} />
                   </div>
                 )}
 

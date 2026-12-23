@@ -43,6 +43,8 @@ import {
   WholeSchoolInspectionSection,
 } from './InspectionAndBulkReportsPanel';
 import { UnitAndTermReportsPanel } from './UnitAndTermReportsPanel';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import { BsoDeepDivePanel } from './BsoDeepDivePanel';
 import { YearGroupRagChart } from './YearGroupRagChart';
 
 type ReportViewMode = 'slt' | 'dossier' | 'bulk' | 'unit-term';
@@ -124,13 +126,18 @@ export function SltReportsTab() {
     [activeUnits, digestUnitId]
   );
 
+  const [digestIncludeArabic, setDigestIncludeArabic] = useState(true);
+  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
+
   const fridayDigest = useMemo(() => {
     if (!selectedDigestUnit) return null;
     return buildFridayParentDigest({
       unit: selectedDigestUnit,
       classLabel: digestClassLabel.trim() || undefined,
+      teacherName: liveTeacherName,
+      includeArabic: digestIncludeArabic,
     });
-  }, [selectedDigestUnit, digestClassLabel]);
+  }, [selectedDigestUnit, digestClassLabel, liveTeacherName, digestIncludeArabic]);
 
   const selectedStarPupil = useMemo(
     () => activeStudents.find((s) => s.code === starPupilCode) ?? activeStudents[0] ?? null,
@@ -145,8 +152,9 @@ export function SltReportsTab() {
       student: selectedStarPupil,
       unitTitle: activeUnit?.title,
       reason: starReason,
+      teacherName: liveTeacherName,
     });
-  }, [selectedStarPupil, db.classStates, db.units, starReason]);
+  }, [selectedStarPupil, db.classStates, db.units, starReason, liveTeacherName]);
 
   const handleCopyOutlookDigest = async () => {
     if (!fridayDigest) return;
@@ -840,6 +848,12 @@ export function SltReportsTab() {
             embeddedInReport
           />
 
+          {/* BSO / Ofsted Inclusion & SEND/EAL/Greater Depth Disaggregation */}
+          <BsoDeepDivePanel
+            db={db}
+            yearFilter={selectedYear === 'All KS2' ? 'All' : selectedYear}
+          />
+
           {/* Cohort Attainment & Term 1 -> Term 2 Progression Table */}
           <section className="space-y-3">
             <div>
@@ -1342,6 +1356,23 @@ export function SltReportsTab() {
                   />
                 </div>
               </div>
+
+              <label className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-3.5 py-2.5 text-xs cursor-pointer">
+                <div>
+                  <span className="font-extrabold text-emerald-950">
+                    Bilingual Parent Summary (English + العربية)
+                  </span>
+                  <p className="text-[11px] text-emerald-800">
+                    Appends a ready-to-paste Arabic RTL weekly summary for Doha families in Outlook &amp; ClassDojo.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={digestIncludeArabic}
+                  onChange={(e) => setDigestIncludeArabic(e.target.checked)}
+                  className="h-4 w-4 accent-[#0F8B6D]"
+                />
+              </label>
 
               <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 text-xs">
                 <div className="font-bold text-[#1E3A8A]">Subject Line:</div>

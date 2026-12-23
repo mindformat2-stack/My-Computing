@@ -101,6 +101,7 @@ export function GameHubView({
   const db = useAfLDatabase();
   const [localActiveGame, setLocalActiveGame] = useState<ActiveGameId>(null);
   const [previewBypass, setPreviewBypass] = useState(false);
+  const [questToast, setQuestToast] = useState<string | null>(null);
 
   const openGame = (gameId: Exclude<ActiveGameId, null>) => {
     if (onLaunchGame) {
@@ -434,8 +435,88 @@ export function GameHubView({
   // =========================================================================
   // UNLOCKED DEDICATED GAME HUB WITH DIFFERENTIATION & NON-REPEATING COUNTER
   // =========================================================================
+  const weeklyQuest = db.settings.schedule.weeklyBossQuest?.active
+    ? db.settings.schedule.weeklyBossQuest
+    : null;
+  const questGameScore = weeklyQuest
+    ? weeklyQuest.gameId === 'treasure'
+      ? gamification.gameHighScores.treasureHunt
+      : weeklyQuest.gameId === 'skydash'
+        ? gamification.gameHighScores.skyDash
+        : weeklyQuest.gameId === 'bugbuster'
+          ? gamification.gameHighScores.bugBuster
+          : weeklyQuest.gameId === 'vault'
+            ? gamification.gameHighScores.vaultHeist
+            : weeklyQuest.gameId === 'maze-runner'
+              ? gamification.gameHighScores.mazeRunner ?? 0
+              : weeklyQuest.gameId === 'phish-guard'
+                ? gamification.gameHighScores.phishGuard ?? 0
+                : gamification.gameHighScores.binaryBlitz ?? 0
+    : 0;
+  const questCompleted = Boolean(weeklyQuest && questGameScore >= weeklyQuest.targetScore);
+
   return (
     <div className="space-y-6">
+      {weeklyQuest && (
+        <section className="house-card-yellow rounded-2xl border-2 border-[#D98A16] bg-gradient-to-r from-[#FFF8EB] via-white to-[#ECFBF6] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+          <div className="space-y-1 max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D98A16] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
+              <Trophy className="h-3 w-3" />
+              Weekly Boss Quest · +{weeklyQuest.houseBonusPoints} House Cup Pts
+            </div>
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+              {weeklyQuest.title}
+            </h3>
+            <p className="text-xs font-medium text-slate-700">
+              Reach <strong>{weeklyQuest.targetScore}</strong> in{' '}
+              <strong>{weeklyQuest.gameLabel}</strong> · Your best score:{' '}
+              <strong className="text-[#1E3A8A]">{questGameScore}</strong> /{' '}
+              <strong>{weeklyQuest.targetScore}</strong>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {questCompleted ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const granted = dataService.claimArcadeHousePoints(
+                    student.code,
+                    weeklyQuest.houseBonusPoints,
+                    `Completed Weekly Boss Quest: ${weeklyQuest.title}`
+                  );
+                  setQuestToast(
+                    granted > 0
+                      ? `Claimed +${granted} House Cup points for your House!`
+                      : 'Daily House Cup arcade cap (30 pts/day) reached — come back tomorrow!'
+                  );
+                }}
+                className="aaa-bevel-btn aaa-btn-gold px-4 py-2 text-xs"
+              >
+                <Trophy className="h-3.5 w-3.5" />
+                Claim +{weeklyQuest.houseBonusPoints} House Cup Points
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const matched = games.find((g) => g.id === weeklyQuest.gameId);
+                  openGame(matched ? matched.id : 'treasure');
+                }}
+                className="studio-btn-primary text-xs px-4 py-2"
+              >
+                <Play className="h-3.5 w-3.5" />
+                Play Quest World
+              </button>
+            )}
+            {questToast && (
+              <span className="rounded-lg bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900">
+                {questToast}
+              </span>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Cinematic Interactive KS2 Arcade Hero Showcase */}
       <section className="house-card-green relative overflow-hidden bg-slate-950 text-white">
         <img

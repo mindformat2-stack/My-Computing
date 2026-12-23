@@ -304,6 +304,18 @@ export function MiniGameEngine({
                   key={`bug-${lesson.id}-${playNonce}`}
                   questions={bugQuestions}
                   onComplete={handleFinishGame}
+                  onBugMissed={(missedBug) => {
+                    dataService.recordBugJournalEntry({
+                      studentCode: student.code,
+                      unitId: unit.id,
+                      lessonId: lesson.id,
+                      lessonTitle: lesson.title,
+                      questionPrompt: `Debug: ${missedBug.prompt}`,
+                      options: missedBug.reasonOptions,
+                      correctIndex: missedBug.correctReasonIndex,
+                      explanation: missedBug.explanation,
+                    });
+                  }}
                 />
               )}
               {lesson.gameType === 'sequence' && (
@@ -615,8 +627,9 @@ function LightningQuizRunner({
     setAnswers((prev) => ({ ...prev, [index]: optIdx }));
     if (optIdx !== current.correctIndex) {
       onQuestionMissed?.(current);
+    } else {
+      setAutoAdvancePending(true);
     }
-    setAutoAdvancePending(true);
   };
 
   const handleGoPrev = () => {
@@ -947,9 +960,11 @@ function MatchUpRunner({
 function SpotTheBugRunner({
   questions,
   onComplete,
+  onBugMissed,
 }: {
   questions: BugQuestion[];
   onComplete: (scorePct: number) => void;
+  onBugMissed?: (missed: BugQuestion) => void;
 }) {
   // Shuffle reason options once on mount so the correct explanation is not always Option A
   const [shuffledBugs] = useState<BugQuestion[]>(() =>
@@ -1010,7 +1025,11 @@ function SpotTheBugRunner({
       ...prev,
       [index]: { line: draftLine, reason: draftReason, pts },
     }));
-    setAutoAdvancePending(true);
+    if (pts < 1) {
+      onBugMissed?.(current);
+    } else {
+      setAutoAdvancePending(true);
+    }
   };
 
   const handleGoPrev = () => {

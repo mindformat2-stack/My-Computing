@@ -565,7 +565,7 @@ function isSeq(item: GameDataItem): item is SequenceQuestion {
  * Deterministic shuffle seeded by question ID so options do not reshuffle on React re-renders
  * while still appearing in varied positions (never always option A!).
  */
-function deterministicShuffleOptions(
+export function deterministicShuffleOptions(
   seedKey: string,
   options: string[],
   correctIndex: number
@@ -1265,15 +1265,23 @@ export function buildCurriculumQuestionsForLesson(
       }
     });
 
-    // 5. Home Pack Quick-Rescue Troubleshooting
+    // 5. Home Pack Quick-Rescue Troubleshooting (works even with 1 rescue card by adding safe lab distractors)
     const rescues = lesson.homePack?.quickRescue ?? [];
-    if (rescues.length >= 2) {
+    if (rescues.length >= 1) {
+      const siblingFixes = allUnitLessons
+        .filter((l) => l.id !== lesson.id)
+        .flatMap((l) => (l.homePack?.quickRescue ?? []).map((r) => r.fix));
+      const fallbackDistractors = [
+        'Close the program without saving and restart the computer straight away',
+        'Delete the whole project and start again from a blank screen',
+        'Ask a friend to type everything for you instead of checking the steps',
+      ];
       rescues.forEach((r, idx) => {
-        const distractors = rescues
-          .filter((_, j) => j !== idx)
-          .map((other) => other.fix)
-          .slice(0, 2);
-        distractors.push('Close the program without saving and turn off the screen');
+        const distractors = [
+          ...rescues.filter((_, j) => j !== idx).map((other) => other.fix),
+          ...siblingFixes.filter((f) => f !== r.fix),
+          ...fallbackDistractors,
+        ].slice(0, 3);
         const idRescue = `rescue_${lesson.id}_${idx}`;
         const shuf = deterministicShuffleOptions(idRescue, [r.fix, ...distractors], 0);
         pushUnique({
@@ -1353,8 +1361,10 @@ export function buildCurriculumQuestionsForLesson(
     });
   }
 
-  // 9. Recall from other lessons in the same unit
-  const siblingLessons = allUnitLessons.filter((l) => l.id !== lesson?.id);
+  // 9. Recall ONLY from earlier lessons in the same unit (never spoil future untaught lessons!)
+  const siblingLessons = allUnitLessons.filter(
+    (l) => l.id !== lesson?.id && (lesson ? l.lessonNumber < lesson.lessonNumber : true)
+  );
   siblingLessons.forEach((sib) => {
     const firstQuiz = sib.gameData.find(isQuiz);
     if (firstQuiz) {

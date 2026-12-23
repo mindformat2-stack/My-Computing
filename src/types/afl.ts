@@ -25,6 +25,7 @@ export interface PupilAccessibilityPrefs {
   highContrast?: boolean;
   reducedMotion?: boolean;
   arabicGlossary?: boolean;
+  calmFocusMode?: boolean;
 }
 
 export interface PeerKudosStamp {
@@ -609,6 +610,14 @@ export interface VirtualPupilStatus {
   updatedAt: string;
 }
 
+export interface LiveInkStroke {
+  id: string;
+  color: string;
+  width: number;
+  isHighlighter?: boolean;
+  points: Array<{ x: number; y: number }>;
+}
+
 export interface VirtualClassroomSession {
   active: boolean;
   sessionId: string;
@@ -619,6 +628,7 @@ export interface VirtualClassroomSession {
   meetingUrl?: string;
   whiteboardNote: string;
   whiteboardChecklist: string[];
+  whiteboardInkStrokes?: LiveInkStroke[];
   pushedActivity?: VirtualPushedActivity | null;
   livePoll?: VirtualLivePoll | null;
   pupilStatuses: Record<string, VirtualPupilStatus>;
@@ -663,6 +673,10 @@ export interface LivePlenaryRace {
   title: string;
   active: boolean;
   startedAt: string;
+  targetScope?: 'all' | 'year' | 'class';
+  targetYearGroup?: YearGroup;
+  targetClassName?: string;
+  questionTimeLimitSec?: number;
   currentQuestionIdx: number;
   questions: Array<{ prompt: string; options: string[]; correctIndex: number }>;
   houseScores: Record<SchoolHouseId, number>;
@@ -701,6 +715,8 @@ export interface LessonFeedbackEntry {
   createdAt: string;
   createdBy: string;
   acknowledgedByPupilAt?: string;
+  pupilResponseNote?: string;
+  pupilImprovedAt?: string;
 }
 
 export interface AdaptiveRagPack {
@@ -768,6 +784,34 @@ export interface LabObservationEntry {
   recordedBy: string;
 }
 
+export type SafeguardingSeverity = 'none' | 'pii_redacted' | 'tier1_redirect' | 'tier2_dsl_urgent';
+
+export interface SafeguardingAlert {
+  id: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  source: 'message' | 'reflection' | 'ai-coach' | 'submission' | 'bug-journal';
+  severity: Exclude<SafeguardingSeverity, 'none'>;
+  reasons: string[];
+  redactedExcerpt: string;
+  createdAt: string;
+  reviewedByDslAt?: string;
+  dslNote?: string;
+}
+
+export interface WeeklyBossQuest {
+  id: string;
+  gameId: string;
+  gameLabel: string;
+  title: string;
+  targetScore: number;
+  houseBonusPoints: number;
+  yearGroup?: YearGroup | 'All';
+  active: boolean;
+  createdAt: string;
+}
+
 export interface ScheduleSettings {
   activeTerm: TermId;
   unlockMode: 'calendar-auto' | 'manual';
@@ -819,6 +863,10 @@ export interface ScheduleSettings {
   starterStreaksByStudent?: Record<string, StarterWarmupRecord>; // 60-second Lab Starter daily streaks per studentCode
   pupilSubmissions?: PupilWorkSubmission[]; // 1-click Simulator & Creative Studio work submissions for Teacher Marking Gallery
   labObservations?: LabObservationEntry[]; // Walk-around tablet desk observation chips & voice notes
+  safeguardingAlerts?: SafeguardingAlert[]; // Private DSL Safeguarding Alert Audit Log (bounded <= 150)
+  mutePupilAudio?: boolean; // Teacher Silent Lab Mode switch — mutes all arcade/study Web Audio across all PCs
+  weeklyBossQuest?: WeeklyBossQuest | null; // Teacher-pinned weekly arcade quest feeding 4-House Cup
+  arcadeHouseClaimsByDay?: Record<string, number>; // key: `${studentCode}_${YYYY-MM-DD}` -> daily capped House Cup points earned
 }
 
 export interface AssignedAid {

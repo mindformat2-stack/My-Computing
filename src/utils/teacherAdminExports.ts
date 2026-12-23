@@ -1,4 +1,5 @@
 import { SCHOOL_INFO } from '../components/shared/SchoolBrandMark';
+import { lookupArabicComputingTerm } from '../data/arabicComputingGlossary';
 import { HOUSE_STYLE_CRESTS } from '../data/houseStyleAssets';
 import type { AfLDatabase, Student, Unit, YearGroup } from '../types/afl';
 import {
@@ -200,8 +201,18 @@ export function buildFridayParentDigest(params: {
   unit: Unit;
   weekLabel?: string;
   classLabel?: string;
+  teacherName?: string;
+  includeArabic?: boolean;
 }): { subject: string; plainText: string; richHtml: string } {
-  const { unit, weekLabel = 'This Week', classLabel } = params;
+  const {
+    unit,
+    weekLabel = 'This Week',
+    classLabel,
+    teacherName,
+    includeArabic = false,
+  } = params;
+  const educatorSignature = `${teacherName?.trim() || 'Mr. Mohammed Omar'} — KS2 Computing Specialist, Newton International School West Bay`;
+
   const topTerms = unit.wordWall.slice(0, 3);
   const dinnerQuestions =
     topTerms.length > 0
@@ -215,15 +226,35 @@ export function buildFridayParentDigest(params: {
           '3. "How can we stay safe and kind when using technology at home?"',
         ];
 
-  const scopeTitle = classLabel
-    ? `${classLabel} (${unit.yearGroup})`
-    : unit.yearGroup;
+  const arabicVocabLines = includeArabic
+    ? topTerms
+        .map((w) => {
+          const ar = lookupArabicComputingTerm(w.term);
+          return ar ? `• ${w.term} — ${ar.arabic} (${ar.phonetic}): ${ar.simpleArabicDef}` : null;
+        })
+        .filter((line): line is string => Boolean(line))
+    : [];
+
+  const scopeTitle = classLabel ? `${classLabel} (${unit.yearGroup})` : unit.yearGroup;
   const subject = `NIS West Bay Computing Weekly Digest — ${scopeTitle}: ${unit.title}`;
 
   const portalUrl =
     typeof window !== 'undefined' && window.location?.origin
       ? window.location.origin
       : 'https://mycomputing.ai.studio';
+
+  const arabicPlainBlock = includeArabic
+    ? [
+        '',
+        '--- ملخص الحوسبة الأسبوعي (العربية) ---',
+        `أولياء الأمور الكرام (${scopeTitle})،`,
+        `درس أبناؤكم هذا الأسبوع وحدة: ${unit.title}.`,
+        ...(arabicVocabLines.length > 0
+          ? ['أهم مصطلحات الوحدة للنقاش في المنزل:', ...arabicVocabLines]
+          : []),
+        `للمراجعة المنزلية عبر بوابة MyComputing: ${portalUrl}`,
+      ]
+    : [];
 
   const plainText = [
     `Dear ${scopeTitle} Parents & Carers,`,
@@ -233,12 +264,32 @@ export function buildFridayParentDigest(params: {
     '',
     '3 Questions to Ask at Dinner:',
     ...dinnerQuestions,
+    ...arabicPlainBlock,
     '',
     `Home Practice Tip: Pupils can sign in anytime at ${portalUrl} with their personal Computing code to review slides, practise the Word Wall, and earn Aviary rewards.`,
     '',
     'Warm regards,',
-    'Mr. Mohammed Omar — KS2 Computing Specialist, Newton International School West Bay',
+    educatorSignature,
   ].join('\n');
+
+  const arabicHtmlBlock = includeArabic
+    ? `
+      <div dir="rtl" lang="ar" style="background:#FFFBEB; border-right:4px solid #D98A16; padding:12px 16px; margin:14px 0; border-radius:6px; text-align:right;">
+        <p style="margin:0 0 6px; font-weight:bold; color:#92400E;">ملخص الحوسبة الأسبوعي (باللغة العربية)</p>
+        <p style="margin:0 0 8px;">درس طلاب ${escapePrintHtml(scopeTitle)} هذا الأسبوع وحدة <strong>${escapePrintHtml(unit.title)}</strong>.</p>
+        ${
+          arabicVocabLines.length > 0
+            ? `<ul style="margin:0; padding-right:18px;">${arabicVocabLines
+                .map(
+                  (line) =>
+                    `<li style="margin-bottom:4px;">${escapePrintHtml(line.replace(/^•\s*/, ''))}</li>`
+                )
+                .join('')}</ul>`
+            : ''
+        }
+      </div>
+    `
+    : '';
 
   const richHtml = `
     <div style="font-family: Calibri, 'Segoe UI', Arial, sans-serif; color: #111827; line-height: 1.55;">
@@ -255,8 +306,9 @@ export function buildFridayParentDigest(params: {
             .join('')}
         </ol>
       </div>
+      ${arabicHtmlBlock}
       <p><strong>Home Practice:</strong> Pupils can sign in anytime at <a href="${escapePrintHtml(portalUrl)}">${escapePrintHtml(portalUrl)}</a> with their personal Computing code to review slides, practise key vocabulary, and build their skills.</p>
-      <p>Warm regards,<br/><strong>Mr. Mohammed Omar — KS2 Computing Specialist, Newton International School West Bay</strong></p>
+      <p>Warm regards,<br/><strong>${escapePrintHtml(educatorSignature)}</strong></p>
     </div>
   `.trim();
 
@@ -270,8 +322,10 @@ export function buildStarOfWeekOutlookEmail(params: {
   student: Student;
   unitTitle?: string;
   reason?: string;
+  teacherName?: string;
 }): { subject: string; body: string; mailtoUrl: string } {
-  const { student, unitTitle, reason } = params;
+  const { student, unitTitle, reason, teacherName } = params;
+  const educatorSignature = `${teacherName?.trim() || 'Mr. Mohammed Omar'} — KS2 Computing Specialist, Newton International School West Bay`;
   const firstName = student.firstName?.trim() || student.displayName.split(/\s+/)[0] || student.displayName;
   const subject = `Computing Star of the Week Commendation — ${student.displayName} (${student.className})`;
   const highlight =
@@ -293,7 +347,7 @@ export function buildStarOfWeekOutlookEmail(params: {
     `Please join me in celebrating ${firstName}'s achievement at home. You can also view their digital badges and progress together on MyComputing (${portalUrl}).`,
     '',
     'Kind regards,',
-    'Mr. Mohammed Omar — KS2 Computing Specialist, Newton International School West Bay',
+    educatorSignature,
   ].join('\n');
 
   const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;

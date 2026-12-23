@@ -17,8 +17,10 @@ import {
   playAiStudioVoice,
   stopAiStudioAudio,
 } from '../../services/geminiClient';
-import type { Lesson, Unit } from '../../types/afl';
+import { dataService } from '../../services/dataService';
+import type { Lesson, Student, Unit } from '../../types/afl';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+import { runSafeguardingTextCheck } from '../../utils/safeguardingFilter';
 import { SpeechButton } from '../shared/SpeechButton';
 
 import owlEmblemImg from '../../assets/images/ai_study_owl_emblem_1796897209252.jpg';
@@ -28,14 +30,109 @@ const OWL_EMBLEM_IMG = owlEmblemImg;
 interface AiStudyCoachProps {
   lesson: Lesson;
   unit: Unit;
+  student?: Student;
 }
 
-export function AiStudyCoach({ lesson, unit }: AiStudyCoachProps) {
+function buildOfflineFallbackReply(
+  mode: StudyCoachMode,
+  lesson: Lesson,
+  unit: Unit,
+  customQuestion?: string
+): AiStudyCoachResponse {
+  const hp = lesson.homePack;
+  const workedEx = hp?.workedExample;
+  const firstRescue = hp?.quickRescue?.[0];
+  const firstWord = unit.wordWall?.[0];
+  const steps = (hp?.stepByStep ?? []).slice(0, 3);
+
+  if (mode === 'analogy') {
+    return {
+      headline: `Real-World Clue for “${lesson.title}”`,
+      explanation:
+        workedEx?.walkthrough ||
+        hp?.bigIdea ||
+        `Think of ${lesson.title} like following a clear recipe in Computing: every step happens in order so the computer knows exactly what to do.`,
+      bulletPoints:
+        steps.length > 0
+          ? steps
+          : [
+              `Key Word: ${firstWord ? `${firstWord.term} — ${firstWord.definition}` : unit.title}`,
+              `Learning Goal: ${lesson.learningObjective}`,
+            ],
+      goldenTakeaway:
+        workedEx?.takeaway ||
+        `Test one small step at a time when practising ${lesson.title}.`,
+    };
+  }
+
+  if (mode === 'mnemonic') {
+    return {
+      headline: `Memory Trick for ${unit.title}`,
+      explanation: `Remember the 3-step Computing rhythm for “${lesson.title}”: Plan it, Build it, Test & Debug it!`,
+      bulletPoints: [
+        `P — Plan: Read today’s goal (${lesson.learningObjective}).`,
+        `B — Build: ${steps[0] || `Try ${unit.softwareTool || 'the interactive simulator'} step by step.`}`,
+        `T — Test: ${firstRescue ? `Stuck on “${firstRescue.problem}”? ${firstRescue.fix}` : 'Run your work and check for tiny bugs!'}`,
+      ],
+      goldenTakeaway: firstWord
+        ? `Power Word to remember: ${firstWord.term} (${firstWord.definition})`
+        : `Plan, Build, Test — every great programmer debugs!`,
+    };
+  }
+
+  if (mode === 'practice') {
+    const qTerm = firstWord?.term ?? lesson.title;
+    const qDef = firstWord?.definition ?? lesson.learningObjective;
+    return {
+      headline: `Quick Offline Practice · ${lesson.title}`,
+      explanation: `Let’s check your understanding of ${lesson.title} using today’s Lesson Guide!`,
+      bulletPoints: steps.length > 0 ? steps : [lesson.learningObjective],
+      goldenTakeaway: hp?.bigIdea || `Knowing what “${qTerm}” does helps you master ${unit.title}.`,
+      practiceQuestion: {
+        prompt: `In ${unit.title} (${lesson.title}), which description best matches “${qTerm}”?`,
+        options: [
+          qDef,
+          'Turning off the monitor without saving your work',
+          'Guessing random buttons without reading the steps',
+        ],
+        correctIndex: 0,
+        explanation: `Spot on! ${qTerm} means: ${qDef}`,
+      },
+    };
+  }
+
+  return {
+    headline: customQuestion
+      ? `Owlbert’s Lesson Guide Hint`
+      : `Simple Guide to “${lesson.title}”`,
+    explanation:
+      hp?.bigIdea ||
+      `In ${unit.yearGroup} ${unit.title}, today’s lesson “${lesson.title}” helps you: ${lesson.learningObjective}`,
+    bulletPoints:
+      steps.length > 0
+        ? steps
+        : [
+            `Today’s Goal: ${lesson.learningObjective}`,
+            firstRescue
+              ? `Quick Rescue: ${firstRescue.fix}`
+              : 'Try one change in the interactive simulator and observe what happens.',
+          ],
+    goldenTakeaway:
+      firstRescue?.fix ||
+      `If you ever get stuck, check the Step-by-Step Guide or tap “Need Help” for Mr. Mohammed Omar!`,
+  };
+}
+
+export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
   const [questionInput, setQuestionInput] = useState('');
   const [activeMode, setActiveMode] = useState<StudyCoachMode | null>(null);
   const [reply, setReply] = useState<AiStudyCoachResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [safeguardingBanner, setSafeguardingBanner] = useState<string | null>(null);
+  const [offlineFallbackUsed, setOfflineFallbackUsed] = useState(false);
+  const [turnHistory, setTurnHistory] = useState<Array<{ q: string; headline: string }>>([]);
+  const [coinEarnedNotice, setCoinEarnedNotice] = useState<string | null>(null);
   const [imgFailed, setImgFailed] = useState(false);
 
   // Interactive practice question state
@@ -50,18 +147,64 @@ export function AiStudyCoach({ lesson, unit }: AiStudyCoachProps) {
     setReply(null);
     setActiveMode(null);
     setError(null);
+    setSafeguardingBanner(null);
+    setOfflineFallbackUsed(false);
+    setTurnHistory([]);
+    setCoinEarnedNotice(null);
     setQuestionInput('');
     setPracticePicked(null);
     setVoicePlaying(false);
   }, [lesson.id]);
 
   const runCoach = async (mode: StudyCoachMode, customQuestion?: string) => {
+    setSafeguardingBanner(null);
+    setOfflineFallbackUsed(false);
+    setCoinEarnedNotice(null);
+
+    let safeQuestion = customQuestion;
+    if (customQuestion) {
+      const check = runSafeguardingTextCheck(customQuestion);
+      safeQuestion = check.safeText;
+      if (check.flagged && check.severity !== 'none' && student) {
+        dataService.recordSafeguardingAlert({
+          studentCode: student.code,
+          studentName: student.displayName,
+          className: student.className,
+          source: 'ai-coach',
+          severity: check.severity,
+          reasons: check.reasons,
+          redactedExcerpt: check.safeText,
+        });
+      }
+      if (check.urgentDsl) {
+        setReply(null);
+        setError(null);
+        setSafeguardingBanner(
+          'Thank you for speaking up. You are safe here — please put up your hand or tell Mr. Mohammed Omar (or any trusted adult in school) right away so we can help you personally.'
+        );
+        return;
+      }
+      if (check.flagged) {
+        setSafeguardingBanner(
+          'Online Safety Reminder: We hid private details or kindly tidied your message so you stay safe online.'
+        );
+      }
+    }
+
     setLoading(true);
     setError(null);
     setActiveMode(mode);
     setPracticePicked(null);
     stopAiStudioAudio();
     setVoicePlaying(false);
+
+    const historyContext =
+      safeQuestion && turnHistory.length > 0
+        ? `Previous turns: ${turnHistory
+            .slice(-3)
+            .map((t) => `Q="${t.q}" -> "${t.headline}"`)
+            .join(' | ')}. New question: ${safeQuestion}`
+        : safeQuestion;
 
     try {
       const data = await askAiStudyCoach({
@@ -71,12 +214,20 @@ export function AiStudyCoach({ lesson, unit }: AiStudyCoachProps) {
         lessonTitle: lesson.title,
         learningObjective: lesson.learningObjective,
         bigIdea: lesson.homePack?.bigIdea,
-        question: customQuestion,
+        question: historyContext,
       });
       setReply(data);
+      if (safeQuestion) {
+        setTurnHistory((prev) => [...prev.slice(-2), { q: safeQuestion, headline: data.headline }]);
+        setQuestionInput('');
+      }
       magicSoundFx.playTap();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reach the AI Study Coach right now.');
+    } catch {
+      // Zero-fail classroom resilience: seamlessly fall back to Lesson Guide worked examples
+      const fallback = buildOfflineFallbackReply(mode, lesson, unit, safeQuestion);
+      setReply(fallback);
+      setOfflineFallbackUsed(true);
+      magicSoundFx.playTap();
     } finally {
       setLoading(false);
     }
@@ -212,6 +363,13 @@ export function AiStudyCoach({ lesson, unit }: AiStudyCoachProps) {
         </div>
       )}
 
+      {/* Safeguarding Reassurance Banner */}
+      {safeguardingBanner && (
+        <div className="rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-950">
+          {safeguardingBanner}
+        </div>
+      )}
+
       {/* Error State */}
       {error && (
         <div className="rounded-xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-900">
@@ -223,9 +381,16 @@ export function AiStudyCoach({ lesson, unit }: AiStudyCoachProps) {
       {reply && !loading && (
         <div className="rounded-2xl border-2 border-indigo-300 bg-white p-5 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
-            <h4 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
-              {reply.headline}
-            </h4>
+            <div>
+              <h4 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
+                {reply.headline}
+              </h4>
+              {offlineFallbackUsed && (
+                <span className="mt-1 inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900">
+                  Instant Lesson Guide Mode (Offline-Safe)
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
@@ -282,8 +447,13 @@ export function AiStudyCoach({ lesson, unit }: AiStudyCoachProps) {
             reply.practiceQuestion.options &&
             reply.practiceQuestion.options.length >= 2 && (
               <div className="rounded-xl border-2 border-indigo-200 bg-indigo-50/60 p-4 space-y-3">
-                <div className="text-xs font-extrabold text-indigo-900">
-                  Quick Warm-Up Question from Owlbert
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-indigo-900">
+                  <span>Quick Warm-Up Question from Owlbert (+5 Coins)</span>
+                  {coinEarnedNotice && (
+                    <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] text-emerald-900">
+                      {coinEarnedNotice}
+                    </span>
+                  )}
                 </div>
                 <p className="font-display text-sm sm:text-base font-bold text-slate-900">
                   {reply.practiceQuestion.prompt}
@@ -309,8 +479,21 @@ export function AiStudyCoach({ lesson, unit }: AiStudyCoachProps) {
                         disabled={answered}
                         onClick={() => {
                           setPracticePicked(idx);
-                          if (isRight) magicSoundFx.playSpellMatch(2);
-                          else magicSoundFx.playGentleMiss();
+                          if (isRight) {
+                            magicSoundFx.playSpellMatch(2);
+                            if (student) {
+                              dataService.awardActivityReward(student.code, {
+                                activityKey: `owlbert_practice_${lesson.id}`,
+                                label: `Owlbert Practice Mastery (${lesson.title})`,
+                                coins: 5,
+                                gems: 0,
+                                xpBonus: 8,
+                              });
+                              setCoinEarnedNotice('+5 Coins & +8 XP earned!');
+                            }
+                          } else {
+                            magicSoundFx.playGentleMiss();
+                          }
                         }}
                         className={`flex w-full items-start gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-all ${cls}`}
                       >

@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import compression from 'compression';
 import crypto from 'crypto';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
@@ -78,10 +79,12 @@ function getAiClients(): { ai: GoogleGenAI; ttsAi: GoogleGenAI } {
   return { ai: cachedAi, ttsAi: cachedTtsAi };
 }
 
-// Per-IP sliding-window rate limiter sized for 25-PC school NAT (180 requests / minute)
+// Per-IP sliding-window rate limiters sized for 25-PC school NAT
 const rateBuckets = new Map<string, number[]>();
+const ttsRateBuckets = new Map<string, number[]>();
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQ = 180;
+const TTS_RATE_MAX_REQ = 35;
 
 const SESSION_SIGNING_SECRET =
   (process.env.SESSION_SECRET || '').trim() ||
@@ -98,6 +101,39 @@ function signStaffToken(role: 'admin' | 'cover' | 'slt'): string {
   return `${payload}.${sig}`;
 }
 
+function verifyStaffSessionCookie(req: Request): { role: 'admin' | 'cover' | 'slt' } | null {
+  const cookieHeader = req.headers.cookie;
+  if (!cookieHeader) return null;
+  const match = cookieHeader
+    .split(';')
+    .map((c) => c.trim())
+    .find((c) => c.startsWith('mycomputing_staff_session='));
+  if (!match) return null;
+  const token = match.slice('mycomputing_staff_session='.length);
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+  const payload = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(payload)
+    .digest('base64url');
+  if (!timingSafePinEqual(sig, expectedSig)) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      role?: string;
+      exp?: number;
+    };
+    if (typeof decoded.exp !== 'number' || decoded.exp < Date.now()) return null;
+    if (decoded.role === 'admin' || decoded.role === 'cover' || decoded.role === 'slt') {
+      return { role: decoded.role };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function timingSafePinEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'utf8');
   const bufB = Buffer.from(b, 'utf8');
@@ -108,18 +144,20 @@ function timingSafePinEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function checkRateLimit(req: Request, res: Response): boolean {
+function checkRateLimit(req: Request, res: Response, isTts = false): boolean {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
-  const timestamps = (rateBuckets.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
-  if (timestamps.length >= RATE_MAX_REQ) {
+  const bucket = isTts ? ttsRateBuckets : rateBuckets;
+  const maxReq = isTts ? TTS_RATE_MAX_REQ : RATE_MAX_REQ;
+  const timestamps = (bucket.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (timestamps.length >= maxReq) {
     res.status(429).json({
       error: 'Too many AI requests right now. Please pause for a few seconds and try again.',
     });
     return false;
   }
   timestamps.push(now);
-  rateBuckets.set(ip, timestamps);
+  bucket.set(ip, timestamps);
   return true;
 }
 
@@ -259,17 +297,55 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(compression());
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), geolocation=()');
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), geolocation=(), microphone=(), usb=(), payment=()'
+    );
+    if (IS_PROD) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader(
+        'Content-Security-Policy',
+        [
+          "default-src 'self'",
+          "script-src 'self' 'unsafe-inline' https://apis.google.com https://*.firebaseio.com",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' https://fonts.gstatic.com data:",
+          "img-src 'self' data: blob: https:",
+          "media-src 'self' data: blob:",
+          "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com",
+          "frame-src 'self' https://docs.google.com https://*.canva.com https://onedrive.live.com https://*.firebaseapp.com https://accounts.google.com",
+          "object-src 'none'",
+          "base-uri 'self'",
+        ].join('; ')
+      );
+    }
     next();
   });
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.status(200).json({ ok: true, mode: IS_PROD ? 'production' : 'development' });
+    res.status(200).json({
+      ok: true,
+      mode: IS_PROD ? 'production' : 'development',
+      uptimeSec: Math.floor(process.uptime()),
+      hasDist: fs.existsSync(DIST_INDEX_PATH),
+      aiConfigured: Boolean(getApiKey()),
+    });
+  });
+
+  app.post('/api/auth/logout', (_req: Request, res: Response) => {
+    const secureFlag = IS_PROD ? '; Secure' : '';
+    res.setHeader(
+      'Set-Cookie',
+      `mycomputing_staff_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFlag}`
+    );
+    res.status(200).json({ ok: true });
   });
 
   // =========================================================================
@@ -280,10 +356,12 @@ async function startServer() {
   // Periodically prune expired rate-limit and PIN-lockout buckets so memory stays bounded
   setInterval(() => {
     const now = Date.now();
-    for (const [ip, times] of rateBuckets.entries()) {
-      const fresh = times.filter((t) => now - t < RATE_WINDOW_MS);
-      if (fresh.length === 0) rateBuckets.delete(ip);
-      else rateBuckets.set(ip, fresh);
+    for (const bucket of [rateBuckets, ttsRateBuckets]) {
+      for (const [ip, times] of bucket.entries()) {
+        const fresh = times.filter((t) => now - t < RATE_WINDOW_MS);
+        if (fresh.length === 0) bucket.delete(ip);
+        else bucket.set(ip, fresh);
+      }
     }
     for (const [ip, rec] of pinFailureBuckets.entries()) {
       if (rec.lockedUntil > 0 && rec.lockedUntil <= now) {
@@ -675,7 +753,7 @@ async function startServer() {
   // 4. GEMINI STUDIO VOICE NARRATION (gemini-3.8-flash-lite-tts, WAV output)
   // =========================================================================
   app.post('/api/ai/tts', async (req: Request, res: Response) => {
-    if (!checkRateLimit(req, res)) return;
+    if (!checkRateLimit(req, res, true)) return;
     const input = parseBody(TtsRequestSchema, req, res);
     if (!input) return;
     const { text, voice: voiceName, style } = input;
@@ -769,6 +847,13 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/smart-reply', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({
+        error: 'Teacher session required for AI Smart Reply.',
+      });
+      return;
+    }
     const input = parseBody(SmartReplyRequestSchema, req, res);
     if (!input) return;
     const {
@@ -782,7 +867,12 @@ async function startServer() {
     } = input;
 
     if (!getApiKey()) {
-      res.json({ reply: fallbackDraft || 'Thank you for your message! Let us review the Step-by-Step Guide together in class.', source: 'rule-engine' });
+      res.json({
+        reply:
+          fallbackDraft ||
+          'Thank you for your message! Let us review the Step-by-Step Guide together in class.',
+        source: 'rule-engine',
+      });
       return;
     }
 
@@ -837,10 +927,17 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
     app.use(vite.middlewares);
   } else {
     app.use(
+      '/assets',
+      express.static(path.join(DIST_DIR, 'assets'), {
+        maxAge: '365d',
+        immutable: true,
+      })
+    );
+    app.use(
       express.static(DIST_DIR, {
         maxAge: '1h',
         setHeaders: (res, filePath) => {
-          if (filePath.endsWith('index.html')) {
+          if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
             res.setHeader('Cache-Control', 'no-cache');
           }
         },
@@ -856,11 +953,21 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(
       `MyComputing server (${IS_PROD ? 'production' : 'development'}) running on http://0.0.0.0:${PORT}`
     );
   });
+
+  const gracefulShutdown = (signal: string) => {
+    console.log(`Received ${signal}; draining HTTP connections cleanly...`);
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  };
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 }
 
 startServer().catch((err) => {

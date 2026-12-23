@@ -43,6 +43,7 @@ import {
   InteractiveVideoStoryboardLab,
   InteractiveWebpageHtmlLab,
 } from './Ks2InteractiveLabs';
+import { SimulatorEvidenceBar } from './SimulatorEvidenceBar';
 import {
   Interactive3dCadLab,
   InteractiveDesktopPublishingLab,
@@ -240,6 +241,16 @@ export function LessonVisualConceptBoard({
         )}
         {strand === 'Creating Media' && (
           <InteractiveMediaLab unit={unit} lesson={lesson} />
+        )}
+
+        {/* Simulator 2.0 Persistence, 3 Mission Checkpoints & Visual Snapshot Capture */}
+        {student && (
+          <SimulatorEvidenceBar
+            student={student}
+            unit={unit}
+            lesson={lesson}
+            toolName={unit.softwareTool || `${strand} Simulator`}
+          />
         )}
 
         {/* 1-Click Submit Simulator Creation to Mr. Mohammed Omar */}

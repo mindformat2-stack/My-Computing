@@ -1,0 +1,20 @@
+{
+  "name": "MyComputing — Newton International School West Bay",
+  "short_name": "MyComputing",
+  "description": "KS2 Computing learning portal (Years 3–6) for Newton International School West Bay — Think · Code · Create.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#2554D4",
+  "background_color": "#F7F6F2",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "/assets/house-style/01-logos-and-lockups/mycomputing-emblem-transparent-2048px.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

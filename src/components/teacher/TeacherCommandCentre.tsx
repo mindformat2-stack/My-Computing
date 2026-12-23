@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Monitor,
   Palette,
+  Search,
   Settings,
   SlidersHorizontal,
   Sparkles,
@@ -24,7 +25,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase, useCloudSyncStatus } from '../../services/dataService';
@@ -50,6 +51,7 @@ import {
 } from './LuxuryClassroomTimer';
 import type { ResourcesLibraryFilterPreset } from './ResourcesLibraryTab';
 import { TeacherAutoLockBadge } from './TeacherAutoLockBadge';
+import { TeacherCommandPalette } from './TeacherCommandPalette';
 import {
   TeacherMessagesModal,
   TeacherNotificationsModal,
@@ -221,6 +223,8 @@ export function TeacherCommandCentre({
       ? db.settings.schedule.teacherAutoLockMinutes
       : 10;
 
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+
   const closeAllModals = useCallback(() => {
     setMobileNavOpen(false);
     setShowSettings(false);
@@ -230,6 +234,7 @@ export function TeacherCommandCentre({
     setShowMessagesModal(false);
     setShowNotificationsModal(false);
     setShowBrandStudio(false);
+    setShowCommandPalette(false);
     setPupilProfileTarget(null);
   }, []);
 
@@ -250,9 +255,21 @@ export function TeacherCommandCentre({
     showMessagesModal ||
     showNotificationsModal ||
     showBrandStudio ||
+    showCommandPalette ||
     Boolean(pupilProfileTarget);
 
   useEscapeKey(anyModalOpen, closeAllModals);
+
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowCommandPalette((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onShortcut);
+    return () => window.removeEventListener('keydown', onShortcut);
+  }, []);
 
   const unreadStudentMessagesCount = useUnreadTeacherInboxCount();
   const unreadTeacherNotifsCount = useUnreadTeacherNoticesCount();
@@ -621,6 +638,24 @@ export function TeacherCommandCentre({
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
               {!projectorMode && (
                 <>
+                  {/* ⌘K Spotlight Command Palette Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeAllModals();
+                      setShowCommandPalette(true);
+                    }}
+                    className="studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
+                    title="Open Command Palette (⌘K / Ctrl+K)"
+                    aria-label="Open Teacher Command Palette"
+                  >
+                    <Search className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                    <span className="hidden lg:inline">Quick Jump</span>
+                    <kbd className="hidden xl:inline rounded bg-slate-100 border border-slate-200 px-1 py-0.5 font-mono text-[10px] text-slate-500">
+                      ⌘K
+                    </kbd>
+                  </button>
+
                   {/* Compact Quick Classroom Timer */}
                   <div className="hidden xl:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
                     <button
@@ -952,6 +987,24 @@ export function TeacherCommandCentre({
           <BrandStudioModal open={showBrandStudio} onClose={() => setShowBrandStudio(false)} />
         </Suspense>
       )}
+
+      {/* ⌘K / Ctrl+K Teacher Command Palette */}
+      <TeacherCommandPalette
+        open={showCommandPalette}
+        onClose={() => setShowCommandPalette(false)}
+        tabs={navGroups.flatMap((g) =>
+          g.items.map((item) => ({ id: item.id, label: item.label, group: g.heading }))
+        )}
+        onSelectTab={(tabId) => setActiveTab(tabId as TeacherTab)}
+        onOpenPupilProfile={(code) => openStudentProfile(code)}
+        onStartFiveMinTimer={() => {
+          classroomTimer.selectPreset(5, true);
+          closeAllModals();
+          setShowTimerModal(true);
+        }}
+        onToggleProjector={handleToggleProjector}
+        onOpenSettings={role === 'admin' ? openSettingsModal : undefined}
+      />
     </div>
   );
 }

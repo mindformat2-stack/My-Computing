@@ -35,6 +35,7 @@ export function PlenaryRaceAndCoverPanel() {
 
   const activeUnits = useMemo(() => db.units.filter((u) => !u.isArchived), [db.units]);
   const [raceUnitId, setRaceUnitId] = useState<string>(activeUnits[0]?.id ?? '');
+  const [raceTargetScope, setRaceTargetScope] = useState<'all' | 'year' | 'class'>('year');
   const effectiveRaceUnitId = useMemo(
     () => (activeUnits.some((u) => u.id === raceUnitId) ? raceUnitId : activeUnits[0]?.id ?? ''),
     [activeUnits, raceUnitId]
@@ -153,6 +154,10 @@ export function PlenaryRaceAndCoverPanel() {
       questions: collected.slice(0, 3),
       houseScores: { Bell: 0, Wright: 0, Edison: 0, Curie: 0 },
       answeredByStudent: {},
+      targetScope: raceTargetScope,
+      targetYearGroup: raceTargetScope === 'year' ? unit.yearGroup : undefined,
+      targetClassName: raceTargetScope === 'class' ? effectiveCoverClassName : undefined,
+      questionTimeLimitSec: 30,
     };
     dataService.updatePlenaryRace(() => nextRace);
   };
@@ -345,13 +350,23 @@ export function PlenaryRaceAndCoverPanel() {
                   aria-label="Select unit for Plenary Race"
                   value={effectiveRaceUnitId}
                   onChange={(e) => setRaceUnitId(e.target.value)}
-                  className="studio-input py-1.5 px-2.5 text-xs font-bold max-w-[230px]"
+                  className="studio-input py-1.5 px-2.5 text-xs font-bold max-w-[210px]"
                 >
                   {activeUnits.map((u) => (
                     <option key={u.id} value={u.id}>
                       {u.yearGroup} · {u.title}
                     </option>
                   ))}
+                </select>
+                <select
+                  aria-label="Select Plenary Race audience scope"
+                  value={raceTargetScope}
+                  onChange={(e) => setRaceTargetScope(e.target.value as 'all' | 'year' | 'class')}
+                  className="studio-input py-1.5 px-2.5 text-xs font-bold"
+                >
+                  <option value="year">Unit Year Group</option>
+                  <option value="class">Class {effectiveCoverClassName || 'Selected'}</option>
+                  <option value="all">All KS2</option>
                 </select>
                 <button
                   type="button"

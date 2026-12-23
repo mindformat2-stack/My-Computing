@@ -1,24 +1,89 @@
 /**
- * Pure Web Audio API sound effects synthesizer for magical word games
- * and interactive lesson milestones. Zero external audio assets needed.
+ * Pure Web Audio API sound effects synthesizer & tablet haptics helper
+ * for arcade games, magical word quests, and interactive lesson milestones.
+ * Supports persisted pupil mute + Teacher "Silent Lab Mode" override.
  */
+
+const MUTE_STORAGE_KEY = 'mycomputing_audio_muted_v1';
+
+type AudioListener = () => void;
 
 class MagicSoundEngine {
   private ctx: AudioContext | null = null;
-  private muted = false;
+  private userMuted = false;
+  private teacherSilentLab = false;
+  private listeners = new Set<AudioListener>();
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      try {
+        this.userMuted = window.localStorage.getItem(MUTE_STORAGE_KEY) === 'true';
+      } catch {
+        this.userMuted = false;
+      }
+    }
+  }
+
+  public subscribe(listener: AudioListener): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify(): void {
+    this.listeners.forEach((fn) => fn());
+  }
+
+  public isTeacherSilentLab(): boolean {
+    return this.teacherSilentLab;
+  }
 
   public isMuted(): boolean {
-    return this.muted;
+    return this.userMuted || this.teacherSilentLab;
+  }
+
+  public setTeacherSilentLab(silent: boolean): void {
+    if (this.teacherSilentLab === silent) return;
+    this.teacherSilentLab = silent;
+    this.notify();
   }
 
   public setMuted(val: boolean): void {
-    this.muted = val;
+    this.userMuted = val;
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(MUTE_STORAGE_KEY, val ? 'true' : 'false');
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    this.notify();
+  }
+
+  public toggleMuted(): boolean {
+    const next = !this.userMuted;
+    this.setMuted(next);
+    return next;
+  }
+
+  /** Subtle tablet/mobile haptic pulse when supported and not silenced */
+  public vibrate(pattern: number | number[] = 14): void {
+    if (this.isMuted()) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch {
+        // Ignore unsupported devices
+      }
+    }
   }
 
   private getContext(): AudioContext | null {
-    if (this.muted || typeof window === 'undefined') return null;
+    if (this.isMuted() || typeof window === 'undefined') return null;
     const AudioCtx =
-      window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
     if (!this.ctx) {
       this.ctx = new AudioCtx();
@@ -55,6 +120,7 @@ class MagicSoundEngine {
   /** Soft crystal tap for selecting a rune or letter tile */
   public playTap(): void {
     this.playTone(587.33, 0.08, 0, 'triangle', 0.06);
+    this.vibrate(8);
   }
 
   /** Sparkle chime that rises in pitch with the pupil's combo streak */
@@ -63,6 +129,7 @@ class MagicSoundEngine {
     this.playTone(base, 0.16, 0, 'sine', 0.09);
     this.playTone(base * 1.25, 0.18, 0.06, 'triangle', 0.08);
     this.playTone(base * 1.5, 0.24, 0.12, 'sine', 0.07);
+    this.vibrate(15);
   }
 
   /** Gentle hint wand shimmer */
@@ -75,6 +142,7 @@ class MagicSoundEngine {
   public playGentleMiss(): void {
     this.playTone(260, 0.12, 0, 'triangle', 0.06);
     this.playTone(220, 0.16, 0.08, 'triangle', 0.05);
+    this.vibrate([12, 30, 12]);
   }
 
   /** Magical victory arpeggio */
@@ -83,6 +151,7 @@ class MagicSoundEngine {
     notes.forEach((n, idx) => {
       this.playTone(n, 0.28, idx * 0.08, idx % 2 === 0 ? 'triangle' : 'sine', 0.085);
     });
+    this.vibrate([18, 30, 24]);
   }
 
   /** Rising crystalline swell used during cinematic egg wobble/charge */
@@ -108,6 +177,7 @@ class MagicSoundEngine {
     notes.forEach((n, idx) => {
       this.playTone(n, 0.34, idx * 0.075, idx % 2 === 0 ? 'triangle' : 'sine', 0.095);
     });
+    this.vibrate([20, 35, 30, 35, 40]);
   }
 }
 

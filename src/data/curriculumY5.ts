@@ -626,7 +626,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       title: 'Build 4 Mini Fact Cards',
       instructions: 'Write 4 paper database cards for your favourite animals or football players using the exact same 3 fields (Name, Country, Top Stat).',
       toolName: 'Paper Cards / J2Data Database',
-      toolUrl: 'https://www.j2e.com/data/',
+      toolUrl: 'https://www.j2e.com/j2data',
     },
     rescueTips: [
       { problem: 'I keep mixing up Record and Field!', fix: 'Remember: Row = Record (both start with R!). Column = Field.' },
@@ -720,7 +720,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       title: 'Explore J2Data Database',
       instructions: 'Open J2Data Database online, pick the Countries or Minibeasts example, and practise sorting by 3 different fields!',
       toolName: 'J2Data Database',
-      toolUrl: 'https://www.j2e.com/data/',
+      toolUrl: 'https://www.j2e.com/j2data',
     },
     rescueTips: [
       { problem: 'My smallest number is at the top instead of the biggest!', fix: 'Click the column sort arrow one more time to flip from Ascending (Low→High) to Descending (High→Low).' },
@@ -809,7 +809,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       title: 'Filter Challenge',
       instructions: 'In J2Data Database, run 2 filters: one text filter (`=`) and one numeric filter (`>` or `<`), then clear filters to confirm all records return.',
       toolName: 'J2Data Database',
-      toolUrl: 'https://www.j2e.com/data/',
+      toolUrl: 'https://www.j2e.com/j2data',
     },
     rescueTips: [
       { problem: 'My search returned 0 results even though I know the answer is there!', fix: 'Check spelling carefully—typing "Aisa" instead of "Asia" returns 0 matches.' },
@@ -868,7 +868,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       title: 'Stand-Up AND / OR Game',
       instructions: 'Test AND vs OR at home: "Stand up if you are wearing socks AND like pizza" vs "Stand up if you are wearing socks OR like pizza"—notice how OR gets more people standing!',
       toolName: 'J2Data Search / Unplugged',
-      toolUrl: 'https://www.j2e.com/data/',
+      toolUrl: 'https://www.j2e.com/j2data',
     },
     rescueTips: [
       { problem: 'My AND search gave 0 results!', fix: 'Check if your two rules clash (like `Colour = Red AND Colour = Blue`)—swap AND to OR if you want either.' },
@@ -962,7 +962,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       title: 'One-Click Database Chart',
       instructions: 'In J2Data Database, click the Chart tab on any sample dataset and compare 2 different fields visually.',
       toolName: 'J2Data Chart View',
-      toolUrl: 'https://www.j2e.com/data/',
+      toolUrl: 'https://www.j2e.com/j2data',
     },
     rescueTips: [
       { problem: 'My chart has way too many tiny squished bars!', fix: 'Apply a Filter first (e.g., pick 1 continent or group) so only 5–10 bars show clearly.' },

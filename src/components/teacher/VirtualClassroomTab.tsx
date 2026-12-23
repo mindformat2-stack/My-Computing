@@ -35,6 +35,7 @@ import {
   type VisualAidId,
 } from '../shared/InteractiveVisualAidsDeck';
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
+import { LiveInkWhiteboard } from '../shared/LiveInkWhiteboard';
 import { PlenaryRaceAndCoverPanel } from './PlenaryRaceAndCoverPanel';
 
 const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -776,6 +777,13 @@ export function VirtualClassroomTab() {
                   Add Step
                 </button>
               </div>
+            </div>
+
+            <div className="pt-2 border-t border-slate-200">
+              <LiveInkWhiteboard
+                strokes={session?.whiteboardInkStrokes ?? []}
+                onChangeStrokes={(next) => dataService.updateVirtualWhiteboardInk(next)}
+              />
             </div>
           </section>
         </div>

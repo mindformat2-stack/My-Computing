@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { getStrandColorHex, getUnitBlueprintLink } from '../../data/brandStudioLinks';
 import { getLocalUnitBlueprintSvg } from '../../data/houseStyleAssets';
+import { VerticalProgressionSpine } from './VerticalProgressionSpine';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
@@ -532,6 +533,19 @@ export function CurriculumTab() {
           })}
         </div>
       </section>
+
+      {/* ======================== Y3 -> Y6 VERTICAL SPIRAL PROGRESSION SPINE ======================== */}
+      <VerticalProgressionSpine
+        units={db.units}
+        onSelectUnit={(unitId) => {
+          const target = db.units.find((u) => u.id === unitId);
+          if (target) {
+            setBuilderYearFilter(target.yearGroup);
+            setBuilderTermFilter('All');
+            setSelectedUnitId(target.id);
+          }
+        }}
+      />
 
       {/* ======================== SECTION 2: UNIT & LESSON BUILDER ======================== */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">

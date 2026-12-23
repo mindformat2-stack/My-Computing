@@ -5,10 +5,13 @@ import {
   Minus,
   Star,
   Trophy,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useLockBodyScroll } from '../../../hooks/useLockBodyScroll';
+import { magicSoundFx } from '../../../utils/magicSoundFx';
 
 export type GameWindowAccent = 'blue' | 'green' | 'yellow' | 'red';
 
@@ -75,6 +78,15 @@ export function GameChildWindow({
 }: GameChildWindowProps) {
   const [minimised, setMinimised] = useState(false);
   const [maximised, setMaximised] = useState(false);
+  const [soundMuted, setSoundMuted] = useState(() => magicSoundFx.isMuted());
+  const [teacherSilentLab, setTeacherSilentLab] = useState(() => magicSoundFx.isTeacherSilentLab());
+
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      setSoundMuted(magicSoundFx.isMuted());
+      setTeacherSilentLab(magicSoundFx.isTeacherSilentLab());
+    });
+  }, []);
 
   // Lock background page scroll only while the child window is open & visible
   useLockBodyScroll(!minimised);
@@ -198,6 +210,35 @@ export function GameChildWindow({
                   Total Score: {mainTotalScore} (Lv {rankLevel})
                 </span>
               </div>
+
+              {/* Global Audio Mute Toggle */}
+              <button
+                type="button"
+                disabled={teacherSilentLab}
+                onClick={() => magicSoundFx.toggleMuted()}
+                className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                  soundMuted
+                    ? 'border-amber-300/70 bg-amber-500/25 text-amber-100'
+                    : 'border-white/30 bg-white/15 text-white hover:bg-white/30'
+                }`}
+                title={
+                  teacherSilentLab
+                    ? 'Teacher Silent Lab Mode is active — audio muted across the room'
+                    : soundMuted
+                      ? 'Unmute game sound effects'
+                      : 'Mute game sound effects'
+                }
+                aria-label={soundMuted ? 'Unmute game sound effects' : 'Mute game sound effects'}
+              >
+                {soundMuted ? (
+                  <VolumeX className="h-3.5 w-3.5" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5" />
+                )}
+                <span className="hidden sm:inline text-[11px]">
+                  {teacherSilentLab ? 'Lab Muted' : soundMuted ? 'Muted' : 'Sound'}
+                </span>
+              </button>
 
               {/* Minimise Button */}
               <button

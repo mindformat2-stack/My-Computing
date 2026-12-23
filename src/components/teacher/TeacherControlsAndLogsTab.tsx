@@ -11,7 +11,10 @@ import {
   Sliders,
   Sparkles,
   Trash2,
+  Trophy,
   Unlock,
+  Volume2,
+  VolumeX,
   Wand2,
   X,
 } from 'lucide-react';
@@ -23,6 +26,7 @@ import type {
   TeacherPlatformControls,
   YearGroup,
 } from '../../types/afl';
+import { DslSafeguardingPanel } from './DslSafeguardingPanel';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -366,6 +370,122 @@ export function TeacherControlsAndLogsTab() {
           </div>
         </div>
       </section>
+
+      {/* WAVE A & D: SILENT LAB AUDIO CONTROL + WEEKLY BOSS QUEST + DSL SAFEGUARDING LOG */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl border-2 border-slate-200 bg-white p-4 flex flex-col justify-between gap-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                  db.settings.schedule.mutePupilAudio
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-blue-100 text-[#2554D4]'
+                }`}
+              >
+                {db.settings.schedule.mutePupilAudio ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-extrabold text-slate-900">
+                  25-PC Lab Silent Mode (Global Audio Lock)
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Instantly mute arcade &amp; sound-effect audio across all pupil PCs when headphones are not in use.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                dataService.setTeacherSilentLab(!db.settings.schedule.mutePupilAudio)
+              }
+              className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-colors ${
+                db.settings.schedule.mutePupilAudio
+                  ? 'bg-amber-600 text-white hover:bg-amber-700'
+                  : 'border border-slate-300 bg-slate-50 text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              {db.settings.schedule.mutePupilAudio ? 'Silent Lab: ON' : 'Silent Lab: OFF'}
+            </button>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border-2 border-amber-200 bg-amber-50/40 p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-amber-700" />
+              <h2 className="font-display text-sm font-extrabold text-slate-900">
+                Weekly Arcade Boss Quest (4-House Cup)
+              </h2>
+            </div>
+            {db.settings.schedule.weeklyBossQuest?.active && (
+              <button
+                type="button"
+                onClick={() => dataService.setWeeklyBossQuest(null)}
+                className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-50"
+              >
+                Clear Quest
+              </button>
+            )}
+          </div>
+          {db.settings.schedule.weeklyBossQuest?.active ? (
+            <p className="text-xs font-semibold text-amber-950">
+              Active: <strong>{db.settings.schedule.weeklyBossQuest.title}</strong> · Target{' '}
+              {db.settings.schedule.weeklyBossQuest.targetScore} pts (+
+              {db.settings.schedule.weeklyBossQuest.houseBonusPoints} House Cup pts)
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                {
+                  gameId: 'binary-blitz',
+                  gameLabel: 'Binary Blitz',
+                  title: 'Score 250+ in Binary Blitz for Your House!',
+                  targetScore: 250,
+                  houseBonusPoints: 15,
+                },
+                {
+                  gameId: 'phish-guard',
+                  gameLabel: 'Phish or Safe?',
+                  title: 'Clear Phish or Safe? Cyber Blitz (200+ pts)',
+                  targetScore: 200,
+                  houseBonusPoints: 15,
+                },
+                {
+                  gameId: 'packet-post',
+                  gameLabel: 'Packet Post Office',
+                  title: 'Route 6 Clean Packets in Packet Post Office!',
+                  targetScore: 180,
+                  houseBonusPoints: 15,
+                },
+              ].map((preset) => (
+                <button
+                  key={preset.gameId}
+                  type="button"
+                  onClick={() =>
+                    dataService.setWeeklyBossQuest({
+                      id: `quest_${Date.now()}`,
+                      ...preset,
+                      yearGroup: 'All',
+                      active: true,
+                      createdAt: new Date().toISOString(),
+                    })
+                  }
+                  className="rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-amber-950 hover:bg-amber-100"
+                >
+                  + Pin {preset.gameLabel} Quest
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <DslSafeguardingPanel />
 
       {/* SECTION 1: FORCE LESSON TO STUDENTS */}
       <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">

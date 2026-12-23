@@ -26,6 +26,7 @@ export function PupilAdaptiveFeedbackPanel({
 }: PupilAdaptiveFeedbackPanelProps) {
   const db = useAfLDatabase();
   const [rewardToast, setRewardToast] = useState<string | null>(null);
+  const [dirtDrafts, setDirtDrafts] = useState<Record<string, string>>({});
 
   const flashToast = (msg: string) => {
     setRewardToast(msg);
@@ -214,6 +215,44 @@ export function PupilAdaptiveFeedbackPanel({
                 <p className="text-xs text-slate-800">
                   <strong className="text-[#9A5D0A]">Even Better If:</strong> {fb.ebi}
                 </p>
+
+                {/* Green-Pen DIRT Improvement Loop */}
+                {fb.pupilResponseNote ? (
+                  <div className="rounded-lg border border-emerald-300 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-950">
+                    <span className="font-extrabold text-[#0B6650]">My Green-Pen Fix: </span>
+                    {fb.pupilResponseNote}
+                  </div>
+                ) : (
+                  <div className="pt-1 flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      maxLength={200}
+                      value={dirtDrafts[fb.id] ?? ''}
+                      onChange={(e) =>
+                        setDirtDrafts((prev) => ({ ...prev, [fb.id]: e.target.value }))
+                      }
+                      placeholder="Write your Green-Pen fix (how you improved your work)…"
+                      className="studio-input flex-1 bg-white py-1.5 px-3 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const note = (dirtDrafts[fb.id] ?? '').trim();
+                        if (!note) return;
+                        const ok = dataService.submitPupilDirtResponse(fb.id, student.code, note);
+                        if (ok) {
+                          setDirtDrafts((prev) => ({ ...prev, [fb.id]: '' }));
+                          flashToast('Green-Pen Fix sent to your teacher! +18 Coins & +20 XP!');
+                        }
+                      }}
+                      disabled={!(dirtDrafts[fb.id] ?? '').trim()}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F8B6D] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-40 whitespace-nowrap"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Show My Fix (+18 Coins)
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

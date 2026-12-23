@@ -88,9 +88,13 @@ import type {
   BugJournalEntry,
   LabObservationEntry,
   LessonFeedbackEntry,
+  LiveInkStroke,
   PupilWorkSubmission,
+  SafeguardingAlert,
+  SafeguardingSeverity,
   StarterWarmupRecord,
   UnitBirdScarcityConfig,
+  WeeklyBossQuest,
   YearGroup,
 } from '../types/afl';
 import { generateTypoProofCode, isVerifiedGreen, sanitiseLoginCode } from '../utils/aflHelpers';
@@ -1602,7 +1606,11 @@ class AfLDataService {
     if (!this.getEffectiveControlsForClass(params.student.className).allowStudentMessages) {
       return null;
     }
-    const cleanedBody = params.body.trim().slice(0, 400);
+    const rawBody = params.body.trim().slice(0, 400);
+    if (!rawBody) return null;
+
+    const sgCheck = runSafeguardingTextCheck(rawBody);
+    const cleanedBody = sgCheck.safeText.slice(0, 400);
     if (!cleanedBody) return null;
 
     const detected = detectStudentActiveContext(db, params.student.code);
@@ -1614,14 +1622,17 @@ class AfLDataService {
       detected.unit;
     const resolvedLessonId = resolvedLesson?.id ?? params.lessonId;
     const resolvedLessonTitle = resolvedLesson?.title ?? params.lessonTitle;
+    const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
 
-    const suggestedReplyDraft = generateContextAwareReply({
-      student: params.student,
-      unit: resolvedUnit,
-      lesson: resolvedLesson,
-      messageBody: cleanedBody,
-      dominantRag: detected.dominantRag,
-    });
+    const suggestedReplyDraft = sgCheck.urgentDsl
+      ? `Thank you for sharing this privately. ${liveTeacherName} and our school pastoral support team have been alerted and will check in with you safely. You are never alone at school.`
+      : generateContextAwareReply({
+          student: params.student,
+          unit: resolvedUnit,
+          lesson: resolvedLesson,
+          messageBody: cleanedBody,
+          dominantRag: detected.dominantRag,
+        });
 
     const now = new Date().toISOString();
     const msg: DirectMessage = {
@@ -1652,8 +1663,10 @@ class AfLDataService {
     const teacherAlert: AppNotification = {
       id: `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       audience: 'teacher',
-      kind: 'student-message',
-      title: `Message from ${params.student.displayName} (${params.student.className})`,
+      kind: sgCheck.urgentDsl ? 'silent-hand' : 'student-message',
+      title: sgCheck.urgentDsl
+        ? `DSL Urgent Message — ${params.student.displayName} (${params.student.className})`
+        : `Message from ${params.student.displayName} (${params.student.className})`,
       body: `${resolvedLessonTitle ? `[${resolvedLessonTitle}] ` : ''}${cleanedBody}`.slice(0, 180),
       createdAt: now,
       ...(resolvedLessonId ? { lessonId: resolvedLessonId } : {}),
@@ -1662,7 +1675,7 @@ class AfLDataService {
     };
     newNotifs.push(teacherAlert);
 
-    if (autoReplyEnabled) {
+    if (autoReplyEnabled || sgCheck.urgentDsl) {
       const autoReplyTime = new Date(Date.now() + 100).toISOString();
       const autoReplyMsg: DirectMessage = {
         id: `msg_auto_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1688,7 +1701,9 @@ class AfLDataService {
         audience: 'student',
         targetId: params.student.code,
         kind: 'teacher-reply',
-        title: `Smart Lesson Reply (${resolvedLessonTitle ?? 'Computing'})`,
+        title: sgCheck.urgentDsl
+          ? `Private Support Reassurance (${liveTeacherName})`
+          : `Instant Study Helper Reply (${resolvedLessonTitle ?? 'Computing'})`,
         body: suggestedReplyDraft.slice(0, 180),
         createdAt: autoReplyTime,
         ...(resolvedLessonId ? { lessonId: resolvedLessonId } : {}),
@@ -1703,6 +1718,19 @@ class AfLDataService {
       directMessages: [...newMessages, ...existingMsgs].slice(0, 400),
       notifications: [...newNotifs, ...existingNotifs].slice(0, 250),
     });
+
+    if (sgCheck.flagged && sgCheck.severity !== 'none') {
+      this.recordSafeguardingAlert({
+        studentCode: params.student.code,
+        studentName: params.student.displayName,
+        className: params.student.className,
+        source: 'message',
+        severity: sgCheck.severity,
+        reasons: sgCheck.reasons,
+        redactedExcerpt: cleanedBody,
+      });
+    }
+
     return msg;
   }
 
@@ -2336,16 +2364,16 @@ class AfLDataService {
     const check = runSafeguardingTextCheck(params.reflection);
     const cleanedReflection = check.safeText;
 
-    if (check.flagged) {
+    if (check.flagged && check.severity !== 'none') {
       const pupil = db.students.find((s) => s.code === params.studentCode);
-      this.logPlatformActivity({
-        actorRole: 'student',
-        actorName: pupil?.displayName ?? params.studentCode,
-        actorCode: params.studentCode,
+      this.recordSafeguardingAlert({
+        studentCode: params.studentCode,
+        studentName: pupil?.displayName ?? params.studentCode,
         className: params.className,
-        category: 'lesson',
-        action: 'Safeguarding / Online Safety Filter Alert (Exit Reflection)',
-        detail: check.reasons.join(' · '),
+        source: 'reflection',
+        severity: check.severity,
+        reasons: check.reasons,
+        redactedExcerpt: cleanedReflection,
       });
     }
 
@@ -5406,7 +5434,20 @@ class AfLDataService {
     const db = this.load();
     const now = new Date().toISOString();
     const today = now.slice(0, 10);
-    const cleanReflection = params.reflection.trim().slice(0, 260) || 'I built and tested my project!';
+    const sgCheck = runSafeguardingTextCheck(params.reflection);
+    const cleanReflection =
+      sgCheck.safeText.slice(0, 260) || 'I built and tested my project!';
+    if (sgCheck.flagged && sgCheck.severity !== 'none') {
+      this.recordSafeguardingAlert({
+        studentCode: params.student.code,
+        studentName: params.student.displayName,
+        className: params.student.className,
+        source: 'submission',
+        severity: sgCheck.severity,
+        reasons: sgCheck.reasons,
+        redactedExcerpt: cleanReflection,
+      });
+    }
     const cleanTool = params.toolName.trim().slice(0, 80) || 'Computing Simulator';
     const safeSnapshot =
       params.snapshotDataUrl && params.snapshotDataUrl.length <= 45000
@@ -5572,6 +5613,223 @@ class AfLDataService {
     }
 
     return entry;
+  }
+
+  // ===================== WAVES A-D: SAFEGUARDING DSL LOG, DIRT LOOP, SILENT LAB, BOSS QUESTS & WHITEBOARD INK =====================
+
+  public recordSafeguardingAlert(params: {
+    studentCode: string;
+    studentName: string;
+    className: string;
+    source: SafeguardingAlert['source'];
+    severity: Exclude<SafeguardingSeverity, 'none'>;
+    reasons: string[];
+    redactedExcerpt: string;
+  }): SafeguardingAlert {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const alert: SafeguardingAlert = {
+      id: `sg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: params.studentCode,
+      studentName: params.studentName.trim().slice(0, 80) || params.studentCode,
+      className: params.className.trim().slice(0, 20) || 'KS2',
+      source: params.source,
+      severity: params.severity,
+      reasons: params.reasons.slice(0, 4),
+      redactedExcerpt: params.redactedExcerpt.trim().slice(0, 220),
+      createdAt: now,
+    };
+    const existingAlerts = db.settings.schedule.safeguardingAlerts ?? [];
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const urgentNotif: AppNotification[] =
+      params.severity === 'tier2_dsl_urgent'
+        ? [
+            {
+              id: `ntf_dsl_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              audience: 'teacher',
+              kind: 'silent-hand',
+              title: `DSL Safeguarding Check — ${alert.studentName} (${alert.className})`,
+              body: `${alert.reasons[0] ?? 'Pastoral phrase flagged'} (${alert.source}). Review privately in DSL Log.`.slice(
+                0,
+                180
+              ),
+              createdAt: now,
+              studentCode: alert.studentCode,
+              readByIds: [],
+            },
+          ]
+        : [];
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      safeguardingAlerts: [alert, ...existingAlerts].slice(0, 150),
+      notifications: [...urgentNotif, ...existingNotifs].slice(0, 250),
+    });
+
+    this.logPlatformActivity({
+      actorRole: 'student',
+      actorName: alert.studentName,
+      actorCode: alert.studentCode,
+      className: alert.className,
+      category: 'teacher',
+      action:
+        params.severity === 'tier2_dsl_urgent'
+          ? `DSL Urgent Safeguarding Alert (${params.source})`
+          : `Safeguarding / PII Filter (${params.source})`,
+      detail: alert.reasons.join(' · '),
+    });
+    return alert;
+  }
+
+  public markSafeguardingAlertReviewed(alertId: string, dslNote?: string): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const next = (db.settings.schedule.safeguardingAlerts ?? []).map((a) =>
+      a.id === alertId
+        ? {
+            ...a,
+            reviewedByDslAt: now,
+            ...(dslNote?.trim() ? { dslNote: dslNote.trim().slice(0, 240) } : {}),
+          }
+        : a
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      safeguardingAlerts: next,
+    });
+  }
+
+  public submitPupilDirtResponse(
+    feedbackId: string,
+    studentCode: string,
+    responseNote: string
+  ): boolean {
+    const db = this.load();
+    const pupil = db.students.find((s) => s.code === studentCode);
+    const check = runSafeguardingTextCheck(responseNote);
+    const cleanNote =
+      check.safeText.slice(0, 240) || 'I read the feedback and improved my computing work!';
+    if (check.flagged && check.severity !== 'none' && pupil) {
+      this.recordSafeguardingAlert({
+        studentCode: pupil.code,
+        studentName: pupil.displayName,
+        className: pupil.className,
+        source: 'reflection',
+        severity: check.severity,
+        reasons: check.reasons,
+        redactedExcerpt: cleanNote,
+      });
+    }
+    const now = new Date().toISOString();
+    let updated: LessonFeedbackEntry | null = null;
+    const next = (db.settings.schedule.lessonFeedback ?? []).map((f) => {
+      if (f.id === feedbackId && f.studentCode === studentCode) {
+        updated = {
+          ...f,
+          acknowledgedByPupilAt: f.acknowledgedByPupilAt ?? now,
+          pupilResponseNote: cleanNote,
+          pupilImprovedAt: now,
+        };
+        return updated;
+      }
+      return f;
+    });
+    if (!updated) return false;
+    const fb = updated as LessonFeedbackEntry;
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const teacherNotif: AppNotification = {
+      id: `ntf_dirt_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      audience: 'teacher',
+      kind: 'student-message',
+      title: `Green-Pen Fix Ready: ${fb.studentName} (${fb.className})`,
+      body: `Responded to EBI on ${fb.lessonTitle}: "${cleanNote}"`.slice(0, 180),
+      createdAt: now,
+      lessonId: fb.lessonId,
+      studentCode,
+      readByIds: [],
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      lessonFeedback: next,
+      notifications: [teacherNotif, ...existingNotifs].slice(0, 250),
+    });
+    this.awardActivityReward(studentCode, {
+      activityKey: `dirt_fix_${feedbackId}`,
+      label: 'Green-Pen EBI Improvement Completed!',
+      coins: 18,
+      gems: 0,
+      xpBonus: 20,
+    });
+    return true;
+  }
+
+  public setTeacherSilentLab(muted: boolean): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      mutePupilAudio: muted,
+    });
+  }
+
+  public setWeeklyBossQuest(quest: WeeklyBossQuest | null): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      weeklyBossQuest: quest,
+    });
+  }
+
+  public claimArcadeHousePoints(
+    studentCode: string,
+    requestedPoints: number,
+    reason: string
+  ): number {
+    const db = this.load();
+    const student = db.students.find((s) => s.code === studentCode);
+    if (!student) return 0;
+    const house = resolveStudentHouse(student.profile?.houseTeam, student.code);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const claimKey = `${studentCode}_${today}`;
+    const claims = { ...(db.settings.schedule.arcadeHouseClaimsByDay ?? {}) };
+    const alreadyClaimed = claims[claimKey] ?? 0;
+    const DAILY_CAP = 30;
+    const grant = Math.max(0, Math.min(requestedPoints, DAILY_CAP - alreadyClaimed));
+    if (grant <= 0) return 0;
+
+    claims[claimKey] = alreadyClaimed + grant;
+    const houseBonus = { ...(db.settings.schedule.houseBonusPoints ?? {}) };
+    houseBonus[house] = (houseBonus[house] ?? 0) + grant;
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      arcadeHouseClaimsByDay: claims,
+      houseBonusPoints: houseBonus,
+    });
+    this.logPlatformActivity({
+      actorRole: 'student',
+      actorName: student.displayName,
+      actorCode: student.code,
+      className: student.className,
+      category: 'game',
+      action: `Earned +${grant} House Cup pts (${house})`,
+      detail: reason.slice(0, 140),
+    });
+    return grant;
+  }
+
+  public updateVirtualWhiteboardInk(strokes: LiveInkStroke[]): void {
+    const db = this.load();
+    const vc = db.settings.schedule.virtualClassroom;
+    if (!vc) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      virtualClassroom: {
+        ...vc,
+        whiteboardInkStrokes: strokes.slice(-60),
+        updatedAt: new Date().toISOString(),
+      },
+    });
   }
 }
 

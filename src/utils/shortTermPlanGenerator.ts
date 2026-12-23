@@ -235,8 +235,20 @@ export function generateShortTermPlan(params: {
     mainParts.push(`• Calendar Pacing Note: ${week.pacingGuidance}`);
   }
 
-  // 5. Differentiation
+  // 5. Differentiation (Class/Year-Aware SEND, EAL & Greater Depth Cohort Injection)
+  const yearCohort = db
+    ? db.students.filter((s) => s.active && s.yearGroup === unit.yearGroup)
+    : [];
+  const sendCount = yearCohort.filter((s) => s.supportFlags?.send).length;
+  const ealCount = yearCohort.filter((s) => s.supportFlags?.eal).length;
+  const gdCount = yearCohort.filter((s) => s.supportFlags?.greaterDepth).length;
+  const cohortNote =
+    sendCount + ealCount + gdCount > 0
+      ? `• Live ${unit.yearGroup} Inclusion Profile (Anonymous): ${sendCount} SEND (chunked 2-step checklist + Calm Focus Mode), ${ealCount} EAL (Arabic Word Wall + 0.85× speech narration), ${gdCount} Greater Depth (Exceeding Boss Challenge + PRIMM Trace).`
+      : null;
+
   const diffParts: string[] = [
+    ...(cohortNote ? [cohortNote] : []),
     `• Support (Front Bank PC-01–PC-05): ${supportCard ? `${supportCard.title} — ${supportCard.steps.slice(0, 2).join(' ')}` : `Assign Guided Support Sheet & Visual Walkthrough card; chunk tasks into 2-step checkpoints with speech playback.`}`,
     `• Core (Expected Standard): Independently complete all ${lesson.objectives.length} WILF steps in ${toolName}, verify understanding via the ${GAME_TYPE_LABEL[lesson.gameType]}, and self-check against worked example.`,
     `• Stretch (Greater Depth): ${stretchCard ? `${stretchCard.title} — ${stretchCard.steps[0]}` : `Extend solution independently and unlock the Exceeding Challenge: ${lesson.exceedingChallenge.prompt}`}`,

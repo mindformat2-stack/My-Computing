@@ -146,8 +146,12 @@ export function UnitAndTermReportsPanel() {
     if (!selectedStudentCode) return;
     let qrDataUrl: string | undefined;
     try {
+      const origin =
+        typeof window !== 'undefined' && window.location?.origin
+          ? window.location.origin
+          : 'https://mycomputing.ai.studio';
       qrDataUrl = await QRCode.toDataURL(
-        `https://mycomputing.ai.studio/?code=${encodeURIComponent(selectedStudentCode)}`,
+        `${origin}/?code=${encodeURIComponent(selectedStudentCode)}`,
         { width: 160, margin: 1 }
       );
     } catch {

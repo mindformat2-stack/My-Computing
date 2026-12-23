@@ -391,12 +391,26 @@ export function ResourcesLibraryTab({
     showToast(`Pushed "${card.title}" to Class ${chosenClass}.`);
   };
 
+  const sanitiseHttpUrl = (raw: string): string | null => {
+    const trimmed = raw.trim();
+    if (!trimmed || /^(javascript|data|vbscript):/i.test(trimmed)) return null;
+    const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+      return parsed.toString();
+    } catch {
+      return null;
+    }
+  };
+
   const handleAddCustomLink = (e: FormEvent) => {
     e.preventDefault();
     if (!customLessonId || !linkTitle.trim() || !linkUrl.trim()) return;
-    let safeUrl = linkUrl.trim();
-    if (!/^https?:\/\//i.test(safeUrl)) {
-      safeUrl = `https://${safeUrl}`;
+    const safeUrl = sanitiseHttpUrl(linkUrl);
+    if (!safeUrl) {
+      showToast('Please enter a valid web address starting with https://');
+      return;
     }
     dataService.addLessonResourceLink(customLessonId, {
       title: linkTitle.trim(),
@@ -422,7 +436,8 @@ export function ResourcesLibraryTab({
       if (parts.length < 2) continue;
       const [title, rawUrl, rawKind, note] = parts;
       if (!title || !rawUrl) continue;
-      const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+      const url = sanitiseHttpUrl(rawUrl);
+      if (!url) continue;
       const allowedKinds: LessonResourceLink['kind'][] = [
         'slides',
         'worksheet',
