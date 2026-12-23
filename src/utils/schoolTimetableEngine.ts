@@ -146,6 +146,70 @@ export function getActiveLessonDurationMinutes(
   return { durationMinutes: avg, mode };
 }
 
+/**
+ * Returns true if the current Qatar time falls inside active Sun–Thu school bell hours
+ * (from first period start through last period end), using Normal or Ramadan timings.
+ */
+export function isSchoolInSessionNow(
+  rawSchedule?: SchoolBellSchedule,
+  nowDate: Date = new Date()
+): {
+  inSchoolHours: boolean;
+  reason: 'school-hours' | 'weekend' | 'before-school' | 'after-school';
+  schoolWindowLabel: string;
+  qatarTimeLabel: string;
+  mode: 'normal' | 'ramadan';
+} {
+  const schedule = getEffectiveBellSchedule(rawSchedule);
+  const clock = getQatarClockParts(nowDate);
+  const { mode, periods } = getActivePeriods(schedule, nowDate);
+  const sorted = [...periods].sort(
+    (a, b) => parseTimeToSeconds(a.startTime) - parseTimeToSeconds(b.startTime)
+  );
+  const firstStart = sorted[0]?.startTime ?? (mode === 'ramadan' ? '08:00' : '07:15');
+  const lastEnd = sorted[sorted.length - 1]?.endTime ?? (mode === 'ramadan' ? '12:55' : '14:15');
+  const windowLabel = `${firstStart}–${lastEnd} (${mode === 'ramadan' ? 'Ramadan' : 'Normal'})`;
+
+  if (clock.weekday === 'Fri' || clock.weekday === 'Sat') {
+    return {
+      inSchoolHours: false,
+      reason: 'weekend',
+      schoolWindowLabel: windowLabel,
+      qatarTimeLabel: `${clock.weekday} ${clock.hhmm}`,
+      mode,
+    };
+  }
+
+  const startSec = parseTimeToSeconds(firstStart);
+  const endSec = parseTimeToSeconds(lastEnd);
+
+  if (clock.secondsOfDay < startSec) {
+    return {
+      inSchoolHours: false,
+      reason: 'before-school',
+      schoolWindowLabel: windowLabel,
+      qatarTimeLabel: `${clock.weekday} ${clock.hhmm}`,
+      mode,
+    };
+  }
+  if (clock.secondsOfDay > endSec) {
+    return {
+      inSchoolHours: false,
+      reason: 'after-school',
+      schoolWindowLabel: windowLabel,
+      qatarTimeLabel: `${clock.weekday} ${clock.hhmm}`,
+      mode,
+    };
+  }
+  return {
+    inSchoolHours: true,
+    reason: 'school-hours',
+    schoolWindowLabel: windowLabel,
+    qatarTimeLabel: `${clock.weekday} ${clock.hhmm}`,
+    mode,
+  };
+}
+
 export interface LivePeriodStatus {
   mode: 'normal' | 'ramadan';
   weekday: SchoolWeekday | 'Fri' | 'Sat';

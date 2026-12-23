@@ -879,17 +879,103 @@ export interface AcademicCalendarOverride {
   specialEvent?: string;
 }
 
+export type ExamQuestionSection =
+  | 'mcq'
+  | 'matching'
+  | 'fill-blank'
+  | 'short-answer'
+  | 'sequence'
+  | 'trace-debug'
+  | 'scenario';
+
+export interface ExamQuestionTypesSelection {
+  mcq: boolean;
+  matching: boolean;
+  fillBlank: boolean;
+  shortAnswer: boolean;
+  sequence: boolean;
+  debugging: boolean;
+  scenario: boolean;
+}
+
 export interface ExamQuestion {
   id: string;
-  section: 'mcq' | 'short-answer' | 'trace-debug' | 'matching';
+  section: ExamQuestionSection;
   prompt: string;
   options?: string[];
   correctIndex?: number;
+  matchingPairs?: Array<{ left: string; right: string }>;
+  sequenceItems?: string[];
   modelAnswer: string;
+  acceptedVariants?: string[];
+  misconceptionNote?: string;
   marks: number;
   topicTag: string;
   bloomLevel: 'Remember' | 'Understand' | 'Apply' | 'Analyse';
   codeSnippet?: string;
+}
+
+export interface UploadedSchoolTemplate {
+  kind: 'exam-paper' | 'mark-scheme';
+  fileName: string;
+  fileFormat: 'html' | 'docx' | 'pdf' | 'txt';
+  schoolHeaderTitle: string;
+  departmentLabel: string;
+  academicYearLabel: string;
+  candidateFields: string[];
+  instructions: string[];
+  footerText: string;
+  accentColorHex: string;
+  customHtmlTemplate?: string;
+  extractedPreviewLines?: string[];
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+export interface HomeModeSettings {
+  autoAfterSchoolHours: boolean;
+  forceHomeMode: boolean;
+  requireESafetyPledge: boolean;
+  pauseSocialTradingAtHome: boolean;
+  showParentTipCard: boolean;
+}
+
+export type PupilActivityEventType =
+  | 'login'
+  | 'esafety-pledge'
+  | 'lesson-view'
+  | 'slides-view'
+  | 'simulator-use'
+  | 'quiz-complete'
+  | 'game-complete'
+  | 'independent-task'
+  | 'external-link';
+
+export interface PupilActivityLogEntry {
+  id: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  yearGroup: YearGroup;
+  mode: 'school' | 'home';
+  activityType: PupilActivityEventType;
+  detail: string;
+  unitId?: string;
+  lessonId?: string;
+  eSafetyConfirmed?: boolean;
+  timestamp: string;
+  qatarTimeLabel: string;
+}
+
+export interface AgentActionLogEntry {
+  id: string;
+  requestedBy: string;
+  prompt: string;
+  actionType: string;
+  summary: string;
+  status: 'executed' | 'dismissed' | 'analysis';
+  affectedCount?: number;
+  executedAt: string;
 }
 
 export interface PracticalRubricCriterion {
@@ -1076,6 +1162,11 @@ export interface ScheduleSettings {
   examLockdownClasses?: Record<string, { active: boolean; examTitle: string; endsAt?: string }>; // Exam Focus / Lockdown Mode per class
   classHandoverNotes?: Record<string, ClassHandoverNote>; // Shared teacher handover notes per class
   schoolExtraResourceLinks?: SchoolExtraResourceLink[]; // Teacher-managed extra resource links (Add / Edit / Remove)
+  schoolExamTemplate?: UploadedSchoolTemplate | null; // Uploaded Whole-School Exam Paper Template (.docx / .html / .pdf)
+  schoolMarkSchemeTemplate?: UploadedSchoolTemplate | null; // Uploaded Whole-School Mark Scheme Template (.docx / .html / .pdf)
+  homeModeSettings?: HomeModeSettings; // Automatic After-School Home Mode & E-Safety enforcement settings
+  pupilActivityLogs?: PupilActivityLogEntry[]; // Saved pupil activity logs across School & Home modes (bounded <= 400)
+  agentActionLogs?: AgentActionLogEntry[]; // Audited history of Teacher AI Assistant & Maintenance Agent runs (bounded <= 150)
 }
 
 export interface AssignedAid {

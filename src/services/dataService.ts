@@ -93,8 +93,12 @@ import type {
   AcademicCalendarOverride,
   ActionPlanEvaluation,
   ActionPlanItem,
+  AgentActionLogEntry,
   ClassHandoverNote,
   DriveSavedFileRecord,
+  HomeModeSettings,
+  PupilActivityEventType,
+  PupilActivityLogEntry,
   SafeguardingAlert,
   SafeguardingSeverity,
   SavedExamPaper,
@@ -105,6 +109,7 @@ import type {
   TeacherRole,
   TeacherTimetable,
   UnitBirdScarcityConfig,
+  UploadedSchoolTemplate,
   WeeklyBossQuest,
   YearGroup,
 } from '../types/afl';
@@ -6230,6 +6235,115 @@ class AfLDataService {
       ...db.settings.schedule,
       schoolExtraResourceLinks: next,
     });
+  }
+
+  public saveSchoolExamTemplate(template: UploadedSchoolTemplate | null): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolExamTemplate: template,
+    });
+  }
+
+  public saveSchoolMarkSchemeTemplate(template: UploadedSchoolTemplate | null): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolMarkSchemeTemplate: template,
+    });
+  }
+
+  public getHomeModeSettings(): HomeModeSettings {
+    const saved = this.load().settings.schedule.homeModeSettings;
+    return {
+      autoAfterSchoolHours: saved?.autoAfterSchoolHours ?? true,
+      forceHomeMode: saved?.forceHomeMode ?? false,
+      requireESafetyPledge: saved?.requireESafetyPledge ?? true,
+      pauseSocialTradingAtHome: saved?.pauseSocialTradingAtHome ?? true,
+      showParentTipCard: saved?.showParentTipCard ?? true,
+    };
+  }
+
+  public saveHomeModeSettings(patch: Partial<HomeModeSettings>): HomeModeSettings {
+    const db = this.load();
+    const next: HomeModeSettings = {
+      ...this.getHomeModeSettings(),
+      ...patch,
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      homeModeSettings: next,
+    });
+    return next;
+  }
+
+  public logPupilActivity(params: {
+    student: Pick<Student, 'code' | 'displayName' | 'className' | 'yearGroup'>;
+    mode: 'school' | 'home';
+    activityType: PupilActivityEventType;
+    detail: string;
+    unitId?: string;
+    lessonId?: string;
+    eSafetyConfirmed?: boolean;
+    qatarTimeLabel: string;
+  }): PupilActivityLogEntry {
+    const db = this.load();
+    const existing = db.settings.schedule.pupilActivityLogs ?? [];
+    const nowIso = new Date().toISOString();
+    // Avoid flooding duplicate identical events within 15 seconds
+    const latest = existing[0];
+    if (
+      latest &&
+      latest.studentCode === params.student.code &&
+      latest.activityType === params.activityType &&
+      latest.detail === params.detail &&
+      Date.now() - new Date(latest.timestamp).getTime() < 15_000
+    ) {
+      return latest;
+    }
+    const entry: PupilActivityLogEntry = {
+      id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      yearGroup: params.student.yearGroup,
+      mode: params.mode,
+      activityType: params.activityType,
+      detail: params.detail.slice(0, 220),
+      unitId: params.unitId,
+      lessonId: params.lessonId,
+      eSafetyConfirmed: params.eSafetyConfirmed,
+      timestamp: nowIso,
+      qatarTimeLabel: params.qatarTimeLabel,
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      pupilActivityLogs: [entry, ...existing].slice(0, 400),
+    });
+    return entry;
+  }
+
+  public clearPupilActivityLogs(): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      pupilActivityLogs: [],
+    });
+  }
+
+  public recordAgentActionLog(entry: Omit<AgentActionLogEntry, 'id' | 'executedAt'>): AgentActionLogEntry {
+    const db = this.load();
+    const record: AgentActionLogEntry = {
+      ...entry,
+      id: `agt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      executedAt: new Date().toISOString(),
+    };
+    const next = [record, ...(db.settings.schedule.agentActionLogs ?? [])].slice(0, 150);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      agentActionLogs: next,
+    });
+    return record;
   }
 }
 

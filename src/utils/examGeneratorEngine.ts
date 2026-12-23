@@ -1,16 +1,89 @@
-import { getPrimmTraceForUnit } from '../data/unitParsonsAndTraceBank';
+import { getPrimmTraceForUnit, getUnitParsonsPuzzle } from '../data/unitParsonsAndTraceBank';
 import type {
   AfLDatabase,
   ExamQuestion,
+  ExamQuestionTypesSelection,
   PracticalRubricCriterion,
   SavedExamPaper,
   TermId,
   Unit,
+  UploadedSchoolTemplate,
   YearGroup,
 } from '../types/afl';
-import { isBugQuestion, isQuizQuestion } from './aflHelpers';
+import { isBugQuestion, isMatchPair, isQuizQuestion, isSequenceQuestion } from './aflHelpers';
 import { shuffleQuestionOptions } from './answerShuffle';
+import { applySchoolTemplateToHtml } from './examTemplateEngine';
 import { escapePrintHtml } from './printHelper';
+
+export interface ExamQuestionTypeMeta {
+  key: keyof ExamQuestionTypesSelection;
+  label: string;
+  marksRange: string;
+  bloom: string;
+  description: string;
+}
+
+export const EXAM_QUESTION_TYPE_CATALOG: ExamQuestionTypeMeta[] = [
+  {
+    key: 'mcq',
+    label: 'Multiple-Choice (A–D)',
+    marksRange: '1 mark each',
+    bloom: 'Remember',
+    description: 'Shuffled A–D recall & concept questions drawn from curriculum units and custom teacher bank.',
+  },
+  {
+    key: 'matching',
+    label: 'Key Vocabulary Matching',
+    marksRange: '3–4 marks',
+    bloom: 'Remember / Understand',
+    description: 'Match KS2 Computing keywords from the Unit Word Wall to accurate definitions.',
+  },
+  {
+    key: 'fillBlank',
+    label: 'Fill-in-the-Blank (Word Bank)',
+    marksRange: '2 marks',
+    bloom: 'Remember / EAL Scaffold',
+    description: 'Sentence completion with a structured Computing word bank — ideal for Foundation & EAL support.',
+  },
+  {
+    key: 'shortAnswer',
+    label: 'Short-Answer Explain ("Why?")',
+    marksRange: '2 marks each',
+    bloom: 'Understand / Apply',
+    description: 'Written explanation & real-world Computing example with lined answer space and keyword mark scheme.',
+  },
+  {
+    key: 'sequence',
+    label: 'Algorithm / Step Ordering',
+    marksRange: '3 marks',
+    bloom: 'Apply',
+    description: 'Order jumbled Scratch, algorithm, or digital workflow steps (drawn from 24-unit Parsons puzzles).',
+  },
+  {
+    key: 'debugging',
+    label: 'Spot-the-Bug & Code Tracing',
+    marksRange: '2–3 marks',
+    bloom: 'Analyse',
+    description: 'Identify the faulty line or predict variable output using PRIMM Trace & debugging code blocks.',
+  },
+  {
+    key: 'scenario',
+    label: 'E-Safety & Digital Citizenship Scenario',
+    marksRange: '2 marks',
+    bloom: 'Apply / Evaluate',
+    description: 'Real-world KS2 online safety, copyright, or password decision prompt with mark-scheme guidance.',
+  },
+];
+
+export const DEFAULT_QUESTION_TYPES_SELECTION: ExamQuestionTypesSelection = {
+  mcq: true,
+  matching: true,
+  fillBlank: true,
+  shortAnswer: true,
+  sequence: true,
+  debugging: true,
+  scenario: true,
+};
 
 export interface GenerateExamParams {
   db: AfLDatabase;
@@ -21,8 +94,47 @@ export interface GenerateExamParams {
   examType: 'theoretical' | 'practical' | 'combined';
   tier: 'foundation' | 'core' | 'stretch' | 'mixed';
   durationMinutes?: number;
+  questionTypes?: Partial<ExamQuestionTypesSelection>;
   createdBy: string;
 }
+
+const ESAFETY_SCENARIOS_BY_YEAR: Record<
+  YearGroup,
+  { prompt: string; modelAnswer: string; variants: string[]; misconception: string }
+> = {
+  'Year 3': {
+    prompt:
+      'E-Safety Scenario: While working on a Computing activity at home, a pop-up asks for your full name, school name, and home address to win a free tablet. State TWO safe actions you must take immediately.',
+    modelAnswer:
+      '1 mark: Do NOT type or share any personal information and close the pop-up. 1 mark: Tell a trusted adult (parent, carer, or teacher) straight away.',
+    variants: ['Close the window/tab', 'Keep personal info private', 'Report to parent/teacher'],
+    misconception: 'Pupils may think typing just a first name or school name is harmless.',
+  },
+  'Year 4': {
+    prompt:
+      'Digital Citizenship Scenario: A classmate copies an image from the internet for their Computing project without checking if it is free to reuse. Explain ONE copyright rule they should follow and ONE way to credit the creator.',
+    modelAnswer:
+      '1 mark: Only use copyright-free / Creative Commons images or obtain permission. 1 mark: Write an attribution/credit naming the creator or website source.',
+    variants: ['Use Creative Commons / royalty-free media', 'Ask permission', 'Add source link/creator name'],
+    misconception: 'Pupils often believe anything found on Google Images is automatically free to reuse.',
+  },
+  'Year 5': {
+    prompt:
+      'Online Safety Scenario: You receive an email claiming your school account will be locked unless you click a shortened link and enter your password. Explain TWO clues that show this could be a phishing scam and what you should do.',
+    modelAnswer:
+      '1 mark: Urgent threat language + suspicious/shortened link asking for a password. 1 mark: Do not click or reply — report it to a trusted adult or IT teacher.',
+    variants: ['Urgency/fear tactic', 'Unknown sender or HTTP/short link', 'Never share password; report to adult'],
+    misconception: 'Pupils may check only the logo in the email rather than the link URL and sender address.',
+  },
+  'Year 6': {
+    prompt:
+      'Cybersecurity & AI Literacy Scenario: A webpage you are researching uses http:// (not https://) and shows a surprising science claim with no author or date. Explain TWO checks you should carry out before using or trusting this site.',
+    modelAnswer:
+      '1 mark: Check connection security (avoid entering data on unencrypted HTTP sites). 1 mark: Verify the claim across two reliable sources and check author/date/bias.',
+    variants: ['HTTPS padlock/encryption check', 'Cross-check with BBC Bitesize or trusted encyclopaedia', 'Check author credentials & date'],
+    misconception: 'Pupils sometimes assume HTTPS guarantees the information itself is factually true rather than just encrypted in transit.',
+  },
+};
 
 function buildPracticalBriefForUnits(
   units: Unit[],
@@ -33,56 +145,48 @@ function buildPracticalBriefForUnits(
   const tool = primary?.softwareTool || 'MyComputing Interactive Lab';
   const focusTitle =
     units.length === 1
-      ? `${primary.title} — Practical Lab Assessment`
-      : `${yearGroup} Computing Practical Showcase (${units.map((u) => u.title).slice(0, 2).join(' + ')})`;
+      ? `${primary.title} — Independent Practical Task`
+      : `${yearGroup} Practical Computing Assessment (${units.map((u) => u.title).slice(0, 2).join(' & ')})`;
 
-  const tierScaffold =
+  const tierInstruction =
     tier === 'foundation'
-      ? 'Use the structured step checklist and Word Wall support cards provided on your desk.'
+      ? 'Use the guided starter checklist and visual step cards to build a working solution cleanly.'
       : tier === 'stretch'
-        ? 'Design an original solution, optimise efficiency with loops/selection/formulas, and document one bug you fixed.'
-        : 'Follow the design brief carefully, test every feature, and check your finished work against the checklist.';
+        ? 'Design an extended, efficient solution including self-testing, refinement, and an extra creative feature.'
+        : 'Plan, build, test, and refine your solution independently using accurate Computing terminology.';
 
   const rubric: PracticalRubricCriterion[] = [
     {
-      id: 'rub_plan',
-      criterion: 'Planning & Purposeful Design',
+      id: 'crit_plan',
+      criterion: 'Planning & Decomposition',
       maxMarks: 5,
-      emerging: '1–2 marks: Basic layout or simple starting steps with teacher prompting.',
-      expected: '3–4 marks: Clear, logical design matched to the brief and intended audience.',
-      greaterDepth: '5 marks: Thoughtful, well-structured design with clear justification and refinements.',
+      emerging: 'Identifies basic goal with teacher prompt (1–2).',
+      expected: 'Breaks task into clear ordered steps before building (3–4).',
+      greaterDepth: 'Plans steps efficiently and anticipates potential bugs (5).',
     },
     {
-      id: 'rub_skills',
-      criterion: `Core Technical Skills (${tool})`,
-      maxMarks: 8,
-      emerging: '1–3 marks: Uses 1–2 basic tools/blocks with occasional guidance.',
-      expected: '4–6 marks: Independently applies all key tools, sequences, or structures taught in the unit.',
-      greaterDepth: '7–8 marks: Combines advanced features smoothly with high precision and efficiency.',
+      id: 'crit_build',
+      criterion: `Core Technical Execution (${tool})`,
+      maxMarks: 10,
+      emerging: 'Uses basic features with partial completion (1–4).',
+      expected: 'Accurately applies key unit tools/blocks to meet all requirements (5–8).',
+      greaterDepth: 'Clean, well-structured build with refined logic/design choices (9–10).',
     },
     {
-      id: 'rub_debug',
-      criterion: 'Testing, Accuracy & Debugging',
+      id: 'crit_debug',
+      criterion: 'Testing, Debugging & Refinement',
       maxMarks: 5,
-      emerging: '1–2 marks: Spots obvious errors when prompted.',
-      expected: '3–4 marks: Tests work systematically and fixes errors independently.',
-      greaterDepth: '5 marks: Predicts edge cases, verifies every output, and explains how a bug was resolved.',
+      emerging: 'Spots an error when guided (1–2).',
+      expected: 'Tests work and fixes bugs independently (3–4).',
+      greaterDepth: 'Systematically tests edge cases and explains fixes clearly (5).',
     },
     {
-      id: 'rub_safety',
-      criterion: 'Digital Citizenship, Saving & File Hygiene',
-      maxMarks: 3,
-      emerging: '1 mark: Saves work with reminder.',
-      expected: '2 marks: Uses clear file naming, respectful content, and safe online habits.',
-      greaterDepth: '3 marks: Models exemplary copyright/safety awareness and organised portfolio saving.',
-    },
-    {
-      id: 'rub_eval',
-      criterion: 'Evaluation & Computing Vocabulary',
-      maxMarks: 4,
-      emerging: '1 mark: Gives a simple comment about what they made.',
-      expected: '2–3 marks: Uses key unit vocabulary to explain one strength and one improvement.',
-      greaterDepth: '4 marks: Critically evaluates effectiveness using accurate KS2 technical terminology.',
+      id: 'crit_present',
+      criterion: 'Audience Fit, E-Safety & Evaluation',
+      maxMarks: 5,
+      emerging: 'Saves file with basic title (1–2).',
+      expected: 'Saves properly, respects copyright/e-safety, and explains outcome (3–4).',
+      greaterDepth: 'Polished final product with insightful self-evaluation & next step (5).',
     },
   ];
 
@@ -90,17 +194,18 @@ function buildPracticalBriefForUnits(
     scenarioTitle: focusTitle,
     softwareTool: tool,
     instructions: [
-      `Open ${tool} (or the matching interactive lab inside MyComputing).`,
-      `Build a complete digital artefact demonstrating the core skills from ${units.map((u) => u.title).join(', ')}.`,
-      tierScaffold,
-      'Test your work from start to finish and fix any unexpected behaviour before saving.',
-      'Save your finished file clearly as: YourName_Class_ComputingExam and submit your visual snapshot.',
+      `Open ${tool} on your lab workstation (or the matching interactive simulator in MyComputing).`,
+      tierInstruction,
+      `Apply at least three skills practised across ${units.map((u) => u.title).join(', ')}.`,
+      'Test your work thoroughly, fix any bugs or formatting errors, and save with your Pupil Code in the file name.',
+      'Complete a short verbal or written evaluation stating one thing that worked well and one improvement.',
     ],
     checklist: [
-      `All core ${primary?.strand || 'Computing'} features work reliably without errors.`,
-      'Clear, readable layout / organised code or data structure.',
-      'At least two key unit vocabulary concepts clearly demonstrated.',
-      'Work saved safely and verified by the teacher.',
+      'I planned my steps before building.',
+      `I used the correct tools/blocks in ${tool}.`,
+      'I tested and debugged my work.',
+      'I checked e-safety, copyright, and audience clarity.',
+      'I saved my finished file with my Pupil Code.',
     ],
     extensionChallenge:
       'Greater Depth Stretch: Add an extra interactive feature, accessibility improvement, or optimisation — and write two sentences explaining how it improves the user experience.',
@@ -111,6 +216,11 @@ function buildPracticalBriefForUnits(
 
 export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
   const { db, yearGroup, scope, term, unitId, examType, tier, createdBy } = params;
+  const qTypes: ExamQuestionTypesSelection = {
+    ...DEFAULT_QUESTION_TYPES_SELECTION,
+    ...(params.questionTypes ?? {}),
+  };
+
   const targetUnits = db.units.filter((u) => {
     if (u.isArchived || u.yearGroup !== yearGroup) return false;
     if (scope === 'unit' && unitId) return u.id === unitId;
@@ -127,128 +237,238 @@ export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
 
   const theoreticalQuestions: ExamQuestion[] = [];
   let lastCorrectIdx: number | undefined;
-  const maxMcq = examType === 'combined' ? 6 : scope === 'year' ? 12 : 8;
+  const maxMcq = examType === 'combined' ? 5 : scope === 'year' ? 10 : 6;
 
   if (examType === 'theoretical' || examType === 'combined') {
-    // 1. Pull real curriculum MCQs + custom teacher questions with fresh anti-streak Fisher-Yates shuffle
-    const mcqPool: Array<{
-      id: string;
-      prompt: string;
-      options: string[];
-      correctIndex: number;
-      explanation: string;
-      topicTag: string;
-    }> = [];
+    // 1. Multiple-Choice Questions (anti-streak Fisher-Yates shuffle)
+    if (qTypes.mcq) {
+      const mcqPool: Array<{
+        id: string;
+        prompt: string;
+        options: string[];
+        correctIndex: number;
+        explanation: string;
+        topicTag: string;
+      }> = [];
 
-    for (const lesson of unitLessons) {
-      const unitTitle = effectiveUnits.find((u) => u.id === lesson.unitId)?.title ?? yearGroup;
-      const customQs = (db.settings.schedule.customQuestionsByLesson?.[lesson.id] ?? []).filter(
-        (q) => q.active
-      );
-      for (const cq of customQs) {
-        mcqPool.push({
-          id: `ex_cq_${cq.id}`,
-          prompt: cq.prompt,
-          options: cq.options,
-          correctIndex: cq.correctIndex,
-          explanation: cq.misconceptionTag
-            ? `Addresses misconception: ${cq.misconceptionTag} (${cq.bloomLevel}).`
-            : `Teacher-authored ${cq.bloomLevel} question.`,
-          topicTag: unitTitle,
-        });
-      }
-      for (const item of lesson.gameData) {
-        if (isQuizQuestion(item)) {
+      for (const lesson of unitLessons) {
+        const unitTitle = effectiveUnits.find((u) => u.id === lesson.unitId)?.title ?? yearGroup;
+        const customQs = (db.settings.schedule.customQuestionsByLesson?.[lesson.id] ?? []).filter(
+          (q) => q.active
+        );
+        for (const cq of customQs) {
           mcqPool.push({
-            id: `ex_q_${item.id}`,
-            prompt: item.prompt,
-            options: item.options,
-            correctIndex: item.correctIndex,
-            explanation: item.explanation,
+            id: `ex_cq_${cq.id}`,
+            prompt: cq.prompt,
+            options: cq.options,
+            correctIndex: cq.correctIndex,
+            explanation: cq.misconceptionTag
+              ? `Addresses misconception: ${cq.misconceptionTag} (${cq.bloomLevel}).`
+              : `Teacher-authored ${cq.bloomLevel} question.`,
             topicTag: unitTitle,
           });
         }
+        for (const item of lesson.gameData) {
+          if (isQuizQuestion(item)) {
+            mcqPool.push({
+              id: `ex_q_${item.id}`,
+              prompt: item.prompt,
+              options: item.options,
+              correctIndex: item.correctIndex,
+              explanation: item.explanation,
+              topicTag: unitTitle,
+            });
+          }
+        }
+      }
+
+      const shuffledPool = [...mcqPool].sort(() => Math.random() - 0.5);
+      for (const raw of shuffledPool.slice(0, maxMcq)) {
+        const shuf = shuffleQuestionOptions(raw.options, raw.correctIndex, lastCorrectIdx);
+        lastCorrectIdx = shuf.correctIndex;
+        theoreticalQuestions.push({
+          id: `${raw.id}_${Date.now()}_${theoreticalQuestions.length}`,
+          section: 'mcq',
+          prompt: raw.prompt,
+          options: shuf.options,
+          correctIndex: shuf.correctIndex,
+          modelAnswer: `${String.fromCharCode(65 + shuf.correctIndex)}. ${shuf.options[shuf.correctIndex]} — ${raw.explanation}`,
+          marks: 1,
+          topicTag: raw.topicTag,
+          bloomLevel: 'Remember',
+        });
       }
     }
 
-    // Randomise pool selection so repeated generations produce fresh papers
-    const shuffledPool = [...mcqPool].sort(() => Math.random() - 0.5);
-    for (const raw of shuffledPool.slice(0, maxMcq)) {
-      const shuf = shuffleQuestionOptions(raw.options, raw.correctIndex, lastCorrectIdx);
-      lastCorrectIdx = shuf.correctIndex;
-      theoreticalQuestions.push({
-        id: `${raw.id}_${Date.now()}_${theoreticalQuestions.length}`,
-        section: 'mcq',
-        prompt: raw.prompt,
-        options: shuf.options,
-        correctIndex: shuf.correctIndex,
-        modelAnswer: `${String.fromCharCode(65 + shuf.correctIndex)}. ${shuf.options[shuf.correctIndex]} — ${raw.explanation}`,
-        marks: 1,
-        topicTag: raw.topicTag,
-        bloomLevel: 'Remember',
-      });
+    // 2. Key Vocabulary Matching (from MatchPair or Unit Word Wall)
+    if (qTypes.matching) {
+      const matchPairsFromLessons = unitLessons.flatMap((l) => l.gameData.filter(isMatchPair));
+      const wordWallPairs = effectiveUnits.flatMap((u) =>
+        (u.wordWall ?? []).map((w) => ({ left: w.term, right: w.definition }))
+      );
+      const sourcePairs =
+        matchPairsFromLessons.length >= 3
+          ? matchPairsFromLessons.slice(0, 4).map((m) => ({ left: m.left, right: m.right }))
+          : wordWallPairs.slice(0, 4);
+
+      if (sourcePairs.length >= 3) {
+        theoreticalQuestions.push({
+          id: `ex_match_${Date.now()}_${theoreticalQuestions.length}`,
+          section: 'matching',
+          prompt: `Match each Computing keyword on the left to its correct meaning on the right (draw a line or write the matching letter).`,
+          matchingPairs: sourcePairs,
+          modelAnswer: sourcePairs.map((p, idx) => `${idx + 1}. ${p.left} → ${p.right}`).join(' | '),
+          acceptedVariants: ['1 mark per accurately matched pair'],
+          misconceptionNote: 'Check pupils do not confuse similar terms (e.g. input vs output, or loop vs selection).',
+          marks: sourcePairs.length,
+          topicTag: effectiveUnits[0]?.title ?? yearGroup,
+          bloomLevel: 'Remember',
+        });
+      }
     }
 
-    // 2. Add PRIMM Trace / Spot-the-Bug reasoning question(s)
-    for (const u of effectiveUnits.slice(0, 2)) {
-      const trace = getPrimmTraceForUnit(u.id);
-      if (trace) {
-        const shuf = shuffleQuestionOptions(trace.options, trace.correctIndex, lastCorrectIdx);
-        lastCorrectIdx = shuf.correctIndex;
+    // 3. Fill-in-the-Blank with Word Bank (great for Foundation / EAL)
+    if (qTypes.fillBlank) {
+      const wordBankItems = effectiveUnits
+        .flatMap((u) => (u.wordWall ?? []).slice(0, 3).map((w) => ({ unit: u.title, ...w })))
+        .slice(0, 4);
+      if (wordBankItems.length >= 2) {
+        const targetA = wordBankItems[0];
+        const targetB = wordBankItems[1];
+        const shuffledBank = [...wordBankItems.map((w) => w.term)].sort(() => Math.random() - 0.5);
         theoreticalQuestions.push({
-          id: `ex_trace_${u.id}_${Date.now()}`,
-          section: 'trace-debug',
-          prompt: trace.question,
-          codeSnippet: trace.codeLines.join('\n'),
-          options: shuf.options,
-          correctIndex: shuf.correctIndex,
-          modelAnswer: `${String.fromCharCode(65 + shuf.correctIndex)}. ${shuf.options[shuf.correctIndex]} — ${trace.explanation}`,
+          id: `ex_fill_${Date.now()}_${theoreticalQuestions.length}`,
+          section: 'fill-blank',
+          prompt: `Complete the two Computing sentences using words from the Word Bank [ ${shuffledBank.join('  |  ')} ]:\n(a) A _______________ is used when ${targetA.definition.charAt(0).toLowerCase()}${targetA.definition.slice(1)}\n(b) _______________ means ${targetB.definition.charAt(0).toLowerCase()}${targetB.definition.slice(1)}`,
+          modelAnswer: `(a) ${targetA.term} (1 mark)   |   (b) ${targetB.term} (1 mark)`,
+          acceptedVariants: ['Accept minor spelling slips if phonetically clear'],
           marks: 2,
-          topicTag: u.title,
-          bloomLevel: 'Analyse',
+          topicTag: targetA.unit,
+          bloomLevel: 'Remember',
         });
-      } else {
-        const bugLesson = unitLessons.find(
-          (l) => l.unitId === u.id && l.gameData.some(isBugQuestion)
-        );
-        const bug = bugLesson?.gameData.find(isBugQuestion);
-        if (bug) {
-          const shuf = shuffleQuestionOptions(
-            bug.reasonOptions,
-            bug.correctReasonIndex,
-            lastCorrectIdx
-          );
+      }
+    }
+
+    // 4. Algorithm / Step Ordering (from SequenceQuestion or 24-unit Parsons Puzzle)
+    if (qTypes.sequence) {
+      const seqFromLesson = unitLessons.flatMap((l) => l.gameData.filter(isSequenceQuestion))[0];
+      const parsons = effectiveUnits[0]
+        ? getUnitParsonsPuzzle(effectiveUnits[0], yearGroup)
+        : null;
+
+      if (seqFromLesson && seqFromLesson.steps.length >= 3) {
+        const jumbled = [...seqFromLesson.steps].sort(() => Math.random() - 0.5);
+        theoreticalQuestions.push({
+          id: `ex_seq_${Date.now()}_${theoreticalQuestions.length}`,
+          section: 'sequence',
+          prompt: `${seqFromLesson.prompt} Number the steps 1 to ${seqFromLesson.steps.length} in the correct order:`,
+          sequenceItems: jumbled,
+          modelAnswer: seqFromLesson.steps.map((s, i) => `${i + 1}. ${s}`).join(' → '),
+          acceptedVariants: ['Award 3 marks for all correct; 2 marks for 1 adjacent swap; 1 mark for correct start and end step.'],
+          marks: 3,
+          topicTag: effectiveUnits[0]?.title ?? yearGroup,
+          bloomLevel: 'Apply',
+        });
+      } else if (parsons && parsons.ordered.length >= 3) {
+        const canonicalSteps = parsons.ordered.map((st) => st.label);
+        const jumbled = [...canonicalSteps].sort(() => Math.random() - 0.5);
+        theoreticalQuestions.push({
+          id: `ex_parsons_${Date.now()}_${theoreticalQuestions.length}`,
+          section: 'sequence',
+          prompt: `Algorithm Ordering (${parsons.title}): Number the jumbled steps 1 to ${canonicalSteps.length} in the correct logical order:`,
+          sequenceItems: jumbled,
+          modelAnswer: canonicalSteps.map((s, i) => `${i + 1}. ${s}`).join(' → '),
+          acceptedVariants: ['Award 3 marks for exact order; 2 marks for 1 minor swap; 1 mark for identifying the correct first step.'],
+          marks: 3,
+          topicTag: effectiveUnits[0]?.title ?? yearGroup,
+          bloomLevel: 'Apply',
+        });
+      }
+    }
+
+    // 5. Spot-the-Bug & PRIMM Code Tracing
+    if (qTypes.debugging) {
+      for (const u of effectiveUnits.slice(0, 2)) {
+        const trace = getPrimmTraceForUnit(u.id);
+        if (trace) {
+          const shuf = shuffleQuestionOptions(trace.options, trace.correctIndex, lastCorrectIdx);
           lastCorrectIdx = shuf.correctIndex;
           theoreticalQuestions.push({
-            id: `ex_bug_${u.id}_${Date.now()}`,
+            id: `ex_trace_${u.id}_${Date.now()}_${theoreticalQuestions.length}`,
             section: 'trace-debug',
-            prompt: `${bug.prompt} (Look closely at line ${bug.bugLineIndex + 1})`,
-            codeSnippet: bug.codeLines.map((ln, idx) => `${idx + 1}. ${ln}`).join('\n'),
+            prompt: trace.question,
+            codeSnippet: trace.codeLines.join('\n'),
             options: shuf.options,
             correctIndex: shuf.correctIndex,
-            modelAnswer: `Line ${bug.bugLineIndex + 1} (${bug.codeLines[bug.bugLineIndex]}): ${shuf.options[shuf.correctIndex]}. ${bug.explanation}`,
+            modelAnswer: `${String.fromCharCode(65 + shuf.correctIndex)}. ${shuf.options[shuf.correctIndex]} — ${trace.explanation}`,
+            misconceptionNote: 'Encourage pupils to trace variable values line by line in the margin.',
             marks: 2,
             topicTag: u.title,
             bloomLevel: 'Analyse',
           });
+        } else {
+          const bugLesson = unitLessons.find(
+            (l) => l.unitId === u.id && l.gameData.some(isBugQuestion)
+          );
+          const bug = bugLesson?.gameData.find(isBugQuestion);
+          if (bug) {
+            const shuf = shuffleQuestionOptions(
+              bug.reasonOptions,
+              bug.correctReasonIndex,
+              lastCorrectIdx
+            );
+            lastCorrectIdx = shuf.correctIndex;
+            theoreticalQuestions.push({
+              id: `ex_bug_${u.id}_${Date.now()}_${theoreticalQuestions.length}`,
+              section: 'trace-debug',
+              prompt: `${bug.prompt} (Look closely at line ${bug.bugLineIndex + 1})`,
+              codeSnippet: bug.codeLines.map((ln, idx) => `${idx + 1}. ${ln}`).join('\n'),
+              options: shuf.options,
+              correctIndex: shuf.correctIndex,
+              modelAnswer: `Line ${bug.bugLineIndex + 1} (${bug.codeLines[bug.bugLineIndex]}): ${shuf.options[shuf.correctIndex]}. ${bug.explanation}`,
+              misconceptionNote: 'Award 1 mark for spotting the faulty line even if explanation wording is brief.',
+              marks: 2,
+              topicTag: u.title,
+              bloomLevel: 'Analyse',
+            });
+          }
         }
       }
     }
 
-    // 3. Add structured Short-Answer questions drawn from Unit Word Walls & Objectives
-    const shortCount = examType === 'combined' ? 2 : 4;
-    const vocabCandidates = effectiveUnits.flatMap((u) =>
-      (u.wordWall ?? []).slice(0, 3).map((w) => ({ unitTitle: u.title, term: w.term, def: w.definition }))
-    );
-    for (const v of vocabCandidates.slice(0, shortCount)) {
+    // 6. Short-Answer Explain ("Why?" / Real-World Example)
+    if (qTypes.shortAnswer) {
+      const shortCount = examType === 'combined' ? 2 : 3;
+      const vocabCandidates = effectiveUnits.flatMap((u) =>
+        (u.wordWall ?? []).slice(0, 3).map((w) => ({ unitTitle: u.title, term: w.term, def: w.definition }))
+      );
+      for (const v of vocabCandidates.slice(0, shortCount)) {
+        theoreticalQuestions.push({
+          id: `ex_short_${Date.now()}_${theoreticalQuestions.length}`,
+          section: 'short-answer',
+          prompt: `In your own words, explain what "${v.term}" means in ${v.unitTitle} and give ONE example of how it is used in Computing.`,
+          modelAnswer: `1 mark for accurate definition (${v.def}); 1 mark for a valid classroom or real-world Computing example.`,
+          acceptedVariants: [`Accept any pupil-friendly explanation conveying: ${v.def}`],
+          marks: 2,
+          topicTag: v.unitTitle,
+          bloomLevel: 'Understand',
+        });
+      }
+    }
+
+    // 7. E-Safety & Digital Citizenship Scenario
+    if (qTypes.scenario) {
+      const sc = ESAFETY_SCENARIOS_BY_YEAR[yearGroup];
       theoreticalQuestions.push({
-        id: `ex_short_${Date.now()}_${theoreticalQuestions.length}`,
-        section: 'short-answer',
-        prompt: `In your own words, explain what "${v.term}" means in ${v.unitTitle} and give one example of how it is used in Computing.`,
-        modelAnswer: `1 mark for accurate definition (${v.def}); 1 mark for a valid classroom or real-world Computing example.`,
+        id: `ex_esafety_${Date.now()}_${theoreticalQuestions.length}`,
+        section: 'scenario',
+        prompt: sc.prompt,
+        modelAnswer: sc.modelAnswer,
+        acceptedVariants: sc.variants,
+        misconceptionNote: sc.misconception,
         marks: 2,
-        topicTag: v.unitTitle,
-        bloomLevel: 'Understand',
+        topicTag: 'E-Safety & Digital Citizenship',
+        bloomLevel: 'Apply',
       });
     }
   }
@@ -294,37 +514,100 @@ export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
   };
 }
 
-export function buildExamPupilHtml(exam: SavedExamPaper): string {
+const SECTION_BADGE_LABEL: Record<ExamQuestion['section'], string> = {
+  mcq: 'Multiple Choice',
+  matching: 'Keyword Matching',
+  'fill-blank': 'Fill in the Blank',
+  'short-answer': 'Short Answer',
+  sequence: 'Step Ordering',
+  'trace-debug': 'Code Trace / Debug',
+  scenario: 'E-Safety Scenario',
+};
+
+export function buildExamPupilHtml(
+  exam: SavedExamPaper,
+  schoolTemplate?: UploadedSchoolTemplate | null
+): string {
   const theoryHtml =
     exam.theoreticalQuestions.length > 0
       ? `
-      <h2 style="font-size:15px;color:#1E3A8A;border-bottom:2px solid #2554D4;padding-bottom:4px;margin-top:18px;">
-        Section A: Theoretical Knowledge &amp; Reasoning (${exam.theoreticalQuestions.reduce((s, q) => s + q.marks, 0)} Marks)
+      <h2 style="font-size:15px;color:#1E3A8A;border-bottom:2px solid #2554D4;padding-bottom:4px;margin-top:16px;">
+        Section A: Theoretical Knowledge, Reasoning &amp; E-Safety (${exam.theoreticalQuestions.reduce((s, q) => s + q.marks, 0)} Marks)
       </h2>
       ${exam.theoreticalQuestions
         .map((q, idx) => {
           const codeHtml = q.codeSnippet
             ? `<pre style="background:#F8FAFC;border:1px solid #CBD5E1;padding:8px 10px;border-radius:6px;font-family:monospace;font-size:12px;margin:6px 0;">${escapePrintHtml(q.codeSnippet)}</pre>`
             : '';
-          const optionsHtml =
-            q.options && q.options.length > 0
-              ? `<div style="margin-top:6px;padding-left:14px;">${q.options
+
+          let responseHtml = '';
+          if (q.section === 'matching' && q.matchingPairs && q.matchingPairs.length > 0) {
+            const shuffledRight = [...q.matchingPairs]
+              .map((p, i) => ({ right: p.right, orig: i }))
+              .sort((a, b) => a.right.localeCompare(b.right));
+            responseHtml = `
+              <table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:12px;">
+                <thead>
+                  <tr style="background:#F1F5F9;">
+                    <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;width:36%;">Computing Term</th>
+                    <th style="border:1px solid #CBD5E1;padding:6px;text-align:center;width:12%;">Letter</th>
+                    <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;width:52%;">Definition</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${q.matchingPairs
+                    .map(
+                      (pair, pi) => `
+                    <tr>
+                      <td style="border:1px solid #CBD5E1;padding:6px;font-weight:700;">${pi + 1}. ${escapePrintHtml(pair.left)}</td>
+                      <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;">_____</td>
+                      <td style="border:1px solid #CBD5E1;padding:6px;"><strong>${String.fromCharCode(65 + pi)}.</strong> ${escapePrintHtml(shuffledRight[pi]?.right ?? '')}</td>
+                    </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            `;
+          } else if (q.section === 'sequence' && q.sequenceItems && q.sequenceItems.length > 0) {
+            responseHtml = `
+              <div style="margin-top:8px;">
+                ${q.sequenceItems
                   .map(
-                    (opt, oi) =>
-                      `<div style="margin:4px 0;"><strong>${String.fromCharCode(65 + oi)}.</strong> ${escapePrintHtml(opt)}</div>`
+                    (step) =>
+                      `<div style="display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px 10px;border:1px solid #CBD5E1;border-radius:6px;background:#F8FAFC;">
+                        <span style="display:inline-block;width:28px;height:24px;border:1.5px solid #475569;border-radius:4px;background:#FFFFFF;text-align:center;">&nbsp;</span>
+                        <span style="font-size:12px;">${escapePrintHtml(step)}</span>
+                      </div>`
                   )
-                  .join('')}</div>`
-              : `<div style="margin-top:10px;border-bottom:1px solid #94A3B8;height:22px;"></div>
-                 <div style="margin-top:10px;border-bottom:1px solid #94A3B8;height:22px;"></div>
-                 <div style="margin-top:10px;border-bottom:1px solid #94A3B8;height:22px;"></div>`;
+                  .join('')}
+              </div>
+            `;
+          } else if (q.options && q.options.length > 0) {
+            responseHtml = `<div style="margin-top:6px;padding-left:14px;">${q.options
+              .map(
+                (opt, oi) =>
+                  `<div style="margin:4px 0;">☐ <strong>${String.fromCharCode(65 + oi)}.</strong> ${escapePrintHtml(opt)}</div>`
+              )
+              .join('')}</div>`;
+          } else {
+            responseHtml = `
+              <div style="margin-top:10px;border-bottom:1px solid #94A3B8;height:22px;"></div>
+              <div style="margin-top:10px;border-bottom:1px solid #94A3B8;height:22px;"></div>
+              <div style="margin-top:10px;border-bottom:1px solid #94A3B8;height:22px;"></div>
+            `;
+          }
+
           return `
             <div style="margin:12px 0;padding:10px 12px;border:1px solid #E2E8F0;border-radius:8px;page-break-inside:avoid;">
-              <div style="display:flex;justify-content:space-between;gap:8px;">
-                <div style="font-weight:700;">Q${idx + 1}. ${escapePrintHtml(q.prompt)}</div>
-                <div style="font-weight:700;color:#475569;white-space:nowrap;">[${q.marks} ${q.marks === 1 ? 'mark' : 'marks'}]</div>
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+                <div style="font-weight:700;white-space:pre-line;">Q${idx + 1}. ${escapePrintHtml(q.prompt)}</div>
+                <div style="text-align:right;white-space:nowrap;">
+                  <div style="font-weight:700;color:#475569;">[${q.marks} ${q.marks === 1 ? 'mark' : 'marks'}]</div>
+                  <div style="font-size:9px;color:#64748B;">${SECTION_BADGE_LABEL[q.section]}</div>
+                </div>
               </div>
               ${codeHtml}
-              ${optionsHtml}
+              ${responseHtml}
             </div>
           `;
         })
@@ -337,7 +620,7 @@ export function buildExamPupilHtml(exam: SavedExamPaper): string {
       <h2 style="font-size:15px;color:#0B6650;border-bottom:2px solid #0F8B6D;padding-bottom:4px;margin-top:20px;">
         ${exam.theoreticalQuestions.length > 0 ? 'Section B' : 'Section A'}: Practical Computing Lab Task (${exam.practicalBrief.totalPracticalMarks} Marks)
       </h2>
-      <p style="margin:8px 0;"><strong>Task:</strong> ${escapePrintHtml(exam.practicalBrief.scenarioTitle)} · <strong>Tool:</strong> ${escapePrintHtml(exam.practicalBrief.softwareTool)}</p>
+      <p style="margin:8px 0;"><strong>Task:</strong> ${escapePrintHtml(exam.practicalBrief.scenarioTitle)} · <strong>Software Tool:</strong> ${escapePrintHtml(exam.practicalBrief.softwareTool)}</p>
       <ol style="padding-left:20px;margin:8px 0;">
         ${exam.practicalBrief.instructions.map((s) => `<li style="margin-bottom:5px;">${escapePrintHtml(s)}</li>`).join('')}
       </ol>
@@ -349,37 +632,23 @@ export function buildExamPupilHtml(exam: SavedExamPaper): string {
       </div>
       <p style="margin-top:10px;font-size:12px;color:#9A5D0A;"><strong>${escapePrintHtml(exam.practicalBrief.extensionChallenge)}</strong></p>
     `
-    : '';
+      : '';
 
-  return `
-    <div style="font-family:Inter,Calibri,Arial,sans-serif;color:#111827;padding:14px;line-height:1.45;">
-      <div style="border-bottom:3px solid #1E3A8A;padding-bottom:10px;margin-bottom:12px;">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2554D4;">
-          Newton International School West Bay · KS2 Computing Standalone Summative Assessment
-        </div>
-        <h1 style="margin:4px 0 6px;font-size:20px;">${escapePrintHtml(exam.title)}</h1>
-        <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:12px;font-weight:600;">
-          <span>Time Allowed: ${exam.durationMinutes} Minutes</span>
-          <span>Total Marks: ${exam.totalMarks}</span>
-          <span>Tier: ${escapePrintHtml(exam.tier.toUpperCase())}</span>
-        </div>
-      </div>
-
-      <table style="width:100%;border-collapse:collapse;margin-bottom:14px;font-size:12px;">
-        <tr>
-          <td style="border:1px solid #94A3B8;padding:8px;width:45%;"><strong>Pupil Name:</strong> _______________________</td>
-          <td style="border:1px solid #94A3B8;padding:8px;width:25%;"><strong>Class:</strong> _________</td>
-          <td style="border:1px solid #94A3B8;padding:8px;width:30%;"><strong>Score:</strong> _____ / ${exam.totalMarks}</td>
-        </tr>
-      </table>
-
-      ${theoryHtml}
-      ${practicalHtml}
-    </div>
-  `;
+  return applySchoolTemplateToHtml({
+    template: schoolTemplate,
+    kind: 'exam-paper',
+    title: exam.title,
+    subtitle: `${exam.yearGroup} · Tier: ${exam.tier.toUpperCase()} · Standalone Summative Assessment`,
+    durationMinutes: exam.durationMinutes,
+    totalMarks: exam.totalMarks,
+    bodyHtml: `${theoryHtml}${practicalHtml}`,
+  });
 }
 
-export function buildExamMarkSchemeHtml(exam: SavedExamPaper): string {
+export function buildExamMarkSchemeHtml(
+  exam: SavedExamPaper,
+  schoolMarkSchemeTemplate?: UploadedSchoolTemplate | null
+): string {
   const theoryKey =
     exam.theoreticalQuestions.length > 0
       ? `
@@ -390,8 +659,8 @@ export function buildExamMarkSchemeHtml(exam: SavedExamPaper): string {
         <thead>
           <tr style="background:#FFF1EE;">
             <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;">Q#</th>
-            <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;">Question / Topic</th>
-            <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;">Accepted Answer &amp; Marking Guidance</th>
+            <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;">Type / Topic / Bloom</th>
+            <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;">Accepted Answer, Variants &amp; Misconception Notes</th>
             <th style="border:1px solid #CBD5E1;padding:6px;text-align:center;">Marks</th>
           </tr>
         </thead>
@@ -401,8 +670,24 @@ export function buildExamMarkSchemeHtml(exam: SavedExamPaper): string {
               (q, i) => `
               <tr>
                 <td style="border:1px solid #CBD5E1;padding:6px;font-weight:700;">Q${i + 1}</td>
-                <td style="border:1px solid #CBD5E1;padding:6px;">${escapePrintHtml(q.prompt)}<br/><span style="font-size:10px;color:#64748B;">${escapePrintHtml(q.topicTag)} · ${q.bloomLevel}</span></td>
-                <td style="border:1px solid #CBD5E1;padding:6px;color:#065F46;font-weight:600;">${escapePrintHtml(q.modelAnswer)}</td>
+                <td style="border:1px solid #CBD5E1;padding:6px;">
+                  <strong>${SECTION_BADGE_LABEL[q.section]}</strong><br/>
+                  <span style="font-size:11px;">${escapePrintHtml(q.prompt.slice(0, 110))}${q.prompt.length > 110 ? '…' : ''}</span><br/>
+                  <span style="font-size:10px;color:#64748B;">${escapePrintHtml(q.topicTag)} · ${q.bloomLevel}</span>
+                </td>
+                <td style="border:1px solid #CBD5E1;padding:6px;">
+                  <div style="color:#065F46;font-weight:600;">${escapePrintHtml(q.modelAnswer)}</div>
+                  ${
+                    q.acceptedVariants?.length
+                      ? `<div style="margin-top:4px;font-size:10.5px;color:#1E3A8A;"><strong>Accept:</strong> ${escapePrintHtml(q.acceptedVariants.join('; '))}</div>`
+                      : ''
+                  }
+                  ${
+                    q.misconceptionNote
+                      ? `<div style="margin-top:3px;font-size:10.5px;color:#9A5D0A;"><strong>Watch for:</strong> ${escapePrintHtml(q.misconceptionNote)}</div>`
+                      : ''
+                  }
+                </td>
                 <td style="border:1px solid #CBD5E1;padding:6px;text-align:center;font-weight:700;">${q.marks}</td>
               </tr>
             `
@@ -445,18 +730,17 @@ export function buildExamMarkSchemeHtml(exam: SavedExamPaper): string {
         </tbody>
       </table>
     `
-    : '';
+      : '';
 
-  return `
-    <div style="font-family:Inter,Calibri,Arial,sans-serif;color:#111827;padding:14px;">
-      <div style="font-size:11px;font-weight:800;color:#B91C1C;text-transform:uppercase;">
-        Confidential — Staff Mark Scheme Only (Do Not Distribute to Pupils)
-      </div>
-      <h1 style="margin:4px 0 12px;font-size:19px;">${escapePrintHtml(exam.title)} — Mark Scheme</h1>
-      ${theoryKey}
-      ${rubricKey}
-    </div>
-  `;
+  return applySchoolTemplateToHtml({
+    template: schoolMarkSchemeTemplate,
+    kind: 'mark-scheme',
+    title: `${exam.title} — Confidential Mark Scheme`,
+    subtitle: `${exam.yearGroup} · Staff Moderation & Marking Guide (Do Not Distribute to Pupils)`,
+    durationMinutes: exam.durationMinutes,
+    totalMarks: exam.totalMarks,
+    bodyHtml: `${theoryKey}${rubricKey}`,
+  });
 }
 
 export function wrapAsWordDoc(title: string, innerHtml: string): string {

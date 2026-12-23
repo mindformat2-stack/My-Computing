@@ -27,6 +27,7 @@ import type {
   YearGroup,
 } from '../../types/afl';
 import { DslSafeguardingPanel } from './DslSafeguardingPanel';
+import { PupilActivityLogsPanel } from './PupilActivityLogsPanel';
 import { StaffAndGovernancePanel } from './StaffAndGovernancePanel';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -496,6 +497,9 @@ export function TeacherControlsAndLogsTab({
 
       {/* SECTION 2A: MULTI-TEACHER STAFF & ADMIN GOVERNANCE (ADMIN ONLY) */}
       <StaffAndGovernancePanel actorName={actorName} isAdmin={isAdmin} />
+
+      {/* SECTION 2B: AFTER-SCHOOL HOME MODE, E-SAFETY & SAVED PUPIL ACTIVITY LOGS */}
+      <PupilActivityLogsPanel actorName={actorName} isAdmin={isAdmin} />
 
       <DslSafeguardingPanel />
 

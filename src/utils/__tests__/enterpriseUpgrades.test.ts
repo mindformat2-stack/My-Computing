@@ -8,9 +8,14 @@ import { shuffleQuestionOptions } from '../answerShuffle';
 import {
   buildExamMarkSchemeHtml,
   buildExamPupilHtml,
+  EXAM_QUESTION_TYPE_CATALOG,
   generateExamPaper,
   wrapAsWordDoc,
 } from '../examGeneratorEngine';
+import {
+  applySchoolTemplateToHtml,
+  buildSchoolTemplateFromLines,
+} from '../examTemplateEngine';
 import {
   buildPrintableActionPlanHtml,
   buildPrintableKpiReportHtml,
@@ -23,8 +28,13 @@ import {
   getActiveLessonDurationMinutes,
   getLivePeriodStatus,
   isRamadanTimetableActive,
+  isSchoolInSessionNow,
 } from '../schoolTimetableEngine';
 import { generateShortTermPlan } from '../shortTermPlanGenerator';
+import {
+  interpretTeacherAgentPrompt,
+  runPlatformHealthSweep,
+} from '../teacherAgentEngine';
 
 test('Role hierarchy: isAdminRole grants super_admin and admin only', () => {
   assert.equal(isAdminRole('super_admin'), true);
@@ -229,3 +239,101 @@ test('Firestore security rules include multi-teacher staffMembers, exams, action
   assert.ok(rulesText.includes('match /actionPlans/{planId}'));
   assert.ok(rulesText.includes('match /driveFiles/{fileId}'));
 });
+
+test('Whole-school exam & mark scheme templates wrap generated 8-type exams cleanly', () => {
+  const db = createSeedDatabase();
+  const y5Unit = db.units.find((u) => u.yearGroup === 'Year 5')!;
+  assert.equal(EXAM_QUESTION_TYPE_CATALOG.length, 7, 'Should list all 7 theoretical question types (+ practical rubric)');
+
+  const customExamTpl = buildSchoolTemplateFromLines({
+    kind: 'exam-paper',
+    fileName: 'NIS_Official_Exam_2027.docx',
+    fileFormat: 'docx',
+    lines: [
+      'Newton International School West Bay — Official Whole-School Paper',
+      'Key Stage 2 Computing Department',
+      'Academic Year 2026-2027',
+      'Read all instructions carefully before beginning.',
+    ],
+    uploadedBy: 'Mr. Mohammed Omar',
+  });
+
+  const paper = generateExamPaper({
+    db,
+    yearGroup: 'Year 5',
+    scope: 'unit',
+    unitId: y5Unit.id,
+    examType: 'combined',
+    tier: 'mixed',
+    createdBy: 'Mr. Mohammed Omar',
+  });
+
+  const sections = new Set(paper.theoreticalQuestions.map((q) => q.section));
+  assert.ok(sections.has('mcq'), 'Should include MCQ questions');
+  assert.ok(sections.has('matching'), 'Should include Keyword Matching questions');
+  assert.ok(sections.has('fill-blank'), 'Should include Fill-in-the-Blank questions');
+  assert.ok(sections.has('short-answer'), 'Should include Short-Answer questions');
+  assert.ok(sections.has('sequence'), 'Should include Algorithm Ordering questions');
+  assert.ok(sections.has('scenario'), 'Should include E-Safety Scenario questions');
+
+  const html = buildExamPupilHtml(paper, customExamTpl);
+  assert.ok(html.includes('Official Whole-School Paper'));
+  assert.ok(html.includes('NIS_Official_Exam_2027.docx'));
+
+  const placeholderTpl = buildSchoolTemplateFromLines({
+    kind: 'mark-scheme',
+    fileName: 'School_MS.html',
+    fileFormat: 'html',
+    lines: ['School MS'],
+    rawHtml: '<section><h1>{{TITLE}}</h1><div>{{MARK_SCHEME_TABLE}}</div></section>',
+    uploadedBy: 'Admin',
+  });
+  const msHtml = applySchoolTemplateToHtml({
+    template: placeholderTpl,
+    kind: 'mark-scheme',
+    title: 'Test Mark Scheme',
+    subtitle: 'Staff',
+    durationMinutes: 45,
+    totalMarks: 40,
+    bodyHtml: '<table><tr><td>Q1</td></tr></table>',
+  });
+  assert.ok(msHtml.includes('<h1>Test Mark Scheme</h1>'));
+  assert.ok(msHtml.includes('<table><tr><td>Q1</td></tr></table>'));
+});
+
+test('Teacher Assistant & Maintenance Agents interpret tasks safely and run health sweeps', () => {
+  const db = createSeedDatabase();
+  const sweep = runPlatformHealthSweep(db);
+  assert.ok(sweep.healthScore >= 45 && sweep.healthScore <= 100);
+  assert.ok(sweep.summary.length > 10);
+
+  const ramadanResp = interpretTeacherAgentPrompt('Switch Ramadan timetable on', db, 'Mr. Mohammed Omar');
+  assert.equal(ramadanResp.proposedAction?.kind, 'toggle_ramadan_mode');
+  assert.equal(ramadanResp.proposedAction?.payload.enabled, true);
+
+  const examResp = interpretTeacherAgentPrompt('Generate a Year 6 Combined Exam', db, 'Mr. Mohammed Omar');
+  assert.equal(examResp.proposedAction?.kind, 'generate_and_save_exam');
+  assert.equal(examResp.proposedAction?.payload.yearGroup, 'Year 6');
+
+  const digestResp = interpretTeacherAgentPrompt('Draft Friday parent digest', db, 'Mr. Mohammed Omar');
+  assert.ok(digestResp.copyableOutput?.content.includes('Newton International School West Bay'));
+});
+
+test('After-school Home Mode detector switches cleanly based on Qatar bell hours & Fri-Sat weekend', () => {
+  const schedule = createDefaultBellSchedule();
+  // Sunday 09:00 Qatar time = 06:00 UTC -> IN school hours
+  const inSchool = isSchoolInSessionNow(schedule, new Date('2026-10-11T06:00:00Z'));
+  assert.equal(inSchool.inSchoolHours, true);
+  assert.equal(inSchool.reason, 'school-hours');
+
+  // Sunday 17:30 Qatar time = 14:30 UTC -> AFTER school -> Home Mode!
+  const afterSchool = isSchoolInSessionNow(schedule, new Date('2026-10-11T14:30:00Z'));
+  assert.equal(afterSchool.inSchoolHours, false);
+  assert.equal(afterSchool.reason, 'after-school');
+
+  // Friday 10:00 Qatar time = 07:00 UTC -> Qatar Weekend -> Home Mode!
+  const weekend = isSchoolInSessionNow(schedule, new Date('2026-10-16T07:00:00Z'));
+  assert.equal(weekend.inSchoolHours, false);
+  assert.equal(weekend.reason, 'weekend');
+});
+

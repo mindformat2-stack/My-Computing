@@ -3,6 +3,7 @@ import {
   BarChart3,
   Bell,
   BookOpenCheck,
+  Bot,
   CalendarClock,
   CalendarDays,
   EyeOff,
@@ -66,6 +67,9 @@ import { TeacherSettingsModal } from './TeacherSettingsModal';
 
 const BrandStudioModal = lazy(() =>
   import('../shared/BrandStudioModal').then((m) => ({ default: m.BrandStudioModal }))
+);
+const TeacherAgentDrawer = lazy(() =>
+  import('./TeacherAgentDrawer').then((m) => ({ default: m.TeacherAgentDrawer }))
 );
 const PupilCodesDirectoryModal = lazy(() =>
   import('./PupilCodesDirectoryModal').then((m) => ({ default: m.PupilCodesDirectoryModal }))
@@ -261,6 +265,7 @@ export function TeacherCommandCentre({
       : 10;
 
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showAgentDrawer, setShowAgentDrawer] = useState(false);
 
   const closeAllModals = useCallback(() => {
     setMobileNavOpen(false);
@@ -272,6 +277,7 @@ export function TeacherCommandCentre({
     setShowNotificationsModal(false);
     setShowBrandStudio(false);
     setShowCommandPalette(false);
+    setShowAgentDrawer(false);
     setPupilProfileTarget(null);
   }, []);
 
@@ -293,6 +299,7 @@ export function TeacherCommandCentre({
     showNotificationsModal ||
     showBrandStudio ||
     showCommandPalette ||
+    showAgentDrawer ||
     Boolean(pupilProfileTarget);
 
   useEscapeKey(anyModalOpen, closeAllModals);
@@ -714,6 +721,21 @@ export function TeacherCommandCentre({
                     </kbd>
                   </button>
 
+                  {/* Staff Assistant & Autonomous Maintenance Agents Drawer Trigger */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeAllModals();
+                      setShowAgentDrawer(true);
+                    }}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 transition-colors whitespace-nowrap"
+                    title="Open Staff Assistant & Maintenance Agents"
+                    aria-label="Open Staff Assistant and Maintenance Agents"
+                  >
+                    <Bot className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                    <span className="hidden 2xl:inline">Assistant</span>
+                  </button>
+
                   {/* Compact Quick Classroom Timer (Expanded presets on ultra-wide 2xl screens) */}
                   <div className="hidden 2xl:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
                     <button
@@ -1098,6 +1120,18 @@ export function TeacherCommandCentre({
         onToggleProjector={handleToggleProjector}
         onOpenSettings={isAdmin ? openSettingsModal : undefined}
       />
+
+      {/* Staff Assistant Chat & Autonomous Maintenance Agents Drawer */}
+      {showAgentDrawer && (
+        <Suspense fallback={null}>
+          <TeacherAgentDrawer
+            open={showAgentDrawer}
+            onClose={() => setShowAgentDrawer(false)}
+            teacherName={activeTeacherName}
+            isAdmin={isAdmin}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -69,6 +69,7 @@ import {
   resolveEquippedProfileEffects,
   type ProfilePerkDefinition,
 } from '../../utils/profileUnlocks';
+import { isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 import { getYearTheme } from '../../utils/yearTheme';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
@@ -80,6 +81,7 @@ import { AiStudyCoach } from './AiStudyCoach';
 import { CinematicRewardModal } from './CinematicRewardModal';
 import { type ActiveGameId, GameHubView } from './GameHubView';
 import { GameChildWindow } from './games/GameChildWindow';
+import { HomeModePanel } from './HomeModePanel';
 import { HomeLearningPackView } from './HomeLearningPackView';
 import { MiniGameEngine } from './MiniGameEngine';
 import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
@@ -242,6 +244,41 @@ export function PupilPortal({
   const teacherName = teacherProfile.displayName;
   const examLockdown = db.settings.schedule.examLockdownClasses?.[liveStudent.className] ?? null;
   const isExamLocked = Boolean(examLockdown?.active);
+  const homeModeSettings = useMemo(
+    () => dataService.getHomeModeSettings(),
+    [db.settings.schedule.homeModeSettings]
+  );
+  const schoolHoursStatus = useMemo(
+    () => isSchoolInSessionNow(db.settings.schedule.schoolBellSchedule),
+    [db.settings.schedule.schoolBellSchedule]
+  );
+  const isHomeMode =
+    homeModeSettings.forceHomeMode ||
+    (homeModeSettings.autoAfterSchoolHours && !schoolHoursStatus.inSchoolHours);
+
+  const eSafetyPledgeKey = `mycomputing_home_esafety_${liveStudent.code}_${new Date().toISOString().slice(0, 10)}`;
+  const [homePledgeConfirmed, setHomePledgeConfirmed] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem(eSafetyPledgeKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    dataService.logPupilActivity({
+      student: liveStudent,
+      mode: isHomeMode ? 'home' : 'school',
+      activityType: 'login',
+      detail: isHomeMode
+        ? `Started Home Practice session (${schoolHoursStatus.reason})`
+        : 'Signed into School Computing Lab session',
+      eSafetyConfirmed: isHomeMode ? homePledgeConfirmed : true,
+      qatarTimeLabel: schoolHoursStatus.qatarTimeLabel,
+    });
+    // Log once per pupil sign-in / mode switch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveStudent.code, isHomeMode]);
 
   const controls = useMemo(
     () => {
@@ -254,9 +291,21 @@ export function PupilPortal({
           allowMarketShop: false,
         };
       }
+      if (isHomeMode && homeModeSettings.pauseSocialTradingAtHome) {
+        return {
+          ...base,
+          allowBirdTrading: false,
+        };
+      }
       return base;
     },
-    [db.settings.schedule.teacherControls, liveStudent.className, isExamLocked]
+    [
+      db.settings.schedule.teacherControls,
+      liveStudent.className,
+      isExamLocked,
+      isHomeMode,
+      homeModeSettings.pauseSocialTradingAtHome,
+    ]
   );
 
   const yearTheme = useMemo(() => getYearTheme(liveStudent.yearGroup), [liveStudent.yearGroup]);
@@ -455,6 +504,24 @@ export function PupilPortal({
   }, [activeLesson, db.units, termScopedUnits, yearGroupUnits]);
 
   useScrollToTop([activeTab, lessonSubTab, activeUnit?.id, activeLesson?.id]);
+
+  useEffect(() => {
+    if (!activeLesson) return;
+    const isSlides = activeTab === 'pack' && lessonSubTab === 'presentation';
+    dataService.logPupilActivity({
+      student: liveStudent,
+      mode: isHomeMode ? 'home' : 'school',
+      activityType: isSlides ? 'slides-view' : 'lesson-view',
+      detail: isSlides
+        ? `Viewed Lesson ${activeLesson.lessonNumber} slides & study helper (${activeLesson.title})`
+        : `Opened ${activeTab === 'pack' ? `Lesson ${activeLesson.lessonNumber}: ${activeLesson.title}` : activeTab}`,
+      unitId: activeUnit?.id,
+      lessonId: activeLesson.id,
+      eSafetyConfirmed: isHomeMode ? homePledgeConfirmed : true,
+      qatarTimeLabel: schoolHoursStatus.qatarTimeLabel,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab, lessonSubTab, activeLesson?.id]);
 
   const lessonExtraLinks = useMemo(() => {
     const allLinks = db.settings.schedule.schoolExtraResourceLinks ?? [];
@@ -790,7 +857,12 @@ export function PupilPortal({
       data-high-contrast={accessibilityPrefs.highContrast ? 'true' : undefined}
       data-reduced-motion={accessibilityPrefs.reducedMotion ? 'true' : undefined}
       data-arabic-glossary={accessibilityPrefs.arabicGlossary ? 'true' : undefined}
-      className="min-h-screen atelier-canvas flex flex-col text-[#111827]"
+      data-home-mode={isHomeMode ? 'true' : undefined}
+      className={`min-h-screen flex flex-col text-[#111827] ${
+        isHomeMode
+          ? 'bg-gradient-to-b from-[#F5F1E8] via-[#FAF7F0] to-[#F1F6F3]'
+          : 'atelier-canvas'
+      }`}
     >
       {/* Clean 4-Hub Kid-First Header (Zero Hidden More Dropdown) */}
       <header className="studio-header no-print">
@@ -1202,13 +1274,19 @@ export function PupilPortal({
             </button>
 
             <div className="shrink-0">
-              <AutoLockCountdown
-                onExpire={() =>
-                  onLockLogout(
-                    'Your session locked automatically after 10 minutes of inactivity to protect your work.'
-                  )
-                }
-              />
+              {isHomeMode ? (
+                <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#0F8B6D]/35 bg-[#ECFBF6] px-2.5 text-[11px] font-extrabold text-[#0B6650] whitespace-nowrap">
+                  Home Mode · Calm Study
+                </span>
+              ) : (
+                <AutoLockCountdown
+                  onExpire={() =>
+                    onLockLogout(
+                      'Your session locked automatically after 10 minutes of inactivity to protect your work.'
+                    )
+                  }
+                />
+              )}
             </div>
           </div>
         </div>
@@ -1216,6 +1294,58 @@ export function PupilPortal({
 
       {/* Main Content Container */}
       <main id="pupil-main-content" className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-3 pb-6">
+        {/* Automatic After-School Home Mode Panel (No Countdowns, Forced E-Safety Pledge & Independent Work) */}
+        {isHomeMode && (
+          <HomeModePanel
+            student={liveStudent}
+            activeUnit={activeUnit}
+            activeLesson={activeLesson}
+            settings={homeModeSettings}
+            schoolWindowLabel={schoolHoursStatus.schoolWindowLabel}
+            reason={schoolHoursStatus.reason}
+            pledgeConfirmed={homePledgeConfirmed}
+            onConfirmESafetyPledge={() => {
+              setHomePledgeConfirmed(true);
+              try {
+                window.sessionStorage.setItem(eSafetyPledgeKey, '1');
+              } catch {
+                // Ignore storage quota errors
+              }
+              dataService.logPupilActivity({
+                student: liveStudent,
+                mode: 'home',
+                activityType: 'esafety-pledge',
+                detail: 'Confirmed all 3 NIS West Bay Home E-Safety rules',
+                unitId: activeUnit?.id,
+                lessonId: activeLesson?.id,
+                eSafetyConfirmed: true,
+                qatarTimeLabel: schoolHoursStatus.qatarTimeLabel,
+              });
+            }}
+            onLaunchIndependentTask={(task, label) => {
+              dataService.logPupilActivity({
+                student: liveStudent,
+                mode: 'home',
+                activityType: task === 'simulator' ? 'simulator-use' : 'independent-task',
+                detail: `Opened independent home task: ${label}`,
+                unitId: activeUnit?.id,
+                lessonId: activeLesson?.id,
+                eSafetyConfirmed: homePledgeConfirmed,
+                qatarTimeLabel: schoolHoursStatus.qatarTimeLabel,
+              });
+              if (task === 'wordwall') {
+                setActiveTab('wordwall');
+              } else if (task === 'checkin') {
+                setActiveTab('pack');
+                setLessonSubTab('checkin');
+              } else {
+                setActiveTab('pack');
+                setLessonSubTab('learn');
+              }
+            }}
+          />
+        )}
+
         {/* Contextual Sub-Navigation Pill Strip inside Learn or Rewards (Zero Hidden Menus!) */}
         {isLearnHub && !accessibilityPrefs.calmFocusMode && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">

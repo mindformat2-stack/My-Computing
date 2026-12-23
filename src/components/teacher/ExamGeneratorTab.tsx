@@ -3,24 +3,39 @@ import {
   Download,
   FileCheck2,
   FileText,
+  FileUp,
   Lock,
   Printer,
   RefreshCw,
+  RotateCcw,
   Save,
   ShieldAlert,
   Trash2,
   Unlock,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { type ChangeEvent, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import { downloadLocalFile } from '../../services/googleDriveService';
-import type { SavedExamPaper, TermId, YearGroup } from '../../types/afl';
+import type {
+  ExamQuestionTypesSelection,
+  SavedExamPaper,
+  TermId,
+  YearGroup,
+} from '../../types/afl';
 import {
   buildExamMarkSchemeHtml,
   buildExamPupilHtml,
+  DEFAULT_QUESTION_TYPES_SELECTION,
+  EXAM_QUESTION_TYPE_CATALOG,
   generateExamPaper,
   wrapAsWordDoc,
 } from '../../utils/examGeneratorEngine';
+import {
+  buildStarterTemplateDownloadHtml,
+  DEFAULT_EXAM_TEMPLATE,
+  DEFAULT_MARK_SCHEME_TEMPLATE,
+  parseUploadedSchoolTemplateFile,
+} from '../../utils/examTemplateEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 
@@ -41,6 +56,8 @@ export function ExamGeneratorTab({
   const db = useAfLDatabase();
   const savedExams = db.settings.schedule.savedExams ?? [];
   const lockdownMap = db.settings.schedule.examLockdownClasses ?? {};
+  const schoolExamTemplate = db.settings.schedule.schoolExamTemplate ?? null;
+  const schoolMarkSchemeTemplate = db.settings.schedule.schoolMarkSchemeTemplate ?? null;
 
   const [yearGroup, setYearGroup] = useState<YearGroup>('Year 4');
   const [scope, setScope] = useState<'unit' | 'term' | 'year'>('unit');
@@ -55,12 +72,18 @@ export function ExamGeneratorTab({
   const [examType, setExamType] = useState<'theoretical' | 'practical' | 'combined'>('combined');
   const [tier, setTier] = useState<'foundation' | 'core' | 'stretch' | 'mixed'>('core');
   const [durationMinutes, setDurationMinutes] = useState<number>(45);
+  const [questionTypes, setQuestionTypes] = useState<ExamQuestionTypesSelection>(
+    DEFAULT_QUESTION_TYPES_SELECTION
+  );
   const [activeExam, setActiveExam] = useState<SavedExamPaper | null>(() => savedExams[0] ?? null);
   const [previewMode, setPreviewMode] = useState<'pupil' | 'mark-scheme'>('pupil');
   const [notice, setNotice] = useState<string | null>(null);
+  const [uploadingKind, setUploadingKind] = useState<'exam-paper' | 'mark-scheme' | null>(null);
 
   const visibleClasses = useMemo(() => {
-    const all = db.classStates.map((c) => c.className).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const all = db.classStates
+      .map((c) => c.className)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     if (!isAdmin && assignedClasses.length > 0) {
       return all.filter((c) => assignedClasses.includes(c));
     }
@@ -73,7 +96,31 @@ export function ExamGeneratorTab({
 
   const flashNotice = (msg: string) => {
     setNotice(msg);
-    window.setTimeout(() => setNotice((prev) => (prev === msg ? null : prev)), 3600);
+    window.setTimeout(() => setNotice((prev) => (prev === msg ? null : prev)), 4000);
+  };
+
+  const handleTemplateUpload = async (
+    e: ChangeEvent<HTMLInputElement>,
+    kind: 'exam-paper' | 'mark-scheme'
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingKind(kind);
+    try {
+      const parsed = await parseUploadedSchoolTemplateFile(file, kind, teacherName);
+      if (kind === 'exam-paper') {
+        dataService.saveSchoolExamTemplate(parsed);
+        flashNotice(`Uploaded whole-school Exam Paper Template: "${file.name}" (${parsed.schoolHeaderTitle}).`);
+      } else {
+        dataService.saveSchoolMarkSchemeTemplate(parsed);
+        flashNotice(`Uploaded whole-school Mark Scheme Template: "${file.name}" (${parsed.schoolHeaderTitle}).`);
+      }
+    } catch {
+      flashNotice('Could not read template file. Please upload a .docx, .html, .pdf, or .txt file.');
+    } finally {
+      setUploadingKind(null);
+    }
   };
 
   const handleGenerate = () => {
@@ -86,11 +133,16 @@ export function ExamGeneratorTab({
       examType,
       tier,
       durationMinutes,
+      questionTypes,
       createdBy: teacherName,
     });
     setActiveExam(paper);
     setPreviewMode('pupil');
-    flashNotice(`Generated fresh ${paper.title} (${paper.totalMarks} marks, freshly shuffled answers).`);
+    flashNotice(
+      `Generated fresh ${paper.title} (${paper.totalMarks} marks) formatted with ${
+        schoolExamTemplate ? schoolExamTemplate.fileName : 'NIS West Bay School Template'
+      }.`
+    );
   };
 
   const handleSaveToBank = () => {
@@ -103,8 +155,8 @@ export function ExamGeneratorTab({
     if (!activeExam) return;
     const html =
       which === 'pupil'
-        ? buildExamPupilHtml(activeExam)
-        : buildExamMarkSchemeHtml(activeExam);
+        ? buildExamPupilHtml(activeExam, schoolExamTemplate)
+        : buildExamMarkSchemeHtml(activeExam, schoolMarkSchemeTemplate);
     const slug = activeExam.title.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60);
     const suffix = which === 'pupil' ? 'Pupil_Paper' : 'Mark_Scheme';
     downloadLocalFile(
@@ -112,13 +164,147 @@ export function ExamGeneratorTab({
       wrapAsWordDoc(activeExam.title, html),
       'application/msword'
     );
-    flashNotice(`Downloaded editable Word file (${suffix.replace('_', ' ')}).`);
+    flashNotice(`Downloaded editable Word file (${suffix.replace('_', ' ')}) using whole-school template.`);
   };
 
   const isSelectedClassLocked = Boolean(lockdownMap[activeLockdownClass]?.active);
 
   return (
     <div className="space-y-5">
+      {/* Whole-School Exam Paper & Mark Scheme Template Uploader */}
+      <section className="studio-card p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-indigo-900">
+              <FileUp className="h-3.5 w-3.5" />
+              Whole-School Official Templates (.docx · .html · .pdf · .txt)
+            </span>
+            <h2 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+              Upload Exam Paper &amp; Mark Scheme Templates
+            </h2>
+            <p className="text-xs text-slate-600">
+              Upload your school’s official exam header/cover template and mark scheme template once. Every generated paper, printable PDF, Word export, and Google Drive file automatically matches your whole-school layout.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          {/* Exam Paper Template Card */}
+          <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-extrabold text-[#1E3A8A]">1. Whole-School Exam Paper Template</p>
+                <p className="text-[11px] text-slate-600">
+                  Active:{' '}
+                  <span className="font-bold text-slate-900">
+                    {schoolExamTemplate?.fileName ?? DEFAULT_EXAM_TEMPLATE.fileName}
+                  </span>
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Header: {schoolExamTemplate?.schoolHeaderTitle ?? DEFAULT_EXAM_TEMPLATE.schoolHeaderTitle}
+                </p>
+              </div>
+              {schoolExamTemplate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dataService.saveSchoolExamTemplate(null);
+                    flashNotice('Reset Exam Paper Template to school default.');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Default
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="studio-btn-primary cursor-pointer text-[11px] px-3 py-1.5">
+                <FileUp className="h-3.5 w-3.5" />
+                <span>{uploadingKind === 'exam-paper' ? 'Reading…' : 'Upload Exam Template'}</span>
+                <input
+                  type="file"
+                  accept=".docx,.html,.htm,.pdf,.txt"
+                  onChange={(e) => void handleTemplateUpload(e, 'exam-paper')}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadLocalFile(
+                    'NIS_Exam_Paper_Template.html',
+                    buildStarterTemplateDownloadHtml('exam-paper'),
+                    'text/html; charset=utf-8'
+                  )
+                }
+                className="studio-btn-secondary text-[11px] px-2.5 py-1.5"
+              >
+                <Download className="h-3 w-3" />
+                Starter Template
+              </button>
+            </div>
+          </div>
+
+          {/* Mark Scheme Template Card */}
+          <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="font-extrabold text-rose-900">2. Whole-School Mark Scheme Template</p>
+                <p className="text-[11px] text-slate-600">
+                  Active:{' '}
+                  <span className="font-bold text-slate-900">
+                    {schoolMarkSchemeTemplate?.fileName ?? DEFAULT_MARK_SCHEME_TEMPLATE.fileName}
+                  </span>
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Header: {schoolMarkSchemeTemplate?.schoolHeaderTitle ?? DEFAULT_MARK_SCHEME_TEMPLATE.schoolHeaderTitle}
+                </p>
+              </div>
+              {schoolMarkSchemeTemplate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    dataService.saveSchoolMarkSchemeTemplate(null);
+                    flashNotice('Reset Mark Scheme Template to school default.');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Default
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-xl bg-rose-700 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-rose-800">
+                <FileUp className="h-3.5 w-3.5" />
+                <span>{uploadingKind === 'mark-scheme' ? 'Reading…' : 'Upload Mark Scheme Template'}</span>
+                <input
+                  type="file"
+                  accept=".docx,.html,.htm,.pdf,.txt"
+                  onChange={(e) => void handleTemplateUpload(e, 'mark-scheme')}
+                  className="hidden"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadLocalFile(
+                    'NIS_Mark_Scheme_Template.html',
+                    buildStarterTemplateDownloadHtml('mark-scheme'),
+                    'text/html; charset=utf-8'
+                  )
+                }
+                className="studio-btn-secondary text-[11px] px-2.5 py-1.5"
+              >
+                <Download className="h-3 w-3" />
+                Starter Template
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Header & Generator Controls */}
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
@@ -249,6 +435,73 @@ export function ExamGeneratorTab({
           </div>
         </div>
 
+        {/* Question Types Blueprint (Clear description of every generated question type) */}
+        {examType !== 'practical' && (
+          <div className="rounded-xl border border-slate-200 bg-[#F7F6F2]/80 p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-extrabold text-[#111827]">
+                  Question Types Generated in Section A (Select which formats to include)
+                </p>
+                <p className="text-[11px] text-slate-600">
+                  Every format is automatically paired with accepted answers, Bloom’s level, and misconception guidance in the Mark Scheme.
+                </p>
+              </div>
+              <span className="rounded-lg bg-white border border-slate-200 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700">
+                {Object.values(questionTypes).filter(Boolean).length} / {EXAM_QUESTION_TYPE_CATALOG.length} active
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {EXAM_QUESTION_TYPE_CATALOG.map((qt) => {
+                const checked = questionTypes[qt.key];
+                return (
+                  <label
+                    key={qt.key}
+                    className={`flex items-start gap-2 rounded-xl border p-2.5 cursor-pointer transition-colors ${
+                      checked
+                        ? 'border-[#2554D4] bg-white shadow-2xs'
+                        : 'border-slate-200 bg-slate-50/70 opacity-75'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(e) =>
+                        setQuestionTypes((prev) => ({ ...prev, [qt.key]: e.target.checked }))
+                      }
+                      className="mt-0.5 rounded border-slate-300 text-[#2554D4]"
+                    />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-extrabold text-[#111827] leading-tight">
+                        {qt.label}
+                      </div>
+                      <div className="text-[10px] font-bold text-[#2554D4] mt-0.5">
+                        {qt.marksRange} · {qt.bloom}
+                      </div>
+                      <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">
+                        {qt.description}
+                      </p>
+                    </div>
+                  </label>
+                );
+              })}
+              {examType === 'combined' && (
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-2.5">
+                  <div className="text-[11px] font-extrabold text-emerald-950 leading-tight">
+                    + Practical Lab Task &amp; Rubric
+                  </div>
+                  <div className="text-[10px] font-bold text-emerald-800 mt-0.5">
+                    25 marks · Apply / Create
+                  </div>
+                  <p className="text-[10px] text-emerald-900/90 mt-0.5 leading-snug">
+                    Software task brief, pupil checklist, extension challenge &amp; 4-criterion marking rubric.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <button
             type="button"
@@ -330,7 +583,9 @@ export function ExamGeneratorTab({
               <p className="text-xs text-slate-600">
                 {activeExam.durationMinutes} Minutes · {activeExam.totalMarks} Total Marks ·{' '}
                 {activeExam.theoreticalQuestions.length} Theoretical Questions
-                {activeExam.practicalBrief ? ` + Practical Lab Task (${activeExam.practicalBrief.totalPracticalMarks}m)` : ''}
+                {activeExam.practicalBrief
+                  ? ` + Practical Lab Task (${activeExam.practicalBrief.totalPracticalMarks}m)`
+                  : ''}
               </p>
             </div>
 
@@ -350,8 +605,8 @@ export function ExamGeneratorTab({
                     title: `${activeExam.title} (${previewMode === 'pupil' ? 'Pupil Paper' : 'Mark Scheme'})`,
                     bodyHtml:
                       previewMode === 'pupil'
-                        ? buildExamPupilHtml(activeExam)
-                        : buildExamMarkSchemeHtml(activeExam),
+                        ? buildExamPupilHtml(activeExam, schoolExamTemplate)
+                        : buildExamMarkSchemeHtml(activeExam, schoolMarkSchemeTemplate),
                   })
                 }
                 className="studio-btn-primary text-xs px-3 py-1.5"
@@ -374,8 +629,8 @@ export function ExamGeneratorTab({
                   wrapAsWordDoc(
                     activeExam.title,
                     previewMode === 'pupil'
-                      ? buildExamPupilHtml(activeExam)
-                      : buildExamMarkSchemeHtml(activeExam)
+                      ? buildExamPupilHtml(activeExam, schoolExamTemplate)
+                      : buildExamMarkSchemeHtml(activeExam, schoolMarkSchemeTemplate)
                   )
                 }
                 category="exam"
