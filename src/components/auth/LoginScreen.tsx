@@ -418,7 +418,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                       setCodeInput(sanitised);
                       if (loginError) setLoginError(null);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-5 py-3.5 text-center font-mono text-2xl sm:text-3xl font-bold tracking-[0.22em] text-[#111827] placeholder:text-[#6B7280] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold tracking-[0.12em] sm:tracking-[0.22em] text-[#111827] placeholder:text-[#6B7280] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-[#475467]">
                     <span>Spaces are removed automatically and letters capitalise as you type.</span>
@@ -438,20 +438,24 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 )}
 
                 <button type="submit" className="studio-btn-primary w-full py-3 text-base">
-                  Open My Weekly Pack
+                  Open My Lesson
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
 
               <div className="mt-5 flex items-center gap-2 border-t border-[#111827]/12 pt-4 text-xs text-[#475467]">
                 <ShieldCheck className="h-4 w-4 text-[#0F8B6D] shrink-0" />
-                <span>Pupil records and passcodes are private to the Teacher Panel.</span>
+                <span>Student records and codes are private to the Teacher Panel.</span>
               </div>
               </div>
             </div>
           </motion.div>
         </div>
       </main>
+
+      <footer className="border-t border-[#111827]/10 bg-white/80 py-3 text-center text-[11px] font-semibold text-[#475467]">
+        © 2026–2027 Mohammed Omar. All Rights Reserved. Exclusive Intellectual Property of Mohammed Omar.
+      </footer>
 
       {/* Teacher PIN Modal */}
       {showTeacherModal && (

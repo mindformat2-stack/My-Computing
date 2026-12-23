@@ -30,6 +30,9 @@ export interface PupilAccessibilityPrefs {
   reducedMotion?: boolean;
   arabicGlossary?: boolean;
   calmFocusMode?: boolean;
+  readingOverlay?: 'none' | 'cream' | 'soft-blue' | 'soft-mint';
+  readingRuler?: boolean;
+  extraTimeNoPressure?: boolean;
 }
 
 export interface PeerKudosStamp {
@@ -500,6 +503,11 @@ export interface PupilGamificationState {
   equippedPerchFrame?: string | null; // Optional House-Style frame for companion bird
   tradesCompleted?: number; // Fair classmate trades completed in own class
   activityXpBonus?: number; // Stored XP earned across reflections, polls, pathway claims, mini-games & trades
+  integrityHash?: string; // Anti-cheat salted integrity signature preventing DevTools/localStorage tampering
+  dailyRewardDate?: string; // YYYY-MM-DD for anti-script daily reward quota
+  dailyRewardCount?: number; // Repeatable rewards earned today
+  lastRewardAtMs?: number; // Timestamp of last reward grant (anti-replay cooldown)
+  tamperResetCount?: number; // Count of blocked client-side tamper attempts
   updatedAt: string;
 }
 
@@ -1049,6 +1057,23 @@ export interface ActionPlanItem {
   unitSuffix: '%' | '/25' | 'pts';
   ownerName: string;
   ownerId?: string;
+  /** UK Ofsted / BSO School Development Plan (SDP) alignment */
+  sdpPriority?: string;
+  ofstedArea?:
+    | 'Quality of Education (Intent)'
+    | 'Quality of Education (Implementation)'
+    | 'Quality of Education (Impact)'
+    | 'Behaviour & Attitudes'
+    | 'Personal Development & E-Safety'
+    | 'Leadership & Management';
+  startingPointEvidence?: string;
+  monitoringMethods?: Array<
+    'Lesson Observation' | 'Work Scrutiny' | 'Pupil Voice' | 'AfL Data Review' | 'Book/Portfolio Look' | 'Parent Feedback'
+  >;
+  cpdAndBudget?: string;
+  halfTermReview1?: string;
+  halfTermReview2?: string;
+  sltSignOff?: string;
   successCriteria: string;
   resourcesRequired: string;
   startDate: string;
@@ -1064,7 +1089,16 @@ export interface ActionPlanItem {
 export interface DriveSavedFileRecord {
   id: string;
   fileName: string;
-  category: 'exam' | 'kpi' | 'action-plan' | 'lesson-plan' | 'export';
+  category:
+    | 'exam'
+    | 'kpi'
+    | 'action-plan'
+    | 'lesson-plan'
+    | 'export'
+    | 'certificate'
+    | 'activity-log'
+    | 'backup'
+    | 'template';
   driveTarget: 'school' | 'personal' | 'both' | 'local';
   schoolDriveLink?: string;
   personalDriveLink?: string;

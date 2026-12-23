@@ -397,6 +397,15 @@ export function sanitiseStudentProfile(raw?: Partial<StudentProfile> | null): St
           highContrast: Boolean(raw.accessibility.highContrast),
           reducedMotion: Boolean(raw.accessibility.reducedMotion),
           arabicGlossary: Boolean(raw.accessibility.arabicGlossary),
+          calmFocusMode: Boolean(raw.accessibility.calmFocusMode),
+          readingOverlay:
+            raw.accessibility.readingOverlay === 'cream' ||
+            raw.accessibility.readingOverlay === 'soft-blue' ||
+            raw.accessibility.readingOverlay === 'soft-mint'
+              ? raw.accessibility.readingOverlay
+              : ('none' as const),
+          readingRuler: Boolean(raw.accessibility.readingRuler),
+          extraTimeNoPressure: Boolean(raw.accessibility.extraTimeNoPressure),
         }
       : undefined;
 

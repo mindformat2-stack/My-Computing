@@ -5,12 +5,23 @@ import { dataService } from './dataService';
 
 export type DriveFileCategory = DriveSavedFileRecord['category'];
 
-const CATEGORY_SUBFOLDER: Record<DriveFileCategory, string> = {
-  exam: 'Exams & Mark Schemes',
-  kpi: 'KPI Reports',
-  'action-plan': 'Action Plans',
-  'lesson-plan': 'Lesson Plans (STP)',
-  export: 'School Exports',
+/**
+ * Dedicated Google Drive root folder created for Mr. Mohammed Omar's MyComputing Archive.
+ * Subfolders inside this archive match the 8 official school categories below.
+ */
+export const DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID = '1c8nEj25Mvg7fQNYR2Y-GAdgvV-_sdjqv';
+export const DEDICATED_GOOGLE_DRIVE_ROOT_URL = `https://drive.google.com/drive/folders/${DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID}`;
+
+export const CATEGORY_SUBFOLDER: Record<DriveFileCategory, string> = {
+  'lesson-plan': '01 - Lesson Plans (STP)',
+  exam: '02 - Exams & Mark Schemes',
+  kpi: '03 - KPI Reports (Unit, Term, Year)',
+  'action-plan': '04 - Subject Leader Action Plans',
+  certificate: '05 - Student Achievement Gallery & Certificates',
+  'activity-log': '06 - Activity & E-Safety Logs',
+  export: '06 - Activity & E-Safety Logs',
+  backup: '07 - Full Website Backups',
+  template: '08 - School Exam & Mark Scheme Templates',
 };
 
 export function downloadLocalFile(fileName: string, content: string, mimeType: string): void {
@@ -68,7 +79,7 @@ async function uploadToPersonalDrive(params: {
   category: DriveFileCategory;
 }): Promise<{ driveFileId: string; webViewLink: string }> {
   const { accessToken } = await connectPersonalGoogleDrive();
-  const rootId = await ensurePersonalDriveFolder(accessToken, 'MyComputing');
+  const rootId = await ensurePersonalDriveFolder(accessToken, 'MyComputing — Official Archive');
   const subId = await ensurePersonalDriveFolder(
     accessToken,
     CATEGORY_SUBFOLDER[params.category],
@@ -122,12 +133,17 @@ export interface DualDriveSaveResult {
   warnings: string[];
 }
 
+export function getEffectiveSchoolDriveFolderId(): string {
+  const configured = (dataService.getSnapshot().settings.schedule.schoolDriveFolderId ?? '').trim();
+  return configured || DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID;
+}
+
 /**
  * Dual Google Drive Persistence:
- * - 'school': saves to the Admin-configured Central School Google Drive folder
- * - 'personal': saves to the signed-in teacher's personal MyComputing/ Google Drive
- * - 'both': saves to both School Drive and Personal Drive
- * Automatically records the saved file in the platform's Drive Sync History ledger.
+ * - 'school': saves to the dedicated MyComputing Official Archive folder on Google Drive
+ * - 'personal': saves to the signed-in teacher's personal Google Drive
+ * - 'both': saves to both dedicated archive and personal Drive
+ * Automatically records every saved file in the Drive Sync History ledger.
  */
 export async function saveFileToGoogleDrive(params: {
   fileName: string;
@@ -149,7 +165,7 @@ export async function saveFileToGoogleDrive(params: {
   }
 
   if (params.target === 'school' || params.target === 'both') {
-    const folderId = dataService.getSnapshot().settings.schedule.schoolDriveFolderId ?? '';
+    const folderId = getEffectiveSchoolDriveFolderId();
     const schoolRes = await apiClient.uploadToSchoolDrive({
       folderId,
       subfolder: CATEGORY_SUBFOLDER[params.category],
@@ -160,7 +176,7 @@ export async function saveFileToGoogleDrive(params: {
     if (schoolRes.ok && schoolRes.data?.ok) {
       schoolDriveLink = schoolRes.data.webViewLink;
     } else {
-      warnings.push(schoolRes.error || 'Central School Drive upload skipped.');
+      warnings.push(schoolRes.error || 'Dedicated Google Drive upload skipped.');
     }
   }
 
@@ -180,7 +196,7 @@ export async function saveFileToGoogleDrive(params: {
     }
   }
 
-  // Always guarantee the teacher receives their file even if offline or Drive not yet configured
+  // Always guarantee the teacher receives their file even if offline
   if (!schoolDriveLink && !personalDriveLink && !downloadedLocally) {
     downloadLocalFile(params.fileName, params.content, params.mimeType);
     downloadedLocally = true;
@@ -209,12 +225,12 @@ export async function saveFileToGoogleDrive(params: {
   const ok = Boolean(schoolDriveLink || personalDriveLink || downloadedLocally);
   const message =
     schoolDriveLink && personalDriveLink
-      ? 'Saved to both Central School Drive and your Personal Google Drive!'
+      ? `Saved to both Dedicated Google Drive (${CATEGORY_SUBFOLDER[params.category]}) and Personal Drive.`
       : schoolDriveLink
-        ? 'Saved directly to Central School Google Drive!'
+        ? `Saved directly to Dedicated Google Drive (${CATEGORY_SUBFOLDER[params.category]}).`
         : personalDriveLink
-          ? 'Saved directly to your Personal Google Drive (MyComputing folder)!'
-          : 'Saved locally to your computer (link Google Drive in Settings for automatic cloud archiving).';
+          ? `Saved directly to Personal Google Drive (${CATEGORY_SUBFOLDER[params.category]}).`
+          : 'Saved a backup copy to your device (cloud Drive sync unavailable offline).';
 
   return {
     ok,
@@ -224,4 +240,38 @@ export async function saveFileToGoogleDrive(params: {
     message,
     warnings,
   };
+}
+
+/**
+ * Backs up the entire MyComputing platform state (curriculum, students, assessments,
+ * timetables, exams, KPI action plans, templates, and activity logs) to Google Drive.
+ */
+export async function backupWholeWebsiteToGoogleDrive(
+  savedBy: string,
+  target: 'school' | 'personal' | 'both' = 'school'
+): Promise<DualDriveSaveResult> {
+  const snapshot = dataService.getSnapshot();
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  const payload = JSON.stringify(
+    {
+      platform: 'MyComputing KS2 Learning Platform',
+      copyright: '© 2026–2027 Mohammed Omar. All Rights Reserved. Exclusive Intellectual Property of Mohammed Omar.',
+      exportedAt: new Date().toISOString(),
+      exportedBy: savedBy,
+      version: '2026.12-enterprise',
+      database: snapshot,
+    },
+    null,
+    2
+  );
+
+  return saveFileToGoogleDrive({
+    fileName: `MyComputing_Full_Website_Backup_${timestamp}.json`,
+    content: payload,
+    mimeType: 'application/json; charset=utf-8',
+    category: 'backup',
+    target,
+    savedBy,
+    alsoDownloadLocally: false,
+  });
 }

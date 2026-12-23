@@ -124,6 +124,12 @@ import {
   sanitiseStudentProfile,
   sanitiseTeacherProfile,
 } from '../utils/profileHelpers';
+import {
+  clampSingleRewardDelta,
+  evaluateRewardRateLimit,
+  signGamificationState,
+  verifyAndSanitiseGamificationState,
+} from '../utils/antiCheatGuard';
 import { runSafeguardingTextCheck } from '../utils/safeguardingFilter';
 import {
   buildRagAdaptivePack,
@@ -3599,7 +3605,7 @@ class AfLDataService {
     const existing = db.settings.schedule.pupilGamification?.[studentCode];
     const defaults = createDefaultGamificationState();
     if (!existing) return defaults;
-    return {
+    const hydrated: PupilGamificationState = {
       ...defaults,
       ...existing,
       gameHighScores: {
@@ -3630,12 +3636,18 @@ class AfLDataService {
       tradesCompleted: existing.tradesCompleted ?? 0,
       activityXpBonus: existing.activityXpBonus ?? 0,
     };
+    const verified = verifyAndSanitiseGamificationState(studentCode, hydrated);
+    if (verified.tampered) {
+      // Automatically repair and re-sign tampered client state so forged points/birds cannot persist
+      this.savePupilGamification(studentCode, verified.state);
+    }
+    return verified.state;
   }
 
   private savePupilGamification(studentCode: string, next: PupilGamificationState): void {
     const db = this.load();
     const all = { ...(db.settings.schedule.pupilGamification ?? {}) };
-    all[studentCode] = {
+    const signed = signGamificationState(studentCode, {
       ...next,
       hatchedBirds: next.hatchedBirds.slice(0, 60),
       seenQuestionIds: (next.seenQuestionIds ?? []).slice(-100),
@@ -3643,7 +3655,8 @@ class AfLDataService {
       claimedActivityKeys: (next.claimedActivityKeys ?? []).slice(-140),
       recentRewards: (next.recentRewards ?? []).slice(0, 16),
       updatedAt: new Date().toISOString(),
-    };
+    });
+    all[studentCode] = signed;
     this.persistSchedule({
       ...db.settings.schedule,
       pupilGamification: all,
@@ -3652,7 +3665,7 @@ class AfLDataService {
 
   /**
    * Unified reward ledger writer so EVERY student activity is rewarded, deduplicated when
-   * appropriate, logged cleanly, and persisted to both localStorage and Firestore.
+   * appropriate, protected against cheating/scripted replay, logged cleanly, and persisted.
    */
   public awardActivityReward(
     studentCode: string,
@@ -3671,9 +3684,17 @@ class AfLDataService {
       return { awarded: false, nextState: prev };
     }
 
-    const coinsAdd = Math.max(0, Math.round(opts.coins));
-    const gemsAdd = Math.max(0, Math.round(opts.gems ?? 0));
-    const xpAdd = Math.max(0, Math.round(opts.xpBonus ?? 0));
+    const rateCheck = evaluateRewardRateLimit(prev, {
+      isRepeatable: !opts.activityKey,
+    });
+    if (!rateCheck.allowed) {
+      return { awarded: false, nextState: prev };
+    }
+
+    const clamped = clampSingleRewardDelta(opts.coins, opts.gems ?? 0, opts.xpBonus ?? 0);
+    const coinsAdd = clamped.coins;
+    const gemsAdd = clamped.gems;
+    const xpAdd = clamped.xp;
     const nextEggStage = opts.crackEgg
       ? (Math.min(4, prev.eggStage + 1) as 0 | 1 | 2 | 3 | 4)
       : prev.eggStage;
@@ -3695,6 +3716,9 @@ class AfLDataService {
       activityXpBonus: (prev.activityXpBonus ?? 0) + xpAdd,
       claimedActivityKeys: opts.activityKey ? [...claimed, opts.activityKey] : claimed,
       recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      dailyRewardDate: rateCheck.nextDailyDate,
+      dailyRewardCount: rateCheck.nextDailyCount,
+      lastRewardAtMs: rateCheck.nowMs,
       updatedAt: new Date().toISOString(),
     };
     this.savePupilGamification(studentCode, nextState);
@@ -5989,8 +6013,34 @@ class AfLDataService {
 
   public setForceRamadanMode(enabled: boolean, actorName: string): void {
     const db = this.load();
-    const current = db.settings.schedule.schoolBellSchedule;
-    if (!current) return;
+    const current: SchoolBellSchedule = db.settings.schedule.schoolBellSchedule ?? {
+      normalPeriods: [
+        { id: 'reg', label: 'Registration', kind: 'registration', startTime: '07:15', endTime: '07:30', order: 0 },
+        { id: 'p1', label: 'Period 1', kind: 'lesson', startTime: '07:30', endTime: '08:20', order: 1 },
+        { id: 'p2', label: 'Period 2', kind: 'lesson', startTime: '08:20', endTime: '09:10', order: 2 },
+        { id: 'b1', label: 'Morning Break', kind: 'break', startTime: '09:10', endTime: '09:35', order: 3 },
+        { id: 'p3', label: 'Period 3', kind: 'lesson', startTime: '09:35', endTime: '10:25', order: 4 },
+        { id: 'p4', label: 'Period 4', kind: 'lesson', startTime: '10:25', endTime: '11:15', order: 5 },
+        { id: 'b2', label: 'Lunch Break', kind: 'break', startTime: '11:15', endTime: '11:45', order: 6 },
+        { id: 'p5', label: 'Period 5', kind: 'lesson', startTime: '11:45', endTime: '12:35', order: 7 },
+        { id: 'p6', label: 'Period 6', kind: 'lesson', startTime: '12:35', endTime: '13:25', order: 8 },
+        { id: 'p7', label: 'Period 7', kind: 'lesson', startTime: '13:25', endTime: '14:15', order: 9 },
+      ],
+      ramadanPeriods: [
+        { id: 'r_reg', label: 'Registration (Ramadan)', kind: 'registration', startTime: '08:00', endTime: '08:15', order: 0 },
+        { id: 'r_p1', label: 'Period 1 (Ramadan)', kind: 'lesson', startTime: '08:15', endTime: '08:50', order: 1 },
+        { id: 'r_p2', label: 'Period 2 (Ramadan)', kind: 'lesson', startTime: '08:50', endTime: '09:25', order: 2 },
+        { id: 'r_p3', label: 'Period 3 (Ramadan)', kind: 'lesson', startTime: '09:25', endTime: '10:00', order: 3 },
+        { id: 'r_b1', label: 'Ramadan Break', kind: 'break', startTime: '10:00', endTime: '10:25', order: 4 },
+        { id: 'r_p4', label: 'Period 4 (Ramadan)', kind: 'lesson', startTime: '10:25', endTime: '11:00', order: 5 },
+        { id: 'r_p5', label: 'Period 5 (Ramadan)', kind: 'lesson', startTime: '11:00', endTime: '11:35', order: 6 },
+        { id: 'r_p6', label: 'Period 6 (Ramadan)', kind: 'lesson', startTime: '11:35', endTime: '12:10', order: 7 },
+      ],
+      forceRamadanMode: enabled,
+      ramadanStartDate: '2027-02-07',
+      ramadanEndDate: '2027-03-09',
+      timezone: 'Asia/Qatar',
+    };
     this.persistSchedule({
       ...db.settings.schedule,
       schoolBellSchedule: {
@@ -6007,6 +6057,44 @@ class AfLDataService {
       action: enabled ? 'Enabled School-Wide Ramadan Timetable' : 'Switched to Normal Timetable',
       detail: 'Applies to live countdown timers & lesson pacing automatically.',
     });
+  }
+
+  public async synchroniseWebsiteNow(actorName: string): Promise<{
+    ok: boolean;
+    cloudConnected: boolean;
+    syncedAt: string;
+    message: string;
+  }> {
+    const db = this.load();
+    this.saveLocalOnly(db);
+    this.persistSchedule({ ...db.settings.schedule });
+    const syncedAt = new Date().toISOString();
+    const status = this.getCloudSyncStatus();
+    if (status.connected) {
+      this.syncStatus = {
+        ...this.syncStatus,
+        lastSyncedAt: syncedAt,
+        error: null,
+      };
+      this.syncListeners.forEach((l) => l());
+    }
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: 'Manual Website Synchronisation',
+      detail: status.connected
+        ? 'Synchronised all curriculum, timings, students, and records with Cloud Firestore.'
+        : 'Synchronised local offline cache cleanly (sign in to Google/Cloud to enable multi-device cloud sync).',
+    });
+    return {
+      ok: true,
+      cloudConnected: status.connected,
+      syncedAt,
+      message: status.connected
+        ? 'Website synchronised with Cloud Firestore successfully.'
+        : 'All local data verified and synchronised. Connect Cloud Sync in Control Panel for multi-device sync.',
+    };
   }
 
   public saveTeacherTimetable(timetable: TeacherTimetable): void {

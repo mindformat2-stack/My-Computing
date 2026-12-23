@@ -1,4 +1,9 @@
 import {
+  buildHouseStyleFooterHtml,
+  HOUSE_STYLE_TOKENS,
+  IP_COPYRIGHT,
+} from './ipProtection';
+import {
   exportWhitePaperPdfFromHtml,
   exportWhitePaperPdfFromNode,
 } from './whitePdfPrinter';
@@ -338,7 +343,34 @@ function buildStandaloneHtml(options: {
 </head>
 <body style="color-scheme: only light; background-color: #ffffff; color: #0f172a;">
   <div class="print-container">
+    ${
+      bodyContent.includes('hs-doc-header')
+        ? ''
+        : `<div class="hs-doc-header" style="margin-bottom:14px;border:1.5px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;page-break-inside:avoid;">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;">
+              <div style="background:${HOUSE_STYLE_TOKENS.cobalt};"></div>
+              <div style="background:${HOUSE_STYLE_TOKENS.vermilion};"></div>
+              <div style="background:${HOUSE_STYLE_TOKENS.emerald};"></div>
+              <div style="background:${HOUSE_STYLE_TOKENS.marigold};"></div>
+            </div>
+            <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:${HOUSE_STYLE_TOKENS.cobalt};">
+                  ${escapeHtml(HOUSE_STYLE_TOKENS.schoolName)} · ${escapeHtml(HOUSE_STYLE_TOKENS.department)}
+                </div>
+                <div style="font-size:15px;font-weight:900;color:${HOUSE_STYLE_TOKENS.ink};margin-top:2px;">
+                  ${escapeHtml(title)}
+                </div>
+              </div>
+              <div style="text-align:right;font-size:10px;color:${HOUSE_STYLE_TOKENS.slate};white-space:nowrap;">
+                <div style="font-weight:800;color:${HOUSE_STYLE_TOKENS.ink};">MyComputing · KS2</div>
+                <div>${escapeHtml(IP_COPYRIGHT.shortNotice)}</div>
+              </div>
+            </div>
+          </div>`
+    }
     ${bodyContent}
+    ${bodyContent.includes('hs-doc-footer') ? '' : buildHouseStyleFooterHtml()}
   </div>
 </body>
 </html>`;

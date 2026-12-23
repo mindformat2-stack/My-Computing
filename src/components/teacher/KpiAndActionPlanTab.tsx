@@ -68,8 +68,18 @@ export function KpiAndActionPlanTab({
     [db, scope, yearFilter, termFilter, effectiveUnitId, isAdmin, assignedClasses]
   );
 
-  // Action Plan Creation State
+  // Action Plan Creation State (UK Ofsted / BSO Subject Leader Standard)
   const [planTitle, setPlanTitle] = useState('');
+  const [planSdpPriority, setPlanSdpPriority] = useState('SDP 1: Curriculum Depth & Digital Literacy');
+  const [planOfstedArea, setPlanOfstedArea] = useState<NonNullable<ActionPlanItem['ofstedArea']>>(
+    'Quality of Education (Implementation)'
+  );
+  const [planStartingEvidence, setPlanStartingEvidence] = useState('');
+  const [planCpdBudget, setPlanCpdBudget] = useState('1h dept CPD + existing lab software (QAR 0)');
+  const [planMonitoringMethods, setPlanMonitoringMethods] = useState<
+    NonNullable<ActionPlanItem['monitoringMethods']>
+  >(['AfL Data Review', 'Work Scrutiny', 'Pupil Voice']);
+  const [planSltSignOff, setPlanSltSignOff] = useState('');
   const [planKpiKey, setPlanKpiKey] = useState('expected_plus');
   const [planTargetVal, setPlanTargetVal] = useState(90);
   const [planOwner, setPlanOwner] = useState(teacherName);
@@ -117,6 +127,11 @@ export function KpiAndActionPlanTab({
         targetKpiValue: k.benchmark,
         unitSuffix: k.unitSuffix,
         ownerName: teacherName,
+        sdpPriority: 'SDP 1: Raising Attainment & Closing EAL/SEND Gaps',
+        ofstedArea: 'Quality of Education (Impact)',
+        startingPointEvidence: `Live MyComputing audit shows ${k.label} at ${k.value}${k.unitSuffix} vs BSO/Ofsted benchmark ${k.benchmark}${k.unitSuffix} (${k.detail}).`,
+        monitoringMethods: ['AfL Data Review', 'Work Scrutiny', 'Lesson Observation', 'Pupil Voice'],
+        cpdAndBudget: 'Targeted department moderation + existing interactive simulators (QAR 0)',
         successCriteria: `Achieve at least ${k.benchmark}${k.unitSuffix} across ${yearFilter} with verified practical and check-in evidence.`,
         resourcesRequired: 'Differentiated lesson scaffolds, interactive hardware/software labs, and weekly RAG triage.',
         startDate: now.slice(0, 10),
@@ -148,7 +163,7 @@ export function KpiAndActionPlanTab({
       };
       dataService.upsertActionPlan(item);
     });
-    flashNotice(`Generated ${chosen.length} KPI-linked Action Plan item(s) ready to execute!`);
+    flashNotice(`Generated ${chosen.length} Ofsted/BSO KPI-linked Action Plan item(s) ready to execute!`);
   };
 
   const handleCreateActionPlan = (e: FormEvent) => {
@@ -167,6 +182,14 @@ export function KpiAndActionPlanTab({
       targetKpiValue: planTargetVal,
       unitSuffix: matchedKpi.unitSuffix,
       ownerName: planOwner.trim() || teacherName,
+      sdpPriority: planSdpPriority.trim() || undefined,
+      ofstedArea: planOfstedArea,
+      startingPointEvidence:
+        planStartingEvidence.trim() ||
+        `Baseline data audit (${matchedKpi.label}: ${matchedKpi.value}${matchedKpi.unitSuffix}).`,
+      monitoringMethods: planMonitoringMethods,
+      cpdAndBudget: planCpdBudget.trim() || undefined,
+      sltSignOff: planSltSignOff.trim() || undefined,
       successCriteria:
         planCriteria.trim() || `Reach ${planTargetVal}${matchedKpi.unitSuffix} on ${matchedKpi.label}.`,
       resourcesRequired:
@@ -188,6 +211,7 @@ export function KpiAndActionPlanTab({
     };
     dataService.upsertActionPlan(item);
     setPlanTitle('');
+    setPlanStartingEvidence('');
     setPlanCriteria('');
     setPlanResources('');
     flashNotice(`Created Action Plan "${item.title}".`);
@@ -436,6 +460,84 @@ export function KpiAndActionPlanTab({
             </div>
           </section>
 
+          {/* UK DfE 3-Pillar NC Balance + BSO Disaggregated Cohort Equity Matrix */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section className="studio-card p-5 space-y-3">
+              <div>
+                <h3 className="font-display text-sm font-extrabold text-[#111827]">
+                  DfE National Curriculum 3-Pillar Coverage (Ofsted Research Review)
+                </h3>
+                <p className="text-[11px] text-slate-600">
+                  Monitors balance across Computer Science, Information Technology, and Digital Literacy &amp; E-Safety.
+                </p>
+              </div>
+              <div className="space-y-2 text-xs">
+                {report.ncPillars.map((p) => (
+                  <div
+                    key={p.pillar}
+                    className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <div>
+                      <div className="font-extrabold text-[#111827]">{p.pillar}</div>
+                      <div className="text-[11px] text-slate-600">{p.unitsMapped} units mapped</div>
+                    </div>
+                    <div className="flex items-center gap-2 font-mono text-[11px] font-bold">
+                      <span className="rounded bg-emerald-100 px-2 py-0.5 text-emerald-900">
+                        {p.greenPct}% Green
+                      </span>
+                      <span className="rounded bg-blue-100 px-2 py-0.5 text-[#1E3A8A]">
+                        {p.quizAvgPct}% Quiz
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="studio-card p-5 space-y-3 overflow-x-auto">
+              <div>
+                <h3 className="font-display text-sm font-extrabold text-[#111827]">
+                  BSO / Ofsted Cohort Equity Breakdown (Inclusion &amp; Gap Tracking)
+                </h3>
+                <p className="text-[11px] text-slate-600">
+                  Compares All Pupils against EAL, SEND, and Greater Depth cohorts for inspection readiness.
+                </p>
+              </div>
+              <table className="w-full min-w-[420px] border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#F7F6F2] text-left">
+                    <th className="border border-slate-200 px-2.5 py-1.5 font-extrabold">Cohort Group</th>
+                    <th className="border border-slate-200 px-2 py-1.5 text-center font-extrabold">N</th>
+                    <th className="border border-slate-200 px-2 py-1.5 text-center font-extrabold">Exp+</th>
+                    <th className="border border-slate-200 px-2 py-1.5 text-center font-extrabold">GD</th>
+                    <th className="border border-slate-200 px-2 py-1.5 text-center font-extrabold">Quiz</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {report.cohortEquity.map((c) => (
+                    <tr key={c.groupLabel} className="bg-white">
+                      <td className="border border-slate-200 px-2.5 py-1.5 font-bold text-[#111827]">
+                        {c.groupLabel}
+                      </td>
+                      <td className="border border-slate-200 px-2 py-1.5 text-center font-mono">
+                        {c.pupilCount}
+                      </td>
+                      <td className="border border-slate-200 px-2 py-1.5 text-center font-mono font-extrabold text-[#1E3A8A]">
+                        {c.expectedPlusPct}%
+                      </td>
+                      <td className="border border-slate-200 px-2 py-1.5 text-center font-mono text-emerald-800">
+                        {c.greaterDepthPct}%
+                      </td>
+                      <td className="border border-slate-200 px-2 py-1.5 text-center font-mono">
+                        {c.quizAvgPct}%
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          </div>
+
           {/* Student Longitudinal Progress Table (Unit / Term 1 -> Term 2 -> Term 3 -> Whole Year) */}
           <section className="studio-card p-5 space-y-3 overflow-x-auto">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -525,7 +627,7 @@ export function KpiAndActionPlanTab({
         </>
       )}
 
-      {/* VIEW 2: ACTION PLAN (DEVELOP -> EXECUTE / RUN -> EVALUATE) */}
+      {/* VIEW 2: ACTION PLAN (UK OFSTED / BSO INTENT -> IMPLEMENTATION -> IMPACT) */}
       {view === 'action-plan' && (
         <div className="space-y-5">
           {/* Develop New Action Plan */}
@@ -534,10 +636,10 @@ export function KpiAndActionPlanTab({
               <div>
                 <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-[#2554D4]" />
-                  Step 1 — Develop Department Action Plan
+                  Step 1 — Develop Subject Leader Action Plan (Ofsted / BSO Standard)
                 </h3>
                 <p className="text-xs text-slate-600">
-                  Link actions directly to live KPI baselines, assign an owner, define milestones, and track execution through final evaluation.
+                  Structured around Intent, Implementation &amp; Impact with SDP links, baseline audit evidence, CPD/budget, monitoring methods, and SLT sign-off.
                 </p>
               </div>
               <button
@@ -553,7 +655,7 @@ export function KpiAndActionPlanTab({
             <form onSubmit={handleCreateActionPlan} className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div className="lg:col-span-2">
-                  <label className="block font-bold text-slate-700 mb-1">Action Plan Goal</label>
+                  <label className="block font-bold text-slate-700 mb-1">Action Plan Priority / Goal</label>
                   <input
                     type="text"
                     value={planTitle}
@@ -562,6 +664,36 @@ export function KpiAndActionPlanTab({
                     className="studio-input w-full py-1.5 px-3 text-xs"
                   />
                 </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Ofsted / BSO Inspection Area</label>
+                  <select
+                    value={planOfstedArea}
+                    onChange={(e) =>
+                      setPlanOfstedArea(e.target.value as NonNullable<ActionPlanItem['ofstedArea']>)
+                    }
+                    className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
+                  >
+                    <option value="Quality of Education (Intent)">Quality of Education (Intent)</option>
+                    <option value="Quality of Education (Implementation)">Quality of Education (Implementation)</option>
+                    <option value="Quality of Education (Impact)">Quality of Education (Impact)</option>
+                    <option value="Behaviour & Attitudes">Behaviour &amp; Attitudes</option>
+                    <option value="Personal Development & E-Safety">Personal Development &amp; E-Safety</option>
+                    <option value="Leadership & Management">Leadership &amp; Management</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">School Development Plan (SDP) Link</label>
+                  <input
+                    type="text"
+                    value={planSdpPriority}
+                    onChange={(e) => setPlanSdpPriority(e.target.value)}
+                    placeholder="e.g. SDP 1: Digital Literacy"
+                    className="studio-input w-full py-1.5 px-3 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Linked Live KPI</label>
                   <select
@@ -577,7 +709,7 @@ export function KpiAndActionPlanTab({
                   </select>
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Target KPI &amp; Due Date</label>
+                  <label className="block font-bold text-slate-700 mb-1">Target KPI &amp; Review Date</label>
                   <div className="flex gap-1.5">
                     <input
                       type="number"
@@ -593,11 +725,8 @@ export function KpiAndActionPlanTab({
                     />
                   </div>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Lead Owner</label>
+                  <label className="block font-bold text-slate-700 mb-1">Subject Lead / Owner</label>
                   <input
                     type="text"
                     value={planOwner}
@@ -606,24 +735,88 @@ export function KpiAndActionPlanTab({
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Success Criteria</label>
+                  <label className="block font-bold text-slate-700 mb-1">SLT / Governor Sign-Off</label>
                   <input
                     type="text"
-                    value={planCriteria}
-                    onChange={(e) => setPlanCriteria(e.target.value)}
-                    placeholder="Measurable evidence of success"
+                    value={planSltSignOff}
+                    onChange={(e) => setPlanSltSignOff(e.target.value)}
+                    placeholder="e.g. Head of Primary / SLT"
+                    className="studio-input w-full py-1.5 px-3 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Starting Point &amp; Audit Evidence</label>
+                  <input
+                    type="text"
+                    value={planStartingEvidence}
+                    onChange={(e) => setPlanStartingEvidence(e.target.value)}
+                    placeholder="What current data / work scrutiny shows..."
                     className="studio-input w-full py-1.5 px-3 text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Resources Required</label>
+                  <label className="block font-bold text-slate-700 mb-1">SMART Success Criteria (Pupil Impact)</label>
                   <input
                     type="text"
-                    value={planResources}
-                    onChange={(e) => setPlanResources(e.target.value)}
-                    placeholder="Simulators, CPD, desk scaffolds..."
+                    value={planCriteria}
+                    onChange={(e) => setPlanCriteria(e.target.value)}
+                    placeholder="Measurable evidence of pupil progress"
                     className="studio-input w-full py-1.5 px-3 text-xs"
                   />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">CPD, Time &amp; Budget Resources</label>
+                  <input
+                    type="text"
+                    value={planCpdBudget}
+                    onChange={(e) => setPlanCpdBudget(e.target.value)}
+                    placeholder="CPD sessions, hardware, QAR cost..."
+                    className="studio-input w-full py-1.5 px-3 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 space-y-2">
+                <span className="block font-bold text-slate-700">
+                  Monitoring &amp; Quality Assurance Methods (Ofsted Deep-Dive Evidence):
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      'Lesson Observation',
+                      'Work Scrutiny',
+                      'Pupil Voice',
+                      'AfL Data Review',
+                      'Book/Portfolio Look',
+                      'Parent Feedback',
+                    ] as const
+                  ).map((method) => {
+                    const active = planMonitoringMethods.includes(method);
+                    return (
+                      <button
+                        key={method}
+                        type="button"
+                        onClick={() =>
+                          setPlanMonitoringMethods((prev) =>
+                            prev.includes(method)
+                              ? prev.filter((m) => m !== method)
+                              : [...prev, method]
+                          )
+                        }
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                          active
+                            ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                            : 'border-slate-300 bg-white text-slate-700 hover:bg-blue-50'
+                        }`}
+                      >
+                        {active ? '✓ ' : '+ '}
+                        {method}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

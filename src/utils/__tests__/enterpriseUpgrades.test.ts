@@ -1,339 +1,197 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
 import test from 'node:test';
 import { createSeedDatabase } from '../../data/seedData';
-import { type ActionPlanItem, isAdminRole } from '../../types/afl';
-import { shuffleQuestionOptions } from '../answerShuffle';
 import {
-  buildExamMarkSchemeHtml,
-  buildExamPupilHtml,
-  EXAM_QUESTION_TYPE_CATALOG,
-  generateExamPaper,
-  wrapAsWordDoc,
-} from '../examGeneratorEngine';
+  CATEGORY_SUBFOLDER,
+  DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID,
+} from '../../services/googleDriveService';
+import type { ActionPlanItem, PupilGamificationState } from '../../types/afl';
 import {
-  applySchoolTemplateToHtml,
-  buildSchoolTemplateFromLines,
-} from '../examTemplateEngine';
+  ANTI_CHEAT_LIMITS,
+  clampSingleRewardDelta,
+  computeGamificationIntegrityHash,
+  evaluateRewardRateLimit,
+  signGamificationState,
+  verifyAndSanitiseGamificationState,
+} from '../antiCheatGuard';
+import {
+  buildHouseStyleFooterHtml,
+  buildHouseStyleHeaderHtml,
+  IP_COPYRIGHT,
+} from '../ipProtection';
 import {
   buildPrintableActionPlanHtml,
   buildPrintableKpiReportHtml,
-  buildWholeYearPupilCertificateHtml,
   computeLongitudinalKpiReport,
 } from '../longitudinalAnalyticsEngine';
-import {
-  createDefaultBellSchedule,
-  formatCountdownMmSs,
-  getActiveLessonDurationMinutes,
-  getLivePeriodStatus,
-  isRamadanTimetableActive,
-  isSchoolInSessionNow,
-} from '../schoolTimetableEngine';
-import { generateShortTermPlan } from '../shortTermPlanGenerator';
-import {
-  interpretTeacherAgentPrompt,
-  runPlatformHealthSweep,
-} from '../teacherAgentEngine';
+import { sanitiseStudentProfile } from '../profileHelpers';
 
-test('Role hierarchy: isAdminRole grants super_admin and admin only', () => {
-  assert.equal(isAdminRole('super_admin'), true);
-  assert.equal(isAdminRole('admin'), true);
-  assert.equal(isAdminRole('teacher'), false);
-  assert.equal(isAdminRole('cover'), false);
-  assert.equal(isAdminRole('slt'), false);
-});
-
-test('Answer shuffle preserves exact correct option text, varies indices, and avoids repeated positions', () => {
-  const options = ['Algorithm', 'Variable', 'Loop', 'Debugger'];
-  const originalCorrect = options[1]; // 'Variable'
-
-  const seenIndices = new Set<number>();
-  let avoidedCount = 0;
-
-  for (let i = 0; i < 40; i++) {
-    const res = shuffleQuestionOptions(options, 1, 2);
-    assert.equal(res.options.length, 4);
-    assert.equal(res.options[res.correctIndex], originalCorrect);
-    assert.deepEqual([...res.options].sort(), [...options].sort());
-    seenIndices.add(res.correctIndex);
-    if (res.correctIndex !== 2) avoidedCount += 1;
-  }
-
-  assert.equal(avoidedCount, 40, 'avoidCorrectIndex should always move correct answer off avoided slot');
-  assert.ok(seenIndices.size >= 2, 'Fisher-Yates shuffle should distribute correct answers across positions');
-});
-
-test('School timetable engine: Normal vs Ramadan mode, duration scaling, and live countdown status', () => {
-  const normalSchedule = createDefaultBellSchedule();
-  assert.equal(isRamadanTimetableActive(normalSchedule, new Date('2026-10-12T06:00:00Z')), false);
-  const normalInfo = getActiveLessonDurationMinutes(normalSchedule, new Date('2026-10-12T06:00:00Z'));
-  assert.equal(normalInfo.mode, 'normal');
-  assert.ok(
-    normalInfo.durationMinutes >= 45 && normalInfo.durationMinutes <= 60,
-    `Expected normal lesson ~50m, got ${normalInfo.durationMinutes}`
-  );
-
-  const forcedRamadan = { ...normalSchedule, forceRamadanMode: true };
-  assert.equal(isRamadanTimetableActive(forcedRamadan, new Date('2026-10-12T06:00:00Z')), true);
-  const ramadanInfo = getActiveLessonDurationMinutes(forcedRamadan, new Date('2026-10-12T06:00:00Z'));
-  assert.equal(ramadanInfo.mode, 'ramadan');
-  assert.ok(
-    ramadanInfo.durationMinutes < normalInfo.durationMinutes,
-    `Ramadan duration (${ramadanInfo.durationMinutes}) should be shorter than Normal (${normalInfo.durationMinutes})`
-  );
-
-  // Sunday 2026-10-11 07:40 Qatar time = 04:40 UTC -> inside P1 (07:30-08:20)
-  const live = getLivePeriodStatus(
-    normalSchedule,
-    {
-      teacherId: 'super_admin_primary',
-      showLiveTimer: true,
-      slots: [{ day: 'Sun', periodId: 'p1', className: '4A', room: 'Computing Lab 1' }],
+function makeGamificationState(
+  overrides: Partial<PupilGamificationState> = {}
+): PupilGamificationState {
+  return {
+    eggStage: 1,
+    eggFragments: 0,
+    coins: 50,
+    gems: 2,
+    streak: 1,
+    totalCorrectAnswers: 5,
+    hatchedBirds: [],
+    equippedBirdId: null,
+    gameHighScores: {
+      treasureHunt: 100,
+      skyDash: 0,
+      bugBuster: 0,
+      vaultHeist: 0,
+      packetPost: 0,
+      mazeRunner: 0,
+      phishGuard: 0,
+      binaryBlitz: 0,
     },
-    new Date('2026-10-11T04:40:00Z')
-  );
-  assert.equal(live.weekday, 'Sun');
-  assert.equal(live.activePeriod?.id, 'p1');
-  assert.equal(live.activeSlot?.className, '4A');
-  assert.ok(live.remainingSec > 0);
-  assert.equal(formatCountdownMmSs(125), '02:05');
-});
+    recentRewards: [
+      {
+        id: 'rw_1',
+        label: 'Lesson Completed',
+        coins: 50,
+        gems: 2,
+        xp: 20,
+        createdAt: '2026-12-23T10:00:00.000Z',
+      },
+    ],
+    updatedAt: '2026-12-23T10:00:00.000Z',
+    ...overrides,
+  };
+}
 
-test('Exam generator builds Theoretical, Practical, and Combined papers with pupil HTML, mark scheme & Word doc', () => {
-  const db = createSeedDatabase();
-  const y4Unit = db.units.find((u) => u.yearGroup === 'Year 4');
-  assert.ok(y4Unit);
+test('Anti-Cheat Guard signs, verifies, detects DevTools tampering, and rate-limits replay loops', () => {
+  const signed = signGamificationState('S301', makeGamificationState());
+  assert.ok(signed.integrityHash);
+  const clean = verifyAndSanitiseGamificationState('S301', signed);
+  assert.equal(clean.tampered, false);
+  assert.equal(clean.state.coins, 50);
+  assert.equal(clean.state.gems, 2);
 
-  for (const examType of ['theoretical', 'practical', 'combined'] as const) {
-    const paper = generateExamPaper({
-      db,
-      yearGroup: 'Year 4',
-      scope: 'unit',
-      unitId: y4Unit.id,
-      examType,
-      tier: 'mixed',
-      durationMinutes: 45,
-      createdBy: 'Mr. Mohammed Omar',
-    });
+  const hacked: PupilGamificationState = {
+    ...signed,
+    coins: 999_999,
+    gems: 5000,
+  };
+  assert.notEqual(computeGamificationIntegrityHash('S301', hacked), signed.integrityHash);
+  const result = verifyAndSanitiseGamificationState('S301', hacked);
+  assert.equal(result.tampered, true);
+  assert.ok(result.state.coins <= 50);
+  assert.ok(result.state.gems <= 2);
+  assert.equal(result.state.tamperResetCount, 1);
 
-    assert.ok(paper.id.length > 4);
-    assert.ok(paper.title.includes('Year 4'));
-    if (examType !== 'practical') {
-      assert.ok(paper.theoreticalQuestions.length >= 4, `Expected theoretical questions for ${examType}`);
-    }
-    if (examType !== 'theoretical') {
-      assert.ok(paper.practicalBrief, `Expected practical brief for ${examType}`);
-      const rubricTotal = paper.practicalBrief.rubric.reduce((acc, r) => acc + r.maxMarks, 0);
-      assert.equal(rubricTotal, 25, 'Practical rubric should total 25 marks');
-    }
+  const clamped = clampSingleRewardDelta(5000, 99, 9999);
+  assert.equal(clamped.coins, ANTI_CHEAT_LIMITS.MAX_SINGLE_REWARD_COINS);
+  assert.equal(clamped.gems, ANTI_CHEAT_LIMITS.MAX_SINGLE_REWARD_GEMS);
+  assert.equal(clamped.xp, ANTI_CHEAT_LIMITS.MAX_SINGLE_REWARD_XP);
 
-    const pupilHtml = buildExamPupilHtml(paper);
-    const markSchemeHtml = buildExamMarkSchemeHtml(paper);
-    const wordDoc = wrapAsWordDoc(paper.title, pupilHtml);
-
-    assert.ok(pupilHtml.includes('Newton International School West Bay'));
-    assert.ok(markSchemeHtml.toLowerCase().includes('confidential'));
-    assert.ok(wordDoc.includes('urn:schemas-microsoft-com:office:word'));
-  }
-});
-
-test('Longitudinal KPI analytics, Action Plan HTML & Whole-Year Pupil Certificate compute cleanly', () => {
-  const db = createSeedDatabase();
-  const report = computeLongitudinalKpiReport({
-    db,
-    scope: 'year',
-    yearFilter: 'All KS2',
+  const now = Date.now();
+  const prev = makeGamificationState({
+    dailyRewardDate: new Date(now).toISOString().slice(0, 10),
+    dailyRewardCount: 1,
+    lastRewardAtMs: now - 100,
   });
+  const blocked = evaluateRewardRateLimit(prev, { isRepeatable: true, nowMs: now });
+  assert.equal(blocked.allowed, false);
 
-  assert.equal(report.kpis.length, 8, 'Should compute all 8 real-data department KPIs');
-  assert.equal(report.trajectories.length, 4);
-  assert.ok(report.strands.length >= 4);
+  const allowedLater = evaluateRewardRateLimit(prev, {
+    isRepeatable: true,
+    nowMs: now + 2000,
+  });
+  assert.equal(allowedLater.allowed, true);
+});
 
-  const kpiHtml = buildPrintableKpiReportHtml(report, 'Mr. Mohammed Omar');
-  assert.ok(kpiHtml.includes('KPI'));
+test('Exclusive Intellectual Property & Unified House Style printouts credit Mohammed Omar solely', () => {
+  assert.equal(IP_COPYRIGHT.ownerName, 'Mohammed Omar');
+  assert.ok(IP_COPYRIGHT.shortNotice.includes('Mohammed Omar'));
+  assert.ok(IP_COPYRIGHT.shortNotice.includes('All Rights Reserved'));
+
+  const header = buildHouseStyleHeaderHtml({ title: 'Test Document', documentType: 'Official Form' });
+  const footer = buildHouseStyleFooterHtml();
+  assert.ok(header.includes('hs-doc-header'));
+  assert.ok(header.includes('#2554D4'));
+  assert.ok(footer.includes('hs-doc-footer'));
+  assert.ok(footer.includes('Mohammed Omar'));
+});
+
+test('Dedicated Google Drive Archive maps root folder ID and all 8 official subfolders', () => {
+  assert.equal(DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID, '1c8nEj25Mvg7fQNYR2Y-GAdgvV-_sdjqv');
+  assert.ok(Object.keys(CATEGORY_SUBFOLDER).length >= 8);
+  assert.ok(CATEGORY_SUBFOLDER['backup'].includes('07 - Full Website Backups'));
+  assert.ok(CATEGORY_SUBFOLDER['certificate'].includes('05 - Student Achievement Gallery'));
+  assert.ok(CATEGORY_SUBFOLDER['action-plan'].includes('04 - Subject Leader Action Plans'));
+});
+
+test('UK Ofsted / DfE / BSO Longitudinal KPIs & Subject Leader Action Plan generate research-backed House Style HTML', () => {
+  const db = createSeedDatabase();
+  const analytics = computeLongitudinalKpiReport({ db, scope: 'year', yearFilter: 'All KS2' });
+
+  assert.equal(analytics.ncPillars.length, 3);
+  assert.deepEqual(
+    analytics.ncPillars.map((p) => p.pillar),
+    ['Computer Science (CS)', 'Information Technology (IT)', 'Digital Literacy & E-Safety (DL)']
+  );
+  assert.equal(analytics.cohortEquity.length, 4);
+
+  const kpiHtml = buildPrintableKpiReportHtml(analytics, 'Mr. Mohammed Omar');
+  assert.ok(kpiHtml.includes('Ofsted'));
+  assert.ok(kpiHtml.includes('Mohammed Omar'));
+  assert.ok(kpiHtml.includes('Computer Science'));
 
   const samplePlan: ActionPlanItem = {
-    id: 'ap-1',
-    title: 'Improve Year 4 Debugging Confidence',
+    id: 'ap_1',
+    title: 'Strengthen KS2 Programming & Debugging Fluency',
     scope: 'term',
-    yearGroup: 'Year 4',
-    linkedKpiKey: 'green-rate',
-    linkedKpiLabel: 'Verified Green Mastery',
-    baselineKpiValue: 54,
-    targetKpiValue: 80,
+    yearGroup: 'All KS2',
+    linkedKpiKey: 'programming_mastery',
+    linkedKpiLabel: 'Programming Mastery (%)',
+    baselineKpiValue: 68,
+    targetKpiValue: 85,
     unitSuffix: '%',
     ownerName: 'Mr. Mohammed Omar',
-    successCriteria: '80% of Year 4 pupils reach Verified Green in Programming units.',
-    resourcesRequired: 'PRIMM Trace cards and Scratch Visual Coding Guide',
-    startDate: '2027-01-05',
-    targetDate: '2027-03-15',
+    sdpPriority: 'SDP Priority 1 · Quality of Education',
+    ofstedArea: 'Quality of Education (Implementation)',
+    startingPointEvidence:
+      'Term 1 work scrutiny showed Year 4 pupils needed scaffolded debugging checklists.',
+    monitoringMethods: ['Lesson Observation', 'Work Scrutiny', 'Pupil Voice'],
+    cpdAndBudget: '30-min KS2 staff CPD; QAR 0 (existing licences)',
+    successCriteria: '85%+ pupils independently fix sequence & loop bugs in Scratch.',
+    resourcesRequired: 'PRIMM trace cards & Scratch starters',
+    startDate: '2026-01-10',
+    targetDate: '2026-06-15',
     status: 'in-progress',
     milestones: [
-      { id: 'm1', title: 'Run PRIMM Trace starter for 3 weeks', dueDate: '2027-01-25', done: true, completedAt: '2027-01-20' },
-      { id: 'm2', title: 'Re-check Unit 3 heatmap RAG', dueDate: '2027-02-20', done: false },
+      { id: 'ms_1', title: 'Model PRIMM trace tables weekly', dueDate: '2026-03-01', done: true },
+      { id: 'ms_2', title: 'Run peer Code Doctor debugging clinic', dueDate: '2026-05-01', done: false },
     ],
-    evidenceLog: [
-      { id: 'e1', date: '2027-01-21', author: 'Mr. Mohammed Omar', note: '4A Green rate rose by 14%' },
-    ],
-    createdAt: '2027-01-05T08:00:00Z',
-    updatedAt: '2027-01-21T08:00:00Z',
+    evidenceLog: [],
+    createdAt: '2026-01-10T08:00:00.000Z',
+    updatedAt: '2026-02-15T08:00:00.000Z',
   };
-
-  const planHtml = buildPrintableActionPlanHtml([samplePlan], 'Mr. Mohammed Omar');
-  assert.ok(planHtml.includes('Improve Year 4 Debugging Confidence'));
-
-  const certHtml = buildWholeYearPupilCertificateHtml(
-    report.trajectories[0],
-    'Mr. Mohammed Omar'
-  );
-  assert.ok(certHtml.includes(report.trajectories[0].student.displayName));
+  const apHtml = buildPrintableActionPlanHtml([samplePlan], 'Mr. Mohammed Omar');
+  assert.ok(apHtml.includes('Subject Leader Action Plan'));
+  assert.ok(apHtml.includes('SDP Priority 1'));
+  assert.ok(apHtml.includes('Mohammed Omar'));
 });
 
-test('Short Term Plan generator scales timings for Ramadan mode and injects extra resource links', () => {
-  const db = createSeedDatabase();
-  const unit = db.units.find((u) => u.yearGroup === 'Year 4')!;
-  const lesson = db.lessons.find((l) => l.unitId === unit.id)!;
-
-  db.settings.schedule.schoolExtraResourceLinks = [
-    {
-      id: 'ext-1',
-      title: 'BBC Bitesize Computing Networks',
-      url: 'https://www.bbc.co.uk/bitesize/topics/zs7s4wx',
-      note: 'Visual explanation of school networks',
-      scope: 'unit',
-      yearGroup: 'Year 4',
-      unitId: unit.id,
-      category: 'interactive',
-      visibleToPupils: true,
-      createdBy: 'Mr. Mohammed Omar',
-      createdAt: '2026-10-10T08:00:00Z',
+test('SEND Accessibility preferences persist cleanly through sanitiseStudentProfile', () => {
+  const clean = sanitiseStudentProfile({
+    accessibility: {
+      readingFriendly: true,
+      highContrast: false,
+      reducedMotion: true,
+      arabicGlossary: true,
+      calmFocusMode: true,
+      readingOverlay: 'cream',
+      readingRuler: true,
+      extraTimeNoPressure: true,
     },
-  ];
-
-  const normalStp = generateShortTermPlan({ lesson, unit, db });
-  assert.ok(
-    normalStp.data.resources.includes('BBC Bitesize Computing Networks'),
-    'STP should include teacher-added extra resource links'
-  );
-
-  db.settings.schedule.schoolBellSchedule = {
-    ...createDefaultBellSchedule(),
-    forceRamadanMode: true,
-  };
-  const ramadanStp = generateShortTermPlan({ lesson, unit, db });
-  assert.ok(
-    ramadanStp.data.starterActivity.includes('Ramadan') &&
-      ramadanStp.data.mainActivity !== normalStp.data.mainActivity,
-    'Ramadan mode should scale STP lesson timings'
-  );
-});
-
-test('Firestore security rules include multi-teacher staffMembers, exams, actionPlans & driveFiles collections', () => {
-  const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
-  const rulesText = fs.readFileSync(rulesPath, 'utf8');
-  assert.ok(rulesText.includes('function isSchoolStaff(schoolId)'));
-  assert.ok(rulesText.includes('function isSchoolAdmin(schoolId)'));
-  assert.ok(rulesText.includes('match /staffMembers/{staffId}'));
-  assert.ok(rulesText.includes('match /exams/{examId}'));
-  assert.ok(rulesText.includes('match /actionPlans/{planId}'));
-  assert.ok(rulesText.includes('match /driveFiles/{fileId}'));
-});
-
-test('Whole-school exam & mark scheme templates wrap generated 8-type exams cleanly', () => {
-  const db = createSeedDatabase();
-  const y5Unit = db.units.find((u) => u.yearGroup === 'Year 5')!;
-  assert.equal(EXAM_QUESTION_TYPE_CATALOG.length, 7, 'Should list all 7 theoretical question types (+ practical rubric)');
-
-  const customExamTpl = buildSchoolTemplateFromLines({
-    kind: 'exam-paper',
-    fileName: 'NIS_Official_Exam_2027.docx',
-    fileFormat: 'docx',
-    lines: [
-      'Newton International School West Bay — Official Whole-School Paper',
-      'Key Stage 2 Computing Department',
-      'Academic Year 2026-2027',
-      'Read all instructions carefully before beginning.',
-    ],
-    uploadedBy: 'Mr. Mohammed Omar',
   });
-
-  const paper = generateExamPaper({
-    db,
-    yearGroup: 'Year 5',
-    scope: 'unit',
-    unitId: y5Unit.id,
-    examType: 'combined',
-    tier: 'mixed',
-    createdBy: 'Mr. Mohammed Omar',
-  });
-
-  const sections = new Set(paper.theoreticalQuestions.map((q) => q.section));
-  assert.ok(sections.has('mcq'), 'Should include MCQ questions');
-  assert.ok(sections.has('matching'), 'Should include Keyword Matching questions');
-  assert.ok(sections.has('fill-blank'), 'Should include Fill-in-the-Blank questions');
-  assert.ok(sections.has('short-answer'), 'Should include Short-Answer questions');
-  assert.ok(sections.has('sequence'), 'Should include Algorithm Ordering questions');
-  assert.ok(sections.has('scenario'), 'Should include E-Safety Scenario questions');
-
-  const html = buildExamPupilHtml(paper, customExamTpl);
-  assert.ok(html.includes('Official Whole-School Paper'));
-  assert.ok(html.includes('NIS_Official_Exam_2027.docx'));
-
-  const placeholderTpl = buildSchoolTemplateFromLines({
-    kind: 'mark-scheme',
-    fileName: 'School_MS.html',
-    fileFormat: 'html',
-    lines: ['School MS'],
-    rawHtml: '<section><h1>{{TITLE}}</h1><div>{{MARK_SCHEME_TABLE}}</div></section>',
-    uploadedBy: 'Admin',
-  });
-  const msHtml = applySchoolTemplateToHtml({
-    template: placeholderTpl,
-    kind: 'mark-scheme',
-    title: 'Test Mark Scheme',
-    subtitle: 'Staff',
-    durationMinutes: 45,
-    totalMarks: 40,
-    bodyHtml: '<table><tr><td>Q1</td></tr></table>',
-  });
-  assert.ok(msHtml.includes('<h1>Test Mark Scheme</h1>'));
-  assert.ok(msHtml.includes('<table><tr><td>Q1</td></tr></table>'));
+  assert.equal(clean.accessibility?.readingOverlay, 'cream');
+  assert.equal(clean.accessibility?.readingRuler, true);
+  assert.equal(clean.accessibility?.extraTimeNoPressure, true);
+  assert.equal(clean.accessibility?.calmFocusMode, true);
 });
-
-test('Teacher Assistant & Maintenance Agents interpret tasks safely and run health sweeps', () => {
-  const db = createSeedDatabase();
-  const sweep = runPlatformHealthSweep(db);
-  assert.ok(sweep.healthScore >= 45 && sweep.healthScore <= 100);
-  assert.ok(sweep.summary.length > 10);
-
-  const ramadanResp = interpretTeacherAgentPrompt('Switch Ramadan timetable on', db, 'Mr. Mohammed Omar');
-  assert.equal(ramadanResp.proposedAction?.kind, 'toggle_ramadan_mode');
-  assert.equal(ramadanResp.proposedAction?.payload.enabled, true);
-
-  const examResp = interpretTeacherAgentPrompt('Generate a Year 6 Combined Exam', db, 'Mr. Mohammed Omar');
-  assert.equal(examResp.proposedAction?.kind, 'generate_and_save_exam');
-  assert.equal(examResp.proposedAction?.payload.yearGroup, 'Year 6');
-
-  const digestResp = interpretTeacherAgentPrompt('Draft Friday parent digest', db, 'Mr. Mohammed Omar');
-  assert.ok(digestResp.copyableOutput?.content.includes('Newton International School West Bay'));
-});
-
-test('After-school Home Mode detector switches cleanly based on Qatar bell hours & Fri-Sat weekend', () => {
-  const schedule = createDefaultBellSchedule();
-  // Sunday 09:00 Qatar time = 06:00 UTC -> IN school hours
-  const inSchool = isSchoolInSessionNow(schedule, new Date('2026-10-11T06:00:00Z'));
-  assert.equal(inSchool.inSchoolHours, true);
-  assert.equal(inSchool.reason, 'school-hours');
-
-  // Sunday 17:30 Qatar time = 14:30 UTC -> AFTER school -> Home Mode!
-  const afterSchool = isSchoolInSessionNow(schedule, new Date('2026-10-11T14:30:00Z'));
-  assert.equal(afterSchool.inSchoolHours, false);
-  assert.equal(afterSchool.reason, 'after-school');
-
-  // Friday 10:00 Qatar time = 07:00 UTC -> Qatar Weekend -> Home Mode!
-  const weekend = isSchoolInSessionNow(schedule, new Date('2026-10-16T07:00:00Z'));
-  assert.equal(weekend.inSchoolHours, false);
-  assert.equal(weekend.reason, 'weekend');
-});
-

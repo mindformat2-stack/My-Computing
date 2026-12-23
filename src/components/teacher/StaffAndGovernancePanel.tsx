@@ -9,6 +9,7 @@ import {
   FolderCog,
   Moon,
   Plus,
+  RefreshCw,
   RotateCcw,
   Shield,
   ShieldCheck,
@@ -22,6 +23,12 @@ import { ACADEMIC_CALENDAR_WEEKS } from '../../data/academicCalendar';
 import { createStaffFirebaseAccount } from '../../firebase';
 import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
+import {
+  backupWholeWebsiteToGoogleDrive,
+  DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID,
+  DEDICATED_GOOGLE_DRIVE_ROOT_URL,
+  getEffectiveSchoolDriveFolderId,
+} from '../../services/googleDriveService';
 import type { StaffAccount, TeacherRole, YearGroup } from '../../types/afl';
 import { getEffectiveBellSchedule } from '../../utils/schoolTimetableEngine';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
@@ -62,9 +69,13 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
   const [creating, setCreating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [backingUp, setBackingUp] = useState(false);
+  const [syncingNow, setSyncingNow] = useState(false);
 
-  // School Drive Config State
-  const [folderIdInput, setFolderIdInput] = useState(db.settings.schedule.schoolDriveFolderId ?? '');
+  // School Drive Config State (pre-linked to dedicated MyComputing Official Archive)
+  const [folderIdInput, setFolderIdInput] = useState(
+    () => getEffectiveSchoolDriveFolderId() || DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID
+  );
   const [driveStatus, setDriveStatus] = useState<{
     configured: boolean;
     serviceAccountEmail: string | null;
@@ -547,28 +558,78 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
         </section>
 
         <section className="studio-card p-5 space-y-3.5">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B6650]">
-            <FolderCog className="h-4 w-4" />
-            Central School Google Drive Archive Folder
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B6650]">
+              <FolderCog className="h-4 w-4" />
+              Dedicated Google Drive Archive, Backup &amp; Synchronisation
+            </div>
+            <a
+              href={DEDICATED_GOOGLE_DRIVE_ROOT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Open Google Drive Archive
+            </a>
           </div>
           <p className="text-xs text-slate-600">
-            All Admin exports, Exams, KPIs, and Action Plans upload straight into organised subfolders inside this shared School Drive folder.
+            Pre-linked to your dedicated Google Drive archive (8 organised subfolders for Lesson Plans, Exams, KPIs, Action Plans, Achievement Certificates, Activity Logs, Backups &amp; Templates).
           </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={backingUp}
+              onClick={async () => {
+                setBackingUp(true);
+                try {
+                  const res = await backupWholeWebsiteToGoogleDrive(actorName, 'school');
+                  flashNotice(res.message);
+                } finally {
+                  setBackingUp(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-60"
+            >
+              <CloudUpload className="h-3.5 w-3.5" />
+              {backingUp ? 'Backing Up to Drive…' : 'Backup Whole Website to Google Drive'}
+            </button>
+
+            <button
+              type="button"
+              disabled={syncingNow}
+              onClick={async () => {
+                setSyncingNow(true);
+                try {
+                  const res = await dataService.synchroniseWebsiteNow(actorName);
+                  flashNotice(res.message);
+                } finally {
+                  setSyncingNow(false);
+                }
+              }}
+              className="studio-btn-primary text-xs px-3.5 py-2 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
+              {syncingNow ? 'Synchronising…' : 'Synchronise Website'}
+            </button>
+          </div>
+
           <div className="flex gap-2">
             <input
               type="text"
               value={folderIdInput}
               onChange={(e) => setFolderIdInput(e.target.value)}
-              placeholder="Paste Google Drive Folder ID (from folder URL)"
+              placeholder="Dedicated Google Drive Folder ID"
               className="studio-input flex-1 py-1.5 px-3 text-xs font-mono"
             />
             <button
               type="button"
               onClick={() => {
                 dataService.setSchoolDriveFolderId(folderIdInput);
-                flashNotice('Central School Google Drive Folder ID saved.');
+                flashNotice('Dedicated Google Drive Folder ID saved.');
               }}
-              className="studio-btn-primary text-xs px-3.5 py-1.5 whitespace-nowrap"
+              className="studio-btn-secondary text-xs px-3.5 py-1.5 whitespace-nowrap"
             >
               Save Folder ID
             </button>
@@ -576,7 +637,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           {driveStatus?.serviceAccountEmail && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] text-emerald-950 flex items-center justify-between gap-2">
               <div className="truncate">
-                <strong>Share Folder With: </strong>
+                <strong>Linked Service Account: </strong>
                 <span className="font-mono">{driveStatus.serviceAccountEmail}</span>
               </div>
               <button

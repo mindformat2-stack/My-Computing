@@ -1,18 +1,28 @@
 import {
   Activity,
+  BookOpenCheck,
+  CalendarClock,
   Check,
+  CloudUpload,
   Crown,
   Download,
+  ExternalLink,
+  FileCheck2,
+  FolderOpen,
   Lock,
+  Palette,
   Pin,
+  RefreshCw,
   RotateCcw,
   Search,
+  Settings,
   Shield,
   Sliders,
   Sparkles,
   Trash2,
   Trophy,
   Unlock,
+  Users,
   Volume2,
   VolumeX,
   Wand2,
@@ -20,12 +30,18 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
+import {
+  backupWholeWebsiteToGoogleDrive,
+  DEDICATED_GOOGLE_DRIVE_ROOT_URL,
+} from '../../services/googleDriveService';
 import type {
   AbilityTier,
   PlatformActivityCategory,
   TeacherPlatformControls,
+  TermId,
   YearGroup,
 } from '../../types/afl';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { DslSafeguardingPanel } from './DslSafeguardingPanel';
 import { PupilActivityLogsPanel } from './PupilActivityLogsPanel';
 import { StaffAndGovernancePanel } from './StaffAndGovernancePanel';
@@ -118,13 +134,71 @@ function formatLogTime(iso: string): string {
 interface TeacherControlsAndLogsTabProps {
   actorName?: string;
   isAdmin?: boolean;
+  onNavigateTab?: (tabId: string) => void;
+  onOpenBrandStudio?: () => void;
+  onOpenSettings?: () => void;
+  onOpenPupilCodes?: () => void;
 }
 
 export function TeacherControlsAndLogsTab({
   actorName = 'Admin',
   isAdmin = true,
+  onNavigateTab,
+  onOpenBrandStudio,
+  onOpenSettings,
+  onOpenPupilCodes,
 }: TeacherControlsAndLogsTabProps = {}) {
   const db = useAfLDatabase();
+  const teacherProfile = useMemo(
+    () => sanitiseTeacherProfile(db.settings.teacherProfile),
+    [db.settings.teacherProfile]
+  );
+
+  // Universal Control Panel Quick Customiser state
+  const [draftTeacherName, setDraftTeacherName] = useState(teacherProfile.displayName);
+  const [draftRoleTitle, setDraftRoleTitle] = useState(teacherProfile.roleTitle);
+  const [customiserNotice, setCustomiserNotice] = useState<string | null>(null);
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [backupBusy, setBackupBusy] = useState(false);
+
+  useEffect(() => {
+    setDraftTeacherName(teacherProfile.displayName);
+    setDraftRoleTitle(teacherProfile.roleTitle);
+  }, [teacherProfile.displayName, teacherProfile.roleTitle]);
+
+  const flashCustomiserNotice = (msg: string) => {
+    setCustomiserNotice(msg);
+    window.setTimeout(() => setCustomiserNotice(null), 4200);
+  };
+
+  const handleSaveProfileQuick = () => {
+    if (!draftTeacherName.trim()) return;
+    dataService.updateTeacherProfile({
+      displayName: draftTeacherName.trim(),
+      roleTitle: draftRoleTitle.trim() || teacherProfile.roleTitle,
+    });
+    flashCustomiserNotice('Saved school teacher display name & role title across the website.');
+  };
+
+  const handleSyncWebsiteNow = async () => {
+    setSyncBusy(true);
+    try {
+      const res = await dataService.synchroniseWebsiteNow(actorName);
+      flashCustomiserNotice(res.message);
+    } finally {
+      setSyncBusy(false);
+    }
+  };
+
+  const handleBackupWholeSite = async () => {
+    setBackupBusy(true);
+    try {
+      const res = await backupWholeWebsiteToGoogleDrive(actorName, 'school');
+      flashCustomiserNotice(res.message);
+    } finally {
+      setBackupBusy(false);
+    }
+  };
 
   const allClasses = useMemo(() => {
     const set = new Set<string>();
@@ -353,32 +427,275 @@ export function TeacherControlsAndLogsTab({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* Header Banner */}
-      <section className="house-card-blue bg-white p-5 sm:p-6">
+      <section className="house-card-blue bg-white p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2554D4] text-white">
               <Shield className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
-                Teacher Controls, Forced Lessons &amp; Activity Log
+            <div className="min-w-0">
+              <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#111827]">
+                Control Panel — Full Website Management
               </h1>
               <p className="text-xs sm:text-sm text-[#475467]">
-                Push any lesson straight onto pupil screens, toggle every platform feature, manage scarce unit-wide rare birds, and monitor live activity.
+                Edit school settings, timings, terms, staff permissions, student controls, Google Drive backups, and live sync from one place.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-            <span className="rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-blue-900">
-              {activeForcedClassEntries.length + activeForcedYearEntries.length} Active Focus Lessons
-            </span>
-            <span className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-slate-800">
-              {activityLogs.length} Logged Events
-            </span>
+            <button
+              type="button"
+              disabled={syncBusy}
+              onClick={handleSyncWebsiteNow}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncBusy ? 'animate-spin' : ''}`} />
+              <span>{syncBusy ? 'Synchronising…' : 'Synchronise Website'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={backupBusy}
+              onClick={handleBackupWholeSite}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A] disabled:opacity-60"
+            >
+              <CloudUpload className="h-3.5 w-3.5" />
+              <span>{backupBusy ? 'Backing Up…' : 'Backup to Google Drive'}</span>
+            </button>
+            <a
+              href={DEDICATED_GOOGLE_DRIVE_ROOT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>Drive Archive</span>
+            </a>
           </div>
         </div>
+
+        {customiserNotice && (
+          <div
+            role="status"
+            className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-900"
+          >
+            {customiserNotice}
+          </div>
+        )}
+
+        {/* Universal Edit-Everything Platform Customiser */}
+        {isAdmin && (
+          <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sliders className="h-4 w-4 text-[#2554D4]" />
+                <h2 className="font-display text-sm font-extrabold text-slate-900">
+                  Edit Website Settings &amp; Jump to Any Editor
+                </h2>
+              </div>
+              <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#1E3A8A]">
+                {activeForcedClassEntries.length + activeForcedYearEntries.length} Focus Lessons ·{' '}
+                {activityLogs.length} Events
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                  Lead Teacher Name
+                </span>
+                <input
+                  type="text"
+                  value={draftTeacherName}
+                  onChange={(e) => setDraftTeacherName(e.target.value)}
+                  placeholder="Teacher name"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                />
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                  Teacher Role Title
+                </span>
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={draftRoleTitle}
+                    onChange={(e) => setDraftRoleTitle(e.target.value)}
+                    placeholder="Role title"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleSaveProfileQuick}
+                    className="shrink-0 rounded-xl bg-[#0F8B6D] px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-800"
+                  >
+                    Save
+                  </button>
+                </div>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                  Active Term &amp; Unlock Mode
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <select
+                    value={db.settings.schedule.activeTerm}
+                    onChange={(e) => {
+                      dataService.updateScheduleSettings({ activeTerm: e.target.value as TermId });
+                      flashCustomiserNotice(`Active Term updated to ${e.target.value}.`);
+                    }}
+                    aria-label="Active school term"
+                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                  >
+                    <option value="Term 1">Term 1</option>
+                    <option value="Term 2">Term 2</option>
+                    <option value="Term 3">Term 3</option>
+                  </select>
+                  <select
+                    value={db.settings.schedule.unlockMode}
+                    onChange={(e) => {
+                      dataService.updateScheduleSettings({
+                        unlockMode: e.target.value as 'calendar-auto' | 'manual',
+                      });
+                      flashCustomiserNotice(
+                        `Lesson unlock mode switched to ${e.target.value === 'manual' ? 'Manual Control' : 'Weekly Calendar'}.`
+                      );
+                    }}
+                    aria-label="Lesson unlock mode"
+                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                  >
+                    <option value="calendar-auto">Calendar</option>
+                    <option value="manual">Manual</option>
+                  </select>
+                </div>
+              </label>
+
+              <label className="block space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                  Auto-Lock &amp; Ramadan Mode
+                </span>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <select
+                    value={db.settings.schedule.teacherAutoLockMinutes ?? 10}
+                    onChange={(e) => {
+                      const mins = Number(e.target.value) as 5 | 10 | 15;
+                      dataService.updateScheduleSettings({ teacherAutoLockMinutes: mins });
+                      flashCustomiserNotice(`Teacher Auto-Lock set to ${mins} minutes.`);
+                    }}
+                    aria-label="Teacher auto lock timeout"
+                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                  >
+                    <option value={5}>Lock: 5m</option>
+                    <option value={10}>Lock: 10m</option>
+                    <option value={15}>Lock: 15m</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !db.settings.schedule.schoolBellSchedule?.forceRamadanMode;
+                      dataService.setForceRamadanMode(next, actorName);
+                      flashCustomiserNotice(
+                        next
+                          ? 'Ramadan timetable forced ON for all classes.'
+                          : 'Returned to Normal school timetable.'
+                      );
+                    }}
+                    className={`rounded-xl border px-2 py-2 text-xs font-extrabold transition-colors ${
+                      db.settings.schedule.schoolBellSchedule?.forceRamadanMode
+                        ? 'border-amber-400 bg-amber-100 text-amber-950'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {db.settings.schedule.schoolBellSchedule?.forceRamadanMode
+                      ? 'Ramadan: ON'
+                      : 'Ramadan: OFF'}
+                  </button>
+                </div>
+              </label>
+            </div>
+
+            {/* 1-Click Jump to Edit Any Area of the Platform */}
+            <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/80">
+              {onNavigateTab && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('timetable')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  >
+                    <CalendarClock className="h-3.5 w-3.5" />
+                    <span>Edit Bell Timings</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('curriculum')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  >
+                    <BookOpenCheck className="h-3.5 w-3.5" />
+                    <span>Edit Curriculum &amp; Units</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('resources')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5" />
+                    <span>Edit Links &amp; Answer Keys</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('exams')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  >
+                    <FileCheck2 className="h-3.5 w-3.5" />
+                    <span>Edit Exam Templates</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('students')}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>Manage Students</span>
+                  </button>
+                </>
+              )}
+              {onOpenBrandStudio && (
+                <button
+                  type="button"
+                  onClick={onOpenBrandStudio}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#0F8B6D] hover:text-[#0F8B6D]"
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  <span>Edit House Style</span>
+                </button>
+              )}
+              {onOpenPupilCodes && (
+                <button
+                  type="button"
+                  onClick={onOpenPupilCodes}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Print Student QR Cards</span>
+                </button>
+              )}
+              {onOpenSettings && (
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  <span>Calendar, PINs &amp; JSON Backup</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* WAVE A & D: SILENT LAB AUDIO CONTROL + WEEKLY BOSS QUEST + DSL SAFEGUARDING LOG */}

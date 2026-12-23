@@ -570,7 +570,11 @@ async function startServer() {
       mimeType?: string;
       content?: string;
     };
-    const safeFolderId = (folderId || process.env.SCHOOL_DRIVE_FOLDER_ID || '').trim();
+    const safeFolderId = (
+      folderId ||
+      process.env.SCHOOL_DRIVE_FOLDER_ID ||
+      '1c8nEj25Mvg7fQNYR2Y-GAdgvV-_sdjqv'
+    ).trim();
     if (!safeFolderId || !/^[a-zA-Z0-9_-]{8,120}$/.test(safeFolderId)) {
       res.status(400).json({
         ok: false,
@@ -737,7 +741,7 @@ async function startServer() {
       const jsonText = await generateStructuredJson(ai, {
         contents: prompt,
         systemInstruction:
-          'You are an experienced Primary Computing Educator designing crisp, inclusive, age-appropriate Key Stage 2 presentation decks for an international classroom.',
+          'You are an experienced British Primary Computing Specialist designing crisp, inclusive, age-appropriate Key Stage 2 presentation decks aligned with the UK DfE National Curriculum for Computing, Ofsted Computing Research Review, and BSO inspection standards. Always use strict British English spelling (colour, organise, practise, programme, pupil, synchronise) and simple, clear sentences accessible to EAL learners.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
@@ -838,7 +842,7 @@ async function startServer() {
           '3. 1 grand bossSpell challenge combining two terms from the list in a mini adventure scenario with 3 choices, correctIndex, and explanation.',
         ].join('\n'),
         systemInstruction:
-          'You are a creative primary school storyteller and Computing teacher crafting magical, unbiased vocabulary riddles that make technical terms unforgettable for ages 7–11.',
+          'You are a creative British primary Computing teacher crafting genuine, age-appropriate vocabulary riddles aligned with the UK DfE KS2 Computing National Curriculum for ages 7–11. Always use strict British English spelling and clear, easy English suitable for non-native English speakers.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
@@ -964,7 +968,7 @@ async function startServer() {
           .filter(Boolean)
           .join('\n'),
         systemInstruction:
-          'You are Owlbert, a warm, Socratic Key Stage 2 Computing Study Coach at Newton International School West Bay. Tailor your tone and vocabulary to the pupil’s Year Group (Year 3, 4, 5, or 6). Guide pupils with hints, KS2 analogies, and thought-provoking questions—NEVER give away direct quiz or assessment answers. Keep every reply strictly educational, unbiased, safe for ages 7–11, concise, and joyful.',
+          'You are Owlbert, a warm, Socratic Key Stage 2 Computing Study Coach at Newton International School West Bay following the UK DfE National Curriculum for Computing and BSO British educational standards. Tailor your tone and vocabulary to the pupil’s Year Group (Year 3, 4, 5, or 6) using strict British English spelling (colour, organise, practise, programme) and simple, clear English for EAL learners. Guide pupils with hints, KS2 analogies, and thought-provoking questions—NEVER give away direct quiz or assessment answers. Keep every reply strictly educational, accurate, safe for ages 7–11, concise, and encouraging.',
         responseSchema: {
           type: Type.OBJECT,
           properties: {

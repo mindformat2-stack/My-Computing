@@ -37,7 +37,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatShortQatarDate,
   getEffectiveTermContext,
@@ -47,6 +47,7 @@ import { KS2_TOOL_GUIDES } from '../../data/ks2ToolsLibrary';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLessonAudio } from '../../hooks/useLessonAudio';
+import { useRewardQueue } from '../../hooks/useRewardQueue';
 import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import { useOpenBugCount } from '../../services/domain';
@@ -61,6 +62,7 @@ import type {
 } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
+import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { buildCurriculumQuestionsForLesson } from '../../utils/magicalBirds';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { getSchoolHouseMeta, sanitiseTeacherProfile } from '../../utils/profileHelpers';
@@ -101,6 +103,9 @@ import { PupilWordWallView } from './PupilWordWallView';
 import { AutoLockCountdown, RagChoiceButton } from './RagControls';
 import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
 
+const AchievementGalleryView = lazy(() =>
+  import('./AchievementGalleryView').then((m) => ({ default: m.AchievementGalleryView }))
+);
 const AviaryAndMarketView = lazy(() =>
   import('./AviaryAndMarketView').then((m) => ({ default: m.AviaryAndMarketView }))
 );
@@ -139,6 +144,7 @@ type PupilTab =
   | 'pack'
   | 'games'
   | 'aviary'
+  | 'gallery'
   | 'journey'
   | 'wordwall'
   | 'trophies'
@@ -148,6 +154,40 @@ type PupilTab =
   | 'help';
 type LessonSubTab = 'learn' | 'presentation' | 'checkin';
 type ToolsSubTab = 'scratch' | 'ks2-tools';
+
+const VALID_PUPIL_TABS: readonly PupilTab[] = [
+  'pack',
+  'games',
+  'aviary',
+  'gallery',
+  'journey',
+  'wordwall',
+  'trophies',
+  'scratch',
+  'studio',
+  'profile',
+  'help',
+];
+const VALID_LESSON_SUBTABS: readonly LessonSubTab[] = ['learn', 'presentation', 'checkin'];
+
+function parsePupilHashRoute(studentCode: string): {
+  tab: PupilTab | null;
+  subTab: LessonSubTab | null;
+} {
+  try {
+    const parts = window.location.hash.replace(/^#\/?/, '').split('/');
+    if (parts[0] === 'pupil' && parts[1] === studentCode) {
+      const tab = VALID_PUPIL_TABS.includes(parts[2] as PupilTab) ? (parts[2] as PupilTab) : null;
+      const subTab = VALID_LESSON_SUBTABS.includes(parts[3] as LessonSubTab)
+        ? (parts[3] as LessonSubTab)
+        : null;
+      return { tab, subTab };
+    }
+  } catch {
+    // Ignore hash parse issues
+  }
+  return { tab: null, subTab: null };
+}
 
 interface PupilPortalProps {
   student: Student;
@@ -182,8 +222,81 @@ export function PupilPortal({
     [db.settings.schedule, liveNow]
   );
 
-  const [activeTab, setActiveTab] = useState<PupilTab>('pack');
-  const [lessonSubTab, setLessonSubTab] = useState<LessonSubTab>('learn');
+  const [activeTab, setActiveTabState] = useState<PupilTab>(
+    () => parsePupilHashRoute(student.code).tab ?? 'pack'
+  );
+  const [lessonSubTab, setLessonSubTabState] = useState<LessonSubTab>(
+    () => parsePupilHashRoute(student.code).subTab ?? 'learn'
+  );
+  const isPoppingHistoryRef = useRef(false);
+
+  const pushPupilHistory = useCallback(
+    (nextTab: PupilTab, nextSubTab: LessonSubTab) => {
+      try {
+        const nextHash =
+          nextTab === 'pack'
+            ? `#/pupil/${student.code}/${nextTab}/${nextSubTab}`
+            : `#/pupil/${student.code}/${nextTab}`;
+        if (!isPoppingHistoryRef.current && window.location.hash !== nextHash) {
+          const base = `${window.location.pathname}${window.location.search}`;
+          window.history.pushState({ pupilTab: nextTab, pupilSubTab: nextSubTab }, '', `${base}${nextHash}`);
+        }
+      } catch {
+        // Ignore restricted history frames
+      }
+    },
+    [student.code]
+  );
+
+  const setActiveTab = useCallback(
+    (next: PupilTab) => {
+      setActiveTabState(next);
+      pushPupilHistory(next, lessonSubTab);
+    },
+    [lessonSubTab, pushPupilHistory]
+  );
+
+  const setLessonSubTab = useCallback(
+    (next: LessonSubTab) => {
+      setLessonSubTabState(next);
+      pushPupilHistory(activeTab, next);
+    },
+    [activeTab, pushPupilHistory]
+  );
+
+  useEffect(() => {
+    try {
+      const expectedPrefix = `#/pupil/${student.code}/`;
+      if (!window.location.hash.startsWith(expectedPrefix)) {
+        const base = `${window.location.pathname}${window.location.search}`;
+        const initialHash =
+          activeTab === 'pack'
+            ? `#/pupil/${student.code}/pack/${lessonSubTab}`
+            : `#/pupil/${student.code}/${activeTab}`;
+        window.history.replaceState({ pupilTab: activeTab, pupilSubTab: lessonSubTab }, '', `${base}${initialHash}`);
+      }
+    } catch {
+      // Ignore restricted frames
+    }
+    const handleHistoryPop = () => {
+      const parsed = parsePupilHashRoute(student.code);
+      if (parsed.tab) {
+        isPoppingHistoryRef.current = true;
+        setActiveTabState(parsed.tab);
+        if (parsed.subTab) setLessonSubTabState(parsed.subTab);
+        window.setTimeout(() => {
+          isPoppingHistoryRef.current = false;
+        }, 0);
+      }
+    };
+    window.addEventListener('popstate', handleHistoryPop);
+    window.addEventListener('hashchange', handleHistoryPop);
+    return () => {
+      window.removeEventListener('popstate', handleHistoryPop);
+      window.removeEventListener('hashchange', handleHistoryPop);
+    };
+  }, [student.code]);
+
   const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>('scratch');
   const [selectedTerm, setSelectedTerm] = useState<TermId>(termContext.currentTerm);
   const [showPastLearning, setShowPastLearning] = useState(false);
@@ -196,6 +309,7 @@ export function PupilPortal({
   const [showTeacherMessageModal, setShowTeacherMessageModal] = useState(false);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [activeGameWindow, setActiveGameWindow] = useState<ActiveGameId>(null);
+  const [rulerY, setRulerY] = useState<number>(220);
 
   const [audioMuted, setAudioMuted] = useState(() => magicSoundFx.isMuted());
 
@@ -215,19 +329,35 @@ export function PupilPortal({
       reducedMotion: Boolean(liveStudent.profile?.accessibility?.reducedMotion),
       arabicGlossary: Boolean(liveStudent.profile?.accessibility?.arabicGlossary),
       calmFocusMode: Boolean(liveStudent.profile?.accessibility?.calmFocusMode),
+      readingOverlay: liveStudent.profile?.accessibility?.readingOverlay ?? 'none',
+      readingRuler: Boolean(liveStudent.profile?.accessibility?.readingRuler),
+      extraTimeNoPressure: Boolean(liveStudent.profile?.accessibility?.extraTimeNoPressure),
     }),
     [liveStudent.profile?.accessibility]
   );
 
-  const toggleAccessibilityPref = (key: keyof PupilAccessibilityPrefs) => {
+  useEffect(() => {
+    if (!accessibilityPrefs.readingRuler) return;
+    const onMove = (e: PointerEvent) => setRulerY(e.clientY);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [accessibilityPrefs.readingRuler]);
+
+  const updateAccessibilityPrefs = (patch: Partial<PupilAccessibilityPrefs>) => {
     const nextPrefs: PupilAccessibilityPrefs = {
       ...accessibilityPrefs,
-      [key]: !accessibilityPrefs[key],
+      ...patch,
     };
     dataService.updateStudentProfile(liveStudent.code, {
       ...(liveStudent.profile ?? {}),
       accessibility: nextPrefs,
     });
+  };
+
+  const toggleAccessibilityPref = (
+    key: Exclude<keyof PupilAccessibilityPrefs, 'readingOverlay'>
+  ) => {
+    updateAccessibilityPrefs({ [key]: !accessibilityPrefs[key] });
   };
 
   const classroomFocusLight = db.settings.schedule.classroomFocusLight ?? 'green';
@@ -323,6 +453,19 @@ export function PupilPortal({
     () => getUnseenProfileUnlocks(pupilGamification, liveStudent.profile),
     [pupilGamification, liveStudent.profile]
   );
+
+  const {
+    activeReward: activeQueuedPerk,
+    pendingCount: pendingPerkCount,
+    enqueueReward: enqueueProfilePerk,
+    dismissReward: dismissQueuedPerk,
+  } = useRewardQueue<ProfilePerkDefinition>(1400);
+
+  useEffect(() => {
+    if (unseenProfilePerks.length > 0) {
+      enqueueProfilePerk(unseenProfilePerks);
+    }
+  }, [unseenProfilePerks, enqueueProfilePerk]);
 
   const handleMarkFeatureSeen = (perkId: string) => {
     const existing = liveStudent.profile ?? {};
@@ -771,6 +914,7 @@ export function PupilPortal({
     activeTab === 'scratch';
   const isRewardsHub =
     activeTab === 'aviary' ||
+    activeTab === 'gallery' ||
     activeTab === 'trophies' ||
     activeTab === 'profile';
 
@@ -808,7 +952,7 @@ export function PupilPortal({
     },
     {
       id: 'play' as const,
-      label: !controls.allowGames ? 'Paused' : 'Play',
+      label: !controls.allowGames ? 'Paused' : 'Games',
       icon: Gamepad2,
       active: activeTab === 'games',
       activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
@@ -838,7 +982,7 @@ export function PupilPortal({
       activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
       idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
       onClick: () => {
-        setActiveTab('aviary');
+        setActiveTab('gallery');
         setShowAccessibilityMenu(false);
       },
     },
@@ -848,7 +992,11 @@ export function PupilPortal({
     (accessibilityPrefs.readingFriendly ? 1 : 0) +
     (accessibilityPrefs.highContrast ? 1 : 0) +
     (accessibilityPrefs.reducedMotion ? 1 : 0) +
-    (accessibilityPrefs.arabicGlossary ? 1 : 0);
+    (accessibilityPrefs.arabicGlossary ? 1 : 0) +
+    (accessibilityPrefs.calmFocusMode ? 1 : 0) +
+    (accessibilityPrefs.readingRuler ? 1 : 0) +
+    (accessibilityPrefs.extraTimeNoPressure ? 1 : 0) +
+    (accessibilityPrefs.readingOverlay && accessibilityPrefs.readingOverlay !== 'none' ? 1 : 0);
 
   return (
     <div
@@ -857,13 +1005,28 @@ export function PupilPortal({
       data-high-contrast={accessibilityPrefs.highContrast ? 'true' : undefined}
       data-reduced-motion={accessibilityPrefs.reducedMotion ? 'true' : undefined}
       data-arabic-glossary={accessibilityPrefs.arabicGlossary ? 'true' : undefined}
+      data-reading-overlay={
+        accessibilityPrefs.readingOverlay && accessibilityPrefs.readingOverlay !== 'none'
+          ? accessibilityPrefs.readingOverlay
+          : undefined
+      }
+      data-extra-time={accessibilityPrefs.extraTimeNoPressure ? 'true' : undefined}
       data-home-mode={isHomeMode ? 'true' : undefined}
-      className={`min-h-screen flex flex-col text-[#111827] ${
+      className={`min-h-screen flex flex-col text-[#111827] overflow-x-hidden ${
         isHomeMode
           ? 'bg-gradient-to-b from-[#F5F1E8] via-[#FAF7F0] to-[#F1F6F3]'
           : 'atelier-canvas'
       }`}
     >
+      {/* Interactive SEND Reading Ruler Overlay */}
+      {accessibilityPrefs.readingRuler && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 z-40 h-14 border-y-2 border-[#2554D4]/40 bg-[#FEF08A]/20 transition-transform duration-75 no-print"
+          style={{ top: Math.max(0, rulerY - 28) }}
+        />
+      )}
+
       {/* Clean 4-Hub Kid-First Header (Zero Hidden More Dropdown) */}
       <header className="studio-header no-print">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
@@ -944,14 +1107,14 @@ export function PupilPortal({
 
               {showAccessibilityMenu && (
                 <div
-                  className="absolute right-0 top-12 z-50 w-64 rounded-2xl border-2 border-[#2554D4] bg-white p-3.5 shadow-xl space-y-2.5"
+                  className="absolute right-0 top-12 z-50 w-[min(18rem,calc(100vw-1.5rem))] max-h-[80dvh] overflow-y-auto rounded-2xl border-2 border-[#2554D4] bg-white p-3.5 shadow-xl space-y-2"
                   role="dialog"
                   aria-modal="true"
-                  aria-label="Accessibility preferences"
+                  aria-label="Reading and special needs support"
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-display text-xs font-extrabold text-[#111827]">
-                      Accessibility Toolbar (Aa)
+                      Reading &amp; SEND Support (Aa)
                     </span>
                     <button
                       type="button"
@@ -962,32 +1125,76 @@ export function PupilPortal({
                       <X className="h-3.5 w-3.5" />
                     </button>
                   </div>
+
+                  {/* Dyslexia / Visual Stress Coloured Overlay Selector */}
+                  <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-2.5 space-y-1.5">
+                    <div className="text-[11px] font-extrabold text-slate-800">
+                      Reading Colour Tint (Visual Stress)
+                    </div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {(
+                        [
+                          { id: 'none', label: 'Off', swatch: 'bg-white' },
+                          { id: 'cream', label: 'Cream', swatch: 'bg-[#FFFBEB]' },
+                          { id: 'soft-blue', label: 'Blue', swatch: 'bg-[#EFF6FF]' },
+                          { id: 'soft-mint', label: 'Mint', swatch: 'bg-[#ECFDF5]' },
+                        ] as const
+                      ).map((tint) => {
+                        const active = (accessibilityPrefs.readingOverlay ?? 'none') === tint.id;
+                        return (
+                          <button
+                            key={tint.id}
+                            type="button"
+                            onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
+                            className={`rounded-lg border px-1.5 py-1 text-[10px] font-extrabold transition-all ${tint.swatch} ${
+                              active
+                                ? 'border-[#2554D4] ring-2 ring-[#2554D4]/30 text-[#1E3A8A]'
+                                : 'border-slate-300 text-slate-700'
+                            }`}
+                          >
+                            {tint.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
                   {(
                     [
                       {
                         key: 'readingFriendly' as const,
-                        label: 'Reading-Friendly Spacing',
-                        desc: 'Wider letter & line spacing',
+                        label: 'Easy Reading Spacing',
+                        desc: 'Wider letters & lines for dyslexia support',
+                      },
+                      {
+                        key: 'readingRuler' as const,
+                        label: 'Reading Focus Ruler',
+                        desc: 'Highlight bar follows your pointer line by line',
+                      },
+                      {
+                        key: 'extraTimeNoPressure' as const,
+                        label: 'Extra Time (No Pressure)',
+                        desc: 'Hides countdown pressure timers',
                       },
                       {
                         key: 'highContrast' as const,
                         label: 'High-Contrast Mode',
-                        desc: 'Crisp black ink & strong borders',
+                        desc: 'Strong dark text & clear borders',
                       },
                       {
                         key: 'reducedMotion' as const,
-                        label: 'Calm / Reduced Motion',
-                        desc: 'Turns off fast animations',
+                        label: 'Calm Motion',
+                        desc: 'Turns off fast movement',
                       },
                       {
                         key: 'arabicGlossary' as const,
-                        label: 'Arabic Word Wall Support',
-                        desc: 'Shows العربية terms & hints',
+                        label: 'Arabic Word Help (العربية)',
+                        desc: 'Shows Arabic computing words & hints',
                       },
                       {
                         key: 'calmFocusMode' as const,
-                        label: 'Calm Single-Card Focus',
-                        desc: 'Hides extra bars for distraction-free focus',
+                        label: 'Simple Single-Card View',
+                        desc: 'Hides extra bars to stay calm & focused',
                       },
                     ] as const
                   ).map((opt) => {
@@ -997,7 +1204,7 @@ export function PupilPortal({
                         key={opt.key}
                         type="button"
                         onClick={() => toggleAccessibilityPref(opt.key)}
-                        className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        className={`flex w-full min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                           enabled
                             ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
                             : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:bg-slate-100'
@@ -1041,8 +1248,8 @@ export function PupilPortal({
               className="studio-btn-primary min-h-[44px] lg:min-h-[38px] text-[11px] sm:text-xs px-3 whitespace-nowrap shrink-0"
             >
               <Lock className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">Finish &amp; Lock</span>
-              <span className="sm:hidden">Lock</span>
+              <span className="hidden sm:inline">Sign Out</span>
+              <span className="sm:hidden">Exit</span>
             </button>
           </div>
         </div>
@@ -1274,9 +1481,11 @@ export function PupilPortal({
             </button>
 
             <div className="shrink-0">
-              {isHomeMode ? (
+              {isHomeMode || accessibilityPrefs.extraTimeNoPressure ? (
                 <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#0F8B6D]/35 bg-[#ECFBF6] px-2.5 text-[11px] font-extrabold text-[#0B6650] whitespace-nowrap">
-                  Home Mode · Calm Study
+                  {accessibilityPrefs.extraTimeNoPressure
+                    ? 'Extra Time · Calm Mode'
+                    : 'Home Mode · Calm Study'}
                 </span>
               ) : (
                 <AutoLockCountdown
@@ -1353,9 +1562,9 @@ export function PupilPortal({
               {(
                 [
                   { id: 'pack' as const, label: 'My Lesson', icon: BookOpen },
-                  { id: 'journey' as const, label: 'Unit Journey', icon: Compass },
-                  { id: 'wordwall' as const, label: 'Word Wall', icon: Sparkles },
-                  { id: 'scratch' as const, label: `${liveStudent.yearGroup} Tools`, icon: Layers },
+                  { id: 'journey' as const, label: 'Unit Map', icon: Compass },
+                  { id: 'wordwall' as const, label: 'Words', icon: Sparkles },
+                  { id: 'scratch' as const, label: 'Tools', icon: Layers },
                 ] as const
               ).map((sub) => {
                 const Icon = sub.icon;
@@ -1391,9 +1600,10 @@ export function PupilPortal({
             <div role="tablist" aria-label="Rewards sections" className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: 'aviary' as const, label: 'Qatar Aviary & Shop', icon: Award },
-                  { id: 'trophies' as const, label: 'Trophies & Certs', icon: Trophy },
-                  { id: 'profile' as const, label: 'My Profile & Styles', icon: Star },
+                  { id: 'gallery' as const, label: 'Achievement Gallery', icon: Trophy },
+                  { id: 'aviary' as const, label: 'Birds & Shop', icon: Award },
+                  { id: 'trophies' as const, label: 'Trophies', icon: Sparkles },
+                  { id: 'profile' as const, label: 'My Profile', icon: Star },
                 ] as const
               ).map((sub) => {
                 const Icon = sub.icon;
@@ -2573,6 +2783,9 @@ export function PupilPortal({
           />
         )}
 
+        {/* ======================== TAB D1: STUDENT ACHIEVEMENT GALLERY ======================== */}
+        {activeTab === 'gallery' && <AchievementGalleryView student={liveStudent} />}
+
         {/* ======================== TAB D: TROPHIES, RANKS & CERTIFICATES ======================== */}
         {activeTab === 'trophies' && <PupilTrophyRoom student={liveStudent} />}
 
@@ -2812,23 +3025,33 @@ export function PupilPortal({
           student={liveStudent}
           badges={awardsProfile.badges}
           allowPrinting={controls.allowPrintingCertificates}
-          onOpenTrophyRoom={() => setActiveTab('trophies')}
+          onOpenTrophyRoom={() => setActiveTab('gallery')}
         />
       )}
 
-      {/* Automatic Cinematic Popup When Birds Unlock a New Profile Theme / Text Effect / Button Style */}
-      {!activeGameWindow && activeTab !== 'aviary' && unseenProfilePerks.length > 0 && (
+      {/* Staggered Professional Reward Modal — displays one reward at a time with calm spacing */}
+      {!activeGameWindow && activeTab !== 'aviary' && activeQueuedPerk && (
         <CinematicRewardModal
           payload={{
             kind: 'feature',
-            perk: unseenProfilePerks[0],
+            perk: activeQueuedPerk,
             pupilDisplayName: greetingName,
-            moreCount: unseenProfilePerks.length - 1,
+            moreCount: pendingPerkCount,
           }}
-          onEquipFeature={handleEquipUnlockedFeature}
-          onClose={() => handleMarkFeatureSeen(unseenProfilePerks[0].id)}
+          onEquipFeature={(perk) => {
+            handleEquipUnlockedFeature(perk);
+            dismissQueuedPerk();
+          }}
+          onClose={() => {
+            handleMarkFeatureSeen(activeQueuedPerk.id);
+            dismissQueuedPerk();
+          }}
         />
       )}
+
+      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 py-3 pb-24 lg:pb-3 text-center text-[11px] font-semibold text-slate-500 no-print">
+        {IP_COPYRIGHT.shortNotice}
+      </footer>
     </div>
   );
 }

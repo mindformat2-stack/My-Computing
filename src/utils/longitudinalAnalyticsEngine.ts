@@ -7,6 +7,7 @@ import type {
 } from '../types/afl';
 import { computePupilTermMarkOutOf25, getAttainmentBandFromMark25 } from './aflHelpers';
 import { normaliseStrand } from './awardsAndLabHelpers';
+import { buildHouseStyleFooterHtml, buildHouseStyleHeaderHtml } from './ipProtection';
 import { escapePrintHtml } from './printHelper';
 
 export interface KpiMetricCard {
@@ -17,6 +18,7 @@ export interface KpiMetricCard {
   benchmark: number;
   status: 'exceeding' | 'on-track' | 'focus';
   detail: string;
+  ofstedLink?: string;
 }
 
 export interface StudentTrajectoryRow {
@@ -39,6 +41,22 @@ export interface StrandMasteryRow {
   lessonsTracked: number;
 }
 
+export interface CohortEquityRow {
+  groupLabel: string;
+  pupilCount: number;
+  expectedPlusPct: number;
+  greaterDepthPct: number;
+  quizAvgPct: number;
+  greenPct: number;
+}
+
+export interface NcPillarRow {
+  pillar: 'Computer Science (CS)' | 'Information Technology (IT)' | 'Digital Literacy & E-Safety (DL)';
+  unitsMapped: number;
+  greenPct: number;
+  quizAvgPct: number;
+}
+
 export interface LongitudinalKpiReport {
   scope: 'unit' | 'term' | 'year';
   scopeLabel: string;
@@ -48,6 +66,8 @@ export interface LongitudinalKpiReport {
   kpis: KpiMetricCard[];
   trajectories: StudentTrajectoryRow[];
   strands: StrandMasteryRow[];
+  cohortEquity: CohortEquityRow[];
+  ncPillars: NcPillarRow[];
 }
 
 export function computeLongitudinalKpiReport(params: {
@@ -352,6 +372,71 @@ export function computeLongitudinalKpiReport(params: {
     lessonsTracked: b.lessons.size,
   }));
 
+  // UK DfE / Ofsted Computing Research Review — 3-Pillar National Curriculum Mapping (CS, IT, DL)
+  const mapUnitToPillar = (strand: string): NcPillarRow['pillar'] => {
+    const s = strand.toLowerCase();
+    if (s.includes('program') || s.includes('algorithm') || s.includes('physical')) {
+      return 'Computer Science (CS)';
+    }
+    if (s.includes('system') || s.includes('network') || s.includes('safety')) {
+      return 'Digital Literacy & E-Safety (DL)';
+    }
+    return 'Information Technology (IT)';
+  };
+  const pillarOrder: NcPillarRow['pillar'][] = [
+    'Computer Science (CS)',
+    'Information Technology (IT)',
+    'Digital Literacy & E-Safety (DL)',
+  ];
+  const ncPillars: NcPillarRow[] = pillarOrder.map((pillar) => {
+    const unitsInPillar = targetUnits.filter((u) => mapUnitToPillar(u.strand ?? '') === pillar);
+    const ids = new Set(unitsInPillar.map((u) => u.id));
+    const pAssess = scopedAssessments.filter((a) => ids.has(a.unitId));
+    const pScores = scopedScores.filter((g) => ids.has(g.unitId));
+    const green = pAssess.filter((a) => a.currentRating === 'green').length;
+    return {
+      pillar,
+      unitsMapped: unitsInPillar.length,
+      greenPct: pAssess.length > 0 ? Math.round((green / pAssess.length) * 100) : 0,
+      quizAvgPct:
+        pScores.length > 0
+          ? Math.round(pScores.reduce((s, g) => s + g.bestScorePct, 0) / pScores.length)
+          : 0,
+    };
+  });
+
+  // BSO / Ofsted Disaggregated Cohort Equity Breakdown (All, EAL, SEND, Greater Depth Target)
+  const summariseGroup = (groupLabel: string, rows: StudentTrajectoryRow[]): CohortEquityRow => {
+    const assessed = rows.filter((r) => r.overallMark !== null);
+    const expPlus = assessed.filter((r) => (r.overallMark ?? 0) >= 15).length;
+    const gd = assessed.filter((r) => (r.overallMark ?? 0) >= 21).length;
+    const withQuiz = rows.filter((r) => r.quizAvgPct !== null);
+    return {
+      groupLabel,
+      pupilCount: rows.length,
+      expectedPlusPct: assessed.length > 0 ? Math.round((expPlus / assessed.length) * 100) : 0,
+      greaterDepthPct: assessed.length > 0 ? Math.round((gd / assessed.length) * 100) : 0,
+      quizAvgPct:
+        withQuiz.length > 0
+          ? Math.round(withQuiz.reduce((s, r) => s + (r.quizAvgPct ?? 0), 0) / withQuiz.length)
+          : 0,
+      greenPct:
+        rows.length > 0
+          ? Math.round(rows.reduce((s, r) => s + r.greenPct, 0) / rows.length)
+          : 0,
+    };
+  };
+
+  const ealRows = trajectories.filter((t) => Boolean(t.student.supportFlags?.eal));
+  const sendGroupRows = trajectories.filter((t) => Boolean(t.student.supportFlags?.send));
+  const gdGroupRows = trajectories.filter((t) => Boolean(t.student.supportFlags?.greaterDepth));
+  const cohortEquity: CohortEquityRow[] = [
+    summariseGroup('All Pupils (Whole Cohort)', trajectories),
+    summariseGroup('EAL Learners (English as an Additional Language)', ealRows),
+    summariseGroup('SEND / Additional Learning Support', sendGroupRows),
+    summariseGroup('Greater Depth / High Prior Attainers', gdGroupRows),
+  ];
+
   const scopeLabel =
     scope === 'unit'
       ? targetUnits[0]?.title ?? 'Selected Unit'
@@ -368,6 +453,8 @@ export function computeLongitudinalKpiReport(params: {
     kpis,
     trajectories,
     strands,
+    cohortEquity,
+    ncPillars,
   };
 }
 
@@ -375,13 +462,41 @@ export function buildPrintableKpiReportHtml(report: LongitudinalKpiReport, teach
   const kpiCards = report.kpis
     .map(
       (k) => `
-      <div style="border:1px solid #CBD5E1;border-radius:8px;padding:10px;background:#F8FAFC;">
-        <div style="font-size:11px;font-weight:700;color:#475569;">${escapePrintHtml(k.label)}</div>
-        <div style="font-size:22px;font-weight:900;color:${k.status === 'exceeding' ? '#065F46' : k.status === 'on-track' ? '#1E3A8A' : '#B91C1C'};margin:4px 0;">
+      <div style="border:1px solid #CBD5E1;border-radius:8px;padding:10px;background:#F8FAFC;page-break-inside:avoid;">
+        <div style="font-size:10.5px;font-weight:800;color:#334155;">${escapePrintHtml(k.label)}</div>
+        <div style="font-size:21px;font-weight:900;color:${k.status === 'exceeding' ? '#065F46' : k.status === 'on-track' ? '#1E3A8A' : '#B91C1C'};margin:4px 0;">
           ${k.value}${k.unitSuffix}
         </div>
-        <div style="font-size:10px;color:#64748B;">Target: ${k.benchmark}${k.unitSuffix} · ${escapePrintHtml(k.detail)}</div>
+        <div style="font-size:9.5px;color:#64748B;">BSO/Ofsted Benchmark: ${k.benchmark}${k.unitSuffix} · ${escapePrintHtml(k.detail)}</div>
       </div>
+    `
+    )
+    .join('');
+
+  const pillarRows = report.ncPillars
+    .map(
+      (p) => `
+      <tr>
+        <td style="padding:7px;border:1px solid #CBD5E1;font-weight:700;">${escapePrintHtml(p.pillar)}</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;">${p.unitsMapped}</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;font-weight:700;">${p.greenPct}%</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;font-weight:700;">${p.quizAvgPct}%</td>
+      </tr>
+    `
+    )
+    .join('');
+
+  const equityRows = report.cohortEquity
+    .map(
+      (c) => `
+      <tr>
+        <td style="padding:7px;border:1px solid #CBD5E1;font-weight:700;">${escapePrintHtml(c.groupLabel)}</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;">${c.pupilCount}</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;font-weight:700;">${c.expectedPlusPct}%</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;">${c.greaterDepthPct}%</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;">${c.quizAvgPct}%</td>
+        <td style="padding:7px;border:1px solid #CBD5E1;text-align:center;">${c.greenPct}%</td>
+      </tr>
     `
     )
     .join('');
@@ -400,23 +515,48 @@ export function buildPrintableKpiReportHtml(report: LongitudinalKpiReport, teach
     .join('');
 
   return `
-    <div style="font-family:Inter,Arial,sans-serif;color:#111827;padding:14px;">
-      <div style="border-bottom:3px solid #2554D4;padding-bottom:10px;margin-bottom:14px;">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#2554D4;">
-          Newton International School West Bay · Computing Department Official KPI Report
-        </div>
-        <h1 style="margin:4px 0 4px;font-size:20px;">${escapePrintHtml(report.scopeLabel)} — ${escapePrintHtml(report.yearFilter)}</h1>
-        <p style="margin:0;font-size:12px;color:#475569;">
-          Generated by ${escapePrintHtml(teacherName)} on ${new Date(report.generatedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })} · Cohort Size: ${report.pupilCount} pupils
-        </p>
-      </div>
+    <div style="font-family:Inter,Arial,sans-serif;color:#111827;">
+      ${buildHouseStyleHeaderHtml({
+        documentType: 'UK Ofsted / BSO Computing KPI Report',
+        title: `${report.scopeLabel} — ${report.yearFilter}`,
+        subtitle: `Prepared by ${teacherName} · Cohort Size: ${report.pupilCount} pupils · Aligned to DfE KS2 National Curriculum & BSO Standards`,
+        metaRight: [`Scope: ${report.scope.toUpperCase()}`, `Cohort: ${report.pupilCount} pupils`],
+      })}
 
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
         ${kpiCards}
       </div>
 
-      <h2 style="font-size:14px;color:#1E3A8A;margin:12px 0 6px;">Computing Strand Performance Breakdown</h2>
-      <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <h2 style="font-size:13.5px;color:#1E3A8A;margin:14px 0 6px;">1. DfE National Curriculum 3-Pillar Balance (Ofsted Computing Research Review)</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:14px;">
+        <thead>
+          <tr style="background:#EEF3FF;">
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:left;">National Curriculum Pillar</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Units Covered</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Green Mastery</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Quiz Accuracy</th>
+          </tr>
+        </thead>
+        <tbody>${pillarRows}</tbody>
+      </table>
+
+      <h2 style="font-size:13.5px;color:#0B6650;margin:14px 0 6px;">2. Disaggregated Cohort Equity Analysis (BSO / Ofsted Inclusion Check)</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:14px;">
+        <thead>
+          <tr style="background:#ECFBF6;">
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:left;">Pupil Group</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Pupils</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Expected+</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Greater Depth</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Quiz Avg</th>
+            <th style="padding:7px;border:1px solid #CBD5E1;text-align:center;">Green RAG</th>
+          </tr>
+        </thead>
+        <tbody>${equityRows}</tbody>
+      </table>
+
+      <h2 style="font-size:13.5px;color:#1E3A8A;margin:14px 0 6px;">3. Computing Strand Performance Breakdown</h2>
+      <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
         <thead>
           <tr style="background:#EEF3FF;">
             <th style="padding:7px;border:1px solid #CBD5E1;text-align:left;">KS2 Computing Strand</th>
@@ -427,62 +567,98 @@ export function buildPrintableKpiReportHtml(report: LongitudinalKpiReport, teach
         </thead>
         <tbody>${strandRows || '<tr><td colspan="4" style="padding:8px;text-align:center;">No strand data recorded yet.</td></tr>'}</tbody>
       </table>
+      ${buildHouseStyleFooterHtml('UK DfE / BSO Computing KPI Report')}
     </div>
   `;
 }
 
 export function buildPrintableActionPlanHtml(plans: ActionPlanItem[], teacherName: string): string {
   const rows = plans
-    .map((p) => {
+    .map((p, idx) => {
       const doneMs = p.milestones.filter((m) => m.done).length;
       const pct = p.milestones.length > 0 ? Math.round((doneMs / p.milestones.length) * 100) : 0;
       return `
-        <div style="border:1px solid #CBD5E1;border-radius:10px;padding:12px;margin-bottom:12px;page-break-inside:avoid;">
-          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #E2E8F0;padding-bottom:6px;margin-bottom:8px;">
+        <div style="border:1.5px solid #CBD5E1;border-radius:10px;padding:12px;margin-bottom:14px;page-break-inside:avoid;background:#FFFFFF;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #E2E8F0;padding-bottom:8px;margin-bottom:8px;gap:12px;">
             <div>
-              <div style="font-size:14px;font-weight:800;color:#111827;">${escapePrintHtml(p.title)}</div>
-              <div style="font-size:11px;color:#475569;">Scope: ${p.scope.toUpperCase()} · ${escapePrintHtml(p.yearGroup)} · Owner: ${escapePrintHtml(p.ownerName)} · Target Date: ${escapePrintHtml(p.targetDate)}</div>
+              <div style="font-size:10px;font-weight:800;color:#2554D4;text-transform:uppercase;">
+                Priority ${idx + 1} · ${escapePrintHtml(p.ofstedArea || 'Quality of Education (Implementation)')}${p.sdpPriority ? ` · SDP Link: ${escapePrintHtml(p.sdpPriority)}` : ''}
+              </div>
+              <div style="font-size:15px;font-weight:900;color:#111827;margin-top:2px;">${escapePrintHtml(p.title)}</div>
+              <div style="font-size:11px;color:#475569;">Scope: ${p.scope.toUpperCase()} · Cohort: ${escapePrintHtml(p.yearGroup)} · Lead: ${escapePrintHtml(p.ownerName)} · Timescale: ${escapePrintHtml(p.startDate)} → ${escapePrintHtml(p.targetDate)}</div>
             </div>
-            <div style="font-size:11px;font-weight:800;padding:4px 8px;border-radius:6px;background:#EEF3FF;color:#1E3A8A;text-transform:uppercase;">
+            <div style="font-size:11px;font-weight:800;padding:4px 10px;border-radius:6px;background:#EEF3FF;color:#1E3A8A;text-transform:uppercase;white-space:nowrap;">
               ${escapePrintHtml(p.status)} (${pct}%)
             </div>
           </div>
-          <p style="font-size:12px;margin:4px 0;"><strong>KPI Target:</strong> ${escapePrintHtml(p.linkedKpiLabel)} — Baseline ${p.baselineKpiValue}${p.unitSuffix} &rarr; Target ${p.targetKpiValue}${p.unitSuffix}</p>
-          <p style="font-size:12px;margin:4px 0;"><strong>Success Criteria:</strong> ${escapePrintHtml(p.successCriteria)}</p>
-          <p style="font-size:12px;margin:4px 0;"><strong>Resources:</strong> ${escapePrintHtml(p.resourcesRequired)}</p>
-          ${
-            p.milestones.length > 0
-              ? `<div style="font-size:11px;margin-top:6px;"><strong>Execution Milestones:</strong><ul style="margin:4px 0 0;padding-left:18px;">${p.milestones
-                  .map(
-                    (m) =>
-                      `<li>${m.done ? '✓' : '☐'} ${escapePrintHtml(m.title)} (Due: ${escapePrintHtml(m.dueDate)})</li>`
-                  )
-                  .join('')}</ul></div>`
-              : ''
-          }
-          ${
-            p.evaluation
-              ? `<div style="margin-top:8px;padding:8px;border-radius:6px;background:#ECFBF6;border:1px solid #0F8B6D;font-size:11px;">
-                  <strong>Evaluation (${escapePrintHtml(p.evaluation.impactRating)}):</strong> Final KPI ${p.evaluation.finalKpiValue}${p.unitSuffix} (Delta: ${(p.evaluation.finalKpiValue - p.baselineKpiValue).toFixed(1)}${p.unitSuffix}). ${escapePrintHtml(p.evaluation.reflection)}<br/>
-                  <strong>Next Cycle:</strong> ${escapePrintHtml(p.evaluation.nextSteps)}
-                 </div>`
-              : ''
-          }
+
+          <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px;">
+            <thead>
+              <tr style="background:#F8FAFC;">
+                <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;width:24%;">Intent (Starting Point &amp; KPI)</th>
+                <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;width:28%;">Implementation (Actions, CPD &amp; Resources)</th>
+                <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;width:24%;">Monitoring &amp; Evidence</th>
+                <th style="border:1px solid #CBD5E1;padding:6px;text-align:left;width:24%;">Impact &amp; Success Criteria</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid #CBD5E1;padding:6px;vertical-align:top;">
+                  <strong>KPI:</strong> ${escapePrintHtml(p.linkedKpiLabel)}<br/>
+                  Baseline: <strong>${p.baselineKpiValue}${p.unitSuffix}</strong> &rarr; Target: <strong>${p.targetKpiValue}${p.unitSuffix}</strong><br/>
+                  ${p.startingPointEvidence ? `<div style="margin-top:4px;"><strong>Audit Evidence:</strong> ${escapePrintHtml(p.startingPointEvidence)}</div>` : ''}
+                </td>
+                <td style="border:1px solid #CBD5E1;padding:6px;vertical-align:top;">
+                  <strong>Resources:</strong> ${escapePrintHtml(p.resourcesRequired)}<br/>
+                  ${p.cpdAndBudget ? `<div style="margin-top:4px;"><strong>CPD / Budget / Time:</strong> ${escapePrintHtml(p.cpdAndBudget)}</div>` : ''}
+                  ${
+                    p.milestones.length > 0
+                      ? `<ul style="margin:5px 0 0;padding-left:15px;">${p.milestones
+                          .map((m) => `<li>${m.done ? '✓' : '☐'} ${escapePrintHtml(m.title)} (${escapePrintHtml(m.dueDate)})</li>`)
+                          .join('')}</ul>`
+                      : ''
+                  }
+                </td>
+                <td style="border:1px solid #CBD5E1;padding:6px;vertical-align:top;">
+                  <strong>Methods:</strong> ${escapePrintHtml((p.monitoringMethods ?? ['AfL Data Review', 'Work Scrutiny', 'Pupil Voice']).join(', '))}<br/>
+                  ${p.halfTermReview1 ? `<div style="margin-top:4px;"><strong>Mid-Cycle Review:</strong> ${escapePrintHtml(p.halfTermReview1)}</div>` : ''}
+                  ${p.evidenceLog.length > 0 ? `<div style="margin-top:4px;"><strong>Evidence Logged:</strong> ${p.evidenceLog.length} note(s)</div>` : ''}
+                </td>
+                <td style="border:1px solid #CBD5E1;padding:6px;vertical-align:top;">
+                  ${escapePrintHtml(p.successCriteria)}
+                  ${
+                    p.evaluation
+                      ? `<div style="margin-top:6px;padding:6px;border-radius:5px;background:#ECFBF6;border:1px solid #0F8B6D;">
+                          <strong>${escapePrintHtml(p.evaluation.impactRating)}</strong> (${p.evaluation.finalKpiValue}${p.unitSuffix}): ${escapePrintHtml(p.evaluation.reflection)}<br/>
+                          <strong>Next Steps:</strong> ${escapePrintHtml(p.evaluation.nextSteps)}
+                        </div>`
+                      : ''
+                  }
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:#475569;padding-top:4px;">
+            <span><strong>Subject Leader:</strong> ${escapePrintHtml(p.ownerName)}</span>
+            <span><strong>SLT / Governor Sign-Off:</strong> ${escapePrintHtml(p.sltSignOff || '_______________________')}</span>
+          </div>
         </div>
       `;
     })
     .join('');
 
   return `
-    <div style="font-family:Inter,Arial,sans-serif;color:#111827;padding:14px;">
-      <div style="border-bottom:3px solid #0F8B6D;padding-bottom:10px;margin-bottom:14px;">
-        <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0B6650;">
-          Newton International School West Bay · Computing Department Improvement Action Plan
-        </div>
-        <h1 style="margin:4px 0 4px;font-size:20px;">Develop &rarr; Execute &rarr; Evaluate Executive Report</h1>
-        <p style="margin:0;font-size:12px;color:#475569;">Prepared by ${escapePrintHtml(teacherName)} · ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</p>
-      </div>
+    <div style="font-family:Inter,Arial,sans-serif;color:#111827;">
+      ${buildHouseStyleHeaderHtml({
+        documentType: 'UK Ofsted / BSO Subject Leader Action Plan',
+        title: 'Computing Department Improvement Plan (Intent · Implementation · Impact)',
+        subtitle: `Prepared by ${teacherName} · Evidence-Based Subject Leadership Monitoring & Evaluation Form`,
+        accentColor: '#0F8B6D',
+        metaRight: [`Priorities: ${plans.length}`, 'Framework: Ofsted EIF & BSO'],
+      })}
       ${rows || '<p>No action plans recorded yet.</p>'}
+      ${buildHouseStyleFooterHtml('Subject Leader Action Plan · Ofsted/BSO Aligned')}
     </div>
   `;
 }

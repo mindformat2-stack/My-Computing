@@ -6,6 +6,7 @@ import {
   Bot,
   CalendarClock,
   CalendarDays,
+  CloudUpload,
   EyeOff,
   FileCheck2,
   FolderOpen,
@@ -17,10 +18,10 @@ import {
   MessageSquare,
   Monitor,
   Palette,
+  RefreshCw,
   Search,
   Settings,
   SlidersHorizontal,
-  Sparkles,
   Target,
   Timer,
   Unlock,
@@ -29,7 +30,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { useScrollToTop } from '../../hooks/useScrollToTop';
@@ -38,7 +39,9 @@ import {
   useUnreadTeacherInboxCount,
   useUnreadTeacherNoticesCount,
 } from '../../services/domain';
+import { backupWholeWebsiteToGoogleDrive } from '../../services/googleDriveService';
 import { isAdminRole, type StaffAccount, type Student, type TeacherRole } from '../../types/afl';
+import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
@@ -77,8 +80,8 @@ const PupilCodesDirectoryModal = lazy(() =>
 const TeacherPupilProfileModal = lazy(() =>
   import('./TeacherPupilProfileModal').then((m) => ({ default: m.TeacherPupilProfileModal }))
 );
-const AnalyticsRosterTab = lazy(() =>
-  import('./AnalyticsRosterTab').then((m) => ({ default: m.AnalyticsRosterTab }))
+const UnifiedStudentsHubTab = lazy(() =>
+  import('./UnifiedStudentsHubTab').then((m) => ({ default: m.UnifiedStudentsHubTab }))
 );
 const AwardsCertificatesTab = lazy(() =>
   import('./AwardsCertificatesTab').then((m) => ({ default: m.AwardsCertificatesTab }))
@@ -104,9 +107,6 @@ const ResourcesLibraryTab = lazy(() =>
 const SltReportsTab = lazy(() =>
   import('./SltReportsTab').then((m) => ({ default: m.SltReportsTab }))
 );
-const TeacherAdminHubTab = lazy(() =>
-  import('./TeacherAdminHubTab').then((m) => ({ default: m.TeacherAdminHubTab }))
-);
 const TeacherControlsAndLogsTab = lazy(() =>
   import('./TeacherControlsAndLogsTab').then((m) => ({ default: m.TeacherControlsAndLogsTab }))
 );
@@ -126,19 +126,48 @@ const VirtualClassroomTab = lazy(() =>
 type TeacherTab =
   | 'planning'
   | 'timetable'
+  | 'curriculum'
   | 'resources'
   | 'exams'
   | 'virtual'
   | 'heatmap'
   | 'lab'
-  | 'admin'
-  | 'controls'
+  | 'students'
   | 'awards'
-  | 'curriculum'
-  | 'analytics'
   | 'kpis-action'
   | 'slt'
+  | 'controls'
   | 'profile';
+
+const ALL_TEACHER_TABS: readonly TeacherTab[] = [
+  'planning',
+  'timetable',
+  'curriculum',
+  'resources',
+  'exams',
+  'virtual',
+  'heatmap',
+  'lab',
+  'students',
+  'awards',
+  'kpis-action',
+  'slt',
+  'controls',
+  'profile',
+];
+
+function parseTeacherTabFromHash(): TeacherTab | null {
+  try {
+    const parts = window.location.hash.replace(/^#\/?/, '').split('/');
+    if (parts[0] === 'teacher' && parts[2]) {
+      const candidate = parts[2] as TeacherTab;
+      if (ALL_TEACHER_TABS.includes(candidate)) return candidate;
+    }
+  } catch {
+    // Ignore hash parse issues
+  }
+  return null;
+}
 
 interface TeacherCommandCentreProps {
   role?: TeacherRole;
@@ -149,79 +178,74 @@ interface TeacherCommandCentreProps {
 
 const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: string }> = {
   planning: {
-    group: 'Teach & Plan',
-    title: 'Short Term Planning',
-    subtitle: 'Manage terms, weeks, and differentiated lesson pacing',
+    group: 'Teaching',
+    title: 'Lesson Plans',
+    subtitle: 'Manage terms, weeks, and differentiated KS2 Computing lesson plans',
   },
   timetable: {
-    group: 'Teach & Plan',
-    title: 'Timetable & Live Bell',
-    subtitle: 'Weekly Sun–Thu schedule, Normal & Ramadan timings, and live countdown timer',
-  },
-  resources: {
-    group: 'Teach & Plan',
-    title: 'Resources Library',
-    subtitle: 'Slides, Staff Answer Keys, extra links, worksheets, and classroom packs',
-  },
-  exams: {
-    group: 'Teach & Plan',
-    title: 'Practical & Theoretical Exams',
-    subtitle: 'Generate standalone exams, mark schemes, rubrics, and save to Google Drive',
+    group: 'Teaching',
+    title: 'Timetable',
+    subtitle: 'Weekly Sun–Thu schedule, Normal & Ramadan bell timings, and live lesson countdown',
   },
   curriculum: {
-    group: 'Teach & Plan',
-    title: 'Curriculum & Units',
-    subtitle: 'Years 3–6 units, objectives, progression spine, and Computing vocabulary',
+    group: 'Teaching',
+    title: 'Curriculum',
+    subtitle: 'Years 3–6 units, national curriculum objectives, progression, and vocabulary',
+  },
+  resources: {
+    group: 'Teaching',
+    title: 'Resources',
+    subtitle: 'Lesson slides, teacher answer keys, extra links, worksheets, and packs',
+  },
+  exams: {
+    group: 'Teaching',
+    title: 'Exams',
+    subtitle: 'Create practical and written exam papers with mark schemes saved to Google Drive',
   },
   virtual: {
-    group: 'Live Classroom',
-    title: 'Virtual Classroom (Online Hub)',
-    subtitle: 'Teach online, broadcast live instructions, and push simulators or assessments',
+    group: 'Classroom',
+    title: 'Online Class',
+    subtitle: 'Teach live online, share instructions, and send simulators or tasks to students',
   },
   heatmap: {
-    group: 'Live Classroom',
-    title: 'Live AfL Heatmap',
-    subtitle: 'Monitor confidence ratings, Silent Hands, and checks in real time',
+    group: 'Classroom',
+    title: 'Live Progress',
+    subtitle: 'Track student confidence, help requests, and lesson checks in real time',
   },
   lab: {
-    group: 'Live Classroom',
-    title: '25-PC Computing Lab',
-    subtitle: 'Lab seating overview, timers, and quick room tools',
+    group: 'Classroom',
+    title: 'Computer Lab',
+    subtitle: '25-PC lab layout, hardware fault log, and quick classroom tools',
   },
-  controls: {
-    group: 'Live Classroom',
-    title: 'Staff, Governance & Controls',
-    subtitle: 'Manage teachers, Co-Admins, Ramadan mode, calendar, Drive sync & safeguarding',
-  },
-  admin: {
-    group: 'Pupils & Awards',
-    title: 'Admin & Star Awards',
-    subtitle: 'Award class stars, manage points, and oversee pupil progress',
+  students: {
+    group: 'Students',
+    title: 'Students',
+    subtitle: 'Class lists, profiles, login QR cards, lab seating, behaviour, stars, and activity logs',
   },
   awards: {
-    group: 'Pupils & Awards',
+    group: 'Students',
     title: 'Awards & Certificates',
-    subtitle: 'Create and print House-Style commendations and certificates',
-  },
-  analytics: {
-    group: 'Pupils & Awards',
-    title: 'Class Roster & Analytics',
-    subtitle: 'Manage classes, pupil accounts, and progression analytics',
+    subtitle: 'Create and print official House Style commendations and certificates',
   },
   'kpis-action': {
-    group: 'Pupils & Awards',
+    group: 'Admin',
     title: 'KPIs & Action Plan',
-    subtitle: 'Unit/Term/Year progress analytics, printable KPIs & Develop-Execute-Evaluate plans',
+    subtitle: 'Ofsted & BSO aligned KPIs, cohort equity, and Subject Leader Action Plan',
   },
   slt: {
-    group: 'Pupils & Awards',
-    title: 'SLT Leadership Reports',
-    subtitle: 'Whole-school attainment summaries and printable term reports',
+    group: 'Admin',
+    title: 'School Reports',
+    subtitle: 'Whole-school attainment summaries, SIMS exports, and leadership reports',
+  },
+  controls: {
+    group: 'Admin',
+    title: 'Control Panel',
+    subtitle: 'Edit website settings, staff accounts, Google Drive backups, sync, and safety controls',
   },
   profile: {
     group: 'Account',
-    title: 'Teacher & Pupil Profiles',
-    subtitle: 'Update your educator profile and preview pupil profiles',
+    title: 'My Profile',
+    subtitle: 'Update your educator profile and display details',
   },
 };
 
@@ -234,9 +258,65 @@ export function TeacherCommandCentre({
   const db = useAfLDatabase();
   const cloudSync = useCloudSyncStatus();
   const isAdmin = isAdminRole(role);
-  const [activeTab, setActiveTab] = useState<TeacherTab>(() =>
-    role === 'slt' ? 'slt' : role === 'cover' ? 'virtual' : 'planning'
+  const [activeTab, setActiveTabState] = useState<TeacherTab>(() => {
+    const fromHash = parseTeacherTabFromHash();
+    if (fromHash) return fromHash;
+    return role === 'slt' ? 'slt' : role === 'cover' ? 'virtual' : 'planning';
+  });
+  const isPoppingHistoryRef = useRef(false);
+  const [quickActionToast, setQuickActionToast] = useState<string | null>(null);
+  const [quickSyncBusy, setQuickSyncBusy] = useState(false);
+  const [quickBackupBusy, setQuickBackupBusy] = useState(false);
+
+  const flashQuickToast = useCallback((msg: string) => {
+    setQuickActionToast(msg);
+    window.setTimeout(() => setQuickActionToast(null), 3800);
+  }, []);
+
+  const setActiveTab = useCallback(
+    (next: TeacherTab) => {
+      setActiveTabState(next);
+      try {
+        const nextHash = `#/teacher/${role}/${next}`;
+        if (!isPoppingHistoryRef.current && window.location.hash !== nextHash) {
+          const base = `${window.location.pathname}${window.location.search}`;
+          window.history.pushState({ teacherTab: next }, '', `${base}${nextHash}`);
+        }
+      } catch {
+        // Ignore restricted history API frames
+      }
+    },
+    [role]
   );
+
+  useEffect(() => {
+    try {
+      const targetHash = `#/teacher/${role}/${activeTab}`;
+      if (!window.location.hash.startsWith(`#/teacher/${role}/`)) {
+        const base = `${window.location.pathname}${window.location.search}`;
+        window.history.replaceState({ teacherTab: activeTab }, '', `${base}${targetHash}`);
+      }
+    } catch {
+      // Ignore restricted history API frames
+    }
+    const handlePop = () => {
+      const parsed = parseTeacherTabFromHash();
+      if (parsed) {
+        isPoppingHistoryRef.current = true;
+        setActiveTabState(parsed);
+        window.setTimeout(() => {
+          isPoppingHistoryRef.current = false;
+        }, 0);
+      }
+    };
+    window.addEventListener('popstate', handlePop);
+    window.addEventListener('hashchange', handlePop);
+    return () => {
+      window.removeEventListener('popstate', handlePop);
+      window.removeEventListener('hashchange', handlePop);
+    };
+  }, [role]);
+
   useScrollToTop([activeTab]);
 
   const [planningJump, setPlanningJump] = useState<PlanningJumpTarget | null>(null);
@@ -359,23 +439,22 @@ export function TeacherCommandCentre({
       return new Set<TeacherTab>(['virtual', 'timetable', 'heatmap', 'lab', 'resources', 'planning']);
     }
     if (role === 'slt') {
-      return new Set<TeacherTab>(['slt', 'kpis-action', 'analytics', 'curriculum', 'resources']);
+      return new Set<TeacherTab>(['slt', 'kpis-action', 'students', 'curriculum', 'resources']);
     }
     return new Set<TeacherTab>([
       'planning',
       'timetable',
+      'curriculum',
       'resources',
       'exams',
-      'curriculum',
       'virtual',
       'heatmap',
       'lab',
-      'controls',
-      'admin',
+      'students',
       'awards',
-      'analytics',
       'kpis-action',
       'slt',
+      'controls',
       'profile',
     ]);
   }, [role]);
@@ -384,53 +463,58 @@ export function TeacherCommandCentre({
     () =>
       [
         {
-          heading: 'Teach & Plan',
+          heading: 'Teaching',
           accent: 'text-[#2554D4]',
           items: [
-            { id: 'planning' as const, label: 'Planning', icon: CalendarDays, badge: 0, badgeTone: '' },
-            { id: 'timetable' as const, label: 'Timetable & Bell', icon: CalendarClock, badge: 0, badgeTone: '' },
-            { id: 'resources' as const, label: 'Resources', icon: FolderOpen, badge: 0, badgeTone: '' },
-            { id: 'exams' as const, label: 'Exam Builder', icon: FileCheck2, badge: 0, badgeTone: '' },
+            { id: 'planning' as const, label: 'Lesson Plans', icon: CalendarDays, badge: 0, badgeTone: '' },
+            { id: 'timetable' as const, label: 'Timetable', icon: CalendarClock, badge: 0, badgeTone: '' },
             { id: 'curriculum' as const, label: 'Curriculum', icon: BookOpenCheck, badge: 0, badgeTone: '' },
+            { id: 'resources' as const, label: 'Resources', icon: FolderOpen, badge: 0, badgeTone: '' },
+            { id: 'exams' as const, label: 'Exams', icon: FileCheck2, badge: 0, badgeTone: '' },
           ],
         },
         {
-          heading: 'Live Classroom',
+          heading: 'Classroom',
           accent: 'text-[#0F8B6D]',
           items: [
             {
               id: 'virtual' as const,
-              label: 'Virtual Classroom',
+              label: 'Online Class',
               icon: Video,
               badge: virtualClassroomLive ? 1 : 0,
               badgeTone: 'bg-emerald-600 text-white',
             },
             {
               id: 'heatmap' as const,
-              label: 'Live Heatmap',
+              label: 'Live Progress',
               icon: LayoutGrid,
               badge: totalSilentHands,
               badgeTone: 'bg-[#E04E32] text-white',
             },
-            { id: 'lab' as const, label: '25-PC Lab', icon: Laptop, badge: 0, badgeTone: '' },
+            { id: 'lab' as const, label: 'Computer Lab', icon: Laptop, badge: 0, badgeTone: '' },
+          ],
+        },
+        {
+          heading: 'Students',
+          accent: 'text-[#D98A16]',
+          items: [
+            { id: 'students' as const, label: 'Students', icon: Users, badge: 0, badgeTone: '' },
+            { id: 'awards' as const, label: 'Awards & Certs', icon: Award, badge: 0, badgeTone: '' },
+          ],
+        },
+        {
+          heading: 'Admin',
+          accent: 'text-[#1E3A8A]',
+          items: [
+            { id: 'kpis-action' as const, label: 'KPIs & Action Plan', icon: Target, badge: 0, badgeTone: '' },
+            { id: 'slt' as const, label: 'School Reports', icon: BarChart3, badge: 0, badgeTone: '' },
             {
               id: 'controls' as const,
-              label: 'Controls & Log',
+              label: 'Control Panel',
               icon: SlidersHorizontal,
               badge: activeForcedLessonsCount,
               badgeTone: 'bg-[#2554D4] text-white',
             },
-          ],
-        },
-        {
-          heading: 'Pupils & Awards',
-          accent: 'text-[#D98A16]',
-          items: [
-            { id: 'admin' as const, label: 'Admin & Stars', icon: Sparkles, badge: 0, badgeTone: '' },
-            { id: 'awards' as const, label: 'Awards & Certs', icon: Award, badge: 0, badgeTone: '' },
-            { id: 'analytics' as const, label: 'Class Roster', icon: Users, badge: 0, badgeTone: '' },
-            { id: 'kpis-action' as const, label: 'KPIs & Action Plan', icon: Target, badge: 0, badgeTone: '' },
-            { id: 'slt' as const, label: 'SLT Reports', icon: BarChart3, badge: 0, badgeTone: '' },
           ],
         },
       ]
@@ -562,17 +646,44 @@ export function TeacherCommandCentre({
 
       {/* Quick Tools Footer */}
       <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2 space-y-1">
-        <button
-          type="button"
-          onClick={() => {
-            closeAllModals();
-            setShowPupilAccessModal(true);
-          }}
-          className="flex w-full items-center gap-2 rounded-xl border-2 border-[#2554D4]/30 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 transition-colors"
-        >
-          <Users className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-          <span className="truncate">Pupil Codes &amp; Print</span>
-        </button>
+        <div className="grid grid-cols-2 gap-1">
+          <button
+            type="button"
+            disabled={quickSyncBusy}
+            onClick={async () => {
+              setQuickSyncBusy(true);
+              try {
+                const res = await dataService.synchroniseWebsiteNow(activeTeacherName);
+                flashQuickToast(res.message);
+              } finally {
+                setQuickSyncBusy(false);
+              }
+            }}
+            className="flex items-center justify-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10.5px] font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
+            title="Synchronise Website Now"
+          >
+            <RefreshCw className={`h-3 w-3 shrink-0 ${quickSyncBusy ? 'animate-spin' : ''}`} />
+            <span className="truncate">{quickSyncBusy ? 'Syncing…' : 'Sync'}</span>
+          </button>
+          <button
+            type="button"
+            disabled={quickBackupBusy}
+            onClick={async () => {
+              setQuickBackupBusy(true);
+              try {
+                const res = await backupWholeWebsiteToGoogleDrive(activeTeacherName, 'school');
+                flashQuickToast(res.message);
+              } finally {
+                setQuickBackupBusy(false);
+              }
+            }}
+            className="flex items-center justify-center gap-1 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-2 py-1 text-[10.5px] font-extrabold text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-60"
+            title="Backup Whole Website to Google Drive"
+          >
+            <CloudUpload className="h-3 w-3 shrink-0 text-[#2554D4]" />
+            <span className="truncate">{quickBackupBusy ? 'Saving…' : 'Backup'}</span>
+          </button>
+        </div>
 
         <div className={`grid gap-1 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button
@@ -582,10 +693,10 @@ export function TeacherCommandCentre({
               setShowBrandStudio(true);
             }}
             className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
-            title="Brand Studio"
+            title="House Style & Brand"
           >
             <Palette className="h-3.5 w-3.5 text-[#0F8B6D]" />
-            <span className="truncate">Brand</span>
+            <span className="truncate">Style</span>
           </button>
           <button
             type="button"
@@ -610,7 +721,7 @@ export function TeacherCommandCentre({
               type="button"
               onClick={openSettingsModal}
               className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
-              title="Settings, Cloud Sync & Backup"
+              title="Settings, Calendar & PINs"
             >
               <Settings className="h-3.5 w-3.5 text-slate-600" />
               <span className="truncate">Settings</span>
@@ -622,7 +733,7 @@ export function TeacherCommandCentre({
   );
 
   return (
-    <div className="min-h-screen atelier-canvas flex text-[#111827]">
+    <div className="min-h-screen atelier-canvas flex text-[#111827] overflow-x-hidden">
       {/* Desktop Organised Grouped Sidebar (Hidden in Projector Mode & Print) */}
       {!projectorMode && (
         <aside className="hidden lg:block w-64 shrink-0 border-r border-slate-200/90 bg-white sticky top-0 h-screen no-print">
@@ -918,7 +1029,24 @@ export function TeacherCommandCentre({
         </header>
 
         {/* Main Workspace + Projector Wrapped in Recoverable ErrorBoundary */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 min-w-0">
+          {quickActionToast && (
+            <div
+              role="status"
+              className="mb-4 flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-extrabold text-emerald-950 no-print"
+            >
+              <span>{quickActionToast}</span>
+              <button
+                type="button"
+                onClick={() => setQuickActionToast(null)}
+                className="rounded-lg p-1 text-emerald-700 hover:bg-emerald-100"
+                aria-label="Dismiss notice"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           <ErrorBoundary
             inline
             sectionLabel={projectorMode ? 'Projector Mode' : currentTabMeta.title}
@@ -992,15 +1120,40 @@ export function TeacherCommandCentre({
                   }}
                 />
               )}
-              {activeTab === 'admin' && <TeacherAdminHubTab />}
+              {activeTab === 'students' && (
+                <UnifiedStudentsHubTab
+                  actorName={activeTeacherName}
+                  isAdmin={isAdmin}
+                  onOpenStudentProfile={openStudentProfile}
+                  onOpenPupilCodesModal={() => {
+                    closeAllModals();
+                    setShowPupilAccessModal(true);
+                  }}
+                  onPreviewPupil={onPreviewPupil}
+                />
+              )}
               {activeTab === 'controls' && (
-                <TeacherControlsAndLogsTab actorName={activeTeacherName} isAdmin={isAdmin} />
+                <TeacherControlsAndLogsTab
+                  actorName={activeTeacherName}
+                  isAdmin={isAdmin}
+                  onNavigateTab={(tabId) => {
+                    if (ALL_TEACHER_TABS.includes(tabId as TeacherTab)) {
+                      setActiveTab(tabId as TeacherTab);
+                    }
+                  }}
+                  onOpenBrandStudio={() => {
+                    closeAllModals();
+                    setShowBrandStudio(true);
+                  }}
+                  onOpenSettings={isAdmin ? openSettingsModal : undefined}
+                  onOpenPupilCodes={() => {
+                    closeAllModals();
+                    setShowPupilAccessModal(true);
+                  }}
+                />
               )}
               {activeTab === 'awards' && <AwardsCertificatesTab />}
               {activeTab === 'curriculum' && <CurriculumTab />}
-              {activeTab === 'analytics' && (
-                <AnalyticsRosterTab onOpenStudentProfile={openStudentProfile} />
-              )}
               {activeTab === 'kpis-action' && (
                 <KpiAndActionPlanTab
                   teacherName={activeTeacherName}
@@ -1013,6 +1166,10 @@ export function TeacherCommandCentre({
             </StageReveal>
             </Suspense>
           </ErrorBoundary>
+
+          <footer className="mt-8 border-t border-slate-200/80 pt-3 text-center text-[11px] font-semibold text-slate-500 no-print">
+            {IP_COPYRIGHT.printFooter}
+          </footer>
         </main>
       </div>
 

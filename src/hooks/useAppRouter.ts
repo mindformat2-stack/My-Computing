@@ -45,15 +45,22 @@ function saveActiveSession(view: AppRoute): void {
 
 function syncUrlHash(route: AppRoute): void {
   try {
-    const nextHash =
+    const currentHash = window.location.hash;
+    const prefix =
       route.kind === 'login'
         ? ''
         : route.kind === 'teacher'
           ? `#/teacher/${route.role}`
           : `#/pupil/${route.studentCode}`;
-    if (window.location.hash !== nextHash) {
+    if (
+      prefix &&
+      (currentHash === prefix || currentHash.startsWith(`${prefix}/`))
+    ) {
+      return;
+    }
+    if (currentHash !== prefix) {
       const cleanBase = `${window.location.pathname}${window.location.search}`;
-      window.history.replaceState(null, '', `${cleanBase}${nextHash}`);
+      window.history.replaceState(null, '', `${cleanBase}${prefix}`);
     }
   } catch {
     // Ignore history API errors in restricted frames

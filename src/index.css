@@ -1225,3 +1225,58 @@
   scroll-behavior: auto !important;
 }
 
+/* SEND Dyslexia & Visual Stress Coloured Reading Overlays */
+[data-reading-overlay='cream'] {
+  background-color: #fffbeb !important;
+  background-image: none !important;
+}
+[data-reading-overlay='cream'] .studio-card,
+[data-reading-overlay='cream'] .studio-panel,
+[data-reading-overlay='cream'] .house-card-blue,
+[data-reading-overlay='cream'] .house-card-green,
+[data-reading-overlay='cream'] .house-card-yellow,
+[data-reading-overlay='cream'] .house-card-red {
+  background-color: #fef9e7 !important;
+}
+
+[data-reading-overlay='soft-blue'] {
+  background-color: #eff6ff !important;
+  background-image: none !important;
+}
+[data-reading-overlay='soft-blue'] .studio-card,
+[data-reading-overlay='soft-blue'] .studio-panel,
+[data-reading-overlay='soft-blue'] .house-card-blue,
+[data-reading-overlay='soft-blue'] .house-card-green,
+[data-reading-overlay='soft-blue'] .house-card-yellow,
+[data-reading-overlay='soft-blue'] .house-card-red {
+  background-color: #edf5ff !important;
+}
+
+[data-reading-overlay='soft-mint'] {
+  background-color: #ecfdf5 !important;
+  background-image: none !important;
+}
+[data-reading-overlay='soft-mint'] .studio-card,
+[data-reading-overlay='soft-mint'] .studio-panel,
+[data-reading-overlay='soft-mint'] .house-card-blue,
+[data-reading-overlay='soft-mint'] .house-card-green,
+[data-reading-overlay='soft-mint'] .house-card-yellow,
+[data-reading-overlay='soft-mint'] .house-card-red {
+  background-color: #ecfaf3 !important;
+}
+
+/* Mobile Portrait Overflow & Placeholder Safety */
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+
