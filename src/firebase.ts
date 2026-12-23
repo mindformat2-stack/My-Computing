@@ -1,5 +1,14 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { deleteApp, initializeApp } from 'firebase/app';
+import {
+  createUserWithEmailAndPassword,
+  getAuth,
+  GoogleAuthProvider,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+} from 'firebase/auth';
 import {
   type Firestore,
   getFirestore,
@@ -31,7 +40,19 @@ function initOfflineFirestore(): Firestore {
 
 export const db: Firestore = initOfflineFirestore();
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.addScope('https://www.googleapis.com/auth/drive.file');
 googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+let cachedPersonalDriveToken: { token: string; expiresAt: number; email: string } | null = null;
+
+export function getCachedPersonalDriveToken(): { token: string; email: string } | null {
+  if (!cachedPersonalDriveToken) return null;
+  if (Date.now() > cachedPersonalDriveToken.expiresAt) {
+    cachedPersonalDriveToken = null;
+    return null;
+  }
+  return { token: cachedPersonalDriveToken.token, email: cachedPersonalDriveToken.email };
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -86,10 +107,93 @@ export function handleFirestoreError(
 }
 
 export async function signInTeacherWithGoogle() {
-  const credential = await signInWithPopup(auth, googleProvider);
-  return credential.user;
+  const result = await signInWithPopup(auth, googleProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (credential?.accessToken) {
+    cachedPersonalDriveToken = {
+      token: credential.accessToken,
+      expiresAt: Date.now() + 50 * 60 * 1000,
+      email: result.user.email ?? '',
+    };
+  }
+  return result.user;
+}
+
+export async function connectPersonalGoogleDrive(): Promise<{
+  accessToken: string;
+  email: string;
+  displayName: string;
+}> {
+  const existing = getCachedPersonalDriveToken();
+  if (existing) {
+    return {
+      accessToken: existing.token,
+      email: existing.email,
+      displayName: auth.currentUser?.displayName ?? existing.email,
+    };
+  }
+  const driveProvider = new GoogleAuthProvider();
+  driveProvider.addScope('https://www.googleapis.com/auth/drive.file');
+  driveProvider.setCustomParameters({ prompt: 'consent select_account' });
+  const result = await signInWithPopup(auth, driveProvider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  const accessToken = credential?.accessToken;
+  if (!accessToken) {
+    throw new Error('Google Drive permission was not granted. Please allow Drive access and try again.');
+  }
+  cachedPersonalDriveToken = {
+    token: accessToken,
+    expiresAt: Date.now() + 50 * 60 * 1000,
+    email: result.user.email ?? '',
+  };
+  return {
+    accessToken,
+    email: result.user.email ?? '',
+    displayName: result.user.displayName ?? result.user.email ?? 'Teacher',
+  };
+}
+
+export async function signInTeacherWithEmailPassword(email: string, password: string) {
+  const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+  const idToken = await credential.user.getIdToken();
+  return { user: credential.user, idToken };
+}
+
+export async function sendTeacherPasswordReset(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+}
+
+/**
+ * Provisions a new Firebase Auth Email+Password account for an added teacher
+ * using an isolated secondary Firebase App instance so the Super Admin stays signed in.
+ */
+export async function createStaffFirebaseAccount(params: {
+  email: string;
+  password: string;
+  displayName: string;
+}): Promise<{ uid: string; email: string }> {
+  const secondaryName = `staff-provisioner-${Date.now()}`;
+  const secondaryApp = initializeApp(firebaseConfig, secondaryName);
+  const secondaryAuth = getAuth(secondaryApp);
+  try {
+    const cred = await createUserWithEmailAndPassword(
+      secondaryAuth,
+      params.email.trim().toLowerCase(),
+      params.password
+    );
+    if (params.displayName.trim()) {
+      await updateProfile(cred.user, { displayName: params.displayName.trim() });
+    }
+    const uid = cred.user.uid;
+    const email = cred.user.email ?? params.email.trim().toLowerCase();
+    await signOut(secondaryAuth);
+    return { uid, email };
+  } finally {
+    await deleteApp(secondaryApp).catch(() => {});
+  }
 }
 
 export async function signOutTeacherGoogle() {
+  cachedPersonalDriveToken = null;
   await signOut(auth);
 }

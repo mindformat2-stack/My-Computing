@@ -3,8 +3,10 @@ import {
   BarChart3,
   Bell,
   BookOpenCheck,
+  CalendarClock,
   CalendarDays,
   EyeOff,
+  FileCheck2,
   FolderOpen,
   Laptop,
   LayoutGrid,
@@ -18,6 +20,7 @@ import {
   Settings,
   SlidersHorizontal,
   Sparkles,
+  Target,
   Timer,
   Unlock,
   UserCircle2,
@@ -28,12 +31,13 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { dataService, useAfLDatabase, useCloudSyncStatus } from '../../services/dataService';
 import {
   useUnreadTeacherInboxCount,
   useUnreadTeacherNoticesCount,
 } from '../../services/domain';
-import type { Student, TeacherRole } from '../../types/afl';
+import { isAdminRole, type StaffAccount, type Student, type TeacherRole } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
@@ -43,6 +47,7 @@ import {
   SCHOOL_INFO,
   SchoolBrandMark,
 } from '../shared/SchoolBrandMark';
+import { LiveLessonCountdownBar } from './LiveLessonCountdownBar';
 import {
   LUXURY_TIMER_PRESETS,
   LuxuryClassroomTimerPanel,
@@ -80,8 +85,14 @@ const ClassroomLabMagicTab = lazy(() =>
 const CurriculumTab = lazy(() =>
   import('./CurriculumTab').then((m) => ({ default: m.CurriculumTab }))
 );
+const ExamGeneratorTab = lazy(() =>
+  import('./ExamGeneratorTab').then((m) => ({ default: m.ExamGeneratorTab }))
+);
 const HeatmapTab = lazy(() =>
   import('./HeatmapTab').then((m) => ({ default: m.HeatmapTab }))
+);
+const KpiAndActionPlanTab = lazy(() =>
+  import('./KpiAndActionPlanTab').then((m) => ({ default: m.KpiAndActionPlanTab }))
 );
 const ResourcesLibraryTab = lazy(() =>
   import('./ResourcesLibraryTab').then((m) => ({ default: m.ResourcesLibraryTab }))
@@ -101,13 +112,18 @@ const TeacherPlanningTab = lazy(() =>
 const TeacherProfileTab = lazy(() =>
   import('./TeacherProfileTab').then((m) => ({ default: m.TeacherProfileTab }))
 );
+const TeacherTimetableTab = lazy(() =>
+  import('./TeacherTimetableTab').then((m) => ({ default: m.TeacherTimetableTab }))
+);
 const VirtualClassroomTab = lazy(() =>
   import('./VirtualClassroomTab').then((m) => ({ default: m.VirtualClassroomTab }))
 );
 
 type TeacherTab =
   | 'planning'
+  | 'timetable'
   | 'resources'
+  | 'exams'
   | 'virtual'
   | 'heatmap'
   | 'lab'
@@ -116,11 +132,13 @@ type TeacherTab =
   | 'awards'
   | 'curriculum'
   | 'analytics'
+  | 'kpis-action'
   | 'slt'
   | 'profile';
 
 interface TeacherCommandCentreProps {
   role?: TeacherRole;
+  staffAccount?: StaffAccount;
   onExit: (reason?: string) => void;
   onPreviewPupil?: (student: Student) => void;
 }
@@ -129,17 +147,27 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
   planning: {
     group: 'Teach & Plan',
     title: 'Short Term Planning',
-    subtitle: 'Manage terms, weeks, and live pupil lesson release',
+    subtitle: 'Manage terms, weeks, and differentiated lesson pacing',
+  },
+  timetable: {
+    group: 'Teach & Plan',
+    title: 'Timetable & Live Bell',
+    subtitle: 'Weekly Sun–Thu schedule, Normal & Ramadan timings, and live countdown timer',
   },
   resources: {
     group: 'Teach & Plan',
     title: 'Resources Library',
-    subtitle: 'Slides, teaching guides, worksheets, and classroom packs',
+    subtitle: 'Slides, Staff Answer Keys, extra links, worksheets, and classroom packs',
+  },
+  exams: {
+    group: 'Teach & Plan',
+    title: 'Practical & Theoretical Exams',
+    subtitle: 'Generate standalone exams, mark schemes, rubrics, and save to Google Drive',
   },
   curriculum: {
     group: 'Teach & Plan',
     title: 'Curriculum & Units',
-    subtitle: 'Years 3–6 units, objectives, and Computing vocabulary',
+    subtitle: 'Years 3–6 units, objectives, progression spine, and Computing vocabulary',
   },
   virtual: {
     group: 'Live Classroom',
@@ -158,8 +186,8 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
   },
   controls: {
     group: 'Live Classroom',
-    title: 'Controls & Activity Log',
-    subtitle: 'Control pupil permissions, force focus lessons, and audit activity',
+    title: 'Staff, Governance & Controls',
+    subtitle: 'Manage teachers, Co-Admins, Ramadan mode, calendar, Drive sync & safeguarding',
   },
   admin: {
     group: 'Pupils & Awards',
@@ -176,6 +204,11 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
     title: 'Class Roster & Analytics',
     subtitle: 'Manage classes, pupil accounts, and progression analytics',
   },
+  'kpis-action': {
+    group: 'Pupils & Awards',
+    title: 'KPIs & Action Plan',
+    subtitle: 'Unit/Term/Year progress analytics, printable KPIs & Develop-Execute-Evaluate plans',
+  },
   slt: {
     group: 'Pupils & Awards',
     title: 'SLT Leadership Reports',
@@ -189,15 +222,19 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
 };
 
 export function TeacherCommandCentre({
-  role = 'admin',
+  role = 'super_admin',
+  staffAccount,
   onExit,
   onPreviewPupil,
 }: TeacherCommandCentreProps) {
   const db = useAfLDatabase();
   const cloudSync = useCloudSyncStatus();
+  const isAdmin = isAdminRole(role);
   const [activeTab, setActiveTab] = useState<TeacherTab>(() =>
     role === 'slt' ? 'slt' : role === 'cover' ? 'virtual' : 'planning'
   );
+  useScrollToTop([activeTab]);
+
   const [planningJump, setPlanningJump] = useState<PlanningJumpTarget | null>(null);
   const [resourcesFilterPreset, setResourcesFilterPreset] =
     useState<ResourcesLibraryFilterPreset | null>(null);
@@ -293,7 +330,7 @@ export function TeacherCommandCentre({
   };
 
   const openSettingsModal = () => {
-    if (role !== 'admin') return;
+    if (!isAdmin) return;
     closeAllModals();
     setShowSettings(true);
   };
@@ -306,17 +343,22 @@ export function TeacherCommandCentre({
     () => sanitiseTeacherProfile(db.settings.teacherProfile),
     [db.settings.teacherProfile]
   );
+  const activeTeacherId = staffAccount?.id ?? 'super_admin_primary';
+  const activeTeacherName = staffAccount?.displayName ?? teacherProfile.displayName;
+  const assignedClasses = staffAccount?.assignedClasses ?? [];
 
   const allowedTabsForRole = useMemo<Set<TeacherTab>>(() => {
     if (role === 'cover') {
-      return new Set<TeacherTab>(['virtual', 'heatmap', 'lab', 'resources', 'planning']);
+      return new Set<TeacherTab>(['virtual', 'timetable', 'heatmap', 'lab', 'resources', 'planning']);
     }
     if (role === 'slt') {
-      return new Set<TeacherTab>(['slt', 'analytics', 'curriculum', 'resources']);
+      return new Set<TeacherTab>(['slt', 'kpis-action', 'analytics', 'curriculum', 'resources']);
     }
     return new Set<TeacherTab>([
       'planning',
+      'timetable',
       'resources',
+      'exams',
       'curriculum',
       'virtual',
       'heatmap',
@@ -325,6 +367,7 @@ export function TeacherCommandCentre({
       'admin',
       'awards',
       'analytics',
+      'kpis-action',
       'slt',
       'profile',
     ]);
@@ -338,7 +381,9 @@ export function TeacherCommandCentre({
           accent: 'text-[#2554D4]',
           items: [
             { id: 'planning' as const, label: 'Planning', icon: CalendarDays, badge: 0, badgeTone: '' },
+            { id: 'timetable' as const, label: 'Timetable & Bell', icon: CalendarClock, badge: 0, badgeTone: '' },
             { id: 'resources' as const, label: 'Resources', icon: FolderOpen, badge: 0, badgeTone: '' },
+            { id: 'exams' as const, label: 'Exam Builder', icon: FileCheck2, badge: 0, badgeTone: '' },
             { id: 'curriculum' as const, label: 'Curriculum', icon: BookOpenCheck, badge: 0, badgeTone: '' },
           ],
         },
@@ -377,6 +422,7 @@ export function TeacherCommandCentre({
             { id: 'admin' as const, label: 'Admin & Stars', icon: Sparkles, badge: 0, badgeTone: '' },
             { id: 'awards' as const, label: 'Awards & Certs', icon: Award, badge: 0, badgeTone: '' },
             { id: 'analytics' as const, label: 'Class Roster', icon: Users, badge: 0, badgeTone: '' },
+            { id: 'kpis-action' as const, label: 'KPIs & Action Plan', icon: Target, badge: 0, badgeTone: '' },
             { id: 'slt' as const, label: 'SLT Reports', icon: BarChart3, badge: 0, badgeTone: '' },
           ],
         },
@@ -433,7 +479,7 @@ export function TeacherCommandCentre({
           title="Open Teacher Profile"
         >
           <ProfileAvatar
-            name={teacherProfile.displayName}
+            name={activeTeacherName}
             avatarDataUrl={teacherProfile.avatarDataUrl}
             avatarPresetId={teacherProfile.avatarPresetId}
             size="sm"
@@ -441,8 +487,16 @@ export function TeacherCommandCentre({
           <div className="min-w-0 flex-1">
             <EducatorAttribution
               compact
-              teacherName={teacherProfile.displayName}
-              roleTitle={SCHOOL_INFO.teacherRole}
+              teacherName={activeTeacherName}
+              roleTitle={
+                role === 'super_admin'
+                  ? 'Super Admin · KS2 Computing'
+                  : role === 'admin'
+                    ? 'Co-Admin · KS2 Computing'
+                    : role === 'teacher'
+                      ? 'KS2 Computing Teacher'
+                      : SCHOOL_INFO.teacherRole
+              }
             />
           </div>
         </button>
@@ -513,7 +567,7 @@ export function TeacherCommandCentre({
           <span className="truncate">Pupil Codes &amp; Print</span>
         </button>
 
-        <div className={`grid gap-1 ${role === 'admin' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        <div className={`grid gap-1 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
           <button
             type="button"
             onClick={() => {
@@ -544,7 +598,7 @@ export function TeacherCommandCentre({
             <UserCircle2 className="h-3.5 w-3.5" />
             <span className="truncate">Profile</span>
           </button>
-          {role === 'admin' && (
+          {isAdmin && (
             <button
               type="button"
               onClick={openSettingsModal}
@@ -612,9 +666,13 @@ export function TeacherCommandCentre({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
                     <span>{currentTabMeta.group}</span>
-                    {role !== 'admin' && (
+                    {!isAdmin && (
                       <span className="rounded bg-amber-100 border border-amber-300 px-1.5 py-0.2 text-amber-900">
-                        {role === 'cover' ? 'Cover Teacher Mode' : 'SLT Observer (Read-Only)'}
+                        {role === 'cover'
+                          ? 'Cover Teacher Mode'
+                          : role === 'slt'
+                            ? 'SLT Observer (Read-Only)'
+                            : 'Class Teacher'}
                       </span>
                     )}
                     <span
@@ -635,7 +693,7 @@ export function TeacherCommandCentre({
             </div>
 
             {/* Right: Streamlined Classroom Utility Strip */}
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
               {!projectorMode && (
                 <>
                   {/* ⌘K Spotlight Command Palette Trigger */}
@@ -650,14 +708,14 @@ export function TeacherCommandCentre({
                     aria-label="Open Teacher Command Palette"
                   >
                     <Search className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                    <span className="hidden lg:inline">Quick Jump</span>
-                    <kbd className="hidden xl:inline rounded bg-slate-100 border border-slate-200 px-1 py-0.5 font-mono text-[10px] text-slate-500">
+                    <span className="hidden 2xl:inline">Quick Jump</span>
+                    <kbd className="hidden 2xl:inline rounded bg-slate-100 border border-slate-200 px-1 py-0.5 font-mono text-[10px] text-slate-500">
                       ⌘K
                     </kbd>
                   </button>
 
-                  {/* Compact Quick Classroom Timer */}
-                  <div className="hidden xl:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
+                  {/* Compact Quick Classroom Timer (Expanded presets on ultra-wide 2xl screens) */}
+                  <div className="hidden 2xl:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -700,14 +758,14 @@ export function TeacherCommandCentre({
                     })}
                   </div>
 
-                  {/* Mobile/Tablet Single Timer Button */}
+                  {/* Single Compact Timer Button (below 2xl) */}
                   <button
                     type="button"
                     onClick={() => {
                       closeAllModals();
                       setShowTimerModal(true);
                     }}
-                    className="xl:hidden studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
+                    className="2xl:hidden studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
                     title="Open Classroom Timer"
                   >
                     <Timer className="h-3.5 w-3.5 shrink-0 text-[#111827]" />
@@ -732,13 +790,14 @@ export function TeacherCommandCentre({
                         ? 'Class Bird Trading is OPEN. Click to pause trading.'
                         : 'Class Bird Trading is PAUSED. Click to allow classmate trades.'
                     }
+                    aria-label={allowBirdTrading ? 'Trades: Open' : 'Trades: Locked'}
                   >
                     {allowBirdTrading ? (
                       <Unlock className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
                     ) : (
                       <Lock className="h-3.5 w-3.5 shrink-0 text-rose-700" />
                     )}
-                    <span className="hidden md:inline">
+                    <span className="hidden 2xl:inline">
                       {allowBirdTrading ? 'Trades: Open' : 'Trades: Locked'}
                     </span>
                   </button>
@@ -752,9 +811,10 @@ export function TeacherCommandCentre({
                     }}
                     className="relative studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
                     title="Notifications & Pupil Notices"
+                    aria-label="Notifications & Pupil Notices"
                   >
                     <Bell className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                    <span className="hidden md:inline">Notices</span>
+                    <span className="hidden 2xl:inline">Notices</span>
                     {unreadTeacherNotifsCount > 0 && (
                       <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-[#E04E32] px-1 font-mono text-[10px] font-extrabold text-white">
                         {unreadTeacherNotifsCount}
@@ -772,9 +832,10 @@ export function TeacherCommandCentre({
                     }}
                     className="relative studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
                     title="Private 1-to-1 Student Messages"
+                    aria-label="Private 1-to-1 Student Messages"
                   >
                     <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                    <span className="hidden md:inline">Messages</span>
+                    <span className="hidden 2xl:inline">Messages</span>
                     {unreadStudentMessagesCount > 0 && (
                       <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-[#2554D4] px-1 font-mono text-[10px] font-extrabold text-white">
                         {unreadStudentMessagesCount}
@@ -783,6 +844,13 @@ export function TeacherCommandCentre({
                   </button>
                 </>
               )}
+
+              {/* Live Timetable Countdown Timer (Hideable) */}
+              <LiveLessonCountdownBar
+                teacherId={activeTeacherId}
+                compact
+                onJumpToClass={() => setActiveTab('heatmap')}
+              />
 
               {/* Visible Teacher Inactivity Auto-Lock Countdown */}
               <TeacherAutoLockBadge
@@ -855,6 +923,15 @@ export function TeacherCommandCentre({
                   }}
                 />
               )}
+              {activeTab === 'timetable' && (
+                <TeacherTimetableTab
+                  teacherId={activeTeacherId}
+                  teacherName={activeTeacherName}
+                  isAdmin={isAdmin}
+                  assignedClasses={assignedClasses}
+                  onJumpToClass={() => setActiveTab('heatmap')}
+                />
+              )}
               {activeTab === 'resources' && (
                 <ResourcesLibraryTab
                   initialFilter={resourcesFilterPreset}
@@ -862,6 +939,13 @@ export function TeacherCommandCentre({
                     setPlanningJump({ ...params, nonce: Date.now() });
                     setActiveTab('planning');
                   }}
+                />
+              )}
+              {activeTab === 'exams' && (
+                <ExamGeneratorTab
+                  teacherName={activeTeacherName}
+                  assignedClasses={assignedClasses}
+                  isAdmin={isAdmin}
                 />
               )}
               {activeTab === 'virtual' && <VirtualClassroomTab />}
@@ -887,11 +971,20 @@ export function TeacherCommandCentre({
                 />
               )}
               {activeTab === 'admin' && <TeacherAdminHubTab />}
-              {activeTab === 'controls' && <TeacherControlsAndLogsTab />}
+              {activeTab === 'controls' && (
+                <TeacherControlsAndLogsTab actorName={activeTeacherName} isAdmin={isAdmin} />
+              )}
               {activeTab === 'awards' && <AwardsCertificatesTab />}
               {activeTab === 'curriculum' && <CurriculumTab />}
               {activeTab === 'analytics' && (
                 <AnalyticsRosterTab onOpenStudentProfile={openStudentProfile} />
+              )}
+              {activeTab === 'kpis-action' && (
+                <KpiAndActionPlanTab
+                  teacherName={activeTeacherName}
+                  isAdmin={isAdmin}
+                  assignedClasses={assignedClasses}
+                />
               )}
               {activeTab === 'slt' && <SltReportsTab />}
               {activeTab === 'profile' && <TeacherProfileTab />}
@@ -1003,7 +1096,7 @@ export function TeacherCommandCentre({
           setShowTimerModal(true);
         }}
         onToggleProjector={handleToggleProjector}
-        onOpenSettings={role === 'admin' ? openSettingsModal : undefined}
+        onOpenSettings={isAdmin ? openSettingsModal : undefined}
       />
     </div>
   );

@@ -15,6 +15,7 @@ import {
   normaliseStrand,
 } from './awardsAndLabHelpers';
 import { escapePrintHtml } from './printHelper';
+import { getActiveLessonDurationMinutes } from './schoolTimetableEngine';
 
 interface ValuesCycleEntry {
   newtonValue: string;
@@ -194,10 +195,25 @@ export function generateShortTermPlan(params: {
   const stretchCard = aids?.assignableCards.find((c) => c.category === 'stretch-challenge');
   const parentCard = aids?.assignableCards.find((c) => c.category === 'parent-home-guide');
 
+  // Active School Bell Schedule Auto-Scaling (Normal e.g. 50 min vs Ramadan e.g. 35 min)
+  const { durationMinutes: activeDuration, mode: scheduleMode } = getActiveLessonDurationMinutes(
+    db?.settings.schedule.schoolBellSchedule
+  );
+  const starterMin = Math.max(4, Math.round(activeDuration * 0.14));
+  const iDoMin = Math.max(5, Math.round(activeDuration * 0.18));
+  const weDoMin = Math.max(5, Math.round(activeDuration * 0.16));
+  const youDoMin = Math.max(12, Math.round(activeDuration * 0.36));
+  const plenaryMin = Math.max(4, activeDuration - (starterMin + iDoMin + weDoMin + youDoMin));
+  const timingTag =
+    scheduleMode === 'ramadan'
+      ? `Ramadan Compact Period (${activeDuration} min total — all core & differentiated steps scaled to finish inside lesson time)`
+      : `Standard Lesson Period (${activeDuration} min total — all core & differentiated steps timed to finish inside lesson)`;
+
   // 1. Starter Activity
   const starterParts: string[] = [
-    `• Retrieval Warm-Up (5 min): Flash Unit Word Wall (${keyTerms.slice(0, 3).map((w) => w.term).join(', ')}) and ask pairs to explain "${firstTerm?.term ?? lesson.title}" in their own words.`,
-    `• Hook & Prior Learning (5 min): Display Slide 1 & Visual Concept Board on the interactive board. Prompt: "${homePack?.bigIdea ?? lesson.learningObjective}"`,
+    `• Active Schedule Pacing: ${timingTag}`,
+    `• Retrieval Warm-Up (${Math.max(2, Math.floor(starterMin / 2))} min): Flash Unit Word Wall (${keyTerms.slice(0, 3).map((w) => w.term).join(', ')}) and ask pairs to explain "${firstTerm?.term ?? lesson.title}" in their own words.`,
+    `• Hook & Prior Learning (${Math.max(2, Math.ceil(starterMin / 2))} min): Display Slide 1 & Visual Concept Board on the interactive board. Prompt: "${homePack?.bigIdea ?? lesson.learningObjective}"`,
     '• Baseline AfL: Pupils log in on PCs (PC-01–PC-25) and set initial Red/Amber/Green confidence for today’s WALT.',
   ];
 
@@ -209,22 +225,22 @@ export function generateShortTermPlan(params: {
     .map((obj, idx) => `${idx + 1}. ${obj.text}`)
     .join('\n');
 
-  // 4. Main Activity: Teaching Strategies, Whole Class Teaching
+  // 4. Main Activity: Teaching Strategies, Whole Class Teaching (Calibrated to Active Lesson Duration)
   const mainParts: string[] = [
-    `• Whole-Class Modelling — I Do (10 min): ${aids?.liveDemoScript ?? `Demonstrate ${lesson.title} step-by-step using ${toolName} on the main display.`}`,
+    `• Whole-Class Modelling — I Do (${iDoMin} min): ${aids?.liveDemoScript ?? `Demonstrate ${lesson.title} step-by-step using ${toolName} on the main display.`}`,
   ];
   if (homePack?.workedExample) {
     mainParts.push(
-      `• Guided Practice — We Do (10 min): Work through "${homePack.workedExample.title}" together. ${homePack.workedExample.walkthrough} Key takeaway: ${homePack.workedExample.takeaway}`
+      `• Guided Practice — We Do (${weDoMin} min): Work through "${homePack.workedExample.title}" together. ${homePack.workedExample.walkthrough} Key takeaway: ${homePack.workedExample.takeaway}`
     );
   }
   if (homePack?.stepByStep?.length) {
     mainParts.push(
-      `• Independent 25-PC Lab Task — You Do (15 min): Pupils build & test in ${toolName}: ${homePack.stepByStep.slice(0, 3).map((s, i) => `(${i + 1}) ${s}`).join(' ')}`
+      `• Differentiated 25-PC Lab Task — You Do (${youDoMin} min): Pupils build & test in ${toolName} (all tiers finish within ${youDoMin} min): ${homePack.stepByStep.slice(0, 3).map((s, i) => `(${i + 1}) ${s}`).join(' ')}`
     );
   }
   mainParts.push(
-    `• Interactive AfL Verification (5 min): Complete the ${GAME_TYPE_LABEL[lesson.gameType]} (${lesson.gameData.length} items) in MyComputing to earn Verified Green status.`
+    `• In-Lesson AfL Verification (inside You Do / Plenary): Complete the ${GAME_TYPE_LABEL[lesson.gameType]} (${lesson.gameData.length} items) in MyComputing to earn Verified Green status.`
   );
   if (aids?.commonMisconceptions?.[0]) {
     mainParts.push(
@@ -235,7 +251,7 @@ export function generateShortTermPlan(params: {
     mainParts.push(`• Calendar Pacing Note: ${week.pacingGuidance}`);
   }
 
-  // 5. Differentiation (Class/Year-Aware SEND, EAL & Greater Depth Cohort Injection)
+  // 5. Differentiation (In-Lesson Time-Bounded SEND, EAL, Core & Greater Depth Pathways)
   const yearCohort = db
     ? db.students.filter((s) => s.active && s.yearGroup === unit.yearGroup)
     : [];
@@ -244,19 +260,19 @@ export function generateShortTermPlan(params: {
   const gdCount = yearCohort.filter((s) => s.supportFlags?.greaterDepth).length;
   const cohortNote =
     sendCount + ealCount + gdCount > 0
-      ? `• Live ${unit.yearGroup} Inclusion Profile (Anonymous): ${sendCount} SEND (chunked 2-step checklist + Calm Focus Mode), ${ealCount} EAL (Arabic Word Wall + 0.85× speech narration), ${gdCount} Greater Depth (Exceeding Boss Challenge + PRIMM Trace).`
+      ? `• Live ${unit.yearGroup} Inclusion Profile (Anonymous): ${sendCount} SEND (chunked 2-step checklist + Calm Focus Mode), ${ealCount} EAL (Arabic Word Wall + 0.85× speech narration), ${gdCount} Greater Depth (Exceeding Challenge + PRIMM Trace).`
       : null;
 
   const diffParts: string[] = [
     ...(cohortNote ? [cohortNote] : []),
-    `• Support (Front Bank PC-01–PC-05): ${supportCard ? `${supportCard.title} — ${supportCard.steps.slice(0, 2).join(' ')}` : `Assign Guided Support Sheet & Visual Walkthrough card; chunk tasks into 2-step checkpoints with speech playback.`}`,
-    `• Core (Expected Standard): Independently complete all ${lesson.objectives.length} WILF steps in ${toolName}, verify understanding via the ${GAME_TYPE_LABEL[lesson.gameType]}, and self-check against worked example.`,
-    `• Stretch (Greater Depth): ${stretchCard ? `${stretchCard.title} — ${stretchCard.steps[0]}` : `Extend solution independently and unlock the Exceeding Challenge: ${lesson.exceedingChallenge.prompt}`}`,
+    `• Support / SEND & EAL (${youDoMin} min — Front Bank PC-01–PC-05): ${supportCard ? `${supportCard.title} — ${supportCard.steps.slice(0, 2).join(' ')}` : `Complete Objectives 1–2 with Guided Support Sheet, Visual Walkthrough & Audio Read-Aloud so pupils succeed cleanly inside lesson time.`}`,
+    `• Core / Expected (${youDoMin} min): Independently complete all ${lesson.objectives.length} WILF steps in ${toolName}, verify via ${GAME_TYPE_LABEL[lesson.gameType]}, and submit visual snapshot before plenary.`,
+    `• Greater Depth / Early Finishers (within ${youDoMin} min — no homework overflow): ${stretchCard ? `${stretchCard.title} — ${stretchCard.steps[0]}` : `Tackle the in-lesson Exceeding Challenge: ${lesson.exceedingChallenge.prompt}`}${scheduleMode === 'ramadan' ? ' (Ramadan note: stretch task is optional for rapid finishers.)' : ''}`,
   ];
 
   // 6. Plenary
   const plenaryParts: string[] = [
-    `• Whole-Class Reflection (5 min): ${aids?.plenaryQuestion ?? `Ask 2 pupils to demonstrate their ${toolName} output and explain one improvement they made.`}`,
+    `• Whole-Class Reflection (${plenaryMin} min): ${aids?.plenaryQuestion ?? `Ask 2 pupils to demonstrate their ${toolName} output and explain one improvement they made.`}`,
     '• AfL Level-Up & Exit Ticket: Pupils update final Red/Amber/Green ratings, log a 1-sentence reflection, and complete the 3-question Exit Ticket check.',
     `• Online Safety & Digital Citizenship Link: ${onlineSafetyThread}`,
   ];
@@ -288,19 +304,19 @@ export function generateShortTermPlan(params: {
     {
       id: 'slides',
       label: `Lesson Presentation Deck (${lesson.title})`,
-      detail: 'Interactive whiteboard slides with narration & fullscreen mode',
+      detail: 'Interactive whiteboard slides with audio narration & fullscreen mode',
       actionType: 'slides',
     },
     {
       id: 'visual-board',
-      label: `Visual Concept Board (${canonicalStrand})`,
-      detail: 'Interactive diagram, NC mapping & Online Safety poster',
+      label: `Interactive Real-World Simulator & Visual Concept Board (${canonicalStrand})`,
+      detail: `${toolName} hands-on lab, NC mapping & Online Safety poster`,
       actionType: 'visual-board',
     },
     {
       id: 'activity',
       label: GAME_TYPE_LABEL[lesson.gameType],
-      detail: `${lesson.gameData.length} interactive items + Exceeding Challenge`,
+      detail: `${lesson.gameData.length} shuffled interactive items + Exceeding Challenge`,
       actionType: 'activity',
     },
     {
@@ -311,13 +327,13 @@ export function generateShortTermPlan(params: {
     },
     {
       id: 'study-card',
-      label: 'Printable Study Card & Home Learning Pack',
+      label: 'Printable Study Card & Step-by-Step Guide',
       detail: 'Worked example, step-by-step guide, quick rescue & practice task',
       actionType: 'study-card',
     },
     {
       id: 'exit-tickets',
-      label: '4-Up Printable Exit Tickets + Answer Key',
+      label: '4-Up Printable Exit Tickets + Staff Answer Key',
       detail: 'Cut-and-distribute A4 AfL check slips for end of lesson',
       actionType: 'exit-tickets',
     },
@@ -343,16 +359,32 @@ export function generateShortTermPlan(params: {
   customLinks.forEach((link) => {
     resourceInventory.push({
       id: `ext_${link.id}`,
-      label: `Teacher Link: ${link.title}`,
+      label: `Lesson Resource Link: ${link.title}`,
       detail: link.note || link.kind,
       actionType: 'external',
       url: link.url,
     });
   });
 
+  // Include matching teacher-managed Extra Resource Links (Unit / Year / Whole KS2)
+  const extraSchoolLinks = (db?.settings.schedule.schoolExtraResourceLinks ?? []).filter(
+    (xl) =>
+      (xl.scope === 'unit' && xl.unitId === unit.id) ||
+      (xl.scope === 'school' && (xl.yearGroup === 'All KS2' || xl.yearGroup === unit.yearGroup))
+  );
+  extraSchoolLinks.forEach((xl) => {
+    resourceInventory.push({
+      id: `school_ext_${xl.id}`,
+      label: `Extra Resource Link: ${xl.title}`,
+      detail: xl.note || xl.category,
+      actionType: 'external',
+      url: xl.url,
+    });
+  });
+
   // Bottom 2: Resources text
   const resourcesText = [
-    `25-PC Computing Lab · ${toolName} · Interactive Whiteboard`,
+    `25-PC Computing Lab (${activeDuration} min ${scheduleMode === 'ramadan' ? 'Ramadan' : 'Normal'} slot) · ${toolName} · Interactive Whiteboard`,
     ...resourceInventory.map((r) => `• ${r.label}`),
   ].join('\n');
 

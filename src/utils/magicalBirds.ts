@@ -16,6 +16,7 @@ import type {
   Unit,
   YearGroup,
 } from '../types/afl';
+import { shuffleQuestionOptions } from './answerShuffle';
 
 export interface BirdPalette {
   id: string;
@@ -1437,6 +1438,18 @@ export function buildCurriculumQuestionsForLesson(
  * Selects the next UNSEEN question matching the student's preferred/adaptive difficulty tier.
  * Never repeats a question until the entire bank has been completed!
  */
+let lastArcadeCorrectIndex: number | undefined;
+
+function withFreshShuffledOptions(q: QuickCurriculumQuestion): QuickCurriculumQuestion {
+  const shuf = shuffleQuestionOptions(q.options, q.correctIndex, lastArcadeCorrectIndex);
+  lastArcadeCorrectIndex = shuf.correctIndex;
+  return {
+    ...q,
+    options: shuf.options,
+    correctIndex: shuf.correctIndex,
+  };
+}
+
 export function pickNextUnseenQuestion(
   bank: QuickCurriculumQuestion[],
   seenIds: string[],
@@ -1447,7 +1460,6 @@ export function pickNextUnseenQuestion(
   const unseenAll = bank.filter((q) => !seenSet.has(q.id) && q.id !== excludeId);
 
   if (unseenAll.length > 0) {
-    // 1. Prefer unseen questions in the student's exact ability tier
     const tierOrder: AbilityTier[] =
       preferredTier === 'foundation'
         ? ['foundation', 'core', 'stretch']
@@ -1458,18 +1470,23 @@ export function pickNextUnseenQuestion(
     for (const tier of tierOrder) {
       const candidates = unseenAll.filter((q) => q.difficulty === tier);
       if (candidates.length > 0) {
+        const picked = candidates[Math.floor(Math.random() * candidates.length)] ?? candidates[0];
         return {
-          question: candidates[0],
+          question: withFreshShuffledOptions(picked),
           unseenRemaining: unseenAll.length,
           cycledAll: false,
         };
       }
     }
-    return { question: unseenAll[0], unseenRemaining: unseenAll.length, cycledAll: false };
+    const picked = unseenAll[Math.floor(Math.random() * unseenAll.length)] ?? unseenAll[0];
+    return {
+      question: withFreshShuffledOptions(picked),
+      unseenRemaining: unseenAll.length,
+      cycledAll: false,
+    };
   }
 
-  // Only once ALL questions in the bank have been seen, cycle cleanly without immediately repeating the current question
   const pool = bank.filter((q) => q.id !== excludeId);
-  const fallback = pool[0] ?? bank[0];
-  return { question: fallback, unseenRemaining: 0, cycledAll: true };
+  const fallback = pool[Math.floor(Math.random() * pool.length)] ?? bank[0];
+  return { question: withFreshShuffledOptions(fallback), unseenRemaining: 0, cycledAll: true };
 }

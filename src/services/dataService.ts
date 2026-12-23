@@ -90,9 +90,20 @@ import type {
   LessonFeedbackEntry,
   LiveInkStroke,
   PupilWorkSubmission,
+  AcademicCalendarOverride,
+  ActionPlanEvaluation,
+  ActionPlanItem,
+  ClassHandoverNote,
+  DriveSavedFileRecord,
   SafeguardingAlert,
   SafeguardingSeverity,
+  SavedExamPaper,
+  SchoolBellSchedule,
+  SchoolExtraResourceLink,
+  StaffAccount,
   StarterWarmupRecord,
+  TeacherRole,
+  TeacherTimetable,
   UnitBirdScarcityConfig,
   WeeklyBossQuest,
   YearGroup,
@@ -5829,6 +5840,395 @@ class AfLDataService {
         whiteboardInkStrokes: strokes.slice(-60),
         updatedAt: new Date().toISOString(),
       },
+    });
+  }
+
+  // =========================================================================
+  // SCHOOL ENTERPRISE METHODS (MULTI-TEACHER, TIMETABLES, EXAMS, KPIs, ACTION PLANS, DRIVE)
+  // =========================================================================
+
+  public getStaffAccounts(): StaffAccount[] {
+    const db = this.load();
+    const existing = db.settings.schedule.staffAccounts ?? [];
+    if (existing.length > 0) return existing;
+    const profile = db.settings.teacherProfile;
+    const primaryAdmin: StaffAccount = {
+      id: 'super_admin_primary',
+      email: (profile?.email || 'mind.format2@gmail.com').trim().toLowerCase(),
+      displayName: profile?.displayName || 'Mr. Mohammed Omar',
+      role: 'super_admin',
+      assignedClasses: [],
+      assignedYearGroups: ['Year 3', 'Year 4', 'Year 5', 'Year 6'],
+      active: true,
+      isPrimarySuperAdmin: true,
+      createdBy: 'system',
+      createdAt: '2026-09-01T07:00:00.000Z',
+    };
+    return [primaryAdmin];
+  }
+
+  public findStaffByEmail(email: string): StaffAccount | null {
+    const target = email.trim().toLowerCase();
+    if (!target) return null;
+    return this.getStaffAccounts().find((s) => s.email.trim().toLowerCase() === target) ?? null;
+  }
+
+  public recordStaffLogin(account: StaffAccount): void {
+    const db = this.load();
+    const list = this.getStaffAccounts();
+    const idx = list.findIndex(
+      (s) => s.id === account.id || s.email.toLowerCase() === account.email.toLowerCase()
+    );
+    const now = new Date().toISOString();
+    const next =
+      idx >= 0
+        ? list.map((s, i) => (i === idx ? { ...s, uid: account.uid ?? s.uid, lastLoginAt: now } : s))
+        : [...list, { ...account, lastLoginAt: now }];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      staffAccounts: next,
+    });
+  }
+
+  public upsertStaffAccount(account: StaffAccount): StaffAccount {
+    const db = this.load();
+    const list = this.getStaffAccounts();
+    const cleanedEmail = account.email.trim().toLowerCase();
+    const normalized: StaffAccount = {
+      ...account,
+      email: cleanedEmail,
+      displayName: account.displayName.trim() || cleanedEmail.split('@')[0],
+      assignedClasses: Array.from(new Set(account.assignedClasses.map((c) => c.trim()).filter(Boolean))),
+    };
+    const idx = list.findIndex(
+      (s) => s.id === normalized.id || s.email.toLowerCase() === cleanedEmail
+    );
+    const next =
+      idx >= 0
+        ? list.map((s, i) =>
+            i === idx
+              ? {
+                  ...s,
+                  ...normalized,
+                  isPrimarySuperAdmin: s.isPrimarySuperAdmin ?? normalized.isPrimarySuperAdmin,
+                }
+              : s
+          )
+        : [...list, normalized];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      staffAccounts: next,
+    });
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: normalized.createdBy || 'Admin',
+      category: 'teacher',
+      action: idx >= 0 ? `Updated staff account: ${normalized.displayName}` : `Added teacher account: ${normalized.displayName}`,
+      detail: `${normalized.role} · Classes: ${normalized.assignedClasses.join(', ') || 'All KS2'}`,
+    });
+    return normalized;
+  }
+
+  public setStaffAccountRole(staffId: string, newRole: TeacherRole, actorName: string): boolean {
+    const db = this.load();
+    const list = this.getStaffAccounts();
+    const target = list.find((s) => s.id === staffId);
+    if (!target) return false;
+    // Never demote the primary Super Admin
+    if (target.isPrimarySuperAdmin && newRole !== 'super_admin') return false;
+    const next = list.map((s) => (s.id === staffId ? { ...s, role: newRole } : s));
+    this.persistSchedule({
+      ...db.settings.schedule,
+      staffAccounts: next,
+    });
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: `Changed role for ${target.displayName} to ${newRole}`,
+      detail: target.email,
+    });
+    return true;
+  }
+
+  public toggleStaffAccountActive(staffId: string, actorName: string): boolean {
+    const db = this.load();
+    const list = this.getStaffAccounts();
+    const target = list.find((s) => s.id === staffId);
+    if (!target || target.isPrimarySuperAdmin) return false;
+    const next = list.map((s) => (s.id === staffId ? { ...s, active: !s.active } : s));
+    this.persistSchedule({
+      ...db.settings.schedule,
+      staffAccounts: next,
+    });
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: `${target.active ? 'Deactivated' : 'Reactivated'} teacher: ${target.displayName}`,
+      detail: target.email,
+    });
+    return true;
+  }
+
+  public saveBellSchedule(schedule: SchoolBellSchedule): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolBellSchedule: {
+        ...schedule,
+        updatedAt: new Date().toISOString(),
+      },
+    });
+  }
+
+  public setForceRamadanMode(enabled: boolean, actorName: string): void {
+    const db = this.load();
+    const current = db.settings.schedule.schoolBellSchedule;
+    if (!current) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolBellSchedule: {
+        ...current,
+        forceRamadanMode: enabled,
+        updatedAt: new Date().toISOString(),
+        updatedBy: actorName,
+      },
+    });
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: enabled ? 'Enabled School-Wide Ramadan Timetable' : 'Switched to Normal Timetable',
+      detail: 'Applies to live countdown timers & lesson pacing automatically.',
+    });
+  }
+
+  public saveTeacherTimetable(timetable: TeacherTimetable): void {
+    const db = this.load();
+    const all = { ...(db.settings.schedule.teacherTimetables ?? {}) };
+    all[timetable.teacherId] = {
+      ...timetable,
+      updatedAt: new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      teacherTimetables: all,
+    });
+  }
+
+  public setShowLiveTimer(teacherId: string, show: boolean): void {
+    const db = this.load();
+    const all = { ...(db.settings.schedule.teacherTimetables ?? {}) };
+    const existing = all[teacherId] ?? { teacherId, slots: [], showLiveTimer: true };
+    all[teacherId] = { ...existing, showLiveTimer: show, updatedAt: new Date().toISOString() };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      teacherTimetables: all,
+    });
+  }
+
+  public saveAcademicCalendarOverride(override: AcademicCalendarOverride): void {
+    const db = this.load();
+    const next = { ...(db.settings.schedule.academicCalendarOverrides ?? {}) };
+    next[override.weekId] = override;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      academicCalendarOverrides: next,
+    });
+  }
+
+  public resetAcademicCalendarOverrides(): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      academicCalendarOverrides: {},
+    });
+  }
+
+  public saveExamPaper(exam: SavedExamPaper): void {
+    const db = this.load();
+    const existing = db.settings.schedule.savedExams ?? [];
+    const idx = existing.findIndex((e) => e.id === exam.id);
+    const next =
+      idx >= 0
+        ? existing.map((e, i) => (i === idx ? exam : e))
+        : [exam, ...existing].slice(0, 80);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      savedExams: next,
+    });
+  }
+
+  public deleteExamPaper(examId: string): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      savedExams: (db.settings.schedule.savedExams ?? []).filter((e) => e.id !== examId),
+    });
+  }
+
+  public upsertActionPlan(plan: ActionPlanItem): void {
+    const db = this.load();
+    const existing = db.settings.schedule.actionPlans ?? [];
+    const idx = existing.findIndex((p) => p.id === plan.id);
+    const updated = { ...plan, updatedAt: new Date().toISOString() };
+    const next =
+      idx >= 0
+        ? existing.map((p, i) => (i === idx ? updated : p))
+        : [updated, ...existing].slice(0, 60);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      actionPlans: next,
+    });
+  }
+
+  public deleteActionPlan(planId: string): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      actionPlans: (db.settings.schedule.actionPlans ?? []).filter((p) => p.id !== planId),
+    });
+  }
+
+  public toggleActionPlanMilestone(planId: string, milestoneId: string): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const next = (db.settings.schedule.actionPlans ?? []).map((p) => {
+      if (p.id !== planId) return p;
+      const milestones = p.milestones.map((m) =>
+        m.id === milestoneId
+          ? { ...m, done: !m.done, completedAt: !m.done ? now : undefined }
+          : m
+      );
+      const allDone = milestones.length > 0 && milestones.every((m) => m.done);
+      const anyDone = milestones.some((m) => m.done);
+      const status = allDone
+        ? 'completed'
+        : anyDone && p.status === 'planned'
+          ? 'in-progress'
+          : p.status;
+      return { ...p, milestones, status, updatedAt: now };
+    });
+    this.persistSchedule({
+      ...db.settings.schedule,
+      actionPlans: next,
+    });
+  }
+
+  public addActionPlanEvidence(planId: string, author: string, note: string): void {
+    const trimmed = note.trim();
+    if (!trimmed) return;
+    const db = this.load();
+    const now = new Date().toISOString();
+    const next = (db.settings.schedule.actionPlans ?? []).map((p) => {
+      if (p.id !== planId) return p;
+      return {
+        ...p,
+        evidenceLog: [
+          {
+            id: `ev_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+            date: now.slice(0, 10),
+            author,
+            note: trimmed.slice(0, 320),
+          },
+          ...p.evidenceLog,
+        ].slice(0, 30),
+        updatedAt: now,
+      };
+    });
+    this.persistSchedule({
+      ...db.settings.schedule,
+      actionPlans: next,
+    });
+  }
+
+  public evaluateActionPlan(planId: string, evaluation: ActionPlanEvaluation): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const next = (db.settings.schedule.actionPlans ?? []).map((p) =>
+      p.id === planId
+        ? { ...p, evaluation, status: 'completed' as const, updatedAt: now }
+        : p
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      actionPlans: next,
+    });
+  }
+
+  public recordDriveSavedFile(record: DriveSavedFileRecord): void {
+    const db = this.load();
+    const next = [record, ...(db.settings.schedule.driveSavedFiles ?? [])].slice(0, 120);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      driveSavedFiles: next,
+    });
+  }
+
+  public setSchoolDriveFolderId(folderId: string): void {
+    const db = this.load();
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolDriveFolderId: folderId.trim(),
+    });
+  }
+
+  public setClassExamLockdown(
+    className: string,
+    payload: { active: boolean; examTitle: string; endsAt?: string } | null
+  ): void {
+    const db = this.load();
+    const next = { ...(db.settings.schedule.examLockdownClasses ?? {}) };
+    if (!payload || !payload.active) {
+      delete next[className];
+    } else {
+      next[className] = payload;
+    }
+    this.persistSchedule({
+      ...db.settings.schedule,
+      examLockdownClasses: next,
+    });
+  }
+
+  public saveClassHandoverNote(note: ClassHandoverNote): void {
+    const db = this.load();
+    const next = { ...(db.settings.schedule.classHandoverNotes ?? {}) };
+    next[note.className] = { ...note, updatedAt: new Date().toISOString() };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      classHandoverNotes: next,
+    });
+  }
+
+  public addSchoolExtraResourceLink(link: SchoolExtraResourceLink): void {
+    const db = this.load();
+    const next = [link, ...(db.settings.schedule.schoolExtraResourceLinks ?? [])].slice(0, 200);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolExtraResourceLinks: next,
+    });
+  }
+
+  public updateSchoolExtraResourceLink(link: SchoolExtraResourceLink): void {
+    const db = this.load();
+    const next = (db.settings.schedule.schoolExtraResourceLinks ?? []).map((item) =>
+      item.id === link.id ? link : item
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolExtraResourceLinks: next,
+    });
+  }
+
+  public removeSchoolExtraResourceLink(linkId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.schoolExtraResourceLinks ?? []).filter(
+      (item) => item.id !== linkId
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolExtraResourceLinks: next,
     });
   }
 }

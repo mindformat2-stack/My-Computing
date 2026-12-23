@@ -90,9 +90,19 @@ const SESSION_SIGNING_SECRET =
   (process.env.SESSION_SECRET || '').trim() ||
   crypto.randomBytes(32).toString('hex');
 
-function signStaffToken(role: 'admin' | 'cover' | 'slt'): string {
+type ServerStaffRole = 'super_admin' | 'admin' | 'teacher' | 'cover' | 'slt';
+
+function signStaffToken(
+  role: ServerStaffRole,
+  meta?: { uid?: string; email?: string }
+): string {
   const payload = Buffer.from(
-    JSON.stringify({ role, exp: Date.now() + 8 * 60 * 60 * 1000 })
+    JSON.stringify({
+      role,
+      uid: meta?.uid,
+      email: meta?.email,
+      exp: Date.now() + 8 * 60 * 60 * 1000,
+    })
   ).toString('base64url');
   const sig = crypto
     .createHmac('sha256', SESSION_SIGNING_SECRET)
@@ -101,7 +111,9 @@ function signStaffToken(role: 'admin' | 'cover' | 'slt'): string {
   return `${payload}.${sig}`;
 }
 
-function verifyStaffSessionCookie(req: Request): { role: 'admin' | 'cover' | 'slt' } | null {
+function verifyStaffSessionCookie(
+  req: Request
+): { role: ServerStaffRole; uid?: string; email?: string } | null {
   const cookieHeader = req.headers.cookie;
   if (!cookieHeader) return null;
   const match = cookieHeader
@@ -122,11 +134,19 @@ function verifyStaffSessionCookie(req: Request): { role: 'admin' | 'cover' | 'sl
   try {
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       role?: string;
+      uid?: string;
+      email?: string;
       exp?: number;
     };
     if (typeof decoded.exp !== 'number' || decoded.exp < Date.now()) return null;
-    if (decoded.role === 'admin' || decoded.role === 'cover' || decoded.role === 'slt') {
-      return { role: decoded.role };
+    if (
+      decoded.role === 'super_admin' ||
+      decoded.role === 'admin' ||
+      decoded.role === 'teacher' ||
+      decoded.role === 'cover' ||
+      decoded.role === 'slt'
+    ) {
+      return { role: decoded.role, uid: decoded.uid, email: decoded.email };
     }
     return null;
   } catch {
@@ -425,6 +445,240 @@ async function startServer() {
       remainingAttempts: 5 - nextFails,
       error: `Incorrect PIN (${5 - nextFails} attempts remaining before cooldown).`,
     });
+  });
+
+  // =========================================================================
+  // 0B. MULTI-TEACHER FIREBASE AUTH SESSION EXCHANGE + CENTRAL SCHOOL DRIVE
+  // =========================================================================
+  async function getGcpMetadataValue(metaPath: string): Promise<string | null> {
+    try {
+      const resp = await fetch(`http://metadata.google.internal/computeMetadata/v1/${metaPath}`, {
+        headers: { 'Metadata-Flavor': 'Google' },
+        signal: AbortSignal.timeout(1800),
+      });
+      if (!resp.ok) return null;
+      return (await resp.text()).trim();
+    } catch {
+      return null;
+    }
+  }
+
+  async function getGcpAccessToken(): Promise<string | null> {
+    const raw = await getGcpMetadataValue(
+      'instance/service-accounts/default/token?scopes=https://www.googleapis.com/auth/drive.file,https://www.googleapis.com/auth/drive'
+    );
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as { access_token?: string };
+      return parsed.access_token || null;
+    } catch {
+      return null;
+    }
+  }
+
+  app.post('/api/auth/firebase-session', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const { idToken, role } = (req.body ?? {}) as { idToken?: string; role?: string };
+    if (!idToken || typeof idToken !== 'string' || idToken.length < 32) {
+      res.status(400).json({ ok: false, error: 'Missing Firebase authentication token.' });
+      return;
+    }
+
+    let apiKey = (process.env.FIREBASE_WEB_API_KEY || '').trim();
+    if (!apiKey) {
+      try {
+        const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
+        if (fs.existsSync(cfgPath)) {
+          const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { apiKey?: string };
+          apiKey = (cfg.apiKey || '').trim();
+        }
+      } catch {
+        // Ignore config read error
+      }
+    }
+    if (!apiKey) {
+      res.status(503).json({ ok: false, error: 'Firebase verification is not configured on this server.' });
+      return;
+    }
+
+    try {
+      const lookupResp = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken }),
+        }
+      );
+      if (!lookupResp.ok) {
+        res.status(401).json({ ok: false, error: 'Invalid or expired Firebase sign-in session.' });
+        return;
+      }
+      const lookupData = (await lookupResp.json()) as {
+        users?: Array<{ localId?: string; email?: string }>;
+      };
+      const user = lookupData.users?.[0];
+      if (!user?.localId || !user?.email) {
+        res.status(401).json({ ok: false, error: 'Could not verify teacher account.' });
+        return;
+      }
+
+      const normalisedRole: ServerStaffRole =
+        user.email.toLowerCase() === 'mind.format2@gmail.com'
+          ? 'super_admin'
+          : role === 'admin' || role === 'teacher' || role === 'cover' || role === 'slt'
+            ? role
+            : 'teacher';
+
+      const token = signStaffToken(normalisedRole, { uid: user.localId, email: user.email });
+      const secureFlag = IS_PROD ? '; Secure' : '';
+      res.setHeader(
+        'Set-Cookie',
+        `mycomputing_staff_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`
+      );
+      res.status(200).json({ ok: true, role: normalisedRole, uid: user.localId, email: user.email });
+    } catch {
+      res.status(502).json({ ok: false, error: 'Unable to verify Firebase session right now.' });
+    }
+  });
+
+  app.get('/api/drive/school-status', async (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    const serviceAccountEmail = await getGcpMetadataValue('instance/service-accounts/default/email');
+    res.status(200).json({
+      configured: Boolean(serviceAccountEmail),
+      serviceAccountEmail,
+      environment: IS_PROD ? 'cloud-run' : 'local',
+    });
+  });
+
+  app.post('/api/drive/upload-school', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required to save to School Google Drive.' });
+      return;
+    }
+    const { folderId, subfolder, fileName, mimeType, content } = (req.body ?? {}) as {
+      folderId?: string;
+      subfolder?: string;
+      fileName?: string;
+      mimeType?: string;
+      content?: string;
+    };
+    const safeFolderId = (folderId || process.env.SCHOOL_DRIVE_FOLDER_ID || '').trim();
+    if (!safeFolderId || !/^[a-zA-Z0-9_-]{8,120}$/.test(safeFolderId)) {
+      res.status(400).json({
+        ok: false,
+        error: 'Central School Google Drive Folder ID is not configured yet (Settings → Staff & Governance).',
+      });
+      return;
+    }
+    if (!fileName || typeof content !== 'string' || content.length > 2_000_000) {
+      res.status(400).json({ ok: false, error: 'Invalid file payload or file exceeds 2 MB limit.' });
+      return;
+    }
+
+    const accessToken = await getGcpAccessToken();
+    if (!accessToken) {
+      res.status(503).json({
+        ok: false,
+        error:
+          'Central School Drive service credentials are only active on Cloud Run. Use Personal Google Drive or local download in local preview.',
+      });
+      return;
+    }
+
+    try {
+      let targetParentId = safeFolderId;
+      const safeSub = (subfolder || '').replace(/[^a-zA-Z0-9 _-]/g, '').trim();
+      if (safeSub) {
+        const q = encodeURIComponent(
+          `name='${safeSub.replace(/'/g, "\\'")}' and '${safeFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`
+        );
+        const searchResp = await fetch(
+          `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        const searchJson = (await searchResp.json()) as { files?: Array<{ id: string }> };
+        if (searchJson.files && searchJson.files[0]?.id) {
+          targetParentId = searchJson.files[0].id;
+        } else {
+          const createSubResp = await fetch(
+            'https://www.googleapis.com/drive/v3/files?fields=id&supportsAllDrives=true',
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${accessToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                name: safeSub,
+                mimeType: 'application/vnd.google-apps.folder',
+                parents: [safeFolderId],
+              }),
+            }
+          );
+          if (createSubResp.ok) {
+            const subData = (await createSubResp.json()) as { id?: string };
+            if (subData.id) targetParentId = subData.id;
+          }
+        }
+      }
+
+      const boundary = `mycomputing_${Date.now()}`;
+      const metadata = JSON.stringify({
+        name: fileName.slice(0, 140),
+        parents: [targetParentId],
+      });
+      const safeMime = mimeType || 'text/html; charset=utf-8';
+      const multipartBody = [
+        `--${boundary}`,
+        'Content-Type: application/json; charset=UTF-8',
+        '',
+        metadata,
+        `--${boundary}`,
+        `Content-Type: ${safeMime}`,
+        '',
+        content,
+        `--${boundary}--`,
+      ].join('\r\n');
+
+      const uploadResp = await fetch(
+        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink&supportsAllDrives=true',
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`,
+          },
+          body: multipartBody,
+        }
+      );
+      if (!uploadResp.ok) {
+        const errText = await uploadResp.text();
+        res.status(502).json({
+          ok: false,
+          error: `Google Drive rejected the upload (${uploadResp.status}). Verify the folder is shared as Editor with the Cloud Run service account. ${errText.slice(0, 160)}`,
+        });
+        return;
+      }
+      const uploaded = (await uploadResp.json()) as { id: string; webViewLink?: string };
+      res.status(200).json({
+        ok: true,
+        driveFileId: uploaded.id,
+        webViewLink: uploaded.webViewLink || `https://drive.google.com/file/d/${uploaded.id}/view`,
+      });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to upload to Central School Drive.',
+      });
+    }
   });
 
   // =========================================================================

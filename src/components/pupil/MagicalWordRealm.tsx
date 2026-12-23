@@ -115,7 +115,7 @@ export function MagicalWordRealm({
                 {unit.title} — Spellbook Arena
               </h2>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                Match enchanted runes, forge secret computing words from jumbled letters, or summon a brand-new Gemini AI Riddle Quest!
+                Match computing terms, forge key vocabulary from jumbled letters, or tackle a fresh Word Riddle Quest!
               </p>
             </div>
 
@@ -144,7 +144,7 @@ export function MagicalWordRealm({
               [
                 { id: 'match', label: '1. Spellcraft Match', icon: Sparkles },
                 { id: 'forge', label: '2. Rune Letter Forge', icon: Hammer },
-                { id: 'ai-quest', label: '3. AI Riddle Weaver', icon: Wand2 },
+                { id: 'ai-quest', label: '3. Word Riddle Quest', icon: Wand2 },
                 { id: 'sprint', label: '4. 60-Second Sprint', icon: Flame },
               ] as const
             ).map((tab) => {

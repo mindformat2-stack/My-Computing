@@ -493,7 +493,7 @@ export function BehaviourAndFeedbackHub() {
                           className="inline-flex items-center gap-1.5 rounded-xl border border-[#D98A16]/40 bg-[#FFF8EB] px-3 py-1.5 text-xs font-bold text-[#9A5D0A] hover:bg-amber-100 disabled:opacity-60"
                         >
                           <Wand2 className="h-3.5 w-3.5" />
-                          {polishingId === msg.id ? 'Polishing...' : 'Polish with Owlbert AI'}
+                          {polishingId === msg.id ? 'Refining...' : 'Refine Reply Wording'}
                         </button>
                       </div>
                     </div>

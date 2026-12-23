@@ -19,6 +19,7 @@ import {
 } from '../../services/geminiClient';
 import { dataService } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { runSafeguardingTextCheck } from '../../utils/safeguardingFilter';
 import { SpeechButton } from '../shared/SpeechButton';
@@ -31,6 +32,22 @@ interface AiStudyCoachProps {
   lesson: Lesson;
   unit: Unit;
   student?: Student;
+}
+
+function shuffleReplyPractice(res: AiStudyCoachResponse): AiStudyCoachResponse {
+  if (!res.practiceQuestion?.options || res.practiceQuestion.options.length < 2) return res;
+  const shuf = shuffleQuestionOptions(
+    res.practiceQuestion.options,
+    res.practiceQuestion.correctIndex
+  );
+  return {
+    ...res,
+    practiceQuestion: {
+      ...res.practiceQuestion,
+      options: shuf.options,
+      correctIndex: shuf.correctIndex,
+    },
+  };
 }
 
 function buildOfflineFallbackReply(
@@ -83,8 +100,8 @@ function buildOfflineFallbackReply(
   if (mode === 'practice') {
     const qTerm = firstWord?.term ?? lesson.title;
     const qDef = firstWord?.definition ?? lesson.learningObjective;
-    return {
-      headline: `Quick Offline Practice · ${lesson.title}`,
+    return shuffleReplyPractice({
+      headline: `Quick Lesson Practice · ${lesson.title}`,
       explanation: `Let’s check your understanding of ${lesson.title} using today’s Lesson Guide!`,
       bulletPoints: steps.length > 0 ? steps : [lesson.learningObjective],
       goldenTakeaway: hp?.bigIdea || `Knowing what “${qTerm}” does helps you master ${unit.title}.`,
@@ -98,12 +115,12 @@ function buildOfflineFallbackReply(
         correctIndex: 0,
         explanation: `Spot on! ${qTerm} means: ${qDef}`,
       },
-    };
+    });
   }
 
   return {
     headline: customQuestion
-      ? `Owlbert’s Lesson Guide Hint`
+      ? `Study Helper Hint`
       : `Simple Guide to “${lesson.title}”`,
     explanation:
       hp?.bigIdea ||
@@ -119,7 +136,7 @@ function buildOfflineFallbackReply(
           ],
     goldenTakeaway:
       firstRescue?.fix ||
-      `If you ever get stuck, check the Step-by-Step Guide or tap “Need Help” for Mr. Mohammed Omar!`,
+      `If you ever get stuck, check the Step-by-Step Guide or tap “Need Help” for your teacher!`,
   };
 }
 
@@ -216,7 +233,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
         bigIdea: lesson.homePack?.bigIdea,
         question: historyContext,
       });
-      setReply(data);
+      setReply(shuffleReplyPractice(data));
       if (safeQuestion) {
         setTurnHistory((prev) => [...prev.slice(-2), { q: safeQuestion, headline: data.headline }]);
         setQuestionInput('');
@@ -266,7 +283,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
     } catch (err) {
       setVoiceLoading(false);
       setVoicePlaying(false);
-      setError(err instanceof Error ? err.message : 'AI studio voice is unavailable right now.');
+      setError(err instanceof Error ? err.message : 'Voice narration is unavailable right now.');
     }
   };
 
@@ -278,7 +295,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
           {!imgFailed ? (
             <img
               src={OWL_EMBLEM_IMG}
-              alt="Owlbert AI Computing Study Coach"
+              alt="Owlbert Lesson Study Helper"
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
               className="h-14 w-14 rounded-2xl border-2 border-indigo-300 object-cover shadow-xs shrink-0"
@@ -290,19 +307,19 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
           )}
           <div>
             <div className="text-xs font-bold text-indigo-800">
-              AI Computing Study Coach · {unit.yearGroup}
+              Lesson Study Helper · {unit.yearGroup}
             </div>
             <h3 className="font-display text-lg font-extrabold text-slate-900">
               Ask Owlbert About “{lesson.title}”
             </h3>
             <p className="text-xs text-slate-600">
-              Tap a quick helper below or ask your own Computing question for a child-friendly explanation.
+              Choose a quick study guide below or ask your own Computing question for a clear, child-friendly explanation.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Quick One-Tap AI Helper Buttons */}
+      {/* Quick One-Tap Lesson Study Helper Buttons */}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {(
           [
@@ -341,7 +358,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
             maxLength={220}
             value={questionInput}
             onChange={(e) => setQuestionInput(e.target.value)}
-            placeholder={`Ask Owlbert a question about ${lesson.title}…`}
+            placeholder={`Ask a question about ${lesson.title}…`}
             className="studio-input w-full pl-10 bg-white text-sm"
           />
         </div>
@@ -351,7 +368,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
           className="studio-btn-primary text-xs px-4 py-2.5 whitespace-nowrap shrink-0"
         >
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          Ask Owlbert
+          Get Explanation
         </button>
       </form>
 
@@ -359,7 +376,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
       {loading && (
         <div className="flex items-center gap-3 rounded-xl border-2 border-indigo-200 bg-white px-4 py-4 text-sm font-semibold text-indigo-900">
           <Loader2 className="h-5 w-5 animate-spin text-indigo-700 shrink-0" />
-          <span>Owlbert is crafting a friendly {unit.yearGroup} explanation for you…</span>
+          <span>Preparing a friendly {unit.yearGroup} explanation for you…</span>
         </div>
       )}
 
@@ -377,7 +394,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
         </div>
       )}
 
-      {/* Structured AI Response Card */}
+      {/* Structured Explanation Card */}
       {reply && !loading && (
         <div className="rounded-2xl border-2 border-indigo-300 bg-white p-5 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
@@ -405,7 +422,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                 ) : (
                   <Volume2 className="h-3.5 w-3.5" />
                 )}
-                {voiceLoading ? 'Preparing…' : voicePlaying ? 'Stop Voice' : 'AI Voice'}
+                {voiceLoading ? 'Preparing…' : voicePlaying ? 'Stop Voice' : 'Read Aloud'}
               </button>
               <SpeechButton
                 text={`${reply.headline}. ${reply.explanation}. ${reply.goldenTakeaway}`}

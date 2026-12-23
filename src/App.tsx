@@ -10,6 +10,7 @@ import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { StageReveal } from './components/shared/MotionPrimitives';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
 import { useAppRouter } from './hooks/useAppRouter';
+import { useScrollToTop } from './hooks/useScrollToTop';
 import { useActivePupil } from './services/domain';
 
 const PupilPortal = lazy(() =>
@@ -50,14 +51,19 @@ export default function App() {
 
   const stageKey = route.kind === 'pupil' ? `pupil-${route.studentCode}` : route.kind;
 
+  useScrollToTop([stageKey]);
+
   const renderView = () => {
     if (route.kind === 'teacher') {
       return (
         <Suspense fallback={LOADING_FALLBACK}>
           <TeacherCommandCentre
             role={route.role}
+            staffAccount={route.staffAccount}
             onExit={logout}
-            onPreviewPupil={(student) => previewPupilFromTeacher(student, route.role)}
+            onPreviewPupil={(student) =>
+              previewPupilFromTeacher(student, route.role, route.staffAccount)
+            }
           />
         </Suspense>
       );
@@ -71,7 +77,11 @@ export default function App() {
             isTeacherPreview={Boolean(route.returnToTeacher)}
             onReturnToTeacher={
               route.returnToTeacher
-                ? () => returnToTeacher(route.returnTeacherRole ?? 'admin')
+                ? () =>
+                    returnToTeacher(
+                      route.returnTeacherRole ?? 'admin',
+                      route.returnStaffAccount
+                    )
                 : undefined
             }
             onLockLogout={logout}

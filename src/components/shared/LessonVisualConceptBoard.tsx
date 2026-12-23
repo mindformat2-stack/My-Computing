@@ -43,6 +43,7 @@ import {
   InteractiveVideoStoryboardLab,
   InteractiveWebpageHtmlLab,
 } from './Ks2InteractiveLabs';
+import { RealWorldSimulatorFrame } from './RealWorldSimulatorFrame';
 import { SimulatorEvidenceBar } from './SimulatorEvidenceBar';
 import {
   Interactive3dCadLab,
@@ -230,18 +231,20 @@ export function LessonVisualConceptBoard({
           />
         )}
 
-        {strand === 'Computing Systems & Networks' && (
-          <InteractiveSystemsLab unit={unit} lesson={lesson} />
-        )}
-        {strand === 'Programming' && (
-          <InteractiveProgrammingLab unit={unit} lesson={lesson} />
-        )}
-        {strand === 'Data & Information' && (
-          <InteractiveDataLab unit={unit} lesson={lesson} />
-        )}
-        {strand === 'Creating Media' && (
-          <InteractiveMediaLab unit={unit} lesson={lesson} />
-        )}
+        <RealWorldSimulatorFrame unit={unit}>
+          {strand === 'Computing Systems & Networks' && (
+            <InteractiveSystemsLab unit={unit} lesson={lesson} />
+          )}
+          {strand === 'Programming' && (
+            <InteractiveProgrammingLab unit={unit} lesson={lesson} />
+          )}
+          {strand === 'Data & Information' && (
+            <InteractiveDataLab unit={unit} lesson={lesson} />
+          )}
+          {strand === 'Creating Media' && (
+            <InteractiveMediaLab unit={unit} lesson={lesson} />
+          )}
+        </RealWorldSimulatorFrame>
 
         {/* Simulator 2.0 Persistence, 3 Mission Checkpoints & Visual Snapshot Capture */}
         {student && (

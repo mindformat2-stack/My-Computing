@@ -15,7 +15,7 @@ import {
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, QuizQuestion, Student, Unit } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
-import { deterministicShuffleOptions } from '../../utils/magicalBirds';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
@@ -30,7 +30,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
   const db = useAfLDatabase();
   const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
 
-  // 1. Spaced Retrieval Question ("Brain Boost") — deterministically shuffled so Option A is NEVER biased!
+  // 1. Spaced Retrieval Question ("Brain Boost") — freshly shuffled via Fisher-Yates every session!
   const retrievalItem = useMemo<{
     sourceLabel: string;
     prompt: string;
@@ -43,7 +43,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
     );
     if (customList.length > 0) {
       const q = customList[0];
-      const shuf = deterministicShuffleOptions(`bb_custom_${q.id}`, q.options, q.correctIndex);
+      const shuf = shuffleQuestionOptions(q.options, q.correctIndex);
       return {
         sourceLabel: `Teacher Challenge · ${q.bloomLevel}`,
         prompt: q.prompt,
@@ -62,7 +62,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
     for (const l of earlierLessons) {
       const q = l.gameData.find(isQuizQuestion) as QuizQuestion | undefined;
       if (q) {
-        const shuf = deterministicShuffleOptions(`bb_prev_${l.id}`, q.options, q.correctIndex);
+        const shuf = shuffleQuestionOptions(q.options, q.correctIndex);
         return {
           sourceLabel: `Flashback · Lesson ${l.lessonNumber}: ${l.title}`,
           prompt: q.prompt,
@@ -80,7 +80,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
       const lesson = db.lessons.find((l) => l.unitId === u.id);
       const q = lesson?.gameData.find(isQuizQuestion) as QuizQuestion | undefined;
       if (q && lesson) {
-        const shuf = deterministicShuffleOptions(`bb_unit_${lesson.id}`, q.options, q.correctIndex);
+        const shuf = shuffleQuestionOptions(q.options, q.correctIndex);
         return {
           sourceLabel: `Spaced Retrieval · ${u.title}`,
           prompt: q.prompt,
@@ -117,11 +117,7 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
   const rawTrace = useMemo(() => getPrimmTraceForUnit(activeUnit.id), [activeUnit.id]);
   const traceChallenge = useMemo(() => {
     if (!rawTrace) return null;
-    const shuf = deterministicShuffleOptions(
-      `trace_${activeUnit.id}_${activeLesson.id}`,
-      rawTrace.options,
-      rawTrace.correctIndex
-    );
+    const shuf = shuffleQuestionOptions(rawTrace.options, rawTrace.correctIndex);
     return {
       ...rawTrace,
       options: shuf.options,

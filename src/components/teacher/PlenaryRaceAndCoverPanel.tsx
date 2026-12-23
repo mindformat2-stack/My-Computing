@@ -15,6 +15,7 @@ import { useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { LivePlenaryRace, QuizQuestion, SchoolHouseId } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { resolveStudentHouse, SCHOOL_HOUSE_LIST } from '../../utils/profileHelpers';
 import { FourStrandBar, HouseStyleIcon, SCHOOL_INFO } from '../shared/SchoolBrandMark';
@@ -145,13 +146,24 @@ export function PlenaryRaceAndCoverPanel() {
       });
     }
 
+    let lastRaceCorrectIdx: number | undefined;
+    const shuffledQuestions = collected.slice(0, 3).map((q) => {
+      const shuf = shuffleQuestionOptions(q.options, q.correctIndex, lastRaceCorrectIdx);
+      lastRaceCorrectIdx = shuf.correctIndex;
+      return {
+        prompt: q.prompt,
+        options: shuf.options,
+        correctIndex: shuf.correctIndex,
+      };
+    });
+
     const nextRace: LivePlenaryRace = {
       id: `race_${Date.now()}`,
       title: `${unit.yearGroup} House Plenary Race — ${unit.title}`,
       active: true,
       startedAt: new Date().toISOString(),
       currentQuestionIdx: 0,
-      questions: collected.slice(0, 3),
+      questions: shuffledQuestions,
       houseScores: { Bell: 0, Wright: 0, Edison: 0, Curie: 0 },
       answeredByStudent: {},
       targetScope: raceTargetScope,

@@ -50,7 +50,9 @@ import {
   TeacherScratchBoardStrip,
 } from '../shared/ScratchVisualStudio';
 import { Year3OnlineSafetyCharter } from '../shared/Year3OnlineSafetyCharter';
+import { ExtraResourceLinksPanel } from './ExtraResourceLinksPanel';
 import { LessonPlanAndExitTicketView } from './LessonPlanAndExitTicketView';
+import { TeacherAnswerKeysPanel } from './TeacherAnswerKeysPanel';
 import type { PlanningSubView } from './TeacherPlanningTab';
 
 export interface ResourcesLibraryFilterPreset {
@@ -70,7 +72,7 @@ interface ResourcesLibraryTabProps {
   }) => void;
 }
 
-type LibraryCollection = 'lessons' | 'atlases' | 'aids' | 'custom';
+type LibraryCollection = 'lessons' | 'atlases' | 'aids' | 'custom' | 'answer-keys' | 'extra-links';
 type PreviewKind = 'slides' | 'visual-board' | 'study-card' | 'exit-tickets' | 'help-packs';
 
 interface PreviewModalState {
@@ -498,7 +500,7 @@ export function ResourcesLibraryTab({
             </span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums font-bold text-emerald-800">
-              {allCustomLinks.length} Custom Links
+              {allCustomLinks.length + (db.settings.schedule.schoolExtraResourceLinks ?? []).length} Custom Links
             </span>
           </div>
         </div>
@@ -524,8 +526,18 @@ export function ResourcesLibraryTab({
               },
               {
                 id: 'custom',
-                label: `Teacher Links (${allCustomLinks.length})`,
+                label: `Lesson Links (${allCustomLinks.length})`,
                 icon: Link2,
+              },
+              {
+                id: 'extra-links',
+                label: `Extra Links (${db.settings.schedule.schoolExtraResourceLinks?.length ?? 0})`,
+                icon: Plus,
+              },
+              {
+                id: 'answer-keys',
+                label: 'Answer Keys (Staff)',
+                icon: ShieldCheck,
               },
             ] as const
           ).map((tab) => {
@@ -1003,6 +1015,10 @@ export function ResourcesLibraryTab({
       )}
 
       {/* COLLECTION 4: TEACHER CUSTOM LINKS & BULK CSV UPLOAD */}
+      {collection === 'answer-keys' && <TeacherAnswerKeysPanel />}
+
+      {collection === 'extra-links' && <ExtraResourceLinksPanel />}
+
       {collection === 'custom' && (
         <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-5 items-start">
           {/* Add Single Link or Bulk CSV */}

@@ -18,7 +18,11 @@ export interface ClassroomPointAward {
   awardedAt: string;
 }
 
-export type TeacherRole = 'admin' | 'cover' | 'slt';
+export type TeacherRole = 'super_admin' | 'admin' | 'teacher' | 'cover' | 'slt';
+
+export function isAdminRole(role?: TeacherRole): boolean {
+  return role === 'super_admin' || role === 'admin';
+}
 
 export interface PupilAccessibilityPrefs {
   readingFriendly?: boolean;
@@ -812,6 +816,200 @@ export interface WeeklyBossQuest {
   createdAt: string;
 }
 
+export type SchoolWeekday = 'Sun' | 'Mon' | 'Tue' | 'Wed' | 'Thu';
+
+export interface StaffAccount {
+  id: string; // Firebase UID or stable staff id
+  uid?: string;
+  email: string;
+  displayName: string;
+  role: TeacherRole;
+  assignedClasses: string[]; // Empty for super_admin / admin = all classes
+  assignedYearGroups: YearGroup[];
+  quickPin?: string; // Optional 4-6 digit lab quick PIN
+  active: boolean;
+  isPrimarySuperAdmin?: boolean;
+  createdBy: string;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface TimetablePeriod {
+  id: string;
+  label: string; // e.g., "Period 1", "Morning Break", "Period 4"
+  kind: 'lesson' | 'break' | 'assembly' | 'registration';
+  startTime: string; // "HH:MM" 24-hour Qatar local time
+  endTime: string; // "HH:MM"
+  order: number;
+}
+
+export interface TimetableSlot {
+  day: SchoolWeekday;
+  periodId: string;
+  className: string;
+  room?: string;
+  note?: string;
+}
+
+export interface SchoolBellSchedule {
+  normalPeriods: TimetablePeriod[];
+  ramadanPeriods: TimetablePeriod[];
+  forceRamadanMode: boolean;
+  ramadanStartDate?: string; // YYYY-MM-DD
+  ramadanEndDate?: string; // YYYY-MM-DD
+  timezone: 'Asia/Qatar';
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface TeacherTimetable {
+  teacherId: string;
+  slots: TimetableSlot[];
+  showLiveTimer: boolean;
+  updatedAt?: string;
+}
+
+export interface AcademicCalendarOverride {
+  weekId: string;
+  label?: string;
+  startDate?: string;
+  endDate?: string;
+  dateRangeLabel?: string;
+  isHoliday?: boolean;
+  specialEvent?: string;
+}
+
+export interface ExamQuestion {
+  id: string;
+  section: 'mcq' | 'short-answer' | 'trace-debug' | 'matching';
+  prompt: string;
+  options?: string[];
+  correctIndex?: number;
+  modelAnswer: string;
+  marks: number;
+  topicTag: string;
+  bloomLevel: 'Remember' | 'Understand' | 'Apply' | 'Analyse';
+  codeSnippet?: string;
+}
+
+export interface PracticalRubricCriterion {
+  id: string;
+  criterion: string;
+  maxMarks: number;
+  emerging: string;
+  expected: string;
+  greaterDepth: string;
+}
+
+export interface SavedExamPaper {
+  id: string;
+  title: string;
+  examType: 'theoretical' | 'practical' | 'combined';
+  scope: 'unit' | 'term' | 'year';
+  yearGroup: YearGroup;
+  term?: TermId;
+  unitIds: string[];
+  tier: 'foundation' | 'core' | 'stretch' | 'mixed';
+  durationMinutes: number;
+  totalMarks: number;
+  theoreticalQuestions: ExamQuestion[];
+  practicalBrief?: {
+    scenarioTitle: string;
+    softwareTool: string;
+    instructions: string[];
+    checklist: string[];
+    extensionChallenge: string;
+    rubric: PracticalRubricCriterion[];
+    totalPracticalMarks: number;
+  };
+  createdBy: string;
+  createdAt: string;
+  driveWebViewLink?: string;
+}
+
+export interface ActionPlanMilestone {
+  id: string;
+  title: string;
+  dueDate: string;
+  done: boolean;
+  completedAt?: string;
+}
+
+export interface ActionPlanEvidence {
+  id: string;
+  date: string;
+  author: string;
+  note: string;
+}
+
+export interface ActionPlanEvaluation {
+  finalKpiValue: number;
+  impactRating: 'Outstanding' | 'Good' | 'Developing' | 'Needs Focus';
+  reflection: string;
+  nextSteps: string;
+  evaluatedBy: string;
+  evaluatedAt: string;
+}
+
+export interface ActionPlanItem {
+  id: string;
+  title: string;
+  scope: 'unit' | 'term' | 'year';
+  yearGroup: YearGroup | 'All KS2';
+  linkedKpiKey: string;
+  linkedKpiLabel: string;
+  baselineKpiValue: number;
+  targetKpiValue: number;
+  unitSuffix: '%' | '/25' | 'pts';
+  ownerName: string;
+  ownerId?: string;
+  successCriteria: string;
+  resourcesRequired: string;
+  startDate: string;
+  targetDate: string;
+  status: 'planned' | 'in-progress' | 'on-track' | 'at-risk' | 'completed';
+  milestones: ActionPlanMilestone[];
+  evidenceLog: ActionPlanEvidence[];
+  evaluation?: ActionPlanEvaluation;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DriveSavedFileRecord {
+  id: string;
+  fileName: string;
+  category: 'exam' | 'kpi' | 'action-plan' | 'lesson-plan' | 'export';
+  driveTarget: 'school' | 'personal' | 'both' | 'local';
+  schoolDriveLink?: string;
+  personalDriveLink?: string;
+  savedAt: string;
+  savedBy: string;
+}
+
+export interface SchoolExtraResourceLink {
+  id: string;
+  title: string;
+  url: string;
+  category: 'slides' | 'worksheet' | 'video' | 'interactive' | 'extension' | 'other';
+  scope: 'school' | 'unit' | 'lesson';
+  yearGroup?: YearGroup | 'All KS2';
+  unitId?: string;
+  lessonId?: string;
+  note?: string;
+  visibleToPupils: boolean;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface ClassHandoverNote {
+  className: string;
+  lastStoppedAt: string;
+  followUpPupils: string;
+  labHardwareNotes: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
 export interface ScheduleSettings {
   activeTerm: TermId;
   unlockMode: 'calendar-auto' | 'manual';
@@ -867,6 +1065,17 @@ export interface ScheduleSettings {
   mutePupilAudio?: boolean; // Teacher Silent Lab Mode switch — mutes all arcade/study Web Audio across all PCs
   weeklyBossQuest?: WeeklyBossQuest | null; // Teacher-pinned weekly arcade quest feeding 4-House Cup
   arcadeHouseClaimsByDay?: Record<string, number>; // key: `${studentCode}_${YYYY-MM-DD}` -> daily capped House Cup points earned
+  staffAccounts?: StaffAccount[]; // Multi-teacher accounts (Super Admin, Co-Admins, Class Teachers, Cover, SLT)
+  schoolBellSchedule?: SchoolBellSchedule; // Admin-editable Normal & Ramadan timings with breaks + Force Ramadan flag
+  teacherTimetables?: Record<string, TeacherTimetable>; // key: teacherId -> weekly Sun-Thu schedule + Live Timer toggle
+  academicCalendarOverrides?: Record<string, AcademicCalendarOverride>; // Admin overrides for calendar dates, breaks & events
+  savedExams?: SavedExamPaper[]; // Standalone Practical & Theoretical exams saved to department bank
+  actionPlans?: ActionPlanItem[]; // Computing Department Action Plan items (Develop -> Execute -> Evaluate)
+  driveSavedFiles?: DriveSavedFileRecord[]; // History & links for all files saved to School / Personal Google Drive
+  schoolDriveFolderId?: string; // Admin-configured Central School Google Drive Folder ID
+  examLockdownClasses?: Record<string, { active: boolean; examTitle: string; endsAt?: string }>; // Exam Focus / Lockdown Mode per class
+  classHandoverNotes?: Record<string, ClassHandoverNote>; // Shared teacher handover notes per class
+  schoolExtraResourceLinks?: SchoolExtraResourceLink[]; // Teacher-managed extra resource links (Add / Edit / Remove)
 }
 
 export interface AssignedAid {

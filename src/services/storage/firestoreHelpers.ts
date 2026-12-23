@@ -50,6 +50,17 @@ export function sanitiseScheduleForCloudDoc(schedule: ScheduleSettings): Record<
     mutePupilAudio: _ma,
     weeklyBossQuest: _wq,
     arcadeHouseClaimsByDay: _ac,
+    staffAccounts: _sa,
+    schoolBellSchedule: _sbs,
+    teacherTimetables: _tt,
+    academicCalendarOverrides: _aco,
+    savedExams: _se,
+    actionPlans: _ap,
+    driveSavedFiles: _dsf,
+    schoolDriveFolderId: _sdf,
+    examLockdownClasses: _elc,
+    classHandoverNotes: _chn,
+    schoolExtraResourceLinks: _serl,
     ...lightweightSchedule
   } = schedule;
   return deepStripUndefinedValue(lightweightSchedule) as Record<string, unknown>;

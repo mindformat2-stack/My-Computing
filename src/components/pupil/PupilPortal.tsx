@@ -13,6 +13,7 @@ import {
   Coins,
   Compass,
   Egg,
+  ExternalLink,
   Flame,
   Gamepad2,
   Gem,
@@ -26,6 +27,7 @@ import {
   Palette,
   Pin,
   Presentation,
+  ShieldAlert,
   Sparkles,
   Star,
   Trophy,
@@ -45,6 +47,7 @@ import { KS2_TOOL_GUIDES } from '../../data/ks2ToolsLibrary';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLessonAudio } from '../../hooks/useLessonAudio';
+import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import { useOpenBugCount } from '../../services/domain';
 import type {
@@ -237,9 +240,23 @@ export function PupilPortal({
     [db.settings.teacherProfile]
   );
   const teacherName = teacherProfile.displayName;
+  const examLockdown = db.settings.schedule.examLockdownClasses?.[liveStudent.className] ?? null;
+  const isExamLocked = Boolean(examLockdown?.active);
+
   const controls = useMemo(
-    () => dataService.getEffectiveControlsForClass(liveStudent.className),
-    [db.settings.schedule.teacherControls, liveStudent.className]
+    () => {
+      const base = dataService.getEffectiveControlsForClass(liveStudent.className);
+      if (isExamLocked) {
+        return {
+          ...base,
+          allowGames: false,
+          allowBirdTrading: false,
+          allowMarketShop: false,
+        };
+      }
+      return base;
+    },
+    [db.settings.schedule.teacherControls, liveStudent.className, isExamLocked]
   );
 
   const yearTheme = useMemo(() => getYearTheme(liveStudent.yearGroup), [liveStudent.yearGroup]);
@@ -436,6 +453,18 @@ export function PupilPortal({
     }
     return termScopedUnits[0] ?? yearGroupUnits[0] ?? db.units[0];
   }, [activeLesson, db.units, termScopedUnits, yearGroupUnits]);
+
+  useScrollToTop([activeTab, lessonSubTab, activeUnit?.id, activeLesson?.id]);
+
+  const lessonExtraLinks = useMemo(() => {
+    const allLinks = db.settings.schedule.schoolExtraResourceLinks ?? [];
+    return allLinks.filter(
+      (link) =>
+        link.visibleToPupils &&
+        (link.yearGroup === 'All KS2' || link.yearGroup === liveStudent.yearGroup) &&
+        (!link.unitId || link.unitId === activeUnit?.id)
+    );
+  }, [db.settings.schedule.schoolExtraResourceLinks, liveStudent.yearGroup, activeUnit?.id]);
 
   useEffect(() => {
     if (activeUnit && (!journeyUnitId || !yearGroupUnits.some((u) => u.id === journeyUnitId))) {
@@ -1272,6 +1301,38 @@ export function PupilPortal({
           </div>
         )}
 
+        {/* Calm Blue Exam Focus / Assessment Lockdown Banner */}
+        {isExamLocked && (
+          <section
+            role="status"
+            aria-live="polite"
+            className="mb-4 rounded-2xl border-2 border-[#2554D4] bg-[#EEF3FF] px-4 py-3.5 shadow-xs no-print"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+                  <ShieldAlert className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                    Assessment Focus Mode · {liveStudent.className}
+                  </p>
+                  <h2 className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+                    {examLockdown?.examTitle || 'Computing Assessment in Progress'}
+                  </h2>
+                  <p className="mt-0.5 text-xs font-medium text-[#1E3A8A]">
+                    Games, Aviary trading, and the Study Helper are paused during your assessment. Follow {teacherName}’s instructions carefully.
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-lg border border-[#2554D4]/30 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E3A8A]">
+                <Lock className="h-3 w-3" />
+                Focus Mode Active
+              </span>
+            </div>
+          </section>
+        )}
+
         {/* Live Anonymous Class Exit Ticket Poll (only shown while teacher opens a poll for this class) */}
         {db.settings.schedule.activeExitPoll &&
           db.settings.schedule.activeExitPoll.isOpen &&
@@ -1600,7 +1661,7 @@ export function PupilPortal({
                         }`}
                       >
                         <Presentation className="h-4 w-4 shrink-0" />
-                        <span className="truncate">2. Slides &amp; AI Coach</span>
+                        <span className="truncate">2. Slides &amp; Study Helper</span>
                       </button>
                       <button
                         type="button"
@@ -1896,29 +1957,100 @@ export function PupilPortal({
 
                 {/* SUB-TAB 1: BEGINNER HOME LEARNING PACK */}
                 {lessonSubTab === 'learn' && (
-                  <HomeLearningPackView
-                    lesson={activeLesson}
-                    unit={activeUnit}
-                    student={liveStudent}
-                    studentCode={liveStudent.code}
-                    weekLabel={activeSlot?.week.label}
-                    dateRangeLabel={activeSlot?.week.dateRangeLabel}
-                    onStartCheckIn={() => {
-                      dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
-                      setLessonSubTab('checkin');
-                    }}
-                    onOpenScratchGuide={() => {
-                      setToolsSubTab('scratch');
-                      setActiveTab('scratch');
-                    }}
-                    onOpenToolsGuide={() => {
-                      setToolsSubTab('ks2-tools');
-                      setActiveTab('scratch');
-                    }}
-                  />
+                  <div className="space-y-5">
+                    <HomeLearningPackView
+                      lesson={activeLesson}
+                      unit={activeUnit}
+                      student={liveStudent}
+                      studentCode={liveStudent.code}
+                      weekLabel={activeSlot?.week.label}
+                      dateRangeLabel={activeSlot?.week.dateRangeLabel}
+                      onStartCheckIn={() => {
+                        dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
+                        setLessonSubTab('checkin');
+                      }}
+                      onOpenScratchGuide={() => {
+                        setToolsSubTab('scratch');
+                        setActiveTab('scratch');
+                      }}
+                      onOpenToolsGuide={() => {
+                        setToolsSubTab('ks2-tools');
+                        setActiveTab('scratch');
+                      }}
+                    />
+
+                    {/* Teacher-Curated Extra Resource Links for this Year / Unit */}
+                    {lessonExtraLinks.length > 0 && (
+                      <section className="studio-card lesson-frame-emerald p-5 space-y-3 no-print">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+                              Extra Learning Links · Added by Your Teacher
+                            </p>
+                            <h3 className="font-display text-base font-extrabold text-[#111827]">
+                              Helpful Tools &amp; Practice Websites
+                            </h3>
+                          </div>
+                          <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-900">
+                            {lessonExtraLinks.length} {lessonExtraLinks.length === 1 ? 'link' : 'links'}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          {lessonExtraLinks.map((link) => (
+                            <a
+                              key={link.id}
+                              href={link.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 hover:border-[#0F8B6D] hover:bg-emerald-50/40 transition-colors"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-sm font-extrabold text-[#111827] group-hover:text-[#0F8B6D] truncate">
+                                  {link.title}
+                                </p>
+                                {link.note && (
+                                  <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">
+                                    {link.note}
+                                  </p>
+                                )}
+                                <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                  {link.category}
+                                </span>
+                              </div>
+                              <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#0F8B6D] mt-0.5" />
+                            </a>
+                          ))}
+                        </div>
+                      </section>
+                    )}
+
+                    {/* Clear Step-by-Step Pathway Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2554D4]/25 bg-[#EEF3FF]/70 px-5 py-3.5 no-print">
+                      <div>
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                          Step 1 of 3 Complete?
+                        </p>
+                        <p className="text-sm font-bold text-[#111827]">
+                          Continue to Step 2 to view the lesson slides and practise key concepts.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
+                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
+                          setLessonSubTab('presentation');
+                        }}
+                        className="studio-btn-primary min-h-[44px] px-4 text-xs sm:text-sm"
+                      >
+                        <span>Next: Step 2 — Slides &amp; Study Helper</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
                 )}
 
-                {/* SUB-TAB 2: INTERACTIVE LESSON PRESENTATION TEACHING AID + AI STUDY COACH */}
+                {/* SUB-TAB 2: INTERACTIVE LESSON PRESENTATION TEACHING AID + STUDY HELPER */}
                 {lessonSubTab === 'presentation' && (
                   <div className="space-y-6">
                     <LessonPresentationDeck
@@ -1926,7 +2058,38 @@ export function PupilPortal({
                       unit={activeUnit}
                       weekLabel={activeSlot?.week.label}
                     />
-                    <AiStudyCoach lesson={activeLesson} unit={activeUnit} student={student} />
+                    {isExamLocked ? (
+                      <section className="studio-card border-2 border-[#2554D4]/30 bg-[#EEF3FF]/60 p-5 text-center space-y-1.5">
+                        <p className="text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+                          Assessment Focus Mode
+                        </p>
+                        <p className="text-sm font-bold text-[#111827]">
+                          The Lesson Study Helper is paused while your class completes an assessment.
+                        </p>
+                      </section>
+                    ) : (
+                      <AiStudyCoach lesson={activeLesson} unit={activeUnit} student={student} />
+                    )}
+
+                    {/* Clear Step-by-Step Pathway Bar */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0F8B6D]/25 bg-[#ECFBF6]/80 px-5 py-3.5 no-print">
+                      <button
+                        type="button"
+                        onClick={() => setLessonSubTab('learn')}
+                        className="studio-btn-secondary min-h-[44px] px-3.5 text-xs"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Back to Step 1</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLessonSubTab('checkin')}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F8B6D] px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-xs hover:bg-[#0B6650] transition-colors"
+                      >
+                        <span>Next: Step 3 — Check-In &amp; Game</span>
+                        <ArrowRight className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 )}
 

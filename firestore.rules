@@ -96,18 +96,33 @@ service cloud.firestore {
       return code is string && code.size() >= 3 && code.size() <= 24 && code.matches('^[a-zA-Z0-9_-]+$');
     }
 
-    function isSchoolOwner(schoolId) {
+    function isSchoolStaff(schoolId) {
+      return isVerifiedUser() && isValidId(schoolId)
+        && exists(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid))
+        && get(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid)).data.get('active', false) == true;
+    }
+
+    function isSchoolAdmin(schoolId) {
       return isVerifiedUser() && isValidId(schoolId) && (
         isAdmin() ||
         (schoolId == request.auth.uid &&
           exists(/databases/$(database)/documents/schools/$(schoolId)) &&
-          get(/databases/$(database)/documents/schools/$(schoolId)).data.get('ownerUid', '') == request.auth.uid)
+          get(/databases/$(database)/documents/schools/$(schoolId)).data.get('ownerUid', '') == request.auth.uid) ||
+        (exists(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid)).data.get('active', false) == true &&
+          get(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid)).data.get('role', '') in ['super_admin', 'admin'])
       );
+    }
+
+    function isSchoolOwner(schoolId) {
+      return isSchoolAdmin(schoolId) || isSchoolStaff(schoolId);
     }
 
     function canListSchoolSubcollection(schoolId) {
       return isVerifiedUser() && isValidId(schoolId) && (
         isAdmin() ||
+        isSchoolAdmin(schoolId) ||
+        isSchoolStaff(schoolId) ||
         (schoolId == request.auth.uid && resource.data.ownerUid == request.auth.uid)
       );
     }
@@ -1252,6 +1267,39 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['fixedAt', 'updatedAt']);
         allow delete: if isValidId(entryId) && isSchoolOwner(schoolId);
+      }
+
+      // 15. Multi-Teacher Staff Registry (Admin-managed)
+      match /staffMembers/{staffId} {
+        allow get: if isValidId(staffId) && (isSchoolAdmin(schoolId) || request.auth.uid == staffId);
+        allow list: if isSchoolAdmin(schoolId) || isSchoolStaff(schoolId);
+        allow create, update: if isSchoolAdmin(schoolId)
+          && isValidId(staffId)
+          && incoming().keys().hasAll(['id', 'email', 'displayName', 'role', 'active'])
+          && incoming().role in ['super_admin', 'admin', 'teacher', 'cover', 'slt']
+          && incoming().active is bool;
+        allow delete: if isSchoolAdmin(schoolId) && isValidId(staffId) && existing().get('isPrimarySuperAdmin', false) != true;
+      }
+
+      // 16. Standalone Practical & Theoretical Exams Bank
+      match /exams/{examId} {
+        allow get, list: if isSchoolOwner(schoolId);
+        allow create, update: if isSchoolOwner(schoolId) && isValidId(examId)
+          && incoming().keys().hasAll(['id', 'title', 'examType', 'yearGroup']);
+        allow delete: if isSchoolAdmin(schoolId) && isValidId(examId);
+      }
+
+      // 17. Department Action Plans (Develop -> Execute -> Evaluate)
+      match /actionPlans/{planId} {
+        allow get, list: if isSchoolOwner(schoolId);
+        allow create, update, delete: if isSchoolAdmin(schoolId) && isValidId(planId);
+      }
+
+      // 18. Google Drive Saved Files Ledger
+      match /driveFiles/{fileId} {
+        allow get, list: if isSchoolOwner(schoolId);
+        allow create: if isSchoolOwner(schoolId) && isValidId(fileId);
+        allow delete: if isSchoolAdmin(schoolId) && isValidId(fileId);
       }
     }
   }

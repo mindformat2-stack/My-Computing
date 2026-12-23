@@ -21,6 +21,7 @@ import {
   type GeneratedShortTermPlan,
   generateShortTermPlan,
 } from '../../utils/shortTermPlanGenerator';
+import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
 export type ResourceQuickActionType =
@@ -227,6 +228,20 @@ export function ShortTermPlanningSheet({
             <Printer className="h-3.5 w-3.5" />
             Print Week (Landscape)
           </button>
+
+          <SaveToDriveButton
+            compact
+            label="Save STP to Drive"
+            category="lesson-plan"
+            savedBy={teacherProfile.displayName}
+            fileName={`NIS_STP_${unit.yearGroup.replace(/\s+/g, '')}_${unit.term.replace(/\s+/g, '')}_${generated.weekLabel.replace(/[^A-Za-z0-9_-]+/g, '_')}.html`}
+            getContent={() =>
+              `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${unit.yearGroup} ${unit.term} ${generated.weekLabel} STP</title></head><body>${buildShortTermPlanPageHtml(
+                { ...generated, data: isEditing ? draft : generated.data },
+                teacherProfile.displayName
+              )}</body></html>`
+            }
+          />
 
           {allTermPlansForPrint && allTermPlansForPrint.length > 0 && (
             <button

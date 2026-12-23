@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { dataService } from '../services/dataService';
-import type { Student, TeacherRole } from '../types/afl';
+import type { StaffAccount, Student, TeacherRole } from '../types/afl';
 import { sanitiseLoginCode } from '../utils/aflHelpers';
 
 export type AppRoute =
@@ -10,8 +10,9 @@ export type AppRoute =
       studentCode: string;
       returnToTeacher?: boolean;
       returnTeacherRole?: TeacherRole;
+      returnStaffAccount?: StaffAccount;
     }
-  | { kind: 'teacher'; role: TeacherRole };
+  | { kind: 'teacher'; role: TeacherRole; staffAccount?: StaffAccount };
 
 const SESSION_STORAGE_KEY = 'mycomputing_session_v1';
 const DEFAULT_SESSION_WINDOW_MS = 10 * 60 * 1000;
@@ -59,6 +60,19 @@ function syncUrlHash(route: AppRoute): void {
   }
 }
 
+function normaliseTeacherRole(raw?: string): TeacherRole {
+  if (
+    raw === 'super_admin' ||
+    raw === 'admin' ||
+    raw === 'teacher' ||
+    raw === 'cover' ||
+    raw === 'slt'
+  ) {
+    return raw;
+  }
+  return 'admin';
+}
+
 function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } {
   // 1. Check QR quick-login query parameter (?code=<CODE>) and scrub immediately
   try {
@@ -82,7 +96,7 @@ function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } 
         return {
           route: { kind: 'login' },
           lockMessage:
-            'That QR code did not match an active pupil account. Please ask Mr. Mohammed Omar for your current card.',
+            'That QR code did not match an active pupil account. Please ask your Computing teacher for your current card.',
         };
       }
     }
@@ -105,9 +119,12 @@ function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } 
       if (elapsed >= 0 && elapsed < windowMs && parsed.view) {
         const saved = parsed.view;
         if (saved.kind === 'teacher') {
-          const role: TeacherRole =
-            saved.role === 'cover' || saved.role === 'slt' ? saved.role : 'admin';
-          const restored: AppRoute = { kind: 'teacher', role };
+          const role = normaliseTeacherRole(saved.role);
+          const restored: AppRoute = {
+            kind: 'teacher',
+            role,
+            staffAccount: saved.staffAccount,
+          };
           saveActiveSession(restored);
           return { route: restored, lockMessage: null };
         }
@@ -121,6 +138,7 @@ function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } 
               studentCode: activePupil.code,
               returnToTeacher: Boolean(saved.returnToTeacher),
               returnTeacherRole: saved.returnTeacherRole ?? 'admin',
+              returnStaffAccount: saved.returnStaffAccount,
             };
             saveActiveSession(restored);
             return { route: restored, lockMessage: null };
@@ -170,25 +188,32 @@ export function useAppRouter() {
     setRoute({ kind: 'pupil', studentCode: student.code });
   }, []);
 
-  const loginTeacher = useCallback((role: TeacherRole) => {
+  const loginTeacher = useCallback((role: TeacherRole, staffAccount?: StaffAccount) => {
     setLockMessage(null);
-    setRoute({ kind: 'teacher', role });
+    setRoute({ kind: 'teacher', role, staffAccount });
   }, []);
 
-  const previewPupilFromTeacher = useCallback((student: Student, teacherRole: TeacherRole) => {
-    setLockMessage(null);
-    setRoute({
-      kind: 'pupil',
-      studentCode: student.code,
-      returnToTeacher: true,
-      returnTeacherRole: teacherRole,
-    });
-  }, []);
+  const previewPupilFromTeacher = useCallback(
+    (student: Student, teacherRole: TeacherRole, staffAccount?: StaffAccount) => {
+      setLockMessage(null);
+      setRoute({
+        kind: 'pupil',
+        studentCode: student.code,
+        returnToTeacher: true,
+        returnTeacherRole: teacherRole,
+        returnStaffAccount: staffAccount,
+      });
+    },
+    []
+  );
 
-  const returnToTeacher = useCallback((teacherRole: TeacherRole = 'admin') => {
-    setLockMessage(null);
-    setRoute({ kind: 'teacher', role: teacherRole });
-  }, []);
+  const returnToTeacher = useCallback(
+    (teacherRole: TeacherRole = 'admin', staffAccount?: StaffAccount) => {
+      setLockMessage(null);
+      setRoute({ kind: 'teacher', role: teacherRole, staffAccount });
+    },
+    []
+  );
 
   const logout = useCallback((reason?: string) => {
     clearSavedSession();

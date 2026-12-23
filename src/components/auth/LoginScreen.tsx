@@ -1,10 +1,11 @@
-import { ArrowRight, Eye, EyeOff, KeyRound, Lock, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type FormEvent, useEffect, useState } from 'react';
+import { sendTeacherPasswordReset, signInTeacherWithEmailPassword } from '../../firebase';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { apiClient } from '../../services/apiClient';
 import { dataService } from '../../services/dataService';
-import type { Student, TeacherRole } from '../../types/afl';
+import type { StaffAccount, Student, TeacherRole } from '../../types/afl';
 import { sanitiseLoginCode } from '../../utils/aflHelpers';
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
 import {
@@ -17,7 +18,7 @@ import {
 
 interface LoginScreenProps {
   onPupilLogin: (student: Student) => void;
-  onTeacherLogin: (role: TeacherRole) => void;
+  onTeacherLogin: (role: TeacherRole, staffAccount?: StaffAccount) => void;
   lockMessage?: string | null;
 }
 
@@ -25,6 +26,11 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
   const [codeInput, setCodeInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
+  const [staffAuthTab, setStaffAuthTab] = useState<'email' | 'pin'>('email');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<TeacherRole>('admin');
   const [pinInput, setPinInput] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -39,6 +45,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       if (e.key === 'Escape') {
         setShowTeacherModal(false);
         setShowPin(false);
+        setShowPassword(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -63,6 +70,82 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
     onPupilLogin(matched);
   };
 
+  const handleEmailPasswordSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleanedEmail = emailInput.trim().toLowerCase();
+    if (!cleanedEmail || !passwordInput) {
+      setPinError('Please enter both your staff email address and password.');
+      return;
+    }
+    setVerifyingPin(true);
+    setPinError(null);
+    setResetMessage(null);
+    try {
+      const { user, idToken } = await signInTeacherWithEmailPassword(cleanedEmail, passwordInput);
+      const matchedStaff = dataService.findStaffByEmail(cleanedEmail);
+      const resolvedRole: TeacherRole =
+        cleanedEmail === 'mind.format2@gmail.com'
+          ? 'super_admin'
+          : matchedStaff?.role ?? 'teacher';
+
+      if (matchedStaff && !matchedStaff.active) {
+        setPinError('This teacher account has been deactivated by the school Admin.');
+        return;
+      }
+
+      await apiClient
+        .exchangeFirebaseSession({ idToken, role: resolvedRole })
+        .catch(() => null);
+
+      const staffAccount: StaffAccount = matchedStaff ?? {
+        id: user.uid,
+        uid: user.uid,
+        email: cleanedEmail,
+        displayName: user.displayName || cleanedEmail.split('@')[0],
+        role: resolvedRole,
+        assignedClasses: [],
+        assignedYearGroups: [],
+        active: true,
+        isPrimarySuperAdmin: cleanedEmail === 'mind.format2@gmail.com',
+        createdBy: 'system',
+        createdAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
+      };
+      dataService.recordStaffLogin(staffAccount);
+
+      setPasswordInput('');
+      setShowPassword(false);
+      setShowTeacherModal(false);
+      onTeacherLogin(resolvedRole, staffAccount);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('invalid-credential') || msg.includes('wrong-password') || msg.includes('user-not-found')) {
+        setPinError('Email or password did not match. Ask the Admin teacher to check your account or reset your password.');
+      } else if (msg.includes('operation-not-allowed')) {
+        setPinError('Email/Password sign-in needs to be enabled in Firebase Console (or switch to Quick Lab PIN).');
+      } else {
+        setPinError(msg || 'Could not sign in with Email & Password. You can also use Quick Lab PIN.');
+      }
+    } finally {
+      setVerifyingPin(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    const cleanedEmail = emailInput.trim().toLowerCase();
+    if (!cleanedEmail) {
+      setPinError('Enter your staff email address above first, then click Forgot Password.');
+      return;
+    }
+    try {
+      await sendTeacherPasswordReset(cleanedEmail);
+      setPinError(null);
+      setResetMessage(`Password reset link sent to ${cleanedEmail}. Check your inbox.`);
+    } catch {
+      setPinError('Could not send a password reset email right now. Please contact your Admin teacher.');
+    }
+  };
+
   const handleTeacherSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedPin = pinInput.trim();
@@ -72,8 +155,12 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
     }
 
     const snap = dataService.getSnapshot();
+    const staffByQuickPin = (snap.settings.schedule.staffAccounts ?? []).find(
+      (s) => s.active && s.quickPin && s.quickPin.trim() === trimmedPin
+    );
+
     const expectedPin =
-      selectedRole === 'admin'
+      selectedRole === 'admin' || selectedRole === 'super_admin'
         ? snap.settings.teacherPin
         : selectedRole === 'cover'
           ? snap.settings.schedule.coverPin || '2468'
@@ -87,17 +174,37 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         setPinInput('');
         setShowPin(false);
         setShowTeacherModal(false);
-        onTeacherLogin(selectedRole);
+        const superAdminProfile =
+          selectedRole === 'admin'
+            ? dataService.getStaffAccounts().find((s) => s.isPrimarySuperAdmin)
+            : undefined;
+        onTeacherLogin(
+          selectedRole === 'admin' ? 'super_admin' : selectedRole,
+          superAdminProfile
+        );
         return;
       }
       if (result.status === 401 || result.status === 429) {
-        // Also allow local custom PIN if teacher changed it locally while server holds default
-        if (result.status === 401 && trimmedPin === expectedPin && expectedPin !== '2361' && expectedPin !== '2468' && expectedPin !== '7890') {
+        if (staffByQuickPin) {
           setPinError(null);
           setPinInput('');
           setShowPin(false);
           setShowTeacherModal(false);
-          onTeacherLogin(selectedRole);
+          onTeacherLogin(staffByQuickPin.role, staffByQuickPin);
+          return;
+        }
+        if (
+          result.status === 401 &&
+          trimmedPin === expectedPin &&
+          expectedPin !== '2361' &&
+          expectedPin !== '2468' &&
+          expectedPin !== '7890'
+        ) {
+          setPinError(null);
+          setPinInput('');
+          setShowPin(false);
+          setShowTeacherModal(false);
+          onTeacherLogin(selectedRole === 'admin' ? 'super_admin' : selectedRole);
           return;
         }
         setPinError(result.error || 'Incorrect Teacher PIN. Please try again.');
@@ -109,12 +216,21 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       setVerifyingPin(false);
     }
 
+    if (staffByQuickPin) {
+      setPinError(null);
+      setPinInput('');
+      setShowPin(false);
+      setShowTeacherModal(false);
+      onTeacherLogin(staffByQuickPin.role, staffByQuickPin);
+      return;
+    }
+
     if (trimmedPin === expectedPin) {
       setPinError(null);
       setPinInput('');
       setShowPin(false);
       setShowTeacherModal(false);
-      onTeacherLogin(selectedRole);
+      onTeacherLogin(selectedRole === 'admin' ? 'super_admin' : selectedRole);
     } else {
       setPinError('Incorrect Teacher PIN. Please try again.');
     }
@@ -376,97 +492,224 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
               <EducatorAttribution compact />
             </div>
 
-            <form onSubmit={(e) => void handleTeacherSubmit(e)} className="mt-4 space-y-4">
-              <div>
-                <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                  Staff Role (RBAC)
-                </span>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(
-                    [
-                      { id: 'admin' as const, label: 'Specialist', desc: 'Full Admin' },
-                      { id: 'cover' as const, label: 'Cover', desc: 'Live Teach' },
-                      { id: 'slt' as const, label: 'SLT', desc: 'Reports Only' },
-                    ] as const
-                  ).map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedRole(r.id);
-                        setPinError(null);
-                      }}
-                      className={`rounded-xl border px-2 py-2 text-center transition-colors ${
-                        selectedRole === r.id
-                          ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
-                          : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-white'
-                      }`}
-                    >
-                      <div className="text-xs font-extrabold">{r.label}</div>
-                      <div className="text-[10px] opacity-80">{r.desc}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
+            {/* Primary Email+Password Tab vs Quick Lab PIN Tab */}
+            <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-[#F7F6F2] p-1 border border-slate-200">
+              <button
+                type="button"
+                onClick={() => {
+                  setStaffAuthTab('email');
+                  setPinError(null);
+                  setResetMessage(null);
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
+                  staffAuthTab === 'email'
+                    ? 'bg-[#2554D4] text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-white'
+                }`}
+              >
+                <Mail className="h-3.5 w-3.5" />
+                Teacher Email Login
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStaffAuthTab('pin');
+                  setPinError(null);
+                  setResetMessage(null);
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
+                  staffAuthTab === 'pin'
+                    ? 'bg-[#2554D4] text-white shadow-xs'
+                    : 'text-slate-700 hover:bg-white'
+                }`}
+              >
+                <KeyRound className="h-3.5 w-3.5" />
+                Quick Lab PIN
+              </button>
+            </div>
 
-              <div>
-                <label htmlFor="teacher-pin-input" className="block text-sm font-semibold text-[#111827]">
-                  {selectedRole === 'admin'
-                    ? 'Teacher PIN'
-                    : selectedRole === 'cover'
-                      ? 'Cover Teacher PIN'
-                      : 'SLT Observer PIN'}
-                </label>
-                <div className="relative mt-2">
+            {staffAuthTab === 'email' ? (
+              <form onSubmit={(e) => void handleEmailPasswordSubmit(e)} className="mt-4 space-y-3.5">
+                <div>
+                  <label htmlFor="staff-email-input" className="block text-xs font-bold text-[#111827]">
+                    School Email Address
+                  </label>
                   <input
-                    id="teacher-pin-input"
-                    type={showPin ? 'text' : 'password'}
-                    inputMode="numeric"
+                    id="staff-email-input"
+                    type="email"
                     autoFocus
-                    placeholder="••••"
-                    value={pinInput}
+                    autoComplete="email"
+                    placeholder="teacher@newtonschools.sch.qa"
+                    value={emailInput}
                     onChange={(e) => {
-                      setPinInput(e.target.value);
+                      setEmailInput(e.target.value);
                       if (pinError) setPinError(null);
                     }}
-                    className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-3.5 py-2.5 text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
                   />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label htmlFor="staff-password-input" className="block text-xs font-bold text-[#111827]">
+                      Password
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => void handlePasswordReset()}
+                      className="text-[11px] font-bold text-[#2554D4] hover:underline"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <div className="relative mt-1.5">
+                    <input
+                      id="staff-password-input"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      placeholder="Enter your password"
+                      value={passwordInput}
+                      onChange={(e) => {
+                        setPasswordInput(e.target.value);
+                        if (pinError) setPinError(null);
+                      }}
+                      className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] pl-3.5 pr-11 py-2.5 text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#475467] hover:bg-[#111827]/5"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {resetMessage && (
+                  <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+                    {resetMessage}
+                  </div>
+                )}
+
+                {pinError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16]"
+                  >
+                    {pinError}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-1">
                   <button
                     type="button"
-                    onClick={() => setShowPin((prev) => !prev)}
-                    aria-label={showPin ? 'Hide Teacher PIN' : 'Show Teacher PIN'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#475467] hover:bg-[#111827]/5 hover:text-[#111827]"
+                    onClick={() => {
+                      setShowTeacherModal(false);
+                      setShowPassword(false);
+                    }}
+                    className="studio-btn-secondary"
                   >
-                    {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={verifyingPin} className="studio-btn-primary">
+                    {verifyingPin ? 'Signing In…' : 'Sign In as Teacher'}
                   </button>
                 </div>
-              </div>
-
-              {pinError && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-sm text-[#9A2C16]"
-                >
-                  {pinError}
+              </form>
+            ) : (
+              <form onSubmit={(e) => void handleTeacherSubmit(e)} className="mt-4 space-y-4">
+                <div>
+                  <span className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Quick Access Role
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { id: 'admin' as const, label: 'Admin', desc: 'Full Control' },
+                        { id: 'cover' as const, label: 'Cover', desc: 'Live Teach' },
+                        { id: 'slt' as const, label: 'SLT', desc: 'Reports Only' },
+                      ] as const
+                    ).map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedRole(r.id);
+                          setPinError(null);
+                        }}
+                        className={`rounded-xl border px-2 py-2 text-center transition-colors ${
+                          selectedRole === r.id
+                            ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
+                            : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-white'
+                        }`}
+                      >
+                        <div className="text-xs font-extrabold">{r.label}</div>
+                        <div className="text-[10px] opacity-80">{r.desc}</div>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              )}
 
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowTeacherModal(false);
-                    setShowPin(false);
-                  }}
-                  className="studio-btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button type="submit" disabled={verifyingPin} className="studio-btn-primary">
-                  {verifyingPin ? 'Verifying…' : 'Unlock Teacher Panel'}
-                </button>
-              </div>
-            </form>
+                <div>
+                  <label htmlFor="teacher-pin-input" className="block text-sm font-semibold text-[#111827]">
+                    {selectedRole === 'admin'
+                      ? 'Admin or Teacher Quick PIN'
+                      : selectedRole === 'cover'
+                        ? 'Cover Teacher PIN'
+                        : 'SLT Observer PIN'}
+                  </label>
+                  <div className="relative mt-2">
+                    <input
+                      id="teacher-pin-input"
+                      type={showPin ? 'text' : 'password'}
+                      inputMode="numeric"
+                      autoFocus
+                      placeholder="••••"
+                      value={pinInput}
+                      onChange={(e) => {
+                        setPinInput(e.target.value);
+                        if (pinError) setPinError(null);
+                      }}
+                      className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPin((prev) => !prev)}
+                      aria-label={showPin ? 'Hide Teacher PIN' : 'Show Teacher PIN'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#475467] hover:bg-[#111827]/5 hover:text-[#111827]"
+                    >
+                      {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                {pinError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-sm text-[#9A2C16]"
+                  >
+                    {pinError}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTeacherModal(false);
+                      setShowPin(false);
+                    }}
+                    className="studio-btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={verifyingPin} className="studio-btn-primary">
+                    {verifyingPin ? 'Verifying…' : 'Unlock Teacher Panel'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

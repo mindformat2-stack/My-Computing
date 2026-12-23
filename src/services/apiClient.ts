@@ -38,9 +38,49 @@ export async function postApiJson<TResponse, TBody = Record<string, unknown>>(
 
 export const apiClient = {
   verifyTeacherPin(pin: string, role: TeacherRole) {
+    const pinRole = role === 'super_admin' || role === 'teacher' ? 'admin' : role;
     return postApiJson<{ ok: boolean; role?: TeacherRole; error?: string }>(
       '/api/auth/verify-pin',
-      { pin, role }
+      { pin, role: pinRole }
+    );
+  },
+
+  exchangeFirebaseSession(params: { idToken: string; role: TeacherRole }) {
+    return postApiJson<{ ok: boolean; role?: TeacherRole; email?: string; uid?: string; error?: string }>(
+      '/api/auth/firebase-session',
+      params
+    );
+  },
+
+  async getSchoolDriveStatus(): Promise<
+    ApiResult<{ configured: boolean; serviceAccountEmail: string | null; environment: string }>
+  > {
+    const resp = await fetch('/api/drive/school-status', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      configured: boolean;
+      serviceAccountEmail: string | null;
+      environment: string;
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
+  },
+
+  uploadToSchoolDrive(params: {
+    folderId: string;
+    subfolder: string;
+    fileName: string;
+    mimeType: string;
+    content: string;
+  }) {
+    return postApiJson<{ ok: boolean; driveFileId?: string; webViewLink?: string; error?: string }>(
+      '/api/drive/upload-school',
+      params
     );
   },
 

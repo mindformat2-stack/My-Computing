@@ -1007,7 +1007,7 @@ export function WeeklyPlannerAidsTab() {
                             Interactive Presentation Teaching Aid
                           </span>
                           <h3 className="mt-1 font-display text-sm font-extrabold text-slate-900">
-                            Lesson Presentation &amp; AI Voice Slides
+                            Lesson Slides &amp; Audio Narration
                           </h3>
                           <p className="text-[11px] text-slate-600">
                             Assign the interactive 6-slide lesson presentation (plus any attached Slides links) directly to pupils’ top help banner.

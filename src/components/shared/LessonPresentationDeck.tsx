@@ -507,7 +507,7 @@ export function LessonPresentationDeck({
               ) : (
                 <Sparkles className="h-3.5 w-3.5" />
               )}
-              {aiDeck ? 'AI Enhanced' : 'Enhance with AI'}
+              {aiDeck ? 'Guided Slide Deck' : 'Build Fresh Slides'}
             </button>
           </div>
 
@@ -516,15 +516,15 @@ export function LessonPresentationDeck({
               type="button"
               disabled={aiLoading}
               onClick={() => handleGenerateAiSlides(true)}
-              title="Generate a fresh AI presentation version"
+              title="Generate a fresh lesson slide deck"
               className="studio-btn-secondary text-xs px-2.5 py-1.5"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${aiLoading ? 'animate-spin' : ''}`} />
-              Refresh AI
+              Rebuild Slides
             </button>
           )}
 
-          {/* AI Studio Voice Narration */}
+          {/* Slide Voice Narration */}
           <button
             type="button"
             disabled={voiceLoading}
@@ -542,7 +542,7 @@ export function LessonPresentationDeck({
             ) : (
               <Volume2 className="h-3.5 w-3.5" />
             )}
-            {voiceLoading ? 'Preparing Voice…' : voicePlaying ? 'Stop Voice' : 'AI Voice'}
+            {voiceLoading ? 'Preparing Audio…' : voicePlaying ? 'Stop Audio' : 'Narrate Slide'}
           </button>
 
           <SpeechButton

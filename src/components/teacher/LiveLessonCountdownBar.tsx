@@ -1,0 +1,207 @@
+import { Clock, Eye, EyeOff, Moon, Play } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import {
+  formatCountdownMmSs,
+  getActivePeriods,
+  getEffectiveBellSchedule,
+  getLivePeriodStatus,
+} from '../../utils/schoolTimetableEngine';
+
+interface LiveLessonCountdownBarProps {
+  teacherId: string;
+  compact?: boolean;
+  projector?: boolean;
+  onJumpToClass?: (className: string) => void;
+}
+
+const PHASE_META = {
+  starter: { label: 'Starter', cls: 'bg-blue-100 text-[#1E3A8A] border-blue-300' },
+  main: { label: 'Main Activity', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
+  plenary: { label: 'Plenary', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
+  'final-5': { label: 'Final 5 Min', cls: 'bg-rose-100 text-rose-900 border-rose-300 animate-pulse' },
+  break: { label: 'Break', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+  'outside-hours': { label: 'Standby', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+} as const;
+
+export function LiveLessonCountdownBar({
+  teacherId,
+  compact = false,
+  projector = false,
+  onJumpToClass,
+}: LiveLessonCountdownBarProps) {
+  const db = useAfLDatabase();
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [previewPeriodId, setPreviewPeriodId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const schedule = useMemo(
+    () => getEffectiveBellSchedule(db.settings.schedule.schoolBellSchedule),
+    [db.settings.schedule.schoolBellSchedule]
+  );
+  const timetable = db.settings.schedule.teacherTimetables?.[teacherId];
+  const showTimer = timetable?.showLiveTimer !== false;
+
+  const status = useMemo(
+    () => getLivePeriodStatus(schedule, timetable, new Date(nowMs), previewPeriodId),
+    [schedule, timetable, nowMs, previewPeriodId]
+  );
+
+  const activeLessonPeriods = useMemo(
+    () => getActivePeriods(schedule, new Date(nowMs)).periods.filter((p) => p.kind === 'lesson'),
+    [schedule, nowMs]
+  );
+
+  if (!showTimer) {
+    return (
+      <button
+        type="button"
+        onClick={() => dataService.setShowLiveTimer(teacherId, true)}
+        title="Show live lesson countdown timer"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-[#1E3A8A] transition-colors whitespace-nowrap"
+      >
+        <Eye className="h-3.5 w-3.5 text-[#2554D4]" />
+        <span className="hidden sm:inline">Show Timer</span>
+      </button>
+    );
+  }
+
+  const phaseMeta = PHASE_META[status.phase];
+
+  if (projector) {
+    return (
+      <div className="rounded-2xl border-2 border-[#2554D4]/30 bg-white/95 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2554D4] text-white shrink-0">
+            <Clock className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 text-xs font-extrabold text-slate-600">
+              <span>
+                {status.activePeriod
+                  ? `${status.activePeriod.label} (${status.activePeriod.startTime}–${status.activePeriod.endTime})`
+                  : status.nextPeriod
+                    ? `Next: ${status.nextPeriod.label} at ${status.nextPeriod.startTime}`
+                    : `Qatar Time ${status.qatarTimeLabel}`}
+              </span>
+              {status.mode === 'ramadan' && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                  <Moon className="h-3 w-3" />
+                  Ramadan
+                </span>
+              )}
+              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${phaseMeta.cls}`}>
+                {phaseMeta.label}
+              </span>
+            </div>
+            <div className="font-display text-lg font-extrabold text-[#111827]">
+              {status.activeSlot?.className
+                ? `Class ${status.activeSlot.className}${status.activeSlot.room ? ` · ${status.activeSlot.room}` : ''}`
+                : 'Live Lesson Countdown'}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <div className="font-mono text-2xl font-black tracking-tight text-[#111827]">
+              {status.activePeriod
+                ? formatCountdownMmSs(status.remainingSec)
+                : status.nextPeriod
+                  ? `Starts in ${formatCountdownMmSs(status.remainingSec)}`
+                  : status.qatarTimeLabel}
+            </div>
+            {status.activePeriod && (
+              <div className="w-36 h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1">
+                <div
+                  className={`h-full transition-all duration-500 ${
+                    status.phase === 'final-5' ? 'bg-rose-600' : 'bg-[#2554D4]'
+                  }`}
+                  style={{ width: `${status.progressPct}%` }}
+                />
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => dataService.setShowLiveTimer(teacherId, false)}
+            title="Hide lesson timer"
+            className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+          >
+            <EyeOff className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1 text-xs shadow-2xs ${phaseMeta.cls}`}
+      title={`Live lesson timer (${status.mode === 'ramadan' ? 'Ramadan' : 'Normal'} timings · Qatar ${status.qatarTimeLabel})`}
+    >
+      <Clock className="h-3.5 w-3.5 shrink-0" />
+      {status.mode === 'ramadan' && (
+        <span className="inline-flex items-center gap-0.5 rounded bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+          <Moon className="h-2.5 w-2.5" />
+          Ramadan
+        </span>
+      )}
+
+      {status.activePeriod ? (
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="font-extrabold">
+            {compact ? status.activePeriod.label.replace(' (Ramadan)', '') : status.activePeriod.label}
+          </span>
+          {status.activeSlot?.className && (
+            <button
+              type="button"
+              onClick={() => onJumpToClass?.(status.activeSlot!.className)}
+              className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] hover:bg-white"
+            >
+              {status.activeSlot.className}
+            </button>
+          )}
+          <span className="font-mono text-xs font-black tracking-tight">
+            {formatCountdownMmSs(status.remainingSec)}
+          </span>
+        </div>
+      ) : (
+        <div className="flex items-center gap-1.5 whitespace-nowrap">
+          <span className="font-bold">
+            {status.nextPeriod
+              ? `${status.nextPeriod.label.replace(' (Ramadan)', '')} in ${formatCountdownMmSs(status.remainingSec)}`
+              : `${status.weekday} ${status.qatarTimeLabel}`}
+          </span>
+          {!compact && activeLessonPeriods.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setPreviewPeriodId((curr) => (curr ? null : activeLessonPeriods[0].id))
+              }
+              title="Preview countdown for Period 1"
+              className="inline-flex items-center gap-0.5 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] hover:bg-white"
+            >
+              <Play className="h-2.5 w-2.5" />
+              Test
+            </button>
+          )}
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => dataService.setShowLiveTimer(teacherId, false)}
+        aria-label="Hide live lesson timer"
+        title="Hide live lesson timer"
+        className="rounded p-0.5 opacity-75 hover:opacity-100 hover:bg-black/5"
+      >
+        <EyeOff className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}

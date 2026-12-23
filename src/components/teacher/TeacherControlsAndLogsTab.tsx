@@ -27,6 +27,7 @@ import type {
   YearGroup,
 } from '../../types/afl';
 import { DslSafeguardingPanel } from './DslSafeguardingPanel';
+import { StaffAndGovernancePanel } from './StaffAndGovernancePanel';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -113,7 +114,15 @@ function formatLogTime(iso: string): string {
   }
 }
 
-export function TeacherControlsAndLogsTab() {
+interface TeacherControlsAndLogsTabProps {
+  actorName?: string;
+  isAdmin?: boolean;
+}
+
+export function TeacherControlsAndLogsTab({
+  actorName = 'Admin',
+  isAdmin = true,
+}: TeacherControlsAndLogsTabProps = {}) {
   const db = useAfLDatabase();
 
   const allClasses = useMemo(() => {
@@ -484,6 +493,9 @@ export function TeacherControlsAndLogsTab() {
           )}
         </section>
       </div>
+
+      {/* SECTION 2A: MULTI-TEACHER STAFF & ADMIN GOVERNANCE (ADMIN ONLY) */}
+      <StaffAndGovernancePanel actorName={actorName} isAdmin={isAdmin} />
 
       <DslSafeguardingPanel />
 
