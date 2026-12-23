@@ -2,6 +2,7 @@ import { ArrowRight, Eye, EyeOff, KeyRound, Lock, ShieldCheck, X } from 'lucide-
 import { motion } from 'motion/react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { apiClient } from '../../services/apiClient';
 import { dataService } from '../../services/dataService';
 import type { Student, TeacherRole } from '../../types/afl';
 import { sanitiseLoginCode } from '../../utils/aflHelpers';
@@ -80,14 +81,8 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
 
     setVerifyingPin(true);
     try {
-      const resp = await fetch('/api/auth/verify-pin', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ pin: trimmedPin, role: selectedRole }),
-      });
-      const payload = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (resp.ok && payload.ok) {
+      const result = await apiClient.verifyTeacherPin(trimmedPin, selectedRole);
+      if (result.ok && result.data?.ok) {
         setPinError(null);
         setPinInput('');
         setShowPin(false);
@@ -95,9 +90,9 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         onTeacherLogin(selectedRole);
         return;
       }
-      if (resp.status === 401 || resp.status === 429) {
+      if (result.status === 401 || result.status === 429) {
         // Also allow local custom PIN if teacher changed it locally while server holds default
-        if (resp.status === 401 && trimmedPin === expectedPin && expectedPin !== '2361' && expectedPin !== '2468' && expectedPin !== '7890') {
+        if (result.status === 401 && trimmedPin === expectedPin && expectedPin !== '2361' && expectedPin !== '2468' && expectedPin !== '7890') {
           setPinError(null);
           setPinInput('');
           setShowPin(false);
@@ -105,7 +100,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
           onTeacherLogin(selectedRole);
           return;
         }
-        setPinError(payload.error || 'Incorrect Teacher PIN. Please try again.');
+        setPinError(result.error || 'Incorrect Teacher PIN. Please try again.');
         return;
       }
     } catch {

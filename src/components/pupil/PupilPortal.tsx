@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   Award,
   Bell,
   BookOpen,
@@ -11,10 +10,8 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Clock,
   Coins,
   Compass,
-  Diamond,
   Egg,
   Flame,
   Gamepad2,
@@ -29,15 +26,11 @@ import {
   Palette,
   Pin,
   Presentation,
-  Printer,
-  RotateCw,
-  Search,
   Sparkles,
   Star,
   Trophy,
   Volume2,
   VolumeX,
-  Wand2,
   X,
   Zap,
 } from 'lucide-react';
@@ -50,8 +43,10 @@ import {
 } from '../../data/academicCalendar';
 import { KS2_TOOL_GUIDES } from '../../data/ks2ToolsLibrary';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
-import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useLessonAudio } from '../../hooks/useLessonAudio';
 import { dataService, useAfLDatabase } from '../../services/dataService';
+import { useOpenBugCount } from '../../services/domain';
 import type {
   AssignedAid,
   PupilAccessibilityPrefs,
@@ -61,61 +56,50 @@ import type {
   TermId,
   VirtualPushedActivity,
 } from '../../types/afl';
-import { getGameTypeLabel, getPupilFirstName, stopSpeech } from '../../utils/aflHelpers';
+import { getPupilFirstName } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
-import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
-import { getSchoolHouseMeta, sanitiseTeacherProfile } from '../../utils/profileHelpers';
-import { ErrorBoundary } from '../shared/ErrorBoundary';
-import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
-import { StageReveal } from '../shared/MotionPrimitives';
-import { ProfileAvatar } from '../shared/ProfileAvatar';
-import { getLocalUnitBlueprintSvg } from '../../data/houseStyleAssets';
-import { HouseStyleIcon, SchoolBrandMark, SCHOOL_INFO } from '../shared/SchoolBrandMark';
-import { SpeechButton } from '../shared/SpeechButton';
-import {
-  getUnitFlipCardTheme,
-  UnitFlipCardBackdrop,
-} from '../shared/UnitFlipCardBackdrop';
-import { AiStudyCoach } from './AiStudyCoach';
-import { type ActiveGameId, GameHubView } from './GameHubView';
-import { HomeLearningPackView } from './HomeLearningPackView';
-import { MiniGameEngine } from './MiniGameEngine';
-import {
-  getStudentScopedNotifications,
-  PupilNotificationsModal,
-  PupilTeacherMessageModal,
-} from './PupilMessagesAndNotifications';
-import { PupilHelpHubView } from './PupilHelpHubView';
-import { PupilBadgeDock } from './PupilBadgeDock';
-import { PupilLabStarterAndBugJournal } from './PupilLabStarterAndBugJournal';
-import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
-import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
-import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
-import { CinematicRewardModal } from './CinematicRewardModal';
-import { GameChildWindow } from './games/GameChildWindow';
-import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
 import { buildCurriculumQuestionsForLesson } from '../../utils/magicalBirds';
+import { getSchoolHouseMeta, sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import {
   getUnseenProfileUnlocks,
   resolveEquippedProfileEffects,
   type ProfilePerkDefinition,
 } from '../../utils/profileUnlocks';
 import { getYearTheme } from '../../utils/yearTheme';
+import { ErrorBoundary } from '../shared/ErrorBoundary';
+import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
+import { StageReveal } from '../shared/MotionPrimitives';
+import { ProfileAvatar } from '../shared/ProfileAvatar';
+import { HouseStyleIcon, SchoolBrandMark } from '../shared/SchoolBrandMark';
+import { SpeechButton } from '../shared/SpeechButton';
+import { AiStudyCoach } from './AiStudyCoach';
+import { CinematicRewardModal } from './CinematicRewardModal';
+import { type ActiveGameId, GameHubView } from './GameHubView';
+import { GameChildWindow } from './games/GameChildWindow';
+import { HomeLearningPackView } from './HomeLearningPackView';
+import { MiniGameEngine } from './MiniGameEngine';
+import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
+import { PupilAssignedHelpModal } from './PupilAssignedHelpModal';
+import { PupilBadgeDock } from './PupilBadgeDock';
+import { PupilHelpHubView } from './PupilHelpHubView';
+import { PupilLabStarterAndBugJournal } from './PupilLabStarterAndBugJournal';
+import {
+  getStudentScopedNotifications,
+  PupilNotificationsModal,
+  PupilTeacherMessageModal,
+} from './PupilMessagesAndNotifications';
+import { PupilToolsHubView } from './PupilToolsHubView';
+import { PupilUnitJourneyView } from './PupilUnitJourneyView';
+import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
+import { PupilWordWallView } from './PupilWordWallView';
+import { AutoLockCountdown, RagChoiceButton } from './RagControls';
+import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
 
-const ComputingToolsFullAtlas = lazy(() =>
-  import('../shared/ComputingToolStudio').then((m) => ({ default: m.ComputingToolsFullAtlas }))
-);
-const ScratchFullExplorer = lazy(() =>
-  import('../shared/ScratchVisualStudio').then((m) => ({ default: m.ScratchFullExplorer }))
-);
 const AviaryAndMarketView = lazy(() =>
   import('./AviaryAndMarketView').then((m) => ({ default: m.AviaryAndMarketView }))
 );
 const CreativeStudioHub = lazy(() =>
   import('./CreativeStudioHub').then((m) => ({ default: m.CreativeStudioHub }))
-);
-const MagicalWordRealm = lazy(() =>
-  import('./MagicalWordRealm').then((m) => ({ default: m.MagicalWordRealm }))
 );
 const PupilProfileView = lazy(() =>
   import('./PupilProfileView').then((m) => ({ default: m.PupilProfileView }))
@@ -158,67 +142,12 @@ type PupilTab =
   | 'help';
 type LessonSubTab = 'learn' | 'presentation' | 'checkin';
 type ToolsSubTab = 'scratch' | 'ks2-tools';
-type WordTabMode = 'magic' | 'dictionary';
-
-const INACTIVITY_LIMIT_SECONDS = 10 * 60;
 
 interface PupilPortalProps {
   student: Student;
   onLockLogout: (reason?: string) => void;
   isTeacherPreview?: boolean;
   onReturnToTeacher?: () => void;
-}
-
-function AutoLockCountdown({ onExpire }: { onExpire: () => void }) {
-  const [secondsLeft, setSecondsLeft] = useState(INACTIVITY_LIMIT_SECONDS);
-  const lastActivityRef = useRef<number>(Date.now());
-  const onExpireRef = useRef(onExpire);
-
-  useEffect(() => {
-    onExpireRef.current = onExpire;
-  }, [onExpire]);
-
-  useEffect(() => {
-    const resetTimer = () => {
-      lastActivityRef.current = Date.now();
-      setSecondsLeft(INACTIVITY_LIMIT_SECONDS);
-    };
-
-    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
-    events.forEach((evt) => window.addEventListener(evt, resetTimer, { passive: true }));
-
-    const interval = window.setInterval(() => {
-      const elapsed = Math.floor((Date.now() - lastActivityRef.current) / 1000);
-      const remaining = Math.max(0, INACTIVITY_LIMIT_SECONDS - elapsed);
-      setSecondsLeft(remaining);
-      if (remaining === 0) {
-        stopSpeech();
-        onExpireRef.current();
-      }
-    }, 1000);
-
-    return () => {
-      events.forEach((evt) => window.removeEventListener(evt, resetTimer));
-      window.clearInterval(interval);
-    };
-  }, []);
-
-  const formatted = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(
-    secondsLeft % 60
-  ).padStart(2, '0')}`;
-
-  return (
-    <div
-      className={`flex items-center gap-1 sm:gap-1.5 font-mono text-[11px] sm:text-xs tabular-nums ${
-        secondsLeft <= 60 ? 'font-bold text-rose-700' : 'text-slate-500'
-      }`}
-      title="Auto-locks after 10 minutes of inactivity"
-    >
-      <Clock className="h-3.5 w-3.5 shrink-0" />
-      <span className="hidden sm:inline">Auto-lock</span>
-      <span>{formatted}</span>
-    </div>
-  );
 }
 
 export function PupilPortal({
@@ -341,8 +270,6 @@ export function PupilPortal({
     });
   };
 
-  useLockBodyScroll(Boolean(openHelpModal));
-
   const studentNotifications = useMemo(
     () => getStudentScopedNotifications(db.settings.schedule.notifications, liveStudent),
     [db.settings.schedule.notifications, liveStudent]
@@ -396,11 +323,6 @@ export function PupilPortal({
     };
   }, []);
   const [reflectionSaved, setReflectionSaved] = useState(false);
-  const [wordSearch, setWordSearch] = useState('');
-  const [wordTabMode, setWordTabMode] = useState<WordTabMode>('magic');
-  const [flashcardMode, setFlashcardMode] = useState(false);
-  const [flippedTerms, setFlippedTerms] = useState<Record<string, boolean>>({});
-  const [expandedLessons, setExpandedLessons] = useState<Record<string, boolean>>({});
   const [journeyUnitId, setJourneyUnitId] = useState<string>('');
   const [wordWallUnitId, setWordWallUnitId] = useState<string>('');
 
@@ -711,84 +633,25 @@ export function PupilPortal({
       .sort((a, b) => a.lessonNumber - b.lessonNumber);
   }, [db.lessons, displayedWordWallUnit]);
 
-  const filteredWordWall = useMemo(() => {
-    if (!displayedWordWallUnit) return [];
-    const q = wordSearch.trim().toLowerCase();
-    if (!q) return displayedWordWallUnit.wordWall;
-    return displayedWordWallUnit.wordWall.filter(
-      (item) => item.term.toLowerCase().includes(q) || item.definition.toLowerCase().includes(q)
-    );
-  }, [displayedWordWallUnit, wordSearch]);
-
-  const [lessonAudioPlaying, setLessonAudioPlaying] = useState(false);
-  const [lessonAudioRate, setLessonAudioRate] = useState<0.85 | 1>(1);
   const [missionDrawer, setMissionDrawer] = useState<'starter' | 'bugs' | 'weeks' | null>(null);
 
-  const stopLessonAudio = () => {
-    stopSpeech();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setLessonAudioPlaying(false);
-  };
+  const lessonAudio = useLessonAudio({
+    lesson: activeLesson,
+    unit: activeUnit,
+    includeArabicGlossary: Boolean(accessibilityPrefs.arabicGlossary),
+  });
 
-  useEffect(() => {
-    setLessonAudioPlaying(false);
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, [activeLesson?.id]);
-
-  // Global Escape key closes Accessibility menu, Assigned Aid modal, or open Mission drawers
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+  useEscapeKey(
+    Boolean(showAccessibilityMenu || openHelpModal || missionDrawer),
+    () => {
       if (showAccessibilityMenu) setShowAccessibilityMenu(false);
       if (openHelpModal) setOpenHelpModal(null);
       if (missionDrawer) setMissionDrawer(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [showAccessibilityMenu, openHelpModal, missionDrawer]);
-
-  const handleToggleLessonAudio = () => {
-    if (lessonAudioPlaying) {
-      stopLessonAudio();
-      return;
     }
-    if (!activeLesson || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const pack = activeLesson.homePack;
-    const stepsText = (pack?.stepByStep ?? []).slice(0, 4).join('. ');
-    const vocabText = (activeUnit?.wordWall ?? [])
-      .slice(0, 3)
-      .map((w) => {
-        const ar = accessibilityPrefs.arabicGlossary ? lookupArabicComputingTerm(w.term) : null;
-        return `${w.term}: ${w.definition}${ar ? `. In Arabic: ${ar.arabic}` : ''}`;
-      })
-      .join('. ');
-    const fullNarration = [
-      `Lesson ${activeLesson.lessonNumber}: ${activeLesson.title}.`,
-      pack?.bigIdea ? `Big Idea: ${pack.bigIdea}.` : activeLesson.learningObjective,
-      stepsText ? `Step-by-step guide: ${stepsText}.` : '',
-      vocabText ? `Key Computing vocabulary: ${vocabText}.` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    const utterance = new SpeechSynthesisUtterance(fullNarration);
-    utterance.lang = 'en-GB';
-    utterance.rate = lessonAudioRate;
-    utterance.onend = () => setLessonAudioPlaying(false);
-    utterance.onerror = () => setLessonAudioPlaying(false);
-    setLessonAudioPlaying(true);
-    window.speechSynthesis.speak(utterance);
-  };
+  );
 
   const handleFinishAndLock = () => {
-    stopLessonAudio();
+    lessonAudio.stop();
     onLockLogout('Session locked safely. Well done for working on your Computing pack today!');
   };
 
@@ -814,13 +677,7 @@ export function PupilPortal({
   const starterRec = db.settings.schedule.starterStreaksByStudent?.[liveStudent.code];
   const starterDoneToday = starterRec?.lastDate === todayIso;
   const starterStreak = starterRec?.streak ?? 0;
-  const openBugCount = useMemo(
-    () =>
-      (db.settings.schedule.bugJournalEntries ?? []).filter(
-        (b) => b.studentCode === liveStudent.code && !b.fixedAt
-      ).length,
-    [db.settings.schedule.bugJournalEntries, liveStudent.code]
-  );
+  const openBugCount = useOpenBugCount(liveStudent.code);
 
   const gamesLocked =
     controls.allowGames &&
@@ -1027,7 +884,7 @@ export function PupilPortal({
               <button
                 type="button"
                 onClick={() => {
-                  stopLessonAudio();
+                  lessonAudio.stop();
                   onReturnToTeacher();
                 }}
                 className="studio-btn-secondary min-h-[44px] lg:min-h-[38px] text-[11px] sm:text-xs px-2.5 whitespace-nowrap shrink-0"
@@ -1594,30 +1451,32 @@ export function PupilPortal({
                       <div className="no-print flex flex-wrap items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          onClick={handleToggleLessonAudio}
+                          onClick={lessonAudio.toggle}
                           className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                            lessonAudioPlaying
+                            lessonAudio.playing
                               ? 'border-[#2554D4] bg-[#2554D4] text-white'
                               : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
                           }`}
-                          aria-label={lessonAudioPlaying ? 'Stop reading lesson aloud' : 'Listen to lesson aloud'}
+                          aria-label={
+                            lessonAudio.playing
+                              ? 'Stop reading lesson aloud'
+                              : 'Listen to lesson aloud'
+                          }
                         >
-                          {lessonAudioPlaying ? (
+                          {lessonAudio.playing ? (
                             <VolumeX className="h-3.5 w-3.5" />
                           ) : (
                             <Volume2 className="h-3.5 w-3.5 text-[#2554D4]" />
                           )}
-                          <span>{lessonAudioPlaying ? 'Stop' : 'Listen'}</span>
+                          <span>{lessonAudio.playing ? 'Stop' : 'Listen'}</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
-                            setLessonAudioRate((r) => (r === 1 ? 0.85 : 1))
-                          }
+                          onClick={lessonAudio.toggleRate}
                           title="Switch narration speed (normal or slower)"
                           className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-extrabold text-slate-700 hover:bg-slate-50"
                         >
-                          {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
+                          {lessonAudio.rate === 1 ? '1.0×' : '0.85×'}
                         </button>
 
                         <button
@@ -2323,723 +2182,58 @@ export function PupilPortal({
 
         {/* ======================== TAB B: MULTI-TERM UNIT JOURNEY ======================== */}
         {activeTab === 'journey' && displayedJourneyUnit && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-                  Unit Journey — {displayedJourneyUnit.title}
-                </h1>
-                <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                  Track every lesson across {liveStudent.yearGroup}. Tap any earlier Red or Amber objective once you have mastered it to level up to Green.
-                </p>
-              </div>
-            </div>
-
-            {(() => {
-              const blueprintSvg = getLocalUnitBlueprintSvg(displayedJourneyUnit);
-              if (!blueprintSvg) return null;
-              return (
-                <div className="studio-card overflow-hidden p-2 bg-[#F7F6F2]">
-                  <img
-                    src={blueprintSvg}
-                    alt={`${displayedJourneyUnit.yearGroup} ${displayedJourneyUnit.title} visual curriculum blueprint`}
-                    className="w-full h-auto rounded-xl object-contain block"
-                  />
-                </div>
-              );
-            })()}
-
-            <div>
-              {yearGroupUnits.length > 1 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 w-full rounded-2xl border-2 border-slate-200 bg-white p-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs font-bold text-slate-700 mr-1">
-                      {selectedTerm === termContext.currentTerm ? 'Current Term:' : 'Past Learning:'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedTerm(termContext.currentTerm);
-                        const firstInTerm = yearGroupUnits.find((u) => u.term === termContext.currentTerm);
-                        if (firstInTerm) setJourneyUnitId(firstInTerm.id);
-                      }}
-                      className={
-                        selectedTerm === termContext.currentTerm
-                          ? 'studio-tab-active text-xs px-3 py-1.5'
-                          : 'studio-tab-inactive text-xs px-3 py-1.5'
-                      }
-                    >
-                      {termContext.currentTerm}
-                    </button>
-                    {controls.allowPastLearning && termContext.pastTerms.map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => {
-                          setSelectedTerm(t);
-                          const firstInTerm = yearGroupUnits.find((u) => u.term === t);
-                          if (firstInTerm) setJourneyUnitId(firstInTerm.id);
-                        }}
-                        className={
-                          selectedTerm === t
-                            ? 'studio-tab-active text-xs px-3 py-1.5'
-                            : 'studio-tab-inactive text-xs px-3 py-1.5'
-                        }
-                      >
-                        Past: {t}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 w-full">
-                    {(termScopedUnits.length > 0 ? termScopedUnits : yearGroupUnits).map((u) => {
-                      const active = u.id === displayedJourneyUnit.id;
-                      const label = u.title.startsWith('Unit ')
-                        ? u.title
-                        : `Unit ${u.unitNumber ?? ''}: ${u.title}`;
-                      return (
-                        <button
-                          key={u.id}
-                          type="button"
-                          onClick={() => setJourneyUnitId(u.id)}
-                          title={label}
-                          className={`${
-                            active
-                              ? 'studio-tab-active'
-                              : 'studio-tab-inactive'
-                          } h-9 w-full justify-start sm:justify-center text-xs px-3`}
-                        >
-                          <span className="truncate">{label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Crystal-Clear Week Selector Bar for Direct Material Access */}
-            <div className="house-card-blue bg-white p-4 sm:p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
-                    Choose a Week to Open Its Materials
-                  </h2>
-                  <p className="text-xs text-[#475467]">
-                    Click any unlocked week below to open its Lesson Guide, Slides, and Check-In right away.
-                  </p>
-                </div>
-                <span className="rounded-lg bg-blue-50 border border-[#2554D4]/25 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2554D4]">
-                  {unlockedSlots.length} of {resolvedSlots.filter((s) => s.lesson).length} Weeks Unlocked
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-                {resolvedSlots
-                  .filter((slot) => slot.lesson)
-                  .map((slot) => {
-                    const isUnlocked = slot.status === 'current' || slot.status === 'unlocked';
-                    const isSelectedWeek = slot.week.id === selectedWeekId;
-                    const slotLesson = slot.lesson!;
-                    const slotUnlock = dataService.getLessonUnlockStatus(liveStudent.code, slotLesson.id);
-                    const done = slotUnlock.unlocked;
-                    return (
-                      <button
-                        key={slot.week.id}
-                        type="button"
-                        disabled={!isUnlocked}
-                        onClick={() => {
-                          if (!isUnlocked) return;
-                          setSelectedWeekId(slot.week.id);
-                          setActiveTab('pack');
-                          setLessonSubTab('learn');
-                        }}
-                        className={`flex flex-col items-start rounded-xl border-2 p-2.5 text-left transition-all min-w-0 overflow-hidden ${
-                          !isUnlocked
-                            ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
-                            : isSelectedWeek
-                              ? 'border-[#2554D4] bg-blue-50 text-[#111827] ring-2 ring-[#2554D4]/20 shadow-xs'
-                              : done
-                                ? 'border-[#0F8B6D]/50 bg-emerald-50/60 text-[#111827] hover:border-[#0F8B6D]'
-                                : 'border-[#D98A16]/55 bg-amber-50/50 text-[#111827] hover:border-[#2554D4]'
-                        }`}
-                      >
-                        <div className="flex w-full items-center justify-between gap-1">
-                          <span className="font-mono text-[11px] font-extrabold text-[#2554D4]">
-                            Wk {slot.week.teachingWeekNumber ?? '—'}
-                          </span>
-                          {!isUnlocked ? (
-                            <Lock className="h-3 w-3 text-slate-400 shrink-0" />
-                          ) : done ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-[#0F8B6D] shrink-0" />
-                          ) : (
-                            <span className="h-2 w-2 rounded-full bg-[#D98A16] shrink-0" />
-                          )}
-                        </div>
-                        <span className="mt-1 w-full truncate text-[11px] font-bold">
-                          {slotLesson.title}
-                        </span>
-                        <span className="mt-0.5 text-[10px] font-semibold text-[#475467]">
-                          {!isUnlocked ? 'Locked' : done ? 'Finished ✓' : 'Open Week →'}
-                        </span>
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              {journeyLessons.map((lesson) => {
-                const lessonAssessments = db.assessments.filter(
-                  (a) => a.studentCode === liveStudent.code && a.lessonId === lesson.id
-                );
-                const score = db.gameScores.find(
-                  (s) => s.studentCode === liveStudent.code && s.lessonId === lesson.id
-                );
-                const matchedSlot = resolvedSlots.find((s) => s.lesson?.id === lesson.id) ?? null;
-                const isSlotUnlocked =
-                  matchedSlot !== null &&
-                  (matchedSlot.status === 'current' || matchedSlot.status === 'unlocked');
-                const isAbsent = lessonAssessments.some((a) => a.absent);
-                const isCurrent = activeLesson?.id === lesson.id;
-                const isExpanded = expandedLessons[lesson.id] ?? true;
-                const isLessonDone = dataService.getLessonUnlockStatus(liveStudent.code, lesson.id).unlocked;
-
-                const openWeekMaterial = (sub: LessonSubTab) => {
-                  if (!matchedSlot || !isSlotUnlocked) return;
-                  setSelectedWeekId(matchedSlot.week.id);
-                  setActiveTab('pack');
-                  setLessonSubTab(sub);
-                };
-
-                return (
-                  <div
-                    key={lesson.id}
-                    className={`studio-card overflow-hidden border-2 ${
-                      isLessonDone
-                        ? 'border-[#0F8B6D]/45'
-                        : isCurrent
-                          ? 'border-[#2554D4]'
-                          : isAbsent
-                            ? 'border-amber-300'
-                            : 'border-slate-200'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedLessons((prev) => ({
-                            ...prev,
-                            [lesson.id]: !isExpanded,
-                          }))
-                        }
-                        className="flex-1 min-w-0 text-left space-y-1"
-                      >
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          {matchedSlot?.week.teachingWeekNumber && (
-                            <span className="rounded-md bg-[#2554D4]/10 px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#2554D4]">
-                              Week {matchedSlot.week.teachingWeekNumber}
-                            </span>
-                          )}
-                          <span className="font-mono font-semibold text-slate-700">
-                            Lesson {lesson.lessonNumber}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{getGameTypeLabel(lesson.gameType)}</span>
-                          {isLessonDone ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-[#065F46]">
-                              <CheckCircle2 className="h-3 w-3" />
-                              Completed
-                            </span>
-                          ) : isSlotUnlocked ? (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
-                              In Progress
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
-                              <Lock className="h-3 w-3" />
-                              Coming Soon
-                            </span>
-                          )}
-                          {isAbsent && (
-                            <span className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">
-                              Catch-Up Lesson
-                            </span>
-                          )}
-                        </div>
-                        <h2 className="font-display text-base font-extrabold text-slate-900 break-words">
-                          {lesson.title}
-                        </h2>
-                      </button>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {isSlotUnlocked && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => openWeekMaterial('learn')}
-                              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1D46B8] transition-colors"
-                            >
-                              <BookOpen className="h-3.5 w-3.5" />
-                              Open Guide
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openWeekMaterial('presentation')}
-                              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#2554D4]/30 bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-[#2554D4] hover:bg-blue-100 transition-colors"
-                            >
-                              <Presentation className="h-3.5 w-3.5" />
-                              Slides
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openWeekMaterial('checkin')}
-                              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0F8B6D]/35 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-emerald-100 transition-colors"
-                            >
-                              <Sparkles className="h-3.5 w-3.5" />
-                              Check-In
-                            </button>
-                          </>
-                        )}
-
-                        {score && !isAbsent && (
-                          <div className="flex items-center gap-2 text-xs tabular-nums pl-1">
-                            <span className="rounded-lg bg-slate-100 px-2 py-1 text-slate-600 font-mono font-bold">
-                              Best {score.bestScorePct}%
-                            </span>
-                            {score.exceedingComplete && (
-                              <span className="inline-flex items-center gap-1 rounded-lg exceeding-gradient px-2 py-1 text-xs font-semibold shadow-xs">
-                                <Diamond className="h-3 w-3" />
-                                Diamond
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedLessons((prev) => ({
-                              ...prev,
-                              [lesson.id]: !isExpanded,
-                            }))
-                          }
-                          aria-label={isExpanded ? 'Collapse lesson details' : 'Expand lesson details'}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
-                        >
-                          {isExpanded ? (
-                            <ChevronUp className="h-4 w-4" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {isExpanded && (
-                      <div className="border-t border-slate-100 px-6 py-4 space-y-3">
-                        {isAbsent && (
-                          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 leading-relaxed">
-                            You were marked absent for this lesson. Use its Home Guide in your Weekly Learning Pack, then tap “Level Up to Green” once you have caught up!
-                          </p>
-                        )}
-                        <div className="divide-y divide-slate-100">
-                          {lesson.objectives.map((obj) => {
-                            const rec = lessonAssessments.find((a) => a.objectiveId === obj.id);
-                            const rating = rec && !rec.absent ? rec.currentRating : null;
-                            const levelledUp =
-                              Boolean(rec && !rec.absent && rec.initialRating !== 'green' && rec.currentRating === 'green');
-                            const verified = Boolean(rec && !rec.absent && rec.verifiedGreen);
-
-                            return (
-                              <div
-                                key={obj.id}
-                                className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm leading-relaxed text-slate-800">{obj.text}</p>
-                                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                                    {levelledUp && (
-                                      <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800">
-                                        <Sparkles className="h-3 w-3" />
-                                        Levelled Up! (from {rec?.initialRating === 'red' ? 'Red' : 'Amber'})
-                                      </span>
-                                    )}
-                                    {verified && (
-                                      <span className="inline-flex items-center gap-1 font-semibold text-amber-800">
-                                        <Award className="h-3.5 w-3.5 text-amber-500" />
-                                        Verified Green
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="flex items-center gap-2.5 shrink-0">
-                                  <RagStatusChip
-                                    rating={rating}
-                                    verified={verified}
-                                    celebrateSeq={
-                                      savedRagPulse?.objectiveId === obj.id
-                                        ? savedRagPulse.seq
-                                        : null
-                                    }
-                                  />
-                                  {(rating === 'red' || rating === 'amber' || isAbsent) && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        handleLevelUpObjective(displayedJourneyUnit.id, lesson.id, obj.id)
-                                      }
-                                      className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 active:scale-95 transition-all whitespace-nowrap"
-                                    >
-                                      <ArrowUpRight className="h-3.5 w-3.5" />
-                                      Level Up to Green
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <PupilUnitJourneyView
+            student={liveStudent}
+            displayedUnit={displayedJourneyUnit}
+            yearGroupUnits={yearGroupUnits}
+            termScopedUnits={termScopedUnits}
+            journeyLessons={journeyLessons}
+            resolvedSlots={resolvedSlots}
+            unlockedSlots={unlockedSlots}
+            selectedWeekId={selectedWeekId}
+            activeLessonId={activeLesson?.id ?? null}
+            selectedTerm={selectedTerm}
+            currentTerm={termContext.currentTerm}
+            pastTerms={termContext.pastTerms}
+            allowPastLearning={controls.allowPastLearning}
+            assessments={db.assessments}
+            gameScores={db.gameScores}
+            savedRagPulse={savedRagPulse}
+            onSelectTerm={(term, firstUnitId) => {
+              setSelectedTerm(term);
+              if (firstUnitId) setJourneyUnitId(firstUnitId);
+            }}
+            onSelectUnit={setJourneyUnitId}
+            onOpenWeekMaterial={(weekId, subTab) => {
+              setSelectedWeekId(weekId);
+              setActiveTab('pack');
+              setLessonSubTab(subTab);
+            }}
+            onLevelUpObjective={handleLevelUpObjective}
+          />
         )}
 
         {/* ======================== TAB C: MAGICAL WORD REALM + UNIT WORD WALL ======================== */}
-        {activeTab === 'wordwall' && displayedWordWallUnit && !controls.allowWordWallAndTools && (
-          <section className="house-card-blue bg-white p-8 text-center space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2554D4]">
-              <Lock className="h-6 w-6" />
-            </div>
-            <h1 className="font-display text-xl font-extrabold text-[#111827]">
-              Word Wall is Paused by Your Teacher
-            </h1>
-            <p className="mx-auto max-w-md text-sm text-[#475467]">
-              Your teacher has paused the Word Wall during this lesson so you can focus on your lesson pack.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveTab('pack')}
-              className="studio-btn-primary text-xs px-4 py-2"
-            >
-              Back to My Lesson
-            </button>
-          </section>
-        )}
-        {activeTab === 'wordwall' && displayedWordWallUnit && controls.allowWordWallAndTools && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <HouseStyleIcon id="word-wall" className="h-10 w-10" />
-                <div>
-                  <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-                    Magic Word Game &amp; Word Wall
-                  </h1>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                    Practise key words for {displayedWordWallUnit.title} with fun word games, flip cards and read-aloud meanings.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setWordTabMode('magic')}
-                  className={
-                    wordTabMode === 'magic'
-                      ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                      : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
-                  }
-                >
-                  <Wand2 className="h-4 w-4" />
-                  Magical Word Game
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWordTabMode('dictionary')}
-                  className={
-                    wordTabMode === 'dictionary'
-                      ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                      : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
-                  }
-                >
-                  <BookOpen className="h-4 w-4" />
-                  Word Wall &amp; Flashcards
-                </button>
-              </div>
-            </div>
-
-            {yearGroupUnits.length > 1 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-bold text-slate-700 mr-1">
-                    {selectedTerm === termContext.currentTerm ? 'Current Term:' : 'Past Learning:'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedTerm(termContext.currentTerm);
-                      const firstInTerm = yearGroupUnits.find((u) => u.term === termContext.currentTerm);
-                      if (firstInTerm) setWordWallUnitId(firstInTerm.id);
-                    }}
-                    className={
-                      selectedTerm === termContext.currentTerm
-                        ? 'studio-tab-active text-xs px-3 py-1.5'
-                        : 'studio-tab-inactive text-xs px-3 py-1.5'
-                    }
-                  >
-                    {termContext.currentTerm}
-                  </button>
-                  {controls.allowPastLearning && termContext.pastTerms.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => {
-                        setSelectedTerm(t);
-                        const firstInTerm = yearGroupUnits.find((u) => u.term === t);
-                        if (firstInTerm) setWordWallUnitId(firstInTerm.id);
-                      }}
-                      className={
-                        selectedTerm === t
-                          ? 'studio-tab-active text-xs px-3 py-1.5'
-                          : 'studio-tab-inactive text-xs px-3 py-1.5'
-                      }
-                    >
-                      Past: {t}
-                    </button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 w-full">
-                  {(termScopedUnits.length > 0 ? termScopedUnits : yearGroupUnits).map((u) => {
-                    const active = u.id === displayedWordWallUnit.id;
-                    const label = u.title.startsWith('Unit ')
-                      ? u.title
-                      : `Unit ${u.unitNumber ?? ''}: ${u.title}`;
-                    return (
-                      <button
-                        key={u.id}
-                        type="button"
-                        onClick={() => setWordWallUnitId(u.id)}
-                        title={label}
-                        className={`${
-                          active
-                            ? 'studio-tab-active'
-                            : 'studio-tab-inactive'
-                        } h-9 w-full justify-start sm:justify-center text-xs px-3`}
-                      >
-                        <span className="truncate">{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {wordTabMode === 'magic' ? (
-              <MagicalWordRealm
-                student={liveStudent}
-                unit={displayedWordWallUnit}
-                unitLessons={wordWallUnitLessons}
-              />
-            ) : (
-              <div className="space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFlashcardMode((m) => !m);
-                      setFlippedTerms({});
-                    }}
-                    className={
-                      flashcardMode
-                        ? 'studio-btn-primary text-xs px-3.5 py-2'
-                        : 'studio-btn-secondary text-xs px-3.5 py-2'
-                    }
-                  >
-                    <Layers className="h-3.5 w-3.5" />
-                    {flashcardMode ? 'Exit Flashcard Practise' : 'Flashcard Practise'}
-                  </button>
-                  <div className="relative flex-1 sm:max-w-xs">
-                    <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="search"
-                      placeholder="Search computing words…"
-                      value={wordSearch}
-                      onChange={(e) => setWordSearch(e.target.value)}
-                      className="studio-input w-full pl-10 bg-white"
-                    />
-                  </div>
-                </div>
-
-                {filteredWordWall.length === 0 ? (
-                  <div className="studio-card p-10 text-center">
-                    <BookOpen className="mx-auto h-8 w-8 text-slate-300" />
-                    <p className="mt-3 text-sm font-medium text-slate-700">
-                      No vocabulary cards match “{wordSearch}”.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {filteredWordWall.map((entry, idx) => {
-                      const flipped = Boolean(flippedTerms[entry.term]);
-                      const wordCardTheme = getUnitFlipCardTheme(displayedWordWallUnit);
-                      if (flashcardMode) {
-                        return (
-                          <motion.div
-                            key={entry.term}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: Math.min(idx * 0.03, 0.2), duration: 0.2 }}
-                            className="perspective-1200"
-                          >
-                            <div
-                              role="button"
-                              tabIndex={0}
-                              onClick={() =>
-                                setFlippedTerms((prev) => ({ ...prev, [entry.term]: !flipped }))
-                              }
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  setFlippedTerms((prev) => ({ ...prev, [entry.term]: !flipped }));
-                                }
-                              }}
-                              className="w-full cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-700"
-                            >
-                              <AnimatePresence mode="wait" initial={false}>
-                                {!flipped ? (
-                                  <motion.div
-                                    key={`wc-front-${entry.term}`}
-                                    initial={{ rotateY: -80, opacity: 0 }}
-                                    animate={{ rotateY: 0, opacity: 1 }}
-                                    exit={{ rotateY: 80, opacity: 0 }}
-                                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                                    className={`relative min-h-[180px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2 p-5 text-left border-2 shadow-sm transition-colors ${wordCardTheme.frontBorderClass} ${wordCardTheme.frontHoverBorderClass} ${wordCardTheme.frontSurfaceClass}`}
-                                  >
-                                    <UnitFlipCardBackdrop
-                                      unit={displayedWordWallUnit}
-                                      side="front"
-                                      variant="grid"
-                                    />
-                                    <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide text-[#475467]">
-                                      <span>Key Term · {displayedWordWallUnit.yearGroup}</span>
-                                      <RotateCw className={`h-3.5 w-3.5 ${wordCardTheme.frontAccentTextClass}`} />
-                                    </div>
-                                    <h2 className="relative z-10 my-2 font-display text-xl font-extrabold text-[#111827]">
-                                      {entry.term}
-                                    </h2>
-                                    <div className={`relative z-10 text-xs font-semibold ${wordCardTheme.frontAccentTextClass}`}>
-                                      Tap to flip &amp; reveal meaning
-                                    </div>
-                                  </motion.div>
-                                ) : (
-                                  <motion.div
-                                    key={`wc-back-${entry.term}`}
-                                    initial={{ rotateY: 80, opacity: 0 }}
-                                    animate={{ rotateY: 0, opacity: 1 }}
-                                    exit={{ rotateY: -80, opacity: 0 }}
-                                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                                    className={`relative min-h-[180px] rounded-2xl overflow-hidden flex flex-col justify-between gap-2 p-5 text-left border-2 shadow-sm ${wordCardTheme.backBorderClass} ${wordCardTheme.backSurfaceClass}`}
-                                  >
-                                    <UnitFlipCardBackdrop
-                                      unit={displayedWordWallUnit}
-                                      side="back"
-                                      variant="grid"
-                                    />
-                                    <div className={`relative z-10 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide ${wordCardTheme.backAccentTextClass}`}>
-                                      <span>{entry.term}</span>
-                                      <RotateCw className="h-3.5 w-3.5" />
-                                    </div>
-                                    <p className="relative z-10 my-2 text-sm leading-relaxed text-[#111827] font-medium">
-                                      {entry.definition}
-                                    </p>
-                                    {accessibilityPrefs.arabicGlossary && (() => {
-                                      const ar = lookupArabicComputingTerm(entry.term);
-                                      if (!ar) return null;
-                                      return (
-                                        <div
-                                          dir="rtl"
-                                          lang="ar"
-                                          className="relative z-10 rounded-xl border border-amber-300 bg-amber-50/95 px-3 py-1.5 text-right"
-                                        >
-                                          <div className="flex items-center justify-between gap-2">
-                                            <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
-                                            <span dir="ltr" className="font-mono text-[10px] font-bold text-amber-800">
-                                              {ar.phonetic}
-                                            </span>
-                                          </div>
-                                          <p className="text-[11px] font-medium text-amber-950/90">{ar.simpleArabicDef}</p>
-                                        </div>
-                                      );
-                                    })()}
-                                    <div className={`relative z-10 text-xs font-semibold ${wordCardTheme.backAccentTextClass}`}>
-                                      Tap to flip back
-                                    </div>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </div>
-                          </motion.div>
-                        );
-                      }
-
-                      return (
-                        <motion.div
-                          key={entry.term}
-                          initial={{ opacity: 0, y: 10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: Math.min(idx * 0.03, 0.2), duration: 0.2 }}
-                          whileHover={{ y: -3 }}
-                          className="studio-card-interactive flex flex-col justify-between p-5"
-                        >
-                          <div>
-                            <div className="flex items-start justify-between gap-3">
-                              <h2 className="font-display text-lg font-bold text-slate-900">
-                                {entry.term}
-                              </h2>
-                              <SpeechButton
-                                text={`${entry.term}. ${entry.definition}`}
-                                label={`Read ${entry.term} aloud`}
-                              />
-                            </div>
-                            <p className="mt-2.5 text-sm leading-relaxed text-slate-600">
-                              {entry.definition}
-                            </p>
-                            {accessibilityPrefs.arabicGlossary && (() => {
-                              const ar = lookupArabicComputingTerm(entry.term);
-                              if (!ar) return null;
-                              return (
-                                <div
-                                  dir="rtl"
-                                  lang="ar"
-                                  className="mt-3 rounded-xl border border-amber-300 bg-amber-50/90 px-3 py-2 text-right"
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
-                                    <span dir="ltr" className="font-mono text-[10px] font-bold text-amber-800">
-                                      {ar.phonetic}
-                                    </span>
-                                  </div>
-                                  <p className="mt-0.5 text-xs font-medium text-amber-950/90">
-                                    {ar.simpleArabicDef}
-                                  </p>
-                                </div>
-                              );
-                            })()}
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+        {activeTab === 'wordwall' && displayedWordWallUnit && (
+          <PupilWordWallView
+            student={liveStudent}
+            displayedUnit={displayedWordWallUnit}
+            yearGroupUnits={yearGroupUnits}
+            termScopedUnits={termScopedUnits}
+            unitLessons={wordWallUnitLessons}
+            selectedTerm={selectedTerm}
+            currentTerm={termContext.currentTerm}
+            pastTerms={termContext.pastTerms}
+            allowPastLearning={controls.allowPastLearning}
+            allowWordWallAndTools={controls.allowWordWallAndTools}
+            showArabicGlossary={Boolean(accessibilityPrefs.arabicGlossary)}
+            onSelectTerm={(term, firstUnitId) => {
+              setSelectedTerm(term);
+              if (firstUnitId) setWordWallUnitId(firstUnitId);
+            }}
+            onSelectUnit={setWordWallUnitId}
+            onBackToLesson={() => setActiveTab('pack')}
+          />
         )}
 
         {/* ======================== TAB D: TROPHIES, RANKS & CERTIFICATES ======================== */}
@@ -3054,73 +2248,17 @@ export function PupilPortal({
         )}
 
         {/* ======================== TAB F: MY YEAR GROUP TOOLS & SCRATCH ======================== */}
-        {activeTab === 'scratch' && !controls.allowWordWallAndTools && (
-          <section className="house-card-blue bg-white p-8 text-center space-y-3">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2554D4]">
-              <Lock className="h-6 w-6" />
-            </div>
-            <h1 className="font-display text-xl font-extrabold text-[#111827]">
-              Tools &amp; Guides are Paused by Your Teacher
-            </h1>
-            <p className="mx-auto max-w-md text-sm text-[#475467]">
-              Your teacher has paused the software guides for now. Go back to your lesson pack to carry on.
-            </p>
-            <button
-              type="button"
-              onClick={() => setActiveTab('pack')}
-              className="studio-btn-primary text-xs px-4 py-2"
-            >
-              Back to My Lesson
-            </button>
-          </section>
-        )}
-        {activeTab === 'scratch' && controls.allowWordWallAndTools && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-300 bg-white p-3 shadow-xs">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setToolsSubTab('scratch')}
-                  className={
-                    toolsSubTab === 'scratch'
-                      ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                      : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
-                  }
-                >
-                  Scratch 3.0 Guide ({liveStudent.yearGroup})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setToolsSubTab('ks2-tools')}
-                  className={
-                    toolsSubTab === 'ks2-tools'
-                      ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                      : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
-                  }
-                >
-                  My {liveStudent.yearGroup} Software Tools ({pupilYearToolCount})
-                </button>
-              </div>
-              <span className="px-2 text-xs font-semibold text-indigo-900">
-                Showing only tools &amp; guides for {liveStudent.yearGroup}
-                {activeLesson ? ` · Lesson ${activeLesson.lessonNumber}` : ''}
-              </span>
-            </div>
-
-            {toolsSubTab === 'scratch' ? (
-              <ScratchFullExplorer
-                yearGroup={liveStudent.yearGroup}
-                activeLesson={activeLesson}
-                activeUnit={activeUnit}
-              />
-            ) : (
-              <ComputingToolsFullAtlas
-                yearGroup={liveStudent.yearGroup}
-                activeLesson={activeLesson}
-                activeUnit={activeUnit}
-              />
-            )}
-          </div>
+        {activeTab === 'scratch' && (
+          <PupilToolsHubView
+            yearGroup={liveStudent.yearGroup}
+            activeLesson={activeLesson}
+            activeUnit={activeUnit}
+            toolsSubTab={toolsSubTab}
+            pupilYearToolCount={pupilYearToolCount}
+            allowWordWallAndTools={controls.allowWordWallAndTools}
+            onChangeSubTab={setToolsSubTab}
+            onBackToLesson={() => setActiveTab('pack')}
+          />
         )}
 
         {/* ======================== TAB G: DEDICATED GAME HUB (UNLOCKED AFTER LESSON) ======================== */}
@@ -3186,135 +2324,12 @@ export function PupilPortal({
       </main>
 
       {/* Assigned Help Pack Modal */}
-      {openHelpModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-2 sm:p-4 backdrop-blur-xs"
-          onClick={() => setOpenHelpModal(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={openHelpModal.card?.title ?? openHelpModal.assigned.aidTitle}
-        >
-          <div
-            className="studio-card flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-amber-50/75 px-4 sm:px-5 py-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold text-amber-900 truncate">
-                  From {teacherName}
-                </p>
-                <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
-                  {openHelpModal.card?.title ?? openHelpModal.assigned.aidTitle}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpenHelpModal(null)}
-                aria-label="Close help sheet"
-                className="studio-btn-secondary p-1.5 shrink-0"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 sm:px-5 py-4 space-y-4">
-              {openHelpModal.assigned.teacherNote && (
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-sm text-indigo-950">
-                  <strong className="font-semibold">Teacher Note: </strong>
-                  {openHelpModal.assigned.teacherNote}
-                </div>
-              )}
-
-              {openHelpModal.card ? (
-                <>
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-sm sm:text-base leading-relaxed text-slate-700">
-                      {openHelpModal.card.summary}
-                    </p>
-                    <SpeechButton
-                      text={`${openHelpModal.card.title}. ${openHelpModal.card.summary}. ${openHelpModal.card.steps.join('. ')}`}
-                      label="Read help sheet aloud"
-                    />
-                  </div>
-
-                  <ol className="space-y-2.5">
-                    {openHelpModal.card.steps.map((step, i) => (
-                      <li
-                        key={i}
-                        className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm text-slate-800"
-                      >
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-800 font-mono text-xs font-bold text-white">
-                          {i + 1}
-                        </span>
-                        <span className="leading-relaxed">{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs sm:text-sm text-emerald-950">
-                    <strong className="font-semibold">Tip: </strong>
-                    {openHelpModal.card.printableTip}
-                  </div>
-                </>
-              ) : (
-                <p className="text-sm text-slate-600">
-                  Look at this week’s Step-by-Step Guide and Example inside your Weekly Learning Pack.
-                </p>
-              )}
-            </div>
-
-            <div className="shrink-0 flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-4 sm:px-5 py-3 no-print">
-              <button
-                type="button"
-                onClick={() => {
-                  const title = openHelpModal.card?.title ?? openHelpModal.assigned.aidTitle;
-                  const subtitle = `${SCHOOL_INFO.schoolName} · Assigned by ${teacherName} · ${liveStudent.yearGroup} (${liveStudent.className})`;
-                  const noteHtml = openHelpModal.assigned.teacherNote
-                    ? `<div class="print-note"><strong>Note from ${escapePrintHtml(teacherName)}:</strong> ${escapePrintHtml(openHelpModal.assigned.teacherNote)}</div>`
-                    : '';
-                  const cardHtml = openHelpModal.card
-                    ? `
-                      <div class="print-card">
-                        <p style="margin:0;font-size:14px;">${escapePrintHtml(openHelpModal.card.summary)}</p>
-                      </div>
-                      <ol class="print-steps">
-                        ${openHelpModal.card.steps
-                          .map(
-                            (step, idx) =>
-                              `<li><span class="print-step-num">${idx + 1}</span><span>${escapePrintHtml(step)}</span></li>`
-                          )
-                          .join('')}
-                      </ol>
-                      <div class="print-tip"><strong>Helpful Reminder:</strong> ${escapePrintHtml(openHelpModal.card.printableTip)}</div>
-                    `
-                    : `<div class="print-card"><p style="margin:0;font-size:14px;">Look at this week's Step-by-Step Guide and Example inside your Weekly Learning Pack.</p></div>`;
-                  printHtmlDocument({
-                    title,
-                    subtitle,
-                    bodyHtml: `${noteHtml}${cardHtml}`,
-                    strictPrintOnly: true,
-                  });
-                }}
-                className="studio-btn-secondary text-xs px-3 py-2"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                Print
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  dataService.markAssignedAidOpened(openHelpModal.assigned.id, liveStudent.code);
-                  setOpenHelpModal(null);
-                }}
-                className="studio-btn-primary text-xs px-4 py-2"
-              >
-                <Check className="h-4 w-4" />
-                Got It
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PupilAssignedHelpModal
+        modal={openHelpModal}
+        teacherName={teacherName}
+        student={liveStudent}
+        onClose={() => setOpenHelpModal(null)}
+      />
 
       {/* Student Notifications Modal (strictly scoped to this pupil / class / year) */}
       <PupilNotificationsModal
@@ -3478,266 +2493,5 @@ export function PupilPortal({
         />
       )}
     </div>
-  );
-}
-
-const RAG_SPARKLE_VECTORS = [
-  { x: -24, y: -22, scale: 1, delay: 0, star: true },
-  { x: 26, y: -20, scale: 0.92, delay: 0.03, star: false },
-  { x: -30, y: 4, scale: 0.85, delay: 0.05, star: false },
-  { x: 32, y: 6, scale: 1.05, delay: 0.02, star: true },
-  { x: -18, y: 24, scale: 0.88, delay: 0.07, star: false },
-  { x: 22, y: 22, scale: 0.95, delay: 0.04, star: true },
-  { x: 0, y: -28, scale: 1.1, delay: 0.01, star: true },
-  { x: 4, y: 28, scale: 0.8, delay: 0.08, star: false },
-];
-
-function RagChoiceButton({
-  rating,
-  selected,
-  verified,
-  celebrateSeq,
-  onClick,
-}: {
-  rating: RagRating;
-  selected: boolean;
-  verified: boolean;
-  celebrateSeq?: number | null;
-  onClick: () => void;
-}) {
-  const config = {
-    red: {
-      symbol: '?',
-      title: 'I need help',
-      badgeLabel: 'Red',
-      idle: 'border-rose-400 bg-rose-50 text-slate-900 hover:border-rose-600 hover:bg-rose-100',
-      active: 'border-rose-700 bg-rose-600 text-white ring-2 ring-rose-300 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-rose-600 text-white',
-      circleActive: 'bg-white/20 text-white',
-      haloBorder: 'border-rose-400/80',
-      sparklePrimary: '#FDA4AF',
-      sparkleSecondary: '#FDE68A',
-      sheen: 'from-transparent via-white/35 to-transparent',
-    },
-    amber: {
-      symbol: '~',
-      title: "I'm getting there",
-      badgeLabel: 'Amber',
-      idle: 'border-amber-400 bg-amber-50 text-slate-900 hover:border-amber-600 hover:bg-amber-100',
-      active: 'border-amber-600 bg-amber-400 text-slate-950 ring-2 ring-amber-300 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-amber-400 text-slate-950',
-      circleActive: 'bg-slate-950/15 text-slate-950',
-      haloBorder: 'border-amber-400/90',
-      sparklePrimary: '#F59E0B',
-      sparkleSecondary: '#FEF3C7',
-      sheen: 'from-transparent via-white/45 to-transparent',
-    },
-    green: {
-      symbol: '✓',
-      title: "I've got it!",
-      badgeLabel: 'Green',
-      idle: 'border-emerald-400 bg-emerald-50 text-slate-900 hover:border-emerald-600 hover:bg-emerald-100',
-      active: 'border-emerald-700 bg-emerald-600 text-white ring-2 ring-emerald-300 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-emerald-600 text-white',
-      circleActive: 'bg-white/20 text-white',
-      haloBorder: 'border-emerald-400/90',
-      sparklePrimary: '#FBBF24',
-      sparkleSecondary: '#6EE7B7',
-      sheen: 'from-transparent via-amber-100/45 to-transparent',
-    },
-  }[rating];
-
-  const isCelebrating = Boolean(celebrateSeq);
-
-  return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      whileTap={{ scale: 0.975 }}
-      animate={isCelebrating ? { scale: [1, 1.045, 0.992, 1] } : { scale: 1 }}
-      transition={{ duration: 0.46, ease: [0.22, 1, 0.36, 1] }}
-      className={`rag-tactile relative flex min-h-[54px] items-center gap-3.5 rounded-xl border-2 px-4 py-3 text-left text-sm font-bold ${
-        selected ? config.active : config.idle
-      } ${selected && verified ? 'verified-gold-ring' : ''}`}
-    >
-      {/* Expanding luminous aura ring on save */}
-      {isCelebrating && (
-        <motion.span
-          key={`halo-${celebrateSeq}`}
-          aria-hidden="true"
-          initial={{ opacity: 0.85, scale: 0.97 }}
-          animate={{ opacity: 0, scale: 1.08 }}
-          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-          className={`pointer-events-none absolute -inset-1 rounded-[14px] border-2 ${config.haloBorder}`}
-        />
-      )}
-
-      {/* Subtle diagonal gloss sweep clipped cleanly inside button */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[10px]"
-      >
-        {isCelebrating && (
-          <motion.span
-            key={`sheen-${celebrateSeq}`}
-            initial={{ x: '-130%', opacity: 0 }}
-            animate={{ x: '160%', opacity: [0, 0.75, 0] }}
-            transition={{ duration: 0.72, ease: [0.22, 1, 0.36, 1] }}
-            className={`absolute inset-y-0 w-1/2 -skew-x-18 bg-gradient-to-r ${config.sheen}`}
-          />
-        )}
-      </span>
-
-      {/* Circular RAG symbol badge with joyful micro-sparkle burst */}
-      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center">
-        {isCelebrating && (
-          <span
-            key={`burst-${celebrateSeq}`}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 overflow-visible"
-          >
-            {RAG_SPARKLE_VECTORS.map((particle, idx) => (
-              <motion.span
-                key={idx}
-                initial={{ opacity: 0, x: 0, y: 0, scale: 0, rotate: 0 }}
-                animate={{
-                  opacity: [0, 1, 1, 0],
-                  x: particle.x,
-                  y: particle.y,
-                  scale: [0, particle.scale, particle.scale * 0.7, 0],
-                  rotate: particle.star ? [0, 90, 160] : [0, 45],
-                }}
-                transition={{
-                  duration: rating === 'green' ? 0.68 : 0.56,
-                  delay: particle.delay,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-                className="absolute left-1/2 top-1/2 -ml-1.5 -mt-1.5 flex h-3 w-3 items-center justify-center"
-              >
-                {particle.star ? (
-                  <svg
-                    viewBox="0 0 12 12"
-                    className="h-3 w-3 drop-shadow-[0_1px_2px_rgba(15,23,42,0.18)]"
-                    fill={idx % 2 === 0 ? config.sparklePrimary : config.sparkleSecondary}
-                  >
-                    <path d="M6 0.5L7.4 4.6L11.5 6L7.4 7.4L6 11.5L4.6 7.4L0.5 6L4.6 4.6Z" />
-                  </svg>
-                ) : (
-                  <span
-                    className="h-1.5 w-1.5 rounded-full"
-                    style={{
-                      backgroundColor:
-                        idx % 2 === 0 ? config.sparkleSecondary : config.sparklePrimary,
-                    }}
-                  />
-                )}
-              </motion.span>
-            ))}
-          </span>
-        )}
-
-        <motion.span
-          key={isCelebrating ? `icon-${celebrateSeq}` : 'icon-idle'}
-          aria-hidden="true"
-          initial={isCelebrating ? { scale: 0.78, rotate: rating === 'green' ? -16 : -6 } : false}
-          animate={
-            isCelebrating
-              ? { scale: [0.78, 1.24, 0.96, 1], rotate: rating === 'green' ? [-16, 10, 0] : [0, 0] }
-              : { scale: 1, rotate: 0 }
-          }
-          transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-          className={`relative z-0 flex h-8 w-8 items-center justify-center rounded-full font-mono text-base font-bold shadow-xs ${
-            selected ? config.circleActive : config.circleIdle
-          }`}
-        >
-          {config.symbol}
-        </motion.span>
-      </span>
-
-      <div className="relative z-0 min-w-0 flex-1">
-        <div className="truncate leading-tight">{config.title}</div>
-        <div
-          className={`text-[11px] font-medium ${
-            selected
-              ? rating === 'amber'
-                ? 'text-slate-900/75'
-                : 'text-white/85'
-              : 'text-slate-500'
-          }`}
-        >
-          {config.badgeLabel}
-        </div>
-      </div>
-
-      {/* Subtle right-side check confirmation wink when freshly saved */}
-      <AnimatePresence>
-        {isCelebrating && (
-          <motion.span
-            key={`wink-${celebrateSeq}`}
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.75 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            aria-hidden="true"
-            className={`relative z-0 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
-              rating === 'amber'
-                ? 'bg-slate-950/12 text-slate-950'
-                : 'bg-white/22 text-white'
-            }`}
-          >
-            <Check className="h-3 w-3 stroke-[3]" />
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </motion.button>
-  );
-}
-
-function RagStatusChip({
-  rating,
-  verified,
-  celebrateSeq,
-}: {
-  rating: RagRating | null;
-  verified: boolean;
-  celebrateSeq?: number | null;
-}) {
-  if (!rating) {
-    return <span className="text-xs text-slate-400">Not rated</span>;
-  }
-
-  const styles = {
-    red: 'border-rose-300 bg-rose-50 text-rose-700',
-    amber: 'border-amber-300 bg-amber-50 text-amber-800',
-    green: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-  }[rating];
-
-  const symbol = rating === 'red' ? '?' : rating === 'amber' ? '~' : '✓';
-  const label = rating === 'red' ? 'Red' : rating === 'amber' ? 'Amber' : 'Green';
-  const isCelebrating = Boolean(celebrateSeq);
-
-  return (
-    <motion.span
-      key={isCelebrating ? `chip-${celebrateSeq}` : 'chip-idle'}
-      initial={isCelebrating ? { scale: 0.88 } : false}
-      animate={isCelebrating ? { scale: [0.88, 1.12, 1] } : { scale: 1 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className={`relative inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-semibold ${styles} ${
-        verified ? 'verified-gold-ring' : ''
-      }`}
-    >
-      {isCelebrating && (
-        <motion.span
-          aria-hidden="true"
-          initial={{ opacity: 0.9, scale: 0.95 }}
-          animate={{ opacity: 0, scale: 1.3 }}
-          transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-none absolute -inset-1 rounded-xl border-2 border-emerald-400"
-        />
-      )}
-      <span className="font-mono font-bold">{symbol}</span>
-      <span>{label}</span>
-    </motion.span>
   );
 }

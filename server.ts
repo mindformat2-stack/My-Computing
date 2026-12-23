@@ -5,6 +5,15 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import type { z } from 'zod';
+import {
+  LessonSlidesRequestSchema,
+  SmartReplyRequestSchema,
+  StudyCoachRequestSchema,
+  TtsRequestSchema,
+  VerifyPinRequestSchema,
+  WordQuestRequestSchema,
+} from './src/server/schemas.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -93,7 +102,6 @@ function timingSafePinEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'utf8');
   const bufB = Buffer.from(b, 'utf8');
   if (bufA.length !== bufB.length) {
-    // Still run constant-time compare against self to avoid early return length leak
     crypto.timingSafeEqual(bufA, bufA);
     return false;
   }
@@ -115,18 +123,19 @@ function checkRateLimit(req: Request, res: Response): boolean {
   return true;
 }
 
+function parseBody<T>(schema: z.ZodType<T>, req: Request, res: Response): T | null {
+  const result = schema.safeParse(req.body ?? {});
+  if (!result.success) {
+    const firstMsg = result.error.issues[0]?.message || 'Invalid request payload.';
+    res.status(400).json({ ok: false, error: firstMsg });
+    return null;
+  }
+  return result.data;
+}
+
 function cleanString(value: unknown, maxLen: number): string {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, maxLen);
-}
-
-function cleanStringArray(value: unknown, maxItems: number, maxLen: number): string[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .filter((item): item is string => typeof item === 'string')
-    .map((item) => item.trim().slice(0, maxLen))
-    .filter(Boolean)
-    .slice(0, maxItems);
 }
 
 function isTransientGeminiError(err: unknown): boolean {
@@ -298,15 +307,9 @@ async function startServer() {
       return;
     }
 
-    const enteredPin = cleanString(req.body?.pin, 12);
-    const rawRole = cleanString(req.body?.role, 12);
-    const role: 'admin' | 'cover' | 'slt' =
-      rawRole === 'cover' || rawRole === 'slt' ? rawRole : 'admin';
-
-    if (!enteredPin) {
-      res.status(400).json({ ok: false, error: 'PIN is required.' });
-      return;
-    }
+    const parsed = parseBody(VerifyPinRequestSchema, req, res);
+    if (!parsed) return;
+    const { pin: enteredPin, role } = parsed;
 
     const serverPins: Record<'admin' | 'cover' | 'slt', string> = {
       admin: (process.env.TEACHER_PIN || '2361').trim(),
@@ -351,34 +354,21 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/lesson-slides', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-
-    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
-    const unitTitle = cleanString(req.body?.unitTitle, 140);
-    const lessonTitle = cleanString(req.body?.lessonTitle, 160);
-    const learningObjective = cleanString(req.body?.learningObjective, 360);
-    const bigIdea = cleanString(req.body?.bigIdea, 600);
-    const softwareTool = cleanString(req.body?.softwareTool, 100);
-    const steps = cleanStringArray(req.body?.steps, 8, 220);
-    const wordWall = Array.isArray(req.body?.wordWall)
-      ? req.body.wordWall
-          .slice(0, 8)
-          .map((w: unknown) => {
-            if (!w || typeof w !== 'object') return null;
-            const obj = w as Record<string, unknown>;
-            const term = cleanString(obj.term, 60);
-            const definition = cleanString(obj.definition, 200);
-            return term && definition ? `${term}: ${definition}` : null;
-          })
-          .filter(Boolean)
-      : [];
-
-    if (!lessonTitle) {
-      res.status(400).json({ error: 'Lesson title is required to generate slides.' });
-      return;
-    }
+    const input = parseBody(LessonSlidesRequestSchema, req, res);
+    if (!input) return;
+    const {
+      yearGroup,
+      unitTitle,
+      lessonTitle,
+      learningObjective,
+      bigIdea,
+      softwareTool,
+      steps,
+      wordWall,
+      forceRefresh,
+    } = input;
 
     const slideCacheKey = `${yearGroup}::${unitTitle}::${lessonTitle}`;
-    const forceRefresh = req.body?.forceRefresh === true;
     if (!forceRefresh) {
       const cached = sharedSlidesCache.get(slideCacheKey);
       if (cached) {
@@ -485,30 +475,12 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/word-quest', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-
-    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
-    const unitTitle = cleanString(req.body?.unitTitle, 140);
+    const input = parseBody(WordQuestRequestSchema, req, res);
+    if (!input) return;
+    const { yearGroup, unitTitle, wordWall: terms, forceRefresh: forceNewQuest } = input;
     type WordItem = { term: string; definition: string };
-    const terms: WordItem[] = Array.isArray(req.body?.wordWall)
-      ? (req.body.wordWall as unknown[])
-          .slice(0, 10)
-          .map((w: unknown): WordItem | null => {
-            if (!w || typeof w !== 'object') return null;
-            const obj = w as Record<string, unknown>;
-            const term = cleanString(obj.term, 60);
-            const definition = cleanString(obj.definition, 220);
-            return term && definition ? { term, definition } : null;
-          })
-          .filter((x: WordItem | null): x is WordItem => x !== null)
-      : [];
-
-    if (terms.length < 2) {
-      res.status(400).json({ error: 'At least 2 vocabulary words are needed for a Word Quest.' });
-      return;
-    }
 
     const questCacheKey = `${yearGroup}::${unitTitle}::${terms.map((t) => t.term).join('|')}`;
-    const forceNewQuest = req.body?.forceRefresh === true;
     if (!forceNewQuest) {
       const cached = sharedQuestCache.get(questCacheKey);
       if (cached) {
@@ -598,25 +570,17 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/study-coach', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-
-    const allowedModes = new Set(['explain', 'analogy', 'practice', 'mnemonic', 'ask']);
-    const mode = cleanString(req.body?.mode, 20);
-    if (!allowedModes.has(mode)) {
-      res.status(400).json({ error: 'Invalid coach mode requested.' });
-      return;
-    }
-
-    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
-    const unitTitle = cleanString(req.body?.unitTitle, 140);
-    const lessonTitle = cleanString(req.body?.lessonTitle, 160);
-    const learningObjective = cleanString(req.body?.learningObjective, 360);
-    const bigIdea = cleanString(req.body?.bigIdea, 600);
-    const studentQuestion = cleanString(req.body?.question, 240);
-
-    if (mode === 'ask' && !studentQuestion) {
-      res.status(400).json({ error: 'Please type a short question about this lesson first.' });
-      return;
-    }
+    const input = parseBody(StudyCoachRequestSchema, req, res);
+    if (!input) return;
+    const {
+      mode,
+      yearGroup,
+      unitTitle,
+      lessonTitle,
+      learningObjective,
+      bigIdea,
+      question: studentQuestion,
+    } = input;
 
     const yearToneGuidance: Record<string, string> = {
       'Year 3':
@@ -712,19 +676,9 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/tts', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-
-    const text = cleanString(req.body?.text, 750);
-    const voiceRequested = cleanString(req.body?.voice, 20);
-    const allowedVoices = new Set(['Kore', 'Puck', 'Zephyr', 'Charon', 'Fenrir']);
-    const voiceName = allowedVoices.has(voiceRequested) ? voiceRequested : 'Kore';
-    const style =
-      cleanString(req.body?.style, 120) ||
-      'Warm, clear, encouraging primary school teacher speaking clearly for ages 7 to 11';
-
-    if (!text) {
-      res.status(400).json({ error: 'Text is required for voice narration.' });
-      return;
-    }
+    const input = parseBody(TtsRequestSchema, req, res);
+    if (!input) return;
+    const { text, voice: voiceName, style } = input;
 
     const ttsCacheKey = `${voiceName}::${style}::${text}`;
     const cachedTts = sharedTtsCache.get(ttsCacheKey);
@@ -815,18 +769,17 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/smart-reply', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-    const studentName = cleanString(req.body?.studentName, 80) || 'Pupil';
-    const yearGroup = cleanString(req.body?.yearGroup, 20) || 'Year 4';
-    const unitTitle = cleanString(req.body?.unitTitle, 120) || 'KS2 Computing';
-    const lessonTitle = cleanString(req.body?.lessonTitle, 120) || 'Current Lesson';
-    const ragSnapshot = cleanString(req.body?.ragSnapshot, 20);
-    const pupilMessage = cleanString(req.body?.pupilMessage, 400);
-    const fallbackDraft = cleanString(req.body?.fallbackDraft, 600);
-
-    if (!pupilMessage) {
-      res.status(400).json({ error: 'Pupil message is required.' });
-      return;
-    }
+    const input = parseBody(SmartReplyRequestSchema, req, res);
+    if (!input) return;
+    const {
+      studentName,
+      yearGroup,
+      unitTitle,
+      lessonTitle,
+      ragSnapshot,
+      pupilMessage,
+      fallbackDraft,
+    } = input;
 
     if (!getApiKey()) {
       res.json({ reply: fallbackDraft || 'Thank you for your message! Let us review the Step-by-Step Guide together in class.', source: 'rule-engine' });

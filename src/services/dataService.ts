@@ -138,35 +138,14 @@ export const DEFAULT_UNIT_BIRD_SCARCITY: UnitBirdScarcityConfig = {
 
 type Listener = () => void;
 
-function toFirestoreId(raw: string): string {
-  const cleaned = raw.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-  return cleaned.slice(0, 128) || 'doc';
-}
-
-function deepStripUndefinedValue(val: unknown): unknown {
-  if (val === null || typeof val !== 'object') return val;
-  if (Array.isArray(val)) {
-    return val
-      .filter((item) => item !== undefined)
-      .map((item) => deepStripUndefinedValue(item));
-  }
-  const proto = Object.getPrototypeOf(val);
-  if (proto !== Object.prototype && proto !== null) {
-    // Preserve Date and Firestore FieldValue sentinels untouched
-    return val;
-  }
-  const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
-    if (v !== undefined) {
-      out[k] = deepStripUndefinedValue(v);
-    }
-  }
-  return out;
-}
-
-function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<string, unknown> {
-  return deepStripUndefinedValue(obj) as Record<string, unknown>;
-}
+import {
+  deepStripUndefinedValue,
+  mergeByKey,
+  sanitiseScheduleForCloudDoc,
+  stripUndefined,
+  toFirestoreId,
+} from './storage/firestoreHelpers';
+import { LocalPersistenceAdapter } from './storage/localPersistence';
 
 /**
  * Hybrid Local-First + Firebase Firestore Sync Repository Layer.
@@ -175,6 +154,7 @@ function stripUndefined<T extends Record<string, unknown>>(obj: T): Record<strin
  *   flexible lesson reordering, custom resource links, and teacher-assigned differentiated Help Packs.
  */
 class AfLDataService {
+  private readonly persistence = new LocalPersistenceAdapter(STORAGE_KEY, 300);
   private cache: AfLDatabase | null = null;
   private listeners = new Set<Listener>();
   private syncListeners = new Set<Listener>();
@@ -304,16 +284,8 @@ class AfLDataService {
 
           // Non-destructive merge-by-id: never wipe local records outside the 1000-doc cloud window
           const current = this.load();
-          const mergedMap = new Map<string, T>();
-          for (const localItem of current[key] as T[]) {
-            const lid = getItemId(localItem);
-            if (lid) mergedMap.set(lid, localItem);
-          }
-          for (const cloudItem of items) {
-            const cid = getItemId(cloudItem);
-            if (cid) mergedMap.set(cid, cloudItem);
-          }
-          const nextDb: AfLDatabase = { ...current, [key]: Array.from(mergedMap.values()) };
+          const merged = mergeByKey(current[key] as T[], items, getItemId);
+          const nextDb: AfLDatabase = { ...current, [key]: merged };
           this.saveLocalOnly(nextDb);
           this.setSyncStatus({
             connected: true,
@@ -365,15 +337,8 @@ class AfLDataService {
             return rest as unknown as T;
           });
           const current = this.load();
-          const localList = ((current.settings.schedule[subName] as unknown as T[] | undefined) ?? []);
-          const mergedMap = new Map<string, T>();
-          for (const item of localList) {
-            if (item?.id) mergedMap.set(item.id, item);
-          }
-          for (const item of incomingItems) {
-            if (item?.id) mergedMap.set(item.id, item);
-          }
-          const mergedList = Array.from(mergedMap.values()).slice(0, maxLocalCap);
+          const localList = (current.settings.schedule[subName] as unknown as T[] | undefined) ?? [];
+          const mergedList = mergeByKey(localList, incomingItems, (item) => item?.id ?? '', maxLocalCap);
           this.saveLocalOnly({
             ...current,
             settings: {
@@ -479,16 +444,7 @@ class AfLDataService {
   }
 
   private sanitiseScheduleForCloudDoc(schedule: ScheduleSettings): Record<string, unknown> {
-    // High-volume Phase 3/4 arrays live in dedicated subcollections so schools/{uid} stays lightweight
-    const {
-      pupilSubmissions: _ps,
-      behaviourRecords: _br,
-      lessonFeedback: _lf,
-      labObservations: _lo,
-      bugJournalEntries: _bj,
-      ...lightweightSchedule
-    } = schedule;
-    return deepStripUndefinedValue(lightweightSchedule) as Record<string, unknown>;
+    return sanitiseScheduleForCloudDoc(schedule);
   }
 
   private async ensureSchoolWorkspaceDoc(uid: string): Promise<void> {
@@ -981,84 +937,20 @@ class AfLDataService {
     return seed;
   }
 
-  private pendingSaveTimer: ReturnType<typeof setTimeout> | null = null;
-  private storageQuotaWarning: string | null = null;
-  private unloadFlushWired = false;
-
   public getStorageQuotaWarning(): string | null {
-    return this.storageQuotaWarning;
+    return this.persistence.getQuotaWarning();
   }
 
   public flushPendingLocalSave(): void {
-    if (this.pendingSaveTimer !== null) {
-      clearTimeout(this.pendingSaveTimer);
-      this.pendingSaveTimer = null;
-    }
-    if (!this.cache || typeof localStorage === 'undefined') return;
-    this.writeDbToLocalStorage(this.cache);
-  }
-
-  private writeDbToLocalStorage(next: AfLDatabase): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      this.storageQuotaWarning = null;
-    } catch {
-      // Auto-prune bulky base64 screenshots & old activity logs on QuotaExceededError, then retry
-      try {
-        const trimmedSubmissions = (next.settings.schedule.pupilSubmissions ?? []).map((sub, idx) =>
-          idx >= 25 && sub.snapshotDataUrl ? { ...sub, snapshotDataUrl: undefined } : sub
-        );
-        const trimmedLogs = (next.settings.schedule.platformActivityLog ?? []).slice(0, 80);
-        const pruned: AfLDatabase = {
-          ...next,
-          settings: {
-            ...next.settings,
-            schedule: {
-              ...next.settings.schedule,
-              pupilSubmissions: trimmedSubmissions,
-              platformActivityLog: trimmedLogs,
-            },
-          },
-        };
-        this.cache = pruned;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(pruned));
-        this.storageQuotaWarning =
-          'Local browser storage was nearly full — older work snapshots were pruned safely. Use Settings → Download JSON Backup regularly.';
-      } catch {
-        this.storageQuotaWarning =
-          'Browser storage quota reached. Changes stay active in memory — please export a JSON backup or connect Cloud Sync.';
-      }
-    }
+    this.persistence.flush();
   }
 
   private saveLocalOnly(next: AfLDatabase): void {
     this.cache = next;
     this.listeners.forEach((listener) => listener());
-
-    if (typeof localStorage === 'undefined') return;
-
-    // Ensure synchronous flush before tab reload/close so zero writes are lost
-    if (!this.unloadFlushWired && typeof window !== 'undefined') {
-      this.unloadFlushWired = true;
-      const flush = () => this.flushPendingLocalSave();
-      window.addEventListener('beforeunload', flush);
-      window.addEventListener('pagehide', flush);
-    }
-
-    // Immediate write in non-browser/test environments; 300ms trailing debounce in browser
-    if (typeof window === 'undefined') {
-      this.writeDbToLocalStorage(next);
-      return;
-    }
-    if (this.pendingSaveTimer !== null) {
-      clearTimeout(this.pendingSaveTimer);
-    }
-    this.pendingSaveTimer = setTimeout(() => {
-      this.pendingSaveTimer = null;
-      if (this.cache) {
-        this.writeDbToLocalStorage(this.cache);
-      }
-    }, 300);
+    this.persistence.scheduleWrite(next, (pruned) => {
+      this.cache = pruned;
+    });
   }
 
   public subscribe(listener: Listener): () => void {

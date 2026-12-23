@@ -12,6 +12,7 @@ import {
   Wand2,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { BehaviourLevel, DirectMessage, YearGroup } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
@@ -122,25 +123,18 @@ export function BehaviourAndFeedbackHub() {
   const handlePolishWithAi = async (msg: DirectMessage) => {
     setPolishingId(msg.id);
     try {
-      const res = await fetch('/api/ai/smart-reply', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          studentName: getPupilFirstName({ displayName: msg.studentName }),
-          yearGroup: msg.yearGroup,
-          unitTitle: msg.unitTitle ?? `${msg.yearGroup} Computing`,
-          lessonTitle: msg.lessonTitle ?? 'Current Lesson',
-          ragSnapshot: msg.ragSnapshot ?? '',
-          pupilMessage: msg.body,
-          fallbackDraft: getDraftForMsg(msg),
-        }),
+      const result = await apiClient.generateSmartReply({
+        studentName: getPupilFirstName({ displayName: msg.studentName }),
+        yearGroup: msg.yearGroup,
+        unitTitle: msg.unitTitle ?? `${msg.yearGroup} Computing`,
+        lessonTitle: msg.lessonTitle ?? 'Current Lesson',
+        ragSnapshot: msg.ragSnapshot ?? '',
+        pupilMessage: msg.body,
+        fallbackDraft: getDraftForMsg(msg),
       });
-      if (res.ok) {
-        const data = (await res.json()) as { reply?: string };
-        if (data.reply) {
-          setReplyDrafts((prev) => ({ ...prev, [msg.id]: data.reply! }));
-          flashNotice('Polished Socratic reply with Owlbert AI.');
-        }
+      if (result.ok && result.data?.reply) {
+        setReplyDrafts((prev) => ({ ...prev, [msg.id]: result.data!.reply }));
+        flashNotice('Polished Socratic reply with Owlbert AI.');
       }
     } catch {
       flashNotice('Using instant lesson-aware draft (offline mode).');
