@@ -93,79 +93,46 @@ export function LiveLabCockpitPanel({
     );
   };
 
+  const statusBarLabel =
+    classroomFocusLight === 'red'
+      ? 'Eyes on Board (Red)'
+      : classroomFocusLight === 'amber'
+        ? 'Partner Voice (Amber)'
+        : 'Lab Work (Green)';
+  const statusBarDot =
+    classroomFocusLight === 'red'
+      ? 'bg-[#E04E32]'
+      : classroomFocusLight === 'amber'
+        ? 'bg-[#D98A16]'
+        : 'bg-[#0F8B6D]';
+
   return (
     <div className="space-y-4">
-      {/* Top 1-Screen Command Bar: Focus Light + Quick Timer + Silent Hands */}
-      <div className="studio-card p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 bg-white">
-        {/* Synced Focus Light */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-            Focus Light:
+      {/* Sleek 1-Line Cockpit Status Bar (Focus Light & Timer live in global/top bars — zero duplication) */}
+      <div className="studio-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="font-display text-sm font-extrabold text-[#111827]">
+            Class {selectedClass} · 1-Screen Lab Cockpit
           </span>
-          {(
-            [
-              { id: 'green' as const, label: 'Lab Work', cls: 'bg-[#0F8B6D] text-white' },
-              { id: 'amber' as const, label: 'Partner Voice', cls: 'bg-[#D98A16] text-white' },
-              { id: 'red' as const, label: 'Eyes on Board', cls: 'bg-[#E04E32] text-white' },
-            ] as const
-          ).map((sig) => {
-            const active = classroomFocusLight === sig.id;
-            return (
-              <button
-                key={sig.id}
-                type="button"
-                onClick={() =>
-                  dataService.updateScheduleSettings({ classroomFocusLight: sig.id })
-                }
-                className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-all ${
-                  active
-                    ? `${sig.cls} shadow-xs ring-2 ring-offset-1 ring-slate-900/20`
-                    : 'border border-slate-300 bg-[#F7F6F2] text-slate-700 hover:bg-white'
-                }`}
-              >
-                {sig.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Inline Quick Timer */}
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F7F6F2] px-2.5 py-1.5">
-          <Clock className="h-4 w-4 text-[#2554D4]" />
-          <span className="font-mono text-sm font-black text-[#111827] tabular-nums min-w-[50px]">
-            {timer.formattedClock}
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F7F6F2] px-2.5 py-1 text-[11px] font-bold text-slate-700">
+            <span className={`h-2 w-2 rounded-full ${statusBarDot}`} />
+            {statusBarLabel}
           </span>
-          {[1, 3, 5].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => timer.selectPreset(m, true)}
-              className="rounded-lg border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]"
-            >
-              {m}m
-            </button>
-          ))}
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#2554D4] px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-[#1A3DA0]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#1A3DA0] hover:bg-indigo-100"
+            title="Start or pause the global Lab Timer"
           >
+            <Clock className="h-3.5 w-3.5" />
+            <span>{timer.formattedClock}</span>
             {timer.isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-            {timer.isRunning ? 'Pause' : 'Start'}
-          </button>
-          <button
-            type="button"
-            onClick={timer.reset}
-            aria-label="Reset timer"
-            className="rounded-lg border border-slate-300 bg-white p-1 text-slate-600 hover:bg-slate-100"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {/* Silent Hands Counter */}
         <div
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-extrabold ${
             silentHandsCount > 0
               ? 'border-[#E04E32] bg-rose-50 text-[#9A2E1A] animate-pulse'
               : 'border-emerald-200 bg-emerald-50 text-[#0B6650]'

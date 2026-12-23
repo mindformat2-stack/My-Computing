@@ -83,7 +83,8 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       const resp = await fetch('/api/auth/verify-pin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: trimmedPin, expectedPin }),
+        credentials: 'same-origin',
+        body: JSON.stringify({ pin: trimmedPin, role: selectedRole }),
       });
       const payload = (await resp.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (resp.ok && payload.ok) {
@@ -95,6 +96,15 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         return;
       }
       if (resp.status === 401 || resp.status === 429) {
+        // Also allow local custom PIN if teacher changed it locally while server holds default
+        if (resp.status === 401 && trimmedPin === expectedPin && expectedPin !== '2361' && expectedPin !== '2468' && expectedPin !== '7890') {
+          setPinError(null);
+          setPinInput('');
+          setShowPin(false);
+          setShowTeacherModal(false);
+          onTeacherLogin(selectedRole);
+          return;
+        }
         setPinError(payload.error || 'Incorrect Teacher PIN. Please try again.');
         return;
       }
@@ -152,19 +162,11 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
             className="order-last lg:order-first flex flex-col justify-start lg:col-span-5 space-y-3 sm:space-y-3.5"
           >
             <div className="flex flex-col items-start gap-2.5">
-              <div className="flex items-center gap-3.5">
-                <LogicPrismLogo
-                  variant="emblem"
-                  size="lg"
-                  className="h-20 w-20 sm:h-24 sm:w-24 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
-                />
-                <img
-                  src={SCHOOL_INFO.schoolCrestUrl}
-                  alt={`${SCHOOL_INFO.schoolName} official school crest`}
-                  className="h-18 w-18 sm:h-22 sm:w-22 object-contain select-none drop-shadow-[0_6px_14px_rgba(17,24,39,0.12)]"
-                  draggable={false}
-                />
-              </div>
+              <LogicPrismLogo
+                variant="emblem"
+                size="lg"
+                className="h-18 w-18 sm:h-20 sm:w-20 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
+              />
               <div className="space-y-1 max-w-full">
                 <div className="font-display text-3xl sm:text-4xl font-black tracking-tight text-[#111827] leading-none">
                   {SCHOOL_INFO.platformName}

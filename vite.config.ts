@@ -9,9 +9,8 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies any non-bundled src/assets files if referenced via root-relative
+      // "/src/assets/..." URLs while skipping images already emitted into dist/assets/.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -20,11 +19,37 @@ export default defineConfig(() => {
             return;
           }
           const distDir = path.resolve(import.meta.dirname, 'dist');
+          const distBundledAssets = path.join(distDir, 'assets');
           const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
+          const distSrcAssets = path.join(distDir, 'src/assets');
+          if (!fs.existsSync(distDir) || !fs.existsSync(srcAssets)) return;
+
+          const bundledFiles = fs.existsSync(distBundledAssets)
+            ? fs.readdirSync(distBundledAssets)
+            : [];
+
+          const isAlreadyBundled = (fileName: string): boolean => {
+            const ext = path.extname(fileName);
+            const base = path.basename(fileName, ext);
+            return bundledFiles.some(
+              (f) => f === fileName || (f.startsWith(`${base}-`) && f.endsWith(ext))
+            );
+          };
+
+          const copyIfUnbundled = (srcDir: string, outDir: string) => {
+            for (const entry of fs.readdirSync(srcDir, {withFileTypes: true})) {
+              const srcPath = path.join(srcDir, entry.name);
+              const outPath = path.join(outDir, entry.name);
+              if (entry.isDirectory()) {
+                copyIfUnbundled(srcPath, outPath);
+              } else if (!isAlreadyBundled(entry.name)) {
+                fs.mkdirSync(outDir, {recursive: true});
+                fs.copyFileSync(srcPath, outPath);
+              }
+            }
+          };
+
+          copyIfUnbundled(srcAssets, distSrcAssets);
         },
       },
     ],

@@ -36,8 +36,7 @@ import {
   useClassroomTimer,
 } from './LuxuryClassroomTimer';
 
-type LabSubTab = 'seating' | 'magic-hat' | 'timer' | 'celebration';
-type FocusLevel = 'silent' | 'whisper' | 'share';
+type LabSubTab = 'seating' | 'magic-hat' | 'celebration';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const LAB_BANNER_SRC = labBannerImg;
@@ -74,15 +73,6 @@ export function ClassroomLabMagicTab({
   const spinTimerRef = useRef<number | null>(null);
   const labMapRef = useRef<HTMLDivElement | null>(null);
 
-  // Voice Light & Sound state (synced with schedule.classroomFocusLight in DB)
-  const storedLight = db.settings.schedule.classroomFocusLight ?? 'green';
-  const focusLevel: FocusLevel =
-    storedLight === 'red' ? 'silent' : storedLight === 'green' ? 'share' : 'whisper';
-  const handleSelectFocusLevel = (level: FocusLevel) => {
-    const nextLight: 'green' | 'amber' | 'red' =
-      level === 'silent' ? 'red' : level === 'share' ? 'green' : 'amber';
-    dataService.updateScheduleSettings({ classroomFocusLight: nextLight });
-  };
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
 
   const classesInYear = useMemo(() => {
@@ -267,73 +257,48 @@ export function ClassroomLabMagicTab({
     <div className="space-y-6">
       {/* Top Hero & Class Selector Bar (Hidden on Print) */}
       <section className="studio-card overflow-hidden no-print">
-        <div className="relative h-36 sm:h-40 w-full overflow-hidden bg-indigo-950">
+        <div className="relative min-h-[104px] w-full overflow-hidden bg-indigo-950">
           {!bannerFailed && (
             <img
               src={LAB_BANNER_SRC}
               alt="25-PC KS2 Computing Laboratory"
               referrerPolicy="no-referrer"
               onError={() => setBannerFailed(true)}
-              className="h-full w-full object-cover opacity-55"
+              className="absolute inset-0 h-full w-full object-cover opacity-45"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-indigo-950/75 to-slate-950/50" />
-          <div className="absolute inset-0 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-            <div className="max-w-xl">
-              <p className="text-xs font-bold text-amber-300">
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-indigo-950/80 to-slate-950/55" />
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold text-amber-300">
                 25-PC Computing Lab Suite · {SCHOOL_INFO.shortSchoolName}
               </p>
-              <h1 className="mt-1 font-display text-xl font-extrabold text-white sm:text-2xl">
+              <h1 className="mt-0.5 font-display text-lg sm:text-xl font-extrabold text-white leading-tight">
                 25-PC Lab Seating &amp; Interactive Magic Board
               </h1>
-              <p className="mt-1 text-xs sm:text-sm text-indigo-100">
+              <p className="mt-0.5 text-xs text-indigo-100 truncate">
                 {activeLesson
                   ? `Active for ${selectedClass}: ${activeUnit?.title ?? ''} · Lesson ${activeLesson.lessonNumber} — ${activeLesson.title}`
-                  : `Manage PC-01 to PC-25 seating, paired buddies, random picker, timer, and class celebrations for ${selectedClass}.`}
+                  : `Manage PC-01 to PC-25 seating, paired buddies, random picker, and celebrations for ${selectedClass}.`}
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-1 rounded-xl border border-white/25 bg-slate-900/75 p-1 backdrop-blur-xs">
-                {YEAR_GROUPS.map((yg) => (
-                  <button
-                    key={yg}
-                    type="button"
-                    onClick={() => setSelectedYear(yg)}
-                    className={`rounded-lg px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                      selectedYear === yg
-                        ? 'bg-amber-400 text-slate-950 shadow-xs'
-                        : 'text-slate-100 hover:bg-white/15'
-                    }`}
-                  >
-                    {yg}
-                  </button>
-                ))}
-              </div>
-              <select
-                aria-label="Select class"
-                value={selectedClass}
-                onChange={(e) => {
-                  setSelectedClass(e.target.value);
-                  setPickedCodes([]);
-                  setWinnerCode(null);
-                  setSwapFirstIdx(null);
-                }}
-                className="rounded-xl border-2 border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900"
+            {onOpenFullscreenTimer && (
+              <button
+                type="button"
+                onClick={onOpenFullscreenTimer}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-300/60 bg-slate-900/75 px-3 py-1.5 font-mono text-xs font-extrabold text-amber-200 hover:bg-slate-900"
               >
-                {classesInYear.map((cls) => (
-                  <option key={cls} value={cls}>
-                    Class {cls}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <Clock className="h-3.5 w-3.5 text-amber-300" />
+                <span>Lab Timer · {activeTimer.formattedClock}</span>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Sub-Navigation Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3">
-          <div className="flex flex-wrap items-center gap-2">
+        {/* Sub-Navigation & Class Selector Bar (zero banner clipping) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSubTab('seating')}
@@ -352,30 +317,57 @@ export function ClassroomLabMagicTab({
             </button>
             <button
               type="button"
-              onClick={() => setSubTab('timer')}
-              className={subTab === 'timer' ? 'studio-tab-active' : 'studio-tab-inactive'}
-            >
-              <Clock className="h-4 w-4" />
-              <span>3. Lab Timer &amp; Focus Light</span>
-            </button>
-            <button
-              type="button"
               onClick={() => setSubTab('celebration')}
               className={subTab === 'celebration' ? 'studio-tab-active' : 'studio-tab-inactive'}
             >
               <Trophy className="h-4 w-4" />
-              <span>4. Celebration Wall</span>
+              <span>3. Celebration Wall</span>
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSoundEnabled((prev) => !prev)}
-            className="studio-btn-secondary py-1.5 text-xs"
-          >
-            {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            <span>{soundEnabled ? 'Sounds On' : 'Muted'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-0.5">
+              {YEAR_GROUPS.map((yg) => (
+                <button
+                  key={yg}
+                  type="button"
+                  onClick={() => setSelectedYear(yg)}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    selectedYear === yg
+                      ? 'bg-[#2554D4] text-white shadow-2xs'
+                      : 'text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  {yg.replace('Year ', 'Y')}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Select class"
+              value={selectedClass}
+              onChange={(e) => {
+                setSelectedClass(e.target.value);
+                setPickedCodes([]);
+                setWinnerCode(null);
+                setSwapFirstIdx(null);
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-slate-900"
+            >
+              {classesInYear.map((cls) => (
+                <option key={cls} value={cls}>
+                  Class {cls}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => setSoundEnabled((prev) => !prev)}
+              className="studio-btn-secondary py-1.5 text-xs"
+            >
+              {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span>{soundEnabled ? 'Sounds' : 'Muted'}</span>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -715,95 +707,7 @@ export function ClassroomLabMagicTab({
       )}
 
       {/* ===================================================================== */}
-      {/* SUB-TAB 3: PROJECTOR LESSON COUNTDOWN TIMER & FOCUS TRAFFIC LIGHT     */}
-      {/* ===================================================================== */}
-      {subTab === 'timer' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch no-print">
-          {/* Vibrant Luxurious Whiteboard Timer (1, 2, 3, 5, 10, 15 min) */}
-          <div className="lg:col-span-7">
-            <LuxuryClassroomTimerPanel
-              timer={activeTimer}
-              onExpandFullscreen={() => {
-                if (onOpenFullscreenTimer) {
-                  onOpenFullscreenTimer();
-                } else {
-                  setLocalTimerFullscreen(true);
-                }
-              }}
-            />
-            {!onOpenFullscreenTimer && (
-              <LuxuryTimerFullscreenModal
-                timer={activeTimer}
-                open={localTimerFullscreen}
-                onClose={() => setLocalTimerFullscreen(false)}
-              />
-            )}
-          </div>
-
-          {/* 3-State Lab Voice / Focus Traffic Light */}
-          <section className="studio-card p-6 space-y-4 lg:col-span-5">
-            <div>
-              <h2 className="font-display text-lg font-extrabold text-slate-900">
-                Lab Voice &amp; Focus Light
-              </h2>
-              <p className="text-xs text-slate-600">
-                Tap a mode so all 25 PCs know the expected classroom voice level at a glance.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              {(
-                [
-                  {
-                    id: 'silent' as const,
-                    title: 'RED · Silent Independent Focus',
-                    desc: 'Hands on keyboards, eyes on your own screen — raise a Silent Hand if stuck.',
-                    activeCls: 'border-rose-700 bg-rose-600 text-white shadow-md',
-                    idleCls: 'border-rose-300 bg-rose-50 text-rose-950 hover:bg-rose-100',
-                  },
-                  {
-                    id: 'whisper' as const,
-                    title: 'AMBER · Partner Whisper (Paired PCs)',
-                    desc: 'Quiet chat with your next-door PC buddy to test ideas and spot bugs together.',
-                    activeCls: 'border-amber-700 bg-amber-500 text-slate-950 shadow-md',
-                    idleCls: 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100',
-                  },
-                  {
-                    id: 'share' as const,
-                    title: 'GREEN · Class Discussion & Share',
-                    desc: 'Screens off, chairs turned toward the whiteboard to celebrate great examples.',
-                    activeCls: 'border-emerald-800 bg-emerald-600 text-white shadow-md',
-                    idleCls: 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
-                  },
-                ]
-              ).map((item) => {
-                const isActive = focusLevel === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      handleSelectFocusLevel(item.id);
-                      if (soundEnabled) magicSoundFx.playTap();
-                    }}
-                    className={`w-full rounded-2xl border-2 p-4 text-left transition-all ${
-                      isActive ? item.activeCls : item.idleCls
-                    }`}
-                  >
-                    <p className="font-display text-base font-extrabold">{item.title}</p>
-                    <p className={`mt-1 text-xs ${isActive ? 'opacity-95' : 'opacity-80'}`}>
-                      {item.desc}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* SUB-TAB 4: LIVE CLASS CELEBRATION WALL (WHITEBOARD PROJECTION)        */}
+      {/* SUB-TAB 3: LIVE CLASS CELEBRATION WALL (WHITEBOARD PROJECTION)        */}
       {/* ===================================================================== */}
       {subTab === 'celebration' && (
         <section className="space-y-6 no-print">

@@ -12,24 +12,16 @@ interface FloatingMote {
 }
 
 const FLOATING_MOTES: readonly FloatingMote[] = [
-  { id: 'm1', leftPct: 6, sizePx: 7, durationSec: 22, delaySec: -4, driftX: '18px', peakOpacity: 0.55, kind: 'gold-bokeh' },
-  { id: 'm2', leftPct: 12, sizePx: 11, durationSec: 27, delaySec: -14, driftX: '-14px', peakOpacity: 0.42, kind: 'gold-sparkle' },
-  { id: 'm3', leftPct: 18, sizePx: 6, durationSec: 24, delaySec: -9, driftX: '12px', peakOpacity: 0.48, kind: 'blue-bokeh' },
-  { id: 'm4', leftPct: 24, sizePx: 9, durationSec: 30, delaySec: -21, driftX: '-20px', peakOpacity: 0.46, kind: 'gold-bokeh' },
-  { id: 'm5', leftPct: 30, sizePx: 12, durationSec: 25, delaySec: -2, driftX: '16px', peakOpacity: 0.45, kind: 'gold-sparkle' },
-  { id: 'm6', leftPct: 36, sizePx: 7, durationSec: 28, delaySec: -17, driftX: '-12px', peakOpacity: 0.4, kind: 'blue-bokeh' },
-  { id: 'm7', leftPct: 42, sizePx: 8, durationSec: 21, delaySec: -7, driftX: '22px', peakOpacity: 0.5, kind: 'gold-bokeh' },
-  { id: 'm8', leftPct: 48, sizePx: 6, durationSec: 26, delaySec: -19, driftX: '-16px', peakOpacity: 0.42, kind: 'blue-bokeh' },
-  { id: 'm9', leftPct: 54, sizePx: 11, durationSec: 29, delaySec: -11, driftX: '14px', peakOpacity: 0.48, kind: 'gold-sparkle' },
-  { id: 'm10', leftPct: 60, sizePx: 8, durationSec: 23, delaySec: -3, driftX: '-18px', peakOpacity: 0.46, kind: 'gold-bokeh' },
-  { id: 'm11', leftPct: 66, sizePx: 6, durationSec: 31, delaySec: -24, driftX: '15px', peakOpacity: 0.44, kind: 'blue-bokeh' },
-  { id: 'm12', leftPct: 72, sizePx: 10, durationSec: 24, delaySec: -13, driftX: '-15px', peakOpacity: 0.5, kind: 'gold-bokeh' },
-  { id: 'm13', leftPct: 78, sizePx: 12, durationSec: 27, delaySec: -6, driftX: '19px', peakOpacity: 0.46, kind: 'gold-sparkle' },
-  { id: 'm14', leftPct: 84, sizePx: 7, durationSec: 20, delaySec: -16, driftX: '-12px', peakOpacity: 0.44, kind: 'blue-bokeh' },
-  { id: 'm15', leftPct: 89, sizePx: 9, durationSec: 28, delaySec: -10, driftX: '14px', peakOpacity: 0.5, kind: 'gold-bokeh' },
-  { id: 'm16', leftPct: 94, sizePx: 11, durationSec: 26, delaySec: -20, driftX: '-17px', peakOpacity: 0.44, kind: 'gold-sparkle' },
-  { id: 'm17', leftPct: 27, sizePx: 5, durationSec: 19, delaySec: -12, driftX: '10px', peakOpacity: 0.45, kind: 'blue-bokeh' },
-  { id: 'm18', leftPct: 69, sizePx: 6, durationSec: 25, delaySec: -18, driftX: '-11px', peakOpacity: 0.52, kind: 'gold-bokeh' },
+  { id: 'm1', leftPct: 8, sizePx: 7, durationSec: 22, delaySec: -4, driftX: '16px', peakOpacity: 0.5, kind: 'gold-bokeh' },
+  { id: 'm2', leftPct: 18, sizePx: 10, durationSec: 27, delaySec: -14, driftX: '-14px', peakOpacity: 0.42, kind: 'gold-sparkle' },
+  { id: 'm3', leftPct: 28, sizePx: 6, durationSec: 24, delaySec: -9, driftX: '12px', peakOpacity: 0.45, kind: 'blue-bokeh' },
+  { id: 'm4', leftPct: 38, sizePx: 9, durationSec: 30, delaySec: -21, driftX: '-18px', peakOpacity: 0.44, kind: 'gold-bokeh' },
+  { id: 'm5', leftPct: 48, sizePx: 11, durationSec: 25, delaySec: -2, driftX: '14px', peakOpacity: 0.44, kind: 'gold-sparkle' },
+  { id: 'm6', leftPct: 58, sizePx: 7, durationSec: 28, delaySec: -17, driftX: '-12px', peakOpacity: 0.4, kind: 'blue-bokeh' },
+  { id: 'm7', leftPct: 68, sizePx: 8, durationSec: 23, delaySec: -7, driftX: '18px', peakOpacity: 0.48, kind: 'gold-bokeh' },
+  { id: 'm8', leftPct: 78, sizePx: 11, durationSec: 27, delaySec: -11, driftX: '-15px', peakOpacity: 0.44, kind: 'gold-sparkle' },
+  { id: 'm9', leftPct: 86, sizePx: 6, durationSec: 26, delaySec: -19, driftX: '14px', peakOpacity: 0.42, kind: 'blue-bokeh' },
+  { id: 'm10', leftPct: 93, sizePx: 9, durationSec: 24, delaySec: -13, driftX: '-14px', peakOpacity: 0.46, kind: 'gold-bokeh' },
 ];
 
 interface SereneAuroraBackgroundProps {

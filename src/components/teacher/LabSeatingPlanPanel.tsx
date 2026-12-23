@@ -217,6 +217,19 @@ export function LabSeatingPlanPanel({
     }
   }, [initialClassName, allClasses]);
 
+  // Close Walk-Around Observation Drawer on Escape key
+  useEffect(() => {
+    if (!observeTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        stopVoiceDictation();
+        setObserveTarget(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [observeTarget]);
+
   // Keep a valid class selected
   useEffect(() => {
     if (visibleClasses.length === 0) return;
@@ -1029,11 +1042,18 @@ export function LabSeatingPlanPanel({
       {observeTarget && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs no-print"
+          onClick={() => {
+            stopVoiceDictation();
+            setObserveTarget(null);
+          }}
           role="dialog"
           aria-modal="true"
           aria-label={`Walk-Around Observation for ${observeTarget.student.displayName}`}
         >
-          <div className="w-full max-w-lg rounded-2xl border-2 border-[#0F8B6D] bg-white p-5 shadow-2xl space-y-4">
+          <div
+            className="w-full max-w-lg rounded-2xl border-2 border-[#0F8B6D] bg-white p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">

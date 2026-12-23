@@ -1,9 +1,11 @@
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
   Award,
   Bell,
   BookOpen,
+  Bug,
   Calendar,
   Check,
   CheckCircle2,
@@ -14,6 +16,7 @@ import {
   Compass,
   Diamond,
   Egg,
+  Flame,
   Gamepad2,
   Gem,
   Gift,
@@ -22,7 +25,6 @@ import {
   History,
   Layers,
   Lock,
-  Menu,
   MessageSquare,
   Palette,
   Pin,
@@ -37,9 +39,10 @@ import {
   VolumeX,
   Wand2,
   X,
+  Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   formatShortQatarDate,
   getEffectiveTermContext,
@@ -62,24 +65,20 @@ import { getGameTypeLabel, getPupilFirstName, stopSpeech } from '../../utils/afl
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { getSchoolHouseMeta, sanitiseTeacherProfile } from '../../utils/profileHelpers';
-import { ComputingToolsFullAtlas } from '../shared/ComputingToolStudio';
+import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { getLocalUnitBlueprintSvg } from '../../data/houseStyleAssets';
 import { HouseStyleIcon, SchoolBrandMark, SCHOOL_INFO } from '../shared/SchoolBrandMark';
-import { ScratchFullExplorer } from '../shared/ScratchVisualStudio';
 import { SpeechButton } from '../shared/SpeechButton';
 import {
   getUnitFlipCardTheme,
   UnitFlipCardBackdrop,
 } from '../shared/UnitFlipCardBackdrop';
 import { AiStudyCoach } from './AiStudyCoach';
-import { AviaryAndMarketView } from './AviaryAndMarketView';
-import { CreativeStudioHub } from './CreativeStudioHub';
 import { type ActiveGameId, GameHubView } from './GameHubView';
 import { HomeLearningPackView } from './HomeLearningPackView';
-import { MagicalWordRealm } from './MagicalWordRealm';
 import { MiniGameEngine } from './MiniGameEngine';
 import {
   getStudentScopedNotifications,
@@ -88,24 +87,13 @@ import {
 } from './PupilMessagesAndNotifications';
 import { PupilHelpHubView } from './PupilHelpHubView';
 import { PupilBadgeDock } from './PupilBadgeDock';
-import { PupilProfileView } from './PupilProfileView';
-import { PupilTrophyRoom } from './PupilTrophyRoom';
 import { PupilLabStarterAndBugJournal } from './PupilLabStarterAndBugJournal';
 import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
 import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import { CinematicRewardModal } from './CinematicRewardModal';
-import { BugBusterDefenseGame } from './games/BugBusterDefenseGame';
 import { GameChildWindow } from './games/GameChildWindow';
-import {
-  AlgorithmMazeRunnerGame,
-  BinaryBlitzGame,
-  PhishOrSafeGame,
-} from './games/ExtraComputingGames';
 import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
-import { SkyDashGame } from './games/SkyDashGame';
-import { TreasureHuntGame } from './games/TreasureHuntGame';
-import { VaultHeistGame } from './games/VaultHeistGame';
 import { buildCurriculumQuestionsForLesson } from '../../utils/magicalBirds';
 import {
   getUnseenProfileUnlocks,
@@ -113,6 +101,49 @@ import {
   type ProfilePerkDefinition,
 } from '../../utils/profileUnlocks';
 import { getYearTheme } from '../../utils/yearTheme';
+
+const ComputingToolsFullAtlas = lazy(() =>
+  import('../shared/ComputingToolStudio').then((m) => ({ default: m.ComputingToolsFullAtlas }))
+);
+const ScratchFullExplorer = lazy(() =>
+  import('../shared/ScratchVisualStudio').then((m) => ({ default: m.ScratchFullExplorer }))
+);
+const AviaryAndMarketView = lazy(() =>
+  import('./AviaryAndMarketView').then((m) => ({ default: m.AviaryAndMarketView }))
+);
+const CreativeStudioHub = lazy(() =>
+  import('./CreativeStudioHub').then((m) => ({ default: m.CreativeStudioHub }))
+);
+const MagicalWordRealm = lazy(() =>
+  import('./MagicalWordRealm').then((m) => ({ default: m.MagicalWordRealm }))
+);
+const PupilProfileView = lazy(() =>
+  import('./PupilProfileView').then((m) => ({ default: m.PupilProfileView }))
+);
+const PupilTrophyRoom = lazy(() =>
+  import('./PupilTrophyRoom').then((m) => ({ default: m.PupilTrophyRoom }))
+);
+const BugBusterDefenseGame = lazy(() =>
+  import('./games/BugBusterDefenseGame').then((m) => ({ default: m.BugBusterDefenseGame }))
+);
+const SkyDashGame = lazy(() =>
+  import('./games/SkyDashGame').then((m) => ({ default: m.SkyDashGame }))
+);
+const TreasureHuntGame = lazy(() =>
+  import('./games/TreasureHuntGame').then((m) => ({ default: m.TreasureHuntGame }))
+);
+const VaultHeistGame = lazy(() =>
+  import('./games/VaultHeistGame').then((m) => ({ default: m.VaultHeistGame }))
+);
+const AlgorithmMazeRunnerGame = lazy(() =>
+  import('./games/ExtraComputingGames').then((m) => ({ default: m.AlgorithmMazeRunnerGame }))
+);
+const PhishOrSafeGame = lazy(() =>
+  import('./games/ExtraComputingGames').then((m) => ({ default: m.PhishOrSafeGame }))
+);
+const BinaryBlitzGame = lazy(() =>
+  import('./games/ExtraComputingGames').then((m) => ({ default: m.BinaryBlitzGame }))
+);
 
 type PupilTab =
   | 'pack'
@@ -228,7 +259,6 @@ export function PupilPortal({
   } | null>(null);
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showTeacherMessageModal, setShowTeacherMessageModal] = useState(false);
-  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [activeGameWindow, setActiveGameWindow] = useState<ActiveGameId>(null);
 
@@ -692,6 +722,7 @@ export function PupilPortal({
 
   const [lessonAudioPlaying, setLessonAudioPlaying] = useState(false);
   const [lessonAudioRate, setLessonAudioRate] = useState<0.85 | 1>(1);
+  const [missionDrawer, setMissionDrawer] = useState<'starter' | 'bugs' | 'weeks' | null>(null);
 
   const stopLessonAudio = () => {
     stopSpeech();
@@ -702,12 +733,25 @@ export function PupilPortal({
   };
 
   useEffect(() => {
+    setLessonAudioPlaying(false);
     return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
     };
   }, [activeLesson?.id]);
+
+  // Global Escape key closes Accessibility menu, Assigned Aid modal, or open Mission drawers
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showAccessibilityMenu) setShowAccessibilityMenu(false);
+      if (openHelpModal) setOpenHelpModal(null);
+      if (missionDrawer) setMissionDrawer(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showAccessibilityMenu, openHelpModal, missionDrawer]);
 
   const handleToggleLessonAudio = () => {
     if (lessonAudioPlaying) {
@@ -748,21 +792,91 @@ export function PupilPortal({
     onLockLogout('Session locked safely. Well done for working on your Computing pack today!');
   };
 
-  const isSecondaryTabActive =
-    activeTab === 'studio' ||
+  const isLearnHub =
+    activeTab === 'pack' ||
+    activeTab === 'journey' ||
     activeTab === 'wordwall' ||
-    activeTab === 'scratch' ||
-    activeTab === 'profile' ||
-    activeTab === 'help';
+    activeTab === 'scratch';
+  const isRewardsHub =
+    activeTab === 'aviary' ||
+    activeTab === 'trophies' ||
+    activeTab === 'profile';
 
   const openSecondaryTab = (tabId: PupilTab) => {
     if (tabId === 'scratch' && activeUnit) {
       setToolsSubTab(isScratchUnit(activeUnit) ? 'scratch' : 'ks2-tools');
     }
     setActiveTab(tabId);
-    setShowMoreMenu(false);
     setShowAccessibilityMenu(false);
   };
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const starterRec = db.settings.schedule.starterStreaksByStudent?.[liveStudent.code];
+  const starterDoneToday = starterRec?.lastDate === todayIso;
+  const starterStreak = starterRec?.streak ?? 0;
+  const openBugCount = useMemo(
+    () =>
+      (db.settings.schedule.bugJournalEntries ?? []).filter(
+        (b) => b.studentCode === liveStudent.code && !b.fixedAt
+      ).length,
+    [db.settings.schedule.bugJournalEntries, liveStudent.code]
+  );
+
+  const gamesLocked =
+    controls.allowGames &&
+    controls.requireLessonBeforeGames &&
+    !activeLessonUnlock.unlocked;
+
+  const primaryHubs = [
+    {
+      id: 'learn' as const,
+      label: 'Learn',
+      icon: BookOpen,
+      active: isLearnHub,
+      activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
+      idleClass: 'border-[#2554D4]/25 bg-white text-[#111827] hover:bg-blue-50',
+      onClick: () => {
+        setActiveTab('pack');
+        setShowAccessibilityMenu(false);
+      },
+    },
+    {
+      id: 'play' as const,
+      label: !controls.allowGames ? 'Paused' : 'Play',
+      icon: Gamepad2,
+      active: activeTab === 'games',
+      activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
+      idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
+      onClick: () => {
+        setActiveTab('games');
+        setShowAccessibilityMenu(false);
+      },
+    },
+    {
+      id: 'create' as const,
+      label: 'Create',
+      icon: Palette,
+      active: activeTab === 'studio',
+      activeClass: 'border-[#8A1538] bg-[#8A1538] text-white shadow-sm',
+      idleClass: 'border-[#8A1538]/30 bg-white text-[#111827] hover:bg-rose-50',
+      onClick: () => {
+        setActiveTab('studio');
+        setShowAccessibilityMenu(false);
+      },
+    },
+    {
+      id: 'rewards' as const,
+      label: 'Rewards',
+      icon: Award,
+      active: isRewardsHub,
+      activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
+      idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
+      onClick: () => {
+        setActiveTab('aviary');
+        setShowAccessibilityMenu(false);
+      },
+    },
+  ] as const;
 
   const activeAccessibilityCount =
     (accessibilityPrefs.readingFriendly ? 1 : 0) +
@@ -779,138 +893,37 @@ export function PupilPortal({
       data-arabic-glossary={accessibilityPrefs.arabicGlossary ? 'true' : undefined}
       className="min-h-screen atelier-canvas flex flex-col text-[#111827]"
     >
-      {/* Modern, Scannable Student Header Navigation */}
+      {/* Clean 4-Hub Kid-First Header (Zero Hidden More Dropdown) */}
       <header className="studio-header no-print">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
           <SchoolBrandMark compact showTagline={false} subtitle="NIS West Bay" />
 
           <nav
             aria-label="Primary pupil navigation"
-            className="hidden lg:flex items-center gap-1"
+            className="hidden lg:flex items-center gap-1.5"
           >
-            {(
-              [
-                {
-                  id: 'pack' as const,
-                  label: 'My Lesson',
-                  icon: BookOpen,
-                  activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
-                  idleClass: 'border-[#2554D4]/25 bg-white text-[#111827] hover:bg-blue-50',
-                },
-                {
-                  id: 'journey' as const,
-                  label: 'Unit Journey',
-                  icon: Compass,
-                  activeClass: 'border-[#1E3A8A] bg-[#1E3A8A] text-white shadow-sm',
-                  idleClass: 'border-slate-200 bg-white text-[#111827] hover:bg-slate-50',
-                },
-                {
-                  id: 'games' as const,
-                  label: !controls.allowGames
-                    ? 'Games (Paused)'
-                    : 'Game Hub',
-                  icon: Gamepad2,
-                  activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
-                  idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
-                },
-                {
-                  id: 'aviary' as const,
-                  label: 'Rewards',
-                  icon: Award,
-                  activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
-                  idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
-                },
-                {
-                  id: 'trophies' as const,
-                  label: 'Trophies',
-                  icon: Trophy,
-                  activeClass: 'border-[#E04E32] bg-[#E04E32] text-white shadow-sm',
-                  idleClass: 'border-[#E04E32]/30 bg-white text-[#111827] hover:bg-rose-50',
-                },
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              const gamesLocked =
-                tab.id === 'games' &&
-                controls.allowGames &&
-                controls.requireLessonBeforeGames &&
-                !activeLessonUnlock.unlocked;
+            {primaryHubs.map((hub) => {
+              const Icon = hub.icon;
               return (
                 <button
-                  key={tab.id}
+                  key={hub.id}
                   type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setShowMoreMenu(false);
-                    setShowAccessibilityMenu(false);
-                  }}
-                  className={`tap-bouncy inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
-                    active ? tab.activeClass : tab.idleClass
+                  onClick={hub.onClick}
+                  className={`inline-flex h-10 items-center gap-1.5 rounded-xl border-2 px-4 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
+                    hub.active ? hub.activeClass : hub.idleClass
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{tab.label}</span>
-                  {gamesLocked && <Lock className="h-3 w-3 opacity-70 shrink-0" />}
-                  {tab.id === 'aviary' && pupilGamification.eggStage === 4 && (
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{hub.label}</span>
+                  {hub.id === 'play' && gamesLocked && (
+                    <Lock className="h-3 w-3 opacity-70 shrink-0" />
+                  )}
+                  {hub.id === 'rewards' && pupilGamification.eggStage === 4 && (
                     <span className="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
                   )}
                 </button>
               );
             })}
-
-            {/* Clean Quick-Jump Menu for Secondary Computing Spaces */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMoreMenu((prev) => !prev);
-                  setShowAccessibilityMenu(false);
-                }}
-                aria-expanded={showMoreMenu}
-                className={`tap-bouncy inline-flex h-9 items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                  isSecondaryTabActive || showMoreMenu
-                    ? 'border-[#111827] bg-[#111827] text-white'
-                    : 'border-slate-300 bg-[#F7F6F2] text-slate-800 hover:border-slate-400'
-                }`}
-              >
-                <Menu className="h-3.5 w-3.5" />
-                <span>More</span>
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-
-              {showMoreMenu && (
-                <div className="absolute right-0 top-11 z-50 w-64 rounded-2xl border-[3px] border-[#2554D4] bg-white p-2 shadow-xl space-y-1">
-                  {(
-                    [
-                      { id: 'studio' as const, label: 'Creative Studio & Qatar Lab', icon: Palette },
-                      { id: 'wordwall' as const, label: 'Word Wall & Glossary', icon: Sparkles },
-                      { id: 'scratch' as const, label: `${student.yearGroup} Computing Tools`, icon: Layers },
-                      { id: 'profile' as const, label: 'My Profile & Styles', icon: Award },
-                      { id: 'help' as const, label: 'Help Centre', icon: HelpCircle },
-                    ] as const
-                  ).map((item) => {
-                    const Icon = item.icon;
-                    const active = activeTab === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => openSecondaryTab(item.id)}
-                        className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-[#2554D4] text-white'
-                            : 'text-slate-800 hover:bg-slate-100'
-                        }`}
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -918,14 +931,11 @@ export function PupilPortal({
             <div className="relative">
               <button
                 type="button"
-                onClick={() => {
-                  setShowAccessibilityMenu((prev) => !prev);
-                  setShowMoreMenu(false);
-                }}
+                onClick={() => setShowAccessibilityMenu((prev) => !prev)}
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
                 title="Reading & Accessibility Settings (Aa)"
-                className={`inline-flex h-9 items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
                     ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
                     : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4]'
@@ -941,8 +951,9 @@ export function PupilPortal({
 
               {showAccessibilityMenu && (
                 <div
-                  className="absolute right-0 top-10 z-50 w-64 rounded-2xl border-2 border-[#2554D4] bg-white p-3.5 shadow-xl space-y-2.5"
+                  className="absolute right-0 top-12 z-50 w-64 rounded-2xl border-2 border-[#2554D4] bg-white p-3.5 shadow-xl space-y-2.5"
                   role="dialog"
+                  aria-modal="true"
                   aria-label="Accessibility preferences"
                 >
                   <div className="flex items-center justify-between">
@@ -952,7 +963,7 @@ export function PupilPortal({
                     <button
                       type="button"
                       onClick={() => setShowAccessibilityMenu(false)}
-                      className="text-slate-400 hover:text-slate-700"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
                       aria-label="Close accessibility menu"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -978,7 +989,7 @@ export function PupilPortal({
                       {
                         key: 'arabicGlossary' as const,
                         label: 'Arabic Word Wall Support',
-                        desc: 'Shows العربية terms & hints on Word Wall',
+                        desc: 'Shows العربية terms & hints',
                       },
                     ] as const
                   ).map((opt) => {
@@ -988,7 +999,7 @@ export function PupilPortal({
                         key={opt.key}
                         type="button"
                         onClick={() => toggleAccessibilityPref(opt.key)}
-                        className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
+                        className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-colors ${
                           enabled
                             ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
                             : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:bg-slate-100'
@@ -1016,10 +1027,10 @@ export function PupilPortal({
               <button
                 type="button"
                 onClick={() => {
-                  stopSpeech();
+                  stopLessonAudio();
                   onReturnToTeacher();
                 }}
-                className="studio-btn-secondary h-9 text-[11px] sm:text-xs px-2.5 whitespace-nowrap shrink-0"
+                className="studio-btn-secondary min-h-[44px] lg:min-h-[38px] text-[11px] sm:text-xs px-2.5 whitespace-nowrap shrink-0"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Teacher</span>
@@ -1029,7 +1040,7 @@ export function PupilPortal({
             <button
               type="button"
               onClick={handleFinishAndLock}
-              className="studio-btn-primary h-9 text-[11px] sm:text-xs px-3 whitespace-nowrap shrink-0"
+              className="studio-btn-primary min-h-[44px] lg:min-h-[38px] text-[11px] sm:text-xs px-3 whitespace-nowrap shrink-0"
             >
               <Lock className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Finish &amp; Lock</span>
@@ -1100,7 +1111,6 @@ export function PupilPortal({
       <PupilVirtualClassroomBar
         student={liveStudent}
         onLaunchActivity={(activity: VirtualPushedActivity) => {
-          setShowMoreMenu(false);
           setShowAccessibilityMenu(false);
           if (activity.kind === 'studio') {
             setActiveTab('studio');
@@ -1127,115 +1137,40 @@ export function PupilPortal({
         }}
       />
 
-      {/* Mobile/iPad Streamlined Navigation Bar */}
+      {/* Mobile/iPad Clean 4-Hub Navigation Bar (Matches Desktop 1-to-1, 48px Touch Targets, Zero Truncation) */}
       <nav
         aria-label="Pupil portal sections"
-        className="lg:hidden border-b-2 border-[#2554D4]/20 bg-white px-3 py-2.5 no-print space-y-2"
+        className="lg:hidden border-b border-[#2554D4]/20 bg-white px-2.5 py-2 no-print"
       >
         <div className="mx-auto grid max-w-6xl grid-cols-4 gap-1.5">
-          {(
-            [
-              {
-                id: 'pack' as const,
-                label: 'Lesson',
-                icon: BookOpen,
-                activeClass: 'border-[#2554D4] bg-[#2554D4] text-white',
-                idleClass: 'border-[#2554D4]/30 bg-blue-50/60 text-[#111827]',
-              },
-              {
-                id: 'journey' as const,
-                label: 'Journey',
-                icon: Compass,
-                activeClass: 'border-[#1E3A8A] bg-[#1E3A8A] text-white',
-                idleClass: 'border-slate-200 bg-slate-50 text-[#111827]',
-              },
-              {
-                id: 'games' as const,
-                label: 'Games',
-                icon: Gamepad2,
-                activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white',
-                idleClass: 'border-[#0F8B6D]/30 bg-emerald-50/60 text-[#111827]',
-              },
-              {
-                id: 'aviary' as const,
-                label: 'Rewards',
-                icon: Award,
-                activeClass: 'border-[#D98A16] bg-[#D98A16] text-white',
-                idleClass: 'border-[#D98A16]/35 bg-amber-50/60 text-[#111827]',
-              },
-            ] as const
-          ).map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
+          {primaryHubs.map((hub) => {
+            const Icon = hub.icon;
             return (
               <button
-                key={tab.id}
+                key={hub.id}
                 type="button"
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setShowMoreMenu(false);
-                }}
-                className={`tap-bouncy flex h-10 w-full items-center justify-center gap-1 rounded-xl border-2 px-1.5 text-[11px] font-extrabold transition-colors truncate whitespace-nowrap ${
-                  active ? tab.activeClass : tab.idleClass
+                onClick={hub.onClick}
+                className={`flex min-h-[48px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 px-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                  hub.active ? hub.activeClass : hub.idleClass
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{tab.label}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span>{hub.label}</span>
               </button>
             );
           })}
         </div>
-
-        <div className="mx-auto max-w-6xl">
-          <button
-            type="button"
-            onClick={() => setShowMoreMenu((prev) => !prev)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-[11px] font-bold text-slate-700"
-          >
-            <Menu className="h-3.5 w-3.5" />
-            <span>{showMoreMenu ? 'Hide Extra Spaces' : 'More: Creative Studio, Trophies, Word Wall, Tools & Profile'}</span>
-            {showMoreMenu ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          </button>
-
-          {showMoreMenu && (
-            <div className="mt-2 grid grid-cols-2 sm:grid-cols-6 gap-1.5">
-              {(
-                [
-                  { id: 'studio' as const, label: 'Creative Studio' },
-                  { id: 'trophies' as const, label: 'Trophies' },
-                  { id: 'wordwall' as const, label: 'Word Wall' },
-                  { id: 'scratch' as const, label: `${student.yearGroup} Tools` },
-                  { id: 'profile' as const, label: 'My Profile' },
-                  { id: 'help' as const, label: 'Help Centre' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openSecondaryTab(item.id)}
-                  className={`h-9 rounded-xl border px-2 text-xs font-bold truncate ${
-                    activeTab === item.id
-                      ? 'border-[#1B3FA8] bg-[#2554D4] text-white'
-                      : 'border-slate-200 bg-white text-slate-800'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
       </nav>
 
-      {/* First-Name-Only Pupil Greeting & Progress Strip (Wraps cleanly so activeUnit.title never clips) */}
-      <div className="border-b border-[#111827]/12 bg-white/90 no-print">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-3 py-2.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm min-w-0">
+      {/* Calm 4-Essential Greeting & Status Strip */}
+      <div className="border-b border-[#111827]/10 bg-white/95 no-print">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-5">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0">
             <button
               type="button"
               onClick={() => setActiveTab('profile')}
-              className="inline-flex shrink-0 items-center gap-2 pr-1 transition-colors hover:text-[#2554D4]"
-              title="Open and customise your Computing profile & bird rewards"
+              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 pr-1 transition-colors hover:text-[#2554D4]"
+              title="Open and customise your Computing profile"
             >
               <ProfileAvatar
                 name={greetingName}
@@ -1244,269 +1179,203 @@ export function PupilPortal({
                 size="xs"
               />
               <span className="font-display font-bold text-[#111827]">
-                Welcome back,{' '}
+                Hi,{' '}
                 <span className={equippedProfileEffects.textEffect.cssClass || 'text-[#2554D4]'}>
                   {greetingName}
                 </span>
               </span>
             </button>
-            <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
-            <span className="shrink-0 font-mono text-xs text-[#475467]">{student.className}</span>
-            <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
-            <span className="shrink-0 text-xs text-[#475467]">{student.yearGroup}</span>
+            <span className="text-[#111827]/25" aria-hidden="true">·</span>
+            <span className="font-mono text-xs text-[#475467]">{liveStudent.className}</span>
             {liveStudent.profile?.houseTeam && (() => {
               const hm = getSchoolHouseMeta(liveStudent.profile.houseTeam);
-              return (
-                <>
-                  <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
-                  {hm ? (
-                    <span
-                      className={`shrink-0 inline-flex items-center rounded-md border px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide ${hm.badgeCls}`}
-                    >
-                      {hm.name}
-                    </span>
-                  ) : (
-                    <span className="shrink-0 text-xs text-[#475467]">
-                      {liveStudent.profile.houseTeam}
-                    </span>
-                  )}
-                </>
-              );
-            })()}
-            {(db.settings.schedule.classPointsByClass?.[student.className] ?? 0) > 0 && (
-              <>
-                <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
+              return hm ? (
                 <span
-                  className="shrink-0 inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#0057E7]"
-                  title={`Teacher-awarded Class Points for Class ${student.className}`}
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-display text-[10px] font-black uppercase ${hm.badgeCls}`}
                 >
-                  Class Pts: {db.settings.schedule.classPointsByClass?.[student.className] ?? 0}
+                  {hm.name}
                 </span>
-              </>
-            )}
-            {activeUnit && (
-              <>
-                <span className="shrink-0 text-[#111827]/25" aria-hidden="true">·</span>
-                <span className="text-xs font-semibold text-[#2554D4]">{activeUnit.title}</span>
-              </>
+              ) : null;
+            })()}
+            {(db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0) > 0 && (
+              <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#0057E7]">
+                Class {db.settings.schedule.classPointsByClass?.[liveStudent.className]}★
+              </span>
             )}
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between lg:justify-end">
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setShowNotificationsModal(true)}
-                className="relative inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-slate-300 bg-white px-2 text-[11px] sm:text-xs font-bold text-slate-800 transition-colors hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 whitespace-nowrap sm:w-auto sm:px-2.5"
-                title="View notices from your teacher"
-              >
-                <Bell className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
-                <span className="truncate">Notices</span>
-                {unreadNotificationCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
-                    {unreadNotificationCount}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                disabled={!controls.allowStudentMessages}
-                onClick={() => setShowTeacherMessageModal(true)}
-                className={`relative inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap sm:w-auto sm:px-2.5 ${
-                  controls.allowStudentMessages
-                    ? 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:border-indigo-500 hover:bg-indigo-100'
-                    : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
-                }`}
-                title={
-                  controls.allowStudentMessages
-                    ? 'Send a private Computing message to your teacher'
-                    : 'Your teacher has paused messages for now'
-                }
-              >
-                {controls.allowStudentMessages ? (
-                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-indigo-700" />
-                ) : (
-                  <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                )}
-                <span className="truncate">Message</span>
-                {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
-                  <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-indigo-800 px-1 font-mono text-[10px] font-extrabold text-white">
-                    {unreadTeacherRepliesCount}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('trophies')}
-                className="inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-amber-200 bg-amber-50/80 px-2 text-[11px] sm:text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100 whitespace-nowrap sm:w-auto sm:px-2.5"
-                title={`Lv ${awardsProfile.rank.level} · ${awardsProfile.rank.title} (${awardsProfile.unlockedBadgeCount} badges)`}
-              >
-                <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-600" />
-                <span className="truncate">
-                  Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('help')}
-                className={`inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg border px-2 text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap sm:w-auto sm:px-2.5 ${
-                  activeTab === 'help'
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                    : 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
-                }`}
-                title="Open the Student Help Centre"
-              >
-                <HelpCircle className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Help</span>
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setActiveTab('aviary')}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 font-mono text-xs font-extrabold text-amber-950 hover:bg-amber-100"
+              title="Your Coins & Gems — spend in Rewards & Aviary"
+            >
+              <Coins className="h-3.5 w-3.5 text-amber-600" />
+              <span>{pupilGamification.coins}</span>
+              <span className="text-amber-300">|</span>
+              <Gem className="h-3.5 w-3.5 text-sky-600" />
+              <span>{pupilGamification.gems}</span>
+            </button>
 
-            <div className="flex items-center justify-between gap-2.5 overflow-x-auto whitespace-nowrap text-xs font-medium text-slate-600 tabular-nums sm:justify-end [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <button
-                type="button"
-                onClick={() => setActiveTab('trophies')}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2 py-1 font-mono text-xs font-extrabold text-blue-950 hover:bg-blue-100"
-                title="Your Main Computing Total Score across lessons and games"
-              >
-                <Star className="h-3.5 w-3.5 text-[#2554D4] fill-[#2554D4]" />
-                <span>{awardsProfile.xp} Score</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('aviary')}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 font-mono text-xs font-extrabold text-amber-950 hover:bg-amber-100"
-                title="Your Coins — spend in the Magic Market"
-              >
-                <Coins className="h-3.5 w-3.5 text-amber-600" />
-                <span>{pupilGamification.coins}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('aviary')}
-                className="flex shrink-0 items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-2 py-1 font-mono text-xs font-extrabold text-sky-950 hover:bg-sky-100"
-                title="Your Gems — unlock Mystery Golden Eggs"
-              >
-                <Gem className="h-3.5 w-3.5 text-sky-600" />
-                <span>{pupilGamification.gems}</span>
-              </button>
-              <div className="flex shrink-0 items-center gap-1.5" title="Verified Green Gold Rings earned">
-                <HouseStyleIcon id="verified-green" className="h-4 w-4" />
-                <span>
-                  <strong className="font-mono text-slate-900">{pupilBadges.verifiedGreens}</strong> Verified
+            <button
+              type="button"
+              onClick={() => setShowNotificationsModal(true)}
+              className="relative inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 whitespace-nowrap"
+              title="View notices from your teacher"
+            >
+              <Bell className="h-3.5 w-3.5 text-indigo-700" />
+              <span className="hidden sm:inline">Notices</span>
+              {unreadNotificationCount > 0 && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
+                  {unreadNotificationCount}
                 </span>
-              </div>
-              <div className="shrink-0">
-                <AutoLockCountdown
-                  onExpire={() =>
-                    onLockLogout('Your session locked automatically after 10 minutes of inactivity to protect your work.')
-                  }
-                />
-              </div>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={!controls.allowStudentMessages}
+              onClick={() => setShowTeacherMessageModal(true)}
+              className={`relative inline-flex min-h-[38px] items-center gap-1 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
+                controls.allowStudentMessages
+                  ? 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:bg-indigo-100'
+                  : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+              }`}
+              title={
+                controls.allowStudentMessages
+                  ? 'Send a private Computing message to your teacher'
+                  : 'Your teacher has paused messages for now'
+              }
+            >
+              {controls.allowStudentMessages ? (
+                <MessageSquare className="h-3.5 w-3.5 text-indigo-700" />
+              ) : (
+                <Lock className="h-3.5 w-3.5 text-slate-400" />
+              )}
+              <span className="hidden sm:inline">Message</span>
+              {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-800 px-1 font-mono text-[10px] font-extrabold text-white">
+                  {unreadTeacherRepliesCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('help')}
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
+                activeTab === 'help'
+                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                  : 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
+              }`}
+              title="Open the Student Help Centre"
+            >
+              <HelpCircle className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Help</span>
+            </button>
+
+            <div className="shrink-0">
+              <AutoLockCountdown
+                onExpire={() =>
+                  onLockLogout(
+                    'Your session locked automatically after 10 minutes of inactivity to protect your work.'
+                  )
+                }
+              />
             </div>
           </div>
         </div>
       </div>
 
       {/* Main Content Container */}
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-6 sm:px-6">
-        {/* Compact First-Login 3-Step Guided Onboarding Ribbon */}
-        {!liveStudent.profile?.onboardingTourSeen && !isTeacherPreview && (
-          <section className="mb-4 house-card-blue bg-white px-4 py-2.5 no-print">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs">
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shrink-0">
-                  <Sparkles className="h-3 w-3" />
-                  Quick 3-Step Tour
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#2554D4]/20 bg-[#EEF3FF] px-2 py-0.5 font-bold text-[#1A3DA0]">
-                  1. Lesson &amp; Simulators
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#0F8B6D]/20 bg-[#ECFBF6] px-2 py-0.5 font-bold text-[#0B6650]">
-                  2. Check-In &amp; Quiz
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-[#D98A16]/25 bg-[#FFF8EB] px-2 py-0.5 font-bold text-[#9A5D0A]">
-                  3. Aviary &amp; 7 Games
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  dataService.updateStudentProfile(liveStudent.code, {
-                    ...(liveStudent.profile ?? {}),
-                    onboardingTourSeen: true,
-                  })
-                }
-                className="studio-btn-primary text-xs px-3 py-1 shrink-0"
-              >
-                <Check className="h-3.5 w-3.5" />
-                Got It!
-              </button>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-3 pb-6">
+        {/* Contextual Sub-Navigation Pill Strip inside Learn or Rewards (Zero Hidden Menus!) */}
+        {isLearnHub && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'pack' as const, label: 'My Lesson', icon: BookOpen },
+                  { id: 'journey' as const, label: 'Unit Journey', icon: Compass },
+                  { id: 'wordwall' as const, label: 'Word Wall', icon: Sparkles },
+                  { id: 'scratch' as const, label: `${liveStudent.yearGroup} Tools`, icon: Layers },
+                ] as const
+              ).map((sub) => {
+                const Icon = sub.icon;
+                const active = activeTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => openSecondaryTab(sub.id)}
+                    className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      active
+                        ? 'bg-[#2554D4] text-white shadow-2xs'
+                        : 'text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sub.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          </section>
+            <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
+              <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
+              {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
+            </span>
+          </div>
         )}
 
-        {/* 1-Tap Listen to This Lesson Audio Bar + 60-Second Lab Starter & My Bug Journal */}
-        {activeTab === 'pack' && activeLesson && (
-          <div className="space-y-2.5 no-print">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2554D4]/25 bg-white px-3.5 py-2 shadow-2xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <Volume2 className="h-4 w-4 text-[#2554D4] shrink-0" />
-                <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827] truncate">
-                  Audio Lesson Reader · {activeLesson.title}
-                </span>
-              </div>
-              <div className="inline-flex items-center rounded-xl border border-slate-300 bg-[#F7F6F2] p-0.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleToggleLessonAudio}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
-                    lessonAudioPlaying
-                      ? 'bg-[#E04E32] text-white'
-                      : 'text-slate-800 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
-                  }`}
-                  title="Listen to today’s lesson Big Idea, Steps, and key words aloud"
-                >
-                  {lessonAudioPlaying ? (
-                    <>
-                      <VolumeX className="h-3.5 w-3.5 shrink-0" />
-                      <span>Stop Audio</span>
-                    </>
-                  ) : (
-                    <>
-                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                      <span>Listen to Lesson</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextRate: 0.85 | 1 = lessonAudioRate === 1 ? 0.85 : 1;
-                    setLessonAudioRate(nextRate);
-                    if (lessonAudioPlaying) {
-                      stopLessonAudio();
-                    }
-                  }}
-                  className="rounded-lg border-l border-slate-200 px-2 py-1 font-mono text-[10px] font-extrabold text-slate-600 hover:bg-white"
-                  title="Switch reading speed between 0.85x (calm/EAL) and 1.0x (normal)"
-                >
-                  {lessonAudioRate === 0.85 ? '0.85×' : '1.0×'}
-                </button>
-              </div>
+        {isRewardsHub && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'aviary' as const, label: 'Qatar Aviary & Shop', icon: Award },
+                  { id: 'trophies' as const, label: 'Trophies & Certs', icon: Trophy },
+                  { id: 'profile' as const, label: 'My Profile & Styles', icon: Star },
+                ] as const
+              ).map((sub) => {
+                const Icon = sub.icon;
+                const active = activeTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => openSecondaryTab(sub.id)}
+                    className={`inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      active
+                        ? 'bg-[#D98A16] text-white shadow-2xs'
+                        : 'text-slate-700 hover:bg-[#FFF8EB] hover:text-[#9A5D0A]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sub.label}</span>
+                  </button>
+                );
+              })}
             </div>
-
-            <PupilLabStarterAndBugJournal
-              student={liveStudent}
-              activeLesson={activeLesson}
-            />
+            <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[11px] font-extrabold text-slate-700">
+              <span className="rounded-lg bg-[#EEF3FF] px-2 py-0.5 text-[#1A3DA0]">
+                {awardsProfile.xp} Score
+              </span>
+              <span className="rounded-lg bg-[#FFF8EB] px-2 py-0.5 text-[#9A5D0A]">
+                Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
+              </span>
+              <span className="rounded-lg bg-[#ECFBF6] px-2 py-0.5 text-[#0B6650]">
+                Games: {totalGameHighScores}
+              </span>
+            </div>
           </div>
         )}
 
         {/* Live Anonymous Class Exit Ticket Poll (only shown while teacher opens a poll for this class) */}
         {db.settings.schedule.activeExitPoll &&
           db.settings.schedule.activeExitPoll.isOpen &&
-          db.settings.schedule.activeExitPoll.className === student.className && (
-            <section className="mb-6 rounded-2xl border-2 border-indigo-700 bg-indigo-50/70 p-4 sm:p-5 shadow-xs no-print space-y-3">
+          db.settings.schedule.activeExitPoll.className === liveStudent.className && (
+            <section className="mb-4 rounded-2xl border-2 border-indigo-700 bg-indigo-50/70 p-4 shadow-xs no-print space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800">
@@ -1532,7 +1401,7 @@ export function PupilPortal({
                       key={idx}
                       type="button"
                       onClick={() => dataService.voteExitPoll(liveStudent.code, idx)}
-                      className={`text-left rounded-xl border-2 px-4 py-2.5 text-xs sm:text-sm font-bold transition-all ${
+                      className={`min-h-[44px] text-left rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
                         chosen
                           ? 'border-indigo-800 bg-indigo-800 text-white shadow-xs'
                           : 'border-slate-300 bg-white text-slate-900 hover:border-indigo-500 hover:bg-indigo-50'
@@ -1546,6 +1415,14 @@ export function PupilPortal({
             </section>
           )}
 
+        <ErrorBoundary resetKey={activeTab} inline sectionLabel="Pupil Computing Portal">
+        <Suspense
+          fallback={
+            <div className="studio-card p-8 text-center text-sm font-semibold text-slate-500">
+              Loading your Computing studio…
+            </div>
+          }
+        >
         <StageReveal stageKey={activeTab}>
         {/* ======================== TAB A: WEEKLY LEARNING PACK (LESSON FIRST — ZERO DISTRACTION!) ======================== */}
         {activeTab === 'pack' && (
@@ -1582,391 +1459,15 @@ export function PupilPortal({
               </section>
             )}
 
-            {/* Highlighted Completed vs Uncompleted Lesson Progress & Game Unlock Strip */}
-            <section className="house-card-green bg-white px-4 py-4 sm:px-5 no-print space-y-3.5">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
-                        activeLessonUnlock.completedCount >= activeLessonUnlock.totalSteps
-                          ? 'bg-[#0F8B6D] text-white'
-                          : 'bg-[#D98A16]/15 text-[#92400E] border border-[#D98A16]/40'
-                      }`}
-                    >
-                      <CheckCircle2 className="h-4 w-4 shrink-0" />
-                      <span>
-                        Lesson Progress: {activeLessonUnlock.completedCount}/{activeLessonUnlock.totalSteps} Complete
-                      </span>
-                    </span>
-                    {activeLessonUnlock.completedCount < activeLessonUnlock.totalSteps && (
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#E04E32]/10 border border-[#E04E32]/30 px-2 py-0.5 text-[11px] font-extrabold text-[#B42318]">
-                        {activeLessonUnlock.totalSteps - activeLessonUnlock.completedCount} step
-                        {activeLessonUnlock.totalSteps - activeLessonUnlock.completedCount > 1 ? 's' : ''} left to finish
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs font-semibold text-[#475467]">
-                    {!controls.allowGames
-                      ? 'Your teacher has paused the Game Hub during this lesson.'
-                      : !controls.requireLessonBeforeGames || activeLessonUnlock.unlocked
-                        ? 'Brilliant work! Every finished step is green and your Game Hub is unlocked!'
-                        : 'Green steps are finished. Tap any amber step below to complete what is left and unlock today’s Game Hub.'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {controls.allowMagicalEgg && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('aviary')}
-                      className="tap-bouncy inline-flex items-center gap-1.5 rounded-xl border-2 border-[#D98A16]/45 bg-[#FEF3C7]/60 px-3 py-1.5 text-xs font-extrabold text-[#92400E]"
-                    >
-                      <Egg className="h-3.5 w-3.5 text-[#D98A16]" />
-                      <span>
-                        {pupilGamification.eggStage === 4
-                          ? 'Egg Ready to Hatch!'
-                          : `Egg ${pupilGamification.eggStage}/4 · ${pupilGamification.coins}c`}
-                      </span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab('games')}
-                    className={`tap-bouncy inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold ${
-                      controls.allowGames && (!controls.requireLessonBeforeGames || activeLessonUnlock.unlocked)
-                        ? `bg-[#0F8B6D] text-white ${equippedProfileEffects.buttonEffect.cssClass}`
-                        : 'border-2 border-[#111827]/15 bg-[#F7F6F2] text-[#475467]'
-                    }`}
-                  >
-                    <Gamepad2 className="h-3.5 w-3.5" />
-                    <span>
-                      {!controls.allowGames
-                        ? 'Games Paused'
-                        : !controls.requireLessonBeforeGames || activeLessonUnlock.unlocked
-                          ? 'Open Game Hub →'
-                          : 'Games Locked'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Explicit Completed (Green) vs Uncompleted (Amber/Red) Interactive Step Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {(
-                  [
-                    {
-                      id: 'guide' as const,
-                      num: '1',
-                      title: 'Lesson Guide & Slides',
-                      done: activeLessonUnlock.guideStudied,
-                      todoText: 'Tap to read guide →',
-                    },
-                    {
-                      id: 'goals' as const,
-                      num: '2',
-                      title: 'Rate My Goals',
-                      done: activeLessonUnlock.objectivesRated,
-                      todoText: 'Tap to rate goals →',
-                    },
-                    {
-                      id: 'checkin' as const,
-                      num: '3',
-                      title: 'Lesson Check-In',
-                      done: activeLessonUnlock.checkInDone,
-                      todoText: 'Tap to play quiz →',
-                    },
-                  ] as const
-                ).map((step) => (
-                  <button
-                    key={step.id}
-                    type="button"
-                    onClick={() => handleGoToLessonStep(step.id)}
-                    className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left transition-all min-w-0 ${
-                      step.done
-                        ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-xs'
-                        : 'border-[#D98A16] bg-amber-50/90 text-[#92400E] hover:bg-amber-100 hover:border-[#E04E32]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-black ${
-                          step.done
-                            ? 'bg-white text-[#0F8B6D]'
-                            : 'bg-[#D98A16] text-white animate-pulse'
-                        }`}
-                      >
-                        {step.done ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : step.num}
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-extrabold truncate">{step.title}</div>
-                        <div
-                          className={`text-[10px] font-bold truncate ${
-                            step.done ? 'text-emerald-100' : 'text-[#B45309]'
-                          }`}
-                        >
-                          {step.done ? 'Finished ✓' : step.todoText}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-black uppercase ${
-                        step.done
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[#E04E32] text-white'
-                      }`}
-                    >
-                      {step.done ? 'Done' : 'To Do'}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Compact Main + Game Scoreboard Strip on the Pupil Dashboard */}
-              <div className="mt-3 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono font-extrabold">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-[#2554D4]/10 px-2.5 py-1 text-[#1E3A8A]">
-                    <Star className="h-3.5 w-3.5 text-[#2554D4] fill-[#2554D4]" />
-                    Main Score: {awardsProfile.xp} pts
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-emerald-900">
-                    Bug Buster: {pupilGamification.gameHighScores.bugBuster}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-sky-50 border border-sky-200 px-2 py-1 text-sky-900">
-                    Sky Dash: {pupilGamification.gameHighScores.skyDash}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-1 text-amber-900">
-                    Treasure Hunt: {pupilGamification.gameHighScores.treasureHunt}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-lg bg-rose-50 border border-rose-200 px-2 py-1 text-rose-900">
-                    Vault Heist: {pupilGamification.gameHighScores.vaultHeist}
-                  </span>
-                </div>
-                <span className="text-[11px] font-bold text-[#475467]">
-                  Games Best Total: <strong className="text-[#111827]">{totalGameHighScores} pts</strong>
-                </span>
-              </div>
-            </section>
-
-            {/* Current Term Weekly Timeline (Hidden when teacher locks pupils onto one focus lesson) */}
-            {!forcedLesson?.lockedToLesson && (
-            <section className="house-card-blue p-5 no-print space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-indigo-800">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>
-                      {selectedTerm} Weekly Learning Pack · {student.yearGroup}
-                    </span>
-                    <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-900">
-                      {formatShortQatarDate(termContext.isoDate)} · {termContext.localTimeLabel}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {isViewingPastTerm
-                      ? `Looking back at your ${selectedTerm} lessons. Tap Return to go back to ${termContext.currentTerm} whenever you are ready.`
-                      : 'Here are your Computing lessons for this term. Tap a week below to open its guide, slides and Check-In.'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {isViewingPastTerm ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedTerm(termContext.currentTerm);
-                        setShowPastLearning(false);
-                      }}
-                      className="studio-btn-primary text-xs px-3.5 py-1.5 whitespace-nowrap"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      Return to {termContext.currentTerm}
-                    </button>
-                  ) : (
-                    controls.allowPastLearning &&
-                    termContext.pastTerms.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowPastLearning((prev) => !prev)}
-                        className="studio-btn-secondary text-xs px-3.5 py-1.5 whitespace-nowrap"
-                      >
-                        <History className="h-3.5 w-3.5 text-slate-600" />
-                        Past Learning ({termContext.pastTerms.length})
-                        {showPastLearning ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    )
-                  )}
-                </div>
-              </div>
-
-              {/* Collapsible Past Learning Drawer — only shown when allowed and chosen */}
-              {controls.allowPastLearning && termContext.pastTerms.length > 0 && (showPastLearning || isViewingPastTerm) && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
-                  <div className="flex items-center gap-2 text-xs text-amber-950">
-                    <History className="h-4 w-4 text-amber-700 shrink-0" />
-                    <span className="font-bold">Past Learning:</span>
-                    <span className="text-amber-900">
-                      Open an earlier term only when you want to revise previous units.
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {termContext.pastTerms.map((pastTerm) => {
-                      const active = selectedTerm === pastTerm;
-                      const unitSpan = pastTerm === 'Term 1' ? '(Units 1–2)' : '(Units 3–4)';
-                      return (
-                        <button
-                          key={pastTerm}
-                          type="button"
-                          onClick={() => setSelectedTerm(pastTerm)}
-                          className={`rounded-lg border px-3 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
-                            active
-                              ? 'border-amber-900 bg-amber-700 text-white shadow-xs'
-                              : 'border-amber-300 bg-white text-amber-950 hover:bg-amber-100'
-                          }`}
-                        >
-                          {pastTerm} {unitSpan}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              <div className="flex gap-2.5 overflow-x-auto pb-2">
-                {resolvedSlots.map((slot) => {
-                  if (slot.status === 'holiday') {
-                    return (
-                      <div
-                        key={slot.week.id}
-                        className="flex w-[176px] h-[94px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-3.5 py-2.5 text-left"
-                      >
-                        <span className="font-mono text-[11px] font-bold text-amber-800 truncate whitespace-nowrap">
-                          {slot.week.label}
-                        </span>
-                        <span className="text-xs font-semibold text-amber-950 truncate whitespace-nowrap">
-                          Holiday Break
-                        </span>
-                        <span className="font-mono text-[10px] text-amber-800/80 truncate whitespace-nowrap">
-                          {slot.week.dateRangeLabel}
-                        </span>
-                      </div>
-                    );
-                  }
-
-                  const isLocked = slot.status === 'locked' || !slot.lesson;
-                  const isSelected = activeSlot?.week.id === slot.week.id;
-                  const isCurrent = slot.status === 'current';
-                  const slotScore = slot.lesson
-                    ? db.gameScores.find(
-                        (s) => s.studentCode === student.code && s.lessonId === slot.lesson?.id
-                      )
-                    : undefined;
-                  const hasAid = slot.lesson
-                    ? db.assignedAids.some(
-                        (aid) =>
-                          aid.lessonId === slot.lesson?.id &&
-                          ((aid.targetType === 'pupil' && aid.targetId === student.code) ||
-                            (aid.targetType === 'class' && aid.targetId === student.className))
-                      )
-                    : false;
-
-                  if (isLocked) {
-                    return (
-                      <div
-                        key={slot.week.id}
-                        title={`Unlocks ${formatShortQatarDate(slot.week.startDate)}`}
-                        className="flex w-[176px] h-[94px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-[#111827]/12 bg-[#F7F6F2] px-3.5 py-2.5 text-left opacity-75"
-                      >
-                        <div className="flex items-center justify-between gap-2 w-full">
-                          <span className="font-mono text-[11px] font-bold text-[#475467] truncate whitespace-nowrap">
-                            {slot.week.label}
-                          </span>
-                          <Lock className="h-3 w-3 text-[#475467] shrink-0" />
-                        </div>
-                        <p className="text-xs font-semibold text-[#475467] truncate whitespace-nowrap">
-                          {slot.lesson?.title ?? 'Upcoming Lesson'}
-                        </p>
-                        <span className="font-mono text-[10px] text-[#475467] truncate whitespace-nowrap">
-                          Unlocks {slot.week.dateRangeLabel.split('–')[0].trim()}
-                        </span>
-                      </div>
-                    );
-                  }
-
-                  return (
-                    <button
-                      key={slot.week.id}
-                      type="button"
-                      onClick={() => setSelectedWeekId(slot.week.id)}
-                      className={`flex w-[176px] h-[94px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-all ${
-                        isSelected
-                          ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
-                          : isCurrent
-                            ? 'border-[#2554D4] bg-[#2554D4]/8 text-[#111827] hover:bg-[#2554D4]/14'
-                            : 'border-[#111827]/15 bg-white text-[#111827] hover:border-[#2554D4]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
-                        <span
-                          className={`font-mono text-[11px] font-bold truncate whitespace-nowrap ${
-                            isSelected ? 'text-white/90' : 'text-[#2554D4]'
-                          }`}
-                        >
-                          {slot.week.label}
-                          {isCurrent ? ' · Now' : ''}
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                          {hasAid && (
-                            <Gift
-                              className={`h-3.5 w-3.5 ${
-                                isSelected ? 'text-amber-300' : 'text-[#D98A16]'
-                              }`}
-                            />
-                          )}
-                          {slotScore && slotScore.bestScorePct >= 80 && (
-                            <CheckCircle2
-                              className={`h-3.5 w-3.5 ${
-                                isSelected ? 'text-emerald-300' : 'text-[#0F8B6D]'
-                              }`}
-                            />
-                          )}
-                        </div>
-                      </div>
-                      <p
-                        className={`w-full text-xs font-semibold truncate whitespace-nowrap ${
-                          isSelected ? 'text-white' : 'text-[#111827]'
-                        }`}
-                        title={slot.lesson?.title}
-                      >
-                        {slot.lesson?.title}
-                      </p>
-                      <span
-                        className={`w-full font-mono text-[10px] truncate whitespace-nowrap ${
-                          isSelected ? 'text-white/80' : 'text-[#475467]'
-                        }`}
-                      >
-                        {slot.week.dateRangeLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-            )}
-
             {/* Empty state if Term 3 hasn't unlocked yet */}
             {!activeLesson || !activeUnit ? (
-              <section className="studio-card p-10 text-center space-y-3">
+              <section className="studio-card p-8 text-center space-y-3">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
                   <Lock className="h-5 w-5" />
                 </div>
-                <h2 className="font-display text-lg font-bold text-slate-900">
+                <h1 className="font-display text-lg font-bold text-slate-900">
                   {selectedTerm} Lessons Unlock Automatically on Schedule
-                </h2>
+                </h1>
                 <p className="mx-auto max-w-md text-sm text-slate-600">
                   {selectedTerm === 'Term 3'
                     ? 'Term 3 (Units 5 & 6) begins on Sunday 4 April 2027. Switch to Term 1 or Term 2 to revise your unlocked lessons!'
@@ -1978,7 +1479,7 @@ export function PupilPortal({
                   <button
                     type="button"
                     onClick={() => setSelectedTerm('Term 2')}
-                    className="studio-btn-primary text-xs"
+                    className="studio-btn-primary text-xs min-h-[44px]"
                   >
                     Return to Term 2 Lessons
                   </button>
@@ -1987,7 +1488,7 @@ export function PupilPortal({
                   <button
                     type="button"
                     onClick={() => setSelectedTerm('Term 1')}
-                    className="studio-btn-primary text-xs"
+                    className="studio-btn-primary text-xs min-h-[44px]"
                   >
                     Open Term 1 Lessons
                   </button>
@@ -1995,48 +1496,7 @@ export function PupilPortal({
               </section>
             ) : (
               <>
-                {/* Assigned Help Pack Banner from Mr. Mohammed Omar */}
-                {assignedAidsForLesson.length > 0 && (
-                  <section className="studio-card lesson-frame-marigold bg-[#D98A16]/8 p-5 no-print">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="flex items-start gap-3.5">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
-                          <Gift className="h-5 w-5" />
-                        </div>
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-amber-900">
-                            <span>From {teacherName} — Assigned Help Pack</span>
-                            <span className="rounded-md bg-amber-200/80 px-2 py-0.5 text-[11px] font-semibold">
-                              {assignedAidsForLesson.length}{' '}
-                              {assignedAidsForLesson.length === 1 ? 'Guide' : 'Guides'}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-sm text-amber-950">
-                            {assignedAidsForLesson[0].teacherNote ||
-                              'Open your extra step-by-step help card to boost your confidence with this week’s Computing lesson.'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {assignedAidsForLesson.map((aid) => (
-                          <button
-                            key={aid.id}
-                            type="button"
-                            onClick={() => handleOpenAssignedAid(aid)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-700 active:scale-95 transition-all whitespace-nowrap shadow-xs"
-                          >
-                            <BookOpen className="h-3.5 w-3.5" />
-                            {aid.aidTitle}
-                            {aid.openedByPupil && <Check className="h-3.5 w-3.5" />}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </section>
-                )}
-
-                {/* Lesson Hero Header + Clean 3-Mode Symmetrical Sub-Tabs */}
+                {/* Compact Unified Mission & Lesson Hero Card (Title + Steps + Audio + Starters above the fold) */}
                 <section className="studio-card lesson-frame-ink overflow-hidden">
                   <div className="grid h-1.5 w-full grid-cols-4" aria-hidden="true">
                     <div className="bg-[#2554D4]" />
@@ -2044,103 +1504,477 @@ export function PupilPortal({
                     <div className="bg-[#0F8B6D]" />
                     <div className="bg-[#D98A16]" />
                   </div>
-                  <div className="p-5 sm:p-7">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-xs font-medium text-slate-500 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        <span className="shrink-0 font-semibold text-indigo-800">
-                          {activeSlot?.week.label} · Lesson {activeLesson.lessonNumber}
+                  <div className="p-4 sm:p-5 space-y-3">
+                    {/* Row 1: Meta + Switch Week + Compact 3-Step Pills */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-600 min-w-0">
+                        <span className="rounded-md bg-[#EEF3FF] px-2 py-0.5 font-extrabold text-[#1A3DA0]">
+                          {activeSlot?.week.label ?? activeUnit.term} · Lesson {activeLesson.lessonNumber}
                         </span>
-                        <span className="shrink-0" aria-hidden="true">·</span>
-                        <span className="shrink-0">{activeUnit.term}</span>
-                        <span className="shrink-0" aria-hidden="true">·</span>
-                        <span className="shrink-0">{activeUnit.title}</span>
-                        {activeSlot?.week.specialEvent && (
-                          <>
-                            <span className="shrink-0" aria-hidden="true">·</span>
-                            <span className="shrink-0 font-semibold text-amber-700">
-                              {activeSlot.week.specialEvent}
-                            </span>
-                          </>
+                        <span className="truncate font-bold text-slate-700">
+                          {activeUnit.title}
+                        </span>
+                        {!forcedLesson?.lockedToLesson && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMissionDrawer((prev) => (prev === 'weeks' ? null : 'weeks'))
+                            }
+                            className={`no-print inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                              missionDrawer === 'weeks'
+                                ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                                : 'border-slate-300 bg-white text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]'
+                            }`}
+                          >
+                            <Calendar className="h-3.5 w-3.5" />
+                            <span>Switch Week</span>
+                            {missionDrawer === 'weeks' ? (
+                              <ChevronUp className="h-3 w-3" />
+                            ) : (
+                              <ChevronDown className="h-3 w-3" />
+                            )}
+                          </button>
                         )}
                       </div>
-                      <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-                        {activeLesson.title}
-                      </h1>
-                      <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-slate-600">
-                        <span className="font-semibold text-slate-900">Learning Objective: </span>
-                        {activeLesson.learningObjective}
-                      </p>
-                    </div>
-                    <div className="shrink-0">
-                      <SpeechButton
-                        size="md"
-                        text={`${activeSlot?.week.label ?? ''}, Lesson ${activeLesson.lessonNumber}: ${activeLesson.title}. Learning objective: ${activeLesson.learningObjective}`}
-                        label="Read learning objective aloud"
-                      />
-                    </div>
-                  </div>
 
-                  {/* Symmetrical Equal-Size Sub-Navigation inside the Lesson */}
-                  <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-slate-200 pt-4 no-print">
-                    <button
-                      type="button"
-                      onClick={() => setLessonSubTab('learn')}
-                      className={`h-10 w-full justify-center px-3 text-xs sm:text-sm ${
-                        lessonSubTab === 'learn'
-                          ? 'studio-tab-active'
-                          : 'studio-tab-inactive'
-                      }`}
-                      title="1. Learn & Home Guide"
-                    >
-                      <Compass className="h-4 w-4 shrink-0" />
-                      <span className="truncate">1. Learn &amp; Home Guide</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setLessonSubTab('presentation');
-                        if (activeLesson) {
-                          dataService.markLessonStepCompleted(student.code, activeLesson.id, 'slidesViewed');
-                        }
-                      }}
-                      className={`h-10 w-full justify-center px-3 text-xs sm:text-sm ${
-                        lessonSubTab === 'presentation'
-                          ? 'studio-tab-active'
-                          : 'studio-tab-inactive'
-                      }`}
-                      title="2. Presentation & AI Coach"
-                    >
-                      <Presentation className="h-4 w-4 shrink-0" />
-                      <span className="truncate">2. Slides &amp; AI Coach</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLessonSubTab('checkin')}
-                      className={`h-10 w-full justify-center px-3 text-xs sm:text-sm ${
-                        lessonSubTab === 'checkin'
-                          ? 'studio-tab-active'
-                          : 'studio-tab-inactive'
-                      }`}
-                      title="3. AfL Check-In & Mini-Game"
-                    >
-                      <Gamepad2 className="h-4 w-4 shrink-0" />
-                      <span className="truncate">3. Check-In &amp; Game</span>
-                      {activeLessonScore && (
-                        <span
-                          className={`ml-1 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold ${
-                            lessonSubTab === 'checkin'
-                              ? 'bg-white/20 text-white'
-                              : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                      {/* Compact Clickable 3-Step Mission Progress */}
+                      <div className="no-print flex flex-wrap items-center gap-1.5">
+                        {(
+                          [
+                            { id: 'guide' as const, label: '1. Guide', done: activeLessonUnlock.guideStudied },
+                            { id: 'goals' as const, label: '2. Goals', done: activeLessonUnlock.objectivesRated },
+                            { id: 'checkin' as const, label: '3. Quiz', done: activeLessonUnlock.checkInDone },
+                          ] as const
+                        ).map((step) => (
+                          <button
+                            key={step.id}
+                            type="button"
+                            onClick={() => handleGoToLessonStep(step.id)}
+                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-extrabold transition-colors ${
+                              step.done
+                                ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
+                                : 'border-[#D98A16] bg-amber-50 text-[#92400E] hover:bg-amber-100'
+                            }`}
+                          >
+                            {step.done ? (
+                              <Check className="h-3 w-3 stroke-[3]" />
+                            ) : (
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#D98A16]" />
+                            )}
+                            <span>{step.label}</span>
+                          </button>
+                        ))}
+                        {controls.allowGames &&
+                          (!controls.requireLessonBeforeGames || activeLessonUnlock.unlocked) && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveTab('games')}
+                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[#0F8B6D] px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-[#0B6650] ${equippedProfileEffects.buttonEffect.cssClass}`}
+                            >
+                              <Gamepad2 className="h-3.5 w-3.5" />
+                              <span>Game Hub</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          )}
+                      </div>
+                    </div>
+
+                    {/* Row 2: Lesson Title + Objective + Quick Action Chips */}
+                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight">
+                          {activeLesson.title}
+                        </h1>
+                        <p className="text-sm leading-snug text-slate-600">
+                          <span className="font-bold text-slate-900">Goal: </span>
+                          {activeLesson.learningObjective}
+                        </p>
+                      </div>
+
+                      <div className="no-print flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={handleToggleLessonAudio}
+                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                            lessonAudioPlaying
+                              ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                              : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                          }`}
+                          aria-label={lessonAudioPlaying ? 'Stop reading lesson aloud' : 'Listen to lesson aloud'}
+                        >
+                          {lessonAudioPlaying ? (
+                            <VolumeX className="h-3.5 w-3.5" />
+                          ) : (
+                            <Volume2 className="h-3.5 w-3.5 text-[#2554D4]" />
+                          )}
+                          <span>{lessonAudioPlaying ? 'Stop' : 'Listen'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setLessonAudioRate((r) => (r === 1 ? 0.85 : 1))
+                          }
+                          title="Switch narration speed (normal or slower)"
+                          className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-extrabold text-slate-700 hover:bg-slate-50"
+                        >
+                          {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMissionDrawer((prev) => (prev === 'starter' ? null : 'starter'))
+                          }
+                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                            missionDrawer === 'starter'
+                              ? 'border-[#D98A16] bg-[#D98A16] text-white'
+                              : starterDoneToday
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
+                                : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
                           }`}
                         >
-                          {activeLessonScore.bestScorePct}%
-                        </span>
-                      )}
-                    </button>
-                  </div>
+                          {starterDoneToday ? (
+                            <Flame className="h-3.5 w-3.5 text-emerald-600" />
+                          ) : (
+                            <Zap className="h-3.5 w-3.5 text-amber-600" />
+                          )}
+                          <span>60s Starter</span>
+                          {starterStreak > 0 && (
+                            <span className="rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-900">
+                              {starterStreak}d
+                            </span>
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMissionDrawer((prev) => (prev === 'bugs' ? null : 'bugs'))
+                          }
+                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
+                            missionDrawer === 'bugs'
+                              ? 'border-rose-700 bg-rose-700 text-white'
+                              : 'border-rose-200 bg-rose-50/70 text-rose-900 hover:bg-rose-100'
+                          }`}
+                        >
+                          <Bug className="h-3.5 w-3.5" />
+                          <span>Bug Journal</span>
+                          {openBugCount > 0 && (
+                            <span className="rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                              {openBugCount}
+                            </span>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Row 3: Clean 3-Mode Lesson Switcher */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-slate-200 pt-3 no-print">
+                      <button
+                        type="button"
+                        onClick={() => setLessonSubTab('learn')}
+                        className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
+                          lessonSubTab === 'learn'
+                            ? 'studio-tab-active'
+                            : 'studio-tab-inactive'
+                        }`}
+                      >
+                        <Compass className="h-4 w-4 shrink-0" />
+                        <span className="truncate">1. Learn &amp; Steps</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLessonSubTab('presentation');
+                          if (activeLesson) {
+                            dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
+                          }
+                        }}
+                        className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
+                          lessonSubTab === 'presentation'
+                            ? 'studio-tab-active'
+                            : 'studio-tab-inactive'
+                        }`}
+                      >
+                        <Presentation className="h-4 w-4 shrink-0" />
+                        <span className="truncate">2. Slides &amp; AI Coach</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLessonSubTab('checkin')}
+                        className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
+                          lessonSubTab === 'checkin'
+                            ? 'studio-tab-active'
+                            : 'studio-tab-inactive'
+                        }`}
+                      >
+                        <Gamepad2 className="h-4 w-4 shrink-0" />
+                        <span className="truncate">3. Check-In &amp; Game</span>
+                        {activeLessonScore && (
+                          <span
+                            className={`ml-1 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                              lessonSubTab === 'checkin'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
+                            }`}
+                          >
+                            {activeLessonScore.bestScorePct}%
+                          </span>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </section>
+
+                {/* On-Demand Expandable Drawer: 60s Lab Starter OR My Bug Journal */}
+                {(missionDrawer === 'starter' || missionDrawer === 'bugs') && (
+                  <PupilLabStarterAndBugJournal
+                    student={liveStudent}
+                    activeLesson={activeLesson}
+                    externalPanel={missionDrawer}
+                    onExternalPanelChange={(panel) => setMissionDrawer(panel)}
+                  />
+                )}
+
+                {/* On-Demand Collapsible Week 1–12 & Past Learning Picker */}
+                {missionDrawer === 'weeks' && !forcedLesson?.lockedToLesson && (
+                  <section className="house-card-blue p-4 no-print space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-indigo-900">
+                        <Calendar className="h-3.5 w-3.5" />
+                        <span>
+                          {selectedTerm} Lessons · {liveStudent.yearGroup}
+                        </span>
+                        <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-bold">
+                          {formatShortQatarDate(termContext.isoDate)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isViewingPastTerm ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedTerm(termContext.currentTerm);
+                              setShowPastLearning(false);
+                            }}
+                            className="studio-btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                            Return to {termContext.currentTerm}
+                          </button>
+                        ) : (
+                          controls.allowPastLearning &&
+                          termContext.pastTerms.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setShowPastLearning((prev) => !prev)}
+                              className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
+                            >
+                              <History className="h-3.5 w-3.5 text-slate-600" />
+                              Past Learning ({termContext.pastTerms.length})
+                            </button>
+                          )
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setMissionDrawer(null)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100"
+                          aria-label="Close week switcher"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {controls.allowPastLearning &&
+                      termContext.pastTerms.length > 0 &&
+                      (showPastLearning || isViewingPastTerm) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2">
+                          <span className="text-xs font-bold text-amber-950">Revise an earlier term:</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {termContext.pastTerms.map((pastTerm) => {
+                              const active = selectedTerm === pastTerm;
+                              const unitSpan = pastTerm === 'Term 1' ? '(Units 1–2)' : '(Units 3–4)';
+                              return (
+                                <button
+                                  key={pastTerm}
+                                  type="button"
+                                  onClick={() => setSelectedTerm(pastTerm)}
+                                  className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
+                                    active
+                                      ? 'border-amber-900 bg-amber-700 text-white'
+                                      : 'border-amber-300 bg-white text-amber-950 hover:bg-amber-100'
+                                  }`}
+                                >
+                                  {pastTerm} {unitSpan}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                    <div className="flex gap-2 overflow-x-auto pb-1.5">
+                      {resolvedSlots.map((slot) => {
+                        if (slot.status === 'holiday') {
+                          return (
+                            <div
+                              key={slot.week.id}
+                              className="flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2 text-left"
+                            >
+                              <span className="font-mono text-[11px] font-bold text-amber-800 truncate">
+                                {slot.week.label}
+                              </span>
+                              <span className="text-xs font-semibold text-amber-950 truncate">
+                                Holiday Break
+                              </span>
+                              <span className="font-mono text-[10px] text-amber-800/80 truncate">
+                                {slot.week.dateRangeLabel}
+                              </span>
+                            </div>
+                          );
+                        }
+
+                        const isLocked = slot.status === 'locked' || !slot.lesson;
+                        const isSelected = activeSlot?.week.id === slot.week.id;
+                        const isCurrent = slot.status === 'current';
+                        const slotScore = slot.lesson
+                          ? db.gameScores.find(
+                              (s) => s.studentCode === liveStudent.code && s.lessonId === slot.lesson?.id
+                            )
+                          : undefined;
+                        const hasAid = slot.lesson
+                          ? db.assignedAids.some(
+                              (aid) =>
+                                aid.lessonId === slot.lesson?.id &&
+                                ((aid.targetType === 'pupil' && aid.targetId === liveStudent.code) ||
+                                  (aid.targetType === 'class' && aid.targetId === liveStudent.className))
+                            )
+                          : false;
+
+                        if (isLocked) {
+                          return (
+                            <div
+                              key={slot.week.id}
+                              title={`Unlocks ${formatShortQatarDate(slot.week.startDate)}`}
+                              className="flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-[#111827]/12 bg-[#F7F6F2] px-3 py-2 text-left opacity-75"
+                            >
+                              <div className="flex items-center justify-between gap-2 w-full">
+                                <span className="font-mono text-[11px] font-bold text-[#475467] truncate">
+                                  {slot.week.label}
+                                </span>
+                                <Lock className="h-3 w-3 text-[#475467] shrink-0" />
+                              </div>
+                              <p className="text-xs font-semibold text-[#475467] truncate">
+                                {slot.lesson?.title ?? 'Upcoming Lesson'}
+                              </p>
+                              <span className="font-mono text-[10px] text-[#475467] truncate">
+                                Unlocks {slot.week.dateRangeLabel.split('–')[0].trim()}
+                              </span>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <button
+                            key={slot.week.id}
+                            type="button"
+                            onClick={() => {
+                              setSelectedWeekId(slot.week.id);
+                              setMissionDrawer(null);
+                            }}
+                            className={`flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border px-3 py-2 text-left transition-all ${
+                              isSelected
+                                ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
+                                : isCurrent
+                                  ? 'border-[#2554D4] bg-[#2554D4]/8 text-[#111827] hover:bg-[#2554D4]/14'
+                                  : 'border-[#111827]/15 bg-white text-[#111827] hover:border-[#2554D4]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
+                              <span
+                                className={`font-mono text-[11px] font-bold truncate ${
+                                  isSelected ? 'text-white/90' : 'text-[#2554D4]'
+                                }`}
+                              >
+                                {slot.week.label}
+                                {isCurrent ? ' · Now' : ''}
+                              </span>
+                              <div className="flex items-center gap-1 shrink-0">
+                                {hasAid && (
+                                  <Gift
+                                    className={`h-3.5 w-3.5 ${
+                                      isSelected ? 'text-amber-300' : 'text-[#D98A16]'
+                                    }`}
+                                  />
+                                )}
+                                {slotScore && slotScore.bestScorePct >= 80 && (
+                                  <CheckCircle2
+                                    className={`h-3.5 w-3.5 ${
+                                      isSelected ? 'text-emerald-300' : 'text-[#0F8B6D]'
+                                    }`}
+                                  />
+                                )}
+                              </div>
+                            </div>
+                            <p
+                              className={`w-full text-xs font-semibold truncate ${
+                                isSelected ? 'text-white' : 'text-[#111827]'
+                              }`}
+                              title={slot.lesson?.title}
+                            >
+                              {slot.lesson?.title}
+                            </p>
+                            <span
+                              className={`w-full font-mono text-[10px] truncate ${
+                                isSelected ? 'text-white/80' : 'text-[#475467]'
+                              }`}
+                            >
+                              {slot.week.dateRangeLabel}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                )}
+
+                {/* Assigned Help Pack Banner from Mr. Mohammed Omar (compact strip when present) */}
+                {assignedAidsForLesson.length > 0 && (
+                  <section className="studio-card lesson-frame-marigold bg-[#D98A16]/8 px-4 py-3 no-print">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
+                          <Gift className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-amber-950 truncate">
+                            From {teacherName} — Assigned Help Pack ({assignedAidsForLesson.length})
+                          </p>
+                          {assignedAidsForLesson[0].teacherNote && (
+                            <p className="text-xs text-amber-900 truncate">
+                              {assignedAidsForLesson[0].teacherNote}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {assignedAidsForLesson.map((aid) => (
+                          <button
+                            key={aid.id}
+                            type="button"
+                            onClick={() => handleOpenAssignedAid(aid)}
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
+                          >
+                            <BookOpen className="h-3.5 w-3.5" />
+                            <span>{aid.aidTitle}</span>
+                            {aid.openedByPupil && <Check className="h-3.5 w-3.5" />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+                )}
 
                 {/* Automated RAG Adaptive Support Pack, Teacher WWW/EBI Feedback & Positive Commendations */}
                 <PupilAdaptiveFeedbackPanel
@@ -2167,7 +2001,7 @@ export function PupilPortal({
                     weekLabel={activeSlot?.week.label}
                     dateRangeLabel={activeSlot?.week.dateRangeLabel}
                     onStartCheckIn={() => {
-                      dataService.markLessonStepCompleted(student.code, activeLesson.id, 'guideStudied');
+                      dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
                       setLessonSubTab('checkin');
                     }}
                     onOpenScratchGuide={() => {
@@ -2358,7 +2192,7 @@ export function PupilPortal({
                     <section>
                       {miniGameUnlocked ? (
                         <MiniGameEngine
-                          student={student}
+                          student={liveStudent}
                           unit={activeUnit}
                           unitLessons={unitLessons}
                           lesson={activeLesson}
@@ -2419,8 +2253,8 @@ export function PupilPortal({
                                   setReflectionDraft(chipText);
                                   if (activeUnit && activeLesson && activeLesson.objectives.length > 0) {
                                     dataService.saveLessonReflection({
-                                      studentCode: student.code,
-                                      className: student.className,
+                                      studentCode: liveStudent.code,
+                                      className: liveStudent.className,
                                       unitId: activeUnit.id,
                                       lessonId: activeLesson.id,
                                       firstObjectiveId: activeLesson.objectives[0].id,
@@ -2496,7 +2330,7 @@ export function PupilPortal({
                   Unit Journey — {displayedJourneyUnit.title}
                 </h1>
                 <p className="mt-1 text-sm leading-relaxed text-slate-600">
-                  Track every lesson across {student.yearGroup}. Tap any earlier Red or Amber objective once you have mastered it to level up to Green.
+                  Track every lesson across {liveStudent.yearGroup}. Tap any earlier Red or Amber objective once you have mastered it to level up to Green.
                 </p>
               </div>
             </div>
@@ -2606,7 +2440,7 @@ export function PupilPortal({
                     const isUnlocked = slot.status === 'current' || slot.status === 'unlocked';
                     const isSelectedWeek = slot.week.id === selectedWeekId;
                     const slotLesson = slot.lesson!;
-                    const slotUnlock = dataService.getLessonUnlockStatus(student.code, slotLesson.id);
+                    const slotUnlock = dataService.getLessonUnlockStatus(liveStudent.code, slotLesson.id);
                     const done = slotUnlock.unlocked;
                     return (
                       <button
@@ -2656,10 +2490,10 @@ export function PupilPortal({
             <div className="space-y-4">
               {journeyLessons.map((lesson) => {
                 const lessonAssessments = db.assessments.filter(
-                  (a) => a.studentCode === student.code && a.lessonId === lesson.id
+                  (a) => a.studentCode === liveStudent.code && a.lessonId === lesson.id
                 );
                 const score = db.gameScores.find(
-                  (s) => s.studentCode === student.code && s.lessonId === lesson.id
+                  (s) => s.studentCode === liveStudent.code && s.lessonId === lesson.id
                 );
                 const matchedSlot = resolvedSlots.find((s) => s.lesson?.id === lesson.id) ?? null;
                 const isSlotUnlocked =
@@ -2668,7 +2502,7 @@ export function PupilPortal({
                 const isAbsent = lessonAssessments.some((a) => a.absent);
                 const isCurrent = activeLesson?.id === lesson.id;
                 const isExpanded = expandedLessons[lesson.id] ?? true;
-                const isLessonDone = dataService.getLessonUnlockStatus(student.code, lesson.id).unlocked;
+                const isLessonDone = dataService.getLessonUnlockStatus(liveStudent.code, lesson.id).unlocked;
 
                 const openWeekMaterial = (sub: LessonSubTab) => {
                   if (!matchedSlot || !isSlotUnlocked) return;
@@ -3008,7 +2842,7 @@ export function PupilPortal({
 
             {wordTabMode === 'magic' ? (
               <MagicalWordRealm
-                student={student}
+                student={liveStudent}
                 unit={displayedWordWallUnit}
                 unitLessons={wordWallUnitLessons}
               />
@@ -3347,6 +3181,8 @@ export function PupilPortal({
           />
         )}
         </StageReveal>
+        </Suspense>
+        </ErrorBoundary>
       </main>
 
       {/* Assigned Help Pack Modal */}
@@ -3467,7 +3303,7 @@ export function PupilPortal({
               <button
                 type="button"
                 onClick={() => {
-                  dataService.markAssignedAidOpened(openHelpModal.assigned.id, student.code);
+                  dataService.markAssignedAidOpened(openHelpModal.assigned.id, liveStudent.code);
                   setOpenHelpModal(null);
                 }}
                 className="studio-btn-primary text-xs px-4 py-2"
@@ -3545,71 +3381,81 @@ export function PupilPortal({
           rankLevel={awardsProfile.rank.level}
           onClose={() => setActiveGameWindow(null)}
         >
-          {activeGameWindow === 'bugbuster' && (
-            <BugBusterDefenseGame
-              student={liveStudent}
-              gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
-              questions={gameWindowQuestions}
-              mainTotalScore={awardsProfile.xp}
-              onBack={() => setActiveGameWindow(null)}
-            />
-          )}
-          {activeGameWindow === 'skydash' && (
-            <SkyDashGame
-              student={liveStudent}
-              gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
-              questions={gameWindowQuestions}
-              mainTotalScore={awardsProfile.xp}
-              onBack={() => setActiveGameWindow(null)}
-            />
-          )}
-          {activeGameWindow === 'vault' && (
-            <VaultHeistGame
-              student={liveStudent}
-              gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
-              questions={gameWindowQuestions}
-              mainTotalScore={awardsProfile.xp}
-              onBack={() => setActiveGameWindow(null)}
-            />
-          )}
-          {activeGameWindow === 'treasure' && (
-            <TreasureHuntGame
-              student={liveStudent}
-              gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
-              questions={gameWindowQuestions}
-              mainTotalScore={awardsProfile.xp}
-              onBack={() => setActiveGameWindow(null)}
-            />
-          )}
-          {activeGameWindow === 'maze-runner' && (
-            <AlgorithmMazeRunnerGame
-              student={liveStudent}
-              bestScore={pupilGamification.gameHighScores.mazeRunner ?? 0}
-              mainTotalScore={awardsProfile.xp}
-              onBack={() => setActiveGameWindow(null)}
-            />
-          )}
-          {activeGameWindow === 'phish-guard' && (
-            <PhishOrSafeGame
-              student={liveStudent}
-              bestScore={pupilGamification.gameHighScores.phishGuard ?? 0}
-              mainTotalScore={awardsProfile.xp}
-              onBack={() => setActiveGameWindow(null)}
-            />
-          )}
-          {activeGameWindow === 'binary-blitz' && (
-            <BinaryBlitzGame
-              student={liveStudent}
-              bestScore={pupilGamification.gameHighScores.binaryBlitz ?? 0}
-              mainTotalScore={awardsProfile.xp}
-              onBack={() => setActiveGameWindow(null)}
-            />
-          )}
+          <ErrorBoundary resetKey={activeGameWindow} inline sectionLabel="Arcade Mini-Game">
+            <Suspense
+              fallback={
+                <div className="p-10 text-center text-sm font-bold text-slate-500">
+                  Loading game arena…
+                </div>
+              }
+            >
+              {activeGameWindow === 'bugbuster' && (
+                <BugBusterDefenseGame
+                  student={liveStudent}
+                  gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
+                  questions={gameWindowQuestions}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'skydash' && (
+                <SkyDashGame
+                  student={liveStudent}
+                  gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
+                  questions={gameWindowQuestions}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'vault' && (
+                <VaultHeistGame
+                  student={liveStudent}
+                  gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
+                  questions={gameWindowQuestions}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'treasure' && (
+                <TreasureHuntGame
+                  student={liveStudent}
+                  gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
+                  questions={gameWindowQuestions}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'maze-runner' && (
+                <AlgorithmMazeRunnerGame
+                  student={liveStudent}
+                  bestScore={pupilGamification.gameHighScores.mazeRunner ?? 0}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'phish-guard' && (
+                <PhishOrSafeGame
+                  student={liveStudent}
+                  bestScore={pupilGamification.gameHighScores.phishGuard ?? 0}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'binary-blitz' && (
+                <BinaryBlitzGame
+                  student={liveStudent}
+                  bestScore={pupilGamification.gameHighScores.binaryBlitz ?? 0}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+            </Suspense>
+          </ErrorBoundary>
         </GameChildWindow>
       )}
 
-      {/* Visual Computing Badges Dock at Bottom of Window (Earned = Active Colour, Unearned = Dimmed Icon) */}
-      {!activeGameWindow && (
+      {/* Visual Computing Badges Dock — scoped to Rewards Hub so My Lesson stays calm */}
+      {!activeGameWindow && isRewardsHub && (
         <PupilBadgeDock
           student={liveStudent}
           badges={awardsProfile.badges}

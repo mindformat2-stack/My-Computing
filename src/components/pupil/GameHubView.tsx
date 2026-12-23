@@ -12,7 +12,7 @@ import {
   Target,
   Trophy,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   AbilityTier,
@@ -26,16 +26,29 @@ import {
   ABILITY_TIER_META,
   buildCurriculumQuestionsForLesson,
 } from '../../utils/magicalBirds';
-import { BugBusterDefenseGame } from './games/BugBusterDefenseGame';
-import {
-  AlgorithmMazeRunnerGame,
-  BinaryBlitzGame,
-  PhishOrSafeGame,
-} from './games/ExtraComputingGames';
 import { GameChildWindow, type GameWindowAccent } from './games/GameChildWindow';
-import { SkyDashGame } from './games/SkyDashGame';
-import { TreasureHuntGame } from './games/TreasureHuntGame';
-import { VaultHeistGame } from './games/VaultHeistGame';
+
+const BugBusterDefenseGame = lazy(() =>
+  import('./games/BugBusterDefenseGame').then((m) => ({ default: m.BugBusterDefenseGame }))
+);
+const AlgorithmMazeRunnerGame = lazy(() =>
+  import('./games/ExtraComputingGames').then((m) => ({ default: m.AlgorithmMazeRunnerGame }))
+);
+const BinaryBlitzGame = lazy(() =>
+  import('./games/ExtraComputingGames').then((m) => ({ default: m.BinaryBlitzGame }))
+);
+const PhishOrSafeGame = lazy(() =>
+  import('./games/ExtraComputingGames').then((m) => ({ default: m.PhishOrSafeGame }))
+);
+const SkyDashGame = lazy(() =>
+  import('./games/SkyDashGame').then((m) => ({ default: m.SkyDashGame }))
+);
+const TreasureHuntGame = lazy(() =>
+  import('./games/TreasureHuntGame').then((m) => ({ default: m.TreasureHuntGame }))
+);
+const VaultHeistGame = lazy(() =>
+  import('./games/VaultHeistGame').then((m) => ({ default: m.VaultHeistGame }))
+);
 
 export type ActiveGameId =
   | null
@@ -380,10 +393,10 @@ export function GameHubView({
             <button
               type="button"
               onClick={() => onGoToLessonStep(nextStep.id)}
-              className="aaa-bevel-btn aaa-btn-green px-7 py-3 text-sm sm:text-base"
+              className="aaa-bevel-btn aaa-btn-green w-full sm:w-auto max-w-full whitespace-normal text-center px-5 sm:px-7 py-3 min-h-[44px] text-xs sm:text-base leading-snug"
             >
-              <span>Jump to Next Lesson Step: {nextStep.cta}</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>Next Step: {nextStep.cta}</span>
+              <ArrowRight className="h-4 w-4 shrink-0" />
             </button>
           </div>
         </section>
@@ -589,66 +602,74 @@ export function GameHubView({
           rankLevel={rankLevel}
           onClose={() => setLocalActiveGame(null)}
         >
-          {localActiveGame === 'treasure' && (
-            <TreasureHuntGame
-              student={student}
-              gamification={{ ...gamification, abilityTier: preferredTier }}
-              questions={questions}
-              mainTotalScore={mainTotalScore}
-              onBack={() => setLocalActiveGame(null)}
-            />
-          )}
-          {localActiveGame === 'skydash' && (
-            <SkyDashGame
-              student={student}
-              gamification={{ ...gamification, abilityTier: preferredTier }}
-              questions={questions}
-              mainTotalScore={mainTotalScore}
-              onBack={() => setLocalActiveGame(null)}
-            />
-          )}
-          {localActiveGame === 'bugbuster' && (
-            <BugBusterDefenseGame
-              student={student}
-              gamification={{ ...gamification, abilityTier: preferredTier }}
-              questions={questions}
-              mainTotalScore={mainTotalScore}
-              onBack={() => setLocalActiveGame(null)}
-            />
-          )}
-          {localActiveGame === 'vault' && (
-            <VaultHeistGame
-              student={student}
-              gamification={{ ...gamification, abilityTier: preferredTier }}
-              questions={questions}
-              mainTotalScore={mainTotalScore}
-              onBack={() => setLocalActiveGame(null)}
-            />
-          )}
-          {localActiveGame === 'maze-runner' && (
-            <AlgorithmMazeRunnerGame
-              student={student}
-              bestScore={gamification.gameHighScores.mazeRunner ?? 0}
-              mainTotalScore={mainTotalScore}
-              onBack={() => setLocalActiveGame(null)}
-            />
-          )}
-          {localActiveGame === 'phish-guard' && (
-            <PhishOrSafeGame
-              student={student}
-              bestScore={gamification.gameHighScores.phishGuard ?? 0}
-              mainTotalScore={mainTotalScore}
-              onBack={() => setLocalActiveGame(null)}
-            />
-          )}
-          {localActiveGame === 'binary-blitz' && (
-            <BinaryBlitzGame
-              student={student}
-              bestScore={gamification.gameHighScores.binaryBlitz ?? 0}
-              mainTotalScore={mainTotalScore}
-              onBack={() => setLocalActiveGame(null)}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="p-10 text-center text-sm font-bold text-slate-500">
+                Loading game arena…
+              </div>
+            }
+          >
+            {localActiveGame === 'treasure' && (
+              <TreasureHuntGame
+                student={student}
+                gamification={{ ...gamification, abilityTier: preferredTier }}
+                questions={questions}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'skydash' && (
+              <SkyDashGame
+                student={student}
+                gamification={{ ...gamification, abilityTier: preferredTier }}
+                questions={questions}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'bugbuster' && (
+              <BugBusterDefenseGame
+                student={student}
+                gamification={{ ...gamification, abilityTier: preferredTier }}
+                questions={questions}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'vault' && (
+              <VaultHeistGame
+                student={student}
+                gamification={{ ...gamification, abilityTier: preferredTier }}
+                questions={questions}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'maze-runner' && (
+              <AlgorithmMazeRunnerGame
+                student={student}
+                bestScore={gamification.gameHighScores.mazeRunner ?? 0}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'phish-guard' && (
+              <PhishOrSafeGame
+                student={student}
+                bestScore={gamification.gameHighScores.phishGuard ?? 0}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'binary-blitz' && (
+              <BinaryBlitzGame
+                student={student}
+                bestScore={gamification.gameHighScores.binaryBlitz ?? 0}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+          </Suspense>
         </GameChildWindow>
       )}
     </div>

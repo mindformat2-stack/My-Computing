@@ -46,7 +46,7 @@ interface AnalyticsRosterTabProps {
 
 export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabProps = {}) {
   const db = useAfLDatabase();
-  const [rosterView, setRosterView] = useState<'markbook' | 'seating'>('markbook');
+  const [showRagCharts, setShowRagCharts] = useState(false);
   const [selectedYear, setSelectedYear] = useState<'All Years' | YearGroup>('Year 3');
   const [selectedClass, setSelectedClass] = useState<string>('');
   const [selectedTerm, setSelectedTerm] = useState<string>('Term 2');
@@ -371,183 +371,157 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
   };
 
   return (
-    <div className="space-y-6">
-      {/* Symmetrical Top View Switcher: Markbook & Roster vs 25-PC Seating Plans */}
-      <div className="studio-card p-2 no-print">
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setRosterView('markbook')}
-            className={`${rosterView === 'markbook' ? 'studio-tab-active' : 'studio-tab-inactive'} h-10 w-full justify-center text-xs sm:text-sm`}
-          >
-            <FileText className="h-4 w-4 shrink-0" />
-            <span className="truncate">Markbook &amp; Class List</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setRosterView('seating')}
-            className={`${rosterView === 'seating' ? 'studio-tab-active' : 'studio-tab-inactive'} h-10 w-full justify-center text-xs sm:text-sm`}
-          >
-            <Monitor className="h-4 w-4 shrink-0" />
-            <span className="truncate">25-PC Seating Plans (All Classes)</span>
-          </button>
+    <div className="space-y-5">
+      {/* Compact Collapsible RAG Charts Toggle (keeps Markbook above the fold!) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs no-print">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
+          <TrendingUp className="h-4 w-4 text-[#2554D4]" />
+          <span>Markbook &amp; Class List — {selectedClass || 'All Classes'}</span>
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
+            {activeClassPupils.length} active
+          </span>
         </div>
+        <button
+          type="button"
+          onClick={() => setShowRagCharts((prev) => !prev)}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-300 bg-[#F7F6F2] px-3 py-1 text-xs font-bold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]"
+        >
+          <TrendingUp className="h-3.5 w-3.5" />
+          <span>{showRagCharts ? 'Hide Year & Strand RAG Charts' : 'Show Year & Strand RAG Charts'}</span>
+        </button>
       </div>
 
-      {rosterView === 'seating' ? (
-        <LabSeatingPlanPanel initialClassName={selectedClass} />
-      ) : (
-        <div className="space-y-8">
-      {/* ======================== VISUAL CHART: RAG DISTRIBUTION BY YEAR GROUP ======================== */}
-      <YearGroupRagChart
-        termFilter={selectedTerm}
-        highlightedYear={selectedYear}
-        onSelectYearGroup={(yg) => setSelectedYear(yg)}
-      />
-
-      {/* ======================== VISUAL CHART: RAG BREAKDOWN BY COMPUTING STRAND ======================== */}
-      <StrandRagBreakdownChart
-        termFilter={selectedTerm}
-        yearFilter={selectedYear}
-        classFilter={selectedClass}
-      />
+      {showRagCharts && (
+        <div className="space-y-4">
+          <YearGroupRagChart
+            termFilter={selectedTerm}
+            highlightedYear={selectedYear}
+            onSelectYearGroup={(yg) => setSelectedYear(yg)}
+          />
+          <StrandRagBreakdownChart
+            termFilter={selectedTerm}
+            yearFilter={selectedYear}
+            classFilter={selectedClass}
+          />
+        </div>
+      )}
 
       {/* ======================== SECTION 1: UNIT & TERM ANALYTICS ======================== */}
       <section className="studio-card overflow-hidden no-print">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <label htmlFor="perf-year" className="text-xs font-bold text-slate-700">
-                Year
-              </label>
-              <select
-                id="perf-year"
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value as 'All Years' | YearGroup)}
-                className="studio-input py-1.5 px-3 text-sm font-semibold"
-              >
-                {YEAR_OPTIONS.map((y) => (
-                  <option key={y} value={y}>
-                    {y}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              id="perf-year"
+              aria-label="Filter year group"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value as 'All Years' | YearGroup)}
+              className="studio-input py-1.5 px-2.5 text-xs font-bold"
+            >
+              {YEAR_OPTIONS.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
 
-            <div className="flex items-center gap-2">
-              <label htmlFor="perf-class" className="text-xs font-bold text-slate-700">
-                Class
-              </label>
-              <select
-                id="perf-class"
-                value={selectedClass}
-                onChange={(e) => setSelectedClass(e.target.value)}
-                className="studio-input py-1.5 px-3 text-sm font-semibold"
-              >
-                {availableClasses.map((c) => (
-                  <option key={c.className} value={c.className}>
-                    {c.className} ({c.yearGroup})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              id="perf-class"
+              aria-label="Filter class"
+              value={selectedClass}
+              onChange={(e) => setSelectedClass(e.target.value)}
+              className="studio-input py-1.5 px-2.5 text-xs font-bold"
+            >
+              {availableClasses.map((c) => (
+                <option key={c.className} value={c.className}>
+                  {c.className} ({c.yearGroup})
+                </option>
+              ))}
+            </select>
 
-            <div className="flex items-center gap-2">
-              <label htmlFor="perf-term" className="text-xs font-bold text-slate-700">
-                Term
-              </label>
-              <select
-                id="perf-term"
-                value={selectedTerm}
-                onChange={(e) => setSelectedTerm(e.target.value)}
-                className="studio-input py-1.5 px-3 text-sm font-semibold"
-              >
-                {availableTerms.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <select
+              id="perf-term"
+              aria-label="Filter term"
+              value={selectedTerm}
+              onChange={(e) => setSelectedTerm(e.target.value)}
+              className="studio-input py-1.5 px-2.5 text-xs font-bold"
+            >
+              {availableTerms.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
 
             {availableUnitsForClass.length > 0 && (
-              <div className="flex items-center gap-2">
-                <label htmlFor="perf-unit" className="text-xs font-bold text-slate-700">
-                  Unit
-                </label>
-                <select
-                  id="perf-unit"
-                  value={activeUnit?.id ?? ''}
-                  onChange={(e) => setSelectedUnitId(e.target.value)}
-                  className="studio-input py-1.5 px-3 text-sm font-semibold max-w-[260px]"
-                >
-                  {availableUnitsForClass.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                id="perf-unit"
+                aria-label="Filter unit"
+                value={activeUnit?.id ?? ''}
+                onChange={(e) => setSelectedUnitId(e.target.value)}
+                className="studio-input py-1.5 px-2.5 text-xs font-bold max-w-[220px]"
+              >
+                {availableUnitsForClass.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.title}
+                  </option>
+                ))}
+              </select>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setShowPrintCards(true)}
-              className="studio-btn-secondary text-xs px-3.5 py-2 whitespace-nowrap"
+              className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5" />
-              Print Class Code Cards
+              Code Cards
             </button>
             <button
               type="button"
               onClick={handleExportMarkbookCsv}
-              className="studio-btn-primary text-xs px-4 py-2 whitespace-nowrap"
+              className="studio-btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
-              Export Markbook CSV
+              Export CSV
             </button>
           </div>
         </div>
 
-        <div className="border-b border-slate-100 bg-slate-50/70 px-6 py-2.5 text-xs text-slate-600 space-y-1">
-          <div>
-            Showing <strong className="text-slate-900">{activeUnit?.title}</strong> ·{' '}
-            <strong className="text-indigo-900">Whole Term Mark: 25 Marks</strong> (100% Continuous Practical Assessment · No Written Assessments).
-          </div>
-          <div className="text-[11px] text-slate-500">
-            <strong className="text-slate-700">Practical Rubric &amp; /25 Term Mark:</strong>{' '}
-            Auto-calculated from ongoing practical work (15 marks) + interactive checks (10 marks), or enter your moderated mark directly (0–25) per term.{' '}
-            <strong className="text-amber-800">Emerging</strong> ·{' '}
-            <strong className="text-emerald-800">Secure</strong> ·{' '}
-            <strong className="text-indigo-900">Mastery</strong>.
-          </div>
+        <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong className="text-slate-900">{activeUnit?.title}</strong> ·{' '}
+            <strong className="text-indigo-900">25 Marks Practical</strong> (15 practical + 10 checks, or override 0–25)
+          </span>
+          <span className="text-slate-500">
+            Moderation: <strong className="text-amber-800">E</strong> Emerging ·{' '}
+            <strong className="text-emerald-800">S</strong> Secure ·{' '}
+            <strong className="text-indigo-900">M</strong> Mastery
+          </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
-                <th className="px-5 py-3 min-w-[150px]">Pupil</th>
-                <th className="px-3 py-3 text-center whitespace-nowrap">RAG (G / A / R)</th>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-600">
+                <th className="px-3 py-2.5 min-w-[130px]">Pupil</th>
+                <th className="px-2 py-2.5 text-center whitespace-nowrap">RAG</th>
                 {unitLessons.map((l) => (
-                  <th key={l.id} className="px-3 py-3 text-center whitespace-nowrap" title={l.title}>
+                  <th key={l.id} className="px-1.5 py-2.5 text-center whitespace-nowrap" title={l.title}>
                     L{l.lessonNumber}
                   </th>
                 ))}
-                <th className="px-3 py-3 text-right whitespace-nowrap">Unit Avg</th>
-                <th className="px-3 py-3 text-center whitespace-nowrap">Term Mark (/25)</th>
-                <th className="px-3 py-3 text-center whitespace-nowrap">Exceeding</th>
-                <th className="px-3 py-3 text-center whitespace-nowrap">Practical Work</th>
-                <th className="px-3 py-3 text-center whitespace-nowrap">Trend</th>
-                <th className="px-5 py-3 text-right whitespace-nowrap">Report</th>
+                <th className="px-2 py-2.5 text-right whitespace-nowrap">Avg</th>
+                <th className="px-2 py-2.5 text-center whitespace-nowrap">Mark /25</th>
+                <th className="px-2 py-2.5 text-center whitespace-nowrap">Moderation</th>
+                <th className="px-3 py-2.5 text-right whitespace-nowrap">Report</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 tabular-nums">
               {pupilRows.map((row) => (
                 <tr key={row.student.code} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-5 py-3">
+                  <td className="px-3 py-2">
                     {onOpenStudentProfile ? (
                       <button
                         type="button"
@@ -555,40 +529,40 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         className="text-left group"
                         title="Open complete Teacher Pupil Profile"
                       >
-                        <div className="font-semibold text-slate-900 group-hover:text-[#2554D4] group-hover:underline">
+                        <div className="font-bold text-slate-900 group-hover:text-[#2554D4] group-hover:underline truncate max-w-[140px]">
                           {row.student.displayName}
                         </div>
-                        <div className="font-mono text-[11px] text-slate-400">{row.student.code}</div>
+                        <div className="font-mono text-[10px] text-slate-400">{row.student.code}</div>
                       </button>
                     ) : (
                       <>
-                        <div className="font-semibold text-slate-900">{row.student.displayName}</div>
-                        <div className="font-mono text-[11px] text-slate-400">{row.student.code}</div>
+                        <div className="font-bold text-slate-900 truncate max-w-[140px]">{row.student.displayName}</div>
+                        <div className="font-mono text-[10px] text-slate-400">{row.student.code}</div>
                       </>
                     )}
                   </td>
 
-                  <td className="px-3 py-3 text-center text-xs font-mono font-semibold">
+                  <td className="px-2 py-2 text-center text-[11px] font-mono font-semibold whitespace-nowrap">
                     <span className="text-emerald-700">{row.unitMetrics.ragCounts.green}G</span>
-                    <span className="mx-1 text-slate-300">/</span>
+                    <span className="mx-0.5 text-slate-300">/</span>
                     <span className="text-amber-700">{row.unitMetrics.ragCounts.amber}A</span>
-                    <span className="mx-1 text-slate-300">/</span>
+                    <span className="mx-0.5 text-slate-300">/</span>
                     <span className="text-rose-700">{row.unitMetrics.ragCounts.red}R</span>
                   </td>
 
                   {unitLessons.map((l) => {
                     const cell = row.unitMetrics.lessonScoreMap[l.id];
                     return (
-                      <td key={l.id} className="px-3 py-3 text-center font-mono text-xs">
+                      <td key={l.id} className="px-1.5 py-2 text-center font-mono text-[11px]">
                         {cell?.absent ? (
-                          <span className="rounded bg-amber-50 px-1.5 py-0.5 font-sans text-[11px] font-medium text-amber-800">
-                            Absent
+                          <span className="rounded bg-amber-50 px-1 py-0.5 font-sans text-[10px] font-medium text-amber-800">
+                            Abs
                           </span>
                         ) : cell?.score ? (
-                          <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-slate-800">
                             {cell.score.bestScorePct}%
                             {cell.score.exceedingComplete && (
-                              <Diamond className="h-3 w-3 text-sky-600" />
+                              <Diamond className="h-2.5 w-2.5 text-sky-600" />
                             )}
                           </span>
                         ) : (
@@ -598,11 +572,22 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     );
                   })}
 
-                  <td className="px-3 py-3 text-right font-mono text-sm font-bold text-slate-900">
-                    {row.unitMetrics.unitAvgPct !== null ? `${row.unitMetrics.unitAvgPct}%` : '—'}
+                  <td className="px-2 py-2 text-right font-mono text-xs font-bold text-slate-900 whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1 justify-end">
+                      <span>{row.unitMetrics.unitAvgPct !== null ? `${row.unitMetrics.unitAvgPct}%` : '—'}</span>
+                      {row.unitMetrics.exceedingCount > 0 && (
+                        <span
+                          title={`${row.unitMetrics.exceedingCount} Exceeding Diamonds`}
+                          className="inline-flex items-center text-[10px] text-sky-700"
+                        >
+                          <Diamond className="h-3 w-3" />
+                          {row.unitMetrics.exceedingCount}
+                        </span>
+                      )}
+                    </div>
                   </td>
 
-                  <td className="px-3 py-3 text-center font-mono text-sm font-semibold text-indigo-900">
+                  <td className="px-2 py-2 text-center font-mono text-xs font-semibold text-indigo-900 whitespace-nowrap">
                     {selectedTerm !== 'All Terms' ? (
                       <div className="inline-flex items-center gap-1">
                         <input
@@ -632,13 +617,12 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                               );
                             }
                           }}
-                          className={`w-16 rounded-lg border px-2 py-1 text-center font-mono text-xs font-bold tabular-nums focus:border-indigo-700 focus:outline-none ${
+                          className={`w-12 rounded-lg border px-1.5 py-1 text-center font-mono text-xs font-bold tabular-nums focus:border-indigo-700 focus:outline-none ${
                             row.termMarkInfo.isOverride
                               ? 'border-indigo-500 bg-indigo-50 text-indigo-950'
                               : 'border-slate-300 bg-white text-slate-900'
                           }`}
                         />
-                        <span className="text-[11px] font-bold text-slate-500">/25</span>
                         {row.termMarkInfo.isOverride && (
                           <button
                             type="button"
@@ -661,18 +645,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     )}
                   </td>
 
-                  <td className="px-3 py-3 text-center font-mono text-xs font-semibold text-sky-700">
-                    {row.unitMetrics.exceedingCount > 0 ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Diamond className="h-3.5 w-3.5" />
-                        {row.unitMetrics.exceedingCount}
-                      </span>
-                    ) : (
-                      <span className="text-slate-300">0</span>
-                    )}
-                  </td>
-
-                  <td className="px-3 py-3 text-center">
+                  <td className="px-2 py-2 text-center whitespace-nowrap">
                     <div
                       role="group"
                       aria-label={`Practical work moderation for ${row.student.displayName}`}
@@ -680,16 +653,17 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     >
                       {(
                         [
-                          { id: 'emerging', label: 'Emerging', activeCls: 'bg-amber-600 text-white' },
-                          { id: 'secure', label: 'Secure', activeCls: 'bg-emerald-700 text-white' },
-                          { id: 'mastery', label: 'Mastery', activeCls: 'bg-indigo-800 text-white' },
-                        ] as Array<{ id: PracticalRubricLevel; label: string; activeCls: string }>
+                          { id: 'emerging', short: 'E', label: 'Emerging', activeCls: 'bg-amber-600 text-white' },
+                          { id: 'secure', short: 'S', label: 'Secure', activeCls: 'bg-emerald-700 text-white' },
+                          { id: 'mastery', short: 'M', label: 'Mastery', activeCls: 'bg-indigo-800 text-white' },
+                        ] as Array<{ id: PracticalRubricLevel; short: string; label: string; activeCls: string }>
                       ).map((lvl) => {
                         const isSelected = row.teacherNote?.practicalLevel === lvl.id;
                         return (
                           <button
                             key={lvl.id}
                             type="button"
+                            title={lvl.label}
                             onClick={() => {
                               if (!activeUnit) return;
                               dataService.savePracticalModeration(
@@ -699,31 +673,27 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                               );
                             }}
                             aria-pressed={isSelected}
-                            className={`rounded-md px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
+                            className={`rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
                               isSelected
                                 ? lvl.activeCls
                                 : 'text-slate-600 hover:bg-white hover:text-slate-900'
                             }`}
                           >
-                            {lvl.label}
+                            {lvl.short}
                           </button>
                         );
                       })}
                     </div>
                   </td>
 
-                  <td className="px-3 py-3 text-center">
-                    <TrendBadge trend={row.unitMetrics.trend} />
-                  </td>
-
-                  <td className="px-5 py-3 text-right">
+                  <td className="px-3 py-2 text-right whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => handleOpenDraftComment(row)}
-                      className="studio-btn-secondary px-3 py-1.5 text-xs"
+                      className="studio-btn-secondary px-2.5 py-1 text-[11px]"
                     >
-                      <FileText className="h-3.5 w-3.5" />
-                      Draft Comment
+                      <FileText className="h-3 w-3" />
+                      Draft
                     </button>
                   </td>
                 </tr>
@@ -996,14 +966,15 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
           </div>
         </div>
       </section>
-        </div>
-      )}
 
       {/* ======================== AUTOMATED REPORT COMMENT MODAL ======================== */}
       {commentModal && activeUnit && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-2 sm:p-4 backdrop-blur-xs no-print"
           onClick={() => setCommentModal(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Report Comment for ${commentModal.student.displayName}`}
         >
           <div
             className="studio-card max-h-[92dvh] w-full max-w-xl overflow-y-auto overscroll-contain p-4 sm:p-6"

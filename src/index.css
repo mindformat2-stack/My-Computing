@@ -143,9 +143,7 @@
   }
 
   .studio-card {
-    background-color: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(15, 23, 42, 0.11);
     color: #0f172a;
     min-width: 0;
@@ -154,20 +152,16 @@
   }
 
   .studio-card-interactive {
-    background-color: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.96);
     border: 1px solid rgba(15, 23, 42, 0.11);
     color: #0f172a;
     min-width: 0;
     overflow-wrap: break-word;
-    @apply rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2554D4]/45 hover:bg-white/95 hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)];
+    @apply rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2554D4]/45 hover:bg-white hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)];
   }
 
   .studio-panel {
-    background-color: rgba(248, 250, 252, 0.84);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background-color: rgba(248, 250, 252, 0.94);
     border: 1px solid rgba(15, 23, 42, 0.1);
     min-width: 0;
     overflow-wrap: break-word;
@@ -204,12 +198,10 @@
     box-shadow: 0 2px 10px rgba(17, 24, 39, 0.07);
   }
 
-  /* Modular House-Style Divided Cards mapped to --house-* variables with AAA 3D Bevel & Translucent Glass Surface */
+  /* Modular House-Style Divided Cards mapped to --house-* variables with AAA 3D Bevel */
   .house-card-red,
   .house-card-vermilion {
-    background-color: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.96);
     border: 3px solid var(--house-red);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -220,9 +212,7 @@
 
   .house-card-blue,
   .house-card-cobalt {
-    background-color: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.96);
     border: 3px solid var(--house-blue);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -233,9 +223,7 @@
 
   .house-card-green,
   .house-card-emerald {
-    background-color: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.96);
     border: 3px solid var(--house-green);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -247,9 +235,7 @@
   .house-card-yellow,
   .house-card-marigold,
   .house-card-amber {
-    background-color: rgba(255, 255, 255, 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.96);
     border: 3px solid var(--house-yellow);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
@@ -319,7 +305,6 @@
   }
 
   .tap-bouncy {
-    min-height: var(--year-btn-min-h, 44px);
     transition: transform var(--year-transition, 180ms ease), box-shadow 180ms ease, background-color 150ms ease, border-color 150ms ease;
   }
 
@@ -953,7 +938,6 @@
 }
 
 .serene-mote {
-  will-change: transform, opacity;
   animation-name: sereneMoteFloatUp;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;

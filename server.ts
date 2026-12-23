@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -68,10 +69,36 @@ function getAiClients(): { ai: GoogleGenAI; ttsAi: GoogleGenAI } {
   return { ai: cachedAi, ttsAi: cachedTtsAi };
 }
 
-// Lightweight per-IP sliding-window rate limiter (45 requests / minute)
+// Per-IP sliding-window rate limiter sized for 25-PC school NAT (180 requests / minute)
 const rateBuckets = new Map<string, number[]>();
 const RATE_WINDOW_MS = 60_000;
-const RATE_MAX_REQ = 45;
+const RATE_MAX_REQ = 180;
+
+const SESSION_SIGNING_SECRET =
+  (process.env.SESSION_SECRET || '').trim() ||
+  crypto.randomBytes(32).toString('hex');
+
+function signStaffToken(role: 'admin' | 'cover' | 'slt'): string {
+  const payload = Buffer.from(
+    JSON.stringify({ role, exp: Date.now() + 8 * 60 * 60 * 1000 })
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function timingSafePinEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) {
+    // Still run constant-time compare against self to avoid early return length leak
+    crypto.timingSafeEqual(bufA, bufA);
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 function checkRateLimit(req: Request, res: Response): boolean {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
@@ -241,6 +268,21 @@ async function startServer() {
   // =========================================================================
   const pinFailureBuckets = new Map<string, { fails: number; lockedUntil: number }>();
 
+  // Periodically prune expired rate-limit and PIN-lockout buckets so memory stays bounded
+  setInterval(() => {
+    const now = Date.now();
+    for (const [ip, times] of rateBuckets.entries()) {
+      const fresh = times.filter((t) => now - t < RATE_WINDOW_MS);
+      if (fresh.length === 0) rateBuckets.delete(ip);
+      else rateBuckets.set(ip, fresh);
+    }
+    for (const [ip, rec] of pinFailureBuckets.entries()) {
+      if (rec.lockedUntil > 0 && rec.lockedUntil <= now) {
+        pinFailureBuckets.delete(ip);
+      }
+    }
+  }, 5 * 60_000).unref();
+
   app.post('/api/auth/verify-pin', (req: Request, res: Response) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
@@ -257,23 +299,31 @@ async function startServer() {
     }
 
     const enteredPin = cleanString(req.body?.pin, 12);
-    const expectedPin = cleanString(req.body?.expectedPin, 12);
+    const rawRole = cleanString(req.body?.role, 12);
+    const role: 'admin' | 'cover' | 'slt' =
+      rawRole === 'cover' || rawRole === 'slt' ? rawRole : 'admin';
 
-    if (!enteredPin || !expectedPin) {
+    if (!enteredPin) {
       res.status(400).json({ ok: false, error: 'PIN is required.' });
       return;
     }
 
-    // Constant-length byte-by-byte compare to prevent trivial timing leaks
-    const maxLen = Math.max(enteredPin.length, expectedPin.length);
-    let diff = enteredPin.length ^ expectedPin.length;
-    for (let i = 0; i < maxLen; i++) {
-      diff |= (enteredPin.charCodeAt(i) || 0) ^ (expectedPin.charCodeAt(i) || 0);
-    }
+    const serverPins: Record<'admin' | 'cover' | 'slt', string> = {
+      admin: (process.env.TEACHER_PIN || '2361').trim(),
+      cover: (process.env.COVER_PIN || '2468').trim(),
+      slt: (process.env.SLT_PIN || '7890').trim(),
+    };
+    const expectedPin = serverPins[role];
 
-    if (diff === 0) {
+    if (timingSafePinEqual(enteredPin, expectedPin)) {
       pinFailureBuckets.delete(ip);
-      res.status(200).json({ ok: true });
+      const token = signStaffToken(role);
+      const secureFlag = IS_PROD ? '; Secure' : '';
+      res.setHeader(
+        'Set-Cookie',
+        `mycomputing_staff_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`
+      );
+      res.status(200).json({ ok: true, role });
       return;
     }
 

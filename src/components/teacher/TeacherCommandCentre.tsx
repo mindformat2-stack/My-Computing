@@ -33,12 +33,21 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { type ChangeEvent, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  type FormEvent,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase, useCloudSyncStatus } from '../../services/dataService';
 import type { Student, TeacherRole } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
-import { BrandStudioModal } from '../shared/BrandStudioModal';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
@@ -47,36 +56,64 @@ import {
   SCHOOL_INFO,
   SchoolBrandMark,
 } from '../shared/SchoolBrandMark';
-import { AnalyticsRosterTab } from './AnalyticsRosterTab';
-import { AwardsCertificatesTab } from './AwardsCertificatesTab';
-import { ClassroomLabMagicTab } from './ClassroomLabMagicTab';
-import { CurriculumTab } from './CurriculumTab';
-import { HeatmapTab } from './HeatmapTab';
 import {
   LUXURY_TIMER_PRESETS,
   LuxuryClassroomTimerPanel,
   LuxuryTimerFullscreenModal,
   useClassroomTimer,
 } from './LuxuryClassroomTimer';
-import { PupilCodesDirectoryModal } from './PupilCodesDirectoryModal';
-import {
-  type ResourcesLibraryFilterPreset,
-  ResourcesLibraryTab,
-} from './ResourcesLibraryTab';
-import { SltReportsTab } from './SltReportsTab';
-import { TeacherAdminHubTab } from './TeacherAdminHubTab';
-import { TeacherControlsAndLogsTab } from './TeacherControlsAndLogsTab';
+import type { ResourcesLibraryFilterPreset } from './ResourcesLibraryTab';
 import {
   TeacherMessagesModal,
   TeacherNotificationsModal,
 } from './TeacherInboxAndNotifications';
-import {
-  type PlanningJumpTarget,
-  TeacherPlanningTab,
-} from './TeacherPlanningTab';
-import { TeacherProfileTab } from './TeacherProfileTab';
-import { TeacherPupilProfileModal } from './TeacherPupilProfileModal';
-import { VirtualClassroomTab } from './VirtualClassroomTab';
+import type { PlanningJumpTarget } from './TeacherPlanningTab';
+
+const BrandStudioModal = lazy(() =>
+  import('../shared/BrandStudioModal').then((m) => ({ default: m.BrandStudioModal }))
+);
+const PupilCodesDirectoryModal = lazy(() =>
+  import('./PupilCodesDirectoryModal').then((m) => ({ default: m.PupilCodesDirectoryModal }))
+);
+const TeacherPupilProfileModal = lazy(() =>
+  import('./TeacherPupilProfileModal').then((m) => ({ default: m.TeacherPupilProfileModal }))
+);
+const AnalyticsRosterTab = lazy(() =>
+  import('./AnalyticsRosterTab').then((m) => ({ default: m.AnalyticsRosterTab }))
+);
+const AwardsCertificatesTab = lazy(() =>
+  import('./AwardsCertificatesTab').then((m) => ({ default: m.AwardsCertificatesTab }))
+);
+const ClassroomLabMagicTab = lazy(() =>
+  import('./ClassroomLabMagicTab').then((m) => ({ default: m.ClassroomLabMagicTab }))
+);
+const CurriculumTab = lazy(() =>
+  import('./CurriculumTab').then((m) => ({ default: m.CurriculumTab }))
+);
+const HeatmapTab = lazy(() =>
+  import('./HeatmapTab').then((m) => ({ default: m.HeatmapTab }))
+);
+const ResourcesLibraryTab = lazy(() =>
+  import('./ResourcesLibraryTab').then((m) => ({ default: m.ResourcesLibraryTab }))
+);
+const SltReportsTab = lazy(() =>
+  import('./SltReportsTab').then((m) => ({ default: m.SltReportsTab }))
+);
+const TeacherAdminHubTab = lazy(() =>
+  import('./TeacherAdminHubTab').then((m) => ({ default: m.TeacherAdminHubTab }))
+);
+const TeacherControlsAndLogsTab = lazy(() =>
+  import('./TeacherControlsAndLogsTab').then((m) => ({ default: m.TeacherControlsAndLogsTab }))
+);
+const TeacherPlanningTab = lazy(() =>
+  import('./TeacherPlanningTab').then((m) => ({ default: m.TeacherPlanningTab }))
+);
+const TeacherProfileTab = lazy(() =>
+  import('./TeacherProfileTab').then((m) => ({ default: m.TeacherProfileTab }))
+);
+const VirtualClassroomTab = lazy(() =>
+  import('./VirtualClassroomTab').then((m) => ({ default: m.VirtualClassroomTab }))
+);
 
 type TeacherTab =
   | 'planning'
@@ -328,7 +365,7 @@ export function TeacherCommandCentre({
     Object.keys(db.settings.schedule.forcedLessonsByClass ?? {}).length +
     Object.keys(db.settings.schedule.forcedLessonsByYear ?? {}).length;
 
-  useLockBodyScroll(showSettings || showPupilAccessModal || showTimerModal || mobileNavOpen);
+  useLockBodyScroll(anyModalOpen || mobileNavOpen);
 
   // Settings modal states
   const [currentPinDraft, setCurrentPinDraft] = useState('');
@@ -336,6 +373,9 @@ export function TeacherCommandCentre({
   const [showCurrentPin, setShowCurrentPin] = useState(false);
   const [showNewPin, setShowNewPin] = useState(false);
   const [pinSavedMsg, setPinSavedMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [rbacPinError, setRbacPinError] = useState<string | null>(null);
+  const [confirmRollover, setConfirmRollover] = useState(false);
+  const [rolloverConfirmText, setRolloverConfirmText] = useState('');
   const [cloudMsg, setCloudMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
   const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -982,6 +1022,13 @@ export function TeacherCommandCentre({
               setActiveTab('planning');
             }}
           >
+            <Suspense
+              fallback={
+                <div className="studio-card p-8 text-center text-sm font-semibold text-slate-500">
+                  Loading workspace module…
+                </div>
+              }
+            >
             <StageReveal stageKey={activeTab}>
               {activeTab === 'planning' && (
                 <TeacherPlanningTab
@@ -1033,6 +1080,7 @@ export function TeacherCommandCentre({
               {activeTab === 'slt' && <SltReportsTab />}
               {activeTab === 'profile' && <TeacherProfileTab />}
             </StageReveal>
+            </Suspense>
           </ErrorBoundary>
         </main>
       </div>
@@ -1373,17 +1421,29 @@ export function TeacherCommandCentre({
                     />
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => {
-                      if (coverPinDraft.length >= 4 && sltPinDraft.length >= 4) {
-                        dataService.updateScheduleSettings({
-                          coverPin: coverPinDraft,
-                          sltPin: sltPinDraft,
-                        });
-                        setRbacPinSaved(true);
+                      setRbacPinError(null);
+                      setRbacPinSaved(false);
+                      if (coverPinDraft.length < 4 || sltPinDraft.length < 4) {
+                        setRbacPinError('Both Cover Teacher and SLT Observer PINs must be 4–6 digits.');
+                        return;
                       }
+                      if (
+                        coverPinDraft === sltPinDraft ||
+                        coverPinDraft === db.settings.teacherPin ||
+                        sltPinDraft === db.settings.teacherPin
+                      ) {
+                        setRbacPinError('Admin, Cover, and SLT PINs must all be different.');
+                        return;
+                      }
+                      dataService.updateScheduleSettings({
+                        coverPin: coverPinDraft,
+                        sltPin: sltPinDraft,
+                      });
+                      setRbacPinSaved(true);
                     }}
                     className="studio-btn-secondary text-xs px-3.5 py-1.5"
                   >
@@ -1392,37 +1452,83 @@ export function TeacherCommandCentre({
                   {rbacPinSaved && (
                     <span className="text-xs font-bold text-emerald-700">Role PINs updated!</span>
                   )}
+                  {rbacPinError && (
+                    <span className="text-xs font-bold text-rose-700" role="alert">
+                      {rbacPinError}
+                    </span>
+                  )}
                 </div>
               </div>
 
-              {/* 4c. End-of-Year Rollover & Archival Wizard (Y3→Y4→Y5→Y6 + Auto JSON Backup) */}
+              {/* 4c. End-of-Year Rollover & Archival Wizard (Guarded with Typed PROMOTE + Auto JSON Backup) */}
               <div className="border-t border-slate-200 pt-5 space-y-2.5">
                 <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <RefreshCw className="h-4 w-4 text-[#2554D4]" />
                   <span>End-of-Year Academic Rollover Wizard</span>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-500">
-                  Downloads a full JSON archive automatically, promotes active Year 3→4, Year 4→5, and Year 5→6 rosters (preserving badges &amp; birds), and archives graduating Year 6 pupils.
+                  Downloads a full JSON archive automatically, promotes active Year 3→4, Year 4→5, and Year 5→6 rosters (preserving badges &amp; birds), clears old seating plans, and archives graduating Year 6 pupils.
                 </p>
                 {rolloverMsg && (
                   <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900">
                     {rolloverMsg}
                   </div>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleExportBackup();
-                    const res = dataService.runEndOfYearRollover();
-                    setRolloverMsg(
-                      `Backup saved! Promoted ${res.promoted} pupils to next Year Group and archived ${res.archivedY6} Year 6 leavers.`
-                    );
-                  }}
-                  className="studio-btn-secondary text-xs px-4 py-2"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Backup &amp; Promote Cohorts (Y3 → Y6)
-                </button>
+                {!confirmRollover ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRolloverConfirmText('');
+                      setConfirmRollover(true);
+                    }}
+                    className="studio-btn-secondary text-xs px-4 py-2"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Backup &amp; Promote Cohorts (Y3 → Y6)
+                  </button>
+                ) : (
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2.5">
+                    <p className="text-xs font-bold text-indigo-950">
+                      Type <code className="rounded bg-white px-1.5 py-0.5 font-mono text-indigo-800">PROMOTE</code> to download a full JSON backup and advance all active cohorts to the next Year Group:
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={rolloverConfirmText}
+                        onChange={(e) => setRolloverConfirmText(e.target.value)}
+                        placeholder="Type PROMOTE"
+                        aria-label="Type PROMOTE to confirm cohort rollover"
+                        className="studio-input w-40 bg-white py-1.5 px-3 font-mono text-xs font-bold uppercase"
+                      />
+                      <button
+                        type="button"
+                        disabled={rolloverConfirmText.trim().toUpperCase() !== 'PROMOTE'}
+                        onClick={() => {
+                          handleExportBackup();
+                          const res = dataService.runEndOfYearRollover();
+                          setRolloverMsg(
+                            `Backup saved! Promoted ${res.promoted} pupils to next Year Group and archived ${res.archivedY6} Year 6 leavers.`
+                          );
+                          setConfirmRollover(false);
+                          setRolloverConfirmText('');
+                        }}
+                        className="studio-btn-primary text-xs px-3.5 py-1.5 disabled:opacity-45"
+                      >
+                        Confirm Rollover
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmRollover(false);
+                          setRolloverConfirmText('');
+                        }}
+                        className="studio-btn-secondary text-xs px-3 py-1.5"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* 5. Guarded Reset Clean Slate with Typed RESET & Automatic JSON Backup */}
@@ -1495,18 +1601,25 @@ export function TeacherCommandCentre({
       )}
 
       {/* Upgraded Students & Pupil Codes Directory with Year & Class Filtering + Full Print Controls */}
-      <PupilCodesDirectoryModal
-        open={showPupilAccessModal}
-        onClose={() => setShowPupilAccessModal(false)}
-        students={db.students}
-        onPreviewPupil={onPreviewPupil}
-      />
+      {showPupilAccessModal && (
+        <Suspense fallback={null}>
+          <PupilCodesDirectoryModal
+            open={showPupilAccessModal}
+            onClose={() => setShowPupilAccessModal(false)}
+            students={db.students}
+            onPreviewPupil={onPreviewPupil}
+          />
+        </Suspense>
+      )}
 
       {/* Vibrant Luxurious Classroom Timer Modal */}
       {showTimerModal && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-2 sm:p-4 backdrop-blur-xs no-print"
           onClick={() => setShowTimerModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Classroom Focus Timer"
         >
           <div
             className="max-h-[92dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl"
@@ -1553,15 +1666,23 @@ export function TeacherCommandCentre({
       />
 
       {/* Comprehensive Teacher View of Student Profile (Tracking, Silent Hand Support, Messaging & Reports) */}
-      <TeacherPupilProfileModal
-        open={Boolean(pupilProfileTarget)}
-        studentCode={pupilProfileTarget?.studentCode ?? null}
-        focusLessonId={pupilProfileTarget?.focusLessonId ?? null}
-        onClose={() => setPupilProfileTarget(null)}
-      />
+      {Boolean(pupilProfileTarget) && (
+        <Suspense fallback={null}>
+          <TeacherPupilProfileModal
+            open={Boolean(pupilProfileTarget)}
+            studentCode={pupilProfileTarget?.studentCode ?? null}
+            focusLessonId={pupilProfileTarget?.focusLessonId ?? null}
+            onClose={() => setPupilProfileTarget(null)}
+          />
+        </Suspense>
+      )}
 
       {/* Master Brand Studio House Style & Deep-Link Directory Modal */}
-      <BrandStudioModal open={showBrandStudio} onClose={() => setShowBrandStudio(false)} />
+      {showBrandStudio && (
+        <Suspense fallback={null}>
+          <BrandStudioModal open={showBrandStudio} onClose={() => setShowBrandStudio(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

@@ -11,9 +11,10 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { getScheduleKey, getWeekOverrideKey } from '../data/academicCalendar';
 import {
   buildDefaultWeeklyLessonOrder,
@@ -269,6 +270,12 @@ class AfLDataService {
         where('ownerUid', '==', uid),
         limit(1000)
       );
+      const getItemId = (item: unknown): string => {
+        const obj = item as Record<string, unknown>;
+        if (key === 'students') return String(obj.code ?? '');
+        if (key === 'classStates') return String(obj.className ?? '');
+        return String(obj.id ?? '');
+      };
       const unsub = onSnapshot(
         q,
         (snap) => {
@@ -295,8 +302,18 @@ class AfLDataService {
             return { ...rest, updatedAt: isoUpdated } as T;
           });
 
+          // Non-destructive merge-by-id: never wipe local records outside the 1000-doc cloud window
           const current = this.load();
-          const nextDb: AfLDatabase = { ...current, [key]: items };
+          const mergedMap = new Map<string, T>();
+          for (const localItem of current[key] as T[]) {
+            const lid = getItemId(localItem);
+            if (lid) mergedMap.set(lid, localItem);
+          }
+          for (const cloudItem of items) {
+            const cid = getItemId(cloudItem);
+            if (cid) mergedMap.set(cid, cloudItem);
+          }
+          const nextDb: AfLDatabase = { ...current, [key]: Array.from(mergedMap.values()) };
           this.saveLocalOnly(nextDb);
           this.setSyncStatus({
             connected: true,
@@ -320,6 +337,71 @@ class AfLDataService {
       this.cloudUnsubs.push(unsub);
     };
 
+    const bindScheduleSubcollection = <T extends { id: string }>(
+      subName:
+        | 'pupilSubmissions'
+        | 'behaviourRecords'
+        | 'lessonFeedback'
+        | 'labObservations'
+        | 'bugJournalEntries',
+      maxLocalCap: number
+    ) => {
+      const path = `schools/${uid}/${subName}`;
+      const q = query(
+        collection(firestoreDb, path),
+        where('ownerUid', '==', uid),
+        limit(500)
+      );
+      const unsub = onSnapshot(
+        q,
+        (snap) => {
+          if (snap.empty) return;
+          const incomingItems = snap.docs.map((d) => {
+            const raw = d.data() as Record<string, unknown>;
+            const { ownerUid: _o, createdAt: _c, updatedAt: _u, feedbackCreatedAt, ...rest } = raw;
+            if (subName === 'lessonFeedback' && typeof feedbackCreatedAt === 'string') {
+              return { ...rest, createdAt: feedbackCreatedAt } as unknown as T;
+            }
+            return rest as unknown as T;
+          });
+          const current = this.load();
+          const localList = ((current.settings.schedule[subName] as unknown as T[] | undefined) ?? []);
+          const mergedMap = new Map<string, T>();
+          for (const item of localList) {
+            if (item?.id) mergedMap.set(item.id, item);
+          }
+          for (const item of incomingItems) {
+            if (item?.id) mergedMap.set(item.id, item);
+          }
+          const mergedList = Array.from(mergedMap.values()).slice(0, maxLocalCap);
+          this.saveLocalOnly({
+            ...current,
+            settings: {
+              ...current.settings,
+              schedule: {
+                ...current.settings.schedule,
+                [subName]: mergedList,
+              },
+            },
+          });
+          this.setSyncStatus({
+            connected: true,
+            syncing: false,
+            lastSyncedAt: new Date().toISOString(),
+            error: null,
+          });
+        },
+        (error) => {
+          try {
+            handleFirestoreError(error, OperationType.LIST, path);
+          } catch {
+            // Keep classroom UI running smoothly on local cache
+          }
+        }
+      );
+      this.cloudUnsubs.push(unsub);
+    };
+
     bindCollection<Student>('students', 'students');
     bindCollection<Unit>('units', 'units');
     bindCollection<Lesson>('lessons', 'lessons');
@@ -329,6 +411,13 @@ class AfLDataService {
     bindCollection<SprintScore>('sprintScores', 'sprintScores');
     bindCollection<TeacherNote>('teacherNotes', 'teacherNotes');
     bindCollection<AssignedAid>('assignedAids', 'assignedAids');
+
+    // Dedicated Phase 3/4 subcollections (keeps root schools/{uid} far below 1 MiB limit)
+    bindScheduleSubcollection<PupilWorkSubmission>('pupilSubmissions', 250);
+    bindScheduleSubcollection<BehaviourRecord>('behaviourRecords', 300);
+    bindScheduleSubcollection<LessonFeedbackEntry>('lessonFeedback', 300);
+    bindScheduleSubcollection<LabObservationEntry>('labObservations', 300);
+    bindScheduleSubcollection<BugJournalEntry>('bugJournalEntries', 300);
 
     const schoolPath = `schools/${uid}`;
     const unsubSchool = onSnapshot(
@@ -351,6 +440,17 @@ class AfLDataService {
             nextSettings.schedule = {
               ...createDefaultScheduleSettings(),
               ...data.schedule,
+              // Preserve subcollection-backed lists if root doc omits them
+              pupilSubmissions:
+                data.schedule.pupilSubmissions ?? current.settings.schedule.pupilSubmissions ?? [],
+              behaviourRecords:
+                data.schedule.behaviourRecords ?? current.settings.schedule.behaviourRecords ?? [],
+              lessonFeedback:
+                data.schedule.lessonFeedback ?? current.settings.schedule.lessonFeedback ?? [],
+              labObservations:
+                data.schedule.labObservations ?? current.settings.schedule.labObservations ?? [],
+              bugJournalEntries:
+                data.schedule.bugJournalEntries ?? current.settings.schedule.bugJournalEntries ?? [],
             };
             changed = true;
           }
@@ -378,6 +478,19 @@ class AfLDataService {
     this.cloudUnsubs.push(unsubSchool);
   }
 
+  private sanitiseScheduleForCloudDoc(schedule: ScheduleSettings): Record<string, unknown> {
+    // High-volume Phase 3/4 arrays live in dedicated subcollections so schools/{uid} stays lightweight
+    const {
+      pupilSubmissions: _ps,
+      behaviourRecords: _br,
+      lessonFeedback: _lf,
+      labObservations: _lo,
+      bugJournalEntries: _bj,
+      ...lightweightSchedule
+    } = schedule;
+    return deepStripUndefinedValue(lightweightSchedule) as Record<string, unknown>;
+  }
+
   private async ensureSchoolWorkspaceDoc(uid: string): Promise<void> {
     const ref = doc(firestoreDb, 'schools', uid);
     try {
@@ -390,7 +503,7 @@ class AfLDataService {
           schoolName: tp.schoolName || 'Newton International School West Bay',
           teacherName: tp.displayName || 'Mr. Mohammed Omar',
           teacherPin: local.settings.teacherPin || '2361',
-          schedule: deepStripUndefinedValue(local.settings.schedule),
+          schedule: this.sanitiseScheduleForCloudDoc(local.settings.schedule),
           teacherProfile: deepStripUndefinedValue(tp),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
@@ -498,7 +611,7 @@ class AfLDataService {
         schoolName: tp.schoolName,
         teacherName: tp.displayName,
         teacherPin: db.settings.teacherPin,
-        schedule: deepStripUndefinedValue(db.settings.schedule),
+        schedule: this.sanitiseScheduleForCloudDoc(db.settings.schedule),
         teacherProfile: deepStripUndefinedValue(tp),
         updatedAt: serverTimestamp(),
       });
@@ -511,34 +624,42 @@ class AfLDataService {
       }
     }
 
-    const tasks: Array<Promise<void>> = [];
+    type UpsertEntry = {
+      subName: string;
+      rawId: string;
+      fullPayload: Record<string, unknown>;
+      updateFields: Record<string, unknown>;
+    };
+    const entries: UpsertEntry[] = [];
+
     for (const s of db.students) {
       const cleanProfile = s.profile ? sanitiseStudentProfile(s.profile) : undefined;
-      tasks.push(
-        this.upsertDoc(
-          'students',
-          s.code,
-          {
-            ...s,
-            ...(cleanProfile ? { profile: cleanProfile } : {}),
-            ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
-          },
-          {
-            firstName: s.firstName,
-            lastName: s.lastName,
-            displayName: s.displayName,
-            className: s.className,
-            yearGroup: s.yearGroup,
-            active: s.active,
-            ...(cleanProfile ? { profile: cleanProfile } : {}),
-            ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
-          }
-        )
-      );
+      entries.push({
+        subName: 'students',
+        rawId: s.code,
+        fullPayload: {
+          ...s,
+          ...(cleanProfile ? { profile: cleanProfile } : {}),
+          ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
+        },
+        updateFields: {
+          firstName: s.firstName,
+          lastName: s.lastName,
+          displayName: s.displayName,
+          className: s.className,
+          yearGroup: s.yearGroup,
+          active: s.active,
+          ...(cleanProfile ? { profile: cleanProfile } : {}),
+          ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
+        },
+      });
     }
     for (const u of db.units) {
-      tasks.push(
-        this.upsertDoc('units', u.id, { ...u }, {
+      entries.push({
+        subName: 'units',
+        rawId: u.id,
+        fullPayload: { ...u },
+        updateFields: {
           yearGroup: u.yearGroup,
           term: u.term,
           unitNumber: u.unitNumber,
@@ -547,12 +668,15 @@ class AfLDataService {
           title: u.title,
           wordWall: u.wordWall,
           isArchived: u.isArchived,
-        })
-      );
+        },
+      });
     }
     for (const l of db.lessons) {
-      tasks.push(
-        this.upsertDoc('lessons', l.id, { ...l }, {
+      entries.push({
+        subName: 'lessons',
+        rawId: l.id,
+        fullPayload: { ...l },
+        updateFields: {
           unitId: l.unitId,
           lessonNumber: l.lessonNumber,
           title: l.title,
@@ -565,71 +689,182 @@ class AfLDataService {
           quickTip: l.quickTip,
           homePack: l.homePack,
           teachingAids: l.teachingAids,
-        })
-      );
+        },
+      });
     }
     for (const cs of db.classStates) {
-      tasks.push(
-        this.upsertDoc('classStates', cs.className, { ...cs }, {
+      entries.push({
+        subName: 'classStates',
+        rawId: cs.className,
+        fullPayload: { ...cs },
+        updateFields: {
           className: cs.className,
           yearGroup: cs.yearGroup,
           activeUnitId: cs.activeUnitId,
           activeLessonId: cs.activeLessonId,
-        })
-      );
+        },
+      });
     }
     for (const a of db.assessments) {
       const { updatedAt: _u, ...rest } = a;
-      tasks.push(
-        this.upsertDoc('assessments', a.id, rest, {
+      entries.push({
+        subName: 'assessments',
+        rawId: a.id,
+        fullPayload: rest,
+        updateFields: {
           currentRating: a.currentRating,
           verifiedGreen: a.verifiedGreen,
           needsHelp: a.needsHelp,
           absent: a.absent,
           reflection: a.reflection,
-        })
-      );
+        },
+      });
     }
     for (const g of db.gameScores) {
       const { updatedAt: _u, ...rest } = g;
-      tasks.push(
-        this.upsertDoc('gameScores', g.id, rest, {
+      entries.push({
+        subName: 'gameScores',
+        rawId: g.id,
+        fullPayload: rest,
+        updateFields: {
           bestScorePct: g.bestScorePct,
           attempts: g.attempts,
           exceedingComplete: g.exceedingComplete,
-        })
-      );
+        },
+      });
     }
     for (const sp of db.sprintScores) {
       const { updatedAt: _u, ...rest } = sp;
-      tasks.push(
-        this.upsertDoc('sprintScores', sp.id, rest, {
+      entries.push({
+        subName: 'sprintScores',
+        rawId: sp.id,
+        fullPayload: rest,
+        updateFields: {
           displayName: sp.displayName,
           bestSprintScore: sp.bestSprintScore,
           bestStreak: sp.bestStreak,
           attempts: sp.attempts,
-        })
-      );
+        },
+      });
     }
     for (const n of db.teacherNotes) {
       const { updatedAt: _u, ...rest } = n;
-      tasks.push(
-        this.upsertDoc('teacherNotes', n.id, rest, {
+      entries.push({
+        subName: 'teacherNotes',
+        rawId: n.id,
+        fullPayload: rest,
+        updateFields: {
           note: n.note,
           practicalLevel: n.practicalLevel ?? null,
-        })
-      );
+        },
+      });
     }
     for (const aid of db.assignedAids) {
-      tasks.push(
-        this.upsertDoc('assignedAids', aid.id, { ...aid }, {
+      entries.push({
+        subName: 'assignedAids',
+        rawId: aid.id,
+        fullPayload: { ...aid },
+        updateFields: {
           teacherNote: aid.teacherNote,
           openedByPupil: Boolean(aid.openedByPupil),
-        })
-      );
+        },
+      });
+    }
+    for (const sub of db.settings.schedule.pupilSubmissions ?? []) {
+      entries.push({
+        subName: 'pupilSubmissions',
+        rawId: sub.id,
+        fullPayload: { ...sub },
+        updateFields: {
+          verifiedByTeacher: Boolean(sub.verifiedByTeacher),
+          teacherStarAwarded: Boolean(sub.teacherStarAwarded),
+          teacherFeedbackSent: Boolean(sub.teacherFeedbackSent),
+        },
+      });
+    }
+    for (const beh of db.settings.schedule.behaviourRecords ?? []) {
+      entries.push({
+        subName: 'behaviourRecords',
+        rawId: beh.id,
+        fullPayload: { ...beh },
+        updateFields: {
+          ...(beh.parentNotifiedAt ? { parentNotifiedAt: beh.parentNotifiedAt } : {}),
+          ...(beh.parentChannel ? { parentChannel: beh.parentChannel } : {}),
+          comment: beh.comment,
+        },
+      });
+    }
+    for (const fb of db.settings.schedule.lessonFeedback ?? []) {
+      const { createdAt: fbCreatedAt, ...fbRest } = fb;
+      entries.push({
+        subName: 'lessonFeedback',
+        rawId: fb.id,
+        fullPayload: { ...fbRest, feedbackCreatedAt: fbCreatedAt },
+        updateFields: {
+          ...(fb.acknowledgedByPupilAt ? { acknowledgedByPupilAt: fb.acknowledgedByPupilAt } : {}),
+          www: fb.www,
+          ebi: fb.ebi,
+        },
+      });
+    }
+    for (const obs of db.settings.schedule.labObservations ?? []) {
+      entries.push({
+        subName: 'labObservations',
+        rawId: obs.id,
+        fullPayload: { ...obs },
+        updateFields: {
+          tag: obs.tag,
+          note: obs.note,
+        },
+      });
+    }
+    for (const bug of db.settings.schedule.bugJournalEntries ?? []) {
+      entries.push({
+        subName: 'bugJournalEntries',
+        rawId: bug.id,
+        fullPayload: { ...bug },
+        updateFields: {
+          ...(bug.fixedAt ? { fixedAt: bug.fixedAt } : {}),
+        },
+      });
     }
 
-    await Promise.all(tasks);
+    // Commit in bounded chunks of <= 400 operations using Firestore writeBatch (with graceful per-doc fallback)
+    const BATCH_LIMIT = 400;
+    for (let i = 0; i < entries.length; i += BATCH_LIMIT) {
+      const chunk = entries.slice(i, i + BATCH_LIMIT);
+      try {
+        const existenceChecks = await Promise.all(
+          chunk.map((item) =>
+            getDoc(doc(firestoreDb, `schools/${uid}/${item.subName}`, toFirestoreId(item.rawId)))
+          )
+        );
+        const batch = writeBatch(firestoreDb);
+        chunk.forEach((item, idx) => {
+          const ref = doc(firestoreDb, `schools/${uid}/${item.subName}`, toFirestoreId(item.rawId));
+          if (existenceChecks[idx].exists()) {
+            batch.update(ref, {
+              ...stripUndefined(item.updateFields),
+              updatedAt: serverTimestamp(),
+            });
+          } else {
+            batch.set(ref, {
+              ...stripUndefined(item.fullPayload),
+              ownerUid: uid,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          }
+        });
+        await batch.commit();
+      } catch {
+        // Fallback to individual upserts if any single doc in the chunk had a rule/network conflict
+        for (const item of chunk) {
+          await this.upsertDoc(item.subName, item.rawId, item.fullPayload, item.updateFields);
+        }
+      }
+    }
+
     this.setSyncStatus({ syncing: false, lastSyncedAt: new Date().toISOString(), error: null });
     return {
       ok: true,
@@ -746,14 +981,84 @@ class AfLDataService {
     return seed;
   }
 
-  private saveLocalOnly(next: AfLDatabase): void {
-    this.cache = next;
+  private pendingSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private storageQuotaWarning: string | null = null;
+  private unloadFlushWired = false;
+
+  public getStorageQuotaWarning(): string | null {
+    return this.storageQuotaWarning;
+  }
+
+  public flushPendingLocalSave(): void {
+    if (this.pendingSaveTimer !== null) {
+      clearTimeout(this.pendingSaveTimer);
+      this.pendingSaveTimer = null;
+    }
+    if (!this.cache || typeof localStorage === 'undefined') return;
+    this.writeDbToLocalStorage(this.cache);
+  }
+
+  private writeDbToLocalStorage(next: AfLDatabase): void {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      this.storageQuotaWarning = null;
     } catch {
-      // Handle storage quota silently
+      // Auto-prune bulky base64 screenshots & old activity logs on QuotaExceededError, then retry
+      try {
+        const trimmedSubmissions = (next.settings.schedule.pupilSubmissions ?? []).map((sub, idx) =>
+          idx >= 25 && sub.snapshotDataUrl ? { ...sub, snapshotDataUrl: undefined } : sub
+        );
+        const trimmedLogs = (next.settings.schedule.platformActivityLog ?? []).slice(0, 80);
+        const pruned: AfLDatabase = {
+          ...next,
+          settings: {
+            ...next.settings,
+            schedule: {
+              ...next.settings.schedule,
+              pupilSubmissions: trimmedSubmissions,
+              platformActivityLog: trimmedLogs,
+            },
+          },
+        };
+        this.cache = pruned;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(pruned));
+        this.storageQuotaWarning =
+          'Local browser storage was nearly full — older work snapshots were pruned safely. Use Settings → Download JSON Backup regularly.';
+      } catch {
+        this.storageQuotaWarning =
+          'Browser storage quota reached. Changes stay active in memory — please export a JSON backup or connect Cloud Sync.';
+      }
     }
+  }
+
+  private saveLocalOnly(next: AfLDatabase): void {
+    this.cache = next;
     this.listeners.forEach((listener) => listener());
+
+    if (typeof localStorage === 'undefined') return;
+
+    // Ensure synchronous flush before tab reload/close so zero writes are lost
+    if (!this.unloadFlushWired && typeof window !== 'undefined') {
+      this.unloadFlushWired = true;
+      const flush = () => this.flushPendingLocalSave();
+      window.addEventListener('beforeunload', flush);
+      window.addEventListener('pagehide', flush);
+    }
+
+    // Immediate write in non-browser/test environments; 300ms trailing debounce in browser
+    if (typeof window === 'undefined') {
+      this.writeDbToLocalStorage(next);
+      return;
+    }
+    if (this.pendingSaveTimer !== null) {
+      clearTimeout(this.pendingSaveTimer);
+    }
+    this.pendingSaveTimer = setTimeout(() => {
+      this.pendingSaveTimer = null;
+      if (this.cache) {
+        this.writeDbToLocalStorage(this.cache);
+      }
+    }, 300);
   }
 
   public subscribe(listener: Listener): () => void {
@@ -894,7 +1199,7 @@ class AfLDataService {
     const uid = this.schoolUid();
     if (this.isCloudActive() && uid) {
       void updateDoc(doc(firestoreDb, 'schools', uid), {
-        schedule: deepStripUndefinedValue(nextSchedule),
+        schedule: this.sanitiseScheduleForCloudDoc(nextSchedule),
         updatedAt: serverTimestamp(),
       })
         .then(() => {
@@ -913,9 +1218,20 @@ class AfLDataService {
 
   public updateScheduleSettings(patch: Partial<ScheduleSettings>): void {
     const db = this.load();
+    const unifiedPatch: Partial<ScheduleSettings> = { ...patch };
+
+    // Unify Classroom Focus Light & Projector Focus Signal so they never conflict
+    if (patch.classroomFocusLight !== undefined && patch.pushedFocusSignal === undefined) {
+      unifiedPatch.pushedFocusSignal = null;
+    } else if (patch.pushedFocusSignal && patch.classroomFocusLight === undefined) {
+      const mode = patch.pushedFocusSignal.mode;
+      unifiedPatch.classroomFocusLight =
+        mode === 'eyes-front' || mode === 'save-logoff' ? 'red' : 'amber';
+    }
+
     const nextSchedule: ScheduleSettings = {
       ...db.settings.schedule,
-      ...patch,
+      ...unifiedPatch,
     };
     this.persistSchedule(nextSchedule);
   }
@@ -1190,6 +1506,12 @@ class AfLDataService {
     });
 
     this.saveLocalOnly({ ...db, students: nextStudents });
+    // Clear stale seating plans and forced focus lessons after cohort promotion
+    this.persistSchedule({
+      ...db.settings.schedule,
+      labSeatingPlans: {},
+      forcedLessonsByClass: {},
+    });
     if (this.isCloudActive() && changedStudents.length > 0) {
       for (const s of changedStudents) {
         const cleanProfile = s.profile ? sanitiseStudentProfile(s.profile) : undefined;
@@ -4915,6 +5237,7 @@ class AfLDataService {
       behaviourRecords: [record, ...existing].slice(0, 300),
       notifications: nextNotifs.slice(0, 250),
     });
+    void this.upsertDoc('behaviourRecords', record.id, { ...record }, { comment: record.comment });
 
     this.logPlatformActivity({
       actorRole: 'teacher',
@@ -4934,13 +5257,27 @@ class AfLDataService {
   ): void {
     const db = this.load();
     const now = new Date().toISOString();
-    const next = (db.settings.schedule.behaviourRecords ?? []).map((r) =>
-      r.id === recordId ? { ...r, parentNotifiedAt: now, parentChannel: channel } : r
-    );
+    let updatedRec: BehaviourRecord | null = null;
+    const next = (db.settings.schedule.behaviourRecords ?? []).map((r) => {
+      if (r.id === recordId) {
+        updatedRec = { ...r, parentNotifiedAt: now, parentChannel: channel };
+        return updatedRec;
+      }
+      return r;
+    });
     this.persistSchedule({
       ...db.settings.schedule,
       behaviourRecords: next,
     });
+    if (updatedRec) {
+      const rec = updatedRec as BehaviourRecord;
+      void this.upsertDoc(
+        'behaviourRecords',
+        rec.id,
+        { ...rec },
+        { parentNotifiedAt: now, parentChannel: channel }
+      );
+    }
   }
 
   public saveLessonFeedback(params: {
@@ -4992,25 +5329,40 @@ class AfLDataService {
       lessonFeedback: [entry, ...existing].slice(0, 300),
       notifications: [studentNotif, ...existingNotifs].slice(0, 250),
     });
+    const { createdAt: fbCreatedAt, ...fbRest } = entry;
+    void this.upsertDoc(
+      'lessonFeedback',
+      entry.id,
+      { ...fbRest, feedbackCreatedAt: fbCreatedAt },
+      { www: entry.www, ebi: entry.ebi }
+    );
     return entry;
   }
 
   public acknowledgeLessonFeedback(feedbackId: string, studentCode: string): void {
     const db = this.load();
     const now = new Date().toISOString();
-    let updatedAny = false;
+    let updatedEntry: LessonFeedbackEntry | null = null;
     const next = (db.settings.schedule.lessonFeedback ?? []).map((f) => {
       if (f.id === feedbackId && f.studentCode === studentCode && !f.acknowledgedByPupilAt) {
-        updatedAny = true;
-        return { ...f, acknowledgedByPupilAt: now };
+        updatedEntry = { ...f, acknowledgedByPupilAt: now };
+        return updatedEntry;
       }
       return f;
     });
-    if (!updatedAny) return;
+    if (!updatedEntry) return;
+    const fb = updatedEntry as LessonFeedbackEntry;
     this.persistSchedule({
       ...db.settings.schedule,
       lessonFeedback: next,
     });
+    const { createdAt: fbCreatedAt, ...fbRest } = fb;
+    void this.upsertDoc(
+      'lessonFeedback',
+      fb.id,
+      { ...fbRest, feedbackCreatedAt: fbCreatedAt },
+      { acknowledgedByPupilAt: now }
+    );
     this.awardActivityReward(studentCode, {
       activityKey: `fb_ack_${feedbackId}`,
       label: 'Read & Acted on Teacher Feedback',
@@ -5081,26 +5433,29 @@ class AfLDataService {
       ...db.settings.schedule,
       bugJournalEntries: [entry, ...existing].slice(0, 300),
     });
+    void this.upsertDoc('bugJournalEntries', entry.id, { ...entry }, {});
     return entry;
   }
 
   public markBugJournalFixed(entryId: string, studentCode: string): boolean {
     const db = this.load();
     const now = new Date().toISOString();
-    let fixed = false;
+    let fixedEntry: BugJournalEntry | null = null;
     const next = (db.settings.schedule.bugJournalEntries ?? []).map((b) => {
       if (b.id === entryId && b.studentCode === studentCode && !b.fixedAt) {
-        fixed = true;
-        return { ...b, fixedAt: now };
+        fixedEntry = { ...b, fixedAt: now };
+        return fixedEntry;
       }
       return b;
     });
-    if (!fixed) return false;
+    if (!fixedEntry) return false;
+    const bug = fixedEntry as BugJournalEntry;
 
     this.persistSchedule({
       ...db.settings.schedule,
       bugJournalEntries: next,
     });
+    void this.upsertDoc('bugJournalEntries', bug.id, { ...bug }, { fixedAt: now });
     this.awardActivityReward(studentCode, {
       activityKey: `bug_fix_${entryId}`,
       label: 'Fixed a Bug in My Bug Journal (Growth Mindset!)',
@@ -5200,6 +5555,7 @@ class AfLDataService {
       pupilSubmissions: [submission, ...existingSubs].slice(0, 250),
       notifications: [teacherNotif, ...existingNotifs].slice(0, 250),
     });
+    void this.upsertDoc('pupilSubmissions', submission.id, { ...submission }, {});
 
     this.appendPupilEvidenceSnapshot(params.student.code, {
       title: `${cleanTool} · ${params.lessonTitle.slice(0, 48)}`,
@@ -5245,6 +5601,16 @@ class AfLDataService {
       ...db.settings.schedule,
       pupilSubmissions: nextSubs,
     });
+    void this.upsertDoc(
+      'pupilSubmissions',
+      sub.id,
+      { ...sub },
+      {
+        ...(action === 'verify' ? { verifiedByTeacher: true } : {}),
+        ...(action === 'star' ? { teacherStarAwarded: true } : {}),
+        ...(action === 'feedback' ? { teacherFeedbackSent: true } : {}),
+      }
+    );
 
     if (action === 'star') {
       this.awardClassroomPoints({
@@ -5299,6 +5665,7 @@ class AfLDataService {
       ...db.settings.schedule,
       labObservations: [entry, ...existing].slice(0, 300),
     });
+    void this.upsertDoc('labObservations', entry.id, { ...entry }, { tag: entry.tag, note: entry.note });
 
     // Also append seamlessly into the pupil's active unit teacher note so it flows into Unit & Term Reports!
     const ctx = detectStudentActiveContext(db, params.student.code);
@@ -5319,15 +5686,19 @@ class AfLDataService {
 export const dataService = new AfLDataService();
 
 export function useAfLDatabase(): AfLDatabase {
-  const [db, setDb] = useState<AfLDatabase>(() => dataService.getSnapshot());
+  return useSyncExternalStore(
+    (listener) => dataService.subscribe(listener),
+    () => dataService.getSnapshot(),
+    () => dataService.getSnapshot()
+  );
+}
 
-  useEffect(() => {
-    return dataService.subscribe(() => {
-      setDb(dataService.getSnapshot());
-    });
-  }, []);
-
-  return db;
+export function useAfLSelector<T>(selector: (db: AfLDatabase) => T): T {
+  return useSyncExternalStore(
+    (listener) => dataService.subscribe(listener),
+    () => selector(dataService.getSnapshot()),
+    () => selector(dataService.getSnapshot())
+  );
 }
 
 export function useCloudSyncStatus(): CloudSyncStatus {

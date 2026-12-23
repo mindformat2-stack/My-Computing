@@ -89,6 +89,15 @@ export function PupilTeacherMessageModal({
 
   useEffect(() => {
     if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  useEffect(() => {
+    if (!open) return;
     dataService.markThreadReadByStudent(student.code);
     window.setTimeout(() => {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -275,6 +284,15 @@ export function PupilNotificationsModal({
 }: PupilNotificationsModalProps) {
   const db = useAfLDatabase();
   useLockBodyScroll(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
 
   const notifications = useMemo(
     () => getStudentScopedNotifications(db.settings.schedule.notifications, student),

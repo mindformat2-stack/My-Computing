@@ -9,7 +9,7 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { StageReveal } from './components/shared/MotionPrimitives';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
-import { dataService, useAfLDatabase } from './services/dataService';
+import { dataService, useAfLSelector } from './services/dataService';
 import type { TeacherRole } from './types/afl';
 import { sanitiseLoginCode } from './utils/aflHelpers';
 
@@ -134,10 +134,15 @@ function loadInitialView(): { view: ActiveView; lockMessage: string | null } {
 }
 
 export default function App() {
-  const db = useAfLDatabase();
   const [initialState] = useState(() => loadInitialView());
   const [view, setView] = useState<ActiveView>(initialState.view);
   const [lockMessage, setLockMessage] = useState<string | null>(initialState.lockMessage);
+
+  const activePupil = useAfLSelector((db) =>
+    view.kind === 'pupil'
+      ? db.students.find((s) => s.code === view.studentCode && s.active) ?? null
+      : null
+  );
 
   // Keep session timestamp fresh while active so F5 reload restores cleanly inside window
   useEffect(() => {
@@ -158,11 +163,6 @@ export default function App() {
       events.forEach((evt) => window.removeEventListener(evt, touchSession));
     };
   }, [view]);
-
-  const activePupil =
-    view.kind === 'pupil'
-      ? db.students.find((s) => s.code === view.studentCode && s.active) ?? null
-      : null;
 
   const preferReducedMotion = Boolean(activePupil?.profile?.accessibility?.reducedMotion);
   const preferHighContrast = Boolean(activePupil?.profile?.accessibility?.highContrast);
@@ -248,7 +248,10 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={preferReducedMotion ? 'always' : 'user'}>
       <ErrorBoundary>
-        <div className="relative z-0 min-h-screen isolate">
+        <div
+          data-high-contrast={preferHighContrast ? 'true' : undefined}
+          className="relative z-0 min-h-screen isolate"
+        >
           <SereneAuroraBackground
             reducedMotion={preferReducedMotion}
             highContrast={preferHighContrast}

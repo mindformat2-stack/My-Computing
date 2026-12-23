@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   Award,
   Binary,
   Bug,
@@ -526,7 +527,7 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
     [gamification.claimedActivityKeys]
   );
 
-  const [activeSubTab, setActiveSubTab] = useState<StudioTabId>('sadu');
+  const [activeSubTab, setActiveSubTab] = useState<StudioTabId | null>(null);
 
   // ---- Sadu Loom State ----
   const [saduRepeats, setSaduRepeats] = useState(5);
@@ -865,38 +866,151 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {(
-            [
-              { id: 'sadu' as const, label: 'Sadu Loom', icon: Layers },
-              { id: 'quest2027' as const, label: '2027 Quest', icon: Compass },
-              { id: 'packets' as const, label: 'Packet Post', icon: Network },
-              { id: 'codedoctor' as const, label: 'Code Doctor', icon: Stethoscope },
-              { id: 'aidetective' as const, label: 'AI Detective', icon: SearchCheck },
-              { id: 'minerals' as const, label: 'Minerals & Kudos', icon: Gem },
-              { id: 'binary' as const, label: 'Binary & Logic', icon: Binary },
-              { id: 'cyber' as const, label: 'Cyber Escape', icon: ShieldCheck },
-            ] as const
-          ).map((t) => {
-            const Icon = t.icon;
-            const active = activeSubTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveSubTab(t.id)}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-2 px-2.5 py-2 text-xs font-extrabold transition-all whitespace-nowrap ${
-                  active
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
-                    : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:border-[#2554D4]/50 hover:bg-blue-50/40'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {activeSubTab === null ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            {(
+              [
+                {
+                  id: 'sadu' as const,
+                  label: 'Digital Sadu Loom',
+                  desc: 'Weave Qatari geometric banners with REPEAT loops.',
+                  badge: 'Qatar Heritage',
+                  accent: 'border-[#8A1538]/35 bg-[#FFF5F7] text-[#8A1538]',
+                  iconBg: 'bg-[#8A1538] text-white',
+                  icon: Layers,
+                },
+                {
+                  id: 'quest2027' as const,
+                  label: '2027 Heritage Quest',
+                  desc: 'Daily warm-up quests for The Witnesses competition.',
+                  badge: 'Competition',
+                  accent: 'border-[#D98A16]/40 bg-[#FFF8EB] text-[#9A5D0A]',
+                  iconBg: 'bg-[#D98A16] text-white',
+                  icon: Compass,
+                },
+                {
+                  id: 'packets' as const,
+                  label: 'Packet Post Office',
+                  desc: 'Route data packets safely through the Firewall Shield.',
+                  badge: 'Networks',
+                  accent: 'border-[#2554D4]/35 bg-[#EEF3FF] text-[#1A3DA0]',
+                  iconBg: 'bg-[#2554D4] text-white',
+                  icon: Network,
+                },
+                {
+                  id: 'codedoctor' as const,
+                  label: 'Code Doctor Clinic',
+                  desc: 'Fix broken Year 3–6 code to earn Doctor Stamps.',
+                  badge: `${profile.codeDoctorStamps ?? 0} Stamps`,
+                  accent: 'border-[#0F8B6D]/35 bg-[#ECFBF6] text-[#0B6650]',
+                  iconBg: 'bg-[#0F8B6D] text-white',
+                  icon: Stethoscope,
+                },
+                {
+                  id: 'aidetective' as const,
+                  label: 'AI Detective Lab',
+                  desc: 'Craft great prompts & spot AI hallucinations.',
+                  badge: profile.aiFactCheckerEarned ? 'Badge Earned ✓' : 'Fact-Check',
+                  accent: 'border-indigo-300 bg-indigo-50/80 text-indigo-900',
+                  iconBg: 'bg-indigo-700 text-white',
+                  icon: SearchCheck,
+                },
+                {
+                  id: 'minerals' as const,
+                  label: 'Minerals & Kudos',
+                  desc: 'Unearth 8 tech minerals & send kind peer Kudos.',
+                  badge: `${unearthedMinerals.length}/8 Found`,
+                  accent: 'border-amber-300 bg-amber-50/70 text-amber-950',
+                  iconBg: 'bg-amber-600 text-white',
+                  icon: Gem,
+                },
+                {
+                  id: 'binary' as const,
+                  label: 'Binary & Logic Gates',
+                  desc: 'Flip 1s & 0s and test AND / OR / NOT logic gates.',
+                  badge: profile.binaryLabMastered ? 'Mastered ✓' : 'Logic Lab',
+                  accent: 'border-sky-300 bg-sky-50/80 text-sky-950',
+                  iconBg: 'bg-sky-700 text-white',
+                  icon: Binary,
+                },
+                {
+                  id: 'cyber' as const,
+                  label: 'Cyber Escape Room',
+                  desc: 'Solve 5 digital safety puzzles to unlock the vault.',
+                  badge: profile.cyberSafetyAmbassadorEarned ? 'Ambassador ✓' : 'E-Safety',
+                  accent: 'border-[#E04E32]/35 bg-[#FFF5F2] text-[#9A2E1A]',
+                  iconBg: 'bg-[#E04E32] text-white',
+                  icon: ShieldCheck,
+                },
+              ] as const
+            ).map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => setActiveSubTab(card.id)}
+                  className={`group flex flex-col justify-between gap-3 rounded-2xl border-2 p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md min-h-[144px] ${card.accent}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl shadow-xs ${card.iconBg}`}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className="rounded-full bg-white/90 px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-slate-800 border border-slate-200">
+                      {card.badge}
+                    </span>
+                  </div>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-sm sm:text-base font-extrabold text-[#111827] group-hover:text-[#2554D4] transition-colors">
+                      {card.label}
+                    </h3>
+                    <p className="text-xs text-slate-600 leading-snug">{card.desc}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+            <button
+              type="button"
+              onClick={() => setActiveSubTab(null)}
+              className="studio-btn-secondary min-h-[44px] text-xs px-3.5"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to All 8 Studios
+            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'sadu' as const, label: 'Sadu Loom' },
+                  { id: 'quest2027' as const, label: '2027 Quest' },
+                  { id: 'packets' as const, label: 'Packet Post' },
+                  { id: 'codedoctor' as const, label: 'Code Doctor' },
+                  { id: 'aidetective' as const, label: 'AI Detective' },
+                  { id: 'minerals' as const, label: 'Minerals' },
+                  { id: 'binary' as const, label: 'Binary' },
+                  { id: 'cyber' as const, label: 'Cyber' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveSubTab(t.id)}
+                  className={`min-h-[36px] rounded-lg px-2.5 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                    activeSubTab === t.id
+                      ? 'bg-[#2554D4] text-white'
+                      : 'bg-[#F7F6F2] text-slate-700 hover:bg-[#EEF3FF]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* ==================================================================
@@ -1724,29 +1838,31 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
       {activeSubTab === 'cyber' && <CyberSafetyEscapeRoom student={liveStudent} />}
 
       {/* 1-Click Submit Creative Studio Creation to Mr. Mohammed Omar */}
-      <QuickSubmitWorkBar
-        student={liveStudent}
-        unitId="creative-studio"
-        lessonId={`studio-${activeSubTab}`}
-        lessonTitle={`Creative Studio · ${
-          activeSubTab === 'sadu'
-            ? 'Digital Sadu Loom'
-            : activeSubTab === 'quest2027'
-              ? '2027 Heritage Quest'
-              : activeSubTab === 'packets'
-                ? 'Packet Post Office'
-                : activeSubTab === 'codedoctor'
-                  ? 'Code Doctor'
-                  : activeSubTab === 'aidetective'
-                    ? 'AI Detective Lab'
-                    : activeSubTab === 'minerals'
-                      ? 'Tech Minerals & Kudos'
-                      : activeSubTab === 'binary'
-                        ? 'Binary & Logic Gates'
-                        : 'Cyber Escape Room'
-        }`}
-        toolName="Creative Studio"
-      />
+      {activeSubTab !== null && (
+        <QuickSubmitWorkBar
+          student={liveStudent}
+          unitId="creative-studio"
+          lessonId={`studio-${activeSubTab}`}
+          lessonTitle={`Creative Studio · ${
+            activeSubTab === 'sadu'
+              ? 'Digital Sadu Loom'
+              : activeSubTab === 'quest2027'
+                ? '2027 Heritage Quest'
+                : activeSubTab === 'packets'
+                  ? 'Packet Post Office'
+                  : activeSubTab === 'codedoctor'
+                    ? 'Code Doctor'
+                    : activeSubTab === 'aidetective'
+                      ? 'AI Detective Lab'
+                      : activeSubTab === 'minerals'
+                        ? 'Tech Minerals & Kudos'
+                        : activeSubTab === 'binary'
+                          ? 'Binary & Logic Gates'
+                          : 'Cyber Escape Room'
+          }`}
+          toolName="Creative Studio"
+        />
+      )}
     </div>
   );
 }
