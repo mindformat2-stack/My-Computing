@@ -93,19 +93,60 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
     setError(null);
   };
 
+  const globalMaxResources = db.settings.schedule.teacherControls?.maxPupilResources ?? null;
+
   return (
     <section className="studio-card p-5 space-y-5">
-      <div className="border-b border-slate-200 pb-3">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
-          <Link2 className="h-3.5 w-3.5" />
-          Manage Extra Resource Links (Add · Edit · Remove)
-        </span>
-        <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
-          Extra Computing Links &amp; Curated Classroom Web Tools
-        </h3>
-        <p className="text-xs text-slate-600">
-          Add trusted links for specific units or whole KS2, edit descriptions anytime, toggle pupil visibility, or remove outdated links in one click.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <Link2 className="h-3.5 w-3.5" />
+            Manage Extra Resource Links (Add · Edit · Remove)
+          </span>
+          <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+            Extra Computing Links &amp; Curated Classroom Web Tools
+          </h3>
+          <p className="text-xs text-slate-600">
+            Add trusted links for specific units or whole KS2, edit descriptions anytime, toggle pupil visibility, or remove outdated links in one click.
+          </p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] px-3 py-2 text-xs space-y-1 shrink-0">
+          <label
+            htmlFor="teacher-max-pupil-resources"
+            className="block text-[11px] font-extrabold text-slate-800"
+          >
+            Resources shown to pupils
+          </label>
+          <select
+            id="teacher-max-pupil-resources"
+            value={typeof globalMaxResources === 'number' ? String(globalMaxResources) : 'all'}
+            onChange={(e) => {
+              const raw = e.target.value;
+              const nextVal = raw === 'all' ? null : Number(raw);
+              dataService.updateTeacherControls({ maxPupilResources: nextVal });
+              setNotice(
+                nextVal === null
+                  ? 'Pupils can now see all matching resources.'
+                  : nextVal === 0
+                    ? 'Extra resources are now hidden from pupils.'
+                    : `Pupils will now see up to ${nextVal} ${nextVal === 1 ? 'resource' : 'resources'} per section.`
+              );
+              window.setTimeout(() => setNotice(null), 3000);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-900"
+          >
+            <option value="all">Show all</option>
+            <option value="0">Hide all (0)</option>
+            <option value="1">Up to 1</option>
+            <option value="2">Up to 2</option>
+            <option value="3">Up to 3</option>
+            <option value="4">Up to 4</option>
+            <option value="5">Up to 5</option>
+            <option value="6">Up to 6</option>
+            <option value="8">Up to 8</option>
+            <option value="10">Up to 10</option>
+          </select>
+        </div>
       </div>
 
       {notice && (

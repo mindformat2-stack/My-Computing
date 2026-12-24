@@ -13,6 +13,11 @@ import {
 import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { AcademicCalendarWeek, Lesson, ShortTermPlanData, Unit } from '../../types/afl';
+import {
+  buildHouseStyleFooterHtml,
+  buildHouseStyleHeaderHtml,
+  buildHouseStyleWatermarkHtml,
+} from '../../utils/ipProtection';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import {
@@ -235,12 +240,20 @@ export function ShortTermPlanningSheet({
             category="lesson-plan"
             savedBy={teacherProfile.displayName}
             fileName={`NIS_STP_${unit.yearGroup.replace(/\s+/g, '')}_${unit.term.replace(/\s+/g, '')}_${generated.weekLabel.replace(/[^A-Za-z0-9_-]+/g, '_')}.html`}
-            getContent={() =>
-              `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${unit.yearGroup} ${unit.term} ${generated.weekLabel} STP</title></head><body>${buildShortTermPlanPageHtml(
+            getContent={() => {
+              const title = `${unit.yearGroup} ${unit.term} ${generated.weekLabel} — Short Term Plan`;
+              const header = buildHouseStyleHeaderHtml({
+                documentType: 'Short Term Plan (STP)',
+                title,
+                subtitle: `${unit.title} · Lesson ${lesson.lessonNumber}: ${lesson.title}`,
+                metaRight: [teacherProfile.displayName, `${unit.yearGroup} · ${unit.term}`],
+              });
+              const body = buildShortTermPlanPageHtml(
                 { ...generated, data: isEditing ? draft : generated.data },
                 teacherProfile.displayName
-              )}</body></html>`
-            }
+              );
+              return `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#ffffff;color:#0f172a;"><head><meta charset="utf-8"><title>${title}</title></head><body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildHouseStyleWatermarkHtml()}<div style="position:relative;z-index:1;">${header}${body}${buildHouseStyleFooterHtml()}</div></body></html>`;
+            }}
           />
 
           {allTermPlansForPrint && allTermPlansForPrint.length > 0 && (

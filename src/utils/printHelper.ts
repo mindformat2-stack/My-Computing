@@ -1,7 +1,8 @@
 import {
   buildHouseStyleFooterHtml,
+  buildHouseStyleHeaderHtml,
+  buildHouseStyleWatermarkHtml,
   HOUSE_STYLE_TOKENS,
-  IP_COPYRIGHT,
 } from './ipProtection';
 import {
   exportWhitePaperPdfFromHtml,
@@ -11,22 +12,29 @@ import {
 /**
  * Resilient printing utility that works reliably inside modals, mobile browsers,
  * dark-themed devices (Samsung Browser / Android / iOS), and sandboxed preview iframes.
- * Forces pure white paper & dark ink regardless of device dark mode, and ensures
- * continuous page flow with zero blank pages or awkward gaps.
+ * Forces pure white paper, official NIS West Bay House Style crest header, subtle
+ * preview watermark, and dark ink regardless of device dark mode.
  */
 
 export interface PrintDocumentOptions {
   title: string;
   subtitle?: string;
+  documentType?: string;
   bodyHtml: string;
   landscape?: boolean;
+  /** Render subtle diagonal House-Style preview watermark behind text (default true). */
+  showWatermark?: boolean;
   /** When true, strictly opens the browser print dialog and NEVER downloads a file. */
   strictPrintOnly?: boolean;
 }
 
 export interface PrintElementOptions {
   title: string;
+  subtitle?: string;
+  documentType?: string;
   landscape?: boolean;
+  /** Render subtle diagonal House-Style preview watermark behind text (default true). */
+  showWatermark?: boolean;
   /** When true, strictly opens the browser print dialog and NEVER downloads a file. */
   strictPrintOnly?: boolean;
 }
@@ -51,11 +59,22 @@ function collectDocumentStyles(): string {
 
 function buildStandaloneHtml(options: {
   title: string;
+  subtitle?: string;
+  documentType?: string;
   bodyContent: string;
   includeAppStyles: boolean;
   landscape?: boolean;
+  showWatermark?: boolean;
 }): string {
-  const { title, bodyContent, includeAppStyles, landscape = false } = options;
+  const {
+    title,
+    subtitle,
+    documentType = 'Official Computing Document',
+    bodyContent,
+    includeAppStyles,
+    landscape = false,
+    showWatermark = true,
+  } = options;
   const stylesBlock = includeAppStyles ? collectDocumentStyles() : '';
   const pageOrientation = landscape ? 'A4 landscape' : 'A4 portrait';
 
@@ -342,32 +361,17 @@ function buildStandaloneHtml(options: {
   </style>
 </head>
 <body style="color-scheme: only light; background-color: #ffffff; color: #0f172a;">
-  <div class="print-container">
+  ${showWatermark && !bodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
+  <div class="print-container" style="position:relative;z-index:1;">
     ${
       bodyContent.includes('hs-doc-header')
         ? ''
-        : `<div class="hs-doc-header" style="margin-bottom:14px;border:1.5px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;page-break-inside:avoid;">
-            <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;">
-              <div style="background:${HOUSE_STYLE_TOKENS.cobalt};"></div>
-              <div style="background:${HOUSE_STYLE_TOKENS.vermilion};"></div>
-              <div style="background:${HOUSE_STYLE_TOKENS.emerald};"></div>
-              <div style="background:${HOUSE_STYLE_TOKENS.marigold};"></div>
-            </div>
-            <div style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
-              <div>
-                <div style="font-size:9.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:${HOUSE_STYLE_TOKENS.cobalt};">
-                  ${escapeHtml(HOUSE_STYLE_TOKENS.schoolName)} · ${escapeHtml(HOUSE_STYLE_TOKENS.department)}
-                </div>
-                <div style="font-size:15px;font-weight:900;color:${HOUSE_STYLE_TOKENS.ink};margin-top:2px;">
-                  ${escapeHtml(title)}
-                </div>
-              </div>
-              <div style="text-align:right;font-size:10px;color:${HOUSE_STYLE_TOKENS.slate};white-space:nowrap;">
-                <div style="font-weight:800;color:${HOUSE_STYLE_TOKENS.ink};">MyComputing · KS2</div>
-                <div>${escapeHtml(IP_COPYRIGHT.shortNotice)}</div>
-              </div>
-            </div>
-          </div>`
+        : buildHouseStyleHeaderHtml({
+            documentType,
+            title,
+            subtitle,
+            metaRight: [HOUSE_STYLE_TOKENS.department],
+          })
     }
     ${bodyContent}
     ${bodyContent.includes('hs-doc-footer') ? '' : buildHouseStyleFooterHtml()}
@@ -510,6 +514,7 @@ export function printHtmlDocument(options: PrintDocumentOptions): void {
         title: options.title,
         subtitle: options.subtitle,
         landscape: options.landscape,
+        showWatermark: options.showWatermark,
       });
       return;
     } catch {
@@ -517,24 +522,21 @@ export function printHtmlDocument(options: PrintDocumentOptions): void {
     }
   }
 
-  const headerHtml = `
-    <div class="print-only-header">
-      <h1>${escapeHtml(options.title)}</h1>
-      ${options.subtitle ? `<p>${escapeHtml(options.subtitle)}</p>` : ''}
-    </div>
-  `;
   const fullHtml = buildStandaloneHtml({
     title: options.title,
-    bodyContent: `${headerHtml}${options.bodyHtml}`,
+    subtitle: options.subtitle,
+    documentType: options.documentType ?? 'Computing Learning Resource',
+    bodyContent: options.bodyHtml,
     includeAppStyles: false,
     landscape: options.landscape,
+    showWatermark: options.showWatermark ?? true,
   });
   triggerIframePrint(fullHtml, options.title, Boolean(options.strictPrintOnly));
 }
 
 /**
- * Prints a specific live DOM element on pure white paper with continuous page flow.
- * When strictPrintOnly is true, strictly prints and NEVER triggers a file download.
+ * Prints a specific live DOM element on pure white paper with continuous page flow
+ * and unified NIS West Bay House Style crest header & watermark.
  */
 export function printDomElement(
   element: HTMLElement | null,
@@ -553,7 +555,9 @@ export function printDomElement(
     try {
       exportWhitePaperPdfFromNode(element, {
         title: options.title,
+        subtitle: options.subtitle,
         landscape: options.landscape,
+        showWatermark: options.showWatermark,
       });
       return;
     } catch {
@@ -564,7 +568,6 @@ export function printDomElement(
   const clone = element.cloneNode(true) as HTMLElement;
   clone.querySelectorAll('.no-print').forEach((el) => el.remove());
 
-  // Make hidden print:block sections visible inside the printed snapshot; strip remaining hidden blocks
   clone.querySelectorAll('.hidden').forEach((el) => {
     const cls = typeof el.className === 'string' ? el.className : '';
     if (cls.includes('print:block')) {
@@ -574,7 +577,6 @@ export function printDomElement(
     }
   });
 
-  // Remove empty wrapper divs left behind after stripping .no-print children so no blank gaps appear
   clone.querySelectorAll('div, section, aside').forEach((el) => {
     if (
       el.children.length === 0 &&
@@ -586,9 +588,12 @@ export function printDomElement(
 
   const fullHtml = buildStandaloneHtml({
     title: options.title,
+    subtitle: options.subtitle,
+    documentType: options.documentType ?? 'Official Computing Document',
     bodyContent: clone.outerHTML,
     includeAppStyles: true,
     landscape: options.landscape,
+    showWatermark: options.showWatermark ?? true,
   });
   triggerIframePrint(fullHtml, options.title, Boolean(options.strictPrintOnly));
 }

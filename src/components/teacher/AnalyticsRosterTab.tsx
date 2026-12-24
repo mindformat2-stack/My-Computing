@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { getEffectiveTermContext } from '../../data/academicCalendar';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PracticalRubricLevel, Student, TermId, TrendDirection, YearGroup } from '../../types/afl';
@@ -49,7 +50,9 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
   const [showRagCharts, setShowRagCharts] = useState(false);
   const [selectedYear, setSelectedYear] = useState<'All Years' | YearGroup>('Year 3');
   const [selectedClass, setSelectedClass] = useState<string>('');
-  const [selectedTerm, setSelectedTerm] = useState<string>('Term 2');
+  const [selectedTerm, setSelectedTerm] = useState<string>(
+    () => getEffectiveTermContext(db.settings.schedule).currentTerm
+  );
   const [selectedUnitId, setSelectedUnitId] = useState<string>('');
 
   // Automated Report Comment Draft modal

@@ -1020,6 +1020,8 @@ interface ComputingToolsFullAtlasProps {
   /** Current lesson & unit to highlight "This Week's Tool" first */
   activeLesson?: Lesson | null;
   activeUnit?: Unit | null;
+  /** Optional teacher cap on how many tool guides pupils can see at once */
+  maxResources?: number | null;
 }
 
 export function ComputingToolsFullAtlas({
@@ -1028,6 +1030,7 @@ export function ComputingToolsFullAtlas({
   initialYearGroup,
   activeLesson,
   activeUnit,
+  maxResources = null,
 }: ComputingToolsFullAtlasProps) {
   const [selectedYearTab, setSelectedYearTab] = useState<'all' | YearGroup>(
     teacherMode ? (initialYearGroup ?? 'all') : (yearGroup ?? 'all')
@@ -1057,13 +1060,19 @@ export function ComputingToolsFullAtlas({
         ? KS2_TOOL_GUIDES
         : KS2_TOOL_GUIDES.filter((t) => t.yearGroups.includes(activeYr));
 
-    if (!currentLessonTool) return base;
-    return [...base].sort((a, b) => {
-      if (a.id === currentLessonTool.id) return -1;
-      if (b.id === currentLessonTool.id) return 1;
-      return 0;
-    });
-  }, [teacherMode, yearGroup, selectedYearTab, currentLessonTool]);
+    const sorted = !currentLessonTool
+      ? base
+      : [...base].sort((a, b) => {
+          if (a.id === currentLessonTool.id) return -1;
+          if (b.id === currentLessonTool.id) return 1;
+          return 0;
+        });
+
+    if (!teacherMode && typeof maxResources === 'number') {
+      return sorted.slice(0, Math.max(0, maxResources));
+    }
+    return sorted;
+  }, [teacherMode, yearGroup, selectedYearTab, currentLessonTool, maxResources]);
 
   const availableGroups = useMemo(
     () =>

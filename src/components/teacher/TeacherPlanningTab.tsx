@@ -29,6 +29,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   formatShortQatarDate,
   getEffectiveReferenceDate,
+  getEffectiveTermContext,
   getScheduleKey,
   resolveTermSchedule,
 } from '../../data/academicCalendar';
@@ -47,6 +48,7 @@ import {
   isQuizQuestion,
   isSequenceQuestion,
 } from '../../utils/aflHelpers';
+import { sortUnitsForTerm } from '../../utils/classroomGovernance';
 import { generateShortTermPlan } from '../../utils/shortTermPlanGenerator';
 import { HomeLearningPackView } from '../pupil/HomeLearningPackView';
 import { TeacherToolBoardCard } from '../shared/ComputingToolStudio';
@@ -76,13 +78,13 @@ interface TeacherPlanningTabProps {
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const TERMS: Array<{ id: TermId; shortLabel: string; unitsLabel: string }> = [
-  { id: 'Term 1', shortLabel: 'Term 1', unitsLabel: 'Units 1–2 (Sep–Dec)' },
+  { id: 'Term 1', shortLabel: 'Term 1', unitsLabel: 'Units 1–2 (Aug–Dec)' },
   { id: 'Term 2', shortLabel: 'Term 2', unitsLabel: 'Units 3–4 (Jan–Mar)' },
   { id: 'Term 3', shortLabel: 'Term 3', unitsLabel: 'Units 5–6 (Apr–Jun)' },
 ];
 
 const CALENDAR_PRESETS: Array<{ label: string; iso: string }> = [
-  { label: 'T1 Wk 1 (6 Sep)', iso: '2026-09-06' },
+  { label: 'T1 Wk 1 (30 Aug)', iso: '2026-08-30' },
   { label: 'T2 Wk 1 (4 Jan)', iso: '2027-01-04' },
   { label: 'T2 Wk 6 (7 Feb)', iso: '2027-02-07' },
   { label: 'T2 Wk 10 (14 Mar)', iso: '2027-03-14' },
@@ -123,9 +125,11 @@ export function TeacherPlanningTab({
   const db = useAfLDatabase();
   const schedule = db.settings.schedule;
 
-  // Start on Term 2 as requested while giving full unrestricted access to ALL 3 terms & ALL 4 years
+  // Start on the active calendar/teacher term while giving full unrestricted access to ALL 3 terms & ALL 4 years
   const [selectedYear, setSelectedYear] = useState<YearGroup>('Year 3');
-  const [selectedTerm, setSelectedTerm] = useState<TermId>('Term 2');
+  const [selectedTerm, setSelectedTerm] = useState<TermId>(
+    () => getEffectiveTermContext(schedule).currentTerm
+  );
   const [selectedLessonId, setSelectedLessonId] = useState<string>('');
   const [subView, setSubView] = useState<PlanningSubView>('stp');
   const [showStudyCardInTickets, setShowStudyCardInTickets] = useState(false);
@@ -160,10 +164,7 @@ export function TeacherPlanningTab({
   }, [jumpTarget]);
 
   const termUnits = useMemo(
-    () =>
-      db.units
-        .filter((u) => !u.isArchived && u.yearGroup === selectedYear && u.term === selectedTerm)
-        .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0)),
+    () => sortUnitsForTerm(db.units, selectedYear, selectedTerm),
     [db.units, selectedYear, selectedTerm]
   );
 
@@ -747,7 +748,7 @@ export function TeacherPlanningTab({
                       </span>
                     </div>
                     <p className="mt-1 text-xs font-bold text-slate-900 leading-snug">
-                      {lesson.title}
+                      Lesson {lesson.lessonNumber}: {lesson.title}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-500 truncate">
                       {unit?.title?.startsWith('Unit ')
@@ -847,7 +848,7 @@ export function TeacherPlanningTab({
                       </span>
                     </div>
                     <h2 className="mt-0.5 font-display text-lg font-extrabold text-slate-900">
-                      {selectedLesson.title}
+                      Lesson {selectedLesson.lessonNumber}: {selectedLesson.title}
                     </h2>
                   </div>
 

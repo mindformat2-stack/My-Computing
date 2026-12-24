@@ -2117,7 +2117,7 @@ export const YEAR4_TERM1_LESSONS: Lesson[] = [
     },
     tryAtHome: {
       title: 'Family Podcast Listening Party',
-      instructions: 'Play your finished 60-second podcast (or perform it live with an intro tune!) for your family and ask them what new fact they learned.',
+      instructions: 'Play your finished 60-second podcast (or perform it live with an intro tune!) for your family and ask them what new fact they learnt.',
       toolName: 'Audacity / BandLab Export',
       toolUrl: 'https://www.audacityteam.org/',
     },

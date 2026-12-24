@@ -468,7 +468,7 @@ export function MiniGameEngine({
               </div>
             ) : (
               <div className="space-y-4">
-                <p className="text-base font-medium leading-relaxed text-slate-900">
+                <p className="text-base font-medium leading-relaxed text-slate-900 break-words [overflow-wrap:anywhere]">
                   {lesson.exceedingChallenge.prompt}
                 </p>
 
@@ -495,19 +495,21 @@ export function MiniGameEngine({
                           setBossSelected(idx);
                           if (bossSubmitted) setBossSubmitted(false);
                         }}
-                        className={`flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-all duration-150 active:scale-[0.99] ${style}`}
+                        className={`flex w-full min-w-0 items-start gap-3 rounded-xl border px-3.5 sm:px-4 py-3 text-left text-sm whitespace-normal transition-all duration-150 active:scale-[0.99] ${style}`}
                       >
                         <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs font-bold">
                           {String.fromCharCode(65 + idx)}
                         </span>
-                        <span className="leading-relaxed">{opt}</span>
+                        <span className="min-w-0 flex-1 leading-relaxed break-words [overflow-wrap:anywhere]">
+                          {opt}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
                 {bossSubmitted && bossSelected !== shuffledBoss.correctIndex && (
-                  <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                  <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-800 break-words">
                     Not quite yet — think carefully about what each instruction actually does and try another option!
                   </div>
                 )}
@@ -707,8 +709,8 @@ function LightningQuizRunner({
         </div>
       </div>
 
-      <div className="flex items-start justify-between gap-4">
-        <h4 className="font-display text-base font-bold leading-snug text-slate-900 sm:text-lg">
+      <div className="flex items-start justify-between gap-3 sm:gap-4">
+        <h4 className="min-w-0 flex-1 font-display text-base font-bold leading-snug text-slate-900 sm:text-lg break-words [overflow-wrap:anywhere]">
           {current.prompt}
         </h4>
         <SpeechButton
@@ -739,12 +741,14 @@ function LightningQuizRunner({
               type="button"
               disabled={answered}
               onClick={() => handleChoose(optIdx)}
-              className={`flex items-start gap-3 rounded-xl border-2 px-4 py-3.5 text-left text-sm font-semibold transition-all duration-150 active:scale-[0.99] ${cls}`}
+              className={`flex w-full min-w-0 items-start gap-3 rounded-xl border-2 px-3.5 sm:px-4 py-3.5 text-left text-sm font-semibold whitespace-normal transition-all duration-150 active:scale-[0.99] ${cls}`}
             >
               <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-current font-mono text-xs font-bold">
                 {String.fromCharCode(65 + optIdx)}
               </span>
-              <span className="leading-relaxed">{option}</span>
+              <span className="min-w-0 flex-1 leading-relaxed break-words [overflow-wrap:anywhere]">
+                {option}
+              </span>
             </button>
           );
         })}
@@ -756,15 +760,15 @@ function LightningQuizRunner({
             isCorrect ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50'
           }`}
         >
-          <div className="flex items-start gap-3 max-w-2xl">
+          <div className="flex min-w-0 items-start gap-3 max-w-2xl">
             {isCorrect ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
             ) : (
               <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
             )}
-            <div className="text-sm">
+            <div className="min-w-0 flex-1 text-sm break-words [overflow-wrap:anywhere]">
               <p className={`font-extrabold ${isCorrect ? 'text-emerald-900' : 'text-rose-900'}`}>
-                {isCorrect ? 'Right answer! Brilliant work!' : 'Not quite right — here is why:'}
+                {isCorrect ? 'Right answer! Well done!' : 'Not quite right — here is why:'}
               </p>
               <p className="mt-0.5 leading-relaxed text-slate-700">{current.explanation}</p>
               {autoAdvancePending && (
@@ -896,14 +900,14 @@ function MatchUpRunner({
             }
 
             return (
-              <div key={pair.id} className="flex items-center gap-2">
+              <div key={pair.id} className="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
                   disabled={isMatched}
                   onClick={() => setSelectedLeftId(pair.id)}
-                  className={`flex flex-1 items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left font-mono text-sm font-bold transition-all duration-150 active:scale-[0.99] ${cls}`}
+                  className={`flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border-2 px-3.5 sm:px-4 py-3 text-left font-mono text-sm font-bold whitespace-normal transition-all duration-150 active:scale-[0.99] ${cls}`}
                 >
-                  <span>{pair.left}</span>
+                  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">{pair.left}</span>
                   {isMatched && <Check className="h-4 w-4 text-emerald-600 shrink-0" />}
                 </button>
                 <SpeechButton text={pair.left} label={`Read ${pair.left}`} />
@@ -928,14 +932,16 @@ function MatchUpRunner({
             }
 
             return (
-              <div key={pair.id} className="flex items-center gap-2">
+              <div key={pair.id} className="flex min-w-0 items-center gap-2">
                 <button
                   type="button"
                   disabled={isMatched || !selectedLeftId}
                   onClick={() => handleRightClick(pair.id)}
-                  className={`flex flex-1 items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition-all duration-150 active:scale-[0.99] ${cls}`}
+                  className={`flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border-2 px-3.5 sm:px-4 py-3 text-left text-sm font-medium whitespace-normal transition-all duration-150 active:scale-[0.99] ${cls}`}
                 >
-                  <span className="leading-relaxed">{pair.right}</span>
+                  <span className="min-w-0 flex-1 leading-relaxed break-words [overflow-wrap:anywhere]">
+                    {pair.right}
+                  </span>
                   {isMatched && <Check className="h-4 w-4 text-emerald-600 shrink-0" />}
                 </button>
                 <SpeechButton text={pair.right} label="Read definition" />
@@ -1073,8 +1079,8 @@ function SpotTheBugRunner({
         </div>
       </div>
 
-      <div className="flex items-start justify-between gap-4">
-        <h4 className="font-display text-base font-bold leading-snug text-slate-900">
+      <div className="flex items-start justify-between gap-3 sm:gap-4">
+        <h4 className="min-w-0 flex-1 font-display text-base font-bold leading-snug text-slate-900 break-words [overflow-wrap:anywhere]">
           {current.prompt}
         </h4>
         <SpeechButton text={current.prompt} label="Read debugging prompt aloud" />
@@ -1108,12 +1114,14 @@ function SpotTheBugRunner({
                 type="button"
                 disabled={submitted}
                 onClick={() => setDraftLine(lineIdx)}
-                className={`flex w-full items-center gap-4 px-4 py-3 text-left font-mono text-sm tracking-wide transition-colors ${rowCls}`}
+                className={`flex w-full min-w-0 items-start gap-3 sm:gap-4 px-3 sm:px-4 py-3 text-left font-mono text-xs sm:text-sm tracking-wide whitespace-normal transition-colors ${rowCls}`}
               >
-                <span className="w-6 shrink-0 text-right text-xs text-slate-400 tabular-nums">
+                <span className="w-6 shrink-0 text-right text-xs text-slate-400 tabular-nums pt-0.5">
                   {lineIdx + 1}
                 </span>
-                <span className="flex-1 whitespace-pre-wrap">{line}</span>
+                <span className="min-w-0 flex-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                  {line}
+                </span>
                 {submitted && isActualBug && (
                   <span className="text-xs font-sans font-semibold text-emerald-300 shrink-0">
                     Buggy line
@@ -1148,12 +1156,14 @@ function SpotTheBugRunner({
               type="button"
               disabled={submitted}
               onClick={() => setDraftReason(rIdx)}
-              className={`flex w-full items-start gap-3 rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition-all duration-150 active:scale-[0.99] ${cls}`}
+              className={`flex w-full min-w-0 items-start gap-3 rounded-xl border-2 px-3.5 sm:px-4 py-3 text-left text-sm font-medium whitespace-normal transition-all duration-150 active:scale-[0.99] ${cls}`}
             >
               <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current font-mono text-xs font-bold">
                 {String.fromCharCode(65 + rIdx)}
               </span>
-              <span className="leading-relaxed">{reason}</span>
+              <span className="min-w-0 flex-1 leading-relaxed break-words [overflow-wrap:anywhere]">
+                {reason}
+              </span>
             </button>
           );
         })}
@@ -1165,16 +1175,16 @@ function SpotTheBugRunner({
             fullyCorrect ? 'border-emerald-500 bg-emerald-50' : 'border-amber-400 bg-amber-50'
           }`}
         >
-          <div className="flex items-start gap-3 max-w-2xl">
+          <div className="flex min-w-0 items-start gap-3 max-w-2xl">
             {fullyCorrect ? (
               <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
             ) : (
               <Bug className="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
             )}
-            <div className="text-sm">
+            <div className="min-w-0 flex-1 text-sm break-words [overflow-wrap:anywhere]">
               <p className="font-extrabold text-slate-900">
                 {fullyCorrect
-                  ? 'Right answer! Bug squashed — you spotted both the line and the reason.'
+                  ? 'Right answer! You spotted both the line and the reason.'
                   : `Not quite — Line ${current.bugLineIndex + 1} was the faulty instruction.`}
               </p>
               <p className="mt-0.5 leading-relaxed text-slate-700">{current.explanation}</p>
@@ -1313,8 +1323,8 @@ function SequenceSinglePuzzle({
         <span>Use arrows or tap two steps to swap them</span>
       </div>
 
-      <div className="flex items-start justify-between gap-4">
-        <h4 className="font-display text-base font-bold leading-snug text-slate-900">
+      <div className="flex items-start justify-between gap-3 sm:gap-4">
+        <h4 className="min-w-0 flex-1 font-display text-base font-bold leading-snug text-slate-900 break-words [overflow-wrap:anywhere]">
           {puzzle.prompt}
         </h4>
         <SpeechButton text={puzzle.prompt} label="Read sequence prompt aloud" />
@@ -1341,7 +1351,7 @@ function SequenceSinglePuzzle({
           return (
             <div
               key={`${stepText}-${idx}`}
-              className={`flex items-center gap-3 rounded-xl border-2 px-4 py-3 transition-all ${cardCls}`}
+              className={`flex min-w-0 items-center gap-2.5 sm:gap-3 rounded-xl border-2 px-3 sm:px-4 py-3 transition-all ${cardCls}`}
             >
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 font-mono text-xs font-bold text-white tabular-nums">
                 {idx + 1}
@@ -1351,7 +1361,7 @@ function SequenceSinglePuzzle({
                 type="button"
                 disabled={submitted}
                 onClick={() => handleCardClick(idx)}
-                className="flex-1 text-left text-sm font-semibold leading-relaxed"
+                className="min-w-0 flex-1 text-left text-sm font-semibold leading-relaxed whitespace-normal break-words [overflow-wrap:anywhere]"
               >
                 {stepText}
               </button>

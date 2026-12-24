@@ -79,7 +79,7 @@ export interface RarityCinematicStyle {
 export const RARITY_CINEMATIC: Record<BirdRarity, RarityCinematicStyle> = {
   normal: {
     label: 'Normal',
-    tagline: 'Warm Bronze & Emerald Aura',
+    tagline: 'Everyday Hatch',
     primaryHex: '#34D399',
     secondaryHex: '#D97706',
     glowRgba: 'rgba(52, 211, 153, 0.55)',
@@ -90,7 +90,7 @@ export const RARITY_CINEMATIC: Record<BirdRarity, RarityCinematicStyle> = {
   },
   rare: {
     label: 'Rare',
-    tagline: 'Electric Sapphire Aura',
+    tagline: 'Blue Ribbon Find',
     primaryHex: '#38BDF8',
     secondaryHex: '#2554D4',
     glowRgba: 'rgba(56, 189, 248, 0.65)',
@@ -101,7 +101,7 @@ export const RARITY_CINEMATIC: Record<BirdRarity, RarityCinematicStyle> = {
   },
   'super-rare': {
     label: 'Super Rare',
-    tagline: 'Radiant Nebula Vortex',
+    tagline: 'Special Unit Hatch',
     primaryHex: '#E879F9',
     secondaryHex: '#7C3AED',
     glowRgba: 'rgba(232, 121, 249, 0.72)',
@@ -112,7 +112,7 @@ export const RARITY_CINEMATIC: Record<BirdRarity, RarityCinematicStyle> = {
   },
   legendary: {
     label: 'Legendary',
-    tagline: 'Celestial Golden Supernova',
+    tagline: 'Golden Trophy Hatch',
     primaryHex: '#FACC15',
     secondaryHex: '#F97316',
     glowRgba: 'rgba(250, 204, 21, 0.85)',
@@ -142,21 +142,21 @@ export const GAME_WORLD_CROPS = {
   vaultHeist: {
     image: coverVaultHeist,
     objectPosition: 'center center',
-    title: 'High-Security Vault Chamber',
+    title: 'Vault Code Challenge',
   },
   mazeRunner: {
     image: coverMazeRunner,
     objectPosition: 'center center',
-    title: 'Algorithm Maze Runner · Qatar Oasis Labyrinth',
+    title: 'Algorithm Maze Runner · Doha Map',
   },
   phishGuard: {
     image: coverPhishGuard,
     objectPosition: 'center center',
-    title: 'Phish or Safe? Cyber Command Deck',
+    title: 'Phish or Safe? E-Safety Check',
   },
   binaryBlitz: {
     image: coverBinaryBlitz,
     objectPosition: 'center center',
-    title: 'Binary Blitz · Quantum Core Chamber',
+    title: 'Binary Blitz · Switchboard',
   },
 } as const;

@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Info } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import type { Unit } from '../../types/afl';
+import { resolveUnitSimulator } from '../../utils/lessonMaterialResolver';
 
 interface SimulatorVisualTheme {
   id: string;
@@ -24,10 +25,9 @@ interface SimulatorVisualTheme {
 }
 
 function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
-  const id = unit.id.toLowerCase();
-  const title = `${unit.title} ${unit.softwareTool ?? ''}`.toLowerCase();
+  const { frameKind } = resolveUnitSimulator(unit);
 
-  if (id.includes('sensing') || title.includes('micro:bit')) {
+  if (frameKind === 'microbit') {
     return {
       id: 'microbit',
       chromeLabel: 'BBC micro:bit v2 · Physical Computing Hardware Board',
@@ -45,7 +45,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       ],
     };
   }
-  if (id.includes('physical') || title.includes('crumble')) {
+  if (frameKind === 'crumble') {
     return {
       id: 'crumble',
       chromeLabel: 'Redfern Crumble Controller · USB Crocodile-Clip PCB',
@@ -63,7 +63,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       ],
     };
   }
-  if (id.includes('webpage') || title.includes('html') || title.includes('webpage')) {
+  if (frameKind === 'browser') {
     return {
       id: 'browser',
       chromeLabel: 'Web Browser & Live HTML Inspector',
@@ -81,7 +81,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       ],
     };
   }
-  if (id.includes('audio') || title.includes('audacity') || title.includes('podcast')) {
+  if (frameKind === 'audio') {
     return {
       id: 'audio',
       chromeLabel: 'Multi-Track Audio Studio · 44.1 kHz Stereo Deck',
@@ -99,7 +99,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       ],
     };
   }
-  if (id.includes('3d') || title.includes('tinkercad')) {
+  if (frameKind === 'cad') {
     return {
       id: 'cad',
       chromeLabel: '3D CAD Workplane · Isometric Millimetre Grid',
@@ -117,7 +117,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       ],
     };
   }
-  if (id.includes('spreadsheet') || title.includes('spreadsheet') || title.includes('excel')) {
+  if (frameKind === 'spreadsheet') {
     return {
       id: 'spreadsheet',
       chromeLabel: 'Spreadsheet Grid & Live Formula Bar (fx)',
@@ -135,7 +135,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       ],
     };
   }
-  if (id.includes('datalogging') || title.includes('data log')) {
+  if (frameKind === 'datalogger') {
     return {
       id: 'datalogger',
       chromeLabel: 'Handheld Digital Data Logger · Live Sensor Pod',
@@ -153,11 +153,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       ],
     };
   }
-  if (
-    unit.strand === 'Programming' ||
-    title.includes('scratch') ||
-    title.includes('logo')
-  ) {
+  if (frameKind === 'scratch') {
     return {
       id: 'scratch',
       chromeLabel: 'Visual Block Programming Studio · Script & Stage',

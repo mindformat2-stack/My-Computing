@@ -9,7 +9,7 @@
         "schoolName": { "type": "string", "minLength": 1, "maxLength": 160 },
         "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "teacherPin": { "type": "string", "minLength": 4, "maxLength": 6 },
-        "schedule": { "type": "object" },
+        "schedule": { "type": "object", "description": "Weekly unlock state, term lesson ordering, pushedFocusSignal (with expiresAt & allowAtHome), homeModeSettings (outOfHoursMode & classOutOfHoursOverrides), and uiLayoutSettings (Teacher & Student layout undo switches)." },
         "teacherProfile": { "type": "object", "description": "Teacher portrait thumbnail and basic classroom details (name, role, email, lab room, office hours, bio, pupil welcome message)." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -46,6 +46,7 @@
         "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
         "term": { "type": "string", "minLength": 1, "maxLength": 40 },
         "unitNumber": { "type": "number" },
+        "displayOrder": { "type": "number", "description": "Teacher-defined display sequence within (yearGroup, term)." },
         "strand": { "type": "string", "maxLength": 120 },
         "softwareTool": { "type": "string", "maxLength": 120 },
         "title": { "type": "string", "minLength": 1, "maxLength": 160 },

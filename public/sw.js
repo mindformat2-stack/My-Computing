@@ -1,4 +1,7 @@
-const CACHE_NAME = 'mycomputing-shell-v1';
+const CACHE_NAME = 'mycomputing-shell-v2';
+
+// Match Vite content-hashed immutable bundles such as /assets/index-Ab12Cd34.js or .css
+const HASHED_BUNDLE_RE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(js|css|woff2?)$/i;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -24,8 +27,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Cache-first for Vite content-hashed immutable assets
-  if (url.pathname.startsWith('/assets/')) {
+  // 1. Cache-first strictly for immutable Vite content-hashed bundles
+  if (HASHED_BUNDLE_RE.test(url.pathname)) {
     event.respondWith(
       caches.match(req).then((cached) => {
         if (cached) return cached;
@@ -41,10 +44,34 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first with cached shell fallback for navigations
+  // 2. Network-first with cache fallback for mutable static images/assets (3D scenes, crests, avatars)
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // 3. Network-first with fresh shell update + cached fallback for navigations
   if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(req).catch(() => caches.match('/'))
+      fetch(req)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('/', copy)).catch(() => {});
+          }
+          return res;
+        })
+        .catch(() => caches.match('/'))
     );
   }
 });

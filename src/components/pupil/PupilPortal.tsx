@@ -62,6 +62,13 @@ import type {
 } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
+import {
+  isFocusSignalVisibleToPupil,
+  resolveEffectiveOutOfHoursAccess,
+  sortAllUnitsForYear,
+  sortUnitsForTerm,
+} from '../../utils/classroomGovernance';
+import { requestSafeFullscreen } from '../../utils/gameTopicFilter';
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { buildCurriculumQuestionsForLesson } from '../../utils/magicalBirds';
 import { magicSoundFx } from '../../utils/magicSoundFx';
@@ -79,12 +86,13 @@ import { StageReveal } from '../shared/MotionPrimitives';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon, SchoolBrandMark } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
+import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
 import { AiStudyCoach } from './AiStudyCoach';
 import { CinematicRewardModal } from './CinematicRewardModal';
 import { type ActiveGameId, GameHubView } from './GameHubView';
 import { GameChildWindow } from './games/GameChildWindow';
 import { HomeModePanel } from './HomeModePanel';
-import { HomeLearningPackView } from './HomeLearningPackView';
+import { HomeLearningPackView, type PackCategory } from './HomeLearningPackView';
 import { MiniGameEngine } from './MiniGameEngine';
 import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
 import { PupilAssignedHelpModal } from './PupilAssignedHelpModal';
@@ -96,6 +104,7 @@ import {
   PupilNotificationsModal,
   PupilTeacherMessageModal,
 } from './PupilMessagesAndNotifications';
+import { PupilMissionControlView } from './PupilMissionControlView';
 import { PupilToolsHubView } from './PupilToolsHubView';
 import { PupilUnitJourneyView } from './PupilUnitJourneyView';
 import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
@@ -248,6 +257,18 @@ export function PupilPortal({
     [student.code]
   );
 
+  const navigatePupilRoute = useCallback(
+    (nextTab: PupilTab, nextSubTab?: LessonSubTab) => {
+      const resolvedSubTab = nextSubTab ?? lessonSubTab;
+      setActiveTabState(nextTab);
+      if (nextSubTab !== undefined) {
+        setLessonSubTabState(nextSubTab);
+      }
+      pushPupilHistory(nextTab, resolvedSubTab);
+    },
+    [lessonSubTab, pushPupilHistory]
+  );
+
   const setActiveTab = useCallback(
     (next: PupilTab) => {
       setActiveTabState(next);
@@ -298,7 +319,25 @@ export function PupilPortal({
   }, [student.code]);
 
   const [toolsSubTab, setToolsSubTab] = useState<ToolsSubTab>('scratch');
-  const [selectedTerm, setSelectedTerm] = useState<TermId>(termContext.currentTerm);
+  const initialClassLessonTerm = (() => {
+    const cs = db.classStates.find((c) => c.className === liveStudent.className);
+    if (!cs?.activeLessonId) return termContext.currentTerm;
+    const lesson = db.lessons.find((l) => l.id === cs.activeLessonId);
+    const unit = lesson ? db.units.find((u) => u.id === lesson.unitId) : null;
+    if (
+      unit &&
+      !unit.isArchived &&
+      unit.yearGroup === liveStudent.yearGroup &&
+      (unit.term === termContext.currentTerm ||
+        termContext.pastTerms.includes(unit.term as TermId) ||
+        db.settings.schedule.unlockMode === 'manual')
+    ) {
+      return unit.term as TermId;
+    }
+    return termContext.currentTerm;
+  })();
+  const [selectedTerm, setSelectedTerm] = useState<TermId>(initialClassLessonTerm);
+  const [fallbackTermOverride, setFallbackTermOverride] = useState<TermId | null>(null);
   const [showPastLearning, setShowPastLearning] = useState(false);
   const [selectedWeekId, setSelectedWeekId] = useState<string>('');
   const [openHelpModal, setOpenHelpModal] = useState<{
@@ -360,13 +399,7 @@ export function PupilPortal({
     updateAccessibilityPrefs({ [key]: !accessibilityPrefs[key] });
   };
 
-  const classroomFocusLight = db.settings.schedule.classroomFocusLight ?? 'green';
   const pushedFocusSignal = db.settings.schedule.pushedFocusSignal ?? null;
-  const activePushedFocusSignal =
-    pushedFocusSignal &&
-    (!pushedFocusSignal.className || pushedFocusSignal.className === liveStudent.className)
-      ? pushedFocusSignal
-      : null;
   const teacherProfile = useMemo(
     () => sanitiseTeacherProfile(db.settings.teacherProfile),
     [db.settings.teacherProfile]
@@ -378,13 +411,40 @@ export function PupilPortal({
     () => dataService.getHomeModeSettings(),
     [db.settings.schedule.homeModeSettings]
   );
-  const schoolHoursStatus = useMemo(
-    () => isSchoolInSessionNow(db.settings.schedule.schoolBellSchedule),
-    [db.settings.schedule.schoolBellSchedule]
+  const uiLayout = useMemo(
+    () => dataService.getUiLayoutSettings(),
+    [db.settings.schedule.uiLayoutSettings]
   );
-  const isHomeMode =
-    homeModeSettings.forceHomeMode ||
-    (homeModeSettings.autoAfterSchoolHours && !schoolHoursStatus.inSchoolHours);
+  const isMissionControlLayout = uiLayout.studentLayout !== 'classic';
+  const schoolHoursStatus = useMemo(
+    () => isSchoolInSessionNow(db.settings.schedule.schoolBellSchedule, liveNow),
+    [db.settings.schedule.schoolBellSchedule, liveNow]
+  );
+  const outOfHoursAccess = useMemo(
+    () =>
+      resolveEffectiveOutOfHoursAccess({
+        homeModeSettings,
+        className: liveStudent.className,
+        inSchoolHours: schoolHoursStatus.inSchoolHours,
+      }),
+    [homeModeSettings, liveStudent.className, schoolHoursStatus.inSchoolHours]
+  );
+  const isHomeMode = outOfHoursAccess.isOutOfHours;
+  const restrictToCurrentLesson = outOfHoursAccess.restrictToCurrentLesson;
+  const activePushedFocusSignal = useMemo(() => {
+    if (
+      !isFocusSignalVisibleToPupil({
+        signal: pushedFocusSignal,
+        className: liveStudent.className,
+        isHomeMode,
+        inSchoolHours: schoolHoursStatus.inSchoolHours,
+        nowDate: liveNow,
+      })
+    ) {
+      return null;
+    }
+    return pushedFocusSignal;
+  }, [pushedFocusSignal, liveStudent.className, isHomeMode, schoolHoursStatus.inSchoolHours, liveNow]);
 
   const eSafetyPledgeKey = `mycomputing_home_esafety_${liveStudent.code}_${new Date().toISOString().slice(0, 10)}`;
   const [homePledgeConfirmed, setHomePledgeConfirmed] = useState<boolean>(() => {
@@ -510,25 +570,89 @@ export function PupilPortal({
     [db.settings.schedule.directMessages, liveStudent.code]
   );
 
-  // Keep selectedTerm restricted to current term or an earlier Past Learning term (when teacher allows it)
+  // Resolve the teacher's live class lesson from MTP (Curriculum) / STP (Teacher Planning)
+  const liveClassState = useMemo(
+    () => db.classStates.find((c) => c.className === liveStudent.className) ?? null,
+    [db.classStates, liveStudent.className]
+  );
+
+  const classActiveLesson = useMemo(() => {
+    if (!liveClassState?.activeLessonId) return null;
+    const found = db.lessons.find((l) => l.id === liveClassState.activeLessonId) ?? null;
+    if (!found) return null;
+    const foundUnit = db.units.find((u) => u.id === found.unitId);
+    if (!foundUnit || foundUnit.isArchived || foundUnit.yearGroup !== liveStudent.yearGroup) {
+      return null;
+    }
+    return found;
+  }, [liveClassState?.activeLessonId, db.lessons, db.units, liveStudent.yearGroup]);
+
+  const classActiveUnit = useMemo(() => {
+    if (!classActiveLesson) return null;
+    return db.units.find((u) => u.id === classActiveLesson.unitId) ?? null;
+  }, [classActiveLesson, db.units]);
+
+  const classActiveTermEligible = useMemo(() => {
+    if (!classActiveUnit) return false;
+    const t = classActiveUnit.term as TermId;
+    return (
+      t === termContext.currentTerm ||
+      termContext.pastTerms.includes(t) ||
+      db.settings.schedule.unlockMode === 'manual'
+    );
+  }, [classActiveUnit, termContext.currentTerm, termContext.pastTerms, db.settings.schedule.unlockMode]);
+
+  const classActiveTerm: TermId | null = classActiveTermEligible
+    ? ((classActiveUnit?.term as TermId) ?? null)
+    : null;
+
+  // Keep selectedTerm restricted to current/live-class term when in strict independent home study or when Past Learning is disabled
   useEffect(() => {
-    const allowedTerms: TermId[] = controls.allowPastLearning
-      ? [termContext.currentTerm, ...termContext.pastTerms]
-      : [termContext.currentTerm];
-    if (!allowedTerms.includes(selectedTerm)) {
-      setSelectedTerm(termContext.currentTerm);
+    const baseAllowed: TermId[] =
+      !restrictToCurrentLesson && controls.allowPastLearning
+        ? [termContext.currentTerm, ...termContext.pastTerms]
+        : [termContext.currentTerm];
+    if (classActiveTerm && !baseAllowed.includes(classActiveTerm)) {
+      baseAllowed.push(classActiveTerm);
+    }
+    if (fallbackTermOverride && !baseAllowed.includes(fallbackTermOverride)) {
+      baseAllowed.push(fallbackTermOverride);
+    }
+    if (!baseAllowed.includes(selectedTerm)) {
+      setSelectedTerm(classActiveTerm ?? termContext.currentTerm);
       setShowPastLearning(false);
     }
-  }, [termContext.currentTerm, termContext.pastTerms, selectedTerm, controls.allowPastLearning]);
+  }, [
+    termContext.currentTerm,
+    termContext.pastTerms,
+    classActiveTerm,
+    fallbackTermOverride,
+    selectedTerm,
+    controls.allowPastLearning,
+    restrictToCurrentLesson,
+  ]);
 
-  const isViewingPastTerm = selectedTerm !== termContext.currentTerm;
-  const availableTerms: TermId[] = useMemo(
-    () =>
-      controls.allowPastLearning
+  const isViewingPastTerm = selectedTerm !== (classActiveTerm ?? termContext.currentTerm);
+  const availableTerms: TermId[] = useMemo(() => {
+    const base: TermId[] =
+      !restrictToCurrentLesson && controls.allowPastLearning
         ? [termContext.currentTerm, ...termContext.pastTerms]
-        : [termContext.currentTerm],
-    [termContext.currentTerm, termContext.pastTerms, controls.allowPastLearning]
-  );
+        : [termContext.currentTerm];
+    if (classActiveTerm && !base.includes(classActiveTerm)) {
+      base.push(classActiveTerm);
+    }
+    if (fallbackTermOverride && !base.includes(fallbackTermOverride)) {
+      base.push(fallbackTermOverride);
+    }
+    return base;
+  }, [
+    termContext.currentTerm,
+    termContext.pastTerms,
+    classActiveTerm,
+    fallbackTermOverride,
+    controls.allowPastLearning,
+    restrictToCurrentLesson,
+  ]);
 
   const [savedRagPulse, setSavedRagPulse] = useState<{
     objectiveId: string;
@@ -548,23 +672,18 @@ export function PupilPortal({
   const [journeyUnitId, setJourneyUnitId] = useState<string>('');
   const [wordWallUnitId, setWordWallUnitId] = useState<string>('');
 
-  // Only expose units for the current term and earlier Past Learning terms (never future terms)
+  // Only expose units for the current term and earlier Past Learning terms (sorted by teacher displayOrder)
   const yearGroupUnits = useMemo(
     () =>
-      db.units
-        .filter(
-          (u) =>
-            !u.isArchived &&
-            u.yearGroup === liveStudent.yearGroup &&
-            availableTerms.includes(u.term as TermId)
-        )
-        .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0)),
+      sortAllUnitsForYear(db.units, liveStudent.yearGroup).filter((u) =>
+        availableTerms.includes(u.term as TermId)
+      ),
     [db.units, liveStudent.yearGroup, availableTerms]
   );
 
   const termScopedUnits = useMemo(
-    () => yearGroupUnits.filter((u) => u.term === selectedTerm),
-    [yearGroupUnits, selectedTerm]
+    () => sortUnitsForTerm(db.units, liveStudent.yearGroup, selectedTerm),
+    [db.units, liveStudent.yearGroup, selectedTerm]
   );
 
   const pupilYearToolCount = useMemo(
@@ -572,11 +691,8 @@ export function PupilPortal({
     [liveStudent.yearGroup]
   );
 
-  // Resolve weekly schedule using live date/time + academic calendar + teacher's custom lesson order
-  const termUnitIds = useMemo(
-    () => yearGroupUnits.filter((u) => u.term === selectedTerm).map((u) => u.id),
-    [yearGroupUnits, selectedTerm]
-  );
+  // Resolve weekly schedule using live date/time + academic calendar + teacher's custom unit & lesson order
+  const termUnitIds = useMemo(() => termScopedUnits.map((u) => u.id), [termScopedUnits]);
 
   const resolvedSlots = useMemo(
     () =>
@@ -596,15 +712,51 @@ export function PupilPortal({
     [resolvedSlots]
   );
 
-  const currentSlot = useMemo(
-    () => resolvedSlots.find((s) => s.status === 'current' && s.lesson) ?? unlockedSlots[unlockedSlots.length - 1] ?? null,
-    [resolvedSlots, unlockedSlots]
-  );
+  // If the teacher has explicitly set a live lesson for this class in MTP / STP, honour that slot as current
+  const classActiveSlot = useMemo(() => {
+    if (!classActiveLesson || !classActiveUnit || classActiveUnit.term !== selectedTerm) return null;
+    return resolvedSlots.find((s) => s.lesson?.id === classActiveLesson.id) ?? null;
+  }, [resolvedSlots, classActiveLesson, classActiveUnit, selectedTerm]);
 
-  // Keep selectedWeekId synced to an unlocked week whenever term switches or on initial load
+  const currentSlot = useMemo(() => {
+    if (
+      classActiveSlot &&
+      (classActiveSlot.status === 'current' ||
+        classActiveSlot.status === 'unlocked' ||
+        db.settings.schedule.unlockMode === 'manual')
+    ) {
+      return classActiveSlot;
+    }
+    return (
+      resolvedSlots.find((s) => s.status === 'current' && s.lesson) ??
+      unlockedSlots[unlockedSlots.length - 1] ??
+      null
+    );
+  }, [classActiveSlot, db.settings.schedule.unlockMode, resolvedSlots, unlockedSlots]);
+
+  // If the teacher switches this class's live lesson in MTP / STP while the pupil portal is open, sync immediately
+  const prevClassLessonIdRef = useRef<string | null>(classActiveLesson?.id ?? null);
+  useEffect(() => {
+    const nextId = classActiveLesson?.id ?? null;
+    if (nextId && nextId !== prevClassLessonIdRef.current) {
+      prevClassLessonIdRef.current = nextId;
+      if (classActiveTerm && classActiveTerm !== selectedTerm) {
+        setSelectedTerm(classActiveTerm);
+      }
+      if (classActiveSlot) {
+        setSelectedWeekId(classActiveSlot.week.id);
+      }
+    }
+  }, [classActiveLesson?.id, classActiveTerm, selectedTerm, classActiveSlot]);
+
+  // Keep selectedWeekId synced to an unlocked week (or class live week) whenever term switches or on initial load
   useEffect(() => {
     const validCurrent = resolvedSlots.find(
-      (s) => s.week.id === selectedWeekId && (s.status === 'current' || s.status === 'unlocked') && s.lesson
+      (s) =>
+        s.week.id === selectedWeekId &&
+        ((s.status === 'current' || s.status === 'unlocked') ||
+          (classActiveSlot && s.week.id === classActiveSlot.week.id)) &&
+        s.lesson
     );
     if (!validCurrent) {
       if (currentSlot) {
@@ -613,7 +765,7 @@ export function PupilPortal({
         setSelectedWeekId('');
       }
     }
-  }, [resolvedSlots, selectedWeekId, currentSlot]);
+  }, [resolvedSlots, selectedWeekId, currentSlot, classActiveSlot]);
 
   const forcedLesson = useMemo(
     () => dataService.getForcedLessonForStudent(liveStudent),
@@ -629,15 +781,25 @@ export function PupilPortal({
     [forcedLesson, db.lessons]
   );
 
-  const activeSlot = useMemo(
-    () =>
+  const activeSlot = useMemo(() => {
+    if (restrictToCurrentLesson) {
+      return currentSlot;
+    }
+    return (
       resolvedSlots.find(
-        (s) => s.week.id === selectedWeekId && (s.status === 'current' || s.status === 'unlocked')
-      ) ?? currentSlot,
-    [resolvedSlots, selectedWeekId, currentSlot]
-  );
+        (s) =>
+          s.week.id === selectedWeekId &&
+          ((s.status === 'current' || s.status === 'unlocked') ||
+            (classActiveSlot && s.week.id === classActiveSlot.week.id))
+      ) ?? currentSlot
+    );
+  }, [resolvedSlots, selectedWeekId, currentSlot, restrictToCurrentLesson, classActiveSlot]);
 
-  const activeLesson = forcedLessonObj ?? activeSlot?.lesson ?? null;
+  const activeLesson =
+    forcedLessonObj ??
+    activeSlot?.lesson ??
+    (classActiveTerm === selectedTerm ? classActiveLesson : null) ??
+    null;
   const activeUnit = useMemo(() => {
     if (activeLesson) {
       const found = db.units.find((u) => u.id === activeLesson.unitId);
@@ -646,7 +808,25 @@ export function PupilPortal({
     return termScopedUnits[0] ?? yearGroupUnits[0] ?? db.units[0];
   }, [activeLesson, db.units, termScopedUnits, yearGroupUnits]);
 
-  useScrollToTop([activeTab, lessonSubTab, activeUnit?.id, activeLesson?.id]);
+  // Only auto-scroll to top when switching top-level portal tabs; lesson material buttons scroll directly to their resource stage.
+  useScrollToTop([activeTab]);
+
+  const lessonStageRef = useRef<HTMLDivElement | null>(null);
+  const ragGoalsRef = useRef<HTMLElement | null>(null);
+  const checkinQuizRef = useRef<HTMLElement | null>(null);
+  const scrollTimerRef = useRef<number | null>(null);
+  const [requestedPackCategory, setRequestedPackCategory] = useState<{
+    category: PackCategory;
+    nonce: number;
+  } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) {
+        window.clearTimeout(scrollTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!activeLesson) return;
@@ -668,32 +848,40 @@ export function PupilPortal({
 
   const lessonExtraLinks = useMemo(() => {
     const allLinks = db.settings.schedule.schoolExtraResourceLinks ?? [];
-    return allLinks.filter(
+    const matching = allLinks.filter(
       (link) =>
         link.visibleToPupils &&
         (link.yearGroup === 'All KS2' || link.yearGroup === liveStudent.yearGroup) &&
         (!link.unitId || link.unitId === activeUnit?.id)
     );
-  }, [db.settings.schedule.schoolExtraResourceLinks, liveStudent.yearGroup, activeUnit?.id]);
-
-  useEffect(() => {
-    if (activeUnit && (!journeyUnitId || !yearGroupUnits.some((u) => u.id === journeyUnitId))) {
-      setJourneyUnitId(activeUnit.id);
+    if (typeof controls.maxPupilResources === 'number') {
+      return matching.slice(0, Math.max(0, controls.maxPupilResources));
     }
-    if (activeUnit && (!wordWallUnitId || !yearGroupUnits.some((u) => u.id === wordWallUnitId))) {
+    return matching;
+  }, [
+    db.settings.schedule.schoolExtraResourceLinks,
+    liveStudent.yearGroup,
+    activeUnit?.id,
+    controls.maxPupilResources,
+  ]);
+
+  // Always re-align Journey & Word Wall units when the pupil's active unit changes so stale topics never linger
+  useEffect(() => {
+    if (activeUnit?.id) {
+      setJourneyUnitId(activeUnit.id);
       setWordWallUnitId(activeUnit.id);
     }
-  }, [activeUnit, journeyUnitId, wordWallUnitId, yearGroupUnits]);
+  }, [activeUnit?.id]);
 
-  const displayedJourneyUnit = useMemo(
-    () => yearGroupUnits.find((u) => u.id === journeyUnitId) ?? activeUnit,
-    [yearGroupUnits, journeyUnitId, activeUnit]
-  );
+  const displayedJourneyUnit = useMemo(() => {
+    if (restrictToCurrentLesson) return activeUnit;
+    return yearGroupUnits.find((u) => u.id === journeyUnitId) ?? activeUnit;
+  }, [yearGroupUnits, journeyUnitId, activeUnit, restrictToCurrentLesson]);
 
-  const displayedWordWallUnit = useMemo(
-    () => yearGroupUnits.find((u) => u.id === wordWallUnitId) ?? activeUnit,
-    [yearGroupUnits, wordWallUnitId, activeUnit]
-  );
+  const displayedWordWallUnit = useMemo(() => {
+    if (restrictToCurrentLesson) return activeUnit;
+    return yearGroupUnits.find((u) => u.id === wordWallUnitId) ?? activeUnit;
+  }, [yearGroupUnits, wordWallUnitId, activeUnit, restrictToCurrentLesson]);
 
   const unitLessons = useMemo(() => {
     if (!activeUnit) return [];
@@ -822,13 +1010,43 @@ export function PupilPortal({
     triggerSavedRagCelebration(objectiveId, 'green');
   };
 
+  const openLessonMaterial = (opts: {
+    subTab: LessonSubTab;
+    scrollTarget?: 'stage' | 'goals' | 'quiz';
+    packCategory?: PackCategory;
+  }) => {
+    navigatePupilRoute('pack', opts.subTab);
+    if (opts.subTab === 'presentation' && activeLesson) {
+      dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
+    }
+    if (opts.packCategory) {
+      setRequestedPackCategory((prev) => ({
+        category: opts.packCategory!,
+        nonce: (prev?.nonce ?? 0) + 1,
+      }));
+    }
+    if (scrollTimerRef.current !== null) {
+      window.clearTimeout(scrollTimerRef.current);
+    }
+    scrollTimerRef.current = window.setTimeout(() => {
+      const targetEl =
+        opts.scrollTarget === 'goals'
+          ? ragGoalsRef.current ?? lessonStageRef.current
+          : opts.scrollTarget === 'quiz'
+            ? checkinQuizRef.current ?? lessonStageRef.current
+            : lessonStageRef.current;
+      targetEl?.scrollIntoView({
+        behavior: accessibilityPrefs.reducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      scrollTimerRef.current = null;
+    }, 80);
+  };
+
   const handleOpenAssignedAid = (assigned: AssignedAid) => {
     if (assigned.aidId.endsWith('-presentation-aid')) {
       dataService.markAssignedAidOpened(assigned.id, liveStudent.code);
-      if (activeLesson) {
-        dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
-      }
-      setLessonSubTab('presentation');
+      openLessonMaterial({ subTab: 'presentation', scrollTarget: 'stage' });
       return;
     }
     const lesson = db.lessons.find((l) => l.id === assigned.lessonId);
@@ -870,11 +1088,12 @@ export function PupilPortal({
       : pupilGamification.abilityTier ?? 'core';
 
   const handleGoToLessonStep = (step: 'guide' | 'goals' | 'checkin') => {
-    setActiveTab('pack');
     if (step === 'guide') {
-      setLessonSubTab('learn');
+      openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'steps' });
+    } else if (step === 'goals') {
+      openLessonMaterial({ subTab: 'checkin', scrollTarget: 'goals' });
     } else {
-      setLessonSubTab('checkin');
+      openLessonMaterial({ subTab: 'checkin', scrollTarget: 'quiz' });
     }
   };
 
@@ -1289,28 +1508,7 @@ export function PupilPortal({
         </div>
       )}
 
-      {/* Synced Classroom Focus Light Banner (only shown if teacher actively pushed Eyes on Board / Partner Voice) */}
-      {!activePushedFocusSignal && classroomFocusLight === 'red' && (
-        <div
-          role="status"
-          aria-live="assertive"
-          className="no-print border-b-2 border-rose-700 bg-rose-600 px-4 py-2.5 text-center text-white shadow-sm"
-        >
-          <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-wide">
-            Eyes on the Board — Listen to {teacherName}
-          </p>
-        </div>
-      )}
-      {!activePushedFocusSignal && classroomFocusLight === 'amber' && (
-        <div
-          role="status"
-          className="no-print border-b border-amber-300 bg-amber-100 px-4 py-1.5 text-center text-amber-950"
-        >
-          <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 text-xs font-bold">
-            Partner Voice Mode — Quiet pair discussion &amp; debugging with your lab neighbour
-          </p>
-        </div>
-      )}
+      {/* Passive teacher classroomFocusLight is intentionally never pushed to pupils or home sessions */}
 
       {/* Synced Live Virtual Classroom Bar (Whiteboard, Online Call, Pushed Simulators/Visual Aids & Live Assessments) */}
       <PupilVirtualClassroomBar
@@ -1331,14 +1529,13 @@ export function PupilPortal({
               setSelectedWeekId(matchedSlot.week.id);
             }
           }
-          setActiveTab('pack');
-          if (activity.kind === 'slides') {
-            setLessonSubTab('presentation');
-          } else if (activity.kind === 'checkin') {
-            setLessonSubTab('checkin');
-          } else {
-            setLessonSubTab('learn');
-          }
+          const nextSub: LessonSubTab =
+            activity.kind === 'slides'
+              ? 'presentation'
+              : activity.kind === 'checkin'
+                ? 'checkin'
+                : 'learn';
+          navigatePupilRoute('pack', nextSub);
         }}
       />
 
@@ -1503,7 +1700,7 @@ export function PupilPortal({
 
       {/* Main Content Container */}
       <main id="pupil-main-content" className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-3 pb-6">
-        {/* Automatic After-School Home Mode Panel (No Countdowns, Forced E-Safety Pledge & Independent Work) */}
+        {/* Automatic After-School Home Mode Panel (Respects Global + Per-Class Out-of-Hours Overrides) */}
         {isHomeMode && (
           <HomeModePanel
             student={liveStudent}
@@ -1513,6 +1710,8 @@ export function PupilPortal({
             schoolWindowLabel={schoolHoursStatus.schoolWindowLabel}
             reason={schoolHoursStatus.reason}
             pledgeConfirmed={homePledgeConfirmed}
+            effectiveMode={outOfHoursAccess.effectiveMode}
+            restrictToCurrentLesson={restrictToCurrentLesson}
             onConfirmESafetyPledge={() => {
               setHomePledgeConfirmed(true);
               try {
@@ -1543,13 +1742,13 @@ export function PupilPortal({
                 qatarTimeLabel: schoolHoursStatus.qatarTimeLabel,
               });
               if (task === 'wordwall') {
-                setActiveTab('wordwall');
+                openSecondaryTab('wordwall');
               } else if (task === 'checkin') {
-                setActiveTab('pack');
-                setLessonSubTab('checkin');
+                openLessonMaterial({ subTab: 'checkin', scrollTarget: 'goals' });
+              } else if (task === 'simulator') {
+                openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'studio' });
               } else {
-                setActiveTab('pack');
-                setLessonSubTab('learn');
+                openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'practice' });
               }
             }}
           />
@@ -1562,7 +1761,9 @@ export function PupilPortal({
               {(
                 [
                   { id: 'pack' as const, label: 'My Lesson', icon: BookOpen },
-                  { id: 'journey' as const, label: 'Unit Map', icon: Compass },
+                  ...(!restrictToCurrentLesson
+                    ? [{ id: 'journey' as const, label: 'Unit Map', icon: Compass }]
+                    : []),
                   { id: 'wordwall' as const, label: 'Words', icon: Sparkles },
                   { id: 'scratch' as const, label: 'Tools', icon: Layers },
                 ] as const
@@ -1720,9 +1921,15 @@ export function PupilPortal({
         <ErrorBoundary resetKey={activeTab} inline sectionLabel="Pupil Computing Portal">
         <Suspense
           fallback={
-            <div className="studio-card p-8 text-center text-sm font-semibold text-slate-500">
-              Loading your Computing studio…
-            </div>
+            <TopicPlaceholderScene
+              unit={activeUnit}
+              lesson={activeLesson}
+              yearGroup={liveStudent.yearGroup}
+              variant="placeholder"
+              title="Loading Your Computing Studio…"
+              subtitle="Setting up your interactive lesson guide, simulator, and vocabulary cards."
+              reducedMotion={accessibilityPrefs.reducedMotion}
+            />
           }
         >
         <StageReveal stageKey={activeTab}>
@@ -1761,26 +1968,30 @@ export function PupilPortal({
               </section>
             )}
 
-            {/* Empty state if Term 3 hasn't unlocked yet */}
+            {/* Empty state if a scheduled term hasn't unlocked yet */}
             {!activeLesson || !activeUnit ? (
-              <section className="studio-card p-8 text-center space-y-3">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
-                  <Lock className="h-5 w-5" />
-                </div>
-                <h1 className="font-display text-lg font-bold text-slate-900">
-                  {selectedTerm} Lessons Unlock Automatically on Schedule
-                </h1>
-                <p className="mx-auto max-w-md text-sm text-slate-600">
-                  {selectedTerm === 'Term 3'
+              <TopicPlaceholderScene
+                unit={termScopedUnits[0] ?? yearGroupUnits[0] ?? null}
+                yearGroup={liveStudent.yearGroup}
+                variant="placeholder"
+                badge={`${selectedTerm} · Scheduled Unlock`}
+                title={`${selectedTerm} Lessons Unlock Automatically on Schedule`}
+                subtitle={
+                  selectedTerm === 'Term 3'
                     ? 'Term 3 (Units 5 & 6) begins on Sunday 4 April 2027. Switch to Term 1 or Term 2 to revise your unlocked lessons!'
                     : selectedTerm === 'Term 2'
-                      ? 'Term 2 (Units 3 & 4) begins on Sunday 4 January 2027. Switch to Term 1 to revise your unlocked lessons!'
-                      : 'Your teacher has not unlocked a lesson for this term yet.'}
-                </p>
+                      ? 'Term 2 (Units 3 & 4) begins on Monday 4 January 2027. Switch to Term 1 to revise your unlocked lessons!'
+                      : 'Your teacher has not unlocked a lesson for this term yet.'
+                }
+                reducedMotion={accessibilityPrefs.reducedMotion}
+              >
                 {selectedTerm === 'Term 3' && (
                   <button
                     type="button"
-                    onClick={() => setSelectedTerm('Term 2')}
+                    onClick={() => {
+                      setFallbackTermOverride('Term 2');
+                      setSelectedTerm('Term 2');
+                    }}
                     className="studio-btn-primary text-xs min-h-[44px]"
                   >
                     Return to Term 2 Lessons
@@ -1789,15 +2000,51 @@ export function PupilPortal({
                 {selectedTerm === 'Term 2' && (
                   <button
                     type="button"
-                    onClick={() => setSelectedTerm('Term 1')}
+                    onClick={() => {
+                      setFallbackTermOverride('Term 1');
+                      setSelectedTerm('Term 1');
+                    }}
                     className="studio-btn-primary text-xs min-h-[44px]"
                   >
                     Open Term 1 Lessons
                   </button>
                 )}
-              </section>
+              </TopicPlaceholderScene>
             ) : (
               <>
+                {/* Modern Mission Control View (Reversible back to Classic view via 1-click Teacher toggle) */}
+                {isMissionControlLayout && !accessibilityPrefs.calmFocusMode && (
+                  <PupilMissionControlView
+                    student={liveStudent}
+                    activeUnit={activeUnit}
+                    activeLesson={activeLesson}
+                    weekLabel={activeSlot?.week.label}
+                    isOutOfHours={isHomeMode}
+                    restrictToCurrentLesson={restrictToCurrentLesson}
+                    outOfHoursLabel={outOfHoursAccess.label}
+                    homeModeSettings={homeModeSettings}
+                    eSafetyConfirmed={homePledgeConfirmed}
+                    guideStudied={activeLessonUnlock.guideStudied}
+                    objectivesRated={activeLessonUnlock.objectivesRated}
+                    checkInDone={activeLessonUnlock.checkInDone}
+                    coins={pupilGamification.coins}
+                    gems={pupilGamification.gems}
+                    classPoints={db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0}
+                    verifiedGreens={pupilBadges.verifiedGreens}
+                    allowGames={controls.allowGames}
+                    gamesUnlocked={!controls.requireLessonBeforeGames || activeLessonUnlock.unlocked}
+                    reducedMotion={accessibilityPrefs.reducedMotion}
+                    onGoToLessonStep={handleGoToLessonStep}
+                    onOpenSlides={() =>
+                      openLessonMaterial({ subTab: 'presentation', scrollTarget: 'stage' })
+                    }
+                    onOpenWordWall={() => openSecondaryTab('wordwall')}
+                    onOpenTools={() => openSecondaryTab('scratch')}
+                    onOpenRewards={() => openSecondaryTab('aviary')}
+                    onOpenHelp={() => openSecondaryTab('help')}
+                  />
+                )}
+
                 {/* Compact Unified Mission & Lesson Hero Card (Title + Steps + Audio + Starters above the fold) */}
                 <section className="studio-card lesson-frame-ink overflow-hidden">
                   <div className="grid h-1.5 w-full grid-cols-4" aria-hidden="true">
@@ -1816,26 +2063,33 @@ export function PupilPortal({
                         <span className="truncate font-bold text-slate-700">
                           {activeUnit.title}
                         </span>
-                        {!forcedLesson?.lockedToLesson && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setMissionDrawer((prev) => (prev === 'weeks' ? null : 'weeks'))
-                            }
-                            className={`no-print inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
-                              missionDrawer === 'weeks'
-                                ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                                : 'border-slate-300 bg-white text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]'
-                            }`}
-                          >
-                            <Calendar className="h-3.5 w-3.5" />
-                            <span>Switch Week</span>
-                            {missionDrawer === 'weeks' ? (
-                              <ChevronUp className="h-3 w-3" />
-                            ) : (
-                              <ChevronDown className="h-3 w-3" />
-                            )}
-                          </button>
+                        {restrictToCurrentLesson ? (
+                          <span className="no-print inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#2554D4]/25 bg-blue-50 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1E3A8A]">
+                            <Lock className="h-3 w-3" />
+                            <span>Current Lesson Only</span>
+                          </span>
+                        ) : (
+                          !forcedLesson?.lockedToLesson && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMissionDrawer((prev) => (prev === 'weeks' ? null : 'weeks'))
+                              }
+                              className={`no-print inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+                                missionDrawer === 'weeks'
+                                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]'
+                              }`}
+                            >
+                              <Calendar className="h-3.5 w-3.5" />
+                              <span>Switch Week</span>
+                              {missionDrawer === 'weeks' ? (
+                                <ChevronUp className="h-3 w-3" />
+                              ) : (
+                                <ChevronDown className="h-3 w-3" />
+                              )}
+                            </button>
+                          )
                         )}
                       </div>
 
@@ -1976,7 +2230,7 @@ export function PupilPortal({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-slate-200 pt-3 no-print">
                       <button
                         type="button"
-                        onClick={() => setLessonSubTab('learn')}
+                        onClick={() => openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage' })}
                         className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
                           lessonSubTab === 'learn'
                             ? 'studio-tab-active'
@@ -1988,12 +2242,7 @@ export function PupilPortal({
                       </button>
                       <button
                         type="button"
-                        onClick={() => {
-                          setLessonSubTab('presentation');
-                          if (activeLesson) {
-                            dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
-                          }
-                        }}
+                        onClick={() => openLessonMaterial({ subTab: 'presentation', scrollTarget: 'stage' })}
                         className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
                           lessonSubTab === 'presentation'
                             ? 'studio-tab-active'
@@ -2005,7 +2254,7 @@ export function PupilPortal({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setLessonSubTab('checkin')}
+                        onClick={() => openLessonMaterial({ subTab: 'checkin', scrollTarget: 'stage' })}
                         className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
                           lessonSubTab === 'checkin'
                             ? 'studio-tab-active'
@@ -2033,6 +2282,7 @@ export function PupilPortal({
                 {/* On-Demand Expandable Drawer: 60s Lab Starter OR My Bug Journal */}
                 {(missionDrawer === 'starter' || missionDrawer === 'bugs') && (
                   <PupilLabStarterAndBugJournal
+                    key={`starter-bugs-${activeLesson.id}`}
                     student={liveStudent}
                     activeLesson={activeLesson}
                     externalPanel={missionDrawer}
@@ -2282,32 +2532,39 @@ export function PupilPortal({
 
                 {/* Automated RAG Adaptive Support Pack, Teacher WWW/EBI Feedback & Positive Commendations */}
                 <PupilAdaptiveFeedbackPanel
+                  key={`adaptive-${activeLesson.id}`}
                   student={liveStudent}
                   activeLesson={activeLesson}
                   onJumpToAction={(action) => {
                     if (action === 'simulator') {
-                      setLessonSubTab('learn');
+                      openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'studio' });
                     } else if (action === 'wordwall') {
-                      setActiveTab('wordwall');
+                      openSecondaryTab('wordwall');
                     } else {
-                      setActiveTab('studio');
+                      openSecondaryTab('studio');
                     }
                   }}
                 />
 
+                {/* Active Lesson Resource Stage Anchor — scrolled into view smoothly on resource clicks */}
+                <div ref={lessonStageRef} className="scroll-mt-24 space-y-5">
                 {/* SUB-TAB 1: BEGINNER HOME LEARNING PACK */}
                 {lessonSubTab === 'learn' && (
                   <div className="space-y-5">
                     <HomeLearningPackView
+                      key={`pack-${activeUnit.id}-${activeLesson.id}`}
                       lesson={activeLesson}
                       unit={activeUnit}
                       student={liveStudent}
                       studentCode={liveStudent.code}
                       weekLabel={activeSlot?.week.label}
                       dateRangeLabel={activeSlot?.week.dateRangeLabel}
+                      requestedCategory={requestedPackCategory}
+                      reducedMotion={accessibilityPrefs.reducedMotion}
+                      maxResources={controls.maxPupilResources}
                       onStartCheckIn={() => {
                         dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
-                        setLessonSubTab('checkin');
+                        openLessonMaterial({ subTab: 'checkin', scrollTarget: 'goals' });
                       }}
                       onOpenScratchGuide={() => {
                         setToolsSubTab('scratch');
@@ -2378,8 +2635,7 @@ export function PupilPortal({
                         type="button"
                         onClick={() => {
                           dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
-                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'slidesViewed');
-                          setLessonSubTab('presentation');
+                          openLessonMaterial({ subTab: 'presentation', scrollTarget: 'stage' });
                         }}
                         className="studio-btn-primary min-h-[44px] px-4 text-xs sm:text-sm"
                       >
@@ -2394,6 +2650,7 @@ export function PupilPortal({
                 {lessonSubTab === 'presentation' && (
                   <div className="space-y-6">
                     <LessonPresentationDeck
+                      key={`deck-${activeUnit.id}-${activeLesson.id}`}
                       lesson={activeLesson}
                       unit={activeUnit}
                       weekLabel={activeSlot?.week.label}
@@ -2408,14 +2665,21 @@ export function PupilPortal({
                         </p>
                       </section>
                     ) : (
-                      <AiStudyCoach lesson={activeLesson} unit={activeUnit} student={student} />
+                      <AiStudyCoach
+                        key={`coach-${activeUnit.id}-${activeLesson.id}`}
+                        lesson={activeLesson}
+                        unit={activeUnit}
+                        student={student}
+                      />
                     )}
 
                     {/* Clear Step-by-Step Pathway Bar */}
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0F8B6D]/25 bg-[#ECFBF6]/80 px-5 py-3.5 no-print">
                       <button
                         type="button"
-                        onClick={() => setLessonSubTab('learn')}
+                        onClick={() =>
+                          openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'steps' })
+                        }
                         className="studio-btn-secondary min-h-[44px] px-3.5 text-xs"
                       >
                         <ArrowLeft className="h-4 w-4" />
@@ -2423,7 +2687,7 @@ export function PupilPortal({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setLessonSubTab('checkin')}
+                        onClick={() => openLessonMaterial({ subTab: 'checkin', scrollTarget: 'goals' })}
                         className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F8B6D] px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-xs hover:bg-[#0B6650] transition-colors"
                       >
                         <span>Next: Step 3 — Check-In &amp; Game</span>
@@ -2433,11 +2697,11 @@ export function PupilPortal({
                   </div>
                 )}
 
-                {/* SUB-TAB 2: AFL CHECK-IN, MINI-GAME & EXIT REFLECTION */}
+                {/* SUB-TAB 3: AFL CHECK-IN, MINI-GAME & EXIT REFLECTION */}
                 {lessonSubTab === 'checkin' && (
                   <div className="space-y-8">
                     {/* Step 1: RAG Self-Assessment */}
-                    <section className="studio-card lesson-frame-cobalt p-6 sm:p-7">
+                    <section ref={ragGoalsRef} className="scroll-mt-24 studio-card lesson-frame-cobalt p-6 sm:p-7">
                       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-4">
                         <div>
                           <h2 className="font-display text-lg font-bold text-slate-900">
@@ -2595,9 +2859,10 @@ export function PupilPortal({
                     </section>
 
                     {/* Step 2: Gated Interactive Mini-Game */}
-                    <section>
+                    <section ref={checkinQuizRef} className="scroll-mt-24">
                       {miniGameUnlocked ? (
                         <MiniGameEngine
+                          key={`minigame-${activeUnit.id}-${activeLesson.id}`}
                           student={liveStudent}
                           unit={activeUnit}
                           unitLessons={unitLessons}
@@ -2631,9 +2896,11 @@ export function PupilPortal({
                     {/* Brain Boost (Spaced Retrieval) + Parsons Code Ordering Micro-Challenge */}
                     {activeUnit && activeLesson && (
                       <SpacedRetrievalAndParsonsCard
+                        key={`spaced-${activeUnit.id}-${activeLesson.id}`}
                         student={liveStudent}
                         activeUnit={activeUnit}
                         activeLesson={activeLesson}
+                        restrictToCurrentLesson={restrictToCurrentLesson}
                       />
                     )}
 
@@ -2722,6 +2989,7 @@ export function PupilPortal({
                     </section>
                   </div>
                 )}
+                </div>
               </>
             )}
           </div>
@@ -2753,8 +3021,7 @@ export function PupilPortal({
             onSelectUnit={setJourneyUnitId}
             onOpenWeekMaterial={(weekId, subTab) => {
               setSelectedWeekId(weekId);
-              setActiveTab('pack');
-              setLessonSubTab(subTab);
+              openLessonMaterial({ subTab, scrollTarget: 'stage' });
             }}
             onLevelUpObjective={handleLevelUpObjective}
           />
@@ -2763,6 +3030,7 @@ export function PupilPortal({
         {/* ======================== TAB C: MAGICAL WORD REALM + UNIT WORD WALL ======================== */}
         {activeTab === 'wordwall' && displayedWordWallUnit && (
           <PupilWordWallView
+            key={`wordwall-${displayedWordWallUnit.id}`}
             student={liveStudent}
             displayedUnit={displayedWordWallUnit}
             yearGroupUnits={yearGroupUnits}
@@ -2774,6 +3042,7 @@ export function PupilPortal({
             allowPastLearning={controls.allowPastLearning}
             allowWordWallAndTools={controls.allowWordWallAndTools}
             showArabicGlossary={Boolean(accessibilityPrefs.arabicGlossary)}
+            restrictToCurrentLesson={restrictToCurrentLesson}
             onSelectTerm={(term, firstUnitId) => {
               setSelectedTerm(term);
               if (firstUnitId) setWordWallUnitId(firstUnitId);
@@ -2804,7 +3073,12 @@ export function PupilPortal({
             activeLesson={activeLesson}
             activeUnit={activeUnit}
             toolsSubTab={toolsSubTab}
-            pupilYearToolCount={pupilYearToolCount}
+            pupilYearToolCount={
+              typeof controls.maxPupilResources === 'number'
+                ? Math.min(pupilYearToolCount, Math.max(0, controls.maxPupilResources))
+                : pupilYearToolCount
+            }
+            maxResources={controls.maxPupilResources}
             allowWordWallAndTools={controls.allowWordWallAndTools}
             onChangeSubTab={setToolsSubTab}
             onBackToLesson={() => setActiveTab('pack')}
@@ -2824,7 +3098,10 @@ export function PupilPortal({
             rankLevel={awardsProfile.rank.level}
             rankTitle={awardsProfile.rank.title}
             isTeacherPreview={isTeacherPreview}
-            onLaunchGame={(gameId) => setActiveGameWindow(gameId)}
+            onLaunchGame={(gameId) => {
+              requestSafeFullscreen(document.documentElement);
+              setActiveGameWindow(gameId);
+            }}
             onGoToLessonStep={handleGoToLessonStep}
           />
         )}
@@ -2847,6 +3124,8 @@ export function PupilPortal({
         {activeTab === 'studio' && (
           <CreativeStudioHub
             student={liveStudent}
+            activeUnit={activeUnit}
+            activeLesson={activeLesson}
             onOpenProfile={() => setActiveTab('profile')}
           />
         )}
@@ -2906,18 +3185,18 @@ export function PupilPortal({
             activeGameWindow === 'bugbuster'
               ? 'Bug Buster Defence'
               : activeGameWindow === 'skydash'
-                ? 'Sky Dash · Cloud Speed Track'
+                ? 'Sky Dash'
                 : activeGameWindow === 'vault'
-                  ? 'Royal Vault Heist'
+                  ? 'Vault Heist'
                   : activeGameWindow === 'maze-runner'
                     ? 'Algorithm Maze Runner'
                     : activeGameWindow === 'phish-guard'
-                      ? 'Phish or Safe? Cyber Blitz'
+                      ? 'Phish or Safe?'
                       : activeGameWindow === 'binary-blitz'
                         ? 'Binary Blitz'
                         : 'Treasure Hunt Island'
           }
-          subtitle="Scroll inside this game window · Minimise to check your lesson without losing your score"
+          subtitle="Full-screen game mode · Use Minimise to check your lesson without losing your score"
           accent={
             activeGameWindow === 'bugbuster' || activeGameWindow === 'binary-blitz'
               ? 'green'

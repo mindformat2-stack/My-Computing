@@ -780,14 +780,14 @@ export function SkyDashGame({
                   {ABILITY_TIER_META[activeQuestion.difficulty].shortLabel}
                 </span>
               </div>
-              <h3 className="font-display text-lg font-extrabold text-[#111827]">
+              <h3 className="font-display text-lg font-extrabold text-[#111827] break-words [overflow-wrap:anywhere]">
                 {activeQuestion.prompt}
               </h3>
               {activeQuestion.hint && !picked && (
                 <button
                   type="button"
                   onClick={() => setShowHint((h) => !h)}
-                  className="text-xs font-bold text-[#2554D4] underline"
+                  className="text-left text-xs font-bold text-[#2554D4] underline whitespace-normal break-words"
                 >
                   {showHint ? `Hint: ${activeQuestion.hint}` : 'Need a Thinking Hint?'}
                 </button>
@@ -810,7 +810,7 @@ export function SkyDashGame({
                     type="button"
                     disabled={picked !== null}
                     onClick={() => handlePowerUpAnswer(idx)}
-                    className={`tap-bouncy w-full text-left rounded-xl px-4 py-2.5 text-sm font-semibold ${cls}`}
+                    className={`tap-bouncy w-full min-w-0 text-left rounded-xl px-4 py-2.5 text-sm font-semibold whitespace-normal break-words [overflow-wrap:anywhere] ${cls}`}
                   >
                     {opt}
                   </button>
@@ -820,8 +820,10 @@ export function SkyDashGame({
 
             {picked !== null && (
               <div className="space-y-3 rounded-xl border-2 border-[#0F8B6D]/40 bg-[#F7F6F2] p-3.5">
-                <p className="text-sm font-extrabold text-[#111827]">{quizBanner}</p>
-                <p className="text-xs text-[#475467]">{activeQuestion.explanation}</p>
+                <p className="text-sm font-extrabold text-[#111827] break-words">{quizBanner}</p>
+                <p className="text-xs text-[#475467] break-words [overflow-wrap:anywhere]">
+                  {activeQuestion.explanation}
+                </p>
                 <button
                   type="button"
                   onClick={resumeAfterQuiz}

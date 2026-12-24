@@ -1,6 +1,10 @@
 import { jsPDF } from 'jspdf';
 import type { StarOfTheWeekRecord, Student, TermId } from '../types/afl';
-import { exportHouseStyleCertificatesPdf } from './houseStyleCertificatePdf';
+import {
+  exportHouseStyleCertificatesPdf,
+  getCachedCertificateAssets,
+} from './houseStyleCertificatePdf';
+import { HOUSE_STYLE_STRAND_RGB, HOUSE_STYLE_TOKENS, IP_COPYRIGHT } from './ipProtection';
 
 function cleanText(raw: string): string {
   return (raw || '')
@@ -67,33 +71,62 @@ export function exportTermPupilSummaryPdf(data: PupilTermSummaryPdfData): void {
   const paintWhite = () => {
     doc.setFillColor(255, 255, 255);
     doc.rect(0, 0, pageW, pageH, 'F');
+    // Subtle House-Style preview watermark
+    doc.saveGraphicsState();
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(26);
+    doc.setTextColor(232, 238, 248);
+    doc.text(HOUSE_STYLE_TOKENS.watermarkLabel, pageW / 2, pageH / 2 + 8, {
+      align: 'center',
+      angle: 28,
+    });
+    doc.restoreGraphicsState();
   };
   paintWhite();
 
-  let y = 16;
+  let y = 14;
+  const assets = getCachedCertificateAssets();
 
-  // Crisp Top Header Band
+  // Official 4-Strand House-Style Crown Bar
+  const segW = contentW / 4;
+  HOUSE_STYLE_STRAND_RGB.forEach((rgb, idx) => {
+    doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+    doc.rect(margin + idx * segW, y, segW, 2, 'F');
+  });
+  y += 2;
+
+  // Crisp Top Header Band with NIS West Bay School Crest
   doc.setFillColor(248, 250, 252);
-  doc.setDrawColor(49, 46, 129);
-  doc.setLineWidth(0.6);
-  doc.roundedRect(margin, y, contentW, 24, 3, 3, 'FD');
+  doc.setDrawColor(37, 84, 212);
+  doc.setLineWidth(0.5);
+  doc.roundedRect(margin, y, contentW, 25, 2, 2, 'FD');
+
+  let headerTextX = margin + 5;
+  if (assets.crestJpg) {
+    try {
+      doc.addImage(assets.crestJpg, 'JPEG', margin + 4, y + 4.5, 16, 16);
+      headerTextX = margin + 23;
+    } catch {
+      // Fall back gracefully
+    }
+  }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(37, 84, 212);
-  doc.text(cleanText(`${data.schoolName} | MYCOMPUTING`), margin + 5, y + 7);
+  doc.text(cleanText(`${data.schoolName} | MYCOMPUTING`), headerTextX, y + 7.5);
 
-  doc.setFontSize(16);
+  doc.setFontSize(15);
   doc.setTextColor(15, 23, 42);
-  doc.text(cleanText(`End-of-Term Computing Summary — ${data.term}`), margin + 5, y + 15);
+  doc.text(cleanText(`End-of-Term Computing Summary - ${data.term}`), headerTextX, y + 15.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.2);
   doc.setTextColor(71, 85, 105);
   doc.text(
     cleanText(`100% Practical & Ongoing AfL Assessment (25 Marks) | Teacher: ${data.teacherName}`),
-    margin + 5,
-    y + 20.5
+    headerTextX,
+    y + 21.2
   );
 
   y += 30;
@@ -258,15 +291,19 @@ export function exportTermPupilSummaryPdf(data: PupilTermSummaryPdfData): void {
     y + 13
   );
 
-  // Footer
+  // Unified House-Style Footer
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.3);
+  doc.line(margin, pageH - 14, pageW - margin, pageH - 14);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(7.6);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    cleanText(`${data.schoolName} | MyComputing · Think · Code · Create`),
+    cleanText(`${data.schoolName} | ${IP_COPYRIGHT.shortNotice}`),
     margin,
-    pageH - 10
+    pageH - 9.5
   );
+  doc.text('Page 1 of 1', pageW - margin, pageH - 9.5, { align: 'right' });
 
   downloadPdf(doc, `computing-term-summary-${data.student.className}-${data.student.displayName}`);
 }
@@ -284,36 +321,47 @@ export function exportClassLoginCardsPdf(params: {
   const pageW = doc.internal.pageSize.getWidth();
   const pageH = doc.internal.pageSize.getHeight();
   const marginX = 12;
-  const marginTop = 18;
+  const marginTop = 20;
   const gapX = 6;
   const gapY = 6;
   const cols = 2;
   const rowsPerPage = 4;
   const perPage = cols * rowsPerPage;
   const cardW = (pageW - marginX * 2 - gapX) / cols;
-  const cardH = (pageH - marginTop - 16 - gapY * (rowsPerPage - 1)) / rowsPerPage;
+  const cardH = (pageH - marginTop - 18 - gapY * (rowsPerPage - 1)) / rowsPerPage;
 
   const paintPageFrame = (pageNum: number, totalPages: number) => {
     doc.setFillColor(255, 255, 255);
     doc.rect(0, 0, pageW, pageH, 'F');
+    // 4-Strand House-Style top rule
+    const segW = (pageW - marginX * 2) / 4;
+    HOUSE_STYLE_STRAND_RGB.forEach((rgb, idx) => {
+      doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+      doc.rect(marginX + idx * segW, 6.5, segW, 1.5, 'F');
+    });
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(15, 23, 42);
     doc.text(
       cleanText(
-        `MyComputing Login Cards | Class ${params.className} (${params.students.length} pupils)`
+        `${params.schoolName} | MyComputing Login Cards - Class ${params.className} (${params.students.length} pupils)`
       ),
       marginX,
-      11
+      13.5
     );
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7.8);
     doc.setTextColor(100, 116, 139);
     doc.text(
       cleanText(`Cut along dashed borders | Page ${pageNum} of ${totalPages}`),
       pageW - marginX,
-      11,
+      13.5,
       { align: 'right' }
+    );
+    doc.text(
+      cleanText(`${IP_COPYRIGHT.shortNotice} | ${HOUSE_STYLE_TOKENS.schoolName}`),
+      marginX,
+      pageH - 7
     );
   };
 

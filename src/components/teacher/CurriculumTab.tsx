@@ -34,7 +34,9 @@ import {
   isSequenceQuestion,
   validateUnitImportJson,
 } from '../../utils/aflHelpers';
+import { sortUnitsForTerm } from '../../utils/classroomGovernance';
 import { SchemesAndQuestionsHub } from './SchemesAndQuestionsHub';
+import { UnitTermSequenceManager } from './UnitTermSequenceManager';
 
 const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -134,15 +136,19 @@ export function CurriculumTab() {
     [db.classStates, driftYearFilter]
   );
 
-  const filteredBuilderUnits = useMemo(
-    () =>
-      db.units.filter(
-        (u) =>
-          u.yearGroup === builderYearFilter &&
-          (builderTermFilter === 'All' || u.term === builderTermFilter)
-      ),
-    [db.units, builderYearFilter, builderTermFilter]
-  );
+  const filteredBuilderUnits = useMemo(() => {
+    const matching = db.units.filter(
+      (u) =>
+        u.yearGroup === builderYearFilter &&
+        (builderTermFilter === 'All' || u.term === builderTermFilter)
+    );
+    const termOrder: Record<string, number> = { 'Term 1': 1, 'Term 2': 2, 'Term 3': 3 };
+    return [...matching].sort((a, b) => {
+      const tDiff = (termOrder[a.term] ?? 99) - (termOrder[b.term] ?? 99);
+      if (tDiff !== 0) return tDiff;
+      return (a.displayOrder ?? a.unitNumber ?? 99) - (b.displayOrder ?? b.unitNumber ?? 99);
+    });
+  }, [db.units, builderYearFilter, builderTermFilter]);
 
   useEffect(() => {
     if (
@@ -363,6 +369,9 @@ export function CurriculumTab() {
         </div>
       )}
 
+      {/* ======================== FLEXIBLE TERM UNIT MAPPING & REORDERING ======================== */}
+      <UnitTermSequenceManager />
+
       {/* ======================== SPRINT 6: SCHEMES, COVERAGE MATRIX, UNPLUGGED KITS & QUESTION BANK ======================== */}
       <SchemesAndQuestionsHub />
 
@@ -427,9 +436,9 @@ export function CurriculumTab() {
             const unitsForClassYear = db.units.filter(
               (u) => (!u.isArchived && u.yearGroup === cs.yearGroup) || u.id === cs.activeUnitId
             );
-            const term1Units = unitsForClassYear.filter((u) => u.term === 'Term 1');
-            const term2Units = unitsForClassYear.filter((u) => u.term === 'Term 2');
-            const term3Units = unitsForClassYear.filter((u) => u.term === 'Term 3');
+            const term1Units = sortUnitsForTerm(unitsForClassYear, cs.yearGroup, 'Term 1');
+            const term2Units = sortUnitsForTerm(unitsForClassYear, cs.yearGroup, 'Term 2');
+            const term3Units = sortUnitsForTerm(unitsForClassYear, cs.yearGroup, 'Term 3');
             const otherUnits = unitsForClassYear.filter(
               (u) => u.term !== 'Term 1' && u.term !== 'Term 2' && u.term !== 'Term 3'
             );

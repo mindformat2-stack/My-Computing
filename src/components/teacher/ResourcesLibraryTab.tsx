@@ -24,7 +24,11 @@ import {
   X,
 } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
-import { getTeachingWeeksForTerm, resolveTermSchedule } from '../../data/academicCalendar';
+import {
+  getEffectiveTermContext,
+  getTeachingWeeksForTerm,
+  resolveTermSchedule,
+} from '../../data/academicCalendar';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
@@ -136,7 +140,9 @@ export function ResourcesLibraryTab({
   const db = useAfLDatabase();
   const [collection, setCollection] = useState<LibraryCollection>('lessons');
   const [yearFilter, setYearFilter] = useState<YearGroup | 'All'>('All');
-  const [termFilter, setTermFilter] = useState<TermId | 'All'>('Term 2');
+  const [termFilter, setTermFilter] = useState<TermId | 'All'>(
+    () => getEffectiveTermContext(db.settings.schedule).currentTerm
+  );
   const [aidCategoryFilter, setAidCategoryFilter] = useState<AidCategory | 'All'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -149,7 +155,9 @@ export function ResourcesLibraryTab({
 
   // Custom resource attachment form
   const [customYear, setCustomYear] = useState<YearGroup>('Year 3');
-  const [customTerm, setCustomTerm] = useState<TermId>('Term 2');
+  const [customTerm, setCustomTerm] = useState<TermId>(
+    () => getEffectiveTermContext(db.settings.schedule).currentTerm
+  );
   const [customLessonId, setCustomLessonId] = useState<string>('');
   const [linkTitle, setLinkTitle] = useState('');
   const [linkUrl, setLinkUrl] = useState('');

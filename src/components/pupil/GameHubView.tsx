@@ -23,6 +23,11 @@ import type {
 } from '../../types/afl';
 import { ARCADE_HERO_BANNER_ART, GAME_WORLD_CROPS } from '../../utils/aaaGameAssets';
 import {
+  getRelevantGamesForTopic,
+  getTopicGamesCaption,
+  requestSafeFullscreen,
+} from '../../utils/gameTopicFilter';
+import {
   ABILITY_TIER_META,
   buildCurriculumQuestionsForLesson,
 } from '../../utils/magicalBirds';
@@ -59,6 +64,8 @@ export type ActiveGameId =
   | 'maze-runner'
   | 'phish-guard'
   | 'binary-blitz';
+
+export type GameHubCardId = Exclude<ActiveGameId, null>;
 
 export interface LessonUnlockGateState {
   guideStudied: boolean;
@@ -104,6 +111,7 @@ export function GameHubView({
   const [questToast, setQuestToast] = useState<string | null>(null);
 
   const openGame = (gameId: Exclude<ActiveGameId, null>) => {
+    requestSafeFullscreen(document.documentElement);
     if (onLaunchGame) {
       onLaunchGame(gameId);
     } else {
@@ -167,7 +175,7 @@ export function GameHubView({
     (gamification.gameHighScores.phishGuard ?? 0) +
     (gamification.gameHighScores.binaryBlitz ?? 0);
 
-  const games: Array<{
+  const allGames: Array<{
     id: Exclude<ActiveGameId, null>;
     title: string;
     subtitle: string;
@@ -182,44 +190,44 @@ export function GameHubView({
     {
       id: 'treasure',
       title: 'Treasure Hunt Island',
-      subtitle: 'Featured Quest · Easy → Expert',
-      tagline: 'Starts Easy on Sunny Shore and climbs to the Golden Temple — dig clues & chests!',
+      subtitle: 'Lesson Quiz · Easy to Hard',
+      tagline: 'Answer questions from today’s lesson to dig up treasure chests on the island map.',
       accent: 'yellow',
       houseCard: 'house-card-yellow',
       btnClass: 'aaa-btn-gold',
-      rewardLabel: '+65 Coins & Egg Pieces',
+      rewardLabel: '+65 Coins & Egg Cracks',
       bestScore: gamification.gameHighScores.treasureHunt,
       worldArt: GAME_WORLD_CROPS.treasureHunt,
     },
     {
       id: 'skydash',
-      title: 'Sky Dash Cloud Track',
-      subtitle: 'Speed Runner · Easy → Expert',
-      tagline: 'Starts calm and speeds up from Easy to Expert — dodge double Storm Crystals!',
+      title: 'Sky Dash',
+      subtitle: 'Lesson Runner · Easy to Hard',
+      tagline: 'Switch lanes to dodge storm clouds and answer lesson questions for a shield boost.',
       accent: 'blue',
       houseCard: 'house-card-blue',
       btnClass: 'aaa-btn-blue',
-      rewardLabel: 'Coins & Sapphire Gems',
+      rewardLabel: 'Coins & Gems',
       bestScore: gamification.gameHighScores.skyDash,
       worldArt: GAME_WORLD_CROPS.skyDash,
     },
     {
       id: 'bugbuster',
       title: 'Bug Buster Defence',
-      subtitle: 'Laser Fortress · 4 Boss Tiers',
-      tagline: 'Green, Yellow, Blue & Crimson Boss Flies resist your laser beams as waves get harder!',
+      subtitle: 'Debugging Practice · 4 Rounds',
+      tagline: 'Stop incoming code bugs by answering debugging and programming questions to charge your turret.',
       accent: 'green',
       houseCard: 'house-card-green',
       btnClass: 'aaa-btn-green',
-      rewardLabel: '+8–30 Coins per Fly',
+      rewardLabel: '+8–30 Coins per Bug',
       bestScore: gamification.gameHighScores.bugBuster,
       worldArt: GAME_WORLD_CROPS.bugBuster,
     },
     {
       id: 'vault',
-      title: 'Royal Vault Heist',
-      subtitle: 'Code Cracker · Master Locks',
-      tagline: 'Starts with 3-number locks and climbs to tougher 4-number Master Vaults!',
+      title: 'Vault Heist',
+      subtitle: 'Code Cracker · 3 & 4-Digit Locks',
+      tagline: 'Solve topic questions to reveal each PIN digit and unlock the vault door.',
       accent: 'red',
       houseCard: 'house-card-red',
       btnClass: 'aaa-btn-red',
@@ -230,8 +238,8 @@ export function GameHubView({
     {
       id: 'maze-runner',
       title: 'Algorithm Maze Runner',
-      subtitle: 'Qatar Oasis Rover · 3 Worlds',
-      tagline: 'Program your Oasis Rover with sequences & REPEAT loops to collect glowing Data Crystals!',
+      subtitle: 'Sequencing & Loops · 3 Courses',
+      tagline: 'Plan step-by-step instructions and REPEAT loops to steer the rover to the goal.',
       accent: 'blue',
       houseCard: 'house-card-blue',
       btnClass: 'aaa-btn-blue',
@@ -241,31 +249,42 @@ export function GameHubView({
     },
     {
       id: 'phish-guard',
-      title: 'Phish or Safe? Cyber Blitz',
-      subtitle: 'Shield Command · 3 Threat Waves',
-      tagline: 'Deflect phishing traps on the holographic Cyber Command Deck and protect your login!',
+      title: 'Phish or Safe?',
+      subtitle: 'Online Safety · 3 Rounds',
+      tagline: 'Read each message carefully and decide whether it is safe or a phishing trick.',
       accent: 'red',
       houseCard: 'house-card-red',
       btnClass: 'aaa-btn-red',
-      rewardLabel: '+15–40 Coins & Cyber Gem',
+      rewardLabel: '+15–40 Coins & Gem',
       bestScore: gamification.gameHighScores.phishGuard ?? 0,
       worldArt: GAME_WORLD_CROPS.phishGuard,
     },
     {
       id: 'binary-blitz',
       title: 'Binary Blitz',
-      subtitle: 'Quantum Core · Power Overdrive',
-      tagline: 'Charge the emerald Quantum Processor Core by flipping live 1 and 0 circuit breakers!',
+      subtitle: 'Binary Numbers · 1s and 0s',
+      tagline: 'Switch the 1 and 0 bits on or off to make the target number before time runs out.',
       accent: 'green',
       houseCard: 'house-card-green',
       btnClass: 'aaa-btn-green',
-      rewardLabel: '+10 Coins per Core Charge',
+      rewardLabel: '+10 Coins per Round',
       bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
       worldArt: GAME_WORLD_CROPS.binaryBlitz,
     },
   ];
 
-  const activeLocalGameMeta = games.find((g) => g.id === localActiveGame) ?? null;
+  const relevantGameIds = useMemo(
+    () => getRelevantGamesForTopic(unit, lesson),
+    [unit, lesson]
+  );
+
+  const games = useMemo(
+    () => allGames.filter((g) => relevantGameIds.includes(g.id)),
+    [allGames, relevantGameIds]
+  );
+
+  const activeLocalGameMeta = allGames.find((g) => g.id === localActiveGame) ?? null;
+  const topicGamesCaption = getTopicGamesCaption(unit);
 
   // =========================================================================
   // LESSON-FIRST GATE: Keep pupils focused on the lesson until completed!
@@ -313,10 +332,10 @@ export function GameHubView({
                 <span>Lesson First · Game Hub Unlocks After Lesson Completion</span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827]">
-                Finish Lesson {lesson?.lessonNumber ?? 1} to Unlock All {games.length} Games!
+                Finish Lesson {lesson?.lessonNumber ?? 1} to Unlock Today’s {games.length} Topic Games
               </h2>
               <p className="text-sm font-medium text-[#475467] max-w-2xl">
-                Complete the 3 quick steps in <strong>{lesson?.title ?? 'today’s lesson'}</strong> first. Every step gives you Coins &amp; XP — and as soon as all 3 are ticked, all {games.length} Computing arcade worlds burst open!
+                Complete the 3 quick steps in <strong>{lesson?.title ?? 'today’s lesson'}</strong> first. Every step earns Coins and XP, and once all 3 are ticked, the {games.length} games for this topic will open.
               </p>
             </div>
 
@@ -402,16 +421,14 @@ export function GameHubView({
           </div>
         </section>
 
-        {/* Balanced Preview Teaser Strip of All 7 Locked Worlds (Featured + 3x2, Zero Orphans) */}
-        <section className="grid grid-cols-2 sm:grid-cols-6 gap-3.5 opacity-85">
-          {games.map((g, idx) => (
+        {/* Topic-Matched Preview Strip of Locked Games */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 opacity-85">
+          {games.map((g) => (
             <div
               key={g.id}
-              className={`${g.houseCard} relative overflow-hidden bg-slate-900 ${
-                idx === 0 ? 'col-span-2 sm:col-span-6' : 'col-span-1 sm:col-span-2'
-              }`}
+              className={`${g.houseCard} relative overflow-hidden bg-slate-900`}
             >
-              <div className={`relative overflow-hidden ${idx === 0 ? 'h-32 sm:h-36' : 'h-32'}`}>
+              <div className="relative h-32 overflow-hidden">
                 <img
                   src={g.worldArt.image}
                   alt={g.title}
@@ -433,11 +450,15 @@ export function GameHubView({
   }
 
   // =========================================================================
-  // UNLOCKED DEDICATED GAME HUB WITH DIFFERENTIATION & NON-REPEATING COUNTER
+  // UNLOCKED DEDICATED GAME HUB WITH TOPIC FILTERING & LEVEL PICKER
   // =========================================================================
-  const weeklyQuest = db.settings.schedule.weeklyBossQuest?.active
+  const rawWeeklyQuest = db.settings.schedule.weeklyBossQuest?.active
     ? db.settings.schedule.weeklyBossQuest
     : null;
+  const weeklyQuest =
+    rawWeeklyQuest && relevantGameIds.includes(rawWeeklyQuest.gameId as GameHubCardId)
+      ? rawWeeklyQuest
+      : null;
   const questGameScore = weeklyQuest
     ? weeklyQuest.gameId === 'treasure'
       ? gamification.gameHighScores.treasureHunt
@@ -533,14 +554,17 @@ export function GameHubView({
             <div className="space-y-1.5 max-w-2xl">
               <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-emerald-300">
                 <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
-                <span>Interactive KS2 Arcade · All {games.length} Adventure Worlds Open</span>
+                <span>
+                  Topic Games · {games.length} {games.length === 1 ? 'Game' : 'Games'} Ready for{' '}
+                  {unit?.title ?? 'This Unit'}
+                </span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
-                KS2 Computing Adventure Arcade
+                Computing Practice Games
               </h2>
               <p className="text-sm font-medium text-slate-200 leading-relaxed">
                 Practise what you learnt in{' '}
-                <strong className="text-amber-200">{lesson?.title ?? 'your Computing unit'}</strong> while winning Coins, Gems, and magical egg cracks across {games.length} cinematic worlds!
+                <strong className="text-amber-200">{lesson?.title ?? 'today’s lesson'}</strong> to earn Coins, Gems, and egg cracks. {topicGamesCaption}
               </p>
             </div>
 
@@ -613,16 +637,22 @@ export function GameHubView({
         </div>
       </section>
 
-      {/* Balanced 7-World Cinematic Arcade Grid (Featured Hero Banner + Symmetrical 3x2 Arcade Grid) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-5">
-        {games.map((g, idx) => (
+      {/* Topic-Filtered Game Grid (auto-balanced for 2–7 relevant games) */}
+      <div
+        className={`grid grid-cols-1 gap-5 ${
+          games.length === 2
+            ? 'md:grid-cols-2'
+            : games.length === 4
+              ? 'md:grid-cols-2'
+              : 'md:grid-cols-2 lg:grid-cols-3'
+        }`}
+      >
+        {games.map((g) => (
           <div
             key={g.id}
-            className={`${g.houseCard} group overflow-hidden bg-slate-950 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${
-              idx === 0 ? 'md:col-span-2 lg:col-span-6' : 'lg:col-span-2'
-            }`}
+            className={`${g.houseCard} group overflow-hidden bg-slate-950 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl`}
           >
-            <div className={`relative overflow-hidden ${idx === 0 ? 'h-52 sm:h-56' : 'h-48 sm:h-52'}`}>
+            <div className="relative h-48 sm:h-52 overflow-hidden">
               <img
                 src={g.worldArt.image}
                 alt={g.title}
@@ -631,7 +661,7 @@ export function GameHubView({
               />
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-slate-950/15" />
 
-              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+              <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-xl border border-amber-300/70 bg-slate-950/80 px-2.5 py-1 font-mono text-[11px] font-extrabold text-amber-200 backdrop-blur-md">
                   <Coins className="h-3.5 w-3.5 text-amber-400" />
                   {g.rewardLabel}
@@ -642,11 +672,13 @@ export function GameHubView({
                 </span>
               </div>
 
-              <div className="absolute bottom-3 left-4 right-4 text-white">
-                <h3 className={`font-display font-extrabold drop-shadow ${idx === 0 ? 'text-2xl sm:text-3xl' : 'text-lg sm:text-xl'}`}>
+              <div className="absolute bottom-3 left-4 right-4 text-white min-w-0">
+                <h3 className="font-display text-lg sm:text-xl font-extrabold drop-shadow break-words">
                   {g.title}
                 </h3>
-                <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">{g.tagline}</p>
+                <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2 break-words">
+                  {g.tagline}
+                </p>
               </div>
             </div>
 

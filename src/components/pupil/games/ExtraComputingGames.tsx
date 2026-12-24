@@ -171,7 +171,7 @@ interface MazeLevel {
 
 const MAZE_LEVELS: MazeLevel[] = [
   {
-    name: 'World 1 · Doha Corniche Path',
+    name: 'Stage 1 · Doha Corniche Path',
     shortName: '1. Corniche',
     difficultyLabel: 'Stage 1 · Easy',
     badgeClass: 'border-emerald-300 bg-emerald-500/25 text-emerald-100',
@@ -180,10 +180,10 @@ const MAZE_LEVELS: MazeLevel[] = [
     goal: { x: 4, y: 2 },
     walls: ['2,4', '2,3', '3,1', '1,1'],
     crystals: ['1,4', '3,4', '4,3'],
-    hint: 'Drive around the carved sandstone obelisks and collect glowing Data Crystals before entering the Oasis Portal!',
+    hint: 'Steer around the sandstone blocks, collect the gems, and reach the finish square.',
   },
   {
-    name: 'World 2 · Al Thakira Mangrove Loop',
+    name: 'Stage 2 · Al Thakira Mangrove Loop',
     shortName: '2. Mangroves',
     difficultyLabel: 'Stage 2 · Medium',
     badgeClass: 'border-amber-300 bg-amber-500/25 text-amber-100',
@@ -192,11 +192,11 @@ const MAZE_LEVELS: MazeLevel[] = [
     goal: { x: 5, y: 0 },
     walls: ['1,5', '1,4', '1,3', '3,2', '3,1', '3,0', '4,4'],
     crystals: ['0,2', '2,2', '5,2'],
-    hint: 'Use Repeat Last 2× to glide rapidly down straight oasis corridors with cleaner, shorter code!',
+    hint: 'Use Repeat 2× to travel down straight paths with fewer blocks.',
   },
   {
-    name: 'World 3 · West Bay Quantum Grid',
-    shortName: '3. Quantum Grid',
+    name: 'Stage 3 · West Bay Challenge',
+    shortName: '3. West Bay',
     difficultyLabel: 'Stage 3 · Hard',
     badgeClass: 'border-rose-300 bg-rose-500/25 text-rose-100',
     theme: 'quantum',
@@ -204,7 +204,7 @@ const MAZE_LEVELS: MazeLevel[] = [
     goal: { x: 5, y: 5 },
     walls: ['2,0', '2,1', '2,2', '4,2', '4,3', '4,4', '1,4', '2,4'],
     crystals: ['1,2', '3,3', '5,3'],
-    hint: 'Thread through the Quantum Pylons step-by-step. Watch the active code block light up to debug!',
+    hint: 'Work around the walls step by step. Watch each block light up as it runs to spot mistakes.',
   },
 ];
 
@@ -633,10 +633,10 @@ export function AlgorithmMazeRunnerGame({
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
                   <Trophy className="h-4 w-4 text-amber-300" />
-                  <span>OASIS PORTAL UNLOCKED!</span>
+                  <span>STAGE COMPLETE!</span>
                 </div>
                 <p className="text-xs font-semibold text-slate-200">
-                  +{lastEarned.pts} Score · +{lastEarned.coins} Coins · +1 Gem ({lastEarned.crystals}/{level.crystals.length} Crystals)
+                  +{lastEarned.pts} Score · +{lastEarned.coins} Coins · +1 Gem ({lastEarned.crystals}/{level.crystals.length} Gems)
                 </p>
               </div>
               {levelIdx < MAZE_LEVELS.length - 1 ? (
@@ -645,7 +645,7 @@ export function AlgorithmMazeRunnerGame({
                   onClick={() => selectWorld(levelIdx + 1)}
                   className="aaa-bevel-btn aaa-btn-gold px-4 py-2 text-xs whitespace-nowrap"
                 >
-                  <span>Next Oasis World →</span>
+                  <span>Next Stage →</span>
                 </button>
               ) : (
                 <button
@@ -654,7 +654,7 @@ export function AlgorithmMazeRunnerGame({
                   className="aaa-bevel-btn aaa-btn-green px-4 py-2 text-xs whitespace-nowrap"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  <span>Play All Worlds Again</span>
+                  <span>Play Again from Stage 1</span>
                 </button>
               )}
             </div>
@@ -1035,11 +1035,11 @@ export function PhishOrSafeGame({
         </div>
       </section>
 
-      {/* Main Cinematic Holographic Cyber Deck Arena */}
+      {/* E-Safety Check Arena */}
       <section className="relative overflow-hidden rounded-2xl border-2 border-[#E04E32]/55 bg-slate-950 text-white shadow-xl">
         <img
           src={PHISH_GUARD_ARENA_BG}
-          alt="Holographic Cyber Observatory"
+          alt="E-Safety inbox checker backdrop"
           referrerPolicy="no-referrer"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
         />
@@ -1106,30 +1106,30 @@ export function PhishOrSafeGame({
                 </div>
               </div>
 
-              {/* Holographic Incoming Message Terminal */}
-              <div className="rounded-2xl border-2 border-sky-400/50 bg-slate-900/90 p-5 space-y-3 shadow-[0_12px_36px_rgba(2,6,23,0.75)] backdrop-blur-md">
+              {/* Incoming Message Card */}
+              <div className="rounded-2xl border-2 border-sky-400/50 bg-slate-900/90 p-4 sm:p-5 space-y-3 shadow-[0_12px_36px_rgba(2,6,23,0.75)] backdrop-blur-md">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-500/20 text-amber-300">
                       <ShieldAlert className="h-5 w-5" />
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold text-sky-300">SENDER ADDRESS</p>
-                      <p className="font-mono text-xs sm:text-sm font-extrabold text-white truncate">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-bold text-sky-300">FROM</p>
+                      <p className="font-mono text-xs sm:text-sm font-extrabold text-white break-words [overflow-wrap:anywhere]">
                         {card.sender}
                       </p>
                     </div>
                   </div>
-                  <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-200">
-                    SCANNING…
+                  <span className="shrink-0 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-200">
+                    CHECKING…
                   </span>
                 </div>
 
-                <p className="rounded-xl border border-white/10 bg-slate-950/75 p-4 text-sm sm:text-base font-bold leading-relaxed text-white">
+                <p className="rounded-xl border border-white/10 bg-slate-950/75 p-3.5 sm:p-4 text-sm sm:text-base font-bold leading-relaxed text-white break-words [overflow-wrap:anywhere]">
                   &ldquo;{card.prompt}&rdquo;
                 </p>
 
-                {/* Two Giant Tactile Shield Decision Triggers */}
+                {/* Two Tactile Decision Buttons */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <button
                     type="button"
@@ -1150,7 +1150,7 @@ export function PhishOrSafeGame({
                 </div>
               </div>
 
-              {/* Instant Visual Shield Feedback */}
+              {/* Instant Feedback */}
               {feedback && (
                 <div
                   className={`rounded-xl border-2 px-4 py-3 text-xs sm:text-sm font-bold flex items-start gap-2.5 backdrop-blur-md ${
@@ -1164,7 +1164,9 @@ export function PhishOrSafeGame({
                   ) : (
                     <ShieldAlert className="h-5 w-5 text-rose-300 shrink-0 mt-0.5" />
                   )}
-                  <span>{feedback.text}</span>
+                  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                    {feedback.text}
+                  </span>
                 </div>
               )}
             </div>
@@ -1280,11 +1282,11 @@ export function BinaryBlitzGame({
     <div className="space-y-4 relative">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Cinematic Quantum Core Top HUD */}
+      {/* Binary Switches Top HUD */}
       <section className="house-card-green relative overflow-hidden bg-slate-950 text-white">
         <img
           src={BINARY_BLITZ_ARENA_BG}
-          alt="Quantum Processor Core Chamber"
+          alt="Binary switchboard backdrop"
           referrerPolicy="no-referrer"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-70"
         />
@@ -1301,7 +1303,7 @@ export function BinaryBlitzGame({
                   {waveLabel}
                 </span>
                 <span className="text-[11px] font-bold text-amber-200">
-                  {bitCount}-Bit Quantum Memory
+                  {bitCount}-Bit Binary Place Value
                 </span>
               </div>
               <h3 className="font-display text-lg sm:text-xl font-extrabold text-white">
@@ -1338,11 +1340,11 @@ export function BinaryBlitzGame({
         </div>
       </section>
 
-      {/* Main Cinematic Quantum Processor Chamber */}
+      {/* Main Binary Board */}
       <section className="relative overflow-hidden rounded-2xl border-2 border-[#0F8B6D]/60 bg-slate-950 text-white shadow-xl">
         <img
           src={BINARY_BLITZ_ARENA_BG}
-          alt="Quantum Processor Core"
+          alt="Binary switchboard"
           referrerPolicy="no-referrer"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />
@@ -1363,10 +1365,10 @@ export function BinaryBlitzGame({
               </div>
               <div className="space-y-1">
                 <p className="font-mono text-xs font-extrabold text-emerald-300">
-                  QUANTUM OVERDRIVE COMPLETE!
+                  ROUND COMPLETE!
                 </p>
                 <h4 className="font-display text-2xl font-extrabold text-white">
-                  {solved} Cores Charged · {score} pts
+                  {solved} Numbers Built · {score} pts
                 </h4>
                 <p className="text-xs text-slate-300 flex items-center justify-center gap-1.5">
                   <Coins className="h-4 w-4 text-amber-300" />

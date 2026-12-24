@@ -20,8 +20,11 @@ import {
   type CanonicalStrand,
   getNationalCurriculumObjectives,
   getOnlineSafetyThread,
-  normaliseStrand,
 } from '../../utils/awardsAndLabHelpers';
+import {
+  resolveUnitSimulator,
+  type UnitSimulatorId,
+} from '../../utils/lessonMaterialResolver';
 import { InteractiveVocabularyExplorer } from './InteractiveVocabularyExplorer';
 import {
   getSuggestedVisualAidForStrand,
@@ -108,10 +111,11 @@ export function LessonVisualConceptBoard({
   compact = false,
   showWordWall = true,
 }: LessonVisualConceptBoardProps) {
-  const strand = useMemo(
-    () => normaliseStrand(unit.strand, unit.title),
-    [unit.strand, unit.title]
+  const resolvedSim = useMemo(
+    () => resolveUnitSimulator(unit, lesson),
+    [unit, lesson]
   );
+  const strand = resolvedSim.strand;
   const poster = STRAND_POSTERS[strand];
   const ncObj = useMemo(
     () => getNationalCurriculumObjectives(strand, unit.yearGroup)[0],
@@ -231,18 +235,38 @@ export function LessonVisualConceptBoard({
           />
         )}
 
-        <RealWorldSimulatorFrame unit={unit}>
+        <RealWorldSimulatorFrame key={`${unit.id}-${lesson.id}`} unit={unit}>
           {strand === 'Computing Systems & Networks' && (
-            <InteractiveSystemsLab unit={unit} lesson={lesson} />
+            <InteractiveSystemsLab
+              key={`${unit.id}-${lesson.id}`}
+              unit={unit}
+              lesson={lesson}
+              simulatorId={resolvedSim.simulatorId}
+            />
           )}
           {strand === 'Programming' && (
-            <InteractiveProgrammingLab unit={unit} lesson={lesson} />
+            <InteractiveProgrammingLab
+              key={`${unit.id}-${lesson.id}`}
+              unit={unit}
+              lesson={lesson}
+              simulatorId={resolvedSim.simulatorId}
+            />
           )}
           {strand === 'Data & Information' && (
-            <InteractiveDataLab unit={unit} lesson={lesson} />
+            <InteractiveDataLab
+              key={`${unit.id}-${lesson.id}`}
+              unit={unit}
+              lesson={lesson}
+              simulatorId={resolvedSim.simulatorId}
+            />
           )}
           {strand === 'Creating Media' && (
-            <InteractiveMediaLab unit={unit} lesson={lesson} />
+            <InteractiveMediaLab
+              key={`${unit.id}-${lesson.id}`}
+              unit={unit}
+              lesson={lesson}
+              simulatorId={resolvedSim.simulatorId}
+            />
           )}
         </RealWorldSimulatorFrame>
 
@@ -296,7 +320,15 @@ export function LessonVisualConceptBoard({
 /* ============================================================================
  * 1. SYSTEMS & NETWORKS — INTERACTIVE IPO / DATA PACKET SIMULATOR
  * ============================================================================ */
-function InteractiveSystemsLab({ unit, lesson }: { unit: Unit; lesson: Lesson }) {
+function InteractiveSystemsLab({
+  unit,
+  lesson,
+  simulatorId,
+}: {
+  unit: Unit;
+  lesson: Lesson;
+  simulatorId: UnitSimulatorId;
+}) {
   const isIpo =
     unit.yearGroup === 'Year 3' &&
     (lesson.lessonNumber <= 3 || lesson.title.toLowerCase().includes('device'));
@@ -354,14 +386,13 @@ function InteractiveSystemsLab({ unit, lesson }: { unit: Unit; lesson: Lesson })
 
   const [activeHop, setActiveHop] = useState(0);
 
-  const unitKey = `${unit.id} ${unit.title}`.toLowerCase();
-  if (unitKey.includes('internet') || unit.id === 'y4-u1-internet') {
+  if (simulatorId === 'systems-internet-trust') {
     return <InteractiveInternetTrustLab />;
   }
-  if (unitKey.includes('search') || unit.id === 'y5-u1-systems') {
+  if (simulatorId === 'systems-search-engine') {
     return <InteractiveSearchEngineLab />;
   }
-  if (unitKey.includes('communication') || unit.id === 'y6-u1-communication') {
+  if (simulatorId === 'systems-packet-reassembly') {
     return <InteractivePacketReassemblyLab />;
   }
 
@@ -460,19 +491,15 @@ function InteractiveSystemsLab({ unit, lesson }: { unit: Unit; lesson: Lesson })
 /* ============================================================================
  * 2. PROGRAMMING — INTERACTIVE SEQUENCE / LOOP / SELECTION / VARIABLE SANDBOX
  * ============================================================================ */
-function InteractiveProgrammingLab({ unit, lesson }: { unit: Unit; lesson: Lesson }) {
-  const unitKey = `${unit.id} ${unit.title} ${unit.softwareTool ?? ''}`.toLowerCase();
-  const isMicrobitOrPhysical =
-    unitKey.includes('physical') ||
-    unitKey.includes('sensing') ||
-    unitKey.includes('micro:bit') ||
-    unitKey.includes('microbit') ||
-    unitKey.includes('crumble');
-
-  const isLogo =
-    unit.title.toLowerCase().includes('shape') ||
-    unit.softwareTool?.toLowerCase().includes('logo') ||
-    lesson.visualPreview?.kind === 'logo';
+function InteractiveProgrammingLab({
+  unit,
+  simulatorId,
+}: {
+  unit: Unit;
+  lesson: Lesson;
+  simulatorId: UnitSimulatorId;
+}) {
+  const isLogo = simulatorId === 'prog-logo-turtle';
 
   // Year 4 Logo interactive polygon explorer
   const [sides, setSides] = useState(4);
@@ -484,31 +511,31 @@ function InteractiveProgrammingLab({ unit, lesson }: { unit: Unit; lesson: Lesso
   // Year 3 Sequence step-through trace
   const [seqStep, setSeqStep] = useState(0);
 
-  if (unitKey.includes('crumble') || unitKey.includes('physical') || unit.id === 'y5-u3-physical') {
+  if (simulatorId === 'prog-crumble-physical') {
     return <InteractiveCrumblePhysicalLab />;
   }
 
-  if (isMicrobitOrPhysical) {
+  if (simulatorId === 'prog-microbit-sensing') {
     return <InteractiveMicrobitSimulator />;
   }
 
-  if (unitKey.includes('sequencing') || unitKey.includes('sound') || unit.id === 'y3-u3-sequencing') {
+  if (simulatorId === 'prog-scratch-music') {
     return <InteractiveScratchMusicLab />;
   }
 
-  if (unitKey.includes('event') || unit.id === 'y3-u6-events') {
+  if (simulatorId === 'prog-events-maze') {
     return <InteractiveEventsMazeLab />;
   }
 
-  if (unitKey.includes('rep-games') || unitKey.includes('repetition in games') || unit.id === 'y4-u6-rep-games') {
+  if (simulatorId === 'prog-loop-game') {
     return <InteractiveLoopGameLab />;
   }
 
-  if (unitKey.includes('quiz') || unit.id === 'y5-u6-quizzes') {
+  if (simulatorId === 'prog-selection-quiz') {
     return <InteractiveSelectionQuizLab />;
   }
 
-  if (unitKey.includes('variable') || unit.id === 'y6-u3-variables') {
+  if (simulatorId === 'prog-variables-game') {
     return <InteractiveVariablesGameLab />;
   }
 
@@ -815,7 +842,14 @@ function InteractiveProgrammingLab({ unit, lesson }: { unit: Unit; lesson: Lesso
 /* ============================================================================
  * 3. DATA & INFORMATION — INTERACTIVE BRANCHING / SENSOR / SPREADSHEET LAB
  * ============================================================================ */
-function InteractiveDataLab({ unit }: { unit: Unit; lesson: Lesson }) {
+function InteractiveDataLab({
+  unit,
+  simulatorId,
+}: {
+  unit: Unit;
+  lesson: Lesson;
+  simulatorId: UnitSimulatorId;
+}) {
   // Year 6 Spreadsheet What-If Budget Simulator
   const [guests, setGuests] = useState(25);
   // Year 4 Sensor Light Threshold Simulator
@@ -823,17 +857,16 @@ function InteractiveDataLab({ unit }: { unit: Unit; lesson: Lesson }) {
   // Year 3 Branching Database Tree Explorer
   const [hasWings, setHasWings] = useState<boolean | null>(null);
 
-  const unitKey = `${unit.id} ${unit.title}`.toLowerCase();
-  if (unitKey.includes('spreadsheet') || unit.id === 'y6-u4-spreadsheets' || unit.yearGroup === 'Year 6') {
+  if (simulatorId === 'data-spreadsheet-formula') {
     return <InteractiveSpreadsheetFormulaLab />;
   }
-  if (unitKey.includes('flatfile') || unitKey.includes('flat-file') || unit.id === 'y5-u4-flatfile' || unit.yearGroup === 'Year 5') {
+  if (simulatorId === 'data-flatfile-db') {
     return <InteractiveFlatFileDatabaseLab />;
   }
-  if (unitKey.includes('datalogging') || unitKey.includes('logging') || unit.id === 'y4-u4-datalogging' || unit.yearGroup === 'Year 4') {
+  if (simulatorId === 'data-logger') {
     return <InteractiveDataLoggerLab />;
   }
-  if (unitKey.includes('branch') || unit.id === 'y3-u4-branching' || unit.yearGroup === 'Year 3') {
+  if (simulatorId === 'data-branching-tree') {
     return <InteractiveBranchingTreeLab />;
   }
 
@@ -1014,38 +1047,43 @@ function InteractiveDataLab({ unit }: { unit: Unit; lesson: Lesson }) {
 /* ============================================================================
  * 4. CREATING MEDIA — INTERACTIVE LAYER / FRAME / 3D SOLID+HOLE LAB
  * ============================================================================ */
-function InteractiveMediaLab({ unit }: { unit: Unit; lesson: Lesson }) {
+function InteractiveMediaLab({
+  unit,
+  simulatorId,
+}: {
+  unit: Unit;
+  lesson: Lesson;
+  simulatorId: UnitSimulatorId;
+}) {
   const [frame, setFrame] = useState(1);
   const [topLayer, setTopLayer] = useState<'front' | 'back'>('front');
   const [carveHole, setCarveHole] = useState(false);
 
-  const unitKey = `${unit.id} ${unit.title} ${unit.softwareTool ?? ''}`.toLowerCase();
-
-  if (unitKey.includes('audio') || unitKey.includes('podcast') || unitKey.includes('audacity')) {
+  if (simulatorId === 'media-audio-podcast') {
     return <InteractiveAudioPodcastLab />;
   }
 
-  if (unitKey.includes('video') || unitKey.includes('clipchamp') || unitKey.includes('imovie')) {
+  if (simulatorId === 'media-video-storyboard') {
     return <InteractiveVideoStoryboardLab />;
   }
 
-  if (unitKey.includes('webpage') || unitKey.includes('web page') || unitKey.includes('google sites')) {
+  if (simulatorId === 'media-webpage-html') {
     return <InteractiveWebpageHtmlLab />;
   }
 
-  if (unitKey.includes('dtp') || unitKey.includes('desktop') || unitKey.includes('publishing') || unit.id === 'y3-u5-dtp') {
+  if (simulatorId === 'media-desktop-publishing') {
     return <InteractiveDesktopPublishingLab />;
   }
 
-  if (unitKey.includes('photo') || unitKey.includes('paint.net') || unitKey.includes('photopea') || unit.id === 'y4-u5-photo') {
+  if (simulatorId === 'media-photo-editor') {
     return <InteractivePhotoEditorLab />;
   }
 
-  if (unitKey.includes('vector') || unitKey.includes('vectr') || unit.id === 'y5-u5-vector') {
+  if (simulatorId === 'media-vector-canvas') {
     return <InteractiveVectorCanvasLab />;
   }
 
-  if (unitKey.includes('3d') || unitKey.includes('tinkercad') || unit.id === 'y6-u5-3dmodelling') {
+  if (simulatorId === 'media-3d-cad') {
     return <Interactive3dCadLab />;
   }
 

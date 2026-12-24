@@ -80,9 +80,7 @@ export function TeacherCommandPalette({
       label: 'Push "Eyes Front — Hands Off Keyboards" Signal',
       hint: 'Focus Banner',
       onRun: () => {
-        dataService.updateScheduleSettings({
-          pushedFocusSignal: { mode: 'eyes-front', pushedAt: new Date().toISOString() },
-        });
+        dataService.pushFocusSignal({ mode: 'eyes-front', allowAtHome: false });
         onClose();
       },
     });
@@ -92,10 +90,7 @@ export function TeacherCommandPalette({
       label: 'Clear Active Classroom Focus Banner',
       hint: 'Resume Work',
       onRun: () => {
-        dataService.updateScheduleSettings({
-          pushedFocusSignal: null,
-          classroomFocusLight: 'green',
-        });
+        dataService.clearFocusSignal();
         onClose();
       },
     });

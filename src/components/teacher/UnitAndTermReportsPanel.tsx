@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { getEffectiveTermContext } from '../../data/academicCalendar';
 import { useAfLDatabase } from '../../services/dataService';
 import type { TermId, YearGroup } from '../../types/afl';
 import { buildBilingualParentFridgeCardHtml } from '../../utils/phase4ClassroomEngine';
@@ -31,7 +32,9 @@ export function UnitAndTermReportsPanel() {
   const [selectedClass, setSelectedClass] = useState<string>('');
   const [selectedStudentCode, setSelectedStudentCode] = useState<string>('');
   const [selectedUnitId, setSelectedUnitId] = useState<string>('');
-  const [selectedTerm, setSelectedTerm] = useState<TermId>(db.settings.schedule.activeTerm ?? 'Term 2');
+  const [selectedTerm, setSelectedTerm] = useState<TermId>(
+    () => getEffectiveTermContext(db.settings.schedule).currentTerm
+  );
   const [customUnitComment, setCustomUnitComment] = useState<string>('');
   const [customTermComment, setCustomTermComment] = useState<string>('');
   const [notice, setNotice] = useState<string | null>(null);

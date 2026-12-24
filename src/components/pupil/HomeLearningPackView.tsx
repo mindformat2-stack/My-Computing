@@ -33,10 +33,11 @@ import {
   ScratchLessonSpotlight,
 } from '../shared/ScratchVisualStudio';
 import { SpeechButton } from '../shared/SpeechButton';
+import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
 import { Year3OnlineSafetyCharter } from '../shared/Year3OnlineSafetyCharter';
 import { VisualCodePreview } from './VisualCodePreview';
 
-type PackCategory = 'steps' | 'studio' | 'practice' | 'rescue';
+export type PackCategory = 'steps' | 'studio' | 'practice' | 'rescue';
 
 function isSafeHttpUrl(raw: string): boolean {
   try {
@@ -54,6 +55,9 @@ interface HomeLearningPackViewProps {
   studentCode?: string;
   weekLabel?: string;
   dateRangeLabel?: string;
+  requestedCategory?: { category: PackCategory; nonce: number } | null;
+  reducedMotion?: boolean;
+  maxResources?: number | null;
   onStartCheckIn: () => void;
   onOpenScratchGuide?: () => void;
   onOpenToolsGuide?: () => void;
@@ -80,6 +84,9 @@ export function HomeLearningPackView({
   studentCode,
   weekLabel,
   dateRangeLabel,
+  requestedCategory,
+  reducedMotion = false,
+  maxResources = null,
   onStartCheckIn,
   onOpenScratchGuide,
   onOpenToolsGuide,
@@ -89,7 +96,9 @@ export function HomeLearningPackView({
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>(() =>
     loadCheckedStepsMap(studentCode, lesson.id)
   );
-  const [activeCategory, setActiveCategory] = useState<PackCategory>('steps');
+  const [activeCategory, setActiveCategory] = useState<PackCategory>(
+    () => requestedCategory?.category ?? 'steps'
+  );
   const [selectedTier, setSelectedTier] = useState<'support' | 'core' | 'stretch'>('core');
   const [showBlueprint, setShowBlueprint] = useState(false);
   const packRef = useRef<HTMLDivElement | null>(null);
@@ -97,11 +106,20 @@ export function HomeLearningPackView({
   const scratchLesson = isScratchUnit(unit);
 
   useEffect(() => {
-    setActiveCategory('steps');
+    setActiveCategory(requestedCategory?.category ?? 'steps');
     setSelectedTier('core');
     setShowBlueprint(false);
     setCheckedSteps(loadCheckedStepsMap(studentCode, lesson.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lesson.id, studentCode]);
+
+  useEffect(() => {
+    if (!requestedCategory) return;
+    setActiveCategory(requestedCategory.category);
+    if ((requestedCategory.category === 'studio' || requestedCategory.category === 'practice') && studentCode) {
+      dataService.markLessonStepCompleted(studentCode, lesson.id, 'guideStudied');
+    }
+  }, [requestedCategory, studentCode, lesson.id]);
 
   const handleSelectCategory = (cat: PackCategory) => {
     setActiveCategory(cat);
@@ -136,17 +154,21 @@ export function HomeLearningPackView({
 
   if (!pack) {
     return (
-      <div className="studio-card lesson-frame-cobalt p-5 sm:p-6 space-y-4">
-        <h2 className="font-display text-lg font-bold text-slate-900">Lesson Guide</h2>
-        <p className="text-sm leading-relaxed text-slate-600">{lesson.learningObjective}</p>
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-sm text-indigo-950">
-          <strong>Quick Tip:</strong> {lesson.quickTip}
-        </div>
+      <TopicPlaceholderScene
+        unit={unit}
+        lesson={lesson}
+        yearGroup={student?.yearGroup ?? unit.yearGroup}
+        variant="placeholder"
+        badge={`Lesson ${lesson.lessonNumber} Guide`}
+        title={lesson.title}
+        subtitle={`${lesson.learningObjective} — Quick Tip: ${lesson.quickTip}`}
+        reducedMotion={reducedMotion}
+      >
         <button type="button" onClick={onStartCheckIn} className="studio-btn-primary min-h-[44px]">
           Go to Check-In &amp; Quiz
           <ArrowRight className="h-4 w-4" />
         </button>
-      </div>
+      </TopicPlaceholderScene>
     );
   }
 
@@ -217,30 +239,46 @@ export function HomeLearningPackView({
       {/* ======================== TAB 1: BIG IDEA + STEP-BY-STEP GUIDE (ABOVE THE FOLD!) ======================== */}
       {activeCategory === 'steps' && (
         <div className="space-y-4">
-          {/* Compact Big Idea Card */}
-          <section className="studio-card lesson-frame-cobalt p-4 sm:p-5 space-y-3">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1 min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-[#2554D4]">
-                  <span className="inline-flex items-center gap-1">
-                    <HouseStyleIcon id={getUnitCurriculumIconId(unit)} className="h-4 w-4" />
-                    {unit.strand ?? 'Computing'}
-                  </span>
-                  {unit.softwareTool && (
-                    <>
-                      <span className="text-slate-300">·</span>
-                      <span className="inline-flex items-center gap-1 text-slate-700">
-                        <Laptop className="h-3.5 w-3.5 text-indigo-700" />
-                        {unit.softwareTool}
-                      </span>
-                    </>
-                  )}
-                  {dateRangeLabel && (
-                    <>
-                      <span className="text-slate-300">·</span>
-                      <span className="font-mono text-slate-500 font-normal">{dateRangeLabel}</span>
-                    </>
-                  )}
+          {/* Compact Big Idea Card with subtle topic- & age-themed crystalline corner filigree */}
+          <section className="relative overflow-hidden studio-card lesson-frame-cobalt p-4 sm:p-5 space-y-3">
+            <TopicPlaceholderScene
+              unit={unit}
+              lesson={lesson}
+              yearGroup={student?.yearGroup ?? unit.yearGroup}
+              variant="banner-accent"
+              reducedMotion={reducedMotion}
+            />
+            <div className="relative z-10 flex flex-col md:flex-row items-start justify-between gap-4">
+              <div className="space-y-1.5 min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-[#2554D4]">
+                    <span className="inline-flex items-center gap-1">
+                      <HouseStyleIcon id={getUnitCurriculumIconId(unit)} className="h-4 w-4" />
+                      {unit.strand ?? 'Computing'}
+                    </span>
+                    {unit.softwareTool && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span className="inline-flex items-center gap-1 text-slate-700">
+                          <Laptop className="h-3.5 w-3.5 text-indigo-700" />
+                          {unit.softwareTool}
+                        </span>
+                      </>
+                    )}
+                    {dateRangeLabel && (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span className="font-mono text-slate-500 font-normal">{dateRangeLabel}</span>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 no-print shrink-0">
+                    <SpeechButton
+                      size="md"
+                      text={`Big idea for ${lesson.title}. ${pack.bigIdea}`}
+                      label="Read Big Idea aloud"
+                    />
+                  </div>
                 </div>
                 <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900">
                   Big Idea
@@ -249,13 +287,14 @@ export function HomeLearningPackView({
                   {pack.bigIdea}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 no-print shrink-0">
-                <SpeechButton
-                  size="md"
-                  text={`Big idea for ${lesson.title}. ${pack.bigIdea}`}
-                  label="Read Big Idea aloud"
-                />
-              </div>
+              <TopicPlaceholderScene
+                unit={unit}
+                lesson={lesson}
+                yearGroup={student?.yearGroup ?? unit.yearGroup}
+                variant="cameo"
+                reducedMotion={reducedMotion}
+                className="w-full md:w-52 shrink-0 no-print"
+              />
             </div>
 
             {blueprintSvg && (
@@ -365,14 +404,21 @@ export function HomeLearningPackView({
       {/* ======================== TAB 2: INTERACTIVE SIMULATOR & TOOLS ======================== */}
       {activeCategory === 'studio' && (
         <div className="space-y-4">
-          <LessonVisualConceptBoard lesson={lesson} unit={unit} student={student} />
+          <LessonVisualConceptBoard
+            key={`${unit.id}-${lesson.id}`}
+            lesson={lesson}
+            unit={unit}
+            student={student}
+          />
 
           <ScratchLessonSpotlight
+            key={`scratch-${unit.id}-${lesson.id}`}
             lesson={lesson}
             unit={unit}
             onOpenFullGuide={onOpenScratchGuide}
           />
           <ComputingToolSpotlight
+            key={`tool-${unit.id}-${lesson.id}`}
             lesson={lesson}
             unit={unit}
             onOpenAllTools={onOpenToolsGuide}
@@ -597,21 +643,28 @@ export function HomeLearningPackView({
             <Year3OnlineSafetyCharter studentCode={studentCode} />
           )}
 
-          {pack.externalResources && pack.externalResources.length > 0 && (
-            <section className="studio-card lesson-frame-vermilion p-5 space-y-3.5">
-              <div>
-                <h2 className="font-display text-base font-bold text-slate-900">
-                  Extra Resources from {liveTeacherName}
-                </h2>
-                <p className="text-xs text-slate-600">
-                  Lesson slides, worksheets, and interactive links attached for this week.
-                </p>
-              </div>
+          {(() => {
+            const safeExternal = (pack.externalResources ?? []).filter((res) =>
+              isSafeHttpUrl(res.url)
+            );
+            const visibleExternal =
+              typeof maxResources === 'number'
+                ? safeExternal.slice(0, Math.max(0, maxResources))
+                : safeExternal;
+            if (visibleExternal.length === 0) return null;
+            return (
+              <section className="studio-card lesson-frame-vermilion p-5 space-y-3.5">
+                <div>
+                  <h2 className="font-display text-base font-bold text-slate-900">
+                    Extra Resources from {liveTeacherName}
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Lesson slides, worksheets, and interactive links attached for this week.
+                  </p>
+                </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {pack.externalResources
-                  .filter((res) => isSafeHttpUrl(res.url))
-                  .map((res) => {
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {visibleExternal.map((res) => {
                     const Icon =
                       res.kind === 'slides'
                         ? Presentation
@@ -626,15 +679,17 @@ export function HomeLearningPackView({
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-indigo-600 hover:bg-indigo-50/60 transition-colors"
+                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-indigo-600 hover:bg-indigo-50/60 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-800">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-slate-900 truncate">{res.title}</p>
-                            <p className="text-xs text-slate-600 capitalize">
+                            <p className="text-sm font-bold text-slate-900 break-words">
+                              {res.title}
+                            </p>
+                            <p className="text-xs text-slate-600 capitalize break-words">
                               {res.kind === 'slides' ? 'Presentation Slides' : res.kind}
                               {res.note ? ` · ${res.note}` : ''}
                             </p>
@@ -644,9 +699,10 @@ export function HomeLearningPackView({
                       </a>
                     );
                   })}
-              </div>
-            </section>
-          )}
+                </div>
+              </section>
+            );
+          })()}
         </div>
       )}
     </div>

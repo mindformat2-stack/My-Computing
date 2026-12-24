@@ -5,22 +5,31 @@ import {
   exportHouseStyleCertificatesPdf,
   getCachedCertificateAssets,
 } from './houseStyleCertificatePdf';
+import { HOUSE_STYLE_STRAND_RGB, HOUSE_STYLE_TOKENS, IP_COPYRIGHT } from './ipProtection';
 
 /**
  * Pure-white A4 vector PDF generator powered by jsPDF.
- * Completely bypasses Samsung Internet / Android / OS Force Dark Mode because it
- * paints explicit #FFFFFF vector pages and crisp dark-ink typography into a real
- * PDF file, flowing content continuously with zero blank pages or large gaps.
+ * Enforces official NIS West Bay / MyComputing House Style (4-strand crown bar,
+ * school crest header, subtle preview watermark, and crisp dark-ink copyright footer)
+ * on every generated PDF regardless of device dark mode.
  */
 
 export interface WhitePdfOptions {
   title: string;
   subtitle?: string;
   landscape?: boolean;
+  showWatermark?: boolean;
 }
 
-/** Normalise Unicode punctuation/symbols to WinAnsi-safe text for jsPDF Helvetica */
-function cleanPdfText(raw: string): string {
+const ARABIC_CHAR_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/** Detect whether text contains Arabic characters requiring Unicode RTL rendering */
+export function hasArabicText(text: string): boolean {
+  return ARABIC_CHAR_RE.test(text);
+}
+
+/** Normalise Unicode punctuation/symbols while preserving both Latin-1 and Arabic script */
+export function cleanPdfText(raw: string): string {
   return raw
     .replace(/\u2018|\u2019|\u2032/g, "'")
     .replace(/\u201C|\u201D|\u2033/g, '"')
@@ -33,11 +42,105 @@ function cleanPdfText(raw: string): string {
     .replace(/\u2194/g, '<->')
     .replace(/\u2713|\u2714|\u2705/g, '[OK]')
     .replace(/\u00A0/g, ' ')
-    // Strip non-Latin1 emojis/icons that jsPDF Helvetica cannot render
-    .replace(/[^\x20-\x7E\xA1-\xFF\n]/g, '')
+    // Preserve Latin-1 printable characters plus Arabic Unicode blocks; strip unsupported emojis/icons
+    .replace(/[^\x20-\x7E\xA1-\xFF\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF\n]/g, '')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+function isPrimarilyArabic(text: string): boolean {
+  const arabicCount = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) ?? []).length;
+  const latinCount = (text.match(/[A-Za-z]/g) ?? []).length;
+  return arabicCount > 0 && arabicCount >= latinCount;
+}
+
+interface CanvasTextRenderResult {
+  dataUrl: string;
+  widthMm: number;
+  heightMm: number;
+  lineCount: number;
+}
+
+/**
+ * Renders Arabic or bilingual EN/AR text using the browser's native HarfBuzz/CoreText
+ * font shaping engine onto a crisp high-DPI offscreen canvas for embedding in jsPDF.
+ */
+function renderUnicodeTextToCanvasImage(opts: {
+  text: string;
+  maxWidthMm: number;
+  fontSizePt: number;
+  lineHeightMm: number;
+  bold?: boolean;
+  colorCss: string;
+  align?: 'left' | 'right' | 'center' | 'auto';
+}): CanvasTextRenderResult | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const pxPerMm = 6; // ~152 DPI crisp print rendering
+  const fontSizePx = Math.max(10, Math.round(opts.fontSizePt * 0.352778 * pxPerMm * 1.12));
+  const lineHeightPx = Math.max(fontSizePx + 4, Math.round(opts.lineHeightMm * pxPerMm));
+  const maxWidthPx = Math.max(40, Math.round(opts.maxWidthMm * pxPerMm));
+  const fontSpec = `${opts.bold ? '700' : '400'} ${fontSizePx}px "Noto Sans Arabic", "Segoe UI", "Geeza Pro", "Tahoma", Arial, sans-serif`;
+
+  ctx.font = fontSpec;
+  const rtl = isPrimarilyArabic(opts.text);
+  const resolvedAlign: 'left' | 'right' | 'center' =
+    opts.align && opts.align !== 'auto' ? opts.align : rtl ? 'right' : 'left';
+
+  // Wrap paragraphs cleanly across maxWidthPx
+  const wrappedLines: string[] = [];
+  const rawParagraphs = opts.text.split(/\n+/);
+  for (const para of rawParagraphs) {
+    const words = para.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) continue;
+    let current = words[0];
+    for (let i = 1; i < words.length; i += 1) {
+      const candidate = `${current} ${words[i]}`;
+      if (ctx.measureText(candidate).width <= maxWidthPx - 4) {
+        current = candidate;
+      } else {
+        wrappedLines.push(current);
+        current = words[i];
+      }
+    }
+    wrappedLines.push(current);
+  }
+
+  if (wrappedLines.length === 0) return null;
+
+  const padY = 4;
+  canvas.width = maxWidthPx;
+  canvas.height = wrappedLines.length * lineHeightPx + padY * 2;
+
+  // Re-apply font & styling after resizing canvas
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.font = fontSpec;
+  ctx.fillStyle = opts.colorCss;
+  ctx.textBaseline = 'top';
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  ctx.textAlign = resolvedAlign;
+
+  const drawX =
+    resolvedAlign === 'right'
+      ? canvas.width - 2
+      : resolvedAlign === 'center'
+        ? canvas.width / 2
+        : 2;
+
+  wrappedLines.forEach((line, idx) => {
+    ctx.fillText(line, drawX, padY + idx * lineHeightPx);
+  });
+
+  return {
+    dataUrl: canvas.toDataURL('image/png'),
+    widthMm: canvas.width / pxPerMm,
+    heightMm: canvas.height / pxPerMm,
+    lineCount: wrappedLines.length,
+  };
 }
 
 function getSafeFilename(title: string): string {
@@ -129,8 +232,9 @@ class WhitePaperPdfWriter {
   marginBottom = 14;
   contentW: number;
   y: number;
+  showWatermark: boolean;
 
-  constructor(landscape: boolean) {
+  constructor(landscape: boolean, showWatermark = true) {
     this.doc = new jsPDF({
       orientation: landscape ? 'landscape' : 'portrait',
       unit: 'mm',
@@ -140,12 +244,24 @@ class WhitePaperPdfWriter {
     this.pageH = this.doc.internal.pageSize.getHeight();
     this.contentW = this.pageW - this.marginX * 2;
     this.y = this.marginTop;
+    this.showWatermark = showWatermark;
     this.paintWhitePageBackground();
   }
 
   paintWhitePageBackground(): void {
     this.doc.setFillColor(255, 255, 255);
     this.doc.rect(0, 0, this.pageW, this.pageH, 'F');
+    if (this.showWatermark) {
+      this.doc.saveGraphicsState();
+      this.doc.setFont('helvetica', 'bold');
+      this.doc.setFontSize(26);
+      this.doc.setTextColor(232, 238, 248);
+      this.doc.text(HOUSE_STYLE_TOKENS.watermarkLabel, this.pageW / 2, this.pageH / 2 + 8, {
+        align: 'center',
+        angle: 28,
+      });
+      this.doc.restoreGraphicsState();
+    }
   }
 
   addPage(): void {
@@ -164,32 +280,127 @@ class WhitePaperPdfWriter {
   drawDocumentHeader(title: string, subtitle?: string): void {
     const cleanTitle = cleanPdfText(title);
     const cleanSub = subtitle ? cleanPdfText(subtitle) : '';
+    const assets = getCachedCertificateAssets();
 
-    // Indigo accent top bar
-    this.doc.setFillColor(49, 46, 129);
-    this.doc.rect(this.marginX, this.y, this.contentW, 1.4, 'F');
-    this.y += 5;
+    // Official 4-Strand House-Style Crown Bar
+    const segW = this.contentW / 4;
+    HOUSE_STYLE_STRAND_RGB.forEach((rgb, idx) => {
+      this.doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+      this.doc.rect(this.marginX + idx * segW, this.y, segW, 1.8, 'F');
+    });
+    this.y += 4.2;
 
-    this.doc.setFont('helvetica', 'bold');
-    this.doc.setFontSize(14);
-    this.doc.setTextColor(15, 23, 42);
-    const titleLines = this.doc.splitTextToSize(cleanTitle, this.contentW) as string[];
-    this.doc.text(titleLines, this.marginX, this.y);
-    this.y += titleLines.length * 5.8;
+    const headerTop = this.y;
+    let textStartX = this.marginX;
 
-    if (cleanSub) {
-      this.doc.setFont('helvetica', 'normal');
-      this.doc.setFontSize(9);
-      this.doc.setTextColor(71, 85, 105);
-      const subLines = this.doc.splitTextToSize(cleanSub, this.contentW) as string[];
-      this.doc.text(subLines, this.marginX, this.y);
-      this.y += subLines.length * 4.2;
+    // Official NIS West Bay School Crest (when preloaded in browser cache)
+    if (assets.crestJpg) {
+      try {
+        this.doc.addImage(assets.crestJpg, 'JPEG', this.marginX, headerTop, 11.5, 11.5);
+        textStartX = this.marginX + 14;
+      } catch {
+        // Continue gracefully if image encoding unavailable
+      }
     }
 
+    const titleAvailW = this.contentW - (textStartX - this.marginX) - 34;
+
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(7.6);
+    this.doc.setTextColor(37, 84, 212);
+    this.doc.text(
+      cleanPdfText(`${HOUSE_STYLE_TOKENS.schoolName} | KS2 COMPUTING`),
+      textStartX,
+      headerTop + 3
+    );
+
+    const titleMaxW = Math.max(80, titleAvailW);
+    let nextY: number;
+    if (hasArabicText(cleanTitle)) {
+      const renderedTitle = renderUnicodeTextToCanvasImage({
+        text: cleanTitle,
+        maxWidthMm: titleMaxW,
+        fontSizePt: 13,
+        lineHeightMm: 5.4,
+        bold: true,
+        colorCss: '#0f172a',
+        align: 'auto',
+      });
+      if (renderedTitle) {
+        this.doc.addImage(
+          renderedTitle.dataUrl,
+          'PNG',
+          textStartX,
+          headerTop + 4.4,
+          renderedTitle.widthMm,
+          renderedTitle.heightMm
+        );
+        nextY = headerTop + 4.4 + renderedTitle.heightMm + 1.5;
+      } else {
+        nextY = headerTop + 11.5;
+      }
+    } else {
+      this.doc.setFontSize(13);
+      this.doc.setTextColor(15, 23, 42);
+      const titleLines = this.doc.splitTextToSize(cleanTitle, titleMaxW) as string[];
+      this.doc.text(titleLines, textStartX, headerTop + 8);
+      nextY = headerTop + 8 + (titleLines.length - 1) * 5.2 + 3.5;
+    }
+
+    // Right brand & date plate
+    this.doc.setFont('helvetica', 'bold');
+    this.doc.setFontSize(8);
+    this.doc.setTextColor(30, 58, 138);
+    this.doc.text('MyComputing | KS2', this.pageW - this.marginX, headerTop + 3.2, {
+      align: 'right',
+    });
+    this.doc.setFont('helvetica', 'normal');
+    this.doc.setFontSize(7.2);
+    this.doc.setTextColor(100, 116, 139);
+    this.doc.text(
+      `Printed: ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}`,
+      this.pageW - this.marginX,
+      headerTop + 7.4,
+      { align: 'right' }
+    );
+
+    if (cleanSub) {
+      if (hasArabicText(cleanSub)) {
+        const renderedSub = renderUnicodeTextToCanvasImage({
+          text: cleanSub,
+          maxWidthMm: titleMaxW,
+          fontSizePt: 8.5,
+          lineHeightMm: 4.0,
+          bold: false,
+          colorCss: '#475569',
+          align: 'auto',
+        });
+        if (renderedSub) {
+          this.doc.addImage(
+            renderedSub.dataUrl,
+            'PNG',
+            textStartX,
+            nextY - 2.6,
+            renderedSub.widthMm,
+            renderedSub.heightMm
+          );
+          nextY += renderedSub.heightMm;
+        }
+      } else {
+        this.doc.setFont('helvetica', 'normal');
+        this.doc.setFontSize(8.5);
+        this.doc.setTextColor(71, 85, 105);
+        const subLines = this.doc.splitTextToSize(cleanSub, titleMaxW) as string[];
+        this.doc.text(subLines, textStartX, nextY);
+        nextY += subLines.length * 3.8;
+      }
+    }
+
+    this.y = Math.max(nextY + 1.5, headerTop + 13.5);
     this.doc.setDrawColor(203, 213, 225);
     this.doc.setLineWidth(0.35);
-    this.doc.line(this.marginX, this.y + 1, this.marginX + this.contentW, this.y + 1);
-    this.y += 5.5;
+    this.doc.line(this.marginX, this.y, this.marginX + this.contentW, this.y);
+    this.y += 4.5;
   }
 
   drawHeading(text: string, level: 1 | 2 | 3): void {
@@ -198,6 +409,43 @@ class WhitePaperPdfWriter {
 
     const fontSize = level === 1 ? 12.5 : level === 2 ? 11 : 9.8;
     const lineH = level === 1 ? 5.2 : level === 2 ? 4.6 : 4.2;
+
+    if (hasArabicText(clean)) {
+      const rendered = renderUnicodeTextToCanvasImage({
+        text: clean,
+        maxWidthMm: this.contentW,
+        fontSizePt: fontSize,
+        lineHeightMm: lineH + 0.5,
+        bold: true,
+        colorCss: level <= 2 ? '#1e1b4b' : '#0f172a',
+        align: 'auto',
+      });
+      if (rendered) {
+        this.ensureSpace(rendered.heightMm + 6);
+        if (this.y > this.marginTop + 6) {
+          this.y += level === 1 ? 3.5 : 2.5;
+        }
+        this.doc.addImage(
+          rendered.dataUrl,
+          'PNG',
+          this.marginX,
+          this.y - 3.2,
+          rendered.widthMm,
+          rendered.heightMm
+        );
+        this.y += rendered.heightMm;
+        if (level === 1) {
+          this.doc.setDrawColor(199, 210, 254);
+          this.doc.setLineWidth(0.3);
+          this.doc.line(this.marginX, this.y - 0.8, this.marginX + this.contentW, this.y - 0.8);
+          this.y += 2;
+        } else {
+          this.y += 1.2;
+        }
+        return;
+      }
+    }
+
     this.doc.setFont('helvetica', 'bold');
     this.doc.setFontSize(fontSize);
     const lines = this.doc.splitTextToSize(clean, this.contentW) as string[];
@@ -232,6 +480,36 @@ class WhitePaperPdfWriter {
 
     const indent = options?.indent ?? 0;
     const width = Math.max(40, this.contentW - indent);
+
+    if (hasArabicText(clean)) {
+      const chunks = clean.split(/\n+/).filter(Boolean);
+      for (const chunk of chunks) {
+        const rendered = renderUnicodeTextToCanvasImage({
+          text: chunk,
+          maxWidthMm: width,
+          fontSizePt: 9.5,
+          lineHeightMm: 4.8,
+          bold: Boolean(options?.bold),
+          colorCss: options?.muted ? '#475569' : '#0f172a',
+          align: 'auto',
+        });
+        if (rendered) {
+          this.ensureSpace(rendered.heightMm + 2);
+          this.doc.addImage(
+            rendered.dataUrl,
+            'PNG',
+            this.marginX + indent,
+            this.y - 2.6,
+            rendered.widthMm,
+            rendered.heightMm
+          );
+          this.y += rendered.heightMm + 1.2;
+        }
+      }
+      this.y += 1;
+      return;
+    }
+
     this.doc.setFont('helvetica', options?.bold ? 'bold' : 'normal');
     this.doc.setFontSize(9.5);
     this.doc.setTextColor(options?.muted ? 71 : 15, options?.muted ? 85 : 23, options?.muted ? 105 : 42);
@@ -259,6 +537,47 @@ class WhitePaperPdfWriter {
 
     const padX = 3.5;
     const padY = 3;
+    const palette = {
+      indigo: { bg: [238, 242, 255], border: [165, 180, 252], fg: [30, 27, 75], fgCss: '#1e1b4b' },
+      emerald: { bg: [236, 253, 245], border: [110, 231, 183], fg: [6, 78, 59], fgCss: '#064e3b' },
+      amber: { bg: [255, 251, 235], border: [252, 211, 77], fg: [120, 53, 15], fgCss: '#78350f' },
+      slate: { bg: [248, 250, 252], border: [203, 213, 225], fg: [15, 23, 42], fgCss: '#0f172a' },
+    }[tone];
+
+    if (hasArabicText(clean)) {
+      const rendered = renderUnicodeTextToCanvasImage({
+        text: clean,
+        maxWidthMm: this.contentW - padX * 2,
+        fontSizePt: 9.2,
+        lineHeightMm: 4.7,
+        bold: false,
+        colorCss: palette.fgCss,
+        align: 'auto',
+      });
+      if (rendered) {
+        const boxH = rendered.heightMm + padY * 2;
+        if (boxH > this.pageH - this.marginTop - this.marginBottom) {
+          this.drawParagraph(clean);
+          return;
+        }
+        this.ensureSpace(boxH + 2);
+        this.doc.setFillColor(palette.bg[0], palette.bg[1], palette.bg[2]);
+        this.doc.setDrawColor(palette.border[0], palette.border[1], palette.border[2]);
+        this.doc.setLineWidth(0.3);
+        this.doc.roundedRect(this.marginX, this.y, this.contentW, boxH, 2, 2, 'FD');
+        this.doc.addImage(
+          rendered.dataUrl,
+          'PNG',
+          this.marginX + padX,
+          this.y + padY,
+          rendered.widthMm,
+          rendered.heightMm
+        );
+        this.y += boxH + 2.5;
+        return;
+      }
+    }
+
     this.doc.setFont('helvetica', 'normal');
     this.doc.setFontSize(9.2);
     const lines = this.doc.splitTextToSize(clean, this.contentW - padX * 2) as string[];
@@ -270,13 +589,6 @@ class WhitePaperPdfWriter {
       return;
     }
     this.ensureSpace(boxH + 2);
-
-    const palette = {
-      indigo: { bg: [238, 242, 255], border: [165, 180, 252], fg: [30, 27, 75] },
-      emerald: { bg: [236, 253, 245], border: [110, 231, 183], fg: [6, 78, 59] },
-      amber: { bg: [255, 251, 235], border: [252, 211, 77], fg: [120, 53, 15] },
-      slate: { bg: [248, 250, 252], border: [203, 213, 225], fg: [15, 23, 42] },
-    }[tone];
 
     this.doc.setFillColor(palette.bg[0], palette.bg[1], palette.bg[2]);
     this.doc.setDrawColor(palette.border[0], palette.border[1], palette.border[2]);
@@ -295,9 +607,55 @@ class WhitePaperPdfWriter {
     const badgeW = 7.5;
     const padX = 3;
     const padY = 2.4;
+    const textW = this.contentW - badgeW - padX * 2;
+
+    if (hasArabicText(clean)) {
+      const rendered = renderUnicodeTextToCanvasImage({
+        text: clean,
+        maxWidthMm: textW,
+        fontSizePt: 9.2,
+        lineHeightMm: 4.7,
+        bold: false,
+        colorCss: '#0f172a',
+        align: 'auto',
+      });
+      if (rendered) {
+        const boxH = Math.max(8, rendered.heightMm + padY * 2);
+        this.ensureSpace(boxH + 1.8);
+        this.doc.setFillColor(248, 250, 252);
+        this.doc.setDrawColor(203, 213, 225);
+        this.doc.setLineWidth(0.25);
+        this.doc.roundedRect(this.marginX, this.y, this.contentW, boxH, 1.8, 1.8, 'FD');
+
+        if (typeof indexNumber === 'number') {
+          this.doc.setFillColor(49, 46, 129);
+          this.doc.circle(this.marginX + padX + 2.6, this.y + padY + 2.2, 2.5, 'F');
+          this.doc.setFont('helvetica', 'bold');
+          this.doc.setFontSize(7.5);
+          this.doc.setTextColor(255, 255, 255);
+          this.doc.text(String(indexNumber), this.marginX + padX + 2.6, this.y + padY + 3.1, {
+            align: 'center',
+          });
+        } else {
+          this.doc.setFillColor(49, 46, 129);
+          this.doc.circle(this.marginX + padX + 2, this.y + padY + 2.1, 0.9, 'F');
+        }
+
+        this.doc.addImage(
+          rendered.dataUrl,
+          'PNG',
+          this.marginX + padX + badgeW,
+          this.y + padY,
+          rendered.widthMm,
+          rendered.heightMm
+        );
+        this.y += boxH + 1.8;
+        return;
+      }
+    }
+
     this.doc.setFont('helvetica', 'normal');
     this.doc.setFontSize(9.2);
-    const textW = this.contentW - badgeW - padX * 2;
     const lines = this.doc.splitTextToSize(clean, textW) as string[];
     const lineH = 4.2;
     const boxH = Math.max(7.5, lines.length * lineH + padY * 2);
@@ -355,6 +713,7 @@ class WhitePaperPdfWriter {
     const padX = 2;
     const padY = 2;
     const lineH = 3.9;
+    const innerCellW = Math.max(12, colW - padX * 2);
 
     const headerRow = rowsData[0]?.isHeader ? rowsData[0] : null;
 
@@ -363,11 +722,27 @@ class WhitePaperPdfWriter {
       this.doc.setFont('helvetica', row.isHeader ? 'bold' : 'normal');
       this.doc.setFontSize(fontSize);
 
-      const wrappedCells = row.cells.map((txt) =>
-        this.doc.splitTextToSize(txt || ' ', Math.max(12, colW - padX * 2)) as string[]
-      );
-      const maxLines = Math.max(1, ...wrappedCells.map((l) => l.length));
-      const rowH = maxLines * lineH + padY * 2;
+      const cellSpecs = row.cells.map((txt) => {
+        if (hasArabicText(txt)) {
+          const rendered = renderUnicodeTextToCanvasImage({
+            text: txt,
+            maxWidthMm: innerCellW,
+            fontSizePt: fontSize,
+            lineHeightMm: 4.3,
+            bold: row.isHeader,
+            colorCss: row.isHeader ? '#1e1b4b' : '#0f172a',
+            align: 'auto',
+          });
+          if (rendered) {
+            return { kind: 'image' as const, rendered, heightMm: rendered.heightMm };
+          }
+        }
+        const lines = this.doc.splitTextToSize(txt || ' ', innerCellW) as string[];
+        return { kind: 'text' as const, lines, heightMm: Math.max(1, lines.length) * lineH };
+      });
+
+      const maxContentH = Math.max(lineH, ...cellSpecs.map((s) => s.heightMm));
+      const rowH = maxContentH + padY * 2;
 
       const usableBottom = this.pageH - this.marginBottom;
       if (this.y + rowH > usableBottom && this.y > this.marginTop + 4) {
@@ -390,10 +765,20 @@ class WhitePaperPdfWriter {
         this.doc.setLineWidth(0.25);
         this.doc.rect(x, this.y, colW, rowH, 'FD');
 
-        this.doc.setTextColor(row.isHeader ? 30 : 15, row.isHeader ? 27 : 23, row.isHeader ? 75 : 42);
-        const cellLines = wrappedCells[i] ?? [];
-        if (cellLines.length > 0) {
-          this.doc.text(cellLines, x + padX, this.y + padY + 2.9);
+        const spec = cellSpecs[i];
+        if (!spec) continue;
+        if (spec.kind === 'image') {
+          this.doc.addImage(
+            spec.rendered.dataUrl,
+            'PNG',
+            x + padX,
+            this.y + padY,
+            spec.rendered.widthMm,
+            spec.rendered.heightMm
+          );
+        } else if (spec.lines.length > 0) {
+          this.doc.setTextColor(row.isHeader ? 30 : 15, row.isHeader ? 27 : 23, row.isHeader ? 75 : 42);
+          this.doc.text(spec.lines, x + padX, this.y + padY + 2.9);
         }
       }
       this.y += rowH;
@@ -630,10 +1015,12 @@ class WhitePaperPdfWriter {
         this.pageH - 10
       );
       this.doc.setFont('helvetica', 'normal');
-      this.doc.setFontSize(7.8);
+      this.doc.setFontSize(7.4);
       this.doc.setTextColor(100, 116, 139);
       this.doc.text(
-        'Newton International School West Bay | MyComputing · Think · Code · Create',
+        cleanPdfText(
+          `${HOUSE_STYLE_TOKENS.schoolName} | ${IP_COPYRIGHT.shortNotice}`
+        ),
         this.marginX,
         this.pageH - 6
       );
@@ -683,13 +1070,16 @@ export function exportWhitePaperPdfFromNode(
 
   // Dedicated async house-style certificate PDF pipeline (ensures logos & school crest are loaded)
   if (certNodes.length > 0) {
-    const tempWriter = new WhitePaperPdfWriter(true);
+    const tempWriter = new WhitePaperPdfWriter(true, false);
     const specs = certNodes.map((el) => tempWriter.extractCertificateSpec(el));
     void exportHouseStyleCertificatesPdf(specs, options.title);
     return;
   }
 
-  const writer = new WhitePaperPdfWriter(Boolean(options.landscape));
+  const writer = new WhitePaperPdfWriter(
+    Boolean(options.landscape),
+    options.showWatermark !== false
+  );
   writer.drawDocumentHeader(options.title, options.subtitle);
 
   const clone = rootNode.cloneNode(true) as HTMLElement;
@@ -713,8 +1103,8 @@ export function exportWhitePaperPdfFromHtml(
   bodyHtml: string,
   options: WhitePdfOptions
 ): void {
-  if (typeof document === 'undefined') return;
-  const host = document.createElement('div');
-  host.innerHTML = bodyHtml;
-  exportWhitePaperPdfFromNode(host, options);
+  if (typeof document === 'undefined' || typeof DOMParser === 'undefined') return;
+  const parsedDoc = new DOMParser().parseFromString(bodyHtml, 'text/html');
+  parsedDoc.querySelectorAll('script, iframe, object, embed').forEach((el) => el.remove());
+  exportWhitePaperPdfFromNode(parsedDoc.body, options);
 }

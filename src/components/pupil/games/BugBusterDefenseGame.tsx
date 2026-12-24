@@ -1204,10 +1204,10 @@ export function BugBusterDefenseGame({
       {/* Computing Energy Recharge Modal */}
       {quizOpen && activeQ && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-3xl border-[3px] border-[#2554D4] bg-white p-6 space-y-4 text-[#111827] shadow-2xl">
-            <div className="flex items-center justify-between gap-2">
+          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border-[3px] border-[#2554D4] bg-white p-5 sm:p-6 space-y-4 text-[#111827] shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-[#2554D4]/30 px-2.5 py-1 text-xs font-extrabold text-[#2554D4]">
-                <Zap className="h-3.5 w-3.5" />
+                <Zap className="h-3.5 w-3.5 shrink-0" />
                 Turret Energy Recharge · {ABILITY_TIER_META[activeQ.difficulty].label}
               </span>
               <button
@@ -1222,7 +1222,7 @@ export function BugBusterDefenseGame({
               </button>
             </div>
 
-            <h3 className="font-display text-lg font-extrabold text-[#111827] leading-snug">
+            <h3 className="font-display text-lg font-extrabold text-[#111827] leading-snug break-words [overflow-wrap:anywhere]">
               {activeQ.prompt}
             </h3>
 
@@ -1245,7 +1245,7 @@ export function BugBusterDefenseGame({
                     type="button"
                     disabled={answered}
                     onClick={() => answerEnergyQuiz(idx)}
-                    className={`w-full rounded-xl border-2 px-4 py-3 text-left text-sm font-bold transition-all ${cls}`}
+                    className={`w-full min-w-0 rounded-xl border-2 px-4 py-3 text-left text-sm font-bold whitespace-normal break-words [overflow-wrap:anywhere] transition-all ${cls}`}
                   >
                     <span className="mr-2 font-mono font-black">
                       {String.fromCharCode(65 + idx)}.
@@ -1258,7 +1258,7 @@ export function BugBusterDefenseGame({
 
             {picked !== null && (
               <div
-                className={`rounded-xl border-2 p-3 text-xs font-bold ${
+                className={`rounded-xl border-2 p-3 text-xs font-bold break-words [overflow-wrap:anywhere] ${
                   picked === activeQ.correctIndex
                     ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
                     : 'border-amber-400 bg-amber-50 text-amber-950'
@@ -1267,7 +1267,7 @@ export function BugBusterDefenseGame({
                 <p>{quizFeedback}</p>
                 <p className="mt-1 font-medium text-slate-700">{activeQ.explanation}</p>
                 <p className="mt-1 font-mono text-[10px] text-[#2554D4]">
-                  Returning to the Cyber Fortress automatically…
+                  Returning to the base automatically…
                 </p>
               </div>
             )}

@@ -20,6 +20,8 @@ interface HomeModePanelProps {
   schoolWindowLabel: string;
   reason: 'school-hours' | 'weekend' | 'before-school' | 'after-school';
   pledgeConfirmed: boolean;
+  effectiveMode?: 'school-live' | 'independent-only' | 'full-lesson-pack';
+  restrictToCurrentLesson?: boolean;
   onConfirmESafetyPledge: () => void;
   onLaunchIndependentTask: (task: 'guide' | 'simulator' | 'wordwall' | 'checkin', label: string) => void;
 }
@@ -38,6 +40,8 @@ export function HomeModePanel({
   schoolWindowLabel,
   reason,
   pledgeConfirmed,
+  effectiveMode = 'independent-only',
+  restrictToCurrentLesson = true,
   onConfirmESafetyPledge,
   onLaunchIndependentTask,
 }: HomeModePanelProps) {
@@ -75,17 +79,26 @@ export function HomeModePanel({
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#0F8B6D]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+              <span className="inline-flex items-center gap-1 rounded-md bg-[#0F8B6D]/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
                 <Moon className="h-3 w-3" />
                 {reasonText}
               </span>
-              <span className="rounded-full bg-white border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
-                No Lesson Countdown · Calm Pacing
+              <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                {effectiveMode === 'full-lesson-pack'
+                  ? 'Full Lesson Pack Unlocked'
+                  : 'Independent Work · Current Lesson Only'}
               </span>
             </div>
             <h2 className="mt-0.5 font-display text-sm sm:text-base font-extrabold text-[#111827]">
-              Home Practice Mode — Safe Independent Computing Study
+              {effectiveMode === 'full-lesson-pack'
+                ? 'Home Study Mode — Full Computing Lesson Pack'
+                : 'Home Practice Mode — Current Lesson Independent Study'}
             </h2>
+            {restrictToCurrentLesson && activeLesson && (
+              <p className="mt-0.5 text-[11px] font-semibold text-[#0B6650]">
+                Strictly matched to your lesson plan: Lesson {activeLesson.lessonNumber} — {activeLesson.title}
+              </p>
+            )}
           </div>
         </div>
         <span className="rounded-lg bg-white/90 border border-[#0F8B6D]/25 px-2.5 py-1 font-mono text-[10px] font-bold text-[#0B6650]">

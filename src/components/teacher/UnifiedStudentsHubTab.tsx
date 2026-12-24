@@ -1,5 +1,6 @@
 import {
   Activity,
+  ArrowRightLeft,
   Award,
   KeyRound,
   LayoutGrid,
@@ -18,6 +19,9 @@ import type { Student } from '../../types/afl';
 const AnalyticsRosterTab = lazy(() =>
   import('./AnalyticsRosterTab').then((m) => ({ default: m.AnalyticsRosterTab }))
 );
+const StudentOperationsPanel = lazy(() =>
+  import('./StudentOperationsPanel').then((m) => ({ default: m.StudentOperationsPanel }))
+);
 const BehaviourAndFeedbackHub = lazy(() =>
   import('./BehaviourAndFeedbackHub').then((m) => ({ default: m.BehaviourAndFeedbackHub }))
 );
@@ -33,6 +37,7 @@ const TeacherAdminHubTab = lazy(() =>
 
 export type StudentsHubSubTab =
   | 'roster'
+  | 'manage'
   | 'codes'
   | 'seating'
   | 'behaviour'
@@ -55,6 +60,7 @@ const SUB_TABS: Array<{
   icon: typeof Users;
 }> = [
   { id: 'roster', label: 'Class List & Profiles', shortLabel: 'Class List', icon: Users },
+  { id: 'manage', label: 'Manage, Transfer & Promote', shortLabel: 'Manage', icon: ArrowRightLeft },
   { id: 'codes', label: 'Login Codes & QR', shortLabel: 'Codes & QR', icon: KeyRound },
   { id: 'seating', label: 'Lab Seating', shortLabel: 'Seating', icon: LayoutGrid },
   { id: 'behaviour', label: 'Behaviour & Praise', shortLabel: 'Behaviour', icon: MessageSquareHeart },
@@ -191,6 +197,10 @@ export function UnifiedStudentsHubTab({
       >
         {subTab === 'roster' && (
           <AnalyticsRosterTab onOpenStudentProfile={onOpenStudentProfile} />
+        )}
+
+        {subTab === 'manage' && (
+          <StudentOperationsPanel onOpenStudentProfile={onOpenStudentProfile} />
         )}
 
         {subTab === 'codes' && (

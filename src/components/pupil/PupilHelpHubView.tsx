@@ -47,7 +47,7 @@ const COMMON_ISSUES = [
   },
   {
     q: 'How do I get a Super Rare or Legendary bird?',
-    a: 'Super Rare and Legendary birds are extra special! Only a few pupils in your class can hatch them during each unit. Keep finishing lessons to build your mastery, watch out for a lucky Golden Spark from your teacher, or swap with classmates in your Class Market.',
+    a: 'Super Rare and Legendary birds are extra special! Only a few pupils in your class can hatch them during each unit. Keep finishing your lessons, look out for a Golden Spark from your teacher, or swap birds with classmates in the Class Market.',
   },
   {
     q: 'Why is the Class Market or Shop paused?',

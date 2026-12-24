@@ -26,7 +26,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { PeerKudosStamp, Student, YearGroup } from '../../types/afl';
+import type { Lesson, PeerKudosStamp, Student, Unit, YearGroup } from '../../types/afl';
+import { getRelevantStudioTabsForTopic } from '../../utils/gameTopicFilter';
 import { sanitiseStudentProfile } from '../../utils/profileHelpers';
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { BinaryAndLogicGateLab, CyberSafetyEscapeRoom } from './BinaryAndCyberLabs';
@@ -44,6 +45,8 @@ type StudioTabId =
 
 interface CreativeStudioHubProps {
   student: Student;
+  activeUnit?: Unit | null;
+  activeLesson?: Lesson | null;
   onOpenProfile?: () => void;
 }
 
@@ -511,7 +514,12 @@ const SAFE_KUDOS_PRESETS = [
   'Brilliant Focus!',
 ] as const;
 
-export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubProps) {
+export function CreativeStudioHub({
+  student,
+  activeUnit,
+  activeLesson,
+  onOpenProfile,
+}: CreativeStudioHubProps) {
   const db = useAfLDatabase();
   const liveStudent = useMemo(
     () => db.students.find((s) => s.code === student.code) ?? student,
@@ -527,7 +535,18 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
     [gamification.claimedActivityKeys]
   );
 
+  const relevantStudioTabs = useMemo(
+    () => getRelevantStudioTabsForTopic(activeUnit, activeLesson),
+    [activeUnit, activeLesson]
+  );
+
   const [activeSubTab, setActiveSubTab] = useState<StudioTabId | null>(null);
+
+  useEffect(() => {
+    if (activeSubTab && !relevantStudioTabs.includes(activeSubTab)) {
+      setActiveSubTab(null);
+    }
+  }, [activeSubTab, relevantStudioTabs]);
 
   // ---- Sadu Loom State ----
   const [saduRepeats, setSaduRepeats] = useState(5);
@@ -834,7 +853,9 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
                 Think · Code · Create Studio
               </h1>
               <p className="mt-1 text-xs sm:text-sm text-[#475467]">
-                Weave digital Sadu textiles, train for the 2027 Heritage Quest, route network packets, debug code, explore Binary &amp; Cyber Escape, and fact-check AI!
+                {activeUnit
+                  ? `Showing hands-on studio activities matched to ${activeUnit.title}.`
+                  : 'Choose a hands-on Computing activity to practise your skills.'}
               </p>
             </div>
           </div>
@@ -943,7 +964,9 @@ export function CreativeStudioHub({ student, onOpenProfile }: CreativeStudioHubP
                   icon: ShieldCheck,
                 },
               ] as const
-            ).map((card) => {
+            )
+              .filter((card) => relevantStudioTabs.includes(card.id))
+              .map((card) => {
               const Icon = card.icon;
               return (
                 <button

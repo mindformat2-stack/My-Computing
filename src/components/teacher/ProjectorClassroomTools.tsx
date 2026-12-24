@@ -94,25 +94,23 @@ export function ProjectorFocusBanner({ selectedClass }: { selectedClass?: string
     const toggled = mode === nextMode ? 'none' : nextMode;
     setMode(toggled);
     if (toggled === 'none' && pushedSignal) {
-      dataService.updateScheduleSettings({ pushedFocusSignal: null });
+      dataService.clearFocusSignal();
     }
     magicSoundFx.playTap();
   };
 
   const handlePushToPupils = (targetMode: Exclude<FocusModeId, 'none'>) => {
-    dataService.updateScheduleSettings({
-      pushedFocusSignal: {
-        mode: targetMode,
-        ...(selectedClass ? { className: selectedClass } : {}),
-        pushedAt: new Date().toISOString(),
-      },
+    dataService.pushFocusSignal({
+      mode: targetMode,
+      ...(selectedClass ? { className: selectedClass } : {}),
+      allowAtHome: false,
     });
     magicSoundFx.playTap();
   };
 
   const handleClearAll = () => {
     setMode('none');
-    dataService.updateScheduleSettings({ pushedFocusSignal: null });
+    dataService.clearFocusSignal();
     magicSoundFx.playTap();
   };
 

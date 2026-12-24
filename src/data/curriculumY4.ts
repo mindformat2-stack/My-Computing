@@ -2054,7 +2054,7 @@ export const YEAR4_LESSONS: Lesson[] = [
     misconceptions: [
       { misconception: 'Hiding a sprite on click and forgetting `show`, so the game stays empty on replay.', quickFix: 'Check every sprite’s Green Flag script for `show`!' },
     ],
-    plenaryQuestion: 'What is one thing you learned about repetition in Year 4 that you could teach a Year 3 pupil?',
+    plenaryQuestion: 'What is one thing you learnt about repetition in Year 4 that you could teach a Year 3 pupil?',
     starterFocus: 'Get 1 target sprite moving in a `forever` loop and popping cleanly when clicked, then duplicate it!',
     stretchPrompt: 'Add a `Score` variable from the orange Variables drawer that increases by 1 on every successful catch and resets to 0 on Green Flag (sneak peek at Year 6!).',
     parentNote: 'Congratulations on finishing Year 4 Computing! Enjoy a round of your child’s original Scratch game together.',

@@ -78,6 +78,7 @@ export function PupilLabStarterAndBugJournal({
   const starterScoreRef = useRef(0);
   const advanceTimerRef = useRef<number | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const starterCompletedRef = useRef(false);
 
   // Bug journal interactive state
   const [bugAttempts, setBugAttempts] = useState<Record<string, number>>({});
@@ -103,6 +104,7 @@ export function PupilLabStarterAndBugJournal({
   useEffect(() => {
     if (starterOpen) {
       clearAdvanceTimer();
+      starterCompletedRef.current = false;
       setStarterIdx(0);
       setStarterScore(0);
       starterScoreRef.current = 0;
@@ -114,22 +116,24 @@ export function PupilLabStarterAndBugJournal({
     }
   }, [starterOpen]);
 
-  // Stable 1-second interval (no dependency thrashing on starterSecondsLeft!)
+  // Stable 1-second interval (pure state decrement only)
   useEffect(() => {
     if (!starterOpen || starterFinished) return;
     const timer = window.setInterval(() => {
-      setStarterSecondsLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(timer);
-          setStarterFinished(true);
-          dataService.recordStarterWarmupComplete(student.code, starterScoreRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setStarterSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [starterOpen, starterFinished, student.code]);
+  }, [starterOpen, starterFinished]);
+
+  // Trigger warmup completion cleanly once outside the setState updater when timer hits 0
+  useEffect(() => {
+    if (!starterOpen || starterFinished || starterSecondsLeft > 0) return;
+    if (starterCompletedRef.current) return;
+    starterCompletedRef.current = true;
+    clearAdvanceTimer();
+    setStarterFinished(true);
+    dataService.recordStarterWarmupComplete(student.code, starterScoreRef.current);
+  }, [starterOpen, starterFinished, starterSecondsLeft, student.code]);
 
   // Escape key closes open drawer
   useEffect(() => {
@@ -142,7 +146,7 @@ export function PupilLabStarterAndBugJournal({
   }, [activePanel]);
 
   const handleChooseStarterOption = (q: StarterWarmupQuestion, optIdx: number) => {
-    if (starterChosen !== null) return;
+    if (starterChosen !== null || starterFinished) return;
     setStarterChosen(optIdx);
     const nextScore =
       optIdx === q.correctIndex ? starterScoreRef.current + 1 : starterScoreRef.current;
@@ -153,8 +157,11 @@ export function PupilLabStarterAndBugJournal({
     advanceTimerRef.current = window.setTimeout(() => {
       advanceTimerRef.current = null;
       if (starterIdx + 1 >= starterQuestions.length) {
-        setStarterFinished(true);
-        dataService.recordStarterWarmupComplete(student.code, nextScore);
+        if (!starterCompletedRef.current) {
+          starterCompletedRef.current = true;
+          setStarterFinished(true);
+          dataService.recordStarterWarmupComplete(student.code, nextScore);
+        }
       } else {
         setStarterIdx((i) => i + 1);
         setStarterChosen(null);
@@ -372,7 +379,7 @@ export function PupilLabStarterAndBugJournal({
                 </span>
                 <span className="truncate max-w-[260px]">{currentStarterQ.sourceLabel}</span>
               </div>
-              <p className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+              <p className="font-display text-sm sm:text-base font-extrabold text-[#111827] break-words [overflow-wrap:anywhere]">
                 {currentStarterQ.prompt}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -394,7 +401,7 @@ export function PupilLabStarterAndBugJournal({
                       type="button"
                       disabled={starterChosen !== null}
                       onClick={() => handleChooseStarterOption(currentStarterQ, idx)}
-                      className={`min-h-[44px] rounded-xl border-2 px-3.5 py-2.5 text-left text-xs sm:text-sm font-bold transition-all ${cls}`}
+                      className={`min-h-[44px] w-full min-w-0 rounded-xl border-2 px-3.5 py-2.5 text-left text-xs sm:text-sm font-bold whitespace-normal break-words [overflow-wrap:anywhere] transition-all ${cls}`}
                     >
                       <span className="mr-2 font-mono text-xs opacity-70">
                         {String.fromCharCode(65 + idx)}.
@@ -405,7 +412,7 @@ export function PupilLabStarterAndBugJournal({
                 })}
               </div>
               {starterChosen !== null && (
-                <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700">
+                <p className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-700 break-words [overflow-wrap:anywhere]">
                   <strong>Quick Tip:</strong> {currentStarterQ.explanation}
                 </p>
               )}
@@ -422,9 +429,9 @@ export function PupilLabStarterAndBugJournal({
           className="rounded-2xl border-2 border-[#E04E32]/60 bg-white p-4 sm:p-5 shadow-sm space-y-3"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-            <div>
+            <div className="min-w-0">
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#E04E32]">
-                Mistake-to-Mastery Fix-It Book
+                Fix-It Notebook
               </p>
               <h3 className="font-display text-base font-extrabold text-[#111827]">
                 My Bug Journal ({openBugs.length} Open · {fixedBugsCount} Fixed)
@@ -473,7 +480,7 @@ export function PupilLabStarterAndBugJournal({
                         Fix to earn +20 Coins
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm font-extrabold text-[#111827]">
+                    <p className="text-xs sm:text-sm font-extrabold text-[#111827] break-words [overflow-wrap:anywhere]">
                       {bug.questionPrompt}
                     </p>
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -482,7 +489,7 @@ export function PupilLabStarterAndBugJournal({
                           key={idx}
                           type="button"
                           onClick={() => handleRetryBug(bug, idx)}
-                          className={`min-h-[44px] rounded-lg border px-3 py-2 text-left text-xs font-bold transition-colors ${
+                          className={`min-h-[44px] w-full min-w-0 rounded-lg border px-3 py-2 text-left text-xs font-bold whitespace-normal break-words [overflow-wrap:anywhere] transition-colors ${
                             lastTry === idx && idx !== bug.correctIndex
                               ? 'border-[#E04E32] bg-rose-50 text-rose-900'
                               : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
@@ -493,7 +500,7 @@ export function PupilLabStarterAndBugJournal({
                       ))}
                     </div>
                     {wrongTry && (
-                      <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] text-amber-950">
+                      <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] text-amber-950 break-words [overflow-wrap:anywhere]">
                         <strong>Hint:</strong> {bug.explanation}
                       </p>
                     )}

@@ -4,35 +4,36 @@ import type { AcademicCalendarWeek, Lesson, ScheduleSettings, TermId, YearGroup 
  * Official Newton Group Academic Year 2026–2027 Calendar (Qatar Sun–Thu weeks)
  * Full 3-Term KS2 Computing Schedule (Units 1–6 across Terms 1, 2 & 3).
  *
- * Term 1 (Units 1 & 2 — 12 teaching weeks · 25-Mark Continuous Practical Assessment, No Written Exams): Sun 6 Sep 2026 – Thu 10 Dec 2026
- *   - Mid-term Practical Checkpoint: Sun 4 Oct – Thu 8 Oct 2026 (Week 5)
- *   - Term 1 Half-Term Break (Holiday — skipped): Sun 18 Oct – Thu 22 Oct 2026
- *   - Term 1 Practical Portfolio & Mark Moderation (/25): Sun 15 Nov – Thu 26 Nov 2026 (Weeks 10–11)
- *   - End of Term 1 Showcase: Sun 29 Nov – Thu 10 Dec 2026
+ * Term 1 (Units 1 & 2 — 75 teaching days · 25-Mark Continuous Practical Assessment, No Written Exams): Sun 30 Aug 2026 – Thu 17 Dec 2026
+ *   - Midterm Practical Assessments: Sun 18 Oct – Thu 22 Oct 2026 (Week 6)
+ *   - Term 1 Midterm Break (Holiday — skipped): Sun 25 Oct – Thu 29 Oct 2026
+ *   - Term 1 Practical Portfolio & Mark Moderation (/25): Thu 3 Dec – Sun 13 Dec 2026 (Weeks 11–12)
+ *   - End of Term 1 Showcase: Thu 17 Dec 2026 (Qatar National Day: Fri 18 Dec 2026)
  *
  * Term 2 (Units 3 & 4 — 55 teaching days · 25-Mark Continuous Practical Assessment, No Written Exams): Mon 4 Jan 2027 – Tue 30 Mar 2027
+ *   - Staff Return: Sun 3 Jan 2027
  *   - Mid-term Practical Checkpoint: Sun 31 Jan – Thu 4 Feb 2027 (Week 5)
- *   - School Sports Day: Tue 9 Feb 2027 (Week 6)
- *   - Spring Mid-Term Break (Holiday — skipped): Sun 7 Mar – Thu 11 Mar 2027
+ *   - Ramadan Begins: Sun 7 Feb 2027 · National Sports Day: Tue 9 Feb 2027 (Week 6)
+ *   - Eid Al Fitr Break (Holiday — skipped): Sun 7 Mar – Thu 11 Mar 2027
  *   - Term 2 Practical Portfolio & Mark Moderation (/25): Mon 15 Mar – Tue 23 Mar 2027 (Weeks 10–11)
- *   - End of Term 2: Tue 30 Mar 2027
+ *   - Western Holiday: Sun 28 Mar 2027 · End of Term 2: Tue 30 Mar 2027
  *
  * Term 3 (Units 5 & 6 — 55 teaching days · 25-Mark Continuous Practical Assessment, No Written Exams): Sun 4 Apr 2027 – Thu 24 Jun 2027
  *   - Mid-term Practical Checkpoint: Sun 2 May – Thu 6 May 2027 (Week 5)
- *   - Term 3 Mid-Term Break (Holiday — skipped): Sun 16 May – Thu 20 May 2027
+ *   - Eid Al Adha Break (Holiday — skipped): Sun 16 May – Thu 20 May 2027
  *   - Term 3 Practical Showcase & Mark Moderation (/25): Tue 8 Jun – Wed 16 Jun 2027 (Weeks 9–10)
  *   - End of Term 3: Thu 24 Jun 2027
  */
 export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
-  // ======================== TERM 1 (UNITS 1 & 2 — 12 TEACHING WEEKS) ========================
+  // ======================== TERM 1 (UNITS 1 & 2 — 12 LESSONS ACROSS 75 TEACHING DAYS) ========================
   {
     id: 'T1-W01',
     term: 'Term 1',
     teachingWeekNumber: 1,
     label: 'Week 1',
-    startDate: '2026-09-06',
-    endDate: '2026-09-10',
-    dateRangeLabel: 'Sun 6 – Thu 10 Sep 2026',
+    startDate: '2026-08-30',
+    endDate: '2026-09-03',
+    dateRangeLabel: 'Sun 30 Aug – Thu 3 Sep 2026',
     specialEvent: 'Start of Term 1 · Unit 1 Launch',
   },
   {
@@ -40,18 +41,18 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     term: 'Term 1',
     teachingWeekNumber: 2,
     label: 'Week 2',
-    startDate: '2026-09-13',
-    endDate: '2026-09-17',
-    dateRangeLabel: 'Sun 13 – Thu 17 Sep 2026',
+    startDate: '2026-09-06',
+    endDate: '2026-09-10',
+    dateRangeLabel: 'Sun 6 – Thu 10 Sep 2026',
   },
   {
     id: 'T1-W03',
     term: 'Term 1',
     teachingWeekNumber: 3,
     label: 'Week 3',
-    startDate: '2026-09-20',
+    startDate: '2026-09-13',
     endDate: '2026-09-24',
-    dateRangeLabel: 'Sun 20 – Thu 24 Sep 2026',
+    dateRangeLabel: 'Sun 13 – Thu 24 Sep 2026',
   },
   {
     id: 'T1-W04',
@@ -59,37 +60,36 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     teachingWeekNumber: 4,
     label: 'Week 4',
     startDate: '2026-09-27',
-    endDate: '2026-10-01',
-    dateRangeLabel: 'Sun 27 Sep – Thu 1 Oct 2026',
+    endDate: '2026-10-08',
+    dateRangeLabel: 'Sun 27 Sep – Thu 8 Oct 2026',
   },
   {
     id: 'T1-W05',
     term: 'Term 1',
     teachingWeekNumber: 5,
     label: 'Week 5',
-    startDate: '2026-10-04',
-    endDate: '2026-10-08',
-    dateRangeLabel: 'Sun 4 – Thu 8 Oct 2026',
-    specialEvent: 'Term 1 Mid-term Practical Checkpoint (Part of 25-Mark Term · No Written Exam)',
+    startDate: '2026-10-11',
+    endDate: '2026-10-15',
+    dateRangeLabel: 'Sun 11 – Thu 15 Oct 2026',
   },
   {
     id: 'T1-W06',
     term: 'Term 1',
     teachingWeekNumber: 6,
     label: 'Week 6',
-    startDate: '2026-10-11',
-    endDate: '2026-10-15',
-    dateRangeLabel: 'Sun 11 – Thu 15 Oct 2026',
-    specialEvent: 'Unit 1 Showcase & Consolidation',
+    startDate: '2026-10-18',
+    endDate: '2026-10-22',
+    dateRangeLabel: 'Sun 18 – Thu 22 Oct 2026',
+    specialEvent: 'Term 1 Mid-term Practical Assessments & Unit 1 Showcase (/25 Term Mark · No Written Exam)',
   },
   {
     id: 'T1-BREAK-HALF',
     term: 'Term 1',
     teachingWeekNumber: null,
-    label: 'Term 1 Half-Term Break',
-    startDate: '2026-10-18',
-    endDate: '2026-10-22',
-    dateRangeLabel: 'Sun 18 – Thu 22 Oct 2026',
+    label: 'Term 1 Midterm Break',
+    startDate: '2026-10-25',
+    endDate: '2026-10-29',
+    dateRangeLabel: 'Sun 25 – Thu 29 Oct 2026',
     isHoliday: true,
     specialEvent: 'School Holiday — Lessons pause automatically',
   },
@@ -98,9 +98,9 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     term: 'Term 1',
     teachingWeekNumber: 7,
     label: 'Week 7',
-    startDate: '2026-10-25',
-    endDate: '2026-10-29',
-    dateRangeLabel: 'Sun 25 – Thu 29 Oct 2026',
+    startDate: '2026-11-01',
+    endDate: '2026-11-05',
+    dateRangeLabel: 'Sun 1 – Thu 5 Nov 2026',
     specialEvent: 'Unit 2 Launch',
   },
   {
@@ -108,48 +108,47 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     term: 'Term 1',
     teachingWeekNumber: 8,
     label: 'Week 8',
-    startDate: '2026-11-01',
-    endDate: '2026-11-05',
-    dateRangeLabel: 'Sun 1 – Thu 5 Nov 2026',
+    startDate: '2026-11-08',
+    endDate: '2026-11-12',
+    dateRangeLabel: 'Sun 8 – Thu 12 Nov 2026',
   },
   {
     id: 'T1-W09',
     term: 'Term 1',
     teachingWeekNumber: 9,
     label: 'Week 9',
-    startDate: '2026-11-08',
-    endDate: '2026-11-12',
-    dateRangeLabel: 'Sun 8 – Thu 12 Nov 2026',
+    startDate: '2026-11-15',
+    endDate: '2026-11-19',
+    dateRangeLabel: 'Sun 15 – Thu 19 Nov 2026',
   },
   {
     id: 'T1-W10',
     term: 'Term 1',
     teachingWeekNumber: 10,
     label: 'Week 10',
-    startDate: '2026-11-15',
-    endDate: '2026-11-19',
-    dateRangeLabel: 'Sun 15 – Thu 19 Nov 2026',
-    specialEvent: 'Term 1 Practical Moderation begins (/25 Term Mark · No Written Exam)',
+    startDate: '2026-11-22',
+    endDate: '2026-11-26',
+    dateRangeLabel: 'Sun 22 – Thu 26 Nov 2026',
   },
   {
     id: 'T1-W11',
     term: 'Term 1',
     teachingWeekNumber: 11,
     label: 'Week 11',
-    startDate: '2026-11-22',
-    endDate: '2026-11-26',
-    dateRangeLabel: 'Sun 22 – Thu 26 Nov 2026',
-    specialEvent: 'Term 1 Practical Moderation concludes (/25 Term Mark)',
+    startDate: '2026-11-29',
+    endDate: '2026-12-10',
+    dateRangeLabel: 'Sun 29 Nov – Thu 10 Dec 2026',
+    specialEvent: 'Term 1 Practical Moderation (3–13 Dec · /25 Term Mark · No Written Exam)',
   },
   {
     id: 'T1-W12',
     term: 'Term 1',
     teachingWeekNumber: 12,
     label: 'Week 12',
-    startDate: '2026-11-29',
-    endDate: '2026-12-10',
-    dateRangeLabel: 'Sun 29 Nov – Thu 10 Dec 2026',
-    specialEvent: 'End of Term 1 Showcase',
+    startDate: '2026-12-13',
+    endDate: '2026-12-17',
+    dateRangeLabel: 'Sun 13 – Thu 17 Dec 2026',
+    specialEvent: 'End of Term 1 Showcase (Thu 17 Dec) · Qatar National Day (Fri 18 Dec)',
   },
 
   // ======================== TERM 2 (UNITS 3 & 4 — 12 TEACHING WEEKS) ========================
@@ -491,9 +490,9 @@ export function getEffectiveReferenceDate(
     };
   }
   const todayIso = getLocalIsoDate(now);
-  if (todayIso < '2026-09-06') {
+  if (todayIso < '2026-08-30') {
     return {
-      isoDate: '2026-09-06',
+      isoDate: '2026-08-30',
       isSimulated: false,
       isPreTermFloor: true,
       localTimeLabel,
@@ -532,7 +531,7 @@ export function getEffectiveTermContext(
   } else {
     if (ref.isoDate >= '2027-04-04') {
       currentTerm = 'Term 3';
-    } else if (ref.isoDate >= '2027-01-01') {
+    } else if (ref.isoDate >= '2027-01-04') {
       currentTerm = 'Term 2';
     } else {
       currentTerm = 'Term 1';

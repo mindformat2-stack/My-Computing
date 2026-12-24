@@ -19,18 +19,6 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-function resolvePort(): number {
-  const portFlagIdx = process.argv.indexOf('--port');
-  if (portFlagIdx !== -1 && process.argv[portFlagIdx + 1]) {
-    const cliPort = Number(process.argv[portFlagIdx + 1]);
-    if (Number.isFinite(cliPort) && cliPort > 0) return cliPort;
-  }
-  const envPort = Number(process.env.PORT);
-  if (Number.isFinite(envPort) && envPort > 0) return envPort;
-  return 3000;
-}
-
-const PORT = resolvePort();
 const DIST_DIR = path.resolve(__dirname, 'dist');
 const DIST_INDEX_PATH = path.join(DIST_DIR, 'index.html');
 const RUNNING_VIA_TSX =
@@ -40,6 +28,26 @@ const IS_DEV = process.env.NODE_ENV === 'development' || RUNNING_VIA_TSX;
 const IS_PROD =
   process.env.NODE_ENV === 'production' ||
   (!IS_DEV && fs.existsSync(DIST_INDEX_PATH));
+
+function resolvePort(): number {
+  const portFlagIdx = process.argv.indexOf('--port');
+  if (portFlagIdx !== -1 && process.argv[portFlagIdx + 1]) {
+    const cliPort = Number(process.argv[portFlagIdx + 1]);
+    if (Number.isFinite(cliPort) && cliPort > 0) return cliPort;
+  }
+  const inlinePortArg = process.argv.find((arg) => arg.startsWith('--port='));
+  if (inlinePortArg) {
+    const cliPort = Number(inlinePortArg.slice('--port='.length));
+    if (Number.isFinite(cliPort) && cliPort > 0) return cliPort;
+  }
+  if (IS_PROD) {
+    const envPort = Number(process.env.PORT);
+    if (Number.isFinite(envPort) && envPort > 0) return envPort;
+  }
+  return 3000;
+}
+
+const PORT = resolvePort();
 
 // Shared module-scope Gemini clients (API key stays strictly server-side)
 const getApiKey = (): string => (process.env.GEMINI_API_KEY || '').trim();
@@ -109,6 +117,19 @@ function signStaffToken(
     .update(payload)
     .digest('base64url');
   return `${payload}.${sig}`;
+}
+
+function isHttpsRequest(req: Request): boolean {
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  return IS_PROD || req.secure || forwardedProto === 'https';
+}
+
+function buildStaffSessionCookie(req: Request, value: string, maxAgeSec: number): string {
+  if (isHttpsRequest(req)) {
+    // SameSite=None; Secure; Partitioned allows the HttpOnly session cookie inside embedded preview iframes
+    return `mycomputing_staff_session=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
+  }
+  return `mycomputing_staff_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
 }
 
 function verifyStaffSessionCookie(
@@ -339,7 +360,7 @@ async function startServer() {
           "img-src 'self' data: blob: https:",
           "media-src 'self' data: blob:",
           "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com",
-          "frame-src 'self' https://docs.google.com https://*.canva.com https://onedrive.live.com https://*.firebaseapp.com https://accounts.google.com",
+          "frame-src 'self' https://docs.google.com https://drive.google.com https://*.canva.com https://onedrive.live.com https://*.sharepoint.com https://scratch.mit.edu https://*.scratch.mit.edu https://makecode.microbit.org https://www.youtube-nocookie.com https://wordwall.net https://view.genially.com https://view.genial.ly https://phet.colorado.edu https://*.firebaseapp.com https://accounts.google.com",
           "object-src 'none'",
           "base-uri 'self'",
         ].join('; ')
@@ -347,7 +368,16 @@ async function startServer() {
     }
     next();
   });
-  app.use(express.json({ limit: '100kb' }));
+
+  const standardJsonParser = express.json({ limit: '250kb' });
+  const driveUploadJsonParser = express.json({ limit: '4mb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/drive/upload-school') {
+      driveUploadJsonParser(req, res, next);
+      return;
+    }
+    standardJsonParser(req, res, next);
+  });
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.status(200).json({
@@ -359,12 +389,8 @@ async function startServer() {
     });
   });
 
-  app.post('/api/auth/logout', (_req: Request, res: Response) => {
-    const secureFlag = IS_PROD ? '; Secure' : '';
-    res.setHeader(
-      'Set-Cookie',
-      `mycomputing_staff_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secureFlag}`
-    );
+  app.post('/api/auth/logout', (req: Request, res: Response) => {
+    res.setHeader('Set-Cookie', buildStaffSessionCookie(req, '', 0));
     res.status(200).json({ ok: true });
   });
 
@@ -390,6 +416,69 @@ async function startServer() {
     }
   }, 5 * 60_000).unref();
 
+  // Runtime-synced school PIN & staff registry (populated by authenticated Admin sessions)
+  const runtimePins: {
+    admin?: string;
+    cover?: string;
+    slt?: string;
+    staffDirectory: Array<{
+      id: string;
+      email: string;
+      displayName: string;
+      role: ServerStaffRole;
+      active: boolean;
+      quickPin?: string;
+    }>;
+  } = {
+    staffDirectory: [],
+  };
+
+  app.post('/api/auth/sync-pins', (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin')) {
+      res.status(403).json({ ok: false, error: 'Admin sign-in required to update server PINs.' });
+      return;
+    }
+    const body = (req.body ?? {}) as {
+      adminPin?: string;
+      coverPin?: string;
+      sltPin?: string;
+      staffDirectory?: Array<{
+        id?: string;
+        email?: string;
+        displayName?: string;
+        role?: string;
+        active?: boolean;
+        quickPin?: string;
+      }>;
+    };
+    const isPin = (v: unknown): v is string => typeof v === 'string' && /^[0-9]{4,8}$/.test(v.trim());
+    if (isPin(body.adminPin)) runtimePins.admin = body.adminPin.trim();
+    if (isPin(body.coverPin)) runtimePins.cover = body.coverPin.trim();
+    if (isPin(body.sltPin)) runtimePins.slt = body.sltPin.trim();
+    if (Array.isArray(body.staffDirectory)) {
+      runtimePins.staffDirectory = body.staffDirectory
+        .slice(0, 120)
+        .filter((s) => s && typeof s.email === 'string' && s.email.trim().length > 0)
+        .map((s) => ({
+          id: cleanString(s.id, 80) || cleanString(s.email, 80),
+          email: cleanString(s.email, 120).toLowerCase(),
+          displayName: cleanString(s.displayName, 120),
+          role:
+            s.role === 'super_admin' ||
+            s.role === 'admin' ||
+            s.role === 'teacher' ||
+            s.role === 'cover' ||
+            s.role === 'slt'
+              ? s.role
+              : 'teacher',
+          active: s.active !== false,
+          ...(isPin(s.quickPin) ? { quickPin: s.quickPin.trim() } : {}),
+        }));
+    }
+    res.status(200).json({ ok: true });
+  });
+
   app.post('/api/auth/verify-pin', (req: Request, res: Response) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
@@ -410,21 +499,38 @@ async function startServer() {
     const { pin: enteredPin, role } = parsed;
 
     const serverPins: Record<'admin' | 'cover' | 'slt', string> = {
-      admin: (process.env.TEACHER_PIN || '2361').trim(),
-      cover: (process.env.COVER_PIN || '2468').trim(),
-      slt: (process.env.SLT_PIN || '7890').trim(),
+      admin: (runtimePins.admin || process.env.TEACHER_PIN || '2361').trim(),
+      cover: (runtimePins.cover || process.env.COVER_PIN || '2468').trim(),
+      slt: (runtimePins.slt || process.env.SLT_PIN || '7890').trim(),
     };
     const expectedPin = serverPins[role];
 
     if (timingSafePinEqual(enteredPin, expectedPin)) {
       pinFailureBuckets.delete(ip);
-      const token = signStaffToken(role);
-      const secureFlag = IS_PROD ? '; Secure' : '';
-      res.setHeader(
-        'Set-Cookie',
-        `mycomputing_staff_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`
-      );
-      res.status(200).json({ ok: true, role });
+      const grantedRole: ServerStaffRole = role === 'admin' ? 'super_admin' : role;
+      const token = signStaffToken(grantedRole);
+      res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
+      res.status(200).json({ ok: true, role: grantedRole });
+      return;
+    }
+
+    // Also allow active synced Staff Quick PINs so colleagues receive a real server session cookie
+    const matchedStaff = runtimePins.staffDirectory.find(
+      (s) => s.active && s.quickPin && timingSafePinEqual(enteredPin, s.quickPin)
+    );
+    if (matchedStaff) {
+      pinFailureBuckets.delete(ip);
+      const token = signStaffToken(matchedStaff.role, {
+        uid: matchedStaff.id,
+        email: matchedStaff.email,
+      });
+      res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
+      res.status(200).json({
+        ok: true,
+        role: matchedStaff.role,
+        staffId: matchedStaff.id,
+        email: matchedStaff.email,
+      });
       return;
     }
 
@@ -523,19 +629,30 @@ async function startServer() {
         return;
       }
 
+      const cleanedEmail = user.email.trim().toLowerCase();
+      const matchedDirectoryEntry = runtimePins.staffDirectory.find(
+        (s) => s.email === cleanedEmail
+      );
+      if (matchedDirectoryEntry && !matchedDirectoryEntry.active) {
+        res.status(403).json({
+          ok: false,
+          error: 'This teacher account has been deactivated by the school Admin.',
+        });
+        return;
+      }
+
+      // Resolve role strictly server-side: never elevate to admin/super_admin from client body
       const normalisedRole: ServerStaffRole =
-        user.email.toLowerCase() === 'mind.format2@gmail.com'
+        cleanedEmail === 'mind.format2@gmail.com'
           ? 'super_admin'
-          : role === 'admin' || role === 'teacher' || role === 'cover' || role === 'slt'
-            ? role
-            : 'teacher';
+          : matchedDirectoryEntry
+            ? matchedDirectoryEntry.role
+            : role === 'cover' || role === 'slt'
+              ? role
+              : 'teacher';
 
       const token = signStaffToken(normalisedRole, { uid: user.localId, email: user.email });
-      const secureFlag = IS_PROD ? '; Secure' : '';
-      res.setHeader(
-        'Set-Cookie',
-        `mycomputing_staff_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureFlag}`
-      );
+      res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
       res.status(200).json({ ok: true, role: normalisedRole, uid: user.localId, email: user.email });
     } catch {
       res.status(502).json({ ok: false, error: 'Unable to verify Firebase session right now.' });
@@ -582,8 +699,8 @@ async function startServer() {
       });
       return;
     }
-    if (!fileName || typeof content !== 'string' || content.length > 2_000_000) {
-      res.status(400).json({ ok: false, error: 'Invalid file payload or file exceeds 2 MB limit.' });
+    if (!fileName || typeof content !== 'string' || content.length > 3_500_000) {
+      res.status(400).json({ ok: false, error: 'Invalid file payload or file exceeds 3.5 MB limit.' });
       return;
     }
 
@@ -838,8 +955,8 @@ async function startServer() {
           'Write in playful, crystal-clear, culturally neutral English suitable for an international primary classroom.',
           'Generate:',
           '1. A whimsical questTitle and 1-sentence storyIntro inviting pupils to unlock the Computing Spellbook.',
-          '2. 4 riddles (one per chosen term from the list above): each riddle gives a magical 2-line clue WITHOUT naming the term, provides 4 multiple-choice options (taken ONLY from the provided terms, with exact spelling), the correctIndex, a catchy 1-line memorySpell (mnemonic rhyme/hook), and a brief realWorldExample.',
-          '3. 1 grand bossSpell challenge combining two terms from the list in a mini adventure scenario with 3 choices, correctIndex, and explanation.',
+          '2. 4 riddles (one per chosen term from the list above): each riddle gives a clear 2-line clue WITHOUT naming the term, provides 4 multiple-choice options (taken ONLY from the provided terms, with exact spelling), the correctIndex, a short 1-line memorySpell (memory hook), and a brief realWorldExample.',
+          '3. 1 bossSpell challenge combining two terms from the list in a short classroom scenario with 3 choices, correctIndex, and explanation. Keep all 3 choices similar in length and detail — never make the correct option noticeably longer than the distractors, and vary correctIndex unpredictably.',
         ].join('\n'),
         systemInstruction:
           'You are a creative British primary Computing teacher crafting genuine, age-appropriate vocabulary riddles aligned with the UK DfE KS2 Computing National Curriculum for ages 7–11. Always use strict British English spelling and clear, easy English suitable for non-native English speakers.',
@@ -936,7 +1053,7 @@ async function startServer() {
       analogy:
         'Create a vivid, universally relatable everyday analogy (such as sports, cooking, building blocks, nature, or a school library) that makes this computing concept click instantly, and ask 1 connecting question.',
       practice:
-        'Give a short encouraging warm-up hint AND create 1 brand-new interactive multiple-choice practice question (3 options) to test understanding of this lesson.',
+        'Give a short encouraging warm-up hint AND create 1 brand-new interactive multiple-choice practice question (3 options) to test understanding of this lesson. Keep all 3 options similar in length and detail — do NOT make the correct answer longer than the wrong choices, and vary correctIndex unpredictably.',
       mnemonic:
         'Invent a super catchy, memorable rhyme, acronym, or memory trick so the pupil never forgets the key concept in this lesson.',
       ask: `Coach the pupil using the Socratic method for their question about this KS2 Computing lesson: "${studentQuestion}". Give a helpful hint, a relatable analogy, and 1–2 guiding questions so the pupil works out the answer themselves. If they ask for a quiz answer or test solution, NEVER give away the direct answer—scaffold their thinking with clues instead.`,
@@ -1170,19 +1287,49 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
   });
 
   // =========================================================================
-  // STATIC / VITE MIDDLEWARE MOUNTING
+  // STATIC / VITE MIDDLEWARE MOUNTING (bind port immediately for fast cold start)
   // =========================================================================
+  type ViteMiddlewareHandle = {
+    close: () => Promise<void>;
+    middlewares: express.RequestHandler;
+  };
+  let viteInstance: ViteMiddlewareHandle | null = null;
+  let viteReadyPromise: Promise<ViteMiddlewareHandle> | null = null;
+
   if (!IS_PROD) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        allowedHosts: true,
-        hmr: process.env.DISABLE_HMR !== 'true',
-      },
-      appType: 'spa',
+    viteReadyPromise = import('vite')
+      .then(({ createServer: createViteServer }) =>
+        createViteServer({
+          server: {
+            middlewareMode: true,
+            allowedHosts: true,
+            hmr: process.env.DISABLE_HMR !== 'true',
+            watch: process.env.DISABLE_HMR === 'true' ? null : undefined,
+          },
+          appType: 'spa',
+        })
+      )
+      .then((vite) => {
+        viteInstance = vite;
+        return vite;
+      });
+
+    app.use((req, res, next) => {
+      if (viteInstance) {
+        viteInstance.middlewares(req, res, next);
+        return;
+      }
+      if (!viteReadyPromise) {
+        next();
+        return;
+      }
+      viteReadyPromise
+        .then((vite) => {
+          if (vite) vite.middlewares(req, res, next);
+          else next();
+        })
+        .catch((err) => next(err));
     });
-    app.use(vite.middlewares);
   } else {
     app.use(
       '/assets',
@@ -1217,12 +1364,27 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
     );
   });
 
-  const gracefulShutdown = (signal: string) => {
-    console.log(`Received ${signal}; draining HTTP connections cleanly...`);
-    server.close(() => {
-      process.exit(0);
+  if (viteReadyPromise) {
+    viteReadyPromise.catch((err) => {
+      console.error('Vite middleware failed to initialize:', err);
+      process.exit(1);
     });
-    setTimeout(() => process.exit(1), 10_000).unref();
+  }
+
+  let shuttingDown = false;
+  const gracefulShutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`Received ${signal}; shutting down cleanly...`);
+    const forceExitMs = IS_PROD ? 5_000 : 1_500;
+    setTimeout(() => process.exit(0), forceExitMs).unref();
+    if (typeof server.closeAllConnections === 'function') {
+      server.closeAllConnections();
+    }
+    const closeVite = viteInstance ? viteInstance.close().catch(() => {}) : Promise.resolve();
+    server.close(() => {
+      void closeVite.finally(() => process.exit(0));
+    });
   };
   process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
   process.on('SIGINT', () => gracefulShutdown('SIGINT'));

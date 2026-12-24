@@ -6,6 +6,7 @@ import type {
   LessonResourceLink,
   VisualPreview,
 } from '../types/afl';
+import { CONCISE_CORRECT_OPTION_OVERRIDES } from './conciseOptionOverrides';
 
 export interface LessonBlueprint {
   id: string;
@@ -49,6 +50,37 @@ export interface LessonBlueprint {
  * and 4 ready-made assignable Teaching Aid cards tailored specifically to this lesson.
  */
 export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
+  const balancedGameData: GameDataItem[] = bp.gameData.map((item, idx) => {
+    if ('options' in item && 'correctIndex' in item) {
+      const override = CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:Q${idx}`];
+      if (override && item.options[item.correctIndex] !== undefined) {
+        const nextOptions = [...item.options];
+        nextOptions[item.correctIndex] = override;
+        return { ...item, options: nextOptions };
+      }
+    }
+    if ('reasonOptions' in item && 'correctReasonIndex' in item) {
+      const override = CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:B${idx}`];
+      if (override && item.reasonOptions[item.correctReasonIndex] !== undefined) {
+        const nextReasons = [...item.reasonOptions];
+        nextReasons[item.correctReasonIndex] = override;
+        return { ...item, reasonOptions: nextReasons };
+      }
+    }
+    return item;
+  });
+
+  const exOverride = CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:E`];
+  const balancedExceeding: ExceedingChallenge =
+    exOverride && bp.exceedingChallenge.options[bp.exceedingChallenge.correctIndex] !== undefined
+      ? {
+          ...bp.exceedingChallenge,
+          options: bp.exceedingChallenge.options.map((opt, idx) =>
+            idx === bp.exceedingChallenge.correctIndex ? exOverride : opt
+          ),
+        }
+      : bp.exceedingChallenge;
+
   return {
     id: bp.id,
     unitId: bp.unitId,
@@ -60,9 +92,9 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
       text,
     })),
     gameType: bp.gameType,
-    gameData: bp.gameData,
+    gameData: balancedGameData,
     ...(bp.visualPreview ? { visualPreview: bp.visualPreview } : {}),
-    exceedingChallenge: bp.exceedingChallenge,
+    exceedingChallenge: balancedExceeding,
     quickTip: bp.quickTip,
     homePack: {
       bigIdea: bp.bigIdea,

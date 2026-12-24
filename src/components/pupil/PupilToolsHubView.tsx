@@ -15,6 +15,7 @@ interface PupilToolsHubViewProps {
   activeUnit: Unit | null;
   toolsSubTab: 'scratch' | 'ks2-tools';
   pupilYearToolCount: number;
+  maxResources?: number | null;
   allowWordWallAndTools: boolean;
   onChangeSubTab: (sub: 'scratch' | 'ks2-tools') => void;
   onBackToLesson: () => void;
@@ -26,6 +27,7 @@ export function PupilToolsHubView({
   activeUnit,
   toolsSubTab,
   pupilYearToolCount,
+  maxResources = null,
   allowWordWallAndTools,
   onChangeSubTab,
   onBackToLesson,
@@ -98,6 +100,7 @@ export function PupilToolsHubView({
           yearGroup={yearGroup}
           activeLesson={activeLesson}
           activeUnit={activeUnit}
+          maxResources={maxResources}
         />
       )}
     </div>

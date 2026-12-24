@@ -740,7 +740,7 @@ export const SCRATCH_VISUAL_CARDS: ScratchVisualCard[] = [
     imageUrl: '/assets/aistudio/image_bd94e03b.png',
     aspectHint: 'dialog',
     beginnerSummary:
-      'Inside the “Make a Block” dialog, type an action name for your new block (like “reset star” or “celebrate win”). Advanced coders can even add number, text, or boolean inputs so one custom block works in many different ways!',
+      'Inside the “Make a Block” dialogue box, type an action name for your new block (like “reset star” or “celebrate win”). Advanced coders can even add number, text, or boolean inputs so one custom block works in many different ways!',
     whereToClick:
       'Click the pink preview block to type its name, optionally click one of the three input cards below, then click “OK”.',
     keyBlocks: [

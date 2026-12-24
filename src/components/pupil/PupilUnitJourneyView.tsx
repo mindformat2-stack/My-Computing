@@ -83,8 +83,8 @@ export function PupilUnitJourneyView({
             Unit Journey — {displayedUnit.title}
           </h1>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            Track every lesson across {student.yearGroup}. Tap any earlier Red or Amber objective
-            once you have mastered it to level up to Green.
+            See every lesson in {student.yearGroup}. Tap any earlier Red or Amber goal once you feel
+            confident to update it to Green.
           </p>
         </div>
       </div>

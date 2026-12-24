@@ -28,6 +28,7 @@ import {
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   getEffectiveReferenceDate,
+  getEffectiveTermContext,
   getScheduleKey,
   resolveTermSchedule,
 } from '../../data/academicCalendar';
@@ -35,6 +36,7 @@ import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { AidCategory, LessonResourceLink, TermId, YearGroup } from '../../types/afl';
 import { escapeCsvCell, parseResourceLinksCsv } from '../../utils/aflHelpers';
+import { sortUnitsForTerm } from '../../utils/classroomGovernance';
 import { printDomElement } from '../../utils/printHelper';
 import {
   ComputingToolsFullAtlas,
@@ -54,10 +56,10 @@ const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
 const PREVIEW_DATE_PRESETS: Array<{ label: string; value: string }> = [
   { label: 'Live Clock (auto)', value: '' },
-  { label: 'Term 1 · Wk 1 Unit 1 (6 Sep 2026)', value: '2026-09-06' },
-  { label: 'Term 1 · Wk 5 Mid-Terms (4 Oct 2026)', value: '2026-10-04' },
-  { label: 'Term 1 · Wk 7 Unit 2 (25 Oct 2026)', value: '2026-10-25' },
-  { label: 'Term 1 · Wk 12 Showcase (6 Dec 2026)', value: '2026-12-06' },
+  { label: 'Term 1 · Wk 1 Unit 1 (30 Aug 2026)', value: '2026-08-30' },
+  { label: 'Term 1 · Wk 6 Mid-Terms (18 Oct 2026)', value: '2026-10-18' },
+  { label: 'Term 1 · Wk 7 Unit 2 (1 Nov 2026)', value: '2026-11-01' },
+  { label: 'Term 1 · Wk 12 Showcase (13 Dec 2026)', value: '2026-12-13' },
   { label: 'Term 2 · Wk 1 (4 Jan 2027)', value: '2027-01-04' },
   { label: 'Term 2 · Wk 3 (17 Jan 2027)', value: '2027-01-17' },
   { label: 'Term 2 · Wk 5 Mid-Terms (31 Jan)', value: '2027-01-31' },
@@ -97,7 +99,9 @@ export function WeeklyPlannerAidsTab() {
   const schedule = db.settings.schedule;
 
   const [selectedYear, setSelectedYear] = useState<YearGroup>('Year 3');
-  const [selectedTerm, setSelectedTerm] = useState<TermId>(schedule.activeTerm);
+  const [selectedTerm, setSelectedTerm] = useState<TermId>(
+    () => getEffectiveTermContext(schedule).currentTerm
+  );
   const [selectedLessonId, setSelectedLessonId] = useState<string>('');
   const [drawerTab, setDrawerTab] = useState<DrawerTab>('aids');
   const [showScratchAtlasModal, setShowScratchAtlasModal] = useState(false);
@@ -121,10 +125,7 @@ export function WeeklyPlannerAidsTab() {
   const [bulkResFeedback, setBulkResFeedback] = useState<string | null>(null);
 
   const termUnits = useMemo(
-    () =>
-      db.units
-        .filter((u) => !u.isArchived && u.yearGroup === selectedYear && u.term === selectedTerm)
-        .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0)),
+    () => sortUnitsForTerm(db.units, selectedYear, selectedTerm),
     [db.units, selectedYear, selectedTerm]
   );
 

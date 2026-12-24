@@ -659,7 +659,7 @@ export function generateBritishReportComment(params: {
   } else if (avg !== null && avg >= 65) {
     sentence1 = `${firstName} has made steady, encouraging progress across ${unit.title}, achieving a unit average of ${avg}% and showing growing accuracy in self-assessment.`;
   } else if (avg !== null) {
-    sentence1 = `${firstName} has worked with determination during ${unit.title} (unit average ${avg}%), using classroom scaffolds and self-reflection to identify areas requiring further practise.`;
+    sentence1 = `${firstName} has worked with determination during ${unit.title} (unit average ${avg}%), using classroom scaffolds and self-reflection to identify areas requiring further practice.`;
   } else {
     sentence1 = `${firstName} has engaged thoughtfully with ${unit.title} and is developing confidence in reflecting on each computing objective.`;
   }

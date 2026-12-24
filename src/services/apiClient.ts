@@ -39,10 +39,32 @@ export async function postApiJson<TResponse, TBody = Record<string, unknown>>(
 export const apiClient = {
   verifyTeacherPin(pin: string, role: TeacherRole) {
     const pinRole = role === 'super_admin' || role === 'teacher' ? 'admin' : role;
-    return postApiJson<{ ok: boolean; role?: TeacherRole; error?: string }>(
+    return postApiJson<{
+      ok: boolean;
+      role?: TeacherRole;
+      staffId?: string;
+      email?: string;
+      error?: string;
+    }>(
       '/api/auth/verify-pin',
       { pin, role: pinRole }
     );
+  },
+
+  syncServerPins(params: {
+    adminPin?: string;
+    coverPin?: string;
+    sltPin?: string;
+    staffDirectory?: Array<{
+      id: string;
+      email: string;
+      role: TeacherRole;
+      active: boolean;
+      quickPin?: string;
+      isPrimarySuperAdmin?: boolean;
+    }>;
+  }) {
+    return postApiJson<{ ok: boolean; error?: string }>('/api/auth/sync-pins', params);
   },
 
   exchangeFirebaseSession(params: { idToken: string; role: TeacherRole }) {

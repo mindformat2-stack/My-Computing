@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { getEffectiveTermContext } from '../../data/academicCalendar';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
@@ -144,7 +145,9 @@ export function TeacherPupilProfileModal({
 
   const [activeTab, setActiveTab] = useState<ProfileTabId>(initialTab);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [selectedTerm, setSelectedTerm] = useState<TermId>('Term 2');
+  const [selectedTerm, setSelectedTerm] = useState<TermId>(
+    () => getEffectiveTermContext(db.settings.schedule).currentTerm
+  );
   const [selectedUnitId, setSelectedUnitId] = useState<string>('');
   const [actionToast, setActionToast] = useState<string | null>(null);
 

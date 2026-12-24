@@ -111,6 +111,20 @@
     font-family: var(--font-display);
     letter-spacing: -0.025em;
     text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  p, li, dd, dt, blockquote, label {
+    overflow-wrap: break-word;
+  }
+
+  code, pre {
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
 
   .font-editorial {
@@ -844,7 +858,8 @@
 }
 
 [data-high-contrast='true'] .flip-card-backdrop,
-[data-high-contrast='true'] .serene-aurora-bg {
+[data-high-contrast='true'] .serene-aurora-bg,
+[data-high-contrast='true'] .topic-frost-fx {
   display: none !important;
 }
 
@@ -947,6 +962,169 @@
   animation: none !important;
 }
 
+/* ============================================================================
+   TOPIC- & AGE-THEMED FROSTED PLACEHOLDER & CHARACTER SPRITE ANIMATIONS
+   Crystalline shimmer reveal + gentle gliding sprites (GPU transform/opacity)
+   ============================================================================ */
+@keyframes topicFrostShimmer {
+  0%, 100% {
+    transform: translate3d(-115%, 0, 0) skewX(-14deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.72;
+  }
+  52% {
+    transform: translate3d(135%, 0, 0) skewX(-14deg);
+    opacity: 0;
+  }
+}
+
+@keyframes topicSpriteGlide {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(14px, -3px, 0);
+  }
+  50% {
+    transform: translate3d(26px, 0, 0);
+  }
+  75% {
+    transform: translate3d(12px, -2px, 0);
+  }
+}
+
+@keyframes topicSpriteHop {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate3d(6px, -6px, 0) rotate(-3deg);
+  }
+  60% {
+    transform: translate3d(14px, 0, 0) rotate(2deg);
+  }
+  85% {
+    transform: translate3d(7px, -4px, 0) rotate(-1deg);
+  }
+}
+
+@keyframes topicDroneOrbit {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.86;
+  }
+  50% {
+    transform: translate3d(-6px, -7px, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes topicSparkleTwinkle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) scale(1.18);
+    opacity: 0.95;
+  }
+}
+
+@keyframes topicFrostEdgePulse {
+  0%, 100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+
+.topic-frost-shimmer {
+  animation: topicFrostShimmer 7.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.topic-sprite-glide {
+  animation: topicSpriteGlide 7.2s ease-in-out infinite;
+}
+
+.topic-sprite-hop {
+  animation: topicSpriteHop 4.6s ease-in-out infinite;
+}
+
+.topic-drone-orbit {
+  animation: topicDroneOrbit 3.8s ease-in-out infinite;
+}
+
+.topic-sparkle-twinkle {
+  animation: topicSparkleTwinkle 3.2s ease-in-out infinite;
+}
+
+.topic-frost-edge {
+  animation: topicFrostEdgePulse 5.4s ease-in-out infinite;
+}
+
+/* 3D High-Definition Cinematic Scene Motion (GPU transform & opacity only) */
+@keyframes topicCinemaKenBurns {
+  0% {
+    transform: translate3d(-1.4%, -0.8%, 0) scale(1.015);
+  }
+  50% {
+    transform: translate3d(1.2%, 0.6%, 0) scale(1.075);
+  }
+  100% {
+    transform: translate3d(-1.4%, -0.8%, 0) scale(1.015);
+  }
+}
+
+@keyframes topicCinemaPrismSweep {
+  0%, 62% {
+    transform: translate3d(-135%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+  74% {
+    opacity: 0.78;
+  }
+  94%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes topicMoteFloat {
+  0% {
+    transform: translate3d(0, 8px, 0) scale(0.72);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.92;
+  }
+  70% {
+    transform: translate3d(6px, -18px, 0) scale(1.12);
+    opacity: 0.78;
+  }
+  100% {
+    transform: translate3d(-4px, -30px, 0) scale(0.75);
+    opacity: 0;
+  }
+}
+
+.topic-cinema-kenburns {
+  will-change: transform;
+  animation: topicCinemaKenBurns 18s ease-in-out infinite;
+}
+
+.topic-cinema-prism-sweep {
+  will-change: transform, opacity;
+  animation: topicCinemaPrismSweep 8.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.topic-mote-float {
+  will-change: transform, opacity;
+  animation: topicMoteFloat 5.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .verified-gold-ring-animate,
   .animate-aurora-slow,
@@ -974,6 +1152,15 @@
   .flip-svg-spin-reverse,
   .serene-orb,
   .serene-mote,
+  .topic-frost-shimmer,
+  .topic-sprite-glide,
+  .topic-sprite-hop,
+  .topic-drone-orbit,
+  .topic-sparkle-twinkle,
+  .topic-frost-edge,
+  .topic-cinema-kenburns,
+  .topic-cinema-prism-sweep,
+  .topic-mote-float,
   .studio-btn-primary:hover:not(:disabled)::after {
     animation: none !important;
   }

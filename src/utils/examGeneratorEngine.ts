@@ -13,6 +13,11 @@ import type {
 import { isBugQuestion, isMatchPair, isQuizQuestion, isSequenceQuestion } from './aflHelpers';
 import { shuffleQuestionOptions } from './answerShuffle';
 import { applySchoolTemplateToHtml } from './examTemplateEngine';
+import {
+  buildHouseStyleFooterHtml,
+  buildHouseStyleHeaderHtml,
+  HOUSE_STYLE_TOKENS,
+} from './ipProtection';
 import { escapePrintHtml } from './printHelper';
 
 export interface ExamQuestionTypeMeta {
@@ -744,12 +749,22 @@ export function buildExamMarkSchemeHtml(
 }
 
 export function wrapAsWordDoc(title: string, innerHtml: string): string {
+  const hasHeader = innerHtml.includes('hs-doc-header');
+  const hasFooter = innerHtml.includes('hs-doc-footer');
+  const wrappedHeader = hasHeader
+    ? ''
+    : buildHouseStyleHeaderHtml({
+        documentType: 'Official Assessment Document',
+        title,
+        metaRight: [HOUSE_STYLE_TOKENS.department],
+      });
+  const wrappedFooter = hasFooter ? '' : buildHouseStyleFooterHtml();
   return `<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="en">
 <head>
 <meta charset="utf-8" />
 <title>${escapePrintHtml(title)}</title>
 </head>
-<body>${innerHtml}</body>
+<body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;">${wrappedHeader}${innerHtml}${wrappedFooter}</body>
 </html>`;
 }

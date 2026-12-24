@@ -2,6 +2,7 @@ import { lookupArabicComputingTerm } from '../data/arabicComputingGlossary';
 import { HOUSE_STYLE_CRESTS } from '../data/houseStyleAssets';
 import type { AfLDatabase, QuizQuestion, Student } from '../types/afl';
 import { getPupilFirstName } from './aflHelpers';
+import { deterministicShuffleOptions } from './answerShuffle';
 import { escapePrintHtml } from './printHelper';
 import {
   BEHAVIOUR_LEVEL_META,
@@ -76,12 +77,15 @@ export function buildSpacedRetrievalStarter(
       if (picked.length >= 3) break;
       if (seenPrompts.has(q.prompt)) continue;
       seenPrompts.add(q.prompt);
+      const rawOpts = q.options.slice(0, 4);
+      const rawCorrect = Math.min(q.correctIndex, Math.max(0, rawOpts.length - 1));
+      const shuf = deterministicShuffleOptions(`starter_${lesson.id}_${q.id}`, rawOpts, rawCorrect);
       picked.push({
         id: `starter_${lesson.id}_${q.id}`,
         sourceLabel: `Recall · L${lesson.lessonNumber} (${lesson.title})`,
         prompt: q.prompt,
-        options: q.options.slice(0, 4),
-        correctIndex: Math.min(q.correctIndex, Math.max(0, q.options.length - 1)),
+        options: shuf.options,
+        correctIndex: shuf.correctIndex,
         explanation: q.explanation,
       });
       break;
@@ -101,13 +105,17 @@ export function buildSpacedRetrievalStarter(
       while (distractors.length < 2) {
         distractors.push('A step-by-step computer tool used for testing designs.');
       }
-      const options = [target.definition, ...distractors];
+      const shuf = deterministicShuffleOptions(
+        `starter_vocab_${activeUnit.id}_${i}`,
+        [target.definition, ...distractors],
+        0
+      );
       picked.push({
         id: `starter_vocab_${activeUnit.id}_${i}`,
         sourceLabel: `Word Wall Recall · ${activeUnit.title}`,
         prompt: `What does "${target.term}" mean in Computing?`,
-        options,
-        correctIndex: 0,
+        options: shuf.options,
+        correctIndex: shuf.correctIndex,
         explanation: `${target.term}: ${target.definition}`,
       });
     }

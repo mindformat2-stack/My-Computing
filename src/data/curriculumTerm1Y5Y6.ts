@@ -990,7 +990,7 @@ export const YEAR5_TERM1_LESSONS: Lesson[] = [
     },
     tryAtHome: {
       title: 'Director’s Reflection',
-      instructions: 'Tell your family 2 filming/editing skills you learned in Year 5 Video Production and 1 thing you would try differently in your next video!',
+      instructions: 'Tell your family 2 filming/editing skills you learnt in Year 5 Video Production and 1 thing you would try differently in your next video!',
       toolName: 'Clipchamp / iMovie Export',
       toolUrl: 'https://clipchamp.com/',
     },

@@ -9,8 +9,9 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useLockBodyScroll } from '../../../hooks/useLockBodyScroll';
+import { exitSafeFullscreen, requestSafeFullscreen } from '../../../utils/gameTopicFilter';
 import { magicSoundFx } from '../../../utils/magicSoundFx';
 
 export type GameWindowAccent = 'blue' | 'green' | 'yellow' | 'red';
@@ -62,9 +63,9 @@ const ACCENT_STYLES: Record<
 };
 
 /**
- * Interactive Child Game Window with working internal scrollbar,
+ * Interactive Full-Screen Game Window with working internal scrollbar,
  * Minimise (docks live game to bottom-right taskbar without losing progress),
- * Maximise / Restore, and Close controls.
+ * Full Screen / Windowed toggle, and Close controls.
  */
 export function GameChildWindow({
   title,
@@ -77,9 +78,11 @@ export function GameChildWindow({
   children,
 }: GameChildWindowProps) {
   const [minimised, setMinimised] = useState(false);
-  const [maximised, setMaximised] = useState(false);
+  // Always start games in full-screen mode by default
+  const [maximised, setMaximised] = useState(true);
   const [soundMuted, setSoundMuted] = useState(() => magicSoundFx.isMuted());
   const [teacherSilentLab, setTeacherSilentLab] = useState(() => magicSoundFx.isTeacherSilentLab());
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return magicSoundFx.subscribe(() => {
@@ -88,19 +91,38 @@ export function GameChildWindow({
     });
   }, []);
 
+  // Attempt native browser full screen on mount (falls back smoothly to 100% viewport full screen)
+  useEffect(() => {
+    requestSafeFullscreen(containerRef.current ?? document.documentElement);
+    return () => {
+      exitSafeFullscreen();
+    };
+  }, []);
+
   // Lock background page scroll only while the child window is open & visible
   useLockBodyScroll(!minimised);
 
-  // Allow Escape key to restore from maximised or minimise cleanly
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && maximised && !minimised) {
-        setMaximised(false);
+  const handleToggleMaximise = () => {
+    setMaximised((prev) => {
+      const next = !prev;
+      if (next) {
+        requestSafeFullscreen(containerRef.current ?? document.documentElement);
+      } else {
+        exitSafeFullscreen();
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [maximised, minimised]);
+      return next;
+    });
+  };
+
+  const handleMinimise = () => {
+    exitSafeFullscreen();
+    setMinimised(true);
+  };
+
+  const handleClose = () => {
+    exitSafeFullscreen();
+    onClose();
+  };
 
   const theme = ACCENT_STYLES[accent];
 
@@ -115,7 +137,11 @@ export function GameChildWindow({
         >
           <button
             type="button"
-            onClick={() => setMinimised(false)}
+            onClick={() => {
+              setMinimised(false);
+              setMaximised(true);
+              requestSafeFullscreen(containerRef.current ?? document.documentElement);
+            }}
             className="flex items-center gap-2.5 text-left hover:opacity-85 transition-opacity"
             title="Restore game window"
           >
@@ -136,17 +162,21 @@ export function GameChildWindow({
 
           <button
             type="button"
-            onClick={() => setMinimised(false)}
+            onClick={() => {
+              setMinimised(false);
+              setMaximised(true);
+              requestSafeFullscreen(containerRef.current ?? document.documentElement);
+            }}
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-800 hover:bg-blue-50 hover:text-[#2554D4] transition-colors"
-            title="Restore game window"
-            aria-label="Restore game window"
+            title="Return to full screen"
+            aria-label="Return to full screen"
           >
             <Maximize2 className="h-4 w-4" />
           </button>
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors"
             title="Close game window"
             aria-label="Close game window"
@@ -156,8 +186,9 @@ export function GameChildWindow({
         </div>
       )}
 
-      {/* Active Child Game Window Overlay (kept mounted with hidden when minimised so score/progress stays intact) */}
+      {/* Active Full-Screen Game Window Overlay (kept mounted with hidden when minimised so score/progress stays intact) */}
       <div
+        ref={containerRef}
         className={`fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs no-print transition-all ${
           minimised ? 'hidden' : ''
         } ${maximised ? 'p-0' : 'p-2 sm:p-5'}`}
@@ -172,7 +203,7 @@ export function GameChildWindow({
               : `h-[92dvh] max-h-[92dvh] w-full max-w-6xl rounded-3xl border-[3px] ${theme.border}`
           }`}
         >
-          {/* Child Window Title Bar with Minimise, Maximise/Restore & Close */}
+          {/* Child Window Title Bar with Minimise, Full Screen/Windowed & Close */}
           <header
             className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 text-white ${theme.headerBg}`}
           >
@@ -204,7 +235,7 @@ export function GameChildWindow({
                 </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 ${theme.badge}`}
-                  title="Your main Computing Total Score across the whole platform"
+                  title="Your overall Computing score"
                 >
                   <Star className="h-3.5 w-3.5 text-amber-300 fill-amber-300" />
                   Total Score: {mainTotalScore} (Lv {rankLevel})
@@ -243,7 +274,7 @@ export function GameChildWindow({
               {/* Minimise Button */}
               <button
                 type="button"
-                onClick={() => setMinimised(true)}
+                onClick={handleMinimise}
                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/30 bg-white/15 px-2.5 text-xs font-extrabold text-white hover:bg-white/30 transition-colors"
                 title="Minimise game window (keeps your game running)"
                 aria-label="Minimise game window"
@@ -252,23 +283,23 @@ export function GameChildWindow({
                 <span className="hidden sm:inline text-[11px]">Minimise</span>
               </button>
 
-              {/* Maximise / Restore Button */}
+              {/* Full Screen / Windowed Button */}
               <button
                 type="button"
-                onClick={() => setMaximised((m) => !m)}
+                onClick={handleToggleMaximise}
                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/30 bg-white/15 px-2.5 text-xs font-extrabold text-white hover:bg-white/30 transition-colors"
-                title={maximised ? 'Restore window size' : 'Maximise full screen'}
-                aria-label={maximised ? 'Restore window size' : 'Maximise full screen'}
+                title={maximised ? 'Exit full screen' : 'Full screen'}
+                aria-label={maximised ? 'Exit full screen' : 'Full screen'}
               >
                 {maximised ? (
                   <>
                     <Minimize2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline text-[11px]">Restore</span>
+                    <span className="hidden sm:inline text-[11px]">Window</span>
                   </>
                 ) : (
                   <>
                     <Maximize2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline text-[11px]">Maximise</span>
+                    <span className="hidden sm:inline text-[11px]">Full Screen</span>
                   </>
                 )}
               </button>
@@ -276,7 +307,7 @@ export function GameChildWindow({
               {/* Close Button */}
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/40 bg-rose-600/90 px-2.5 text-xs font-extrabold text-white hover:bg-rose-500 transition-colors"
                 title="Close game window"
                 aria-label="Close game window"

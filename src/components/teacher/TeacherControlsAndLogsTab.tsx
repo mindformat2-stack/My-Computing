@@ -1162,6 +1162,45 @@ export function TeacherControlsAndLogsTab({
             <option value="stretch">Locked: Challenge</option>
           </select>
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold text-slate-900">
+              Resources Shown to Pupils ({controlScope === 'GLOBAL' ? 'All Classes' : `Class ${controlScope}`})
+            </p>
+            <p className="text-[11px] text-slate-600">
+              Choose how many extra links, lesson resources, and software guides pupils can see at once.
+            </p>
+          </div>
+          <select
+            aria-label="Resources shown to pupils"
+            value={
+              typeof effectiveControls.maxPupilResources === 'number'
+                ? String(effectiveControls.maxPupilResources)
+                : 'all'
+            }
+            onChange={(e) => {
+              const raw = e.target.value;
+              const nextVal = raw === 'all' ? null : Number(raw);
+              dataService.updateTeacherControls(
+                { maxPupilResources: nextVal },
+                controlScope === 'GLOBAL' ? undefined : controlScope
+              );
+            }}
+            className="rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900"
+          >
+            <option value="all">Show all resources</option>
+            <option value="0">Hide extra resources (0)</option>
+            <option value="1">Up to 1 resource</option>
+            <option value="2">Up to 2 resources</option>
+            <option value="3">Up to 3 resources</option>
+            <option value="4">Up to 4 resources</option>
+            <option value="5">Up to 5 resources</option>
+            <option value="6">Up to 6 resources</option>
+            <option value="8">Up to 8 resources</option>
+            <option value="10">Up to 10 resources</option>
+          </select>
+        </div>
       </section>
 
       {/* SECTION 3: SCARCE UNIT-WIDE RARE & LEGENDARY BIRDS + GOLDEN SPARKS */}

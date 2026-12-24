@@ -84,7 +84,7 @@ export const BRAND_SECTION_LINKS: BrandStudioLinkItem[] = [
   },
   {
     id: 'visual-language',
-    label: '05. Color Palette, Typography & Studio Environment',
+    label: '05. Colour Palette, Typography & Studio Environment',
     url: 'https://mycomputing.ai.studio/#visual-language',
   },
   {

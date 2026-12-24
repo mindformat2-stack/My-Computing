@@ -298,7 +298,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                   Best streak this round: <strong className="font-mono">{bestRunStreak}</strong>.{' '}
                   {personalBest && score >= personalBest.bestSprintScore
                     ? 'New Personal Best recorded on the Class Sprint Wall!'
-                    : 'Great fluency practise — try again whenever you want to beat your personal best.'}
+                    : 'Great fluency practice — try again whenever you want to beat your personal best.'}
                 </p>
               </div>
             </div>

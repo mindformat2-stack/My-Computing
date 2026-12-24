@@ -114,6 +114,7 @@ export interface Unit {
   yearGroup: YearGroup;
   term: string;
   unitNumber?: number; // 1, 2 (Term 1), 3, 4 (Term 2) or 5, 6 (Term 3)
+  displayOrder?: number; // Teacher-controlled display sequence within (yearGroup, term)
   strand?: string;
   softwareTool?: string;
   title: string;
@@ -535,6 +536,8 @@ export interface TeacherPlatformControls {
   allowWordWallAndTools: boolean;
   allowAbilityTierSwitch: boolean;
   lockedAbilityTier: 'auto' | AbilityTier;
+  /** null or undefined = show all resources; 0 = hide extra resources; 1..20 = cap visible resources per section */
+  maxPupilResources?: number | null;
   classOverrides?: Record<
     string,
     Partial<Omit<TeacherPlatformControls, 'classOverrides'>>
@@ -940,12 +943,39 @@ export interface UploadedSchoolTemplate {
   uploadedAt: string;
 }
 
+export type OutOfHoursAccessMode = 'independent-only' | 'full-lesson-pack';
+export type ClassOutOfHoursOverride = 'inherit' | OutOfHoursAccessMode;
+
 export interface HomeModeSettings {
   autoAfterSchoolHours: boolean;
   forceHomeMode: boolean;
   requireESafetyPledge: boolean;
   pauseSocialTradingAtHome: boolean;
   showParentTipCard: boolean;
+  /** Global out-of-school-hours policy: focused Independent Work only vs Full Lesson Pack */
+  outOfHoursMode?: OutOfHoursAccessMode;
+  /** Optional per-class override for out-of-school-hours access */
+  classOutOfHoursOverrides?: Record<string, ClassOutOfHoursOverride>;
+}
+
+export interface PushedFocusSignal {
+  mode: 'eyes-front' | 'quiet-coding' | 'save-logoff';
+  className?: string; // undefined = all active classes
+  pushedAt: string;
+  /** Auto-clear ISO timestamp synced to the active period end so signals never linger at home */
+  expiresAt?: string;
+  /** Explicit teacher opt-in required to show focus banner during Home Mode / outside school hours */
+  allowAtHome?: boolean;
+}
+
+export type TeacherLayoutMode = 'studio-sidebar' | 'classic';
+export type StudentLayoutMode = 'mission-control' | 'classic';
+
+export interface UiLayoutSettings {
+  teacherLayout: TeacherLayoutMode;
+  studentLayout: StudentLayoutMode;
+  sidebarCollapsed?: boolean;
+  quickRailOpen?: boolean;
 }
 
 export type PupilActivityEventType =
@@ -1158,12 +1188,9 @@ export interface ScheduleSettings {
   platformActivityLog?: PlatformActivityLogEntry[]; // Bounded recent platform activity audit log (max 180)
   unitBirdScarcity?: UnitBirdScarcityConfig; // Unit-wide scarce Super Rare & Legendary bird rules + Golden Sparks
   teacherAutoLockMinutes?: 5 | 10 | 15; // Configurable Teacher inactivity auto-lock (default 10 min)
-  classroomFocusLight?: 'green' | 'amber' | 'red'; // Synced Lab / Partner / Eyes on Board classroom signal (only amber/red show banners when pushed)
-  pushedFocusSignal?: {
-    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff';
-    className?: string; // undefined = all classes
-    pushedAt: string;
-  } | null; // Explicit teacher-pushed focus banner (null by default so pupils see none on login)
+  classroomFocusLight?: 'green' | 'amber' | 'red'; // Teacher/projector lab status (never passively pushed to pupil home pages)
+  pushedFocusSignal?: PushedFocusSignal | null; // Explicit teacher-pushed focus banner with auto-expiry & home gate
+  uiLayoutSettings?: UiLayoutSettings; // Reversible Teacher & Student portal layout preferences
   virtualClassroom?: VirtualClassroomSession | null; // Live Online Virtual Classroom session, whiteboard & pushed assessments
   plenaryRace?: LivePlenaryRace | null; // Live House-Team Plenary Race synced across 25-PC Lab
   customQuestionsByLesson?: Record<string, CustomTeacherQuestion[]>; // Teacher Question Bank custom questions

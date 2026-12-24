@@ -1,4 +1,4 @@
-import type { ScheduleSettings } from '../../types/afl';
+import type { AdaptiveRagPack, PupilGamificationState, ScheduleSettings } from '../../types/afl';
 
 /**
  * Pure Firestore document transformation & merge utilities.
@@ -36,8 +36,12 @@ export function stripUndefined<T extends Record<string, unknown>>(obj: T): Recor
 }
 
 /**
- * Strips high-volume Phase 3/4 collections from the root schools/{uid}.schedule
- * document because they are synced in dedicated subcollections under schools/{uid}/.
+ * Strips high-volume collections from the root schools/{uid}.schedule document
+ * because they are synced in dedicated subcollections under schools/{uid}/.
+ * Lightweight live classroom controls (mutePupilAudio, examLockdownClasses,
+ * schoolBellSchedule, academicCalendarOverrides, weeklyBossQuest, schoolDriveFolderId,
+ * classHandoverNotes, schoolExtraResourceLinks, templates) remain in root schedule
+ * so they propagate immediately to every lab PC and teacher device.
  */
 export function sanitiseScheduleForCloudDoc(schedule: ScheduleSettings): Record<string, unknown> {
   const {
@@ -47,23 +51,13 @@ export function sanitiseScheduleForCloudDoc(schedule: ScheduleSettings): Record<
     labObservations: _lo,
     bugJournalEntries: _bj,
     safeguardingAlerts: _sg,
-    mutePupilAudio: _ma,
-    weeklyBossQuest: _wq,
-    arcadeHouseClaimsByDay: _ac,
+    pupilGamification: _pg,
     staffAccounts: _sa,
-    schoolBellSchedule: _sbs,
-    teacherTimetables: _tt,
-    academicCalendarOverrides: _aco,
     savedExams: _se,
     actionPlans: _ap,
     driveSavedFiles: _dsf,
-    schoolDriveFolderId: _sdf,
-    examLockdownClasses: _elc,
-    classHandoverNotes: _chn,
-    schoolExtraResourceLinks: _serl,
-    schoolExamTemplate: _set,
-    schoolMarkSchemeTemplate: _smst,
-    homeModeSettings: _hms,
+    teacherTimetables: _tt,
+    arcadeHouseClaimsByDay: _ac,
     pupilActivityLogs: _pal,
     agentActionLogs: _aal,
     ...lightweightSchedule
@@ -92,3 +86,108 @@ export function mergeByKey<T>(
   const values = Array.from(merged.values());
   return typeof maxItems === 'number' ? values.slice(0, maxItems) : values;
 }
+
+/**
+ * Merges adaptive RAG packs by id, preserving the newest version and never losing
+ * pupil completion flags or freshly created local packs when an older cloud snapshot arrives.
+ */
+export function mergeAdaptiveRagPacks(
+  localPacks: readonly AdaptiveRagPack[] = [],
+  cloudPacks: readonly AdaptiveRagPack[] = [],
+  maxItems = 250
+): AdaptiveRagPack[] {
+  const byId = new Map<string, AdaptiveRagPack>();
+
+  const upsert = (pack: AdaptiveRagPack) => {
+    if (!pack || !pack.id) return;
+    const prev = byId.get(pack.id);
+    if (!prev) {
+      byId.set(pack.id, pack);
+      return;
+    }
+    const prevTime = Date.parse(prev.createdAt || '') || 0;
+    const nextTime = Date.parse(pack.createdAt || '') || 0;
+    const winner = nextTime >= prevTime ? pack : prev;
+    const completedByPupil = Boolean(prev.completedByPupil || pack.completedByPupil);
+    const completedAt = winner.completedAt ?? prev.completedAt ?? pack.completedAt;
+    byId.set(pack.id, {
+      ...winner,
+      ...(completedByPupil ? { completedByPupil: true } : {}),
+      ...(completedAt ? { completedAt } : {}),
+    });
+  };
+
+  for (const p of cloudPacks) upsert(p);
+  for (const p of localPacks) upsert(p);
+
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+    .slice(0, maxItems);
+}
+
+/**
+ * Merges per-pupil gamification records by keeping the fresher updatedAt timestamp per student.
+ */
+export function mergePupilGamification(
+  localMap: Record<string, PupilGamificationState> = {},
+  cloudMap: Record<string, PupilGamificationState> = {}
+): Record<string, PupilGamificationState> {
+  const merged: Record<string, PupilGamificationState> = { ...cloudMap };
+  for (const [code, localEntry] of Object.entries(localMap)) {
+    const cloudEntry = merged[code];
+    if (!cloudEntry) {
+      merged[code] = localEntry;
+      continue;
+    }
+    const localTime = Date.parse(localEntry.updatedAt || '') || 0;
+    const cloudTime = Date.parse(cloudEntry.updatedAt || '') || 0;
+    if (localTime >= cloudTime) {
+      merged[code] = localEntry;
+    }
+  }
+  return merged;
+}
+
+/**
+ * Non-destructive merge of a cloud schools/{uid}.schedule snapshot onto the current local schedule.
+ * Preserves subcollection-backed lists/maps, freshly generated adaptiveRagPacks,
+ * and newer pupilGamification entries so stale snapshots or failed cloud writes never cause
+ * cards (such as the Green RAG Greater Depth Stretch mission) to flash and vanish.
+ */
+export function mergeScheduleFromCloud(
+  defaults: ScheduleSettings,
+  localSchedule: ScheduleSettings,
+  cloudSchedule: Partial<ScheduleSettings>
+): ScheduleSettings {
+  return {
+    ...defaults,
+    ...localSchedule,
+    ...cloudSchedule,
+    // Preserve subcollection-backed lists & operational maps if root cloud doc omits them
+    pupilSubmissions: cloudSchedule.pupilSubmissions ?? localSchedule.pupilSubmissions ?? [],
+    behaviourRecords: cloudSchedule.behaviourRecords ?? localSchedule.behaviourRecords ?? [],
+    lessonFeedback: cloudSchedule.lessonFeedback ?? localSchedule.lessonFeedback ?? [],
+    labObservations: cloudSchedule.labObservations ?? localSchedule.labObservations ?? [],
+    bugJournalEntries: cloudSchedule.bugJournalEntries ?? localSchedule.bugJournalEntries ?? [],
+    safeguardingAlerts: cloudSchedule.safeguardingAlerts ?? localSchedule.safeguardingAlerts ?? [],
+    staffAccounts: cloudSchedule.staffAccounts ?? localSchedule.staffAccounts ?? [],
+    savedExams: cloudSchedule.savedExams ?? localSchedule.savedExams ?? [],
+    actionPlans: cloudSchedule.actionPlans ?? localSchedule.actionPlans ?? [],
+    driveSavedFiles: cloudSchedule.driveSavedFiles ?? localSchedule.driveSavedFiles ?? [],
+    teacherTimetables: cloudSchedule.teacherTimetables ?? localSchedule.teacherTimetables ?? {},
+    arcadeHouseClaimsByDay:
+      cloudSchedule.arcadeHouseClaimsByDay ?? localSchedule.arcadeHouseClaimsByDay ?? {},
+    pupilActivityLogs: cloudSchedule.pupilActivityLogs ?? localSchedule.pupilActivityLogs ?? [],
+    agentActionLogs: cloudSchedule.agentActionLogs ?? localSchedule.agentActionLogs ?? [],
+    // Non-destructive merge for pupil-triggered schedule maps/lists
+    adaptiveRagPacks: mergeAdaptiveRagPacks(
+      localSchedule.adaptiveRagPacks ?? [],
+      cloudSchedule.adaptiveRagPacks ?? []
+    ),
+    pupilGamification: mergePupilGamification(
+      localSchedule.pupilGamification ?? {},
+      cloudSchedule.pupilGamification ?? {}
+    ),
+  };
+}
+

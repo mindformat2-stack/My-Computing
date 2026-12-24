@@ -23,6 +23,7 @@ interface PupilWordWallViewProps {
   allowPastLearning: boolean;
   allowWordWallAndTools: boolean;
   showArabicGlossary: boolean;
+  restrictToCurrentLesson?: boolean;
   onSelectTerm: (term: TermId, firstUnitId?: string) => void;
   onSelectUnit: (unitId: string) => void;
   onBackToLesson: () => void;
@@ -40,6 +41,7 @@ export function PupilWordWallView({
   allowPastLearning,
   allowWordWallAndTools,
   showArabicGlossary,
+  restrictToCurrentLesson = false,
   onSelectTerm,
   onSelectUnit,
   onBackToLesson,
@@ -125,7 +127,7 @@ export function PupilWordWallView({
         </div>
       </div>
 
-      {yearGroupUnits.length > 1 && (
+      {yearGroupUnits.length > 1 && !restrictToCurrentLesson && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-slate-200 bg-white p-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-bold text-slate-700 mr-1">
@@ -206,7 +208,7 @@ export function PupilWordWallView({
               }
             >
               <Layers className="h-3.5 w-3.5" />
-              {flashcardMode ? 'Exit Flashcard Practise' : 'Flashcard Practise'}
+              {flashcardMode ? 'Exit Flashcard Practice' : 'Flashcard Practice'}
             </button>
             <div className="relative flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

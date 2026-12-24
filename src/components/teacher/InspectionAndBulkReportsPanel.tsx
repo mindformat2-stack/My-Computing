@@ -23,6 +23,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { getEffectiveTermContext } from '../../data/academicCalendar';
 import type { AfLDatabase, Student, YearGroup } from '../../types/afl';
 import {
   computePupilTermAverage,
@@ -315,7 +316,9 @@ export function IndividualPupilDeepDivePanel({
 // ============================================================================
 export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
   const [yearFilter, setYearFilter] = useState<YearGroup>('Year 3');
-  const [termFilter, setTermFilter] = useState<'All Terms' | 'Term 1' | 'Term 2' | 'Term 3'>('Term 2');
+  const [termFilter, setTermFilter] = useState<'All Terms' | 'Term 1' | 'Term 2' | 'Term 3'>(
+    () => getEffectiveTermContext(db.settings.schedule).currentTerm
+  );
 
   const classesInYear = useMemo(() => {
     const set = new Set<string>();

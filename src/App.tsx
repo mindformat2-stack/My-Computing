@@ -9,6 +9,7 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { StageReveal } from './components/shared/MotionPrimitives';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
+import { TopicPlaceholderScene } from './components/shared/TopicPlaceholderScene';
 import { useAppRouter } from './hooks/useAppRouter';
 import { useScrollToTop } from './hooks/useScrollToTop';
 import { useActivePupil } from './services/domain';
@@ -24,11 +25,14 @@ const TeacherCommandCentre = lazy(() =>
 
 const LOADING_FALLBACK = (
   <div className="min-h-screen atelier-canvas flex items-center justify-center p-6">
-    <div className="studio-card px-6 py-4 text-center space-y-1">
-      <div className="font-display text-base font-extrabold text-[#2554D4]">
-        Loading MyComputing Workspace…
-      </div>
-      <p className="text-xs text-slate-500">Newton International School West Bay</p>
+    <div className="w-full max-w-lg">
+      <TopicPlaceholderScene
+        yearGroup="Year 5"
+        variant="placeholder"
+        badge="Newton International School West Bay"
+        title="Loading MyComputing Workspace…"
+        subtitle="Preparing your lessons, interactive simulators, and learning journey."
+      />
     </div>
   </div>
 );

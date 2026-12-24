@@ -24,13 +24,19 @@ interface Props {
   student: Student;
   activeUnit: Unit;
   activeLesson: Lesson;
+  restrictToCurrentLesson?: boolean;
 }
 
-export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesson }: Props) {
+export function SpacedRetrievalAndParsonsCard({
+  student,
+  activeUnit,
+  activeLesson,
+  restrictToCurrentLesson = false,
+}: Props) {
   const db = useAfLDatabase();
   const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
 
-  // 1. Spaced Retrieval Question ("Brain Boost") — freshly shuffled via Fisher-Yates every session!
+  // 1. Spaced Retrieval Question ("Brain Boost") — strictly scoped to the active lesson/unit!
   const retrievalItem = useMemo<{
     sourceLabel: string;
     prompt: string;
@@ -55,49 +61,47 @@ export function SpacedRetrievalAndParsonsCard({ student, activeUnit, activeLesso
       };
     }
 
-    const earlierLessons = db.lessons
-      .filter((l) => l.unitId === activeUnit.id && l.lessonNumber < activeLesson.lessonNumber)
-      .sort((a, b) => b.lessonNumber - a.lessonNumber);
+    // Only flashback to earlier lessons in the SAME active unit when not strictly locked to one lesson
+    if (!restrictToCurrentLesson) {
+      const earlierLessons = db.lessons
+        .filter((l) => l.unitId === activeUnit.id && l.lessonNumber < activeLesson.lessonNumber)
+        .sort((a, b) => b.lessonNumber - a.lessonNumber);
 
-    for (const l of earlierLessons) {
-      const q = l.gameData.find(isQuizQuestion) as QuizQuestion | undefined;
-      if (q) {
-        const shuf = shuffleQuestionOptions(q.options, q.correctIndex);
-        return {
-          sourceLabel: `Flashback · Lesson ${l.lessonNumber}: ${l.title}`,
-          prompt: q.prompt,
-          options: shuf.options,
-          correctIndex: shuf.correctIndex,
-          explanation: q.explanation,
-        };
+      for (const l of earlierLessons) {
+        const q = l.gameData.find(isQuizQuestion) as QuizQuestion | undefined;
+        if (q) {
+          const shuf = shuffleQuestionOptions(q.options, q.correctIndex);
+          return {
+            sourceLabel: `Unit Flashback · Lesson ${l.lessonNumber}: ${l.title}`,
+            prompt: q.prompt,
+            options: shuf.options,
+            correctIndex: shuf.correctIndex,
+            explanation: q.explanation,
+          };
+        }
       }
     }
 
-    const otherYearUnits = db.units.filter(
-      (u) => u.yearGroup === student.yearGroup && u.id !== activeUnit.id && !u.isArchived
-    );
-    for (const u of otherYearUnits) {
-      const lesson = db.lessons.find((l) => l.unitId === u.id);
-      const q = lesson?.gameData.find(isQuizQuestion) as QuizQuestion | undefined;
-      if (q && lesson) {
-        const shuf = shuffleQuestionOptions(q.options, q.correctIndex);
-        return {
-          sourceLabel: `Spaced Retrieval · ${u.title}`,
-          prompt: q.prompt,
-          options: shuf.options,
-          correctIndex: shuf.correctIndex,
-          explanation: q.explanation,
-        };
-      }
+    // For Lesson 1 or strict current-lesson mode, pull a quick check from the ACTIVE lesson itself
+    const currentLessonQuiz = activeLesson.gameData.find(isQuizQuestion) as QuizQuestion | undefined;
+    if (currentLessonQuiz) {
+      const shuf = shuffleQuestionOptions(currentLessonQuiz.options, currentLessonQuiz.correctIndex);
+      return {
+        sourceLabel: `Lesson ${activeLesson.lessonNumber} Quick Check`,
+        prompt: currentLessonQuiz.prompt,
+        options: shuf.options,
+        correctIndex: shuf.correctIndex,
+        explanation: currentLessonQuiz.explanation,
+      };
     }
+
     return null;
   }, [
     db.lessons,
-    db.units,
     db.settings.schedule.customQuestionsByLesson,
     activeLesson,
     activeUnit,
-    student.yearGroup,
+    restrictToCurrentLesson,
     liveTeacherName,
   ]);
 

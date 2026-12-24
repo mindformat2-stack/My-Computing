@@ -170,7 +170,7 @@ export function InteractiveCrumblePhysicalLab() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
-              <div className="font-bold text-slate-700">IF Color / ELSE Color</div>
+              <div className="font-bold text-slate-700">IF Colour / ELSE Colour</div>
               <div className="flex items-center gap-1.5">
                 <span className="text-[10px] text-slate-500">IF:</span>
                 {SPARKLE_COLORS.map((c) => (

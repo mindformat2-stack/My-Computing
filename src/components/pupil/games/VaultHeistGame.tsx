@@ -487,16 +487,16 @@ export function VaultHeistGame({
                     {ABILITY_TIER_META[currentQ.difficulty].shortLabel}
                   </span>
                 </div>
-                <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
+                <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#111827] break-words [overflow-wrap:anywhere]">
                   {currentQ.prompt}
                 </h3>
                 {currentQ.hint && picked === null && (
                   <button
                     type="button"
                     onClick={() => setShowHint((h) => !h)}
-                    className="text-xs font-bold text-[#2554D4] underline"
+                    className="text-left text-xs font-bold text-[#2554D4] underline whitespace-normal break-words"
                   >
-                    {showHint ? `Hint: ${currentQ.hint}` : 'Reveal Spy Decoder Hint'}
+                    {showHint ? `Hint: ${currentQ.hint}` : 'Reveal Hint'}
                   </button>
                 )}
               </div>
@@ -517,7 +517,7 @@ export function VaultHeistGame({
                       type="button"
                       disabled={picked !== null}
                       onClick={() => handleAnswer(idx)}
-                      className={`tap-bouncy text-left rounded-xl px-4 py-3 text-sm font-semibold ${cls}`}
+                      className={`tap-bouncy w-full min-w-0 text-left rounded-xl px-4 py-3 text-sm font-semibold whitespace-normal break-words [overflow-wrap:anywhere] ${cls}`}
                     >
                       {opt}
                     </button>
@@ -527,8 +527,10 @@ export function VaultHeistGame({
 
               {picked !== null && (
                 <div className="rounded-xl border-2 border-[#2554D4]/30 bg-[#F7F6F2] p-4 space-y-2.5">
-                  <p className="text-sm font-extrabold text-[#111827]">{feedback}</p>
-                  <p className="text-xs font-medium text-[#475467]">{currentQ.explanation}</p>
+                  <p className="text-sm font-extrabold text-[#111827] break-words">{feedback}</p>
+                  <p className="text-xs font-medium text-[#475467] break-words [overflow-wrap:anywhere]">
+                    {currentQ.explanation}
+                  </p>
                   <button
                     type="button"
                     onClick={handleContinueAfterQ}

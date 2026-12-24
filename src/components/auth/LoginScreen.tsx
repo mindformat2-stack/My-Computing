@@ -93,30 +93,42 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         return;
       }
 
-      await apiClient
+      const sessionRes = await apiClient
         .exchangeFirebaseSession({ idToken, role: resolvedRole })
         .catch(() => null);
 
-      const staffAccount: StaffAccount = matchedStaff ?? {
-        id: user.uid,
-        uid: user.uid,
-        email: cleanedEmail,
-        displayName: user.displayName || cleanedEmail.split('@')[0],
-        role: resolvedRole,
-        assignedClasses: [],
-        assignedYearGroups: [],
-        active: true,
-        isPrimarySuperAdmin: cleanedEmail === 'mind.format2@gmail.com',
-        createdBy: 'system',
-        createdAt: new Date().toISOString(),
-        lastLoginAt: new Date().toISOString(),
-      };
+      if (sessionRes && !sessionRes.ok && sessionRes.status === 403) {
+        setPinError(
+          sessionRes.error || 'This teacher account has been deactivated by the school Admin.'
+        );
+        return;
+      }
+
+      const authoritativeRole: TeacherRole =
+        sessionRes?.ok && sessionRes.data?.role ? sessionRes.data.role : resolvedRole;
+
+      const staffAccount: StaffAccount = matchedStaff
+        ? { ...matchedStaff, role: authoritativeRole }
+        : {
+            id: user.uid,
+            uid: user.uid,
+            email: cleanedEmail,
+            displayName: user.displayName || cleanedEmail.split('@')[0],
+            role: authoritativeRole,
+            assignedClasses: [],
+            assignedYearGroups: [],
+            active: true,
+            isPrimarySuperAdmin: cleanedEmail === 'mind.format2@gmail.com',
+            createdBy: 'system',
+            createdAt: new Date().toISOString(),
+            lastLoginAt: new Date().toISOString(),
+          };
       dataService.recordStaffLogin(staffAccount);
 
       setPasswordInput('');
       setShowPassword(false);
       setShowTeacherModal(false);
-      onTeacherLogin(resolvedRole, staffAccount);
+      onTeacherLogin(authoritativeRole, staffAccount);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       if (msg.includes('invalid-credential') || msg.includes('wrong-password') || msg.includes('user-not-found')) {
@@ -174,14 +186,20 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         setPinInput('');
         setShowPin(false);
         setShowTeacherModal(false);
-        const superAdminProfile =
-          selectedRole === 'admin'
-            ? dataService.getStaffAccounts().find((s) => s.isPrimarySuperAdmin)
-            : undefined;
-        onTeacherLogin(
-          selectedRole === 'admin' ? 'super_admin' : selectedRole,
-          superAdminProfile
-        );
+        const serverRole: TeacherRole =
+          result.data.role ?? (selectedRole === 'admin' ? 'super_admin' : selectedRole);
+        const staffAccounts = dataService.getStaffAccounts();
+        const matchedProfile =
+          (result.data.staffId
+            ? staffAccounts.find((s) => s.id === result.data?.staffId)
+            : undefined) ??
+          (result.data.email
+            ? staffAccounts.find((s) => s.email.toLowerCase() === result.data?.email?.toLowerCase())
+            : undefined) ??
+          (serverRole === 'super_admin' || serverRole === 'admin'
+            ? staffAccounts.find((s) => s.isPrimarySuperAdmin)
+            : undefined);
+        onTeacherLogin(serverRole, matchedProfile);
         return;
       }
       if (result.status === 401 || result.status === 429) {
@@ -263,22 +281,23 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       </header>
 
       {/* Main Daylight Atelier Workspace */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 items-start lg:items-center justify-center px-4 sm:px-6 pt-3 sm:pt-4 pb-6">
-        <div className="grid w-full grid-cols-1 items-start lg:items-center gap-5 lg:gap-8 lg:grid-cols-12">
-          {/* Left Editorial Identity Column (second on mobile/tablet so Pupil Sign In is above the fold) */}
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-8">
+        {/* Top Row: Pupil Sign In Hero */}
+        <div className="grid w-full grid-cols-1 items-center gap-6 lg:gap-10 lg:grid-cols-12">
+          {/* Editorial Intro (Compact & Centred on Mobile, Left-Aligned on Desktop) */}
           <motion.div
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="order-last lg:order-first flex flex-col justify-start lg:col-span-5 space-y-3 sm:space-y-3.5"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="order-last lg:order-first flex flex-col items-center text-center lg:items-start lg:text-left lg:col-span-5 space-y-3"
           >
-            <div className="flex flex-col items-start gap-2.5">
+            <div className="flex flex-col items-center lg:items-start gap-2.5">
               <LogicPrismLogo
                 variant="emblem"
                 size="lg"
-                className="h-18 w-18 sm:h-20 sm:w-20 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
+                className="h-16 w-16 sm:h-20 sm:w-20 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
               />
-              <div className="space-y-1 max-w-full">
+              <div className="space-y-1">
                 <div className="font-display text-3xl sm:text-4xl font-black tracking-tight text-[#111827] leading-none">
                   {SCHOOL_INFO.platformName}
                 </div>
@@ -288,50 +307,24 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 <p className="font-display text-sm font-bold text-[#111827]">
                   KS2 Computing Studio · Years 3–6
                 </p>
-                <div className="pt-0.5">
-                  <EducatorAttribution compact />
-                </div>
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-[#111827] leading-[1.14]">
+            <div className="space-y-2 max-w-md">
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111827] leading-[1.14] [text-wrap:balance]">
                 Your weekly Computing studio, in class and at home.
               </h1>
               <p className="text-xs sm:text-sm leading-relaxed text-[#475467]">
-                Sign in with your personal passcode to open this term’s lessons, explore key vocabulary, and track your individual progress.
+                Sign in with your personal passcode to open this week’s lesson, explore key vocabulary, and track your individual progress.
               </p>
             </div>
 
-            {/* Four-Strand Curriculum Architecture Strip (No Clipping) */}
-            <div className="border-t border-[#111827]/12 pt-3 space-y-2">
-              <p className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#475467]">
-                Four Computing Strands · Years 3–6
-              </p>
-              <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-medium text-[#111827]">
-                {Object.values(STRAND_PALETTE).map((strand) => (
-                  <div key={strand.name} className="inline-flex items-center gap-2">
-                    <span
-                      className="h-2.5 w-2.5 rounded-[3px] shrink-0"
-                      style={{ backgroundColor: strand.hex }}
-                      aria-hidden="true"
-                    />
-                    <span className="leading-snug">{strand.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-[#111827]/12 pt-2.5 text-[11.5px] font-medium text-[#475467]">
-              <span className="whitespace-nowrap">Weekly Packs</span>
-              <span className="text-[#111827]/25" aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">Teacher-only chat</span>
-              <span className="text-[#111827]/25" aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">10-min auto-lock</span>
+            <div className="pt-1 flex justify-center lg:justify-start">
+              <EducatorAttribution compact />
             </div>
           </motion.div>
 
-          {/* Right Pupil Code Login Card (first on < lg so tablet/mobile pupils sign in above the fold) */}
+          {/* Pupil Code Login Card (First on mobile/tablet so Pupil Sign In is immediately above the fold) */}
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
@@ -451,10 +444,85 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
             </div>
           </motion.div>
         </div>
+
+        {/* Symmetrical Lower Showcase Band (Uniform 4-Strand Grid + Balanced 3-Column Safeguards) */}
+        <section
+          aria-label="KS2 Computing Strands and Platform Safeguards"
+          className="border-t border-[#111827]/10 pt-6 space-y-5"
+        >
+          <div className="flex flex-col items-center text-center space-y-1.5">
+            <div className="grid grid-cols-4 gap-1.5 w-24" aria-hidden="true">
+              <span className="h-1 rounded-full bg-[#2554D4]" />
+              <span className="h-1 rounded-full bg-[#E04E32]" />
+              <span className="h-1 rounded-full bg-[#0F8B6D]" />
+              <span className="h-1 rounded-full bg-[#D98A16]" />
+            </div>
+            <p className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#475467]">
+              Four Computing Strands · Key Stage 2 (Years 3–6)
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {Object.values(STRAND_PALETTE).map((strand) => (
+              <div
+                key={strand.name}
+                className="flex flex-col items-center justify-center rounded-xl border border-[#111827]/10 bg-white/90 px-3 py-3.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] backdrop-blur-xs"
+              >
+                <span
+                  className="mb-2 h-2.5 w-8 rounded-full"
+                  style={{ backgroundColor: strand.hex }}
+                  aria-hidden="true"
+                />
+                <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827] leading-snug">
+                  {strand.name}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              {
+                title: 'Weekly Lesson Packs',
+                detail: 'Aligned directly to your class lesson plan.',
+                accent: '#2554D4',
+              },
+              {
+                title: 'Teacher-Only Messaging',
+                detail: 'Safe 1-to-1 guidance with zero peer chat.',
+                accent: '#0F8B6D',
+              },
+              {
+                title: '10-Min Auto-Lock',
+                detail: 'Protects pupil sessions on shared lab PCs.',
+                accent: '#D98A16',
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                className="flex flex-col items-center rounded-xl border border-[#111827]/10 bg-white/85 px-4 py-3 text-center backdrop-blur-xs"
+              >
+                <span
+                  className="font-display text-xs font-extrabold"
+                  style={{ color: item.accent }}
+                >
+                  {item.title}
+                </span>
+                <span className="mt-0.5 text-[11.5px] text-[#475467] leading-snug">
+                  {item.detail}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
 
-      <footer className="border-t border-[#111827]/10 bg-white/80 py-3 text-center text-[11px] font-semibold text-[#475467]">
-        © 2026–2027 Mohammed Omar. All Rights Reserved. Exclusive Intellectual Property of Mohammed Omar.
+      <footer className="border-t border-[#111827]/10 bg-white/85 py-3.5 px-4 text-center text-[11px] font-semibold text-[#475467]">
+        <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+          <span className="font-bold text-[#1E3A8A]">{SCHOOL_INFO.schoolName}</span>
+          <span className="hidden sm:inline text-[#111827]/25" aria-hidden="true">·</span>
+          <span>© 2026–2027 Mohammed Omar. All Rights Reserved.</span>
+        </div>
       </footer>
 
       {/* Teacher PIN Modal */}
