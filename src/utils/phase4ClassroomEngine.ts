@@ -2,7 +2,7 @@ import { lookupArabicComputingTerm } from '../data/arabicComputingGlossary';
 import { HOUSE_STYLE_CRESTS } from '../data/houseStyleAssets';
 import type { AfLDatabase, QuizQuestion, Student } from '../types/afl';
 import { getPupilFirstName } from './aflHelpers';
-import { deterministicShuffleOptions } from './answerShuffle';
+import { deterministicShuffleOptions } from './magicalBirds';
 import { escapePrintHtml } from './printHelper';
 import {
   BEHAVIOUR_LEVEL_META,

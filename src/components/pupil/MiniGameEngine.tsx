@@ -148,6 +148,7 @@ export function MiniGameEngine({
     });
     if (scorePct >= 60) {
       dataService.recordGamifiedCorrectAnswer(student.code, {
+        activityKey: scorePct >= 80 ? `minigame_mastery_${lesson.id}` : `minigame_pass_${lesson.id}`,
         bonusCoins: scorePct >= 80 ? 25 : 15,
         bonusGems: scorePct >= 90 ? 2 : 0,
         crackEgg: true,
@@ -214,11 +215,14 @@ export function MiniGameEngine({
     setBossSubmitted(true);
     if (bossSelected === shuffledBoss.correctIndex) {
       dataService.completeExceedingChallenge(student.code, lesson.id);
-      dataService.recordGamifiedCorrectAnswer(student.code, {
-        bonusCoins: 20,
-        bonusGems: 3,
-        crackEgg: true,
-      });
+      if (!exceedingComplete) {
+        dataService.recordGamifiedCorrectAnswer(student.code, {
+          activityKey: `boss_${lesson.id}`,
+          bonusCoins: 20,
+          bonusGems: 3,
+          crackEgg: true,
+        });
+      }
     }
   };
 

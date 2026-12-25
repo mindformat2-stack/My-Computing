@@ -778,25 +778,41 @@ export function InteractiveScratchMusicLab() {
  * 6. Y3 U6 — EVENT-DRIVEN MAZE & PEN STUDIO (SCRATCH EVENTS & ACTIONS)
  * ============================================================================ */
 export function InteractiveEventsMazeLab() {
-  const [pos, setPos] = useState({ x: 1, y: 1 });
+  const [mazeState, setMazeState] = useState<{
+    pos: { x: number; y: number };
+    trail: Array<{ x: number; y: number; color: string }>;
+  }>({
+    pos: { x: 1, y: 1 },
+    trail: [{ x: 1, y: 1, color: '#2554D4' }],
+  });
   const [penDown, setPenDown] = useState(true);
   const [penColor, setPenColor] = useState('#2554D4');
-  const [trail, setTrail] = useState<Array<{ x: number; y: number; color: string }>>([
-    { x: 1, y: 1, color: '#2554D4' },
-  ]);
+
+  const { pos, trail } = mazeState;
 
   const move = (dx: number, dy: number) => {
-    setPos((prev) => {
-      const nx = Math.max(0, Math.min(4, prev.x + dx));
-      const ny = Math.max(0, Math.min(3, prev.y + dy));
-      if (penDown) {
-        setTrail((t) => [...t, { x: nx, y: ny, color: penColor }]);
-      }
-      return { x: nx, y: ny };
+    setMazeState((prev) => {
+      const nx = Math.max(0, Math.min(4, prev.pos.x + dx));
+      const ny = Math.max(0, Math.min(3, prev.pos.y + dy));
+      const nextTrail = penDown
+        ? [
+            ...prev.trail.filter((t) => !(t.x === nx && t.y === ny)),
+            { x: nx, y: ny, color: penColor },
+          ]
+        : prev.trail;
+      return {
+        pos: { x: nx, y: ny },
+        trail: nextTrail,
+      };
     });
   };
 
   const reachedGoal = pos.x === 4 && pos.y === 3;
+  const penOptions = [
+    { hex: '#2554D4', label: 'Pen colour blue' },
+    { hex: '#E04E32', label: 'Pen colour coral' },
+    { hex: '#0F8B6D', label: 'Pen colour green' },
+  ];
 
   return (
     <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
@@ -851,7 +867,7 @@ export function InteractiveEventsMazeLab() {
             <button type="button" onClick={() => move(0, 1)} className="rounded-lg border border-slate-300 bg-white py-1.5 font-extrabold">↓ Down</button>
             <button type="button" onClick={() => move(1, 0)} className="rounded-lg border border-slate-300 bg-white py-1.5 font-extrabold">→ Right</button>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 items-center">
             <button
               type="button"
               onClick={() => setPenDown((v) => !v)}
@@ -861,21 +877,27 @@ export function InteractiveEventsMazeLab() {
             >
               Pen: {penDown ? 'Down ✎' : 'Up'}
             </button>
-            {['#2554D4', '#E04E32', '#0F8B6D'].map((hex) => (
+            {penOptions.map(({ hex, label }) => (
               <button
                 key={hex}
                 type="button"
+                aria-label={label}
+                aria-pressed={penColor === hex}
                 onClick={() => setPenColor(hex)}
-                className="h-6 w-6 rounded-full border-2 border-white shadow-xs"
+                className={`h-6 w-6 rounded-full border-2 border-white shadow-xs transition-shadow ${
+                  penColor === hex ? 'ring-2 ring-offset-1 ring-slate-900' : ''
+                }`}
                 style={{ backgroundColor: hex }}
               />
             ))}
             <button
               type="button"
-              onClick={() => {
-                setPos({ x: 1, y: 1 });
-                setTrail([{ x: 1, y: 1, color: penColor }]);
-              }}
+              onClick={() =>
+                setMazeState({
+                  pos: { x: 1, y: 1 },
+                  trail: [{ x: 1, y: 1, color: penColor }],
+                })
+              }
               className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-bold"
             >
               Clear Stage

@@ -4754,6 +4754,7 @@ class AfLDataService {
   public recordGamifiedCorrectAnswer(
     studentCode: string,
     opts?: {
+      activityKey?: string;
       bonusCoins?: number;
       bonusGems?: number;
       fragments?: number;
@@ -4773,11 +4774,39 @@ class AfLDataService {
       this.recordQuestionOutcome(studentCode, opts.questionId, true);
     }
     const prev = this.getPupilGamification(studentCode);
+    const claimed = prev.claimedActivityKeys ?? [];
+    if (opts?.activityKey && claimed.includes(opts.activityKey)) {
+      return {
+        nextState: prev,
+        coinsAwarded: 0,
+        gemsAwarded: 0,
+        streakBonus: 0,
+        eggCracked: false,
+      };
+    }
+
+    const rateCheck = evaluateRewardRateLimit(prev, {
+      isRepeatable: !opts?.activityKey,
+    });
+    if (!rateCheck.allowed) {
+      return {
+        nextState: prev,
+        coinsAwarded: 0,
+        gemsAwarded: 0,
+        streakBonus: 0,
+        eggCracked: false,
+      };
+    }
+
     const nextStreak = prev.streak + 1;
     const streakBonus = nextStreak > 0 && nextStreak % 3 === 0 ? 15 : 0;
     const tierBonus = opts?.difficulty === 'stretch' ? 10 : opts?.difficulty === 'core' ? 4 : 0;
-    const coinsAwarded = (opts?.bonusCoins ?? 10) + streakBonus + tierBonus;
-    const gemsAwarded = (opts?.bonusGems ?? 0) + (nextStreak > 0 && nextStreak % 5 === 0 ? 2 : 0);
+    const rawCoins = (opts?.bonusCoins ?? 10) + streakBonus + tierBonus;
+    const rawGems = (opts?.bonusGems ?? 0) + (nextStreak > 0 && nextStreak % 5 === 0 ? 2 : 0);
+    const rawXp = 8 + (opts?.difficulty === 'stretch' ? 6 : 0);
+    const clamped = clampSingleRewardDelta(rawCoins, rawGems, rawXp);
+    const coinsAwarded = clamped.coins;
+    const gemsAwarded = clamped.gems;
     const shouldCrack = opts?.crackEgg !== false;
     const nextEggStage = shouldCrack
       ? (Math.min(4, prev.eggStage + 1) as 0 | 1 | 2 | 3 | 4)
@@ -4789,7 +4818,7 @@ class AfLDataService {
       label: opts?.label ?? (streakBonus > 0 ? `${nextStreak}× Answer Streak!` : 'Correct Computing Answer'),
       coins: coinsAwarded,
       gems: gemsAwarded,
-      xp: 8 + (opts?.difficulty === 'stretch' ? 6 : 0),
+      xp: clamped.xp,
       createdAt: new Date().toISOString(),
     };
 
@@ -4802,7 +4831,11 @@ class AfLDataService {
       streak: nextStreak,
       totalCorrectAnswers: prev.totalCorrectAnswers + 1,
       activityXpBonus: (prev.activityXpBonus ?? 0) + entry.xp,
+      claimedActivityKeys: opts?.activityKey ? [...claimed, opts.activityKey] : claimed,
       recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
+      dailyRewardDate: rateCheck.nextDailyDate,
+      dailyRewardCount: rateCheck.nextDailyCount,
+      lastRewardAtMs: rateCheck.nowMs,
       updatedAt: new Date().toISOString(),
     };
 

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import { createSeedDatabase } from '../../data/seedData';
+import { dataService } from '../../services/dataService';
 import {
   CATEGORY_SUBFOLDER,
   DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID,
@@ -194,4 +197,48 @@ test('SEND Accessibility preferences persist cleanly through sanitiseStudentProf
   assert.equal(clean.accessibility?.readingRuler, true);
   assert.equal(clean.accessibility?.extraTimeNoPressure, true);
   assert.equal(clean.accessibility?.calmFocusMode, true);
+});
+
+test('firestore.rules isValidAccessibility permits SEND readingOverlay, readingRuler, and extraTimeNoPressure', () => {
+  const rulesText = fs.readFileSync(path.resolve(process.cwd(), 'firestore.rules'), 'utf8');
+  const match = rulesText.match(/function isValidAccessibility\(acc\)\s*\{[\s\S]*?\n\s*\}/);
+  assert.ok(match, 'isValidAccessibility function must exist in firestore.rules');
+  const body = match[0];
+  assert.ok(body.includes("'readingOverlay'"), 'readingOverlay must be allowed');
+  assert.ok(body.includes("'readingRuler'"), 'readingRuler must be allowed');
+  assert.ok(body.includes("'extraTimeNoPressure'"), 'extraTimeNoPressure must be allowed');
+  assert.ok(body.includes("['none', 'cream', 'soft-blue', 'soft-mint']"));
+});
+
+test('recordGamifiedCorrectAnswer enforces activityKey deduplication, reward clamping, and rapid-replay cooldown', () => {
+  const code = `TEST_AC_${Date.now()}`;
+
+  const first = dataService.recordGamifiedCorrectAnswer(code, {
+    activityKey: 'minigame_mastery_y3-u1-l1',
+    bonusCoins: 5000,
+    bonusGems: 99,
+    crackEgg: true,
+  });
+  assert.equal(first.coinsAwarded, ANTI_CHEAT_LIMITS.MAX_SINGLE_REWARD_COINS);
+  assert.equal(first.gemsAwarded, ANTI_CHEAT_LIMITS.MAX_SINGLE_REWARD_GEMS);
+  assert.ok(first.nextState.claimedActivityKeys?.includes('minigame_mastery_y3-u1-l1'));
+
+  // Replaying same activityKey must grant zero rewards
+  const dup = dataService.recordGamifiedCorrectAnswer(code, {
+    activityKey: 'minigame_mastery_y3-u1-l1',
+    bonusCoins: 25,
+    bonusGems: 2,
+    crackEgg: true,
+  });
+  assert.equal(dup.coinsAwarded, 0);
+  assert.equal(dup.gemsAwarded, 0);
+  assert.equal(dup.eggCracked, false);
+
+  // Rapid repeatable call immediately after must be blocked by cooldown
+  const spam = dataService.recordGamifiedCorrectAnswer(code, {
+    bonusCoins: 20,
+    bonusGems: 1,
+  });
+  assert.equal(spam.coinsAwarded, 0);
+  assert.equal(spam.gemsAwarded, 0);
 });

@@ -721,6 +721,8 @@ export function InteractiveSpreadsheetFormulaLab() {
   const sumTotal = rowTotals.reduce((a, b) => a + b, 0);
   const avgTotal = Math.round((sumTotal / rows.length) * 10) / 10;
   const maxTotal = Math.max(...rowTotals);
+  const minTotal = Math.min(...rowTotals);
+  const countTotal = rowTotals.length;
 
   const normalized = totalFormula.trim().toUpperCase().replace(/\s+/g, '');
   const evaluated =
@@ -730,7 +732,11 @@ export function InteractiveSpreadsheetFormulaLab() {
         ? { value: `${avgTotal} QAR`, ok: true, msg: 'Nice! =AVERAGE(D2:D5) computes the mean item spend.' }
         : normalized === '=MAX(D2:D5)'
           ? { value: `${maxTotal} QAR`, ok: true, msg: 'Great! =MAX(D2:D5) finds the most expensive line item.' }
-          : { value: '#FORMULA?', ok: false, msg: 'Try =SUM(D2:D5), =AVERAGE(D2:D5), or =MAX(D2:D5)!' };
+          : normalized === '=MIN(D2:D5)'
+            ? { value: `${minTotal} QAR`, ok: true, msg: 'Well done! =MIN(D2:D5) finds the lowest line item cost.' }
+            : normalized === '=COUNT(D2:D5)'
+              ? { value: `${countTotal} items`, ok: true, msg: 'Spot on! =COUNT(D2:D5) counts how many cells contain numbers.' }
+              : { value: '#FORMULA?', ok: false, msg: 'Try =SUM(D2:D5), =AVERAGE(D2:D5), =MAX(D2:D5), =MIN(D2:D5), or =COUNT(D2:D5)!' };
 
   return (
     <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
@@ -739,8 +745,8 @@ export function InteractiveSpreadsheetFormulaLab() {
           <Table className="h-4 w-4 text-[#0F8B6D]" />
           <span>Interactive Formula Spreadsheet Lab (No Excel / Sheets Required)</span>
         </div>
-        <div className="flex gap-1">
-          {['=SUM(D2:D5)', '=AVERAGE(D2:D5)', '=MAX(D2:D5)'].map((f) => (
+        <div className="flex flex-wrap gap-1">
+          {['=SUM(D2:D5)', '=AVERAGE(D2:D5)', '=MAX(D2:D5)', '=MIN(D2:D5)', '=COUNT(D2:D5)'].map((f) => (
             <button
               key={f}
               type="button"
@@ -793,7 +799,11 @@ export function InteractiveSpreadsheetFormulaLab() {
                     value={row.qty}
                     onChange={(e) =>
                       setRows((prev) =>
-                        prev.map((r, i) => (i === idx ? { ...r, qty: Math.max(0, Number(e.target.value)) } : r))
+                        prev.map((r, i) =>
+                          i === idx
+                            ? { ...r, qty: Math.min(50, Math.max(0, Math.floor(Number(e.target.value) || 0))) }
+                            : r
+                        )
                       )
                     }
                     className="w-16 rounded border border-slate-300 px-1.5 py-0.5 text-xs font-bold"

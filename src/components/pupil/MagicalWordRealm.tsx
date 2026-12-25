@@ -765,6 +765,25 @@ function RuneLetterForgeArena({
 // ============================================================================
 // MODE 3: AI RIDDLE WEAVER (Gemini AI Dynamic Magical Quest + AI Voice!)
 // ============================================================================
+function shuffleWordQuestOptions(options: string[], correctIndex: number): {
+  options: string[];
+  correctIndex: number;
+} {
+  if (!Array.isArray(options) || options.length <= 1) {
+    return { options: Array.isArray(options) ? [...options] : [], correctIndex: 0 };
+  }
+  const indexed = options.map((text, idx) => ({ text, isCorrect: idx === correctIndex }));
+  for (let i = indexed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+  }
+  const nextCorrect = indexed.findIndex((item) => item.isCorrect);
+  return {
+    options: indexed.map((item) => item.text),
+    correctIndex: nextCorrect >= 0 ? nextCorrect : 0,
+  };
+}
+
 function AiRiddleWeaverArena({
   unit,
   onEarnStars,
@@ -795,15 +814,33 @@ function AiRiddleWeaverArena({
         wordWall: unit.wordWall,
       });
       if (!data.riddles || data.riddles.length === 0) {
-        throw new Error('Could not conjure riddles right now. Please try again.');
+        throw new Error('Could not load a new riddle quest right now. Please try again.');
       }
-      setQuest(data);
+      const shuffledQuest: AiWordQuestPack = {
+        ...data,
+        riddles: data.riddles.map((r) => {
+          const mixed = shuffleWordQuestOptions(r.options, r.correctIndex);
+          return { ...r, options: mixed.options, correctIndex: mixed.correctIndex };
+        }),
+        bossSpell: (() => {
+          const mixedBoss = shuffleWordQuestOptions(
+            data.bossSpell.options,
+            data.bossSpell.correctIndex
+          );
+          return {
+            ...data.bossSpell,
+            options: mixedBoss.options,
+            correctIndex: mixedBoss.correctIndex,
+          };
+        })(),
+      };
+      setQuest(shuffledQuest);
       setStep(0);
       setPicked(null);
       setCorrectTotal(0);
       magicSoundFx.playSpellMatch(2);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not reach Gemini AI right now.');
+      setError(err instanceof Error ? err.message : 'Could not load a new riddle quest right now.');
     } finally {
       setLoading(false);
     }
@@ -845,10 +882,10 @@ function AiRiddleWeaverArena({
         </div>
         <div className="space-y-1.5 max-w-xl mx-auto">
           <h3 className="font-display text-xl font-extrabold text-slate-900">
-            Gemini AI Riddle Weaver — {unit.title}
+            Computing Riddle Quest — {unit.title}
           </h3>
           <p className="text-sm leading-relaxed text-slate-700">
-            Let Gemini AI invent a brand-new set of enchanted computing riddles, funny memory rhymes, real-world stories, and a Boss Spell Challenge using your exact {unit.yearGroup} Word Wall!
+            Create a fresh set of computing riddles, memory rhymes, real-world examples, and a Boss Challenge using your Word Wall for {unit.yearGroup}!
           </p>
         </div>
 
