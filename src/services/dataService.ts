@@ -6357,6 +6357,11 @@ class AfLDataService {
     toolName: string;
     reflection: string;
     snapshotDataUrl?: string;
+    fileName?: string;
+    fileMimeType?: string;
+    fileSizeBytes?: number;
+    fileDriveUrl?: string;
+    fileDriveId?: string;
   }): PupilWorkSubmission {
     const db = this.load();
     const now = new Date().toISOString();
@@ -6380,6 +6385,20 @@ class AfLDataService {
       params.snapshotDataUrl && params.snapshotDataUrl.length <= 45000
         ? params.snapshotDataUrl
         : undefined;
+    const safeFileName = params.fileName?.trim().slice(0, 160) || undefined;
+    const safeFileMimeType = params.fileMimeType?.trim().slice(0, 120) || undefined;
+    const safeFileSizeBytes =
+      typeof params.fileSizeBytes === 'number' &&
+      Number.isFinite(params.fileSizeBytes) &&
+      params.fileSizeBytes >= 0 &&
+      params.fileSizeBytes <= 15_000_000
+        ? Math.round(params.fileSizeBytes)
+        : undefined;
+    const safeFileDriveUrl =
+      params.fileDriveUrl && /^https:\/\//.test(params.fileDriveUrl.trim())
+        ? params.fileDriveUrl.trim().slice(0, 500)
+        : undefined;
+    const safeFileDriveId = params.fileDriveId?.trim().slice(0, 160) || undefined;
 
     const submission: PupilWorkSubmission = {
       id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -6393,6 +6412,11 @@ class AfLDataService {
       toolName: cleanTool,
       reflection: cleanReflection,
       ...(safeSnapshot ? { snapshotDataUrl: safeSnapshot } : {}),
+      ...(safeFileName ? { fileName: safeFileName } : {}),
+      ...(safeFileMimeType ? { fileMimeType: safeFileMimeType } : {}),
+      ...(safeFileSizeBytes !== undefined ? { fileSizeBytes: safeFileSizeBytes } : {}),
+      ...(safeFileDriveUrl ? { fileDriveUrl: safeFileDriveUrl } : {}),
+      ...(safeFileDriveId ? { fileDriveId: safeFileDriveId } : {}),
       submittedAt: now,
     };
 

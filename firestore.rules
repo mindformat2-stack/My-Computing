@@ -1082,7 +1082,7 @@ service cloud.firestore {
       // 10. Pupil Work Submissions (1-Click Submit to Mr. Mohammed Omar)
       function isValidPupilSubmission(d) {
         return d is map
-          && d.size() <= 18
+          && d.size() <= 23
           && d.keys().hasAll([
             'id', 'studentCode', 'studentName', 'className', 'yearGroup',
             'unitId', 'lessonId', 'lessonTitle', 'toolName', 'reflection',
@@ -1091,7 +1091,8 @@ service cloud.firestore {
           && d.keys().hasOnly([
             'id', 'studentCode', 'studentName', 'className', 'yearGroup',
             'unitId', 'lessonId', 'lessonTitle', 'toolName', 'reflection',
-            'snapshotDataUrl', 'submittedAt', 'verifiedByTeacher',
+            'snapshotDataUrl', 'fileName', 'fileMimeType', 'fileSizeBytes',
+            'fileDriveUrl', 'fileDriveId', 'submittedAt', 'verifiedByTeacher',
             'teacherStarAwarded', 'teacherFeedbackSent',
             'ownerUid', 'createdAt', 'updatedAt'
           ])
@@ -1106,6 +1107,11 @@ service cloud.firestore {
           && d.toolName is string && d.toolName.size() <= 100
           && d.reflection is string && d.reflection.size() <= 400
           && (!('snapshotDataUrl' in d) || d.snapshotDataUrl == null || (d.snapshotDataUrl is string && d.snapshotDataUrl.size() <= 50000))
+          && (!('fileName' in d) || d.fileName == null || (d.fileName is string && d.fileName.size() <= 160))
+          && (!('fileMimeType' in d) || d.fileMimeType == null || (d.fileMimeType is string && d.fileMimeType.size() <= 120))
+          && (!('fileSizeBytes' in d) || d.fileSizeBytes == null || (d.fileSizeBytes is int && d.fileSizeBytes >= 0 && d.fileSizeBytes <= 15000000))
+          && (!('fileDriveUrl' in d) || d.fileDriveUrl == null || (d.fileDriveUrl is string && d.fileDriveUrl.size() <= 500))
+          && (!('fileDriveId' in d) || d.fileDriveId == null || (d.fileDriveId is string && d.fileDriveId.size() <= 160))
           && d.submittedAt is string && d.submittedAt.size() <= 40
           && (!('verifiedByTeacher' in d) || d.verifiedByTeacher == null || d.verifiedByTeacher is bool)
           && (!('teacherStarAwarded' in d) || d.teacherStarAwarded == null || d.teacherStarAwarded is bool)

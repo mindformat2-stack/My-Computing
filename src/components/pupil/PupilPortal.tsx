@@ -115,9 +115,6 @@ import { SpacedRetrievalAndParsonsCard } from './SpacedRetrievalAndParsonsCard';
 const AchievementGalleryView = lazy(() =>
   import('./AchievementGalleryView').then((m) => ({ default: m.AchievementGalleryView }))
 );
-const AviaryAndMarketView = lazy(() =>
-  import('./AviaryAndMarketView').then((m) => ({ default: m.AviaryAndMarketView }))
-);
 const CreativeStudioHub = lazy(() =>
   import('./CreativeStudioHub').then((m) => ({ default: m.CreativeStudioHub }))
 );
@@ -129,15 +126,6 @@ const PupilTrophyRoom = lazy(() =>
 );
 const BugBusterDefenseGame = lazy(() =>
   import('./games/BugBusterDefenseGame').then((m) => ({ default: m.BugBusterDefenseGame }))
-);
-const SkyDashGame = lazy(() =>
-  import('./games/SkyDashGame').then((m) => ({ default: m.SkyDashGame }))
-);
-const TreasureHuntGame = lazy(() =>
-  import('./games/TreasureHuntGame').then((m) => ({ default: m.TreasureHuntGame }))
-);
-const VaultHeistGame = lazy(() =>
-  import('./games/VaultHeistGame').then((m) => ({ default: m.VaultHeistGame }))
 );
 const AlgorithmMazeRunnerGame = lazy(() =>
   import('./games/ExtraComputingGames').then((m) => ({ default: m.AlgorithmMazeRunnerGame }))
@@ -152,7 +140,6 @@ const BinaryBlitzGame = lazy(() =>
 type PupilTab =
   | 'pack'
   | 'games'
-  | 'aviary'
   | 'gallery'
   | 'journey'
   | 'wordwall'
@@ -167,7 +154,6 @@ type ToolsSubTab = 'scratch' | 'ks2-tools';
 const VALID_PUPIL_TABS: readonly PupilTab[] = [
   'pack',
   'games',
-  'aviary',
   'gallery',
   'journey',
   'wordwall',
@@ -186,7 +172,8 @@ function parsePupilHashRoute(studentCode: string): {
   try {
     const parts = window.location.hash.replace(/^#\/?/, '').split('/');
     if (parts[0] === 'pupil' && parts[1] === studentCode) {
-      const tab = VALID_PUPIL_TABS.includes(parts[2] as PupilTab) ? (parts[2] as PupilTab) : null;
+      const rawTab = parts[2] === 'aviary' ? 'gallery' : parts[2];
+      const tab = VALID_PUPIL_TABS.includes(rawTab as PupilTab) ? (rawTab as PupilTab) : null;
       const subTab = VALID_LESSON_SUBTABS.includes(parts[3] as LessonSubTab)
         ? (parts[3] as LessonSubTab)
         : null;
@@ -347,6 +334,7 @@ export function PupilPortal({
   const [showNotificationsModal, setShowNotificationsModal] = useState(false);
   const [showTeacherMessageModal, setShowTeacherMessageModal] = useState(false);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
+  const [showMoreAa, setShowMoreAa] = useState(false);
   const [activeGameWindow, setActiveGameWindow] = useState<ActiveGameId>(null);
   const [rulerY, setRulerY] = useState<number>(220);
 
@@ -1073,10 +1061,7 @@ export function PupilPortal({
   );
 
   const totalGameHighScores =
-    pupilGamification.gameHighScores.treasureHunt +
-    pupilGamification.gameHighScores.skyDash +
     pupilGamification.gameHighScores.bugBuster +
-    pupilGamification.gameHighScores.vaultHeist +
     (pupilGamification.gameHighScores.packetPost ?? 0) +
     (pupilGamification.gameHighScores.mazeRunner ?? 0) +
     (pupilGamification.gameHighScores.phishGuard ?? 0) +
@@ -1128,11 +1113,13 @@ export function PupilPortal({
 
   const isLearnHub =
     activeTab === 'pack' ||
-    activeTab === 'journey' ||
     activeTab === 'wordwall' ||
     activeTab === 'scratch';
+  const isPlayHub =
+    activeTab === 'games' ||
+    activeTab === 'studio' ||
+    activeTab === 'journey';
   const isRewardsHub =
-    activeTab === 'aviary' ||
     activeTab === 'gallery' ||
     activeTab === 'trophies' ||
     activeTab === 'profile';
@@ -1156,10 +1143,13 @@ export function PupilPortal({
     controls.requireLessonBeforeGames &&
     !activeLessonUnlock.unlocked;
 
+  const combinedHelpBadge =
+    unreadNotificationCount + (controls.allowStudentMessages ? unreadTeacherRepliesCount : 0);
+
   const primaryHubs = [
     {
       id: 'learn' as const,
-      label: 'Learn',
+      label: 'My Lesson',
       icon: BookOpen,
       active: isLearnHub,
       activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
@@ -1171,9 +1161,9 @@ export function PupilPortal({
     },
     {
       id: 'play' as const,
-      label: !controls.allowGames ? 'Paused' : 'Games',
+      label: 'Play & Create',
       icon: Gamepad2,
-      active: activeTab === 'games',
+      active: isPlayHub,
       activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
       idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
       onClick: () => {
@@ -1182,21 +1172,9 @@ export function PupilPortal({
       },
     },
     {
-      id: 'create' as const,
-      label: 'Create',
-      icon: Palette,
-      active: activeTab === 'studio',
-      activeClass: 'border-[#8A1538] bg-[#8A1538] text-white shadow-sm',
-      idleClass: 'border-[#8A1538]/30 bg-white text-[#111827] hover:bg-rose-50',
-      onClick: () => {
-        setActiveTab('studio');
-        setShowAccessibilityMenu(false);
-      },
-    },
-    {
       id: 'rewards' as const,
-      label: 'Rewards',
-      icon: Award,
+      label: 'My Rewards',
+      icon: Trophy,
       active: isRewardsHub,
       activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
       idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
@@ -1246,10 +1224,31 @@ export function PupilPortal({
         />
       )}
 
-      {/* Clean 4-Hub Kid-First Header (Zero Hidden More Dropdown) */}
+      {/* Clean Single Top Bar: Brand + Student Name | 3 Big Tabs | Help, Aa, Exit */}
       <header className="studio-header no-print">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
-          <SchoolBrandMark compact showTagline={false} subtitle="NIS West Bay" />
+          <div className="flex items-center gap-2 min-w-0">
+            <SchoolBrandMark compact showTagline={false} subtitle="" />
+            <button
+              type="button"
+              onClick={() => openSecondaryTab('profile')}
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-left transition-colors hover:border-[#2554D4] min-w-0"
+              title="Open My Profile"
+            >
+              <ProfileAvatar
+                name={greetingName}
+                avatarDataUrl={liveStudent.profile?.avatarDataUrl}
+                avatarPresetId={liveStudent.profile?.avatarPresetId}
+                size="xs"
+              />
+              <span className="font-display text-xs font-extrabold text-[#111827] truncate max-w-[110px]">
+                {greetingName}
+              </span>
+              <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 border border-slate-200">
+                {liveStudent.className}
+              </span>
+            </button>
+          </div>
 
           <nav
             aria-label="Primary pupil navigation"
@@ -1271,16 +1270,34 @@ export function PupilPortal({
                   {hub.id === 'play' && gamesLocked && (
                     <Lock className="h-3 w-3 opacity-70 shrink-0" />
                   )}
-                  {hub.id === 'rewards' && pupilGamification.eggStage === 4 && (
-                    <span className="inline-flex h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
-                  )}
                 </button>
               );
             })}
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {/* Global Sound Effects Mute / Silent Lab Indicator */}
+            {/* Unified Help, Notices & Teacher Message button */}
+            <button
+              type="button"
+              onClick={() => openSecondaryTab('help')}
+              className={`relative inline-flex min-h-[44px] lg:min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                activeTab === 'help'
+                  ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#0F8B6D]'
+              }`}
+              title="Help, Notices & Message Teacher"
+              aria-label="Help, Notices and Message Teacher"
+            >
+              <HelpCircle className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Help</span>
+              {combinedHelpBadge > 0 && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
+                  {combinedHelpBadge}
+                </span>
+              )}
+            </button>
+
+            {/* Sound Mute Icon */}
             <button
               type="button"
               disabled={Boolean(db.settings.schedule.mutePupilAudio)}
@@ -1288,10 +1305,10 @@ export function PupilPortal({
               aria-label={audioMuted ? 'Unmute sound effects' : 'Mute sound effects'}
               title={
                 db.settings.schedule.mutePupilAudio
-                  ? 'Silent Lab Mode is ON (teacher muted room audio)'
+                  ? 'Sound muted by teacher'
                   : audioMuted
-                    ? 'Sound effects muted — click to unmute'
-                    : 'Mute sound effects'
+                    ? 'Turn sound on'
+                    : 'Mute sound'
               }
               className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center justify-center rounded-xl border-2 px-2 text-xs font-extrabold transition-colors shrink-0 ${
                 audioMuted
@@ -1302,14 +1319,14 @@ export function PupilPortal({
               {audioMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
 
-            {/* Aa EAL / SEND Accessibility Toolbar */}
+            {/* Simplified Aa Reading & SEND Support Menu (3 quick buttons + More) */}
             <div className="relative">
               <button
                 type="button"
                 onClick={() => setShowAccessibilityMenu((prev) => !prev)}
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
-                title="Reading & Accessibility Settings (Aa)"
+                title="Reading & Support (Aa)"
                 className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
                     ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
@@ -1333,7 +1350,7 @@ export function PupilPortal({
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-display text-xs font-extrabold text-[#111827]">
-                      Reading &amp; SEND Support (Aa)
+                      Reading Help (Aa)
                     </span>
                     <button
                       type="button"
@@ -1345,75 +1362,23 @@ export function PupilPortal({
                     </button>
                   </div>
 
-                  {/* Dyslexia / Visual Stress Coloured Overlay Selector */}
-                  <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-2.5 space-y-1.5">
-                    <div className="text-[11px] font-extrabold text-slate-800">
-                      Reading Colour Tint (Visual Stress)
-                    </div>
-                    <div className="grid grid-cols-4 gap-1">
-                      {(
-                        [
-                          { id: 'none', label: 'Off', swatch: 'bg-white' },
-                          { id: 'cream', label: 'Cream', swatch: 'bg-[#FFFBEB]' },
-                          { id: 'soft-blue', label: 'Blue', swatch: 'bg-[#EFF6FF]' },
-                          { id: 'soft-mint', label: 'Mint', swatch: 'bg-[#ECFDF5]' },
-                        ] as const
-                      ).map((tint) => {
-                        const active = (accessibilityPrefs.readingOverlay ?? 'none') === tint.id;
-                        return (
-                          <button
-                            key={tint.id}
-                            type="button"
-                            onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
-                            className={`rounded-lg border px-1.5 py-1 text-[10px] font-extrabold transition-all ${tint.swatch} ${
-                              active
-                                ? 'border-[#2554D4] ring-2 ring-[#2554D4]/30 text-[#1E3A8A]'
-                                : 'border-slate-300 text-slate-700'
-                            }`}
-                          >
-                            {tint.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
+                  {/* 3 One-Tap Quick Options */}
                   {(
                     [
                       {
                         key: 'readingFriendly' as const,
-                        label: 'Easy Reading Spacing',
-                        desc: 'Wider letters & lines for dyslexia support',
-                      },
-                      {
-                        key: 'readingRuler' as const,
-                        label: 'Reading Focus Ruler',
-                        desc: 'Highlight bar follows your pointer line by line',
-                      },
-                      {
-                        key: 'extraTimeNoPressure' as const,
-                        label: 'Extra Time (No Pressure)',
-                        desc: 'Hides countdown pressure timers',
-                      },
-                      {
-                        key: 'highContrast' as const,
-                        label: 'High-Contrast Mode',
-                        desc: 'Strong dark text & clear borders',
-                      },
-                      {
-                        key: 'reducedMotion' as const,
-                        label: 'Calm Motion',
-                        desc: 'Turns off fast movement',
+                        label: 'Easy Reading',
+                        desc: 'Wider letters and spacing',
                       },
                       {
                         key: 'arabicGlossary' as const,
-                        label: 'Arabic Word Help (العربية)',
-                        desc: 'Shows Arabic computing words & hints',
+                        label: 'Arabic Help (العربية)',
+                        desc: 'Show Arabic word meanings',
                       },
                       {
                         key: 'calmFocusMode' as const,
-                        label: 'Simple Single-Card View',
-                        desc: 'Hides extra bars to stay calm & focused',
+                        label: 'Calm Mode',
+                        desc: 'Hide extra bars to focus',
                       },
                     ] as const
                   ).map((opt) => {
@@ -1423,7 +1388,7 @@ export function PupilPortal({
                         key={opt.key}
                         type="button"
                         onClick={() => toggleAccessibilityPref(opt.key)}
-                        className={`flex w-full min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                        className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                           enabled
                             ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
                             : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:bg-slate-100'
@@ -1443,6 +1408,102 @@ export function PupilPortal({
                       </button>
                     );
                   })}
+
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreAa((v) => !v)}
+                    className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-extrabold text-[#2554D4] hover:bg-blue-50"
+                  >
+                    <span>More reading options</span>
+                    {showMoreAa ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  </button>
+
+                  {showMoreAa && (
+                    <div className="space-y-2 pt-1">
+                      <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-2.5 space-y-1.5">
+                        <div className="text-[11px] font-extrabold text-slate-800">
+                          Page Colour Tint
+                        </div>
+                        <div className="grid grid-cols-4 gap-1">
+                          {(
+                            [
+                              { id: 'none', label: 'Off', swatch: 'bg-white' },
+                              { id: 'cream', label: 'Cream', swatch: 'bg-[#FFFBEB]' },
+                              { id: 'soft-blue', label: 'Blue', swatch: 'bg-[#EFF6FF]' },
+                              { id: 'soft-mint', label: 'Mint', swatch: 'bg-[#ECFDF5]' },
+                            ] as const
+                          ).map((tint) => {
+                            const active = (accessibilityPrefs.readingOverlay ?? 'none') === tint.id;
+                            return (
+                              <button
+                                key={tint.id}
+                                type="button"
+                                onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
+                                className={`rounded-lg border px-1.5 py-1 text-[10px] font-extrabold transition-all ${tint.swatch} ${
+                                  active
+                                    ? 'border-[#2554D4] ring-2 ring-[#2554D4]/30 text-[#1E3A8A]'
+                                    : 'border-slate-300 text-slate-700'
+                                }`}
+                              >
+                                {tint.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {(
+                        [
+                          {
+                            key: 'readingRuler' as const,
+                            label: 'Reading Focus Ruler',
+                            desc: 'Line highlight follows pointer',
+                          },
+                          {
+                            key: 'extraTimeNoPressure' as const,
+                            label: 'Extra Time (No Timers)',
+                            desc: 'Hides countdown timers',
+                          },
+                          {
+                            key: 'highContrast' as const,
+                            label: 'High Contrast',
+                            desc: 'Strong dark text & borders',
+                          },
+                          {
+                            key: 'reducedMotion' as const,
+                            label: 'Less Movement',
+                            desc: 'Turns off animations',
+                          },
+                        ] as const
+                      ).map((opt) => {
+                        const enabled = accessibilityPrefs[opt.key];
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => toggleAccessibilityPref(opt.key)}
+                            className={`flex w-full min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                              enabled
+                                ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
+                                : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:bg-slate-100'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
+                              <div className="text-[10px] text-slate-500">{opt.desc}</div>
+                            </div>
+                            <span
+                              className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
+                                enabled ? 'bg-[#0F8B6D] text-white' : 'bg-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {enabled ? 'ON' : 'OFF'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1458,7 +1519,6 @@ export function PupilPortal({
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Teacher</span>
-                <span className="sm:hidden">Back</span>
               </button>
             )}
             <button
@@ -1467,14 +1527,13 @@ export function PupilPortal({
               className="studio-btn-primary min-h-[44px] lg:min-h-[38px] text-[11px] sm:text-xs px-3 whitespace-nowrap shrink-0"
             >
               <Lock className="h-3.5 w-3.5 shrink-0" />
-              <span className="hidden sm:inline">Sign Out</span>
-              <span className="sm:hidden">Exit</span>
+              <span>Exit</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Teacher-Pushed Classroom Focus Signal (Strictly hidden on login until teacher explicitly pushes it) */}
+      {/* Teacher-Pushed Classroom Focus Signal */}
       {activePushedFocusSignal?.mode === 'eyes-front' && (
         <div
           role="status"
@@ -1492,7 +1551,7 @@ export function PupilPortal({
           className="no-print border-b-2 border-emerald-700 bg-emerald-800 px-4 py-2.5 text-center text-white shadow-sm"
         >
           <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-xs sm:text-sm font-extrabold tracking-wide">
-            Quiet Coding — Work calmly on your PC and use Silent Hand if you need help
+            Quiet Coding — Work calmly and use Help if you are stuck
           </p>
         </div>
       )}
@@ -1508,9 +1567,7 @@ export function PupilPortal({
         </div>
       )}
 
-      {/* Passive teacher classroomFocusLight is intentionally never pushed to pupils or home sessions */}
-
-      {/* Synced Live Virtual Classroom Bar (Whiteboard, Online Call, Pushed Simulators/Visual Aids & Live Assessments) */}
+      {/* Synced Live Virtual Classroom Bar (appears ONLY when teacher goes live) */}
       <PupilVirtualClassroomBar
         student={liveStudent}
         onLaunchActivity={(activity: VirtualPushedActivity) => {
@@ -1539,12 +1596,12 @@ export function PupilPortal({
         }}
       />
 
-      {/* Mobile/iPad Clean 4-Hub Navigation Bar (Matches Desktop 1-to-1, 48px Touch Targets, Zero Truncation) */}
+      {/* Mobile/iPad Clean 3-Tab Navigation Bar */}
       <nav
         aria-label="Pupil portal sections"
         className="lg:hidden border-b border-[#2554D4]/20 bg-white px-2.5 py-2 no-print"
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-4 gap-1.5">
+        <div className="mx-auto grid max-w-6xl grid-cols-3 gap-1.5">
           {primaryHubs.map((hub) => {
             const Icon = hub.icon;
             return (
@@ -1564,143 +1621,9 @@ export function PupilPortal({
         </div>
       </nav>
 
-      {/* Calm 4-Essential Greeting & Status Strip */}
-      <div className="border-b border-[#111827]/10 bg-white/95 no-print">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-5">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs min-w-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('profile')}
-              className="inline-flex min-h-[38px] shrink-0 items-center gap-2 pr-1 transition-colors hover:text-[#2554D4]"
-              title="Open and customise your Computing profile"
-            >
-              <ProfileAvatar
-                name={greetingName}
-                avatarDataUrl={liveStudent.profile?.avatarDataUrl}
-                avatarPresetId={liveStudent.profile?.avatarPresetId}
-                size="xs"
-              />
-              <span className="font-display font-bold text-[#111827]">
-                Hi,{' '}
-                <span className={equippedProfileEffects.textEffect.cssClass || 'text-[#2554D4]'}>
-                  {greetingName}
-                </span>
-              </span>
-            </button>
-            <span className="text-[#111827]/25" aria-hidden="true">·</span>
-            <span className="font-mono text-xs text-[#475467]">{liveStudent.className}</span>
-            {liveStudent.profile?.houseTeam && (() => {
-              const hm = getSchoolHouseMeta(liveStudent.profile.houseTeam);
-              return hm ? (
-                <span
-                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-display text-[10px] font-black uppercase ${hm.badgeCls}`}
-                >
-                  {hm.name}
-                </span>
-              ) : null;
-            })()}
-            {(db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0) > 0 && (
-              <span className="inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#0057E7]">
-                Class {db.settings.schedule.classPointsByClass?.[liveStudent.className]}★
-              </span>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setActiveTab('aviary')}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 font-mono text-xs font-extrabold text-amber-950 hover:bg-amber-100"
-              title="Your Coins & Gems — spend in Rewards & Aviary"
-            >
-              <Coins className="h-3.5 w-3.5 text-amber-600" />
-              <span>{pupilGamification.coins}</span>
-              <span className="text-amber-300">|</span>
-              <Gem className="h-3.5 w-3.5 text-sky-600" />
-              <span>{pupilGamification.gems}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNotificationsModal(true)}
-              className="relative inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 whitespace-nowrap"
-              title="View notices from your teacher"
-            >
-              <Bell className="h-3.5 w-3.5 text-indigo-700" />
-              <span className="hidden sm:inline">Notices</span>
-              {unreadNotificationCount > 0 && (
-                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-600 px-1 font-mono text-[10px] font-extrabold text-white">
-                  {unreadNotificationCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              disabled={!controls.allowStudentMessages}
-              onClick={() => setShowTeacherMessageModal(true)}
-              className={`relative inline-flex min-h-[38px] items-center gap-1 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
-                controls.allowStudentMessages
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-950 hover:bg-indigo-100'
-                  : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
-              }`}
-              title={
-                controls.allowStudentMessages
-                  ? 'Send a private Computing message to your teacher'
-                  : 'Your teacher has paused messages for now'
-              }
-            >
-              {controls.allowStudentMessages ? (
-                <MessageSquare className="h-3.5 w-3.5 text-indigo-700" />
-              ) : (
-                <Lock className="h-3.5 w-3.5 text-slate-400" />
-              )}
-              <span className="hidden sm:inline">Message</span>
-              {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
-                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-indigo-800 px-1 font-mono text-[10px] font-extrabold text-white">
-                  {unreadTeacherRepliesCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('help')}
-              className={`inline-flex min-h-[38px] items-center gap-1 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap ${
-                activeTab === 'help'
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                  : 'border-emerald-300 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
-              }`}
-              title="Open the Student Help Centre"
-            >
-              <HelpCircle className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Help</span>
-            </button>
-
-            <div className="shrink-0">
-              {isHomeMode || accessibilityPrefs.extraTimeNoPressure ? (
-                <span className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#0F8B6D]/35 bg-[#ECFBF6] px-2.5 text-[11px] font-extrabold text-[#0B6650] whitespace-nowrap">
-                  {accessibilityPrefs.extraTimeNoPressure
-                    ? 'Extra Time · Calm Mode'
-                    : 'Home Mode · Calm Study'}
-                </span>
-              ) : (
-                <AutoLockCountdown
-                  onExpire={() =>
-                    onLockLogout(
-                      'Your session locked automatically after 10 minutes of inactivity to protect your work.'
-                    )
-                  }
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
       {/* Main Content Container */}
-      <main id="pupil-main-content" className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-3 pb-6">
-        {/* Automatic After-School Home Mode Panel (Respects Global + Per-Class Out-of-Hours Overrides) */}
+      <main id="pupil-main-content" className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-4 pb-6">
+        {/* Compact After-School Home Mode Banner & E-Safety Pledge */}
         {isHomeMode && (
           <HomeModePanel
             student={liveStudent}
@@ -1754,16 +1677,13 @@ export function PupilPortal({
           />
         )}
 
-        {/* Contextual Sub-Navigation Pill Strip inside Learn or Rewards (Zero Hidden Menus!) */}
+        {/* Contextual Sub-Navigation (3 Clean Pills per Hub) */}
         {isLearnHub && !accessibilityPrefs.calmFocusMode && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-            <div role="tablist" aria-label="Learn sections" className="flex flex-wrap items-center gap-1">
+            <div role="tablist" aria-label="My Lesson sections" className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: 'pack' as const, label: 'My Lesson', icon: BookOpen },
-                  ...(!restrictToCurrentLesson
-                    ? [{ id: 'journey' as const, label: 'Unit Map', icon: Compass }]
-                    : []),
+                  { id: 'pack' as const, label: "Today's Lesson", icon: BookOpen },
                   { id: 'wordwall' as const, label: 'Words', icon: Sparkles },
                   { id: 'scratch' as const, label: 'Tools', icon: Layers },
                 ] as const
@@ -1796,14 +1716,52 @@ export function PupilPortal({
           </div>
         )}
 
+        {isPlayHub && !accessibilityPrefs.calmFocusMode && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
+            <div role="tablist" aria-label="Play and Create sections" className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'games' as const, label: 'Computing Games (4)', icon: Gamepad2 },
+                  { id: 'studio' as const, label: 'Creative Studio', icon: Palette },
+                  ...(!restrictToCurrentLesson
+                    ? [{ id: 'journey' as const, label: 'Unit Map', icon: Compass }]
+                    : []),
+                ] as const
+              ).map((sub) => {
+                const Icon = sub.icon;
+                const active = activeTab === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => openSecondaryTab(sub.id)}
+                    className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      active
+                        ? 'bg-[#0F8B6D] text-white shadow-2xs'
+                        : 'text-slate-700 hover:bg-emerald-50 hover:text-[#0B6650]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{sub.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
+              Games Best: {totalGameHighScores}
+            </span>
+          </div>
+        )}
+
         {isRewardsHub && !accessibilityPrefs.calmFocusMode && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-            <div role="tablist" aria-label="Rewards sections" className="flex flex-wrap items-center gap-1">
+            <div role="tablist" aria-label="My Rewards sections" className="flex flex-wrap items-center gap-1">
               {(
                 [
                   { id: 'gallery' as const, label: 'Achievement Gallery', icon: Trophy },
-                  { id: 'aviary' as const, label: 'Birds & Shop', icon: Award },
-                  { id: 'trophies' as const, label: 'Trophies', icon: Sparkles },
+                  { id: 'trophies' as const, label: 'Badges & Trophies', icon: Award },
                   { id: 'profile' as const, label: 'My Profile', icon: Star },
                 ] as const
               ).map((sub) => {
@@ -1835,10 +1793,40 @@ export function PupilPortal({
               <span className="rounded-lg bg-[#FFF8EB] px-2 py-0.5 text-[#9A5D0A]">
                 Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
               </span>
-              <span className="rounded-lg bg-[#ECFBF6] px-2 py-0.5 text-[#0B6650]">
-                Games: {totalGameHighScores}
-              </span>
             </div>
+          </div>
+        )}
+
+        {/* Quick Notices & Message shortcuts when Help is open */}
+        {activeTab === 'help' && (
+          <div className="mb-4 flex flex-wrap gap-2 no-print">
+            <button
+              type="button"
+              onClick={() => setShowNotificationsModal(true)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 hover:border-[#2554D4] hover:bg-blue-50"
+            >
+              <Bell className="h-4 w-4 text-[#2554D4]" />
+              <span>Teacher Notices</span>
+              {unreadNotificationCount > 0 && (
+                <span className="rounded-full bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                  {unreadNotificationCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={!controls.allowStudentMessages}
+              onClick={() => setShowTeacherMessageModal(true)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-4 text-xs font-extrabold text-indigo-950 hover:bg-indigo-100 disabled:opacity-50"
+            >
+              <MessageSquare className="h-4 w-4 text-indigo-700" />
+              <span>{controls.allowStudentMessages ? 'Message My Teacher' : 'Messages Paused'}</span>
+              {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
+                <span className="rounded-full bg-indigo-800 px-1.5 py-0.5 font-mono text-[10px] text-white">
+                  {unreadTeacherRepliesCount}
+                </span>
+              )}
+            </button>
           </div>
         )}
 
@@ -2012,40 +2000,7 @@ export function PupilPortal({
               </TopicPlaceholderScene>
             ) : (
               <>
-                {/* Modern Mission Control View (Reversible back to Classic view via 1-click Teacher toggle) */}
-                {isMissionControlLayout && !accessibilityPrefs.calmFocusMode && (
-                  <PupilMissionControlView
-                    student={liveStudent}
-                    activeUnit={activeUnit}
-                    activeLesson={activeLesson}
-                    weekLabel={activeSlot?.week.label}
-                    isOutOfHours={isHomeMode}
-                    restrictToCurrentLesson={restrictToCurrentLesson}
-                    outOfHoursLabel={outOfHoursAccess.label}
-                    homeModeSettings={homeModeSettings}
-                    eSafetyConfirmed={homePledgeConfirmed}
-                    guideStudied={activeLessonUnlock.guideStudied}
-                    objectivesRated={activeLessonUnlock.objectivesRated}
-                    checkInDone={activeLessonUnlock.checkInDone}
-                    coins={pupilGamification.coins}
-                    gems={pupilGamification.gems}
-                    classPoints={db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0}
-                    verifiedGreens={pupilBadges.verifiedGreens}
-                    allowGames={controls.allowGames}
-                    gamesUnlocked={!controls.requireLessonBeforeGames || activeLessonUnlock.unlocked}
-                    reducedMotion={accessibilityPrefs.reducedMotion}
-                    onGoToLessonStep={handleGoToLessonStep}
-                    onOpenSlides={() =>
-                      openLessonMaterial({ subTab: 'presentation', scrollTarget: 'stage' })
-                    }
-                    onOpenWordWall={() => openSecondaryTab('wordwall')}
-                    onOpenTools={() => openSecondaryTab('scratch')}
-                    onOpenRewards={() => openSecondaryTab('aviary')}
-                    onOpenHelp={() => openSecondaryTab('help')}
-                  />
-                )}
-
-                {/* Compact Unified Mission & Lesson Hero Card (Title + Steps + Audio + Starters above the fold) */}
+                {/* Compact Unified Lesson Card — lands straight on Step 1 with zero stacked walls */}
                 <section className="studio-card lesson-frame-ink overflow-hidden">
                   <div className="grid h-1.5 w-full grid-cols-4" aria-hidden="true">
                     <div className="bg-[#2554D4]" />
@@ -2610,9 +2565,19 @@ export function PupilPortal({
                                     {link.note}
                                   </p>
                                 )}
-                                <span className="mt-1 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
-                                  {link.category}
-                                </span>
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                  <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                    {link.category}
+                                  </span>
+                                  {link.uploadedFileName && (
+                                    <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A8A] max-w-full truncate">
+                                      File: {link.uploadedFileName}
+                                      {link.uploadedSizeBytes
+                                        ? ` (${(link.uploadedSizeBytes / 1024).toFixed(0)} KB)`
+                                        : ''}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#0F8B6D] mt-0.5" />
                             </a>
@@ -3106,20 +3071,6 @@ export function PupilPortal({
           />
         )}
 
-        {/* ======================== TAB H: REWARDS PATHWAY, AVIARY & CLASS-ONLY MARKET ======================== */}
-        {activeTab === 'aviary' && (
-          <AviaryAndMarketView
-            db={db}
-            student={liveStudent}
-            activeLesson={activeLesson}
-            activeUnit={activeUnit}
-            gamification={pupilGamification}
-            onOpenGames={() => setActiveTab('games')}
-            onGoToLesson={() => setActiveTab('pack')}
-            onGoToTrophies={() => setActiveTab('trophies')}
-          />
-        )}
-
         {/* ======================== TAB H2: CREATIVE STUDIO & QATAR HERITAGE LAB ======================== */}
         {activeTab === 'studio' && (
           <CreativeStudioHub
@@ -3138,7 +3089,7 @@ export function PupilPortal({
             allowStudentMessages={controls.allowStudentMessages}
             onGoToLesson={() => setActiveTab('pack')}
             onGoToGames={() => setActiveTab('games')}
-            onGoToRewards={() => setActiveTab('aviary')}
+            onGoToRewards={() => setActiveTab('gallery')}
             onGoToTrophies={() => setActiveTab('trophies')}
             onOpenMessageTeacher={() => {
               if (controls.allowStudentMessages) {
@@ -3178,90 +3129,51 @@ export function PupilPortal({
         activeLesson={activeLesson}
       />
 
-      {/* Persistent Scrollable Child Game Window (Maximise, Minimise & Close — stays alive across tabs!) */}
+      {/* Persistent Scrollable Child Game Window (4 Computing Games) */}
       {activeGameWindow && (
         <GameChildWindow
           title={
             activeGameWindow === 'bugbuster'
               ? 'Bug Buster Defence'
-              : activeGameWindow === 'skydash'
-                ? 'Sky Dash'
-                : activeGameWindow === 'vault'
-                  ? 'Vault Heist'
-                  : activeGameWindow === 'maze-runner'
-                    ? 'Algorithm Maze Runner'
-                    : activeGameWindow === 'phish-guard'
-                      ? 'Phish or Safe?'
-                      : activeGameWindow === 'binary-blitz'
-                        ? 'Binary Blitz'
-                        : 'Treasure Hunt Island'
+              : activeGameWindow === 'maze-runner'
+                ? 'Algorithm Maze Runner'
+                : activeGameWindow === 'phish-guard'
+                  ? 'Phish or Safe?'
+                  : 'Binary Blitz'
           }
           subtitle="Full-screen game mode · Use Minimise to check your lesson without losing your score"
           accent={
-            activeGameWindow === 'bugbuster' || activeGameWindow === 'binary-blitz'
+            activeGameWindow === 'bugbuster'
               ? 'green'
-              : activeGameWindow === 'skydash' || activeGameWindow === 'maze-runner'
+              : activeGameWindow === 'maze-runner'
                 ? 'blue'
-                : activeGameWindow === 'vault' || activeGameWindow === 'phish-guard'
+                : activeGameWindow === 'phish-guard'
                   ? 'red'
                   : 'yellow'
           }
           gameBestScore={
             activeGameWindow === 'bugbuster'
               ? pupilGamification.gameHighScores.bugBuster
-              : activeGameWindow === 'skydash'
-                ? pupilGamification.gameHighScores.skyDash
-                : activeGameWindow === 'vault'
-                  ? pupilGamification.gameHighScores.vaultHeist
-                  : activeGameWindow === 'maze-runner'
-                    ? pupilGamification.gameHighScores.mazeRunner ?? 0
-                    : activeGameWindow === 'phish-guard'
-                      ? pupilGamification.gameHighScores.phishGuard ?? 0
-                      : activeGameWindow === 'binary-blitz'
-                        ? pupilGamification.gameHighScores.binaryBlitz ?? 0
-                        : pupilGamification.gameHighScores.treasureHunt
+              : activeGameWindow === 'maze-runner'
+                ? pupilGamification.gameHighScores.mazeRunner ?? 0
+                : activeGameWindow === 'phish-guard'
+                  ? pupilGamification.gameHighScores.phishGuard ?? 0
+                  : pupilGamification.gameHighScores.binaryBlitz ?? 0
           }
           mainTotalScore={awardsProfile.xp}
           rankLevel={awardsProfile.rank.level}
           onClose={() => setActiveGameWindow(null)}
         >
-          <ErrorBoundary resetKey={activeGameWindow} inline sectionLabel="Arcade Mini-Game">
+          <ErrorBoundary resetKey={activeGameWindow} inline sectionLabel="Computing Game">
             <Suspense
               fallback={
                 <div className="p-10 text-center text-sm font-bold text-slate-500">
-                  Loading game arena…
+                  Loading game…
                 </div>
               }
             >
               {activeGameWindow === 'bugbuster' && (
                 <BugBusterDefenseGame
-                  student={liveStudent}
-                  gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
-                  questions={gameWindowQuestions}
-                  mainTotalScore={awardsProfile.xp}
-                  onBack={() => setActiveGameWindow(null)}
-                />
-              )}
-              {activeGameWindow === 'skydash' && (
-                <SkyDashGame
-                  student={liveStudent}
-                  gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
-                  questions={gameWindowQuestions}
-                  mainTotalScore={awardsProfile.xp}
-                  onBack={() => setActiveGameWindow(null)}
-                />
-              )}
-              {activeGameWindow === 'vault' && (
-                <VaultHeistGame
-                  student={liveStudent}
-                  gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
-                  questions={gameWindowQuestions}
-                  mainTotalScore={awardsProfile.xp}
-                  onBack={() => setActiveGameWindow(null)}
-                />
-              )}
-              {activeGameWindow === 'treasure' && (
-                <TreasureHuntGame
                   student={liveStudent}
                   gamification={{ ...pupilGamification, abilityTier: preferredGameTier }}
                   questions={gameWindowQuestions}
@@ -3309,7 +3221,7 @@ export function PupilPortal({
       )}
 
       {/* Staggered Professional Reward Modal — displays one reward at a time with calm spacing */}
-      {!activeGameWindow && activeTab !== 'aviary' && activeQueuedPerk && (
+      {!activeGameWindow && activeQueuedPerk && (
         <CinematicRewardModal
           payload={{
             kind: 'feature',
@@ -3328,8 +3240,19 @@ export function PupilPortal({
         />
       )}
 
-      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 py-3 pb-24 lg:pb-3 text-center text-[11px] font-semibold text-slate-500 no-print">
-        {IP_COPYRIGHT.shortNotice}
+      <footer className="mt-auto border-t border-slate-200/80 bg-white/80 px-4 py-2.5 pb-24 lg:pb-2.5 no-print">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500">
+          <span>{IP_COPYRIGHT.shortNotice}</span>
+          {!isHomeMode && !accessibilityPrefs.extraTimeNoPressure && (
+            <AutoLockCountdown
+              onExpire={() =>
+                onLockLogout(
+                  'Your session locked automatically after 10 minutes of inactivity to protect your work.'
+                )
+              }
+            />
+          )}
+        </div>
       </footer>
     </div>
   );

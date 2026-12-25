@@ -1,38 +1,21 @@
 import {
-  Award,
   BarChart3,
-  Bell,
-  BookOpenCheck,
   Bot,
-  CalendarClock,
   CalendarDays,
-  CloudUpload,
   EyeOff,
-  FileCheck2,
-  FolderOpen,
-  Laptop,
+  Home,
+  Inbox,
   LayoutGrid,
-  Lock,
   LogOut,
   Menu,
-  MessageSquare,
   Monitor,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
-  RefreshCw,
-  RotateCcw,
   Search,
   Settings,
-  SlidersHorizontal,
-  Target,
   Timer,
-  Unlock,
-  UserCircle2,
   Users,
-  Video,
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -44,7 +27,6 @@ import {
   useUnreadTeacherInboxCount,
   useUnreadTeacherNoticesCount,
 } from '../../services/domain';
-import { backupWholeWebsiteToGoogleDrive } from '../../services/googleDriveService';
 import { isAdminRole, type StaffAccount, type Student, type TeacherRole } from '../../types/afl';
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
@@ -59,7 +41,6 @@ import {
 import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
 import { LiveLessonCountdownBar } from './LiveLessonCountdownBar';
 import {
-  LUXURY_TIMER_PRESETS,
   LuxuryClassroomTimerPanel,
   LuxuryTimerFullscreenModal,
   useClassroomTimer,
@@ -72,8 +53,8 @@ import {
   TeacherNotificationsModal,
 } from './TeacherInboxAndNotifications';
 import type { PlanningJumpTarget } from './TeacherPlanningTab';
-import { TeacherQuickActionsRail } from './TeacherQuickActionsRail';
 import { TeacherSettingsModal } from './TeacherSettingsModal';
+import { TeacherTodayDashboard } from './TeacherTodayDashboard';
 
 const BrandStudioModal = lazy(() =>
   import('../shared/BrandStudioModal').then((m) => ({ default: m.BrandStudioModal }))
@@ -131,6 +112,7 @@ const VirtualClassroomTab = lazy(() =>
 );
 
 type TeacherTab =
+  | 'today'
   | 'planning'
   | 'timetable'
   | 'curriculum'
@@ -147,6 +129,7 @@ type TeacherTab =
   | 'profile';
 
 const ALL_TEACHER_TABS: readonly TeacherTab[] = [
+  'today',
   'planning',
   'timetable',
   'curriculum',
@@ -184,70 +167,75 @@ interface TeacherCommandCentreProps {
 }
 
 const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: string }> = {
+  today: {
+    group: 'Today',
+    title: 'Today',
+    subtitle: 'Current lesson, live room controls, help queue, and class pulse',
+  },
+  timetable: {
+    group: 'Today',
+    title: 'Timetable',
+    subtitle: 'Weekly Sun–Thu schedule, Normal & Ramadan bell timings',
+  },
   planning: {
     group: 'Teaching',
     title: 'Lesson Plans',
     subtitle: 'Manage terms, weeks, and differentiated KS2 Computing lesson plans',
   },
-  timetable: {
-    group: 'Teaching',
-    title: 'Timetable',
-    subtitle: 'Weekly Sun–Thu schedule, Normal & Ramadan bell timings, and live lesson countdown',
-  },
   curriculum: {
     group: 'Teaching',
     title: 'Curriculum',
-    subtitle: 'Years 3–6 units, national curriculum objectives, progression, and vocabulary',
+    subtitle: 'Years 3–6 units, objectives, progression, and vocabulary',
   },
   resources: {
     group: 'Teaching',
-    title: 'Resources',
-    subtitle: 'Lesson slides, teacher answer keys, extra links, worksheets, and packs',
+    title: 'Resources & Files',
+    subtitle: 'Lesson slides, answer keys, extra links, and uploaded files',
   },
   exams: {
     group: 'Teaching',
     title: 'Exams',
-    subtitle: 'Create practical and written exam papers with mark schemes saved to Google Drive',
-  },
-  virtual: {
-    group: 'Classroom',
-    title: 'Online Class',
-    subtitle: 'Teach live online, share instructions, and send simulators or tasks to students',
+    subtitle: 'Practical and written exams with mark schemes saved to Google Drive',
   },
   heatmap: {
-    group: 'Classroom',
+    group: 'Live Class',
     title: 'Live Progress',
-    subtitle: 'Track student confidence, help requests, and lesson checks in real time',
+    subtitle: 'Class confidence, help hands, and submitted work marking queue',
+  },
+  virtual: {
+    group: 'Live Class',
+    title: 'Online Class',
+    subtitle: 'Teach live online and push tasks or simulators to students',
   },
   lab: {
-    group: 'Classroom',
+    group: 'Live Class',
     title: 'Computer Lab',
-    subtitle: '25-PC lab layout, hardware fault log, and quick classroom tools',
+    subtitle: '25-PC lab layout, fault log, and quick classroom tools',
   },
   students: {
     group: 'Students',
     title: 'Students',
-    subtitle: 'Class lists, profiles, login QR cards, lab seating, behaviour, stars, and activity logs',
+    subtitle: 'Class lists, login QR cards, seating, behaviour, stars, and logs',
   },
   awards: {
     group: 'Students',
     title: 'Awards & Certificates',
-    subtitle: 'Create and print official House Style commendations and certificates',
+    subtitle: 'Create and print official House Style certificates',
   },
   'kpis-action': {
-    group: 'Admin',
+    group: 'Reports',
     title: 'KPIs & Action Plan',
-    subtitle: 'Ofsted & BSO aligned KPIs, cohort equity, and Subject Leader Action Plan',
+    subtitle: 'Ofsted & BSO aligned KPIs and Subject Leader Action Plan',
   },
   slt: {
-    group: 'Admin',
+    group: 'Reports',
     title: 'School Reports',
-    subtitle: 'Whole-school attainment summaries, SIMS exports, and leadership reports',
+    subtitle: 'Whole-school attainment summaries, SIMS exports, and SLT reports',
   },
   controls: {
-    group: 'Admin',
+    group: 'Settings',
     title: 'Control Panel',
-    subtitle: 'Edit website settings, staff accounts, Google Drive backups, sync, and safety controls',
+    subtitle: 'Website controls, Google Drive backups, sync, and safety settings',
   },
   profile: {
     group: 'Account',
@@ -258,18 +246,19 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
 
 function getDefaultTabForRole(role: TeacherRole): TeacherTab {
   if (role === 'slt') return 'slt';
-  if (role === 'cover') return 'virtual';
-  return 'planning';
+  if (role === 'cover') return 'today';
+  return 'today';
 }
 
 function getAllowedTabsForRole(role: TeacherRole): Set<TeacherTab> {
   if (role === 'cover') {
-    return new Set<TeacherTab>(['virtual', 'timetable', 'heatmap', 'lab', 'resources', 'planning']);
+    return new Set<TeacherTab>(['today', 'virtual', 'timetable', 'heatmap', 'lab', 'resources', 'planning']);
   }
   if (role === 'slt') {
-    return new Set<TeacherTab>(['slt', 'kpis-action', 'students', 'curriculum', 'resources']);
+    return new Set<TeacherTab>(['today', 'slt', 'kpis-action', 'students', 'curriculum', 'resources']);
   }
   return new Set<TeacherTab>([
+    'today',
     'planning',
     'timetable',
     'curriculum',
@@ -534,71 +523,100 @@ export function TeacherCommandCentre({
   const activeTeacherName = staffAccount?.displayName ?? teacherProfile.displayName;
   const assignedClasses = staffAccount?.assignedClasses ?? [];
 
-  const navGroups = useMemo(
+  const combinedUnreadInbox = unreadStudentMessagesCount + unreadTeacherNotifsCount;
+
+  const workspaces = useMemo(
     () =>
       [
         {
-          heading: 'Teaching',
-          accent: 'text-[#2554D4]',
-          items: [
-            { id: 'planning' as const, label: 'Lesson Plans', icon: CalendarDays, badge: 0, badgeTone: '' },
-            { id: 'timetable' as const, label: 'Timetable', icon: CalendarClock, badge: 0, badgeTone: '' },
-            { id: 'curriculum' as const, label: 'Curriculum', icon: BookOpenCheck, badge: 0, badgeTone: '' },
-            { id: 'resources' as const, label: 'Resources', icon: FolderOpen, badge: 0, badgeTone: '' },
-            { id: 'exams' as const, label: 'Exams', icon: FileCheck2, badge: 0, badgeTone: '' },
+          id: 'ws-today',
+          label: 'Today',
+          icon: Home,
+          tabs: [
+            { id: 'today' as const, label: 'Today' },
+            { id: 'timetable' as const, label: 'Timetable' },
           ],
+          badge: totalSilentHands,
+          badgeTone: 'bg-[#E04E32] text-white',
         },
         {
-          heading: 'Classroom',
-          accent: 'text-[#0F8B6D]',
-          items: [
-            {
-              id: 'virtual' as const,
-              label: 'Online Class',
-              icon: Video,
-              badge: virtualClassroomLive ? 1 : 0,
-              badgeTone: 'bg-emerald-600 text-white',
-            },
-            {
-              id: 'heatmap' as const,
-              label: 'Live Progress',
-              icon: LayoutGrid,
-              badge: totalSilentHands,
-              badgeTone: 'bg-[#E04E32] text-white',
-            },
-            { id: 'lab' as const, label: 'Computer Lab', icon: Laptop, badge: 0, badgeTone: '' },
+          id: 'ws-teaching',
+          label: 'Teaching',
+          icon: CalendarDays,
+          tabs: [
+            { id: 'planning' as const, label: 'Lesson Plans' },
+            { id: 'curriculum' as const, label: 'Curriculum' },
+            { id: 'resources' as const, label: 'Resources & Files' },
+            { id: 'exams' as const, label: 'Exams' },
           ],
+          badge: 0,
+          badgeTone: '',
         },
         {
-          heading: 'Students',
-          accent: 'text-[#D98A16]',
-          items: [
-            { id: 'students' as const, label: 'Students', icon: Users, badge: 0, badgeTone: '' },
-            { id: 'awards' as const, label: 'Awards & Certs', icon: Award, badge: 0, badgeTone: '' },
+          id: 'ws-live',
+          label: 'Live Class',
+          icon: LayoutGrid,
+          tabs: [
+            { id: 'heatmap' as const, label: 'Live Progress' },
+            { id: 'virtual' as const, label: 'Online Class' },
+            { id: 'lab' as const, label: 'Computer Lab' },
           ],
+          badge: virtualClassroomLive ? 1 : 0,
+          badgeTone: 'bg-emerald-600 text-white',
         },
         {
-          heading: 'Admin',
-          accent: 'text-[#1E3A8A]',
-          items: [
-            { id: 'kpis-action' as const, label: 'KPIs & Action Plan', icon: Target, badge: 0, badgeTone: '' },
-            { id: 'slt' as const, label: 'School Reports', icon: BarChart3, badge: 0, badgeTone: '' },
-            {
-              id: 'controls' as const,
-              label: 'Control Panel',
-              icon: SlidersHorizontal,
-              badge: activeForcedLessonsCount,
-              badgeTone: 'bg-[#2554D4] text-white',
-            },
+          id: 'ws-students',
+          label: 'Students',
+          icon: Users,
+          tabs: [
+            { id: 'students' as const, label: 'Students Hub' },
+            { id: 'awards' as const, label: 'Awards & Certs' },
           ],
+          badge: 0,
+          badgeTone: '',
+        },
+        {
+          id: 'ws-reports',
+          label: 'Reports',
+          icon: BarChart3,
+          tabs: [
+            { id: 'kpis-action' as const, label: 'KPIs & Action Plan' },
+            { id: 'slt' as const, label: 'School Reports' },
+          ],
+          badge: 0,
+          badgeTone: '',
+        },
+        {
+          id: 'ws-settings',
+          label: 'Settings',
+          icon: Settings,
+          tabs: [
+            { id: 'controls' as const, label: 'Control Panel' },
+          ],
+          badge: activeForcedLessonsCount,
+          badgeTone: 'bg-[#2554D4] text-white',
         },
       ]
-        .map((group) => ({
-          ...group,
-          items: group.items.filter((item) => allowedTabsForRole.has(item.id)),
+        .map((ws) => ({
+          ...ws,
+          tabs: ws.tabs.filter((t) => allowedTabsForRole.has(t.id)),
         }))
-        .filter((group) => group.items.length > 0),
+        .filter((ws) => ws.tabs.length > 0),
     [totalSilentHands, activeForcedLessonsCount, virtualClassroomLive, allowedTabsForRole]
+  );
+
+  const navGroups = useMemo(
+    () =>
+      workspaces.map((ws) => ({
+        heading: ws.label,
+        items: ws.tabs.map((t) => ({ id: t.id, label: t.label })),
+      })),
+    [workspaces]
+  );
+
+  const activeWorkspace = useMemo(
+    () => workspaces.find((ws) => ws.tabs.some((t) => t.id === activeTab)) ?? null,
+    [workspaces, activeTab]
   );
 
   const currentTabMeta = TAB_META[activeTab];
@@ -612,15 +630,15 @@ export function TeacherCommandCentre({
         <span className="bg-[#D98A16]" />
       </div>
       {/* Brand Header */}
-      <div className={`shrink-0 border-b border-slate-200 ${compact ? 'px-2 py-2' : 'px-3 py-1.5'}`}>
+      <div className={`shrink-0 border-b border-slate-200 ${compact ? 'px-2 py-2.5' : 'px-3.5 py-2.5'}`}>
         <div className={`flex items-center gap-2 ${compact ? 'justify-center' : 'justify-between'}`}>
           {!compact && <SchoolBrandMark compact showTagline={false} subtitle="" />}
           <button
             type="button"
             onClick={toggleSidebarCollapsed}
             className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-[#111827]"
-            title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={compact ? 'Expand menu' : 'Collapse menu'}
+            aria-label={compact ? 'Expand menu' : 'Collapse menu'}
           >
             {compact ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </button>
@@ -628,7 +646,7 @@ export function TeacherCommandCentre({
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              className="lg:hidden rounded-lg p-1 text-slate-500 hover:bg-slate-100"
+              className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
               aria-label="Close navigation menu"
             >
               <X className="h-4 w-4" />
@@ -636,241 +654,120 @@ export function TeacherCommandCentre({
           )}
         </div>
         {!compact && (
-          <p className="mt-0.5 text-[10px] font-semibold tracking-tight text-[#475467] whitespace-nowrap truncate">
-            {SCHOOL_INFO.schoolName}
+          <p className="mt-1 text-[10.5px] font-semibold text-[#475467] truncate">
+            {SCHOOL_INFO.schoolName} · {activePupilCount} pupils
           </p>
         )}
       </div>
 
-      {/* Educator Identity Card */}
-      {!compact ? (
-        <div className="shrink-0 border-b border-slate-100 bg-[#F7F6F2]/70 px-3 py-1.5">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('profile');
-              setMobileNavOpen(false);
-            }}
-            className={`flex w-full items-center gap-2 rounded-xl border p-1 text-left transition-all min-w-0 ${
-              activeTab === 'profile'
-                ? 'border-[#2554D4] bg-blue-50/70'
-                : 'border-slate-200/80 bg-white hover:border-[#2554D4]/40'
-            }`}
-            title="Open Teacher Profile"
-          >
-            <ProfileAvatar
-              name={activeTeacherName}
-              avatarDataUrl={teacherProfile.avatarDataUrl}
-              avatarPresetId={teacherProfile.avatarPresetId}
-              size="sm"
-            />
+      {/* 6 Calm, Clear Workspaces */}
+      <nav
+        aria-label="Teacher Hub navigation"
+        className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'px-1.5 py-3 space-y-2' : 'px-3 py-3 space-y-1.5'}`}
+      >
+        {workspaces.map((ws) => {
+          const Icon = ws.icon;
+          const active = ws.tabs.some((t) => t.id === activeTab);
+          return (
+            <button
+              key={ws.id}
+              type="button"
+              title={ws.label}
+              aria-label={ws.label}
+              onClick={() => {
+                setActiveTab(ws.tabs[0].id);
+                setMobileNavOpen(false);
+              }}
+              className={`relative flex w-full min-h-[42px] items-center rounded-xl text-left text-sm font-bold transition-all min-w-0 ${
+                compact ? 'justify-center px-1.5' : 'justify-between gap-2 px-3'
+              } ${
+                active
+                  ? 'bg-[#2554D4] text-white shadow-xs'
+                  : 'text-slate-700 hover:bg-slate-100 hover:text-[#111827]'
+              }`}
+            >
+              <span className={`flex items-center min-w-0 ${compact ? '' : 'gap-2.5'}`}>
+                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
+                {!compact && <span className="truncate">{ws.label}</span>}
+              </span>
+              {ws.badge > 0 && (
+                <span
+                  className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-extrabold ${
+                    compact ? 'absolute -top-0.5 -right-0.5 scale-90' : ''
+                  } ${
+                    active ? 'bg-white text-[#2554D4]' : ws.badgeTone
+                  }`}
+                >
+                  {ws.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Clean 2-Item Footer: Profile + Log Out */}
+      <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2.5 space-y-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            if (allowedTabsForRole.has('profile')) setActiveTab('profile');
+            setMobileNavOpen(false);
+          }}
+          className={`flex w-full items-center gap-2 rounded-xl border p-1.5 text-left transition-colors min-w-0 ${
+            activeTab === 'profile'
+              ? 'border-[#2554D4] bg-blue-50'
+              : 'border-slate-200 bg-white hover:border-[#2554D4]/40'
+          } ${compact ? 'justify-center' : ''}`}
+          title={activeTeacherName}
+        >
+          <ProfileAvatar
+            name={activeTeacherName}
+            avatarDataUrl={teacherProfile.avatarDataUrl}
+            avatarPresetId={teacherProfile.avatarPresetId}
+            size="sm"
+          />
+          {!compact && (
             <div className="min-w-0 flex-1">
               <EducatorAttribution
                 compact
                 teacherName={activeTeacherName}
                 roleTitle={
                   role === 'super_admin'
-                    ? 'Super Admin · KS2 Computing'
+                    ? 'Super Admin'
                     : role === 'admin'
-                      ? 'Co-Admin · KS2 Computing'
-                      : role === 'teacher'
-                        ? 'KS2 Computing Teacher'
-                        : SCHOOL_INFO.teacherRole
+                      ? 'Co-Admin'
+                      : role === 'slt'
+                        ? 'SLT Observer'
+                        : role === 'cover'
+                          ? 'Cover Teacher'
+                          : 'Teacher'
                 }
               />
             </div>
-          </button>
-          <div className="mt-1 flex items-center justify-between px-1 font-mono text-[10px] font-bold text-slate-500">
-            <span>{activePupilCount} pupils</span>
-            <span>·</span>
-            <span>{activeUnitCount} units</span>
-            <span>·</span>
-            <span>{db.lessons.length} lessons</span>
-          </div>
-        </div>
-      ) : (
-        <div className="shrink-0 border-b border-slate-100 bg-[#F7F6F2]/70 py-2 flex justify-center">
-          <button
-            type="button"
-            onClick={() => setActiveTab('profile')}
-            title={activeTeacherName}
-            className="rounded-xl p-0.5 hover:bg-blue-50"
-          >
-            <ProfileAvatar
-              name={activeTeacherName}
-              avatarDataUrl={teacherProfile.avatarDataUrl}
-              avatarPresetId={teacherProfile.avatarPresetId}
-              size="sm"
-            />
-          </button>
-        </div>
-      )}
-
-      {/* Grouped Navigation Sections */}
-      <nav
-        aria-label="Teacher Command Centre navigation"
-        className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'px-1.5 py-2 space-y-2' : 'px-2.5 py-1.5 space-y-1.5'}`}
-      >
-        {navGroups.map((group) => (
-          <div key={group.heading} className="space-y-0.5">
-            {!compact && (
-              <div className={`px-2 text-[9px] font-black uppercase tracking-[0.12em] ${group.accent}`}>
-                {group.heading}
-              </div>
-            )}
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  title={item.label}
-                  aria-label={item.label}
-                  onClick={() => {
-                    setActiveTab(item.id);
-                    setMobileNavOpen(false);
-                  }}
-                  className={`relative flex w-full items-center rounded-lg text-left text-xs font-bold transition-all min-w-0 ${
-                    compact ? 'justify-center px-1.5 py-2' : 'justify-between gap-2 px-2 py-1'
-                  } ${
-                    active
-                      ? 'bg-[#2554D4] text-white shadow-xs'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#111827]'
-                  }`}
-                >
-                  <span className={`flex items-center min-w-0 ${compact ? '' : 'gap-2'}`}>
-                    <Icon className={`${compact ? 'h-4 w-4' : 'h-3.5 w-3.5'} shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
-                    {!compact && <span className="truncate">{item.label}</span>}
-                  </span>
-                  {item.badge > 0 && (
-                    <span
-                      className={`inline-flex h-4 min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 font-mono text-[10px] font-extrabold ${
-                        compact ? 'absolute -top-0.5 -right-0.5 scale-90' : ''
-                      } ${
-                        active ? 'bg-white text-[#2554D4]' : item.badgeTone
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-
-      {/* Quick Tools Footer */}
-      {!compact ? (
-        <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2 space-y-1">
-          <div className="grid grid-cols-2 gap-1">
-            <button
-              type="button"
-              disabled={quickSyncBusy}
-              onClick={async () => {
-                setQuickSyncBusy(true);
-                try {
-                  const res = await dataService.synchroniseWebsiteNow(activeTeacherName);
-                  flashQuickToast(res.message);
-                } finally {
-                  setQuickSyncBusy(false);
-                }
-              }}
-              className="flex items-center justify-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2 py-1 text-[10.5px] font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
-              title="Synchronise Website Now"
-            >
-              <RefreshCw className={`h-3 w-3 shrink-0 ${quickSyncBusy ? 'animate-spin' : ''}`} />
-              <span className="truncate">{quickSyncBusy ? 'Syncing…' : 'Sync'}</span>
-            </button>
-            <button
-              type="button"
-              disabled={quickBackupBusy}
-              onClick={async () => {
-                setQuickBackupBusy(true);
-                try {
-                  const res = await backupWholeWebsiteToGoogleDrive(activeTeacherName, 'school');
-                  flashQuickToast(res.message);
-                } finally {
-                  setQuickBackupBusy(false);
-                }
-              }}
-              className="flex items-center justify-center gap-1 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-2 py-1 text-[10.5px] font-extrabold text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-60"
-              title="Backup Whole Website to Google Drive"
-            >
-              <CloudUpload className="h-3 w-3 shrink-0 text-[#2554D4]" />
-              <span className="truncate">{quickBackupBusy ? 'Saving…' : 'Backup'}</span>
-            </button>
-          </div>
-
-          <div className={`grid gap-1 ${isAdmin ? 'grid-cols-3' : 'grid-cols-2'}`}>
-            <button
-              type="button"
-              onClick={() => {
-                closeAllModals();
-                setShowBrandStudio(true);
-              }}
-              className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
-              title="House Style & Brand"
-            >
-              <Palette className="h-3.5 w-3.5 text-[#0F8B6D]" />
-              <span className="truncate">Style</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (allowedTabsForRole.has('profile')) {
-                  setActiveTab('profile');
-                }
-                closeAllModals();
-              }}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-1 text-[10px] font-bold ${
-                activeTab === 'profile'
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-              }`}
-              title="My Profile"
-            >
-              <UserCircle2 className="h-3.5 w-3.5" />
-              <span className="truncate">Profile</span>
-            </button>
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={openSettingsModal}
-                className="flex flex-col items-center justify-center gap-0.5 rounded-xl border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50"
-                title="Settings, Calendar & PINs"
-              >
-                <Settings className="h-3.5 w-3.5 text-slate-600" />
-                <span className="truncate">Settings</span>
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-1.5 flex flex-col items-center gap-1.5">
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={openSettingsModal}
-              title="Settings, Calendar & PINs"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            >
-              <Settings className="h-3.5 w-3.5" />
-            </button>
           )}
-        </div>
-      )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onExit()}
+          className={`flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-800`}
+          title="Log Out"
+        >
+          <LogOut className="h-3.5 w-3.5 shrink-0" />
+          {!compact && <span>Log Out</span>}
+        </button>
+      </div>
     </div>
   );
 
   return (
     <div className="min-h-screen atelier-canvas flex text-[#111827] overflow-x-hidden">
-      {/* Desktop Collapsible Left Sidebar (Studio Mode Only, Hidden in Projector Mode & Print) */}
-      {!projectorMode && !isClassicLayout && (
+      {/* Desktop Collapsible Left Sidebar */}
+      {!projectorMode && (
         <aside
           className={`hidden lg:block shrink-0 border-r border-slate-200/90 bg-white sticky top-0 h-screen transition-[width] duration-200 no-print ${
-            sidebarCollapsed ? 'w-[68px]' : 'w-64'
+            sidebarCollapsed ? 'w-[72px]' : 'w-60'
           }`}
         >
           {renderSidebarContent(sidebarCollapsed)}
@@ -878,13 +775,13 @@ export function TeacherCommandCentre({
       )}
 
       {/* Mobile/Tablet Slide-Over Sidebar Drawer */}
-      {!projectorMode && !isClassicLayout && mobileNavOpen && (
+      {!projectorMode && mobileNavOpen && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden bg-slate-900/50 backdrop-blur-xs no-print"
           onClick={() => setMobileNavOpen(false)}
         >
           <aside
-            className="h-full w-72 max-w-[85vw] shadow-2xl"
+            className="h-full w-64 max-w-[85vw] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarContent(false)}
@@ -892,26 +789,21 @@ export function TeacherCommandCentre({
         </div>
       )}
 
-      {/* Right Main Column: Clean Top Utility Bar + Workspace */}
+      {/* Main Column: Clean 4-Button Labelled Header + Full-Width Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md no-print">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-2.5">
-            {/* Left: Mobile Menu + Current Workspace Breadcrumb */}
+          <div className="flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5">
+            {/* Left: Mobile Menu + Current Workspace Title */}
             <div className="flex items-center gap-2.5 min-w-0">
-              {!projectorMode && !isClassicLayout && (
+              {!projectorMode && (
                 <button
                   type="button"
                   onClick={() => setMobileNavOpen(true)}
-                  className="lg:hidden inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
+                  className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
                   aria-label="Open teacher navigation"
                 >
                   <Menu className="h-4 w-4" />
                 </button>
-              )}
-              {!projectorMode && isClassicLayout && (
-                <div className="hidden sm:block shrink-0">
-                  <SchoolBrandMark compact showTagline={false} subtitle="" />
-                </div>
               )}
 
               {projectorMode ? (
@@ -925,23 +817,14 @@ export function TeacherCommandCentre({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
                     <span>{currentTabMeta.group}</span>
-                    {!isAdmin && (
-                      <span className="rounded bg-amber-100 border border-amber-300 px-1.5 py-0.2 text-amber-900">
-                        {role === 'cover'
-                          ? 'Cover Teacher Mode'
-                          : role === 'slt'
-                            ? 'SLT Observer (Read-Only)'
-                            : 'Class Teacher'}
-                      </span>
-                    )}
                     <span
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.2 font-mono text-[9.5px] ${
+                      className={`hidden sm:inline-flex items-center rounded px-1.5 py-0.2 font-mono text-[9.5px] ${
                         cloudSync.connected
                           ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                           : 'bg-slate-100 text-slate-600 border border-slate-200'
                       }`}
                     >
-                      {cloudSync.connected ? '● Cloud Synced' : '● Local Offline Safe'}
+                      {cloudSync.connected ? '● Synced' : '● Local'}
                     </span>
                   </div>
                   <h1 className="font-display text-sm sm:text-base font-black text-[#111827] truncate leading-tight">
@@ -951,196 +834,77 @@ export function TeacherCommandCentre({
               )}
             </div>
 
-            {/* Right: Streamlined Classroom Utility Strip */}
-            <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+            {/* Right: Exactly 4 Always-Labelled Buttons + Hideable Live Timer */}
+            <div className="flex shrink-0 items-center gap-1.5">
               {!projectorMode && (
                 <>
-                  {/* ⌘K Spotlight Command Palette Trigger */}
                   <button
                     type="button"
                     onClick={() => {
                       closeAllModals();
                       setShowCommandPalette(true);
                     }}
-                    className="studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
-                    title="Open Command Palette (⌘K / Ctrl+K)"
-                    aria-label="Open Teacher Command Palette"
+                    className="studio-btn-secondary min-h-[40px] px-3 text-xs whitespace-nowrap"
+                    title="Quick Search (⌘K)"
+                    aria-label="Search students, lessons, and settings"
                   >
                     <Search className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                    <span className="hidden 2xl:inline">Quick Jump</span>
-                    <kbd className="hidden 2xl:inline rounded bg-slate-100 border border-slate-200 px-1 py-0.5 font-mono text-[10px] text-slate-500">
-                      ⌘K
-                    </kbd>
+                    <span className="hidden md:inline">Search</span>
                   </button>
 
-                  {/* Staff Assistant & Autonomous Maintenance Agents Drawer Trigger */}
                   <button
                     type="button"
                     onClick={() => {
                       closeAllModals();
-                      setShowAgentDrawer(true);
+                      if (unreadStudentMessagesCount > 0) {
+                        setMessagesInitialStudentCode(null);
+                        setShowMessagesModal(true);
+                      } else {
+                        setShowNotificationsModal(true);
+                      }
                     }}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 transition-colors whitespace-nowrap"
-                    title="Open Staff Assistant & Maintenance Agents"
-                    aria-label="Open Staff Assistant and Maintenance Agents"
+                    className="relative studio-btn-secondary min-h-[40px] px-3 text-xs whitespace-nowrap"
+                    title="Messages & Notices"
+                    aria-label="Open Inbox"
                   >
-                    <Bot className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                    <span className="hidden 2xl:inline">Assistant</span>
+                    <Inbox className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                    <span className="hidden md:inline">Inbox</span>
+                    {combinedUnreadInbox > 0 && (
+                      <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-[#E04E32] px-1 font-mono text-[10px] font-extrabold text-white">
+                        {combinedUnreadInbox}
+                      </span>
+                    )}
                   </button>
 
-                  {/* Compact Quick Classroom Timer (Expanded presets on ultra-wide 2xl screens) */}
-                  <div className="hidden 2xl:inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeAllModals();
-                        setShowTimerModal(true);
-                      }}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-[#111827] px-2.5 text-[11px] font-bold text-white hover:bg-[#2554D4] transition-colors whitespace-nowrap"
-                      title="Open Classroom Focus Timer"
-                    >
-                      <Timer className="h-3.5 w-3.5" />
-                      <span className="font-mono tabular-nums">
-                        {classroomTimer.isRunning || classroomTimer.secondsLeft !== classroomTimer.totalSeconds
-                          ? classroomTimer.formattedClock
-                          : 'Timer'}
-                      </span>
-                    </button>
-                    {LUXURY_TIMER_PRESETS.slice(0, 4).map((preset) => {
-                      const isActive =
-                        classroomTimer.activePreset.minutes === preset.minutes &&
-                        classroomTimer.isRunning;
-                      return (
-                        <button
-                          key={preset.minutes}
-                          type="button"
-                          onClick={() => {
-                            classroomTimer.selectPreset(preset.minutes, true);
-                            closeAllModals();
-                            setShowTimerModal(true);
-                          }}
-                          title={`Start ${preset.title}`}
-                          className={`h-7 rounded-lg px-2 font-mono text-[11px] font-semibold tabular-nums transition-colors whitespace-nowrap ${
-                            isActive
-                              ? 'bg-[#2554D4] text-white'
-                              : 'text-[#475467] hover:bg-white hover:text-[#111827]'
-                          }`}
-                        >
-                          {preset.minutes}m
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Single Compact Timer Button (below 2xl) */}
                   <button
                     type="button"
                     onClick={() => {
                       closeAllModals();
                       setShowTimerModal(true);
                     }}
-                    className="2xl:hidden studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
-                    title="Open Classroom Timer"
+                    className="studio-btn-secondary min-h-[40px] px-3 text-xs whitespace-nowrap"
+                    title="Classroom Timer"
                   >
                     <Timer className="h-3.5 w-3.5 shrink-0 text-[#111827]" />
-                    <span className="hidden sm:inline font-mono tabular-nums">
+                    <span className="hidden md:inline font-mono tabular-nums">
                       {classroomTimer.isRunning ? classroomTimer.formattedClock : 'Timer'}
                     </span>
                   </button>
 
-                  {/* Quick Bird Trade Toggle */}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      dataService.updateTeacherControls({ allowBirdTrading: !allowBirdTrading })
-                    }
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                      allowBirdTrading
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-950 hover:bg-emerald-100'
-                        : 'border-rose-400 bg-rose-50 text-rose-950 hover:bg-rose-100'
-                    }`}
-                    title={
-                      allowBirdTrading
-                        ? 'Class Bird Trading is OPEN. Click to pause trading.'
-                        : 'Class Bird Trading is PAUSED. Click to allow classmate trades.'
-                    }
-                    aria-label={allowBirdTrading ? 'Trades: Open' : 'Trades: Locked'}
-                  >
-                    {allowBirdTrading ? (
-                      <Unlock className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
-                    ) : (
-                      <Lock className="h-3.5 w-3.5 shrink-0 text-rose-700" />
-                    )}
-                    <span className="hidden 2xl:inline">
-                      {allowBirdTrading ? 'Trades: Open' : 'Trades: Locked'}
-                    </span>
-                  </button>
-
-                  {/* Notifications */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeAllModals();
-                      setShowNotificationsModal(true);
-                    }}
-                    className="relative studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
-                    title="Notifications & Pupil Notices"
-                    aria-label="Notifications & Pupil Notices"
-                  >
-                    <Bell className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                    <span className="hidden 2xl:inline">Notices</span>
-                    {unreadTeacherNotifsCount > 0 && (
-                      <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-[#E04E32] px-1 font-mono text-[10px] font-extrabold text-white">
-                        {unreadTeacherNotifsCount}
-                      </span>
-                    )}
-                  </button>
-
-                  {/* Messages */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeAllModals();
-                      setMessagesInitialStudentCode(null);
-                      setShowMessagesModal(true);
-                    }}
-                    className="relative studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
-                    title="Private 1-to-1 Student Messages"
-                    aria-label="Private 1-to-1 Student Messages"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                    <span className="hidden 2xl:inline">Messages</span>
-                    {unreadStudentMessagesCount > 0 && (
-                      <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-[#2554D4] px-1 font-mono text-[10px] font-extrabold text-white">
-                        {unreadStudentMessagesCount}
-                      </span>
-                    )}
-                  </button>
+                  <div className="hidden xl:block">
+                    <LiveLessonCountdownBar
+                      teacherId={activeTeacherId}
+                      compact
+                      onJumpToClass={() => setActiveTab('heatmap')}
+                    />
+                  </div>
                 </>
               )}
 
-              {/* Live Timetable Countdown Timer (Hideable) */}
-              <LiveLessonCountdownBar
-                teacherId={activeTeacherId}
-                compact
-                onJumpToClass={() => setActiveTab('heatmap')}
-              />
-
-              {/* Visible Teacher Inactivity Auto-Lock Countdown */}
-              <TeacherAutoLockBadge
-                minutes={autoLockMinutes}
-                onExpire={() =>
-                  onExit(
-                    `Teacher Command Centre auto-locked after ${autoLockMinutes} minutes of inactivity to protect pupil data.`
-                  )
-                }
-              />
-
-              {/* Projector Mode */}
               <button
                 type="button"
                 onClick={handleToggleProjector}
-                className={`h-9 px-2.5 text-xs whitespace-nowrap ${
+                className={`min-h-[40px] px-3 text-xs whitespace-nowrap ${
                   projectorMode ? 'studio-btn-primary' : 'studio-btn-secondary'
                 }`}
                 title={projectorMode ? 'Exit Projector Mode' : 'Open Projector Mode'}
@@ -1150,132 +914,74 @@ export function TeacherCommandCentre({
                 ) : (
                   <Monitor className="h-3.5 w-3.5 shrink-0" />
                 )}
-                <span className="hidden sm:inline">
-                  {projectorMode ? 'Exit Projector' : 'Projector'}
+                <span className="hidden md:inline">
+                  {projectorMode ? 'Exit Board' : 'Projector'}
                 </span>
-              </button>
-
-              {/* 1-Click Teacher Layout Undo Toggle */}
-              {!projectorMode && (
-                <button
-                  type="button"
-                  onClick={toggleTeacherLayoutMode}
-                  className="studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
-                  title={
-                    isClassicLayout
-                      ? 'Switch back to Modern Studio Sidebar layout'
-                      : 'Undo to Classic tabbed Teacher layout'
-                  }
-                >
-                  <RotateCcw className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
-                  <span className="hidden xl:inline">
-                    {isClassicLayout ? 'Studio View' : 'Classic View'}
-                  </span>
-                </button>
-              )}
-
-              {/* Quick-Actions Rail Toggle (Desktop toggle in Studio mode, Drawer on smaller screens or Classic mode) */}
-              {!projectorMode && (
-                <>
-                  {!isClassicLayout && (
-                    <button
-                      type="button"
-                      onClick={toggleQuickRailDesktop}
-                      className={`hidden xl:inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                        quickRailOpen
-                          ? 'border-[#2554D4]/40 bg-blue-50 text-[#1E3A8A]'
-                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                      title={quickRailOpen ? 'Hide Quick-Actions Rail' : 'Show Quick-Actions Rail'}
-                      aria-label={quickRailOpen ? 'Hide Quick-Actions Rail' : 'Show Quick-Actions Rail'}
-                    >
-                      {quickRailOpen ? (
-                        <PanelRightClose className="h-3.5 w-3.5 shrink-0" />
-                      ) : (
-                        <PanelRightOpen className="h-3.5 w-3.5 shrink-0" />
-                      )}
-                      <span>Rail</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      closeAllModals();
-                      setMobileRailOpen(true);
-                    }}
-                    className={`${isClassicLayout ? 'inline-flex' : 'inline-flex xl:hidden'} h-9 items-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 whitespace-nowrap`}
-                    title="Open Live Classroom & Home Controls"
-                  >
-                    <PanelRightOpen className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Live Rail</span>
-                  </button>
-                </>
-              )}
-
-              {/* Log Out */}
-              <button
-                type="button"
-                onClick={() => onExit()}
-                className="studio-btn-secondary h-9 px-2.5 text-xs whitespace-nowrap"
-                title="Log Out"
-              >
-                <LogOut className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">Log Out</span>
               </button>
             </div>
           </div>
 
-          {/* Classic Mode Horizontal Tab Bar (1-click reversible fallback) */}
-          {!projectorMode && isClassicLayout && (
-            <nav
-              aria-label="Classic teacher navigation"
-              className="border-t border-slate-200 bg-[#F8FAFC] px-3 sm:px-6 py-1.5 overflow-x-auto"
-            >
-              <div className="flex items-center gap-1 min-w-max">
-                {navGroups.flatMap((g) => g.items).map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
+          {/* Clean Sub-Navigation Pills inside the Active Workspace (max 4 tabs) */}
+          {!projectorMode && activeWorkspace && (activeWorkspace.tabs.length > 1 || activeWorkspace.id === 'ws-settings') && (
+            <div className="border-t border-slate-100 bg-[#F8FAFC] px-3 sm:px-6 py-1.5 overflow-x-auto">
+              <div className="flex items-center gap-1.5 min-w-max">
+                {activeWorkspace.tabs.map((tab) => {
+                  const active = activeTab === tab.id;
                   return (
                     <button
-                      key={item.id}
+                      key={tab.id}
                       type="button"
-                      onClick={() => setActiveTab(item.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`min-h-[34px] rounded-lg px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                         active
-                          ? 'bg-[#2554D4] text-white'
+                          ? 'bg-[#2554D4] text-white shadow-2xs'
                           : 'text-slate-700 hover:bg-white hover:text-[#111827]'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{item.label}</span>
-                      {item.badge > 0 && (
-                        <span
-                          className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-extrabold ${
-                            active ? 'bg-white text-[#2554D4]' : item.badgeTone
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
+                      {tab.label}
                     </button>
                   );
                 })}
-                {isAdmin && (
-                  <button
-                    type="button"
-                    onClick={openSettingsModal}
-                    className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 whitespace-nowrap"
-                  >
-                    <Settings className="h-3.5 w-3.5" />
-                    Settings
-                  </button>
+                {activeWorkspace.id === 'ws-settings' && isAdmin && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={openSettingsModal}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#2554D4]"
+                    >
+                      <Settings className="h-3.5 w-3.5 text-[#2554D4]" />
+                      <span>Staff, Calendar &amp; PINs</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeAllModals();
+                        setShowBrandStudio(true);
+                      }}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#0F8B6D]"
+                    >
+                      <Palette className="h-3.5 w-3.5 text-[#0F8B6D]" />
+                      <span>House Style</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        closeAllModals();
+                        setShowAgentDrawer(true);
+                      }}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
+                    >
+                      <Bot className="h-3.5 w-3.5 text-[#2554D4]" />
+                      <span>Assistant</span>
+                    </button>
+                  </>
                 )}
               </div>
-            </nav>
+            </div>
           )}
         </header>
 
-        {/* Main Workspace + Projector Wrapped in Recoverable ErrorBoundary */}
+        {/* Full-Width Main Workspace */}
         <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 min-w-0">
           {quickActionToast && (
             <div
@@ -1300,7 +1006,7 @@ export function TeacherCommandCentre({
             resetKey={`${activeTab}-${projectorMode}`}
             onReset={() => {
               setProjectorMode(false);
-              setActiveTab('planning');
+              setActiveTab('today');
             }}
           >
             <Suspense
@@ -1308,13 +1014,41 @@ export function TeacherCommandCentre({
                 <TopicPlaceholderScene
                   yearGroup="Year 6"
                   variant="placeholder"
-                  badge="Teacher Command Centre"
-                  title="Loading Workspace Module…"
-                  subtitle="Preparing your class analytics, curriculum planner, and teaching resources."
+                  badge="Teacher Hub"
+                  title="Loading Workspace…"
+                  subtitle="Preparing your classroom tools and data."
                 />
               }
             >
             <StageReveal stageKey={activeTab}>
+              {activeTab === 'today' && (
+                <TeacherTodayDashboard
+                  teacherId={activeTeacherId}
+                  teacherName={activeTeacherName}
+                  isAdmin={isAdmin}
+                  assignedClasses={assignedClasses}
+                  onNavigateTab={(tabId) => {
+                    if (ALL_TEACHER_TABS.includes(tabId as TeacherTab)) {
+                      setActiveTab(tabId as TeacherTab);
+                    }
+                  }}
+                  onOpenStudentProfile={openStudentProfile}
+                  onOpenInbox={(initial) => {
+                    closeAllModals();
+                    if (initial === 'messages') {
+                      setMessagesInitialStudentCode(null);
+                      setShowMessagesModal(true);
+                    } else {
+                      setShowNotificationsModal(true);
+                    }
+                  }}
+                  onOpenAssistant={() => {
+                    closeAllModals();
+                    setShowAgentDrawer(true);
+                  }}
+                  onFlashToast={flashQuickToast}
+                />
+              )}
               {activeTab === 'planning' && (
                 <TeacherPlanningTab
                   jumpTarget={planningJump}
@@ -1418,44 +1152,19 @@ export function TeacherCommandCentre({
             </Suspense>
           </ErrorBoundary>
 
-          <footer className="mt-8 border-t border-slate-200/80 pt-3 text-center text-[11px] font-semibold text-slate-500 no-print">
-            {IP_COPYRIGHT.printFooter}
+          <footer className="mt-8 border-t border-slate-200/80 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 no-print">
+            <span>{IP_COPYRIGHT.printFooter}</span>
+            <TeacherAutoLockBadge
+              minutes={autoLockMinutes}
+              onExpire={() =>
+                onExit(
+                  `Teacher Hub auto-locked after ${autoLockMinutes} minutes of inactivity to protect pupil data.`
+                )
+              }
+            />
           </footer>
         </main>
       </div>
-
-      {/* Desktop Right Quick-Actions Utility Rail (Studio Mode Only, Collapsible) */}
-      {!projectorMode && !isClassicLayout && quickRailOpen && (
-        <aside className="hidden xl:block w-72 shrink-0 border-l border-slate-200/90 bg-white sticky top-0 h-screen no-print">
-          <TeacherQuickActionsRail
-            onOpenStudentProfile={openStudentProfile}
-            onFlashToast={flashQuickToast}
-          />
-        </aside>
-      )}
-
-      {/* Slide-Over Quick-Actions Rail Drawer (Smaller Viewports or Classic Mode) */}
-      {!projectorMode && mobileRailOpen && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs no-print"
-          onClick={() => setMobileRailOpen(false)}
-        >
-          <aside
-            className="h-full w-80 max-w-[90vw] shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <TeacherQuickActionsRail
-              isDrawer
-              onCloseMobile={() => setMobileRailOpen(false)}
-              onOpenStudentProfile={(code, lessonId) => {
-                setMobileRailOpen(false);
-                openStudentProfile(code, lessonId);
-              }}
-              onFlashToast={flashQuickToast}
-            />
-          </aside>
-        </div>
-      )}
 
       {/* Teacher Settings, Cloud Sync & Backup Modal */}
       <TeacherSettingsModal open={showSettings} onClose={() => setShowSettings(false)} />

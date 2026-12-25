@@ -99,11 +99,31 @@ export const apiClient = {
     fileName: string;
     mimeType: string;
     content: string;
+    encoding?: 'utf8' | 'base64';
   }) {
     return postApiJson<{ ok: boolean; driveFileId?: string; webViewLink?: string; error?: string }>(
       '/api/drive/upload-school',
       params
     );
+  },
+
+  uploadPupilWorkFile(params: {
+    studentCode: string;
+    className: string;
+    lessonId: string;
+    fileName: string;
+    mimeType: string;
+    contentBase64: string;
+  }) {
+    return postApiJson<{
+      ok: boolean;
+      localFallback?: boolean;
+      driveFileId?: string;
+      webViewLink?: string;
+      fileName?: string;
+      sizeBytes?: number;
+      error?: string;
+    }>('/api/pupil/upload-work', params);
   },
 
   generateSmartReply(params: {

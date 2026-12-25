@@ -1,14 +1,10 @@
 import {
   Award,
   CheckCircle2,
-  Coins,
   Crown,
-  Feather,
-  Gem,
   Lock,
   MessageSquareHeart,
   Printer,
-  Sparkles,
   Star,
   Trophy,
 } from 'lucide-react';
@@ -26,14 +22,7 @@ interface AchievementGalleryViewProps {
   student: Student;
 }
 
-type GalleryFilter = 'all' | 'badges' | 'certificates' | 'shoutouts' | 'rewards';
-
-const RARITY_STYLES: Record<string, string> = {
-  common: 'border-slate-200 bg-slate-50 text-slate-800',
-  rare: 'border-blue-200 bg-blue-50 text-blue-900',
-  'super-rare': 'border-purple-200 bg-purple-50 text-purple-900',
-  legendary: 'border-amber-300 bg-amber-50 text-amber-950',
-};
+type GalleryFilter = 'all' | 'badges' | 'certificates' | 'shoutouts';
 
 export function AchievementGalleryView({ student }: AchievementGalleryViewProps) {
   const db = useAfLDatabase();
@@ -49,11 +38,6 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
   const awardsProfile = useMemo(
     () => computePupilAwardsProfile(db, student),
     [db, student]
-  );
-
-  const gamification = useMemo(
-    () => dataService.getPupilGamification(student.code),
-    [db.settings.schedule.pupilGamification, student.code]
   );
 
   const starOfWeekCerts = useMemo(
@@ -207,19 +191,6 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
             .join('')
         : '<tr><td colspan="3" style="padding:8px;color:#64748b;">No teacher shout-outs recorded yet this term.</td></tr>';
 
-    const birdRows =
-      gamification.hatchedBirds.length > 0
-        ? gamification.hatchedBirds
-            .slice(0, 12)
-            .map(
-              (bird) => `
-          <span style="display:inline-block;margin:3px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-size:11px;font-weight:700;background:#f8fafc;">
-            ${escapePrintHtml(bird.name)} (${escapePrintHtml(bird.rarity)})
-          </span>`
-            )
-            .join('')
-        : '<span style="font-size:11.5px;color:#64748b;">Hatch your first magical egg by answering questions!</span>';
-
     return `
       <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#111827;max-width:780px;margin:0 auto;">
         <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111827;padding-bottom:10px;margin-bottom:14px;">
@@ -252,8 +223,8 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475467;">Shout-Outs</div>
           </div>
           <div style="border:1px solid #cbd5e1;border-top:4px solid #E04E32;border-radius:10px;padding:8px;text-align:center;">
-            <div style="font-size:18px;font-weight:900;color:#E04E32;">${gamification.hatchedBirds.length}</div>
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475467;">Birds &amp; Rewards</div>
+            <div style="font-size:18px;font-weight:900;color:#E04E32;">Lv ${awardsProfile.rank.level}</div>
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475467;">Computing Rank</div>
           </div>
         </div>
 
@@ -277,10 +248,8 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
           <tbody>${shoutRows}</tbody>
         </table>
 
-        <h2 style="font-size:14px;font-weight:900;margin:14px 0 6px;color:#E04E32;">4. Sanctuary Birds &amp; Learning Rewards</h2>
-        <div style="margin-bottom:12px;">${birdRows}</div>
-        <div style="font-size:11px;color:#475467;border-top:1px dashed #cbd5e1;padding-top:8px;display:flex;justify-content:space-between;">
-          <span>Coins: <strong>${gamification.coins}</strong> · Gems: <strong>${gamification.gems}</strong> · Verified by ${escapePrintHtml(teacherProfile.displayName)}</span>
+        <div style="font-size:11px;color:#475467;border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:14px;display:flex;justify-content:space-between;">
+          <span>Total Score: <strong>${awardsProfile.xp}</strong> · Rank: <strong>${escapePrintHtml(awardsProfile.rank.title)}</strong> · Verified by ${escapePrintHtml(teacherProfile.displayName)}</span>
           <span>${escapePrintHtml(IP_COPYRIGHT.shortNotice)}</span>
         </div>
       </div>
@@ -379,7 +348,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
         </div>
 
         {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-center">
             <div className="font-display text-xl font-black text-[#2554D4]">
               {unlockedBadges.length}/{awardsProfile.badges.length}
@@ -398,25 +367,12 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
             </div>
             <div className="text-[11px] font-bold text-slate-700">Shout-Outs</div>
           </div>
-          <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-center">
-            <div className="font-display text-xl font-black text-[#E04E32]">
-              {gamification.hatchedBirds.length}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+            <div className="font-display text-xl font-black text-[#1E3A8A]">
+              {awardsProfile.xp}
             </div>
-            <div className="text-[11px] font-bold text-slate-700">Birds</div>
-          </div>
-          <div className="col-span-2 sm:col-span-1 rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div className="flex items-center justify-center gap-2 font-mono text-sm font-black text-slate-900">
-              <span className="inline-flex items-center gap-1 text-amber-700">
-                <Coins className="h-3.5 w-3.5" />
-                {gamification.coins}
-              </span>
-              <span className="inline-flex items-center gap-1 text-purple-700">
-                <Gem className="h-3.5 w-3.5" />
-                {gamification.gems}
-              </span>
-            </div>
-            <div className="text-[11px] font-bold text-slate-700 mt-0.5">
-              Rank {awardsProfile.rank.level}
+            <div className="text-[11px] font-bold text-slate-700">
+              Score · Lv {awardsProfile.rank.level}
             </div>
           </div>
         </div>
@@ -429,7 +385,6 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
               { id: 'certificates', label: `Certificates (${certificates.length})` },
               { id: 'badges', label: `Badges (${unlockedBadges.length})` },
               { id: 'shoutouts', label: `Teacher Shout-Outs (${shoutOuts.length})` },
-              { id: 'rewards', label: `Birds & Rewards (${gamification.hatchedBirds.length})` },
             ] as const
           ).map((item) => (
             <button
@@ -570,69 +525,6 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
                   <div className="text-[10px] font-semibold text-slate-500">{item.dateLabel}</div>
                 </div>
               ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* 4. Birds & Rewards */}
-      {(filter === 'all' || filter === 'rewards') && (
-        <section className="studio-card p-4 sm:p-5 space-y-3">
-          <div className="flex items-center gap-2">
-            <Feather className="h-5 w-5 text-[#E04E32]" />
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
-              My Birds &amp; Learning Rewards
-            </h3>
-          </div>
-
-          {gamification.hatchedBirds.length > 0 ? (
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-              {gamification.hatchedBirds.map((bird) => (
-                <div
-                  key={bird.id}
-                  className={`rounded-2xl border p-3 flex items-center justify-between gap-2 ${
-                    RARITY_STYLES[bird.rarity] ?? RARITY_STYLES.common
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="font-display text-sm font-extrabold truncate">
-                      {bird.name}
-                    </div>
-                    <div className="text-[11px] opacity-80 capitalize">
-                      {bird.rarity.replace('-', ' ')} Bird
-                    </div>
-                  </div>
-                  <Sparkles className="h-4 w-4 shrink-0 opacity-75" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs font-semibold text-slate-600">
-              Finish your lesson steps and play Computing games to crack your egg and hatch your first bird!
-            </div>
-          )}
-
-          {(gamification.recentRewards ?? []).length > 0 && (
-            <div className="pt-2 border-t border-slate-100 space-y-1.5">
-              <div className="text-[11px] font-black uppercase tracking-wider text-slate-500">
-                Recent Earned Rewards
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {(gamification.recentRewards ?? []).slice(0, 8).map((rw) => (
-                  <span
-                    key={rw.id}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700"
-                  >
-                    <span>{rw.label}</span>
-                    {rw.coins > 0 && (
-                      <span className="font-mono text-amber-700">+{rw.coins}c</span>
-                    )}
-                    {rw.gems > 0 && (
-                      <span className="font-mono text-purple-700">+{rw.gems}g</span>
-                    )}
-                  </span>
-                ))}
-              </div>
             </div>
           )}
         </section>

@@ -275,3 +275,206 @@ export async function backupWholeWebsiteToGoogleDrive(
     alsoDownloadLocally: false,
   });
 }
+
+export const SAFE_STUDENT_UPLOAD_EXTENSIONS = [
+  '.sb3',
+  '.hex',
+  '.pdf',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.docx',
+  '.pptx',
+  '.txt',
+  '.csv',
+] as const;
+
+export const SAFE_TEACHER_UPLOAD_EXTENSIONS = [
+  '.pdf',
+  '.pptx',
+  '.docx',
+  '.xlsx',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.sb3',
+  '.hex',
+  '.txt',
+  '.csv',
+] as const;
+
+export const MAX_STUDENT_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_TEACHER_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
+
+export interface UploadValidationResult {
+  valid: boolean;
+  extension: string;
+  error?: string;
+}
+
+export function validateUploadFile(
+  file: { name: string; size: number },
+  role: 'student' | 'teacher'
+): UploadValidationResult {
+  const safeName = (file.name || '').trim();
+  const dotIdx = safeName.lastIndexOf('.');
+  const extension = dotIdx >= 0 ? safeName.slice(dotIdx).toLowerCase() : '';
+  const allowlist: readonly string[] =
+    role === 'student' ? SAFE_STUDENT_UPLOAD_EXTENSIONS : SAFE_TEACHER_UPLOAD_EXTENSIONS;
+  const maxBytes = role === 'student' ? MAX_STUDENT_UPLOAD_BYTES : MAX_TEACHER_UPLOAD_BYTES;
+  const maxMb = role === 'student' ? 5 : 8;
+
+  if (!extension || !allowlist.includes(extension)) {
+    return {
+      valid: false,
+      extension,
+      error: `File type "${extension || 'unknown'}" is not allowed. Allowed types: ${allowlist.join(', ')}.`,
+    };
+  }
+  if (file.size <= 0) {
+    return {
+      valid: false,
+      extension,
+      error: 'This file is empty. Please choose a file with content.',
+    };
+  }
+  if (file.size > maxBytes) {
+    return {
+      valid: false,
+      extension,
+      error: `This file is too large (${(file.size / (1024 * 1024)).toFixed(1)} MB). Maximum allowed is ${maxMb} MB.`,
+    };
+  }
+  return { valid: true, extension };
+}
+
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const commaIdx = result.indexOf(',');
+      resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error('Could not read the selected file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function uploadTeacherResourceFileToDrive(params: {
+  file: File;
+  savedBy: string;
+  subfolder?: string;
+}): Promise<{
+  ok: boolean;
+  driveFileId?: string;
+  webViewLink?: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  error?: string;
+}> {
+  const check = validateUploadFile(params.file, 'teacher');
+  if (!check.valid) {
+    return {
+      ok: false,
+      fileName: params.file.name,
+      mimeType: params.file.type || 'application/octet-stream',
+      sizeBytes: params.file.size,
+      error: check.error,
+    };
+  }
+  const base64 = await fileToBase64(params.file);
+  const mimeType = params.file.type || 'application/octet-stream';
+  const folderId = getEffectiveSchoolDriveFolderId();
+  const subfolder = params.subfolder || '01 - Lesson Plans (STP)';
+  const resp = await apiClient.uploadToSchoolDrive({
+    folderId,
+    subfolder,
+    fileName: params.file.name,
+    mimeType,
+    content: base64,
+    encoding: 'base64',
+  });
+  if (!resp.ok || !resp.data?.ok || !resp.data.webViewLink) {
+    return {
+      ok: false,
+      fileName: params.file.name,
+      mimeType,
+      sizeBytes: params.file.size,
+      error: resp.error || resp.data?.error || 'Could not upload file to Google Drive.',
+    };
+  }
+  dataService.recordDriveSavedFile({
+    id: `drv_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+    fileName: params.file.name,
+    category: 'lesson-plan',
+    driveTarget: 'school',
+    schoolDriveLink: resp.data.webViewLink,
+    savedAt: new Date().toISOString(),
+    savedBy: params.savedBy,
+  });
+  return {
+    ok: true,
+    driveFileId: resp.data.driveFileId,
+    webViewLink: resp.data.webViewLink,
+    fileName: params.file.name,
+    mimeType,
+    sizeBytes: params.file.size,
+  };
+}
+
+export async function uploadPupilWorkFileToDrive(params: {
+  file: File;
+  studentCode: string;
+  className: string;
+  lessonId: string;
+}): Promise<{
+  ok: boolean;
+  localFallback?: boolean;
+  driveFileId?: string;
+  webViewLink?: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  error?: string;
+}> {
+  const check = validateUploadFile(params.file, 'student');
+  if (!check.valid) {
+    return {
+      ok: false,
+      fileName: params.file.name,
+      mimeType: params.file.type || 'application/octet-stream',
+      sizeBytes: params.file.size,
+      error: check.error,
+    };
+  }
+  const base64 = await fileToBase64(params.file);
+  const mimeType = params.file.type || 'application/octet-stream';
+  const resp = await apiClient.uploadPupilWorkFile({
+    studentCode: params.studentCode,
+    className: params.className,
+    lessonId: params.lessonId,
+    fileName: params.file.name,
+    mimeType,
+    contentBase64: base64,
+  });
+  if (!resp.ok || !resp.data?.ok) {
+    return {
+      ok: false,
+      localFallback: Boolean(resp.data?.localFallback || resp.status === 503),
+      fileName: params.file.name,
+      mimeType,
+      sizeBytes: params.file.size,
+      error: resp.error || resp.data?.error || 'Could not upload file right now.',
+    };
+  }
+  return {
+    ok: true,
+    driveFileId: resp.data.driveFileId,
+    webViewLink: resp.data.webViewLink,
+    fileName: resp.data.fileName || params.file.name,
+    mimeType,
+    sizeBytes: resp.data.sizeBytes ?? params.file.size,
+  };
+}

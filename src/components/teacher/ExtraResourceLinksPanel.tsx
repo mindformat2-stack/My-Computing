@@ -1,6 +1,11 @@
-import { Check, ExternalLink, Eye, EyeOff, Link2, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { type FormEvent, useMemo, useState } from 'react';
+import { Check, ExternalLink, Eye, EyeOff, FileText, Link2, Paperclip, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
+import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
+import {
+  SAFE_TEACHER_UPLOAD_EXTENSIONS,
+  uploadTeacherResourceFileToDrive,
+  validateUploadFile,
+} from '../../services/googleDriveService';
 import type { SchoolExtraResourceLink, YearGroup } from '../../types/afl';
 
 interface ExtraResourceLinksPanelProps {
@@ -16,14 +21,25 @@ function isValidHttpsUrl(raw: string): boolean {
   }
 }
 
+function formatFileSize(bytes?: number): string {
+  if (!bytes || bytes <= 0) return '';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResourceLinksPanelProps) {
   const db = useAfLDatabase();
   const links = db.settings.schedule.schoolExtraResourceLinks ?? [];
   const activeUnits = useMemo(() => db.units.filter((u) => !u.isArchived), [db.units]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [mode, setMode] = useState<'link' | 'file'>('link');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [category, setCategory] = useState<SchoolExtraResourceLink['category']>('interactive');
   const [scope, setScope] = useState<SchoolExtraResourceLink['scope']>('school');
   const [yearGroup, setYearGroup] = useState<YearGroup | 'All KS2'>('All KS2');
@@ -37,6 +53,8 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
     setEditingId(null);
     setTitle('');
     setUrl('');
+    setSelectedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     setCategory('interactive');
     setScope('school');
     setYearGroup('All KS2');
@@ -45,8 +63,58 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
     setError(null);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setError(null);
+
+    if (mode === 'file' && !editingId) {
+      if (!selectedFile) {
+        setError('Please choose a file to upload to Google Drive.');
+        return;
+      }
+      const check = validateUploadFile(selectedFile, 'teacher');
+      if (!check.valid) {
+        setError(check.error || 'This file cannot be uploaded.');
+        return;
+      }
+      setUploading(true);
+      try {
+        const res = await uploadTeacherResourceFileToDrive({
+          file: selectedFile,
+          savedBy: teacherName,
+        });
+        if (!res.ok || !res.webViewLink) {
+          setError(res.error || 'Could not upload file to Google Drive.');
+          return;
+        }
+        const finalTitle = title.trim() || selectedFile.name.replace(/\.[^.]+$/, '');
+        const payload: SchoolExtraResourceLink = {
+          id: `xres_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          title: finalTitle,
+          url: res.webViewLink,
+          category: category === 'interactive' ? 'worksheet' : category,
+          scope,
+          yearGroup,
+          unitId: scope === 'unit' ? unitId : undefined,
+          note: note.trim() || undefined,
+          uploadedFileName: res.fileName,
+          uploadedMimeType: res.mimeType,
+          uploadedSizeBytes: res.sizeBytes,
+          driveFileId: res.driveFileId,
+          visibleToPupils,
+          createdBy: teacherName,
+          createdAt: new Date().toISOString(),
+        };
+        dataService.addSchoolExtraResourceLink(payload);
+        setNotice(`Uploaded "${res.fileName}" to Google Drive and shared in Resources.`);
+        resetForm();
+        window.setTimeout(() => setNotice(null), 4000);
+      } finally {
+        setUploading(false);
+      }
+      return;
+    }
+
     if (!title.trim() || !url.trim()) {
       setError('Please enter both a clear resource title and a valid https:// web link.');
       return;
@@ -55,6 +123,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
       setError('Resource URL must start with https:// or http:// (safe web address).');
       return;
     }
+    const existing = editingId ? links.find((l) => l.id === editingId) : undefined;
     const payload: SchoolExtraResourceLink = {
       id: editingId ?? `xres_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
       title: title.trim(),
@@ -64,6 +133,14 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
       yearGroup,
       unitId: scope === 'unit' ? unitId : undefined,
       note: note.trim() || undefined,
+      ...(existing?.uploadedFileName
+        ? {
+            uploadedFileName: existing.uploadedFileName,
+            uploadedMimeType: existing.uploadedMimeType,
+            uploadedSizeBytes: existing.uploadedSizeBytes,
+            driveFileId: existing.driveFileId,
+          }
+        : {}),
       visibleToPupils,
       createdBy: teacherName,
       createdAt: new Date().toISOString(),
@@ -71,7 +148,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
 
     if (editingId) {
       dataService.updateSchoolExtraResourceLink(payload);
-      setNotice(`Updated resource link "${payload.title}".`);
+      setNotice(`Updated resource "${payload.title}".`);
     } else {
       dataService.addSchoolExtraResourceLink(payload);
       setNotice(`Added extra resource link "${payload.title}".`);
@@ -81,6 +158,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
   };
 
   const startEdit = (item: SchoolExtraResourceLink) => {
+    setMode('link');
     setEditingId(item.id);
     setTitle(item.title);
     setUrl(item.url);
@@ -163,13 +241,45 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
 
       {/* Add / Edit Form */}
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => void handleSubmit(e)}
         className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-3 text-xs"
       >
-        <div className="flex items-center justify-between">
-          <span className="font-extrabold text-[#111827]">
-            {editingId ? 'Edit Extra Resource Link' : 'Add New Extra Resource Link'}
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-extrabold text-[#111827]">
+              {editingId ? 'Edit Resource' : 'Add Resource:'}
+            </span>
+            {!editingId && (
+              <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('link');
+                    setError(null);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-[11px] font-extrabold transition-colors ${
+                    mode === 'link' ? 'bg-[#1E3A8A] text-white' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  Web Link
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('file');
+                    setError(null);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-[11px] font-extrabold transition-colors ${
+                    mode === 'file' ? 'bg-[#0F8B6D] text-white' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  Upload File to Google Drive
+                </button>
+              </div>
+            )}
+          </div>
           {editingId && (
             <button
               type="button"
@@ -184,25 +294,59 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Resource Title</label>
+            <label className="block font-bold text-slate-700 mb-1">
+              {mode === 'file' && !editingId ? 'Resource Title (Optional)' : 'Resource Title'}
+            </label>
             <input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. BBC Bitesize KS2 Algorithms Guide"
+              placeholder={
+                mode === 'file' && !editingId
+                  ? 'Defaults to file name'
+                  : 'e.g. BBC Bitesize KS2 Algorithms Guide'
+              }
               className="studio-input w-full py-1.5 px-3 text-xs bg-white"
             />
           </div>
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Web Address (URL)</label>
-            <input
-              type="url"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://..."
-              className="studio-input w-full py-1.5 px-3 text-xs bg-white"
-            />
-          </div>
+          {mode === 'file' && !editingId ? (
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">
+                Choose File (max 8 MB)
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={SAFE_TEACHER_UPLOAD_EXTENSIONS.join(',')}
+                onChange={(e) => {
+                  const file = e.target.files?.[0] ?? null;
+                  setSelectedFile(file);
+                  setError(null);
+                  if (file && !title.trim()) {
+                    setTitle(file.name.replace(/\.[^.]+$/, ''));
+                  }
+                }}
+                className="studio-input w-full py-1 px-2 text-xs bg-white file:mr-2 file:rounded-md file:border-0 file:bg-[#0F8B6D] file:px-2.5 file:py-1 file:text-[11px] file:font-bold file:text-white"
+              />
+              {selectedFile && (
+                <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-[#0F8B6D]">
+                  <Paperclip className="h-3 w-3" />
+                  {selectedFile.name} ({formatFileSize(selectedFile.size)})
+                </p>
+              )}
+            </div>
+          ) : (
+            <div>
+              <label className="block font-bold text-slate-700 mb-1">Web Address (URL)</label>
+              <input
+                type="url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://..."
+                className="studio-input w-full py-1.5 px-3 text-xs bg-white"
+              />
+            </div>
+          )}
           <div>
             <label className="block font-bold text-slate-700 mb-1">Category</label>
             <select
@@ -282,11 +426,27 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
               checked={visibleToPupils}
               onChange={(e) => setVisibleToPupils(e.target.checked)}
             />
-            Visible to pupils in their Lesson Tools &amp; Help Centre
+            {visibleToPupils
+              ? 'Share with Students (visible in Lesson Tools & Help)'
+              : 'Teacher Only (hidden from students)'}
           </label>
-          <button type="submit" className="studio-btn-primary text-xs px-4 py-2">
-            <Plus className="h-3.5 w-3.5" />
-            {editingId ? 'Save Changes' : 'Add Resource Link'}
+          <button
+            type="submit"
+            disabled={uploading}
+            className="studio-btn-primary text-xs px-4 py-2 min-h-[40px] disabled:opacity-60"
+          >
+            {mode === 'file' && !editingId ? (
+              <Upload className="h-3.5 w-3.5" />
+            ) : (
+              <Plus className="h-3.5 w-3.5" />
+            )}
+            {editingId
+              ? 'Save Changes'
+              : mode === 'file'
+                ? uploading
+                  ? 'Uploading to Drive...'
+                  : 'Upload to Google Drive'
+                : 'Add Resource Link'}
           </button>
         </div>
       </form>
@@ -294,7 +454,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
       {/* Links List */}
       {links.length === 0 ? (
         <p className="text-xs text-slate-500">
-          No extra custom resource links added yet. Use the form above to add websites, videos, or worksheets for your classes.
+          No extra custom resource links or uploaded files yet. Use the form above to add websites or upload files to Google Drive.
         </p>
       ) : (
         <div className="space-y-2">
@@ -315,12 +475,19 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
                       rel="noopener noreferrer"
                       className="font-display text-sm font-extrabold text-[#1E3A8A] hover:underline inline-flex items-center gap-1"
                     >
+                      {item.uploadedFileName && <FileText className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />}
                       {item.title}
                       <ExternalLink className="h-3 w-3 shrink-0" />
                     </a>
                     <span className="rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
                       {item.category}
                     </span>
+                    {item.uploadedFileName && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-bold text-teal-900">
+                        <Paperclip className="h-2.5 w-2.5" />
+                        Drive File{item.uploadedSizeBytes ? ` · ${formatFileSize(item.uploadedSizeBytes)}` : ''}
+                      </span>
+                    )}
                     <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A]">
                       {matchedUnit ? `${matchedUnit.yearGroup} · ${matchedUnit.title}` : item.yearGroup ?? 'All KS2'}
                     </span>
@@ -343,7 +510,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
                     </span>
                   </div>
                   <div className="font-mono text-[11px] text-slate-500 truncate max-w-xl">
-                    {item.url}
+                    {item.uploadedFileName ? `${item.uploadedFileName} — ${item.url}` : item.url}
                   </div>
                   {item.note && <p className="text-slate-600">{item.note}</p>}
                 </div>
@@ -361,7 +528,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
                     type="button"
                     onClick={() => {
                       dataService.removeSchoolExtraResourceLink(item.id);
-                      setNotice(`Removed resource link "${item.title}".`);
+                      setNotice(`Removed resource "${item.title}".`);
                       window.setTimeout(() => setNotice(null), 2500);
                     }}
                     className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100"

@@ -370,9 +370,9 @@ async function startServer() {
   });
 
   const standardJsonParser = express.json({ limit: '250kb' });
-  const driveUploadJsonParser = express.json({ limit: '4mb' });
+  const driveUploadJsonParser = express.json({ limit: '12mb' });
   app.use((req, res, next) => {
-    if (req.path === '/api/drive/upload-school') {
+    if (req.path === '/api/drive/upload-school' || req.path === '/api/pupil/upload-work') {
       driveUploadJsonParser(req, res, next);
       return;
     }
@@ -673,6 +673,126 @@ async function startServer() {
     });
   });
 
+  const DEFAULT_SCHOOL_DRIVE_FOLDER_ID = '1c8nEj25Mvg7fQNYR2Y-GAdgvV-_sdjqv';
+  const STUDENT_WORK_SUBFOLDER = '09 - Student Submitted Work';
+  const ALLOWED_PUPIL_UPLOAD_EXTS = new Set([
+    '.sb3',
+    '.hex',
+    '.pdf',
+    '.png',
+    '.jpg',
+    '.jpeg',
+    '.docx',
+    '.pptx',
+    '.txt',
+    '.csv',
+  ]);
+
+  function sanitizeDriveFileName(rawName: string): string {
+    const cleaned = rawName
+      .replace(/[/\\:*?"<>|\x00-\x1f]/g, '_')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return (cleaned || 'uploaded_file').slice(0, 140);
+  }
+
+  async function ensureSchoolDriveSubfolder(
+    accessToken: string,
+    rootFolderId: string,
+    subfolder?: string
+  ): Promise<string> {
+    const safeSub = (subfolder || '').replace(/[^a-zA-Z0-9 _-]/g, '').trim();
+    if (!safeSub) return rootFolderId;
+
+    const q = encodeURIComponent(
+      `name='${safeSub.replace(/'/g, "\\'")}' and '${rootFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`
+    );
+    const searchResp = await fetch(
+      `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    const searchJson = (await searchResp.json()) as { files?: Array<{ id: string }> };
+    if (searchJson.files && searchJson.files[0]?.id) {
+      return searchJson.files[0].id;
+    }
+    const createSubResp = await fetch(
+      'https://www.googleapis.com/drive/v3/files?fields=id&supportsAllDrives=true',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: safeSub,
+          mimeType: 'application/vnd.google-apps.folder',
+          parents: [rootFolderId],
+        }),
+      }
+    );
+    if (createSubResp.ok) {
+      const subData = (await createSubResp.json()) as { id?: string };
+      if (subData.id) return subData.id;
+    }
+    return rootFolderId;
+  }
+
+  async function uploadBufferToSchoolDrive(params: {
+    accessToken: string;
+    parentFolderId: string;
+    fileName: string;
+    mimeType: string;
+    fileBuffer: Buffer;
+  }): Promise<{ ok: true; driveFileId: string; webViewLink: string } | { ok: false; status: number; error: string }> {
+    const boundary = `mycomputing_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const metadata = JSON.stringify({
+      name: sanitizeDriveFileName(params.fileName),
+      parents: [params.parentFolderId],
+    });
+    const safeMime = (params.mimeType || 'application/octet-stream').replace(/[\r\n]/g, '').slice(0, 120);
+    const headerPart = Buffer.from(
+      [
+        `--${boundary}`,
+        'Content-Type: application/json; charset=UTF-8',
+        '',
+        metadata,
+        `--${boundary}`,
+        `Content-Type: ${safeMime}`,
+        '',
+        '',
+      ].join('\r\n'),
+      'utf8'
+    );
+    const footerPart = Buffer.from(`\r\n--${boundary}--`, 'utf8');
+    const multipartBody = Buffer.concat([headerPart, params.fileBuffer, footerPart]);
+
+    const uploadResp = await fetch(
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink&supportsAllDrives=true',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${params.accessToken}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`,
+        },
+        body: multipartBody,
+      }
+    );
+    if (!uploadResp.ok) {
+      const errText = await uploadResp.text();
+      return {
+        ok: false,
+        status: uploadResp.status,
+        error: `Google Drive rejected the upload (${uploadResp.status}). Verify the folder is shared as Editor with the Cloud Run service account. ${errText.slice(0, 160)}`,
+      };
+    }
+    const uploaded = (await uploadResp.json()) as { id: string; webViewLink?: string };
+    return {
+      ok: true,
+      driveFileId: uploaded.id,
+      webViewLink: uploaded.webViewLink || `https://drive.google.com/file/d/${uploaded.id}/view`,
+    };
+  }
+
   app.post('/api/drive/upload-school', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
     const staff = verifyStaffSessionCookie(req);
@@ -680,17 +800,18 @@ async function startServer() {
       res.status(401).json({ ok: false, error: 'Staff sign-in required to save to School Google Drive.' });
       return;
     }
-    const { folderId, subfolder, fileName, mimeType, content } = (req.body ?? {}) as {
+    const { folderId, subfolder, fileName, mimeType, content, encoding } = (req.body ?? {}) as {
       folderId?: string;
       subfolder?: string;
       fileName?: string;
       mimeType?: string;
       content?: string;
+      encoding?: 'utf8' | 'base64';
     };
     const safeFolderId = (
       folderId ||
       process.env.SCHOOL_DRIVE_FOLDER_ID ||
-      '1c8nEj25Mvg7fQNYR2Y-GAdgvV-_sdjqv'
+      DEFAULT_SCHOOL_DRIVE_FOLDER_ID
     ).trim();
     if (!safeFolderId || !/^[a-zA-Z0-9_-]{8,120}$/.test(safeFolderId)) {
       res.status(400).json({
@@ -699,8 +820,8 @@ async function startServer() {
       });
       return;
     }
-    if (!fileName || typeof content !== 'string' || content.length > 3_500_000) {
-      res.status(400).json({ ok: false, error: 'Invalid file payload or file exceeds 3.5 MB limit.' });
+    if (!fileName || typeof content !== 'string' || content.length > 11_000_000) {
+      res.status(400).json({ ok: false, error: 'Invalid file payload or file exceeds 8 MB limit.' });
       return;
     }
 
@@ -715,89 +836,117 @@ async function startServer() {
     }
 
     try {
-      let targetParentId = safeFolderId;
-      const safeSub = (subfolder || '').replace(/[^a-zA-Z0-9 _-]/g, '').trim();
-      if (safeSub) {
-        const q = encodeURIComponent(
-          `name='${safeSub.replace(/'/g, "\\'")}' and '${safeFolderId}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`
-        );
-        const searchResp = await fetch(
-          `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)&supportsAllDrives=true&includeItemsFromAllDrives=true`,
-          { headers: { Authorization: `Bearer ${accessToken}` } }
-        );
-        const searchJson = (await searchResp.json()) as { files?: Array<{ id: string }> };
-        if (searchJson.files && searchJson.files[0]?.id) {
-          targetParentId = searchJson.files[0].id;
-        } else {
-          const createSubResp = await fetch(
-            'https://www.googleapis.com/drive/v3/files?fields=id&supportsAllDrives=true',
-            {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${accessToken}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({
-                name: safeSub,
-                mimeType: 'application/vnd.google-apps.folder',
-                parents: [safeFolderId],
-              }),
-            }
-          );
-          if (createSubResp.ok) {
-            const subData = (await createSubResp.json()) as { id?: string };
-            if (subData.id) targetParentId = subData.id;
-          }
-        }
-      }
-
-      const boundary = `mycomputing_${Date.now()}`;
-      const metadata = JSON.stringify({
-        name: fileName.slice(0, 140),
-        parents: [targetParentId],
+      const targetParentId = await ensureSchoolDriveSubfolder(accessToken, safeFolderId, subfolder);
+      const fileBuffer =
+        encoding === 'base64' ? Buffer.from(content, 'base64') : Buffer.from(content, 'utf8');
+      const result = await uploadBufferToSchoolDrive({
+        accessToken,
+        parentFolderId: targetParentId,
+        fileName,
+        mimeType: mimeType || 'text/html; charset=utf-8',
+        fileBuffer,
       });
-      const safeMime = mimeType || 'text/html; charset=utf-8';
-      const multipartBody = [
-        `--${boundary}`,
-        'Content-Type: application/json; charset=UTF-8',
-        '',
-        metadata,
-        `--${boundary}`,
-        `Content-Type: ${safeMime}`,
-        '',
-        content,
-        `--${boundary}--`,
-      ].join('\r\n');
-
-      const uploadResp = await fetch(
-        'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink&supportsAllDrives=true',
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': `multipart/related; boundary=${boundary}`,
-          },
-          body: multipartBody,
-        }
-      );
-      if (!uploadResp.ok) {
-        const errText = await uploadResp.text();
-        res.status(502).json({
-          ok: false,
-          error: `Google Drive rejected the upload (${uploadResp.status}). Verify the folder is shared as Editor with the Cloud Run service account. ${errText.slice(0, 160)}`,
-        });
+      if (!result.ok) {
+        res.status(502).json({ ok: false, error: result.error });
         return;
       }
-      const uploaded = (await uploadResp.json()) as { id: string; webViewLink?: string };
       res.status(200).json({
         ok: true,
-        driveFileId: uploaded.id,
-        webViewLink: uploaded.webViewLink || `https://drive.google.com/file/d/${uploaded.id}/view`,
+        driveFileId: result.driveFileId,
+        webViewLink: result.webViewLink,
       });
     } catch (err) {
       res.status(502).json({
         ok: false,
         error: err instanceof Error ? err.message : 'Failed to upload to Central School Drive.',
+      });
+    }
+  });
+
+  app.post('/api/pupil/upload-work', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const { studentCode, className, lessonId, fileName, mimeType, contentBase64 } = (req.body ?? {}) as {
+      studentCode?: string;
+      className?: string;
+      lessonId?: string;
+      fileName?: string;
+      mimeType?: string;
+      contentBase64?: string;
+    };
+
+    const safeCode = (studentCode || '').trim();
+    if (!/^[a-zA-Z0-9_-]{3,24}$/.test(safeCode)) {
+      res.status(400).json({ ok: false, error: 'Invalid student code.' });
+      return;
+    }
+    if (!fileName || typeof contentBase64 !== 'string' || contentBase64.length === 0) {
+      res.status(400).json({ ok: false, error: 'Missing file name or file data.' });
+      return;
+    }
+    if (contentBase64.length > 7_000_000) {
+      res.status(400).json({ ok: false, error: 'File is too large. Maximum student upload size is 5 MB.' });
+      return;
+    }
+
+    const safeFileName = sanitizeDriveFileName(fileName);
+    const dotIdx = safeFileName.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? safeFileName.slice(dotIdx).toLowerCase() : '';
+    if (!ALLOWED_PUPIL_UPLOAD_EXTS.has(ext)) {
+      res.status(400).json({
+        ok: false,
+        error:
+          'This file type is not allowed. Please upload Scratch (.sb3), micro:bit (.hex), PDF, PNG, JPG, DOCX, PPTX, TXT, or CSV.',
+      });
+      return;
+    }
+
+    const accessToken = await getGcpAccessToken();
+    if (!accessToken) {
+      res.status(503).json({
+        ok: false,
+        localFallback: true,
+        error:
+          'Google Drive upload is only active on the live school server. Your note and file name can still be submitted now.',
+      });
+      return;
+    }
+
+    try {
+      const safeFolderId = (
+        process.env.SCHOOL_DRIVE_FOLDER_ID ||
+        DEFAULT_SCHOOL_DRIVE_FOLDER_ID
+      ).trim();
+      const safeClass = (className || 'Class').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'Class';
+      const safeLesson = (lessonId || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'lesson';
+      const driveName = sanitizeDriveFileName(`${safeClass}_${safeLesson}_${safeCode}_${safeFileName}`);
+      const fileBuffer = Buffer.from(contentBase64, 'base64');
+      const targetParentId = await ensureSchoolDriveSubfolder(
+        accessToken,
+        safeFolderId,
+        STUDENT_WORK_SUBFOLDER
+      );
+      const result = await uploadBufferToSchoolDrive({
+        accessToken,
+        parentFolderId: targetParentId,
+        fileName: driveName,
+        mimeType: mimeType || 'application/octet-stream',
+        fileBuffer,
+      });
+      if (!result.ok) {
+        res.status(502).json({ ok: false, error: result.error });
+        return;
+      }
+      res.status(200).json({
+        ok: true,
+        driveFileId: result.driveFileId,
+        webViewLink: result.webViewLink,
+        fileName: safeFileName,
+        sizeBytes: fileBuffer.byteLength,
+      });
+    } catch (err) {
+      res.status(502).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'Failed to upload student work to Google Drive.',
       });
     }
   });

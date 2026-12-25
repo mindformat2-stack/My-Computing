@@ -429,6 +429,26 @@ export function MarkingGalleryAndGroupsPanel({
                   <p className="rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-700 leading-relaxed">
                     “{sub.reflection}”
                   </p>
+                  {(sub.fileName || sub.fileDriveUrl) && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-[11px]">
+                      <span className="font-bold text-[#1E3A8A] truncate min-w-0">
+                        📎 {sub.fileName || 'Attached File'}
+                        {sub.fileSizeBytes
+                          ? ` (${(sub.fileSizeBytes / 1024).toFixed(0)} KB)`
+                          : ''}
+                      </span>
+                      {sub.fileDriveUrl && (
+                        <a
+                          href={sub.fileDriveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="rounded-lg bg-[#2554D4] px-2.5 py-1 font-extrabold text-white hover:bg-[#1A3DA0] shrink-0"
+                        >
+                          Open File
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-200">

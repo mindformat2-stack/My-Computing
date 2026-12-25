@@ -2,8 +2,6 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
-  Coins,
-  Gem,
   Lock,
   Play,
   ShieldCheck,
@@ -45,22 +43,10 @@ const BinaryBlitzGame = lazy(() =>
 const PhishOrSafeGame = lazy(() =>
   import('./games/ExtraComputingGames').then((m) => ({ default: m.PhishOrSafeGame }))
 );
-const SkyDashGame = lazy(() =>
-  import('./games/SkyDashGame').then((m) => ({ default: m.SkyDashGame }))
-);
-const TreasureHuntGame = lazy(() =>
-  import('./games/TreasureHuntGame').then((m) => ({ default: m.TreasureHuntGame }))
-);
-const VaultHeistGame = lazy(() =>
-  import('./games/VaultHeistGame').then((m) => ({ default: m.VaultHeistGame }))
-);
 
 export type ActiveGameId =
   | null
-  | 'treasure'
-  | 'skydash'
   | 'bugbuster'
-  | 'vault'
   | 'maze-runner'
   | 'phish-guard'
   | 'binary-blitz';
@@ -146,10 +132,10 @@ export function GameHubView({
           <Lock className="h-7 w-7" />
         </div>
         <h2 className="font-display text-2xl font-extrabold text-[#111827]">
-          Game Hub is Paused for Now
+          Computing Games Are Paused
         </h2>
         <p className="mx-auto max-w-md text-sm font-medium text-[#475467]">
-          Your teacher has paused the Game Hub while Class {student.className} focuses on today’s Computing lesson. Head back to your lesson and check again soon!
+          Your teacher has paused games while Class {student.className} works on today’s lesson. Go back to your lesson and check again soon.
         </p>
         <div className="pt-1">
           <button
@@ -166,11 +152,7 @@ export function GameHubView({
   }
 
   const totalGameHighScores =
-    gamification.gameHighScores.treasureHunt +
-    gamification.gameHighScores.skyDash +
     gamification.gameHighScores.bugBuster +
-    gamification.gameHighScores.vaultHeist +
-    (gamification.gameHighScores.packetPost ?? 0) +
     (gamification.gameHighScores.mazeRunner ?? 0) +
     (gamification.gameHighScores.phishGuard ?? 0) +
     (gamification.gameHighScores.binaryBlitz ?? 0);
@@ -183,67 +165,31 @@ export function GameHubView({
     accent: GameWindowAccent;
     houseCard: string;
     btnClass: string;
-    rewardLabel: string;
+    skillBadge: string;
     bestScore: number;
     worldArt: (typeof GAME_WORLD_CROPS)[keyof typeof GAME_WORLD_CROPS];
   }> = [
     {
-      id: 'treasure',
-      title: 'Treasure Hunt Island',
-      subtitle: 'Lesson Quiz · Easy to Hard',
-      tagline: 'Answer questions from today’s lesson to dig up treasure chests on the island map.',
-      accent: 'yellow',
-      houseCard: 'house-card-yellow',
-      btnClass: 'aaa-btn-gold',
-      rewardLabel: '+65 Coins & Egg Cracks',
-      bestScore: gamification.gameHighScores.treasureHunt,
-      worldArt: GAME_WORLD_CROPS.treasureHunt,
-    },
-    {
-      id: 'skydash',
-      title: 'Sky Dash',
-      subtitle: 'Lesson Runner · Easy to Hard',
-      tagline: 'Switch lanes to dodge storm clouds and answer lesson questions for a shield boost.',
-      accent: 'blue',
-      houseCard: 'house-card-blue',
-      btnClass: 'aaa-btn-blue',
-      rewardLabel: 'Coins & Gems',
-      bestScore: gamification.gameHighScores.skyDash,
-      worldArt: GAME_WORLD_CROPS.skyDash,
-    },
-    {
       id: 'bugbuster',
       title: 'Bug Buster Defence',
       subtitle: 'Debugging Practice · 4 Rounds',
-      tagline: 'Stop incoming code bugs by answering debugging and programming questions to charge your turret.',
+      tagline: 'Stop incoming code bugs by answering debugging and programming questions.',
       accent: 'green',
       houseCard: 'house-card-green',
       btnClass: 'aaa-btn-green',
-      rewardLabel: '+8–30 Coins per Bug',
+      skillBadge: 'Debugging Badge',
       bestScore: gamification.gameHighScores.bugBuster,
       worldArt: GAME_WORLD_CROPS.bugBuster,
-    },
-    {
-      id: 'vault',
-      title: 'Vault Heist',
-      subtitle: 'Code Cracker · 3 & 4-Digit Locks',
-      tagline: 'Solve topic questions to reveal each PIN digit and unlock the vault door.',
-      accent: 'red',
-      houseCard: 'house-card-red',
-      btnClass: 'aaa-btn-red',
-      rewardLabel: '+70–150 Coins or Gems',
-      bestScore: gamification.gameHighScores.vaultHeist,
-      worldArt: GAME_WORLD_CROPS.vaultHeist,
     },
     {
       id: 'maze-runner',
       title: 'Algorithm Maze Runner',
       subtitle: 'Sequencing & Loops · 3 Courses',
-      tagline: 'Plan step-by-step instructions and REPEAT loops to steer the rover to the goal.',
+      tagline: 'Plan step-by-step instructions and loops to steer the rover to the goal.',
       accent: 'blue',
       houseCard: 'house-card-blue',
       btnClass: 'aaa-btn-blue',
-      rewardLabel: '+25–55 Coins & 1 Gem',
+      skillBadge: 'Algorithms Badge',
       bestScore: gamification.gameHighScores.mazeRunner ?? 0,
       worldArt: GAME_WORLD_CROPS.mazeRunner,
     },
@@ -251,11 +197,11 @@ export function GameHubView({
       id: 'phish-guard',
       title: 'Phish or Safe?',
       subtitle: 'Online Safety · 3 Rounds',
-      tagline: 'Read each message carefully and decide whether it is safe or a phishing trick.',
+      tagline: 'Read each message carefully and decide whether it is safe or a trick.',
       accent: 'red',
       houseCard: 'house-card-red',
       btnClass: 'aaa-btn-red',
-      rewardLabel: '+15–40 Coins & Gem',
+      skillBadge: 'E-Safety Badge',
       bestScore: gamification.gameHighScores.phishGuard ?? 0,
       worldArt: GAME_WORLD_CROPS.phishGuard,
     },
@@ -264,10 +210,10 @@ export function GameHubView({
       title: 'Binary Blitz',
       subtitle: 'Binary Numbers · 1s and 0s',
       tagline: 'Switch the 1 and 0 bits on or off to make the target number before time runs out.',
-      accent: 'green',
-      houseCard: 'house-card-green',
-      btnClass: 'aaa-btn-green',
-      rewardLabel: '+10 Coins per Round',
+      accent: 'yellow',
+      houseCard: 'house-card-yellow',
+      btnClass: 'aaa-btn-gold',
+      skillBadge: 'Data & Binary Badge',
       bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
       worldArt: GAME_WORLD_CROPS.binaryBlitz,
     },
@@ -286,25 +232,22 @@ export function GameHubView({
   const activeLocalGameMeta = allGames.find((g) => g.id === localActiveGame) ?? null;
   const topicGamesCaption = getTopicGamesCaption(unit);
 
-  // =========================================================================
-  // LESSON-FIRST GATE: Keep pupils focused on the lesson until completed!
-  // =========================================================================
   if (!isHubUnlocked) {
     const steps = [
       {
         id: 'guide' as const,
         done: unlockState.guideStudied,
-        title: '1. Explore Your Lesson Guide or Slides',
-        desc: 'Read through the step-by-step guide or view today’s lesson slides (+12 Coins).',
-        cta: 'Open Lesson Guide',
+        title: '1. Learn Today’s Topic',
+        desc: 'Read the lesson guide or look through the slides first.',
+        cta: 'Open Step 1: Learn',
         icon: BookOpen,
         accent: 'house-card-blue',
       },
       {
         id: 'goals' as const,
         done: unlockState.objectivesRated,
-        title: '2. Rate Your "I Can..." Learning Goals',
-        desc: 'Tap Red, Amber, or Green on your learning goals so your teacher knows how you feel (+10 Coins each).',
+        title: '2. Rate Your Goals',
+        desc: 'Pick Red, Amber, or Green so your teacher knows how you feel.',
         cta: 'Rate My Goals',
         icon: Target,
         accent: 'house-card-green',
@@ -312,9 +255,9 @@ export function GameHubView({
       {
         id: 'checkin' as const,
         done: unlockState.checkInDone,
-        title: '3. Complete Today’s Lesson Check-In',
-        desc: 'Finish your short lesson Check-In challenge to prove your understanding (+15–35 Coins + Egg Crack!).',
-        cta: 'Start Check-In',
+        title: '3. Quick Check',
+        desc: 'Finish the short lesson check-in to unlock games.',
+        cta: 'Open Step 3: Quick Check',
         icon: ShieldCheck,
         accent: 'house-card-yellow',
       },
@@ -323,28 +266,28 @@ export function GameHubView({
     const nextStep = steps.find((s) => !s.done) ?? steps[0];
 
     return (
-      <div className="space-y-6">
-        <section className="house-card-blue bg-white p-6 sm:p-7 space-y-5">
+      <div className="space-y-5">
+        <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-lg bg-[#E04E32]/12 px-3 py-1 text-xs font-extrabold text-[#B91C1C]">
-                <Lock className="h-4 w-4" />
-                <span>Lesson First · Game Hub Unlocks After Lesson Completion</span>
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#EEF3FF] px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
+                <Lock className="h-3.5 w-3.5" />
+                <span>Lesson First</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111827]">
-                Finish Lesson {lesson?.lessonNumber ?? 1} to Unlock Today’s {games.length} Topic Games
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
+                Finish Today’s Lesson to Unlock Computing Games
               </h2>
               <p className="text-sm font-medium text-[#475467] max-w-2xl">
-                Complete the 3 quick steps in <strong>{lesson?.title ?? 'today’s lesson'}</strong> first. Every step earns Coins and XP, and once all 3 are ticked, the {games.length} games for this topic will open.
+                Complete the 3 quick steps in <strong>{lesson?.title ?? 'today’s lesson'}</strong> to unlock the {games.length} Computing practice games.
               </p>
             </div>
 
             <div className="flex flex-col items-start md:items-end gap-2">
-              <div className="rounded-2xl border-2 border-[#2554D4]/30 bg-[#F7F6F2] px-4 py-2.5 text-center">
+              <div className="rounded-2xl border-2 border-[#2554D4]/25 bg-[#F7F6F2] px-4 py-2 text-center">
                 <div className="font-mono text-2xl font-extrabold text-[#2554D4] tabular-nums">
                   {unlockState.completedCount} / {unlockState.totalSteps}
                 </div>
-                <div className="text-[11px] font-bold text-[#475467]">Steps Complete</div>
+                <div className="text-[11px] font-bold text-[#475467]">Steps Done</div>
               </div>
               {isTeacherPreview && (
                 <button
@@ -352,53 +295,50 @@ export function GameHubView({
                   onClick={() => setPreviewBypass(true)}
                   className="text-xs font-extrabold text-[#2554D4] underline"
                 >
-                  Teacher Preview: Inspect Unlocked Hub →
+                  Teacher Preview: Show Games →
                 </button>
               )}
             </div>
           </div>
 
-          {/* 3-Step Unlock Checklist */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
             {steps.map((s) => {
               const Icon = s.icon;
               return (
                 <div
                   key={s.id}
-                  className={`${s.accent} bg-white p-4 flex flex-col justify-between gap-3 ${
-                    s.done ? 'opacity-90' : ''
-                  }`}
+                  className={`${s.accent} bg-white p-4 flex flex-col justify-between gap-3`}
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl ${
                           s.done ? 'bg-[#0F8B6D] text-white' : 'bg-[#F7F6F2] text-[#111827]'
                         }`}
                       >
-                        {s.done ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-5 w-5" />}
+                        {s.done ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-4 w-4" />}
                       </div>
                       <span
-                        className={`rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold ${
+                        className={`rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
                           s.done
                             ? 'bg-[#0F8B6D]/12 text-[#065F46]'
                             : 'bg-[#FEF3C7] text-[#92400E]'
                         }`}
                       >
-                        {s.done ? 'Complete!' : 'To Do'}
+                        {s.done ? 'Done' : 'To Do'}
                       </span>
                     </div>
-                    <h3 className="font-display text-base font-extrabold text-[#111827]">
+                    <h3 className="font-display text-sm font-extrabold text-[#111827]">
                       {s.title}
                     </h3>
-                    <p className="text-xs font-medium text-[#475467]">{s.desc}</p>
+                    <p className="text-xs text-[#475467]">{s.desc}</p>
                   </div>
 
                   {!s.done && (
                     <button
                       type="button"
                       onClick={() => onGoToLessonStep(s.id)}
-                      className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-2 text-xs font-extrabold text-white"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
                     >
                       <span>{s.cta}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -413,33 +353,27 @@ export function GameHubView({
             <button
               type="button"
               onClick={() => onGoToLessonStep(nextStep.id)}
-              className="aaa-bevel-btn aaa-btn-green w-full sm:w-auto max-w-full whitespace-normal text-center px-5 sm:px-7 py-3 min-h-[44px] text-xs sm:text-base leading-snug"
+              className="studio-btn-primary px-6 py-2.5 min-h-[44px] text-sm"
             >
-              <span>Next Step: {nextStep.cta}</span>
+              <span>Next: {nextStep.cta}</span>
               <ArrowRight className="h-4 w-4 shrink-0" />
             </button>
           </div>
         </section>
 
-        {/* Topic-Matched Preview Strip of Locked Games */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 opacity-85">
+        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 opacity-85">
           {games.map((g) => (
-            <div
-              key={g.id}
-              className={`${g.houseCard} relative overflow-hidden bg-slate-900`}
-            >
-              <div className="relative h-32 overflow-hidden">
+            <div key={g.id} className={`${g.houseCard} relative overflow-hidden bg-slate-900`}>
+              <div className="relative h-28 overflow-hidden">
                 <img
                   src={g.worldArt.image}
                   alt={g.title}
                   className="h-full w-full object-cover grayscale-[35%] brightness-75"
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/55 p-3 text-center text-white">
-                  <Lock className="h-6 w-6 text-amber-300 mb-1" />
+                  <Lock className="h-5 w-5 text-amber-300 mb-1" />
                   <p className="font-display text-sm font-extrabold">{g.title}</p>
-                  <p className="text-[10px] font-semibold text-amber-200">
-                    Unlocks after lesson
-                  </p>
+                  <p className="text-[11px] font-semibold text-amber-200">{g.skillBadge}</p>
                 </div>
               </div>
             </div>
@@ -449,9 +383,6 @@ export function GameHubView({
     );
   }
 
-  // =========================================================================
-  // UNLOCKED DEDICATED GAME HUB WITH TOPIC FILTERING & LEVEL PICKER
-  // =========================================================================
   const rawWeeklyQuest = db.settings.schedule.weeklyBossQuest?.active
     ? db.settings.schedule.weeklyBossQuest
     : null;
@@ -460,39 +391,30 @@ export function GameHubView({
       ? rawWeeklyQuest
       : null;
   const questGameScore = weeklyQuest
-    ? weeklyQuest.gameId === 'treasure'
-      ? gamification.gameHighScores.treasureHunt
-      : weeklyQuest.gameId === 'skydash'
-        ? gamification.gameHighScores.skyDash
-        : weeklyQuest.gameId === 'bugbuster'
-          ? gamification.gameHighScores.bugBuster
-          : weeklyQuest.gameId === 'vault'
-            ? gamification.gameHighScores.vaultHeist
-            : weeklyQuest.gameId === 'maze-runner'
-              ? gamification.gameHighScores.mazeRunner ?? 0
-              : weeklyQuest.gameId === 'phish-guard'
-                ? gamification.gameHighScores.phishGuard ?? 0
-                : gamification.gameHighScores.binaryBlitz ?? 0
+    ? weeklyQuest.gameId === 'bugbuster'
+      ? gamification.gameHighScores.bugBuster
+      : weeklyQuest.gameId === 'maze-runner'
+        ? gamification.gameHighScores.mazeRunner ?? 0
+        : weeklyQuest.gameId === 'phish-guard'
+          ? gamification.gameHighScores.phishGuard ?? 0
+          : gamification.gameHighScores.binaryBlitz ?? 0
     : 0;
   const questCompleted = Boolean(weeklyQuest && questGameScore >= weeklyQuest.targetScore);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {weeklyQuest && (
-        <section className="house-card-yellow rounded-2xl border-2 border-[#D98A16] bg-gradient-to-r from-[#FFF8EB] via-white to-[#ECFBF6] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+        <section className="rounded-2xl border-2 border-[#D98A16] bg-gradient-to-r from-[#FFF8EB] via-white to-[#ECFBF6] p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D98A16] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
               <Trophy className="h-3 w-3" />
-              Weekly Boss Quest · +{weeklyQuest.houseBonusPoints} House Cup Pts
+              Weekly Challenge · +{weeklyQuest.houseBonusPoints} House Points
             </div>
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <h3 className="font-display text-base font-extrabold text-[#111827]">
               {weeklyQuest.title}
             </h3>
             <p className="text-xs font-medium text-slate-700">
-              Reach <strong>{weeklyQuest.targetScore}</strong> in{' '}
-              <strong>{weeklyQuest.gameLabel}</strong> · Your best score:{' '}
-              <strong className="text-[#1E3A8A]">{questGameScore}</strong> /{' '}
-              <strong>{weeklyQuest.targetScore}</strong>
+              Reach <strong>{weeklyQuest.targetScore}</strong> in <strong>{weeklyQuest.gameLabel}</strong> · Best: <strong>{questGameScore}</strong>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -503,30 +425,30 @@ export function GameHubView({
                   const granted = dataService.claimArcadeHousePoints(
                     student.code,
                     weeklyQuest.houseBonusPoints,
-                    `Completed Weekly Boss Quest: ${weeklyQuest.title}`
+                    `Completed Weekly Challenge: ${weeklyQuest.title}`
                   );
                   setQuestToast(
                     granted > 0
-                      ? `Claimed +${granted} House Cup points for your House!`
-                      : 'Daily House Cup arcade cap (30 pts/day) reached — come back tomorrow!'
+                      ? `Added +${granted} House Points!`
+                      : 'Daily House Points cap reached — come back tomorrow!'
                   );
                 }}
                 className="aaa-bevel-btn aaa-btn-gold px-4 py-2 text-xs"
               >
                 <Trophy className="h-3.5 w-3.5" />
-                Claim +{weeklyQuest.houseBonusPoints} House Cup Points
+                Claim +{weeklyQuest.houseBonusPoints} House Points
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => {
                   const matched = games.find((g) => g.id === weeklyQuest.gameId);
-                  openGame(matched ? matched.id : 'treasure');
+                  openGame(matched ? matched.id : 'bugbuster');
                 }}
                 className="studio-btn-primary text-xs px-4 py-2"
               >
                 <Play className="h-3.5 w-3.5" />
-                Play Quest World
+                Play Challenge
               </button>
             )}
             {questToast && (
@@ -538,71 +460,50 @@ export function GameHubView({
         </section>
       )}
 
-      {/* Cinematic Interactive KS2 Arcade Hero Showcase */}
+      {/* Compact Clean Hero */}
       <section className="house-card-green relative overflow-hidden bg-slate-950 text-white">
         <img
           src={ARCADE_HERO_BANNER_ART}
-          alt="Interactive KS2 Computing Arcade Pavilion"
+          alt="KS2 Computing Practice Games"
           referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-75"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/76 to-slate-950/55" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/90 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/80 to-slate-950/55" />
 
-        <div className="relative z-10 p-5 sm:p-7 space-y-5">
+        <div className="relative z-10 p-5 sm:p-6 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-emerald-300">
+            <div className="space-y-1 max-w-2xl">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-300">
                 <Sparkles className="h-4 w-4 text-amber-300 shrink-0" />
-                <span>
-                  Topic Games · {games.length} {games.length === 1 ? 'Game' : 'Games'} Ready for{' '}
-                  {unit?.title ?? 'This Unit'}
-                </span>
+                <span>{games.length} Computing Games Ready</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
+              <h2 className="font-display text-2xl font-extrabold text-white">
                 Computing Practice Games
               </h2>
-              <p className="text-sm font-medium text-slate-200 leading-relaxed">
-                Practise what you learnt in{' '}
-                <strong className="text-amber-200">{lesson?.title ?? 'today’s lesson'}</strong> to earn Coins, Gems, and egg cracks. {topicGamesCaption}
-              </p>
+              <p className="text-sm font-medium text-slate-200">{topicGamesCaption}</p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/60 bg-slate-950/80 px-3 py-1.5 text-blue-200 backdrop-blur-md">
-                <Star className="h-4 w-4 text-blue-400 fill-blue-400" />
-                Main Score: {mainTotalScore} (Lv {rankLevel} · {rankTitle})
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/50 bg-slate-950/80 px-3 py-1.5 text-blue-200">
+                <Star className="h-3.5 w-3.5 text-blue-400 fill-blue-400" />
+                {mainTotalScore} Score · Lv {rankLevel}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/60 bg-slate-950/80 px-3 py-1.5 text-emerald-200 backdrop-blur-md">
-                <Trophy className="h-4 w-4 text-emerald-400" />
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-slate-950/80 px-3 py-1.5 text-emerald-200">
+                <Trophy className="h-3.5 w-3.5 text-emerald-400" />
                 Games Best: {totalGameHighScores}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/60 bg-slate-950/80 px-3 py-1.5 text-amber-200 backdrop-blur-md">
-                <Coins className="h-4 w-4 text-amber-400" />
-                {gamification.coins} Coins
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/60 bg-slate-950/80 px-3 py-1.5 text-sky-200 backdrop-blur-md">
-                <Gem className="h-4 w-4 text-sky-400" />
-                {gamification.gems} Gems
               </span>
             </div>
           </div>
 
-          {/* Friendly Challenge Level Picker (Frosted Glass Dock) */}
-          <div className="rounded-2xl border border-white/15 bg-slate-950/75 p-4 backdrop-blur-md flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div>
-              <p className="text-xs font-extrabold text-white">
-                {controls.lockedAbilityTier !== 'auto'
-                  ? `Your Teacher Set Today’s Level: ${ABILITY_TIER_META[preferredTier].label}`
-                  : 'Pick Your Question Level'}
-              </p>
-              <p className="text-[11px] font-medium text-slate-300">
-                {ABILITY_TIER_META[preferredTier].desc}
-              </p>
-            </div>
+          <div className="rounded-xl border border-white/15 bg-slate-950/75 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <p className="text-xs font-bold text-slate-100">
+              {controls.lockedAbilityTier !== 'auto'
+                ? `Level set by teacher: ${ABILITY_TIER_META[preferredTier].label}`
+                : 'Choose your question level:'}
+            </p>
 
             {controls.allowAbilityTierSwitch && controls.lockedAbilityTier === 'auto' ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['foundation', 'core', 'stretch'] as const).map((tier) => {
                   const meta = ABILITY_TIER_META[tier];
                   const active = preferredTier === tier;
@@ -611,93 +512,70 @@ export function GameHubView({
                       key={tier}
                       type="button"
                       onClick={() => dataService.setPupilAbilityTier(student.code, tier)}
-                      className={`tap-bouncy rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap ${
+                      className={`rounded-lg border px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                         active
                           ? tier === 'foundation'
-                            ? 'border-emerald-300 bg-[#0F8B6D] text-white shadow-md'
+                            ? 'border-emerald-300 bg-[#0F8B6D] text-white'
                             : tier === 'stretch'
-                              ? 'border-amber-300 bg-[#D98A16] text-white shadow-md'
-                              : 'border-sky-300 bg-[#2554D4] text-white shadow-md'
+                              ? 'border-amber-300 bg-[#D98A16] text-white'
+                              : 'border-sky-300 bg-[#2554D4] text-white'
                           : 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/20'
                       }`}
                     >
                       {meta.shortLabel}
-                      {meta.coinBonus > 0 ? ` (+${meta.coinBonus}c)` : ''}
                     </button>
                   );
                 })}
               </div>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-slate-900/90 px-3 py-1.5 text-xs font-extrabold text-sky-200">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-slate-900/90 px-3 py-1 text-xs font-extrabold text-sky-200">
                 <Lock className="h-3.5 w-3.5" />
-                {ABILITY_TIER_META[preferredTier].label} Level
+                {ABILITY_TIER_META[preferredTier].label}
               </span>
             )}
           </div>
         </div>
       </section>
 
-      {/* Topic-Filtered Game Grid (auto-balanced for 2–7 relevant games) */}
-      <div
-        className={`grid grid-cols-1 gap-5 ${
-          games.length === 2
-            ? 'md:grid-cols-2'
-            : games.length === 4
-              ? 'md:grid-cols-2'
-              : 'md:grid-cols-2 lg:grid-cols-3'
-        }`}
-      >
+      {/* Clean 2x2 Computing Game Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {games.map((g) => (
           <div
             key={g.id}
-            className={`${g.houseCard} group overflow-hidden bg-slate-950 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl`}
+            className={`${g.houseCard} group overflow-hidden bg-white flex flex-col justify-between transition-all hover:shadow-md`}
           >
-            <div className="relative h-48 sm:h-52 overflow-hidden">
+            <div className="relative h-44 overflow-hidden bg-slate-950">
               <img
                 src={g.worldArt.image}
                 alt={g.title}
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-108"
+                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-slate-950/15" />
-
-              <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 rounded-xl border border-amber-300/70 bg-slate-950/80 px-2.5 py-1 font-mono text-[11px] font-extrabold text-amber-200 backdrop-blur-md">
-                  <Coins className="h-3.5 w-3.5 text-amber-400" />
-                  {g.rewardLabel}
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                <span className="rounded-lg border border-white/25 bg-slate-950/75 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 backdrop-blur-sm">
+                  {g.skillBadge}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-xl border border-white/30 bg-slate-950/80 px-2.5 py-1 font-mono text-[11px] font-extrabold text-white backdrop-blur-md tabular-nums">
-                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
+                <span className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/75 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-white backdrop-blur-sm tabular-nums">
+                  <Trophy className="h-3 w-3 text-amber-300" />
                   Best {g.bestScore}
                 </span>
               </div>
-
-              <div className="absolute bottom-3 left-4 right-4 text-white min-w-0">
-                <h3 className="font-display text-lg sm:text-xl font-extrabold drop-shadow break-words">
-                  {g.title}
-                </h3>
-                <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2 break-words">
-                  {g.tagline}
-                </p>
+              <div className="absolute bottom-3 left-4 right-4 text-white">
+                <h3 className="font-display text-lg font-extrabold">{g.title}</h3>
+                <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">{g.tagline}</p>
               </div>
             </div>
 
             <div className="p-3.5 bg-white flex items-center justify-between gap-2.5 border-t border-slate-100">
-              <div className="min-w-0 space-y-0.5">
-                <span className="block text-xs font-extrabold text-[#111827] truncate">
-                  {g.subtitle}
-                </span>
-                <span className="block text-[11px] font-semibold text-[#475467] tabular-nums">
-                  Best: {g.bestScore} pts
-                </span>
-              </div>
+              <span className="text-xs font-bold text-slate-600 truncate">{g.subtitle}</span>
               <button
                 type="button"
                 onClick={() => openGame(g.id)}
-                className={`aaa-bevel-btn ${g.btnClass} px-4 py-2 text-xs shrink-0 whitespace-nowrap`}
+                className={`aaa-bevel-btn ${g.btnClass} min-h-[40px] px-4 py-2 text-xs shrink-0 whitespace-nowrap`}
               >
                 <Play className="h-3.5 w-3.5 fill-current" />
-                <span>PLAY</span>
+                <span>Play</span>
               </button>
             </div>
           </div>
@@ -718,39 +596,12 @@ export function GameHubView({
           <Suspense
             fallback={
               <div className="p-10 text-center text-sm font-bold text-slate-500">
-                Loading game arena…
+                Loading game…
               </div>
             }
           >
-            {localActiveGame === 'treasure' && (
-              <TreasureHuntGame
-                student={student}
-                gamification={{ ...gamification, abilityTier: preferredTier }}
-                questions={questions}
-                mainTotalScore={mainTotalScore}
-                onBack={() => setLocalActiveGame(null)}
-              />
-            )}
-            {localActiveGame === 'skydash' && (
-              <SkyDashGame
-                student={student}
-                gamification={{ ...gamification, abilityTier: preferredTier }}
-                questions={questions}
-                mainTotalScore={mainTotalScore}
-                onBack={() => setLocalActiveGame(null)}
-              />
-            )}
             {localActiveGame === 'bugbuster' && (
               <BugBusterDefenseGame
-                student={student}
-                gamification={{ ...gamification, abilityTier: preferredTier }}
-                questions={questions}
-                mainTotalScore={mainTotalScore}
-                onBack={() => setLocalActiveGame(null)}
-              />
-            )}
-            {localActiveGame === 'vault' && (
-              <VaultHeistGame
                 student={student}
                 gamification={{ ...gamification, abilityTier: preferredTier }}
                 questions={questions}

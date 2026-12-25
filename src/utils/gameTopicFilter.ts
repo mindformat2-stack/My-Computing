@@ -125,47 +125,46 @@ function getTopicSignals(unit?: Unit | null, lesson?: Lesson | null): TopicSigna
 }
 
 /**
- * Returns ONLY the Game Hub games that match the pupil's active unit and lesson.
- *
- * - Treasure Hunt & Sky Dash generate every question directly from the current lesson,
- *   so they are always relevant to whatever topic the class is studying.
- * - Topic-specific arcade games (Binary Blitz, Algorithm Maze Runner, Phish or Safe?,
- *   Bug Buster Defence, Vault Heist) appear strictly when they match the unit topic.
+ * Returns ONLY the 4 curriculum-aligned Computing games that match the pupil's active unit and lesson:
+ * Bug Buster Defence, Algorithm Maze Runner, Phish or Safe?, and Binary Blitz.
+ * Generic quiz-wrapper arcade games were removed so every game reinforces a core KS2 Computing skill.
  */
 export function getRelevantGamesForTopic(
   unit?: Unit | null,
   lesson?: Lesson | null
 ): GameHubCardId[] {
-  // Always available: curriculum question games built directly from this lesson's content
-  const relevant: GameHubCardId[] = ['treasure', 'skydash'];
-
   if (!unit && !lesson) {
-    return relevant;
+    return ['bugbuster', 'maze-runner', 'phish-guard', 'binary-blitz'];
   }
 
   const s = getTopicSignals(unit, lesson);
+  const relevant: GameHubCardId[] = [];
 
-  if (s.isProgramming || s.isWebpage || s.isSpreadsheet) {
+  if (s.isProgramming || s.isWebpage || s.isSpreadsheet || s.isData || s.isCreatingMedia) {
     relevant.push('bugbuster');
   }
 
-  if (s.isProgramming || s.isNetworks || s.isData || s.isWebpage) {
-    relevant.push('vault');
-  }
-
-  if (s.isProgramming) {
+  if (s.isProgramming || s.isPatternOrRepetition) {
     relevant.push('maze-runner');
   }
 
-  if (s.isOnlineSafety) {
+  if (s.isOnlineSafety || s.isNetworks || s.isWebpage || s.isCreatingMedia) {
     relevant.push('phish-guard');
   }
 
-  if (s.isBinaryOrHardware) {
+  if (s.isBinaryOrHardware || s.isData || s.isNetworks) {
     relevant.push('binary-blitz');
   }
 
-  return relevant;
+  // Guarantee at least 2 meaningful Computing games for every KS2 unit
+  if (!relevant.includes('bugbuster') && relevant.length < 2) {
+    relevant.push('bugbuster');
+  }
+  if (!relevant.includes('phish-guard') && relevant.length < 2) {
+    relevant.push('phish-guard');
+  }
+
+  return Array.from(new Set(relevant));
 }
 
 /**
@@ -173,9 +172,9 @@ export function getRelevantGamesForTopic(
  */
 export function getTopicGamesCaption(unit?: Unit | null): string {
   if (!unit) {
-    return 'Showing games matched to your current Computing lesson.';
+    return 'Showing Computing games matched to your current lesson.';
   }
-  return `Showing only games that match ${unit.title}. Other topic games appear when your class studies those units.`;
+  return `Matched to ${unit.title}. Each game practises a real KS2 Computing skill.`;
 }
 
 /**

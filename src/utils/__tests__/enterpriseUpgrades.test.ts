@@ -7,8 +7,12 @@ import { dataService } from '../../services/dataService';
 import {
   CATEGORY_SUBFOLDER,
   DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID,
+  MAX_STUDENT_UPLOAD_BYTES,
+  MAX_TEACHER_UPLOAD_BYTES,
+  validateUploadFile,
 } from '../../services/googleDriveService';
 import type { ActionPlanItem, PupilGamificationState } from '../../types/afl';
+import { getRelevantGamesForTopic } from '../gameTopicFilter';
 import {
   ANTI_CHEAT_LIMITS,
   clampSingleRewardDelta,
@@ -241,4 +245,50 @@ test('recordGamifiedCorrectAnswer enforces activityKey deduplication, reward cla
   });
   assert.equal(spam.coinsAwarded, 0);
   assert.equal(spam.gemsAwarded, 0);
+});
+
+test('getRelevantGamesForTopic returns only the 4 Computing games and at least 2 per KS2 unit', () => {
+  const allowed = new Set(['bugbuster', 'maze-runner', 'phish-guard', 'binary-blitz']);
+  const db = createSeedDatabase();
+  const activeUnits = db.units.filter((u) => !u.isArchived);
+  assert.ok(activeUnits.length >= 24, `Expected at least 24 active units, got ${activeUnits.length}`);
+
+  for (const unit of activeUnits) {
+    const games = getRelevantGamesForTopic(unit);
+    assert.ok(games.length >= 2, `Unit "${unit.title}" must have at least 2 games`);
+    for (const id of games) {
+      assert.ok(allowed.has(id), `Unexpected game "${id}" for unit "${unit.title}"`);
+    }
+  }
+});
+
+test('validateUploadFile accepts safe school files and blocks dangerous or oversized files', () => {
+  for (const name of ['project.sb3', 'code.hex', 'worksheet.pdf', 'screenshot.png']) {
+    assert.equal(validateUploadFile({ name, size: 1024 }, 'student').valid, true, name);
+    assert.equal(validateUploadFile({ name, size: 1024 }, 'teacher').valid, true, name);
+  }
+  for (const bad of ['virus.exe', 'page.html', 'script.js', 'vector.svg']) {
+    assert.equal(validateUploadFile({ name: bad, size: 1024 }, 'student').valid, false, bad);
+    assert.equal(validateUploadFile({ name: bad, size: 1024 }, 'teacher').valid, false, bad);
+  }
+  assert.equal(validateUploadFile({ name: 'empty.pdf', size: 0 }, 'student').valid, false);
+  assert.equal(
+    validateUploadFile({ name: 'huge.pdf', size: MAX_STUDENT_UPLOAD_BYTES + 1 }, 'student').valid,
+    false
+  );
+  assert.equal(
+    validateUploadFile({ name: 'huge.pdf', size: MAX_TEACHER_UPLOAD_BYTES + 1 }, 'teacher').valid,
+    false
+  );
+});
+
+test('firestore.rules isValidPupilSubmission permits the 5 optional Google Drive file fields', () => {
+  const rulesText = fs.readFileSync(path.resolve(process.cwd(), 'firestore.rules'), 'utf8');
+  const match = rulesText.match(/function isValidPupilSubmission\(d\)\s*\{[\s\S]*?\n\s*\}/);
+  assert.ok(match, 'isValidPupilSubmission function must exist in firestore.rules');
+  const body = match[0];
+  assert.ok(body.includes('d.size() <= 23'), 'isValidPupilSubmission max size must allow 23 keys');
+  for (const key of ['fileName', 'fileMimeType', 'fileSizeBytes', 'fileDriveUrl', 'fileDriveId']) {
+    assert.ok(body.includes(`'${key}'`), `isValidPupilSubmission must permit ${key}`);
+  }
 });

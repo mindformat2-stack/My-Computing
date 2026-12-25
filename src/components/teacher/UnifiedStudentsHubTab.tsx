@@ -44,6 +44,15 @@ export type StudentsHubSubTab =
   | 'stars'
   | 'logs';
 
+type StudentsMainGroup = 'class-list' | 'codes-seating' | 'behaviour-stars' | 'logs';
+
+function mapSubTabToGroup(tab: StudentsHubSubTab): StudentsMainGroup {
+  if (tab === 'roster' || tab === 'manage') return 'class-list';
+  if (tab === 'codes' || tab === 'seating') return 'codes-seating';
+  if (tab === 'behaviour' || tab === 'stars') return 'behaviour-stars';
+  return 'logs';
+}
+
 interface UnifiedStudentsHubTabProps {
   actorName: string;
   isAdmin: boolean;
@@ -53,19 +62,16 @@ interface UnifiedStudentsHubTabProps {
   onPreviewPupil?: (student: Student) => void;
 }
 
-const SUB_TABS: Array<{
-  id: StudentsHubSubTab;
+const MAIN_GROUPS: Array<{
+  id: StudentsMainGroup;
+  defaultSub: StudentsHubSubTab;
   label: string;
-  shortLabel: string;
   icon: typeof Users;
 }> = [
-  { id: 'roster', label: 'Class List & Profiles', shortLabel: 'Class List', icon: Users },
-  { id: 'manage', label: 'Manage, Transfer & Promote', shortLabel: 'Manage', icon: ArrowRightLeft },
-  { id: 'codes', label: 'Login Codes & QR', shortLabel: 'Codes & QR', icon: KeyRound },
-  { id: 'seating', label: 'Lab Seating', shortLabel: 'Seating', icon: LayoutGrid },
-  { id: 'behaviour', label: 'Behaviour & Praise', shortLabel: 'Behaviour', icon: MessageSquareHeart },
-  { id: 'stars', label: 'Stars & House Points', shortLabel: 'Stars', icon: Sparkles },
-  { id: 'logs', label: 'Home Mode & Logs', shortLabel: 'Activity Logs', icon: Activity },
+  { id: 'class-list', defaultSub: 'roster', label: 'Class List', icon: Users },
+  { id: 'codes-seating', defaultSub: 'codes', label: 'Codes & Seating', icon: KeyRound },
+  { id: 'behaviour-stars', defaultSub: 'behaviour', label: 'Behaviour & Stars', icon: MessageSquareHeart },
+  { id: 'logs', defaultSub: 'logs', label: 'Activity Logs', icon: Activity },
 ];
 
 export function UnifiedStudentsHubTab({
@@ -80,6 +86,8 @@ export function UnifiedStudentsHubTab({
   const [subTab, setSubTab] = useState<StudentsHubSubTab>(initialSubTab);
   const [codeSearch, setCodeSearch] = useState('');
   const [classFilter, setClassFilter] = useState<string>('ALL');
+
+  const activeGroup = mapSubTabToGroup(subTab);
 
   useScrollToTop([subTab]);
 
@@ -122,69 +130,141 @@ export function UnifiedStudentsHubTab({
   const totalBehaviourLogs = (db.settings.schedule.behaviourRecords ?? []).length;
 
   return (
-    <div className="space-y-5 min-w-0">
-      {/* Unified Students Hub Header */}
-      <section className="house-card-blue bg-white p-4 sm:p-5 space-y-4">
+    <div className="space-y-4 min-w-0">
+      {/* Clean Students Hub Header — 4 Simple Tabs */}
+      <section className="house-card-blue bg-white p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2554D4] text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#2554D4] text-white">
               <Users className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-display text-lg sm:text-xl font-black text-[#111827] leading-tight">
-                Students — All Pupil Settings &amp; Management
+              <h2 className="font-display text-lg font-black text-[#111827] leading-tight">
+                Students
               </h2>
-              <p className="text-xs sm:text-sm text-[#475467]">
-                Class lists, student profiles, printable QR login cards, lab seating, behaviour, stars, and home activity logs in one place.
+              <p className="text-xs text-[#475467]">
+                {activeStudents.length} students · {classList.length} classes · {totalBehaviourLogs} notes · {totalHomeLogs} home logs
               </p>
             </div>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-            <span className="rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1 text-[#1E3A8A]">
-              {activeStudents.length} Active Students
-            </span>
-            <span className="rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-900">
-              {classList.length} Classes
-            </span>
-            <span className="rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-900">
-              {totalBehaviourLogs} Behaviour Notes
-            </span>
-            <span className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-700">
-              {totalHomeLogs} Home Logs
-            </span>
-          </div>
         </div>
 
-        {/* Clean Responsive Sub-Tab Bar */}
+        {/* 4 Clear Primary Tabs */}
         <div
           role="tablist"
           aria-label="Students hub sections"
           className="flex flex-wrap gap-1.5 border-t border-slate-100 pt-3"
         >
-          {SUB_TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = subTab === tab.id;
+          {MAIN_GROUPS.map((group) => {
+            const Icon = group.icon;
+            const active = activeGroup === group.id;
             return (
               <button
-                key={tab.id}
+                key={group.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setSubTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
+                onClick={() => setSubTab(group.defaultSub)}
+                className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all ${
                   active
                     ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
                     : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="hidden sm:inline">{tab.label}</span>
-                <span className="sm:hidden">{tab.shortLabel}</span>
+                <span>{group.label}</span>
               </button>
             );
           })}
         </div>
+
+        {/* Compact Inner Toggle when a group holds 2 views */}
+        {activeGroup === 'class-list' && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSubTab('roster')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'roster'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>Class Profiles</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('manage')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'manage'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5" />
+              <span>Add, Move &amp; Promote</span>
+            </button>
+          </div>
+        )}
+
+        {activeGroup === 'codes-seating' && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSubTab('codes')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'codes'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              <span>Login Codes &amp; QR</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('seating')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'seating'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span>Lab Seating Plan</span>
+            </button>
+          </div>
+        )}
+
+        {activeGroup === 'behaviour-stars' && (
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSubTab('behaviour')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'behaviour'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <MessageSquareHeart className="h-3.5 w-3.5" />
+              <span>Behaviour &amp; Praise</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('stars')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'stars'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Stars &amp; House Points</span>
+            </button>
+          </div>
+        )}
       </section>
 
       {/* Active Sub-Tab Workspace */}

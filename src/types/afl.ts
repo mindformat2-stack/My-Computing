@@ -781,6 +781,11 @@ export interface PupilWorkSubmission {
   toolName: string;
   reflection: string;
   snapshotDataUrl?: string;
+  fileName?: string;
+  fileMimeType?: string;
+  fileSizeBytes?: number;
+  fileDriveUrl?: string;
+  fileDriveId?: string;
   submittedAt: string;
   verifiedByTeacher?: boolean;
   teacherStarAwarded?: boolean;
@@ -1146,6 +1151,10 @@ export interface SchoolExtraResourceLink {
   unitId?: string;
   lessonId?: string;
   note?: string;
+  uploadedFileName?: string;
+  uploadedMimeType?: string;
+  uploadedSizeBytes?: number;
+  driveFileId?: string;
   visibleToPupils: boolean;
   createdBy: string;
   createdAt: string;
