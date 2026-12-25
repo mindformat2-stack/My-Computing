@@ -418,3 +418,57 @@ test('Active UI components contain no legacy Aviary Birds, Bird Trading, or +15 
     assert.ok(!content.includes('+15 Coins'), `${rel} must not contain "+15 Coins"`);
   }
 });
+
+test('Streamlined pupil components contain no Aviary trading, Growth Mindset Coins, +15 Coins, or classroom trading copy', () => {
+  const filesToCheck = [
+    'src/components/pupil/PupilPortal.tsx',
+    'src/components/pupil/PupilLabStarterAndBugJournal.tsx',
+    'src/components/pupil/HomeModePanel.tsx',
+  ];
+  for (const rel of filesToCheck) {
+    const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+    assert.ok(!content.includes('Aviary trading'), `${rel} must not contain "Aviary trading"`);
+    assert.ok(!content.includes('Growth Mindset Coins'), `${rel} must not contain "Growth Mindset Coins"`);
+    assert.ok(!content.includes('+15 Coins'), `${rel} must not contain "+15 Coins"`);
+    assert.ok(!content.includes('classroom trading'), `${rel} must not contain "classroom trading"`);
+  }
+});
+
+test('Sequenced lesson flow removes duplicate Big Idea, fixes Step 4/5 labels, and consolidates Rewards tabs', () => {
+  const packView = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/HomeLearningPackView.tsx'),
+    'utf8'
+  );
+  assert.ok(packView.includes('openHelpDrawer'), 'HomeLearningPackView must use collapsible help drawers in Step 3');
+  assert.ok(packView.includes('{!sequencedMode && ('), 'HomeLearningPackView must suppress legacy duplicate/nav blocks in sequencedMode');
+
+  const portal = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/PupilPortal.tsx'),
+    'utf8'
+  );
+  assert.ok(portal.includes('Step 4 — How confident do you feel?'));
+  assert.ok(portal.includes('Step 5 — Lesson Knowledge Check'));
+  assert.ok(!portal.includes('<PupilBadgeDock'), 'Floating PupilBadgeDock must be removed after unifying Rewards');
+  assert.ok(!portal.includes('<PupilTrophyRoom'), 'Duplicate PupilTrophyRoom must be consolidated into AchievementGalleryView');
+});
+
+test('PupilLabStarterAndBugJournal supports opt-in starterOnly and HomeModePanel stays compact after E-Safety pledge', () => {
+  const starter = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/PupilLabStarterAndBugJournal.tsx'),
+    'utf8'
+  );
+  assert.ok(starter.includes('starterOnly'));
+  const portal = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/PupilPortal.tsx'),
+    'utf8'
+  );
+  assert.ok(portal.includes('starterOnly'), 'Step 1 must mount PupilLabStarterAndBugJournal with starterOnly');
+  assert.ok(!portal.includes('externalPanel="starter"'), 'Step 1 must not auto-start the 60s countdown timer on mount');
+
+  const homeMode = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/HomeModePanel.tsx'),
+    'utf8'
+  );
+  assert.ok(homeMode.includes('if (!settings.requireESafetyPledge || pledgeConfirmed)'));
+  assert.ok(homeMode.includes('E-Safety Confirmed'));
+});

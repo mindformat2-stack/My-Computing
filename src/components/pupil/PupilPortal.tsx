@@ -4,19 +4,14 @@ import {
   Award,
   Bell,
   BookOpen,
-  Bug,
   Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Coins,
   Compass,
-  Egg,
   ExternalLink,
-  Flame,
   Gamepad2,
-  Gem,
   Gift,
   Hand,
   HelpCircle,
@@ -26,7 +21,6 @@ import {
   MessageSquare,
   Palette,
   Pin,
-  Presentation,
   ShieldAlert,
   Sparkles,
   Star,
@@ -34,7 +28,6 @@ import {
   Volume2,
   VolumeX,
   X,
-  Zap,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -96,7 +89,6 @@ import { HomeLearningPackView, type PackCategory } from './HomeLearningPackView'
 import { MiniGameEngine } from './MiniGameEngine';
 import { PupilAdaptiveFeedbackPanel } from './PupilAdaptiveFeedbackPanel';
 import { PupilAssignedHelpModal } from './PupilAssignedHelpModal';
-import { PupilBadgeDock } from './PupilBadgeDock';
 import { PupilHelpHubView } from './PupilHelpHubView';
 import { PupilLabStarterAndBugJournal } from './PupilLabStarterAndBugJournal';
 import { SequencedLessonJourney } from './SequencedLessonJourney';
@@ -105,7 +97,6 @@ import {
   PupilNotificationsModal,
   PupilTeacherMessageModal,
 } from './PupilMessagesAndNotifications';
-import { PupilMissionControlView } from './PupilMissionControlView';
 import { PupilToolsHubView } from './PupilToolsHubView';
 import { PupilUnitJourneyView } from './PupilUnitJourneyView';
 import { PupilVirtualClassroomBar } from './PupilVirtualClassroomBar';
@@ -121,9 +112,6 @@ const CreativeStudioHub = lazy(() =>
 );
 const PupilProfileView = lazy(() =>
   import('./PupilProfileView').then((m) => ({ default: m.PupilProfileView }))
-);
-const PupilTrophyRoom = lazy(() =>
-  import('./PupilTrophyRoom').then((m) => ({ default: m.PupilTrophyRoom }))
 );
 const BugBusterDefenseGame = lazy(() =>
   import('./games/BugBusterDefenseGame').then((m) => ({ default: m.BugBusterDefenseGame }))
@@ -173,7 +161,8 @@ function parsePupilHashRoute(studentCode: string): {
   try {
     const parts = window.location.hash.replace(/^#\/?/, '').split('/');
     if (parts[0] === 'pupil' && parts[1] === studentCode) {
-      const rawTab = parts[2] === 'aviary' ? 'gallery' : parts[2];
+      const rawTab =
+        parts[2] === 'aviary' || parts[2] === 'trophies' ? 'gallery' : parts[2];
       const tab = VALID_PUPIL_TABS.includes(rawTab as PupilTab) ? (rawTab as PupilTab) : null;
       const subTab = VALID_LESSON_SUBTABS.includes(parts[3] as LessonSubTab)
         ? (parts[3] as LessonSubTab)
@@ -817,6 +806,17 @@ export function PupilPortal({
     category: PackCategory;
     nonce: number;
   } | null>(null);
+  const [step2View, setStep2View] = useState<'slides' | 'guide'>('slides');
+  const [showStudyHelper, setShowStudyHelper] = useState(false);
+  const [showBonusChallenge, setShowBonusChallenge] = useState(false);
+  const [showExtraTeacherLinks, setShowExtraTeacherLinks] = useState(false);
+
+  useEffect(() => {
+    setStep2View('slides');
+    setShowStudyHelper(false);
+    setShowBonusChallenge(false);
+    setShowExtraTeacherLinks(false);
+  }, [activeLesson?.id]);
 
   useEffect(() => {
     return () => {
@@ -1780,8 +1780,7 @@ export function PupilPortal({
             <div role="tablist" aria-label="My Rewards sections" className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: 'gallery' as const, label: 'Achievement Gallery', icon: Trophy },
-                  { id: 'trophies' as const, label: 'Badges & Trophies', icon: Award },
+                  { id: 'gallery' as const, label: 'Achievements', icon: Trophy },
                   { id: 'profile' as const, label: 'My Profile', icon: Star },
                 ] as const
               ).map((sub) => {
@@ -1870,7 +1869,7 @@ export function PupilPortal({
                     {examLockdown?.examTitle || 'Computing Assessment in Progress'}
                   </h2>
                   <p className="mt-0.5 text-xs font-medium text-[#1E3A8A]">
-                    Games, Aviary trading, and the Study Helper are paused during your assessment. Follow {teacherName}’s instructions carefully.
+                    Games and the Study Helper are paused during your assessment. Follow {teacherName}’s instructions carefully.
                   </p>
                 </div>
               </div>
@@ -2296,43 +2295,74 @@ export function PupilPortal({
                       key={`starter-step1-${activeLesson.id}`}
                       student={liveStudent}
                       activeLesson={activeLesson}
-                      externalPanel="starter"
+                      starterOnly
                     />
                   }
                   step2SlidesAndGuideSlot={
-                    <div className="space-y-5">
-                      <LessonPresentationDeck
-                        key={`deck-${activeUnit.id}-${activeLesson.id}`}
-                        lesson={activeLesson}
-                        unit={activeUnit}
-                        weekLabel={activeSlot?.week.label}
-                      />
-                      <HomeLearningPackView
-                        key={`pack-steps-${activeUnit.id}-${activeLesson.id}`}
-                        lesson={activeLesson}
-                        unit={activeUnit}
-                        student={liveStudent}
-                        studentCode={liveStudent.code}
-                        weekLabel={activeSlot?.week.label}
-                        dateRangeLabel={activeSlot?.week.dateRangeLabel}
-                        requestedCategory={requestedPackCategory}
-                        reducedMotion={accessibilityPrefs.reducedMotion}
-                        maxResources={controls.maxPupilResources}
-                        sequencedMode="learn-steps"
-                        onStartCheckIn={() => {
-                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, "guideStudied");
-                        }}
-                        onOpenScratchGuide={() => {
-                          setToolsSubTab("scratch");
-                          setActiveTab("scratch");
-                        }}
-                        onOpenToolsGuide={() => {
-                          setToolsSubTab("ks2-tools");
-                          setActiveTab("scratch");
-                        }}
-                      />
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs no-print">
+                        <div className="grid grid-cols-2 gap-1.5 w-full sm:w-auto">
+                          <button
+                            type="button"
+                            onClick={() => setStep2View('slides')}
+                            className={`inline-flex min-h-[40px] items-center justify-center rounded-xl px-4 text-xs font-extrabold transition-colors ${
+                              step2View === 'slides'
+                                ? 'bg-[#2554D4] text-white shadow-2xs'
+                                : 'bg-slate-50 text-slate-700 hover:bg-blue-50'
+                            }`}
+                          >
+                            Lesson Slides
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setStep2View('guide')}
+                            className={`inline-flex min-h-[40px] items-center justify-center rounded-xl px-4 text-xs font-extrabold transition-colors ${
+                              step2View === 'guide'
+                                ? 'bg-[#0F8B6D] text-white shadow-2xs'
+                                : 'bg-slate-50 text-slate-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            Step-by-Step Checklist
+                          </button>
+                        </div>
+                      </div>
+
+                      {step2View === 'slides' ? (
+                        <LessonPresentationDeck
+                          key={`deck-${activeUnit.id}-${activeLesson.id}`}
+                          lesson={activeLesson}
+                          unit={activeUnit}
+                          weekLabel={activeSlot?.week.label}
+                        />
+                      ) : (
+                        <HomeLearningPackView
+                          key={`pack-steps-${activeUnit.id}-${activeLesson.id}`}
+                          lesson={activeLesson}
+                          unit={activeUnit}
+                          student={liveStudent}
+                          studentCode={liveStudent.code}
+                          weekLabel={activeSlot?.week.label}
+                          dateRangeLabel={activeSlot?.week.dateRangeLabel}
+                          requestedCategory={requestedPackCategory}
+                          reducedMotion={accessibilityPrefs.reducedMotion}
+                          maxResources={controls.maxPupilResources}
+                          sequencedMode="learn-steps"
+                          onStartCheckIn={() => {
+                            dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
+                          }}
+                          onOpenScratchGuide={() => {
+                            setToolsSubTab('scratch');
+                            setActiveTab('scratch');
+                          }}
+                          onOpenToolsGuide={() => {
+                            setToolsSubTab('ks2-tools');
+                            setActiveTab('scratch');
+                          }}
+                        />
+                      )}
+
                       {isExamLocked ? (
-                        <section className="studio-card border-2 border-[#2554D4]/30 bg-[#EEF3FF]/60 p-5 text-center space-y-1.5">
+                        <section className="studio-card border-2 border-[#2554D4]/30 bg-[#EEF3FF]/60 p-4 text-center space-y-1">
                           <p className="text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
                             Assessment Focus Mode
                           </p>
@@ -2341,17 +2371,40 @@ export function PupilPortal({
                           </p>
                         </section>
                       ) : (
-                        <AiStudyCoach
-                          key={`coach-${activeUnit.id}-${activeLesson.id}`}
-                          lesson={activeLesson}
-                          unit={activeUnit}
-                          student={student}
-                        />
+                        <div className="space-y-3 no-print">
+                          <button
+                            type="button"
+                            onClick={() => setShowStudyHelper((v) => !v)}
+                            className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-white px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-blue-50/70 transition-colors"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <Sparkles className="h-4 w-4 text-[#2554D4]" />
+                              <span>
+                                {showStudyHelper
+                                  ? 'Hide Study Helper'
+                                  : 'Need an easier explanation? Open Study Helper'}
+                              </span>
+                            </span>
+                            {showStudyHelper ? (
+                              <ChevronUp className="h-4 w-4 shrink-0" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 shrink-0" />
+                            )}
+                          </button>
+                          {showStudyHelper && (
+                            <AiStudyCoach
+                              key={`coach-${activeUnit.id}-${activeLesson.id}`}
+                              lesson={activeLesson}
+                              unit={activeUnit}
+                              student={student}
+                            />
+                          )}
+                        </div>
                       )}
                     </div>
                   }
                   step3PracticalLabSlot={
-                    <div className="space-y-5">
+                    <div className="space-y-4">
                       <HomeLearningPackView
                         key={`pack-lab-${activeUnit.id}-${activeLesson.id}`}
                         lesson={activeLesson}
@@ -2365,99 +2418,94 @@ export function PupilPortal({
                         maxResources={controls.maxPupilResources}
                         sequencedMode="practical-lab"
                         onStartCheckIn={() => {
-                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, "guideStudied");
+                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
                         }}
                         onOpenScratchGuide={() => {
-                          setToolsSubTab("scratch");
-                          setActiveTab("scratch");
+                          setToolsSubTab('scratch');
+                          setActiveTab('scratch');
                         }}
                         onOpenToolsGuide={() => {
-                          setToolsSubTab("ks2-tools");
-                          setActiveTab("scratch");
+                          setToolsSubTab('ks2-tools');
+                          setActiveTab('scratch');
                         }}
                       />
-                    {/* Teacher-Curated Extra Resource Links for this Year / Unit */}
-                    {lessonExtraLinks.length > 0 && (
-                      <section className="studio-card lesson-frame-emerald p-5 space-y-3 no-print">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
-                              Extra Learning Links · Added by Your Teacher
-                            </p>
-                            <h3 className="font-display text-base font-extrabold text-[#111827]">
-                              Helpful Tools &amp; Practice Websites
-                            </h3>
-                          </div>
-                          <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 font-mono text-[11px] font-bold text-emerald-900">
-                            {lessonExtraLinks.length} {lessonExtraLinks.length === 1 ? 'link' : 'links'}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {lessonExtraLinks.map((link) => (
-                            <a
-                              key={link.id}
-                              href={link.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 hover:border-[#0F8B6D] hover:bg-emerald-50/40 transition-colors"
-                            >
-                              <div className="min-w-0">
-                                <p className="text-sm font-extrabold text-[#111827] group-hover:text-[#0F8B6D] truncate">
-                                  {link.title}
-                                </p>
-                                {link.note && (
-                                  <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">
-                                    {link.note}
-                                  </p>
-                                )}
-                                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                  <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
-                                    {link.category}
-                                  </span>
-                                  {link.uploadedFileName && (
-                                    <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A8A] max-w-full truncate">
-                                      File: {link.uploadedFileName}
-                                      {link.uploadedSizeBytes
-                                        ? ` (${(link.uploadedSizeBytes / 1024).toFixed(0)} KB)`
-                                        : ''}
-                                    </span>
-                                  )}
-                                </div>
+                    {/* Teacher-Curated Extra Resource Links (collapsible unless an uploaded file is attached) */}
+                    {lessonExtraLinks.length > 0 && (() => {
+                      const hasUploadedFile = lessonExtraLinks.some((l) => Boolean(l.uploadedFileName));
+                      const linksOpen = hasUploadedFile || showExtraTeacherLinks;
+                      return (
+                        <section className="space-y-2.5 no-print">
+                          <button
+                            type="button"
+                            onClick={() => setShowExtraTeacherLinks((v) => !v)}
+                            className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-extrabold text-[#065F46] shadow-2xs hover:bg-emerald-50/70 transition-colors"
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <ExternalLink className="h-4 w-4 text-[#0F8B6D]" />
+                              <span>Teacher Files &amp; Extra Links ({lessonExtraLinks.length})</span>
+                            </span>
+                            {linksOpen ? (
+                              <ChevronUp className="h-4 w-4 shrink-0" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 shrink-0" />
+                            )}
+                          </button>
+                          {linksOpen && (
+                            <div className="studio-card lesson-frame-emerald p-4 space-y-3">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                {lessonExtraLinks.map((link) => (
+                                  <a
+                                    key={link.id}
+                                    href={link.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 hover:border-[#0F8B6D] hover:bg-emerald-50/40 transition-colors"
+                                  >
+                                    <div className="min-w-0">
+                                      <p className="text-sm font-extrabold text-[#111827] group-hover:text-[#0F8B6D] truncate">
+                                        {link.title}
+                                      </p>
+                                      {link.note && (
+                                        <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">
+                                          {link.note}
+                                        </p>
+                                      )}
+                                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                        <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                          {link.category}
+                                        </span>
+                                        {link.uploadedFileName && (
+                                          <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A8A] max-w-full truncate">
+                                            File: {link.uploadedFileName}
+                                            {link.uploadedSizeBytes
+                                              ? ` (${(link.uploadedSizeBytes / 1024).toFixed(0)} KB)`
+                                              : ''}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#0F8B6D] mt-0.5" />
+                                  </a>
+                                ))}
                               </div>
-                              <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#0F8B6D] mt-0.5" />
-                            </a>
-                          ))}
-                        </div>
-                      </section>
-                    )}
+                            </div>
+                          )}
+                        </section>
+                      );
+                    })()}
                     </div>
                   }
                   step4ConfidenceSlot={
                     <div className="space-y-5">
-                {/* Automated RAG Adaptive Support Pack, Teacher WWW/EBI Feedback & Positive Commendations */}
-                <PupilAdaptiveFeedbackPanel
-                  key={`adaptive-${activeLesson.id}`}
-                  student={liveStudent}
-                  activeLesson={activeLesson}
-                  onJumpToAction={(action) => {
-                    if (action === 'simulator') {
-                      openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'studio' });
-                    } else if (action === 'wordwall') {
-                      openSecondaryTab('wordwall');
-                    } else {
-                      openSecondaryTab('studio');
-                    }
-                  }}
-                />
-                    {/* Step 1: RAG Self-Assessment */}
+                    {/* Step 4: RAG Self-Assessment */}
                     <section ref={ragGoalsRef} className="scroll-mt-24 studio-card lesson-frame-cobalt p-6 sm:p-7">
                       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-4">
                         <div>
                           <h2 className="font-display text-lg font-bold text-slate-900">
-                            Step 1 — How confident do you feel?
+                            Step 4 — How confident do you feel?
                           </h2>
                           <p className="mt-0.5 text-sm leading-relaxed text-slate-600">
-                            Rate all {totalObjectivesCount} “I can…” statements honestly to unlock this week’s mini-game.
+                            Rate all {totalObjectivesCount} “I can…” statements honestly to unlock Step 5’s Knowledge Check.
                           </p>
                         </div>
                         <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums">
@@ -2606,11 +2654,26 @@ export function PupilPortal({
                         })}
                       </div>
                     </section>
+                    {/* Teacher WWW/EBI Feedback & Support Pack (renders null when empty) */}
+                    <PupilAdaptiveFeedbackPanel
+                      key={`adaptive-${activeLesson.id}`}
+                      student={liveStudent}
+                      activeLesson={activeLesson}
+                      onJumpToAction={(action) => {
+                        if (action === 'simulator') {
+                          openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'studio' });
+                        } else if (action === 'wordwall') {
+                          openSecondaryTab('wordwall');
+                        } else {
+                          openSecondaryTab('studio');
+                        }
+                      }}
+                    />
                     </div>
                   }
                   step5QuizAndReflectSlot={
-                    <div className="space-y-6">
-                    {/* Step 2: Gated Interactive Mini-Game */}
+                    <div className="space-y-5">
+                    {/* Step 5: Main Knowledge Check */}
                     <section ref={checkinQuizRef} className="scroll-mt-24">
                       {miniGameUnlocked ? (
                         <MiniGameEngine
@@ -2628,10 +2691,10 @@ export function PupilPortal({
                             <Lock className="h-5 w-5" />
                           </div>
                           <h3 className="mt-4 font-display text-lg font-bold text-slate-900">
-                            Step 2 — Prove Your Green Mini-Game
+                            Step 5 — Lesson Knowledge Check
                           </h3>
                           <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-slate-600">
-                            Rate all {totalObjectivesCount} “I can…” statements above to unlock this week’s interactive challenge ({ratedObjectivesCount} of {totalObjectivesCount} complete).
+                            Rate all {totalObjectivesCount} “I can…” statements in Step 4 to unlock this lesson’s quiz check ({ratedObjectivesCount} of {totalObjectivesCount} complete).
                           </p>
                           <div className="mx-auto mt-4 h-2.5 w-60 overflow-hidden rounded-full bg-slate-100">
                             <div
@@ -2645,15 +2708,38 @@ export function PupilPortal({
                       )}
                     </section>
 
-                    {/* Brain Boost (Spaced Retrieval) + Parsons Code Ordering Micro-Challenge */}
+                    {/* Optional Bonus Stretch Challenge (Collapsed by default so EAL/core pupils finish cleanly) */}
                     {activeUnit && activeLesson && (
-                      <SpacedRetrievalAndParsonsCard
-                        key={`spaced-${activeUnit.id}-${activeLesson.id}`}
-                        student={liveStudent}
-                        activeUnit={activeUnit}
-                        activeLesson={activeLesson}
-                        restrictToCurrentLesson={restrictToCurrentLesson}
-                      />
+                      <div className="space-y-3 no-print">
+                        <button
+                          type="button"
+                          onClick={() => setShowBonusChallenge((v) => !v)}
+                          className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-extrabold text-[#0B6650] shadow-2xs hover:bg-emerald-50/70 transition-colors"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Sparkles className="h-4 w-4 text-[#0F8B6D]" />
+                            <span>
+                              {showBonusChallenge
+                                ? 'Hide Bonus Stretch Challenge'
+                                : 'Finished early? Try the Bonus Stretch Challenge (Parsons & Code Trace)'}
+                            </span>
+                          </span>
+                          {showBonusChallenge ? (
+                            <ChevronUp className="h-4 w-4 shrink-0" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4 shrink-0" />
+                          )}
+                        </button>
+                        {showBonusChallenge && (
+                          <SpacedRetrievalAndParsonsCard
+                            key={`spaced-${activeUnit.id}-${activeLesson.id}`}
+                            student={liveStudent}
+                            activeUnit={activeUnit}
+                            activeLesson={activeLesson}
+                            restrictToCurrentLesson={restrictToCurrentLesson}
+                          />
+                        )}
+                      </div>
                     )}
 
                     {/* Optional One-Line Exit Reflection + 1-Tap Zero-Typing Chips */}
@@ -2807,14 +2893,14 @@ export function PupilPortal({
         {/* ======================== TAB D1: STUDENT ACHIEVEMENT GALLERY ======================== */}
         {activeTab === 'gallery' && <AchievementGalleryView student={liveStudent} />}
 
-        {/* ======================== TAB D: TROPHIES, RANKS & CERTIFICATES ======================== */}
-        {activeTab === 'trophies' && <PupilTrophyRoom student={liveStudent} />}
+        {/* ======================== TAB D: UNIFIED ACHIEVEMENTS (REDIRECTS TROPHIES -> GALLERY) ======================== */}
+        {activeTab === 'trophies' && <AchievementGalleryView student={liveStudent} />}
 
         {/* ======================== TAB E: MY COMPUTING PROFILE ======================== */}
         {activeTab === 'profile' && (
           <PupilProfileView
             student={liveStudent}
-            onOpenTrophies={() => setActiveTab('trophies')}
+            onOpenTrophies={() => setActiveTab('gallery')}
           />
         )}
 
@@ -2877,7 +2963,7 @@ export function PupilPortal({
             onGoToLesson={() => setActiveTab('pack')}
             onGoToGames={() => setActiveTab('games')}
             onGoToRewards={() => setActiveTab('gallery')}
-            onGoToTrophies={() => setActiveTab('trophies')}
+            onGoToTrophies={() => setActiveTab('gallery')}
             onOpenMessageTeacher={() => {
               if (controls.allowStudentMessages) {
                 setShowTeacherMessageModal(true);
@@ -2904,7 +2990,7 @@ export function PupilPortal({
         onClose={() => setShowNotificationsModal(false)}
         student={liveStudent}
         onOpenTeacherMessages={() => setShowTeacherMessageModal(true)}
-        onOpenTrophies={() => setActiveTab('trophies')}
+        onOpenTrophies={() => setActiveTab('gallery')}
         onOpenWeeklyPack={() => setActiveTab('pack')}
       />
 
@@ -2995,16 +3081,6 @@ export function PupilPortal({
             </Suspense>
           </ErrorBoundary>
         </GameChildWindow>
-      )}
-
-      {/* Visual Computing Badges Dock — scoped to Rewards Hub so My Lesson stays calm */}
-      {!activeGameWindow && isRewardsHub && (
-        <PupilBadgeDock
-          student={liveStudent}
-          badges={awardsProfile.badges}
-          allowPrinting={controls.allowPrintingCertificates}
-          onOpenTrophyRoom={() => setActiveTab('gallery')}
-        />
       )}
 
       {/* Staggered Professional Reward Modal — displays one reward at a time with calm spacing */}

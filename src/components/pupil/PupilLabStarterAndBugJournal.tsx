@@ -23,6 +23,8 @@ interface PupilLabStarterAndBugJournalProps {
   /** Controlled open panel mode when launched from the compact Mission Bar */
   externalPanel?: 'starter' | 'bugs' | null;
   onExternalPanelChange?: (next: 'starter' | 'bugs' | null) => void;
+  /** When true, render only the calm opt-in 60s Warm-Up card (no Bug Journal card beside it) */
+  starterOnly?: boolean;
 }
 
 export function PupilLabStarterAndBugJournal({
@@ -30,6 +32,7 @@ export function PupilLabStarterAndBugJournal({
   activeLesson,
   externalPanel,
   onExternalPanelChange,
+  starterOnly = false,
 }: PupilLabStarterAndBugJournalProps) {
   const db = useAfLDatabase();
   const today = new Date().toISOString().slice(0, 10);
@@ -174,7 +177,7 @@ export function PupilLabStarterAndBugJournal({
     if (optIdx === bug.correctIndex) {
       const ok = dataService.markBugJournalFixed(bug.id, student.code);
       if (ok) {
-        setJustFixedBanner('Bug squashed! +20 Growth Mindset Coins earned!');
+        setJustFixedBanner('Bug squashed! +20 Computing Points earned!');
         if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
         toastTimerRef.current = window.setTimeout(() => setJustFixedBanner(null), 4000);
       }
@@ -190,9 +193,9 @@ export function PupilLabStarterAndBugJournal({
     >
       {/* Only show standalone launch pills when NOT controlled by compact Mission Bar */}
       {!controlled && (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <div className={starterOnly ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-1 gap-2 sm:grid-cols-2'}>
           <div
-            className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 shadow-2xs ${
+            className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 shadow-2xs ${
               starterDoneToday
                 ? 'border-[#0F8B6D]/35 bg-[#ECFBF6]'
                 : 'border-[#2554D4]/30 bg-white'
@@ -215,7 +218,7 @@ export function PupilLabStarterAndBugJournal({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827]">
-                    60-Second Lab Starter
+                    {starterOnly ? 'Quick 60-Second Warm-Up (Optional)' : '60-Second Lab Starter'}
                   </span>
                   <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-amber-900">
                     <Flame className="h-3 w-3 text-[#E04E32]" />
@@ -224,8 +227,8 @@ export function PupilLabStarterAndBugJournal({
                 </div>
                 <p className="text-[11px] text-slate-600">
                   {starterDoneToday
-                    ? 'Done today (+15 Coins) ✓'
-                    : `3 quick recall questions · ${activeLesson.title}`}
+                    ? 'Done today (+15 Points) ✓'
+                    : `3 quick recall questions — tap Start when ready`}
                 </p>
               </div>
             </div>
@@ -240,11 +243,12 @@ export function PupilLabStarterAndBugJournal({
                 }`}
               >
                 <Play className="h-3 w-3" />
-                {starterOpen ? 'Close' : starterDoneToday ? 'Replay' : 'Start 60s'}
+                {starterOpen ? 'Close' : starterDoneToday ? 'Replay' : 'Start Warm-Up'}
               </button>
             )}
           </div>
 
+          {!starterOnly && (
           <div
             className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 shadow-2xs ${
               openBugs.length > 0
@@ -283,7 +287,7 @@ export function PupilLabStarterAndBugJournal({
                 </div>
                 <p className="text-[11px] text-slate-600">
                   {openBugs.length > 0
-                    ? 'Fix missed questions for +20 Coins!'
+                    ? 'Fix missed questions for +20 Points!'
                     : 'Missed quiz questions appear here.'}
                 </p>
               </div>
@@ -301,6 +305,7 @@ export function PupilLabStarterAndBugJournal({
               {journalOpen ? 'Hide' : openBugs.length > 0 ? 'Fix Bugs' : 'Open'}
             </button>
           </div>
+          )}
         </div>
       )}
 
@@ -360,7 +365,7 @@ export function PupilLabStarterAndBugJournal({
                   !
                 </p>
                 <p className="text-xs text-slate-700">
-                  Your brain is warmed up and ready for today’s Computing mission. (+15 Coins &amp; +15 XP)
+                  Your brain is warmed up and ready for today’s Computing mission. (+15 Computing Points)
                 </p>
               </div>
               <button
@@ -459,7 +464,7 @@ export function PupilLabStarterAndBugJournal({
                 Zero Unfixed Bugs — Clean Code Champion!
               </p>
               <p className="text-xs text-emerald-800">
-                Whenever you miss a Check-In quiz question, it lands here automatically so you can fix it and earn +20 Growth Mindset Coins.
+                Whenever you miss a Check-In quiz question, it lands here automatically so you can fix it and earn +20 Computing Points.
               </p>
             </div>
           ) : (
@@ -477,7 +482,7 @@ export function PupilLabStarterAndBugJournal({
                         {bug.lessonTitle}
                       </span>
                       <span className="text-[11px] font-extrabold text-[#0F8B6D]">
-                        Fix to earn +20 Coins
+                        Fix to earn +20 Points
                       </span>
                     </div>
                     <p className="text-xs sm:text-sm font-extrabold text-[#111827] break-words [overflow-wrap:anywhere]">
