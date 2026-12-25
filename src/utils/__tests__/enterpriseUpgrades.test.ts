@@ -18,6 +18,7 @@ import { getRelevantGamesForTopic } from '../gameTopicFilter';
 import {
   buildLessonCompletionEncouragement,
   getMaxAllowedStepIndex,
+  getStepReasoningBridge,
   SEQUENCED_LESSON_STEPS,
 } from '../sequencedLearningEngine';
 import {
@@ -471,4 +472,70 @@ test('PupilLabStarterAndBugJournal supports opt-in starterOnly and HomeModePanel
   );
   assert.ok(homeMode.includes('if (!settings.requireESafetyPledge || pledgeConfirmed)'));
   assert.ok(homeMode.includes('E-Safety Confirmed'));
+});
+
+test('HouseStyleLoader uses official animated website logo and is wired into all loading boundaries', () => {
+  const loader = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/HouseStyleLoader.tsx'),
+    'utf8'
+  );
+  assert.ok(loader.includes('LogicPrismLogo'));
+  assert.ok(loader.includes('FourStrandBar'));
+  assert.ok(loader.includes('mc-loader-orbit'));
+  assert.ok(loader.includes('house-placeholder-frame'));
+
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('mycomputing-emblem-transparent-2048px.png'));
+  assert.ok(indexHtml.includes('mc-boot-ring'));
+
+  for (const rel of [
+    'src/App.tsx',
+    'src/components/pupil/PupilPortal.tsx',
+    'src/components/teacher/TeacherCommandCentre.tsx',
+    'src/components/teacher/UnifiedStudentsHubTab.tsx',
+  ]) {
+    const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+    assert.ok(content.includes('<HouseStyleLoader'), `${rel} must use <HouseStyleLoader>`);
+  }
+});
+
+test('All placeholders enforce Daylight Atelier House Style frames, warm ground, and exact strand accents', () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  assert.ok(css.includes('.house-placeholder-frame'));
+  assert.ok(css.includes('.pathway-3d-stage'));
+  assert.ok(css.includes('.pathway-current-beacon'));
+  for (const hex of ['#2554d4', '#e04e32', '#0f8b6d', '#d98a16', '#f7f6f2']) {
+    assert.ok(css.toLowerCase().includes(hex), `index.css must include house token ${hex}`);
+  }
+
+  const placeholder = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/TopicPlaceholderScene.tsx'),
+    'utf8'
+  );
+  assert.ok(placeholder.includes('house-placeholder-frame'));
+  assert.ok(placeholder.includes('FourStrandBar'));
+  assert.ok(placeholder.includes('LogicPrismLogo'));
+});
+
+test('getStepReasoningBridge connects all 6 steps logically and SequencedLessonJourney renders full-width 3D glowing pathway', () => {
+  for (let step = 1; step <= 6; step += 1) {
+    const bridge = getStepReasoningBridge(step);
+    assert.equal(bridge.current.index, step);
+    assert.ok(bridge.whyNow.length > 10, `Step ${step} must explain why it follows`);
+    assert.ok(bridge.nextPreview.length > 10, `Step ${step} must preview what comes next`);
+    assert.equal(bridge.previous?.index ?? null, step > 1 ? step - 1 : null);
+    assert.equal(bridge.next?.index ?? null, step < 6 ? step + 1 : null);
+  }
+
+  const journey = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/SequencedLessonJourney.tsx'),
+    'utf8'
+  );
+  assert.ok(journey.includes('pathway-3d-stage'));
+  assert.ok(journey.includes('pathway-3d-deck'));
+  assert.ok(journey.includes('pathway-current-beacon'));
+  assert.ok(journey.includes('pathway-current-ring'));
+  assert.ok(journey.includes('pathway-here-float'));
+  assert.ok(journey.includes('grid grid-cols-6'));
+  assert.ok(!journey.includes('overflow-x-auto'), '3D pathway must show 100% length inside window without horizontal scroll');
 });

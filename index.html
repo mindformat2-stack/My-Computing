@@ -41,7 +41,36 @@
     />
   </head>
   <body class="bg-[#F7F6F2] text-[#111827] antialiased selection:bg-amber-200 selection:text-[#111827]">
-    <div id="root"></div>
+    <div id="root">
+      <style>
+        .mc-boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: #F7F6F2; color: #111827; font-family: "Plus Jakarta Sans", system-ui, sans-serif; text-align: center; }
+        .mc-boot-card { width: 100%; max-width: 380px; background: linear-gradient(155deg, #FFFFFF 0%, #F7F6F2 100%); border: 3px solid #2554D4; border-top-width: 7px; border-radius: 20px; padding: 32px 24px; box-shadow: 0 12px 32px rgba(37,84,212,0.16); }
+        .mc-boot-ring-wrap { position: relative; width: 112px; height: 112px; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; }
+        .mc-boot-ring { position: absolute; inset: 0; border-radius: 9999px; padding: 4px; background: conic-gradient(#2554D4, #E04E32, #0F8B6D, #D98A16, #2554D4); animation: mcBootSpin 2.4s linear infinite; }
+        .mc-boot-ring-inner { width: 100%; height: 100%; border-radius: 9999px; background: #F7F6F2; }
+        .mc-boot-logo-box { position: relative; z-index: 2; width: 88px; height: 88px; border-radius: 9999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(37,84,212,0.18); animation: mcBootFloat 2.4s ease-in-out infinite; }
+        .mc-boot-logo-box img { width: 66px; height: 66px; object-fit: contain; }
+        .mc-boot-badge { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1E3A8A; margin: 0 0 6px; }
+        .mc-boot-title { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; margin: 0; color: #111827; }
+        .mc-boot-sub { font-size: 13px; font-weight: 500; color: #475467; margin: 6px 0 0; }
+        @keyframes mcBootSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes mcBootFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.04); } }
+        @media (prefers-reduced-motion: reduce) { .mc-boot-ring, .mc-boot-logo-box { animation: none; } }
+      </style>
+      <div class="mc-boot" role="status" aria-live="polite">
+        <div class="mc-boot-card">
+          <div class="mc-boot-ring-wrap">
+            <div class="mc-boot-ring"><div class="mc-boot-ring-inner"></div></div>
+            <div class="mc-boot-logo-box">
+              <img src="/assets/house-style/01-logos-and-lockups/mycomputing-emblem-transparent-2048px.png" alt="MyComputing Logo" />
+            </div>
+          </div>
+          <p class="mc-boot-badge">Think · Code · Create</p>
+          <h1 class="mc-boot-title">MyComputing</h1>
+          <p class="mc-boot-sub">Newton International School West Bay</p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

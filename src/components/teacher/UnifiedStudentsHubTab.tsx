@@ -17,6 +17,7 @@ import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student } from '../../types/afl';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 
 const AnalyticsRosterTab = lazy(() =>
   import('./AnalyticsRosterTab').then((m) => ({ default: m.AnalyticsRosterTab }))
@@ -331,9 +332,12 @@ export function UnifiedStudentsHubTab({
       {/* Active Sub-Tab Workspace */}
       <Suspense
         fallback={
-          <div className="studio-card p-8 text-center text-sm font-semibold text-slate-500">
-            Loading student workspace…
-          </div>
+          <HouseStyleLoader
+            variant="compact"
+            badge="Students"
+            title="Loading Student Workspace…"
+            subtitle="Preparing your classes, profiles, and login codes."
+          />
         }
       >
         {subTab === 'roster' && (

@@ -38,7 +38,7 @@ import {
   SCHOOL_INFO,
   SchoolBrandMark,
 } from '../shared/SchoolBrandMark';
-import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import { LiveLessonCountdownBar } from './LiveLessonCountdownBar';
 import {
   LuxuryClassroomTimerPanel,
@@ -1042,12 +1042,11 @@ export function TeacherCommandCentre({
           >
             <Suspense
               fallback={
-                <TopicPlaceholderScene
-                  yearGroup="Year 6"
-                  variant="placeholder"
+                <HouseStyleLoader
+                  variant="section"
                   badge="Teacher Hub"
-                  title="Loading Workspace…"
-                  subtitle="Preparing your classroom tools and data."
+                  title="Opening Teacher Workspace…"
+                  subtitle="Preparing your live classes, plans, and school analytics."
                 />
               }
             >

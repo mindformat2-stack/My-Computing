@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import type { Lesson, Unit, YearGroup } from '../../types/afl';
 import type { CanonicalStrand } from '../../utils/awardsAndLabHelpers';
 import { resolveUnitSimulator } from '../../utils/lessonMaterialResolver';
+import { FourStrandBar, LogicPrismLogo } from './SchoolBrandMark';
 
 import networksLowerImg from '../../assets/images/ks2_networks_lower_3d_1798081826120.jpg';
 import networksUpperImg from '../../assets/images/ks2_networks_upper_3d_1798081830130.jpg';
@@ -32,6 +33,7 @@ interface StrandVisualSpec {
   frostTint: string;
   fallbackGradient: string;
   borderClass: string;
+  frameClass: string;
   accentTextClass: string;
   youngCharacterName: string;
   olderCharacterName: string;
@@ -48,9 +50,10 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#2554D4',
     secondary: '#60A5FA',
     glowRgba: 'rgba(37, 84, 212, 0.22)',
-    frostTint: 'from-[#EEF4FF]/95 via-white/95 to-[#E6F1FF]/90',
+    frostTint: 'from-[#EEF4FF]/95 via-white/95 to-[#F7F6F2]',
     fallbackGradient: 'from-[#1E3A8A] via-[#2554D4] to-[#60A5FA]',
-    borderClass: 'border-[#2554D4]/30',
+    borderClass: 'border-[#2554D4]',
+    frameClass: 'house-placeholder-cobalt',
     accentTextClass: 'text-[#1E3A8A]',
     youngCharacterName: 'Pip the Packet Pal',
     olderCharacterName: 'Scout-09 Net Explorer',
@@ -65,9 +68,10 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#E04E32',
     secondary: '#F59E0B',
     glowRgba: 'rgba(224, 78, 50, 0.2)',
-    frostTint: 'from-[#FFF3EE]/95 via-white/95 to-[#FFF7E6]/90',
+    frostTint: 'from-[#FFF3EE]/95 via-white/95 to-[#F7F6F2]',
     fallbackGradient: 'from-[#9A3412] via-[#E04E32] to-[#F59E0B]',
-    borderClass: 'border-[#E04E32]/30',
+    borderClass: 'border-[#E04E32]',
+    frameClass: 'house-placeholder-vermilion',
     accentTextClass: 'text-[#9A3412]',
     youngCharacterName: 'Milo the Studio Sprite',
     olderCharacterName: 'Vex the Pixel Director',
@@ -82,9 +86,10 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#0F8B6D',
     secondary: '#34D399',
     glowRgba: 'rgba(15, 139, 109, 0.2)',
-    frostTint: 'from-[#ECFBF6]/95 via-white/95 to-[#EBF7FF]/90',
+    frostTint: 'from-[#ECFBF6]/95 via-white/95 to-[#F7F6F2]',
     fallbackGradient: 'from-[#065F46] via-[#0F8B6D] to-[#34D399]',
-    borderClass: 'border-[#0F8B6D]/30',
+    borderClass: 'border-[#0F8B6D]',
+    frameClass: 'house-placeholder-emerald',
     accentTextClass: 'text-[#065F46]',
     youngCharacterName: 'Toby the Coding Turtle',
     olderCharacterName: 'Byte-6 Logic Ranger',
@@ -99,9 +104,10 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#D98A16',
     secondary: '#38BDF8',
     glowRgba: 'rgba(217, 138, 22, 0.22)',
-    frostTint: 'from-[#FFF9EB]/95 via-white/95 to-[#EEF6FF]/90',
+    frostTint: 'from-[#FFF9EB]/95 via-white/95 to-[#F7F6F2]',
     fallbackGradient: 'from-[#92400E] via-[#D98A16] to-[#F59E0B]',
-    borderClass: 'border-[#D98A16]/30',
+    borderClass: 'border-[#D98A16]',
+    frameClass: 'house-placeholder-marigold',
     accentTextClass: 'text-[#92400E]',
     youngCharacterName: 'Pippa the Data Owl',
     olderCharacterName: 'Nova the Data Analyst',
@@ -237,11 +243,12 @@ function Cinematic3DStage({
 
   return (
     <div
-      className={`group relative w-full overflow-hidden border border-white/85 bg-slate-100 ${
+      className={`group relative w-full overflow-hidden border-2 bg-[#F7F6F2] ${
         compact
-          ? 'aspect-video rounded-xl shadow-[0_4px_16px_rgba(15,23,42,0.10)]'
-          : 'max-w-lg mx-auto aspect-video rounded-2xl shadow-[0_14px_34px_rgba(15,23,42,0.13)]'
+          ? 'aspect-video rounded-xl shadow-[0_4px_16px_rgba(17,24,39,0.10)]'
+          : 'max-w-lg mx-auto aspect-video rounded-2xl shadow-[0_14px_34px_rgba(17,24,39,0.13)]'
       }`}
+      style={{ borderColor: spec.primary }}
     >
       {!imgFailed ? (
         <img
@@ -310,7 +317,7 @@ function Cinematic3DStage({
 
       {/* Readable dark-bottom gradient scrim for high-contrast character caption */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent ${
+        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111827]/85 via-[#111827]/35 to-transparent ${
           compact ? 'px-2.5 pt-6 pb-2' : 'px-4 pt-9 pb-3'
         }`}
       >
@@ -324,7 +331,7 @@ function Cinematic3DStage({
               {characterName}
             </p>
             <p
-              className={`font-medium text-white/85 truncate ${
+              className={`font-sans font-medium text-white/90 truncate ${
                 compact ? 'text-[10px] leading-tight' : 'text-[11px] leading-snug'
               }`}
             >
@@ -383,30 +390,30 @@ export function TopicPlaceholderScene({
 
   return (
     <section
-      className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br p-5 sm:p-8 text-center shadow-sm ${spec.borderClass} ${spec.frostTint} ${className}`}
-      style={{
-        boxShadow: `0 10px 30px ${spec.glowRgba}, inset 0 1px 0 rgba(255, 255, 255, 0.94)`,
-      }}
+      className={`house-placeholder-frame ${spec.frameClass} relative overflow-hidden bg-gradient-to-br p-5 sm:p-8 text-center ${spec.frostTint} ${className}`}
     >
       <FrostCornerFiligree spec={spec} animate={animate} />
 
       <div className="relative z-10 flex flex-col items-center gap-4">
-        {/* Clean unboxed editorial metadata strip */}
-        <p
-          className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px] font-extrabold uppercase tracking-[0.08em] ${spec.accentTextClass}`}
+        <FourStrandBar className="w-28" heightClass="h-[3.5px]" />
+
+        {/* Official House-Style metadata lockup with MyComputing logo emblem */}
+        <div
+          className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[11px] font-bold uppercase tracking-[0.08em] ${spec.accentTextClass}`}
         >
+          <LogicPrismLogo variant="emblem" size="xs" className="h-6 w-6" />
           <span>{metaHeadline}</span>
           {unit && (
             <>
-              <span aria-hidden="true" className="text-slate-400">
+              <span aria-hidden="true" className="text-[#475467]/50">
                 ·
               </span>
-              <span className="font-bold normal-case tracking-normal text-slate-600">
+              <span className="font-sans font-bold normal-case tracking-normal text-[#475467]">
                 {unit.title}
               </span>
             </>
           )}
-        </p>
+        </div>
 
         {/* High-Definition 3D Cinematic Character Stage */}
         <Cinematic3DStage
@@ -421,14 +428,16 @@ export function TopicPlaceholderScene({
         />
 
         <div className="space-y-1.5 max-w-lg">
-          <h2 className="font-display text-lg sm:text-2xl font-extrabold text-[#0F172A] text-balance">
+          <h2 className="font-display text-lg sm:text-2xl font-extrabold text-[#111827] text-balance">
             {title ||
               (lesson
                 ? `Getting Lesson ${lesson.lessonNumber} ready: ${lesson.title}`
                 : 'Getting your lesson ready…')}
           </h2>
           {subtitle && (
-            <p className="text-sm font-medium leading-relaxed text-slate-600">{subtitle}</p>
+            <p className="font-sans text-sm font-medium leading-relaxed text-[#475467]">
+              {subtitle}
+            </p>
           )}
         </div>
 
@@ -437,3 +446,4 @@ export function TopicPlaceholderScene({
     </section>
   );
 }
+

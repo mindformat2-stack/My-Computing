@@ -74,6 +74,7 @@ import {
 import { isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 import { getYearTheme } from '../../utils/yearTheme';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
@@ -1928,13 +1929,11 @@ export function PupilPortal({
         <ErrorBoundary resetKey={activeTab} inline sectionLabel="Pupil Computing Portal">
         <Suspense
           fallback={
-            <TopicPlaceholderScene
-              unit={activeUnit}
-              lesson={activeLesson}
-              yearGroup={liveStudent.yearGroup}
-              variant="placeholder"
-              title="Loading Your Computing Studio…"
-              subtitle="Setting up your interactive lesson guide, simulator, and vocabulary cards."
+            <HouseStyleLoader
+              variant="section"
+              badge={activeUnit ? `${liveStudent.yearGroup} · ${activeUnit.title}` : liveStudent.yearGroup}
+              title="Opening Your Computing Studio…"
+              subtitle="Preparing your lesson, interactive simulator, and 3D learning pathway."
               reducedMotion={accessibilityPrefs.reducedMotion}
             />
           }
@@ -3040,8 +3039,15 @@ export function PupilPortal({
           <ErrorBoundary resetKey={activeGameWindow} inline sectionLabel="Computing Game">
             <Suspense
               fallback={
-                <div className="p-10 text-center text-sm font-bold text-slate-500">
-                  Loading game…
+                <div className="p-4 sm:p-6">
+                  <HouseStyleLoader
+                    variant="compact"
+                    strand="emerald"
+                    badge="Computing Arcade"
+                    title="Launching Computing Game…"
+                    subtitle="Setting up your arena and score tracker."
+                    reducedMotion={accessibilityPrefs.reducedMotion}
+                  />
                 </div>
               }
             >

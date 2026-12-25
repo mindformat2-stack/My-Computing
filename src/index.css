@@ -1462,6 +1462,10 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
+  font-family: var(--font-sans);
+  color: #475467;
+  opacity: 0.72;
+  font-weight: 500;
   text-overflow: ellipsis;
   overflow: hidden;
 }
@@ -1474,3 +1478,292 @@ textarea::placeholder {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ============================================================================
+   FORCED HOUSE-STYLE PLACEHOLDERS (Daylight Atelier · Swiss-Bauhaus)
+   ============================================================================ */
+.house-placeholder-frame {
+  --placeholder-accent: #2554d4;
+  --placeholder-accent-soft: rgba(37, 84, 212, 0.14);
+  font-family: var(--font-sans);
+  color: #111827;
+  background: linear-gradient(155deg, #ffffff 0%, #f7f6f2 100%);
+  border: 3px solid var(--placeholder-accent);
+  border-top-width: 7px;
+  border-radius: var(--year-radius, 1rem);
+  box-shadow:
+    0 12px 32px var(--placeholder-accent-soft),
+    0 2px 0 rgba(17, 24, 39, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.house-placeholder-cobalt {
+  --placeholder-accent: #2554d4;
+  --placeholder-accent-soft: rgba(37, 84, 212, 0.16);
+}
+
+.house-placeholder-vermilion {
+  --placeholder-accent: #e04e32;
+  --placeholder-accent-soft: rgba(224, 78, 50, 0.15);
+}
+
+.house-placeholder-emerald {
+  --placeholder-accent: #0f8b6d;
+  --placeholder-accent-soft: rgba(15, 139, 109, 0.15);
+}
+
+.house-placeholder-marigold {
+  --placeholder-accent: #d98a16;
+  --placeholder-accent-soft: rgba(217, 138, 22, 0.17);
+}
+
+[data-high-contrast='true'] .house-placeholder-frame {
+  background: #ffffff !important;
+  background-image: none !important;
+  border: 3px solid #111827 !important;
+  border-top-width: 7px !important;
+  box-shadow: none !important;
+}
+
+/* ============================================================================
+   FANCY ANIMATED WEBSITE LOGO WAITING LOADER
+   ============================================================================ */
+@keyframes mcLogoOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mcLogoOrbitReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes mcLogoLevitate {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+    box-shadow:
+      0 12px 28px rgba(37, 84, 212, 0.18),
+      0 0 0 1px rgba(17, 24, 39, 0.06),
+      inset 0 2px 4px rgba(255, 255, 255, 0.98);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.045);
+    box-shadow:
+      0 20px 38px rgba(37, 84, 212, 0.24),
+      0 0 24px rgba(15, 139, 109, 0.22),
+      0 0 0 1px rgba(37, 84, 212, 0.14),
+      inset 0 2px 6px rgba(255, 255, 255, 1);
+  }
+}
+
+@keyframes mcLogoSheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.72;
+  }
+  65%,
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes mcStrandWave {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1.25);
+    opacity: 1;
+  }
+}
+
+.mc-loader-orbit {
+  background: conic-gradient(
+    from 0deg,
+    #2554d4 0deg 82deg,
+    #e04e32 90deg 172deg,
+    #0f8b6d 180deg 262deg,
+    #d98a16 270deg 352deg,
+    #2554d4 360deg
+  );
+  animation: mcLogoOrbitSpin 2.6s linear infinite;
+}
+
+.mc-loader-orbit-reverse {
+  animation: mcLogoOrbitReverse 5.8s linear infinite;
+}
+
+.mc-loader-medallion {
+  animation: mcLogoLevitate 2.8s ease-in-out infinite;
+}
+
+.mc-loader-sheen {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.75) 50%,
+    transparent 100%
+  );
+  animation: mcLogoSheen 2.4s ease-in-out infinite;
+}
+
+.mc-loader-strand-dot {
+  animation: mcStrandWave 1.15s ease-in-out infinite;
+}
+
+/* ============================================================================
+   FULL-WIDTH 3D GLOWING LESSON PATHWAY
+   ============================================================================ */
+@keyframes pathwayBeamFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes pathwayBeaconPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+    box-shadow:
+      0 0 18px rgba(37, 84, 212, 0.65),
+      0 0 34px rgba(56, 189, 248, 0.42),
+      0 0 48px rgba(217, 138, 22, 0.25);
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+    box-shadow:
+      0 0 26px rgba(37, 84, 212, 0.85),
+      0 0 48px rgba(15, 139, 109, 0.55),
+      0 0 64px rgba(217, 138, 22, 0.36);
+  }
+}
+
+@keyframes pathwayRingSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pathwayHereFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.pathway-3d-stage {
+  perspective: 920px;
+}
+
+.pathway-3d-deck {
+  transform: rotateX(13deg);
+  transform-style: preserve-3d;
+  transform-origin: center bottom;
+  background: linear-gradient(180deg, #ffffff 0%, #f7f6f2 62%, #e8e4da 100%);
+  border: 2px solid rgba(37, 84, 212, 0.22);
+  box-shadow:
+    0 7px 0 #cbd5e1,
+    0 16px 32px rgba(17, 24, 39, 0.12),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+}
+
+.pathway-beam-flow {
+  background: linear-gradient(
+    90deg,
+    #0f8b6d 0%,
+    #2554d4 35%,
+    #38bdf8 52%,
+    #d98a16 74%,
+    #0f8b6d 100%
+  );
+  background-size: 200% 100%;
+  box-shadow:
+    0 0 12px rgba(37, 84, 212, 0.45),
+    0 0 22px rgba(56, 189, 248, 0.32);
+  animation: pathwayBeamFlow 3.2s linear infinite;
+}
+
+.pathway-node-3d {
+  box-shadow:
+    0 5px 0 rgba(17, 24, 39, 0.16),
+    0 10px 18px rgba(17, 24, 39, 0.12),
+    inset 0 2px 3px rgba(255, 255, 255, 0.65);
+}
+
+.pathway-current-beacon {
+  background: radial-gradient(
+    circle,
+    rgba(56, 189, 248, 0.58) 0%,
+    rgba(37, 84, 212, 0.42) 48%,
+    rgba(217, 138, 22, 0) 76%
+  );
+  animation: pathwayBeaconPulse 2.1s ease-in-out infinite;
+}
+
+.pathway-current-ring {
+  background: conic-gradient(
+    from 0deg,
+    #38bdf8 0deg 95deg,
+    #2554d4 95deg 185deg,
+    #0f8b6d 185deg 275deg,
+    #d98a16 275deg 360deg
+  );
+  animation: pathwayRingSpin 2.9s linear infinite;
+}
+
+.pathway-here-float {
+  animation: pathwayHereFloat 1.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-loader-orbit,
+  .mc-loader-orbit-reverse,
+  .mc-loader-medallion,
+  .mc-loader-sheen,
+  .mc-loader-strand-dot,
+  .pathway-beam-flow,
+  .pathway-current-beacon,
+  .pathway-current-ring,
+  .pathway-here-float {
+    animation: none !important;
+  }
+}
+
+[data-reduced-motion='true'] .mc-loader-orbit,
+[data-reduced-motion='true'] .mc-loader-orbit-reverse,
+[data-reduced-motion='true'] .mc-loader-medallion,
+[data-reduced-motion='true'] .mc-loader-sheen,
+[data-reduced-motion='true'] .mc-loader-strand-dot,
+[data-reduced-motion='true'] .pathway-beam-flow,
+[data-reduced-motion='true'] .pathway-current-beacon,
+[data-reduced-motion='true'] .pathway-current-ring,
+[data-reduced-motion='true'] .pathway-here-float {
+  animation: none !important;
+}
+

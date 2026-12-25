@@ -7,9 +7,9 @@ import { MotionConfig } from 'motion/react';
 import { lazy, Suspense } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
+import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
 import { StageReveal } from './components/shared/MotionPrimitives';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
-import { TopicPlaceholderScene } from './components/shared/TopicPlaceholderScene';
 import { useAppRouter } from './hooks/useAppRouter';
 import { useScrollToTop } from './hooks/useScrollToTop';
 import { useActivePupil } from './services/domain';
@@ -24,17 +24,12 @@ const TeacherCommandCentre = lazy(() =>
 );
 
 const LOADING_FALLBACK = (
-  <div className="min-h-screen atelier-canvas flex items-center justify-center p-6">
-    <div className="w-full max-w-lg">
-      <TopicPlaceholderScene
-        yearGroup="Year 5"
-        variant="placeholder"
-        badge="Newton International School West Bay"
-        title="Loading MyComputing Workspace…"
-        subtitle="Preparing your lessons, interactive simulators, and learning journey."
-      />
-    </div>
-  </div>
+  <HouseStyleLoader
+    variant="fullscreen"
+    badge="Newton International School West Bay"
+    title="Opening MyComputing…"
+    subtitle="Preparing your lessons, interactive simulators, and 3D learning pathway."
+  />
 );
 
 export default function App() {

@@ -10,9 +10,14 @@ export interface SequencedLessonStepMeta {
   index: number; // 1..6
   id: LessonJourneyStepId;
   shortLabel: string;
+  mobileLabel: string;
   title: string;
   pedagogyTag: string;
+  accentHex: string;
+  frameClass: string;
   summary: string;
+  reasoningFromPrevious: string;
+  leadsToNext: string;
 }
 
 /**
@@ -27,51 +32,103 @@ export const SEQUENCED_LESSON_STEPS: readonly SequencedLessonStepMeta[] = [
     index: 1,
     id: 'goals',
     shortLabel: 'Goals',
+    mobileLabel: 'Goals',
     title: 'Starter & Learning Goals',
     pedagogyTag: 'Retrieval & Intent',
+    accentHex: '#2554D4',
+    frameClass: 'lesson-frame-cobalt',
     summary: 'Review what we know and read today’s clear “I can…” goals.',
+    reasoningFromPrevious: 'First, we understand our destination and wake up what we already know.',
+    leadsToNext: 'Learn the key idea through slides and a clear checklist.',
   },
   {
     index: 2,
     id: 'learn',
     shortLabel: 'Learn',
+    mobileLabel: 'Learn',
     title: 'Learn & Worked Examples',
     pedagogyTag: 'Guided Modelling',
+    accentHex: '#0F8B6D',
+    frameClass: 'lesson-frame-emerald',
     summary: 'Study the slides, key idea, and step-by-step worked guide.',
+    reasoningFromPrevious: 'Now that you know today’s goals, explore how it works with clear examples.',
+    leadsToNext: 'Put this idea into action inside the Practice Lab.',
   },
   {
     index: 3,
     id: 'practice',
     shortLabel: 'Practice',
+    mobileLabel: 'Lab',
     title: 'Try & Create Lab',
     pedagogyTag: 'PRIMM Practical',
+    accentHex: '#E04E32',
+    frameClass: 'lesson-frame-vermilion',
     summary: 'Explore the simulator, build your task, and submit your work.',
+    reasoningFromPrevious: 'Because you have seen the steps modelled, it is time to try and build it yourself.',
+    leadsToNext: 'Pause and check how confident you feel about each goal.',
   },
   {
     index: 4,
     id: 'confidence',
     shortLabel: 'Self-Check',
+    mobileLabel: 'Check',
     title: 'Confidence Check',
     pedagogyTag: 'AfL Self-Assessment',
+    accentHex: '#D98A16',
+    frameClass: 'lesson-frame-marigold',
     summary: 'Rate how confident you feel on each learning goal.',
+    reasoningFromPrevious: 'After hands-on practice, reflect honestly on what feels easy or still tricky.',
+    leadsToNext: 'Prove your understanding in the Knowledge Check quiz.',
   },
   {
     index: 5,
     id: 'quiz',
     shortLabel: 'Quiz',
+    mobileLabel: 'Quiz',
     title: 'Knowledge Check & Reflect',
     pedagogyTag: 'Retrieval & Metacognition',
+    accentHex: '#2554D4',
+    frameClass: 'lesson-frame-cobalt',
     summary: 'Complete your quiz check and pick one short reflection.',
+    reasoningFromPrevious: 'You checked your confidence — now test your memory with real questions.',
+    leadsToNext: 'Celebrate your completed pathway and read your feedback summary.',
   },
   {
     index: 6,
     id: 'complete',
     shortLabel: 'Done',
+    mobileLabel: 'Done',
     title: 'Lesson Complete',
     pedagogyTag: 'Celebration & Next Steps',
+    accentHex: '#0F8B6D',
+    frameClass: 'lesson-frame-emerald',
     summary: 'Well done! Review your progress and read your thank-you note.',
+    reasoningFromPrevious: 'You completed every stage in order — from setting your goals to proving your learning!',
+    leadsToNext: 'Try a Computing game, revise key words, or view your achievements.',
   },
 ] as const;
+
+export interface StepReasoningBridge {
+  current: SequencedLessonStepMeta;
+  previous: SequencedLessonStepMeta | null;
+  next: SequencedLessonStepMeta | null;
+  whyNow: string;
+  nextPreview: string;
+}
+
+export function getStepReasoningBridge(stepIndex: number): StepReasoningBridge {
+  const safeIdx = Math.max(1, Math.min(6, Math.round(stepIndex)));
+  const current = SEQUENCED_LESSON_STEPS[safeIdx - 1];
+  const previous = safeIdx > 1 ? SEQUENCED_LESSON_STEPS[safeIdx - 2] : null;
+  const next = safeIdx < 6 ? SEQUENCED_LESSON_STEPS[safeIdx] : null;
+  return {
+    current,
+    previous,
+    next,
+    whyNow: current.reasoningFromPrevious,
+    nextPreview: current.leadsToNext,
+  };
+}
 
 export function getMaxAllowedStepIndex(params: {
   guidedStepPacing?: string;
