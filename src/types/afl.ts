@@ -470,6 +470,9 @@ export interface LessonUnlockProgress {
   objectivesRated?: boolean;
   checkInDone?: boolean;
   checkedGuideSteps?: number[];
+  currentJourneyStep?: number;
+  completedJourneySteps?: number[];
+  journeyCompletedAt?: string;
 }
 
 export interface ActivityRewardLogEntry {
@@ -538,6 +541,14 @@ export interface TeacherPlatformControls {
   lockedAbilityTier: 'auto' | AbilityTier;
   /** null or undefined = show all resources; 0 = hide extra resources; 1..20 = cap visible resources per section */
   maxPupilResources?: number | null;
+  /** School-mode live lesson step pacing; Home Mode is always self-paced */
+  guidedStepPacing?: 'self-paced' | 'step-1' | 'step-2' | 'step-3' | 'step-4' | 'step-5' | 'all-unlocked';
+  /** Require pupils to complete each sequenced learning screen before advancing */
+  requireStepOrder?: boolean;
+  /** Enable Arabic vocabulary help by default for EAL pupils */
+  showArabicSupportDefault?: boolean;
+  /** Lab quiet mode: automatically mutes student sound effects */
+  quietModeEnabled?: boolean;
   classOverrides?: Record<
     string,
     Partial<Omit<TeacherPlatformControls, 'classOverrides'>>

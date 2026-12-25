@@ -4,7 +4,9 @@ import {
   BookOpen,
   Bot,
   CheckCircle2,
+  ChevronRight,
   Clock,
+  Dices,
   Eye,
   Gamepad2,
   Hand,
@@ -13,13 +15,17 @@ import {
   LayoutGrid,
   MessageSquare,
   Moon,
+  RotateCcw,
   Send,
   ShieldCheck,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { PushedFocusSignal } from '../../types/afl';
+import type { PushedFocusSignal, TeacherPlatformControls } from '../../types/afl';
 import { getLivePeriodStatus, isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 
 interface TeacherTodayDashboardProps {
@@ -45,6 +51,16 @@ const ROOM_SIGNALS: Array<{
   { mode: 'save-logoff', label: 'Save & Log Off', activeClass: 'border-[#D98A16] bg-[#D98A16] text-white' },
 ];
 
+type PacingMode = NonNullable<TeacherPlatformControls['guidedStepPacing']>;
+const PACING_OPTIONS: Array<{ id: PacingMode; label: string }> = [
+  { id: 'self-paced', label: 'Self-Paced' },
+  { id: 'step-1', label: 'Step 1' },
+  { id: 'step-2', label: 'Step 2' },
+  { id: 'step-3', label: 'Step 3' },
+  { id: 'step-4', label: 'Step 4' },
+  { id: 'step-5', label: 'Step 5' },
+];
+
 export function TeacherTodayDashboard({
   teacherId: _teacherId,
   teacherName,
@@ -64,25 +80,75 @@ export function TeacherTodayDashboard({
     return () => window.clearInterval(id);
   }, []);
 
+  const hasRealStudents = useMemo(
+    () => db.students.some((s) => s.active && !SAMPLE_STUDENT_CODES.has(s.code)),
+    [db.students]
+  );
+
+  const visibleStudents = useMemo(
+    () =>
+      db.students.filter(
+        (s) => s.active && (!hasRealStudents || !SAMPLE_STUDENT_CODES.has(s.code))
+      ),
+    [db.students, hasRealStudents]
+  );
+
   const allClasses = useMemo(() => {
     const set = new Set<string>();
-    for (const s of db.students) {
-      if (s.active && s.className) set.add(s.className);
+    for (const s of visibleStudents) {
+      if (s.className) set.add(s.className);
     }
-    const list = Array.from(set).sort((a, b) => a.localeCompare(b));
+    const list = Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     if (!isAdmin && assignedClasses.length > 0) {
       const filtered = list.filter((c) => assignedClasses.includes(c));
       return filtered.length > 0 ? filtered : list;
     }
     return list;
-  }, [db.students, isAdmin, assignedClasses]);
+  }, [visibleStudents, isAdmin, assignedClasses]);
 
   const [selectedClass, setSelectedClass] = useState<string>('');
   useEffect(() => {
-    if (!selectedClass && allClasses.length > 0) {
+    if (allClasses.length > 0 && (!selectedClass || !allClasses.includes(selectedClass))) {
       setSelectedClass(allClasses[0]);
     }
   }, [allClasses, selectedClass]);
+
+  // Fair Equity Cold-Call Picker (Rosenshine Principle 3) — no repeats until everyone has been called
+  const [calledCodes, setCalledCodes] = useState<string[]>([]);
+  const [pickedStudentCode, setPickedStudentCode] = useState<string | null>(null);
+  useEffect(() => {
+    setCalledCodes([]);
+    setPickedStudentCode(null);
+  }, [selectedClass]);
+
+  const classRoster = useMemo(
+    () =>
+      visibleStudents
+        .filter((s) => !selectedClass || s.className === selectedClass)
+        .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+    [visibleStudents, selectedClass]
+  );
+
+  const pickedStudent = useMemo(
+    () => (pickedStudentCode ? classRoster.find((s) => s.code === pickedStudentCode) ?? null : null),
+    [pickedStudentCode, classRoster]
+  );
+
+  const handlePickFairStudent = () => {
+    if (classRoster.length === 0) return;
+    const calledSet = new Set(calledCodes);
+    let pool = classRoster.filter((s) => !calledSet.has(s.code));
+    if (pool.length === 0) {
+      pool = classRoster;
+      setCalledCodes([]);
+    }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    setPickedStudentCode(pick.code);
+    setCalledCodes((prev) => {
+      const base = prev.length >= classRoster.length ? [] : prev;
+      return base.includes(pick.code) ? base : [...base, pick.code];
+    });
+  };
 
   const bellSchedule = db.settings.schedule.schoolBellSchedule;
   const schoolHours = useMemo(() => isSchoolInSessionNow(bellSchedule, now), [bellSchedule, now]);
@@ -94,10 +160,29 @@ export function TeacherTodayDashboard({
   const pushedSignal = db.settings.schedule.pushedFocusSignal ?? null;
   const allowGames = db.settings.schedule.teacherControls?.allowGames !== false;
   const allowMessages = db.settings.schedule.allowStudentMessages !== false;
+  const quietModeEnabled = Boolean(db.settings.schedule.teacherControls?.quietModeEnabled);
+  const guidedStepPacing: PacingMode =
+    db.settings.schedule.teacherControls?.guidedStepPacing ?? 'self-paced';
   const ramadanActive = Boolean(bellSchedule?.forceRamadanMode);
 
+  const handleSetPacing = (next: PacingMode) => {
+    dataService.updateTeacherControls({ guidedStepPacing: next });
+    onFlashToast(
+      next === 'self-paced' || next === 'all-unlocked'
+        ? 'Lesson pacing set to Self-Paced (all 6 steps open).'
+        : `Class held at ${next.replace('-', ' ').toUpperCase()} (Home Mode stays self-paced).`
+    );
+  };
+
+  const handleUnlockNextStep = () => {
+    const order: PacingMode[] = ['step-1', 'step-2', 'step-3', 'step-4', 'step-5', 'self-paced'];
+    const idx = order.indexOf(guidedStepPacing);
+    const next = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : 'self-paced';
+    handleSetPacing(next);
+  };
+
   const silentHands = useMemo(() => {
-    const studentMap = new Map(db.students.map((s) => [s.code, s]));
+    const studentMap = new Map(visibleStudents.map((s) => [s.code, s]));
     const lessonMap = new Map(db.lessons.map((l) => [l.id, l]));
     return db.assessments
       .filter((a) => a.needsHelp && !a.absent)
@@ -108,7 +193,7 @@ export function TeacherTodayDashboard({
       }))
       .filter((item) => Boolean(item.student))
       .slice(0, 6);
-  }, [db.assessments, db.students, db.lessons]);
+  }, [db.assessments, visibleStudents, db.lessons]);
 
   const unreadMessages = useMemo(
     () =>
@@ -127,9 +212,7 @@ export function TeacherTodayDashboard({
   );
 
   const classPulse = useMemo(() => {
-    const pupils = db.students.filter(
-      (s) => s.active && (!selectedClass || s.className === selectedClass)
-    );
+    const pupils = classRoster;
     const total = pupils.length;
     if (total === 0) {
       return { total: 0, securePct: 0, supportPct: 0, submittedPct: 0, needHelpList: [] as typeof pupils };
@@ -166,7 +249,7 @@ export function TeacherTodayDashboard({
       submittedPct: Math.round((submittedPupils.size / total) * 100),
       needHelpList: needHelpList.slice(0, 5),
     };
-  }, [db.students, db.assessments, db.settings.schedule.pupilSubmissions, selectedClass]);
+  }, [classRoster, db.assessments, db.settings.schedule.pupilSubmissions]);
 
   const handleSetSignal = (mode: PushedFocusSignal['mode'] | 'normal') => {
     if (mode === 'normal') {
@@ -183,19 +266,19 @@ export function TeacherTodayDashboard({
   };
 
   return (
-    <div className="space-y-5">
-      {/* 1. Compact Live Classroom Control Strip */}
-      <section className="studio-card p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+    <div className="space-y-4 sm:space-y-5">
+      {/* 1. Compact Live Classroom Control Strip (Mobile-First) */}
+      <section className="studio-card p-3.5 sm:p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             <label htmlFor="today-class-picker" className="text-xs font-extrabold text-slate-600">
-              Active Class:
+              Class:
             </label>
             <select
               id="today-class-picker"
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="studio-input py-1.5 px-3 text-xs font-extrabold min-w-[120px]"
+              className="studio-input py-1.5 px-3 text-xs font-extrabold min-w-[116px]"
             >
               {allClasses.length === 0 ? (
                 <option value="">All Classes</option>
@@ -207,6 +290,9 @@ export function TeacherTodayDashboard({
                 ))
               )}
             </select>
+            <span className="text-[11px] font-bold text-slate-500">
+              {classRoster.length} pupil{classRoster.length === 1 ? '' : 's'}
+            </span>
             <span
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
                 schoolHours.inSchoolHours
@@ -215,61 +301,63 @@ export function TeacherTodayDashboard({
               }`}
             >
               <Home className="h-3.5 w-3.5" />
-              {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode Active'}
+              {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode'}
             </span>
           </div>
 
           <button
             type="button"
             onClick={onOpenAssistant}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+            className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
           >
             <Bot className="h-3.5 w-3.5 text-[#2554D4]" />
             <span>Teacher Assistant</span>
           </button>
         </div>
 
-        {/* Room Signal Buttons + Quick Toggles */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+        {/* Room Signal Buttons (neat 2×2 grid on mobile) + Quick Toggles */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 border-t border-slate-100 pt-3">
+          <div className="space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
             <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              <Eye className="h-3.5 w-3.5" /> Room:
+              <Eye className="h-3.5 w-3.5" /> Room Signal
             </span>
-            {ROOM_SIGNALS.map((sig) => {
-              const active =
-                sig.mode === 'normal' ? !pushedSignal : pushedSignal?.mode === sig.mode;
-              return (
-                <button
-                  key={sig.mode}
-                  type="button"
-                  onClick={() => handleSetSignal(sig.mode)}
-                  className={`min-h-[36px] rounded-xl border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                    active
-                      ? sig.activeClass
-                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  {sig.label}
-                </button>
-              );
-            })}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+              {ROOM_SIGNALS.map((sig) => {
+                const active =
+                  sig.mode === 'normal' ? !pushedSignal : pushedSignal?.mode === sig.mode;
+                return (
+                  <button
+                    key={sig.mode}
+                    type="button"
+                    onClick={() => handleSetSignal(sig.mode)}
+                    className={`min-h-[38px] rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      active
+                        ? sig.activeClass
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {sig.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
             <button
               type="button"
               onClick={() => {
                 dataService.updateTeacherControls({ allowGames: !allowGames });
                 onFlashToast(`Student games ${!allowGames ? 'enabled' : 'paused'}.`);
               }}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold ${
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
                 allowGames
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                   : 'border-slate-300 bg-slate-100 text-slate-600'
               }`}
             >
-              <Gamepad2 className="h-3.5 w-3.5" />
-              <span>Games {allowGames ? 'ON' : 'OFF'}</span>
+              <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Games {allowGames ? 'ON' : 'OFF'}</span>
             </button>
 
             <button
@@ -278,14 +366,34 @@ export function TeacherTodayDashboard({
                 dataService.setAllowStudentMessages(!allowMessages);
                 onFlashToast(`Student messages ${!allowMessages ? 'enabled' : 'paused'}.`);
               }}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold ${
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
                 allowMessages
                   ? 'border-blue-300 bg-blue-50 text-blue-900'
                   : 'border-slate-300 bg-slate-100 text-slate-600'
               }`}
             >
-              <MessageSquare className="h-3.5 w-3.5" />
-              <span>Messages {allowMessages ? 'ON' : 'OFF'}</span>
+              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Messages {allowMessages ? 'ON' : 'OFF'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                dataService.updateTeacherControls({ quietModeEnabled: !quietModeEnabled });
+                onFlashToast(`Lab Quiet Mode ${!quietModeEnabled ? 'ON (sounds muted)' : 'OFF'}.`);
+              }}
+              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+                quietModeEnabled
+                  ? 'border-indigo-400 bg-indigo-100 text-indigo-950'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {quietModeEnabled ? (
+                <VolumeX className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span className="truncate">{quietModeEnabled ? 'Lab Muted' : 'Sound ON'}</span>
             </button>
 
             {isAdmin && (
@@ -295,25 +403,63 @@ export function TeacherTodayDashboard({
                   dataService.setForceRamadanMode(!ramadanActive, teacherName);
                   onFlashToast(`Ramadan timings ${!ramadanActive ? 'turned ON' : 'turned OFF'}.`);
                 }}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold ${
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
                   ramadanActive
                     ? 'border-amber-400 bg-amber-100 text-amber-950'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
-                <Moon className="h-3.5 w-3.5" />
-                <span>Ramadan {ramadanActive ? 'ON' : 'OFF'}</span>
+                <Moon className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate">Ramadan {ramadanActive ? 'ON' : 'OFF'}</span>
               </button>
             )}
           </div>
         </div>
+
+        {/* Live Lesson Step Pacing Bar (Rosenshine Guided Release) */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              Lesson Pacing:
+            </span>
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1 w-full sm:w-auto">
+              {PACING_OPTIONS.map((opt) => {
+                const active = guidedStepPacing === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleSetPacing(opt.id)}
+                    className={`min-h-[34px] rounded-lg border px-2.5 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          {guidedStepPacing !== 'self-paced' && guidedStepPacing !== 'all-unlocked' && (
+            <button
+              type="button"
+              onClick={handleUnlockNextStep}
+              className="inline-flex min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-[#0F8B6D] px-3 text-xs font-extrabold text-white hover:bg-[#0B6650] shrink-0"
+            >
+              <span>Unlock Next Step</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
       </section>
 
       {/* 2. Current / Next Lesson Card */}
-      <section className="studio-card p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-l-4 border-l-[#2554D4]">
+      <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-l-4 border-l-[#2554D4]">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2554D4]">
-            <Clock className="h-4 w-4" />
+            <Clock className="h-4 w-4 shrink-0" />
             <span>
               {livePeriod?.activePeriod
                 ? `${livePeriod.activePeriod.label} (${livePeriod.activePeriod.startTime}–${livePeriod.activePeriod.endTime})`
@@ -322,7 +468,7 @@ export function TeacherTodayDashboard({
                   : 'No period running right now'}
             </span>
           </div>
-          <h2 className="font-display text-xl font-black text-[#111827]">
+          <h2 className="font-display text-lg sm:text-xl font-black text-[#111827]">
             {livePeriod?.activePeriod
               ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min remaining`
               : `Ready for Class ${selectedClass || 'Computing'}`}
@@ -332,11 +478,11 @@ export function TeacherTodayDashboard({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
           <button
             type="button"
             onClick={() => onNavigateTab('resources')}
-            className="studio-btn-secondary min-h-[44px] px-4 text-xs"
+            className="studio-btn-secondary min-h-[44px] justify-center px-4 text-xs"
           >
             <BookOpen className="h-4 w-4 text-[#2554D4]" />
             <span>Resources &amp; Slides</span>
@@ -344,7 +490,7 @@ export function TeacherTodayDashboard({
           <button
             type="button"
             onClick={() => onNavigateTab('heatmap')}
-            className="studio-btn-primary min-h-[44px] px-4 text-xs"
+            className="studio-btn-primary min-h-[44px] justify-center px-4 text-xs"
           >
             <LayoutGrid className="h-4 w-4" />
             <span>Live Class View</span>
@@ -356,7 +502,7 @@ export function TeacherTodayDashboard({
       {/* 3. Actionable Data & Needs Attention Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Needs Attention Right Now */}
-        <section className="studio-card p-5 space-y-4">
+        <section className="studio-card p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-base font-extrabold text-[#111827]">
               Needs Attention Right Now
@@ -364,43 +510,43 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onOpenInbox('messages')}
-              className="text-xs font-extrabold text-[#2554D4] hover:underline"
+              className="text-xs font-extrabold text-[#2554D4] hover:underline whitespace-nowrap"
             >
               Open Inbox →
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-left hover:bg-rose-100 transition-colors"
+              className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5 sm:p-3 text-left hover:bg-rose-100 transition-colors"
             >
               <Hand className="h-4 w-4 text-rose-700 mb-1" />
-              <div className="font-display text-xl font-black text-rose-900">{silentHands.length}</div>
-              <div className="text-[11px] font-bold text-rose-800">Help Hands</div>
+              <div className="font-display text-lg sm:text-xl font-black text-rose-900">{silentHands.length}</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-rose-800 leading-tight">Help Hands</div>
             </button>
 
             <button
               type="button"
               onClick={() => onOpenInbox('messages')}
-              className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-left hover:bg-blue-100 transition-colors"
+              className="rounded-xl border border-blue-200 bg-blue-50/70 p-2.5 sm:p-3 text-left hover:bg-blue-100 transition-colors"
             >
               <Inbox className="h-4 w-4 text-[#2554D4] mb-1" />
-              <div className="font-display text-xl font-black text-[#1E3A8A]">{unreadMessages}</div>
-              <div className="text-[11px] font-bold text-blue-900">Messages</div>
+              <div className="font-display text-lg sm:text-xl font-black text-[#1E3A8A]">{unreadMessages}</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-blue-900 leading-tight">Messages</div>
             </button>
 
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-left hover:bg-emerald-100 transition-colors"
+              className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3 text-left hover:bg-emerald-100 transition-colors"
             >
               <Send className="h-4 w-4 text-[#0F8B6D] mb-1" />
-              <div className="font-display text-xl font-black text-emerald-900">
+              <div className="font-display text-lg sm:text-xl font-black text-emerald-900">
                 {pendingSubmissions.length}
               </div>
-              <div className="text-[11px] font-bold text-emerald-800">To Mark</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-emerald-800 leading-tight">To Mark</div>
             </button>
           </div>
 
@@ -434,13 +580,13 @@ export function TeacherTodayDashboard({
           )}
         </section>
 
-        {/* Class Pulse (3 Headline Numbers) */}
-        <section className="studio-card p-5 space-y-4">
+        {/* Class Pulse (3 Headline Numbers) + Fair Cold-Call Picker */}
+        <section className="studio-card p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-display text-base font-extrabold text-[#111827]">
               Class {selectedClass || 'All'} Pulse
             </h3>
-            <div className="flex items-center gap-3 text-xs font-extrabold">
+            <div className="flex items-center gap-3 text-xs font-extrabold whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => onNavigateTab('students')}
@@ -458,27 +604,64 @@ export function TeacherTodayDashboard({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-center">
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 sm:p-3 text-center">
               <ShieldCheck className="mx-auto h-4 w-4 text-[#0F8B6D] mb-1" />
-              <div className="font-display text-2xl font-black text-emerald-900 tabular-nums">
+              <div className="font-display text-lg sm:text-2xl font-black text-emerald-900 tabular-nums">
                 {classPulse.securePct}%
               </div>
-              <div className="text-[11px] font-bold text-emerald-800">Secure (Green)</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-emerald-800 leading-tight">Secure</div>
             </div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-center">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 sm:p-3 text-center">
               <Users className="mx-auto h-4 w-4 text-[#B45309] mb-1" />
-              <div className="font-display text-2xl font-black text-amber-950 tabular-nums">
+              <div className="font-display text-lg sm:text-2xl font-black text-amber-950 tabular-nums">
                 {classPulse.supportPct}%
               </div>
-              <div className="text-[11px] font-bold text-amber-900">Need Support</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-amber-900 leading-tight">Support</div>
             </div>
-            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-center">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-2.5 sm:p-3 text-center">
               <BarChart3 className="mx-auto h-4 w-4 text-[#2554D4] mb-1" />
-              <div className="font-display text-2xl font-black text-[#1E3A8A] tabular-nums">
+              <div className="font-display text-lg sm:text-2xl font-black text-[#1E3A8A] tabular-nums">
                 {classPulse.submittedPct}%
               </div>
-              <div className="text-[11px] font-bold text-blue-900">Submitted</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-blue-900 leading-tight">Submitted</div>
+            </div>
+          </div>
+
+          {/* Fair Equity Cold-Call Picker (Rosenshine Principle 3) */}
+          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                Fair Cold-Call Picker · Called {calledCodes.length}/{classRoster.length}
+              </p>
+              <p className="font-display text-sm font-black text-[#111827] truncate">
+                {pickedStudent ? pickedStudent.displayName : 'Tap Pick Student for questioning'}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                disabled={classRoster.length === 0}
+                onClick={handlePickFairStudent}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 text-xs font-extrabold text-white hover:bg-[#1A3DA0] disabled:opacity-50"
+              >
+                <Dices className="h-3.5 w-3.5" />
+                <span>Pick Student</span>
+              </button>
+              {calledCodes.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCalledCodes([]);
+                    setPickedStudentCode(null);
+                  }}
+                  className="inline-flex min-h-[38px] w-9 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-600 hover:bg-slate-100"
+                  title="Reset cold-call tracker"
+                  aria-label="Reset cold-call tracker"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
           </div>
 

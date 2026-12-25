@@ -1,4 +1,4 @@
-import type { TeacherRole } from '../types/afl';
+import type { Student, TeacherRole } from '../types/afl';
 
 /**
  * High-level typed HTTP client for MyComputing backend API routes.
@@ -72,6 +72,35 @@ export const apiClient = {
       '/api/auth/firebase-session',
       params
     );
+  },
+
+  async fetchStaffRoster(): Promise<ApiResult<{ ok: boolean; students: Student[]; count: number }>> {
+    const resp = await fetch('/api/staff/roster', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      students: Student[];
+      count: number;
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
+  },
+
+  saveStaffRoster(students: Student[]) {
+    return postApiJson<{ ok: boolean; count: number; error?: string }>('/api/staff/roster', {
+      students,
+    });
+  },
+
+  verifyPupilCode(code: string) {
+    return postApiJson<{ ok: boolean; student?: Student; error?: string }>('/api/pupil/verify-code', {
+      code,
+    });
   },
 
   async getSchoolDriveStatus(): Promise<

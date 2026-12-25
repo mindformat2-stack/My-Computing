@@ -52,14 +52,20 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showTeacherModal]);
 
-  const handlePupilSubmit = (e: FormEvent) => {
+  const handlePupilSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleaned = sanitiseLoginCode(codeInput);
     if (!cleaned) {
       setLoginError('Please enter your personal Computing code.');
       return;
     }
-    const matched = dataService.authenticatePupil(cleaned);
+    let matched = dataService.authenticatePupil(cleaned);
+    if (!matched) {
+      const serverRes = await apiClient.verifyPupilCode(cleaned).catch(() => null);
+      if (serverRes?.ok && serverRes.data?.student) {
+        matched = dataService.upsertAuthenticatedPupil(serverRes.data.student);
+      }
+    }
     if (!matched) {
       setLoginError(
         'We could not find an active account with that code. Check your code card or ask your teacher.'
@@ -393,7 +399,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 </div>
               </div>
 
-              <form onSubmit={handlePupilSubmit} className="mt-5 space-y-4">
+              <form onSubmit={(e) => void handlePupilSubmit(e)} className="mt-5 space-y-4">
                 <div>
                   <label htmlFor="pupil-code-input" className="block text-sm font-semibold text-[#111827]">
                     Your Pupil Code

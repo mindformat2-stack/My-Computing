@@ -303,6 +303,21 @@ export function TeacherCommandCentre({
     dataService.syncPinsToServer();
   }, [isAdmin]);
 
+  // Automatically hydrate the authenticated private school roster (483 KS2 pupils) on mount
+  useEffect(() => {
+    let active = true;
+    void dataService.hydrateServerRosterForStaff().then((res) => {
+      if (!active) return;
+      if (res.ok && res.loadedCount > 0) {
+        setQuickActionToast(`Loaded ${res.loadedCount} school students (${res.totalCount} total).`);
+        window.setTimeout(() => setQuickActionToast(null), 4000);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const flashQuickToast = useCallback((msg: string) => {
     setQuickActionToast(msg);
     window.setTimeout(() => setQuickActionToast(null), 3800);
@@ -750,6 +765,22 @@ export function TeacherCommandCentre({
 
         <button
           type="button"
+          onClick={() => {
+            setMobileNavOpen(false);
+            handleToggleProjector();
+          }}
+          className="lg:hidden flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+        >
+          {projectorMode ? (
+            <EyeOff className="h-3.5 w-3.5 shrink-0" />
+          ) : (
+            <Monitor className="h-3.5 w-3.5 shrink-0" />
+          )}
+          <span>{projectorMode ? 'Exit Projector' : 'Projector Mode'}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => onExit()}
           className={`flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-800`}
           title="Log Out"
@@ -834,7 +865,7 @@ export function TeacherCommandCentre({
               )}
             </div>
 
-            {/* Right: Exactly 4 Always-Labelled Buttons + Hideable Live Timer */}
+            {/* Right: Clean Labelled Header Actions (Compact icon buttons on mobile) */}
             <div className="flex shrink-0 items-center gap-1.5">
               {!projectorMode && (
                 <>
@@ -844,7 +875,7 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowCommandPalette(true);
                     }}
-                    className="studio-btn-secondary min-h-[40px] px-3 text-xs whitespace-nowrap"
+                    className="studio-btn-secondary min-h-[38px] min-w-[38px] sm:min-h-[40px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
                     title="Quick Search (⌘K)"
                     aria-label="Search students, lessons, and settings"
                   >
@@ -863,7 +894,7 @@ export function TeacherCommandCentre({
                         setShowNotificationsModal(true);
                       }
                     }}
-                    className="relative studio-btn-secondary min-h-[40px] px-3 text-xs whitespace-nowrap"
+                    className="relative studio-btn-secondary min-h-[38px] min-w-[38px] sm:min-h-[40px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
                     title="Messages & Notices"
                     aria-label="Open Inbox"
                   >
@@ -882,7 +913,7 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowTimerModal(true);
                     }}
-                    className="studio-btn-secondary min-h-[40px] px-3 text-xs whitespace-nowrap"
+                    className="studio-btn-secondary min-h-[38px] min-w-[38px] sm:min-h-[40px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
                     title="Classroom Timer"
                   >
                     <Timer className="h-3.5 w-3.5 shrink-0 text-[#111827]" />
@@ -904,7 +935,7 @@ export function TeacherCommandCentre({
               <button
                 type="button"
                 onClick={handleToggleProjector}
-                className={`min-h-[40px] px-3 text-xs whitespace-nowrap ${
+                className={`${projectorMode ? 'inline-flex' : 'hidden sm:inline-flex'} min-h-[40px] px-3 text-xs whitespace-nowrap ${
                   projectorMode ? 'studio-btn-primary' : 'studio-btn-secondary'
                 }`}
                 title={projectorMode ? 'Exit Projector Mode' : 'Open Projector Mode'}
@@ -982,7 +1013,7 @@ export function TeacherCommandCentre({
         </header>
 
         {/* Full-Width Main Workspace */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-5 sm:px-6 min-w-0">
+        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 pb-24 sm:px-6 lg:py-5 lg:pb-6 min-w-0">
           {quickActionToast && (
             <div
               role="status"
@@ -1281,6 +1312,90 @@ export function TeacherCommandCentre({
             isAdmin={isAdmin}
           />
         </Suspense>
+      )}
+
+      {/* Sticky 5-Tab Mobile Bottom Navigation Bar (hidden on desktop lg+ & projector mode) */}
+      {!projectorMode && (
+        <nav
+          aria-label="Mobile teacher navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(15,23,42,0.06)] no-print"
+        >
+          <div className="grid grid-cols-5">
+            {(
+              [
+                {
+                  id: 'today' as TeacherTab,
+                  label: 'Today',
+                  icon: Home,
+                  match: activeTab === 'today' || activeTab === 'timetable',
+                },
+                {
+                  id: 'heatmap' as TeacherTab,
+                  label: 'Live',
+                  icon: LayoutGrid,
+                  match: activeTab === 'heatmap' || activeTab === 'virtual' || activeTab === 'lab',
+                  badge: totalSilentHands,
+                },
+                {
+                  id: 'students' as TeacherTab,
+                  label: 'Students',
+                  icon: Users,
+                  match: activeTab === 'students' || activeTab === 'awards',
+                },
+                {
+                  id: 'planning' as TeacherTab,
+                  label: 'Teach',
+                  icon: CalendarDays,
+                  match:
+                    activeTab === 'planning' ||
+                    activeTab === 'curriculum' ||
+                    activeTab === 'resources' ||
+                    activeTab === 'exams',
+                },
+              ] as const
+            )
+              .filter((item) => allowedTabsForRole.has(item.id))
+              .map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${
+                      item.match ? 'text-[#2554D4]' : 'text-slate-600 hover:text-[#111827]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-flex h-7 w-10 items-center justify-center rounded-xl transition-colors ${
+                        item.match ? 'bg-[#EEF3FF]' : ''
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="leading-none">{item.label}</span>
+                    {'badge' in item && item.badge > 0 && (
+                      <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#E04E32] px-1 font-mono text-[9px] font-extrabold text-white">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold text-slate-600 hover:text-[#111827]"
+              aria-label="Open full teacher menu"
+            >
+              <span className="inline-flex h-7 w-10 items-center justify-center rounded-xl">
+                <Menu className="h-4 w-4" />
+              </span>
+              <span className="leading-none">More</span>
+            </button>
+          </div>
+        </nav>
       )}
     </div>
   );

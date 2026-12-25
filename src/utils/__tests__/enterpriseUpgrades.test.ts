@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { NIS_KS2_STUDENTS } from '../../data/nisStudents';
 import { createSeedDatabase } from '../../data/seedData';
 import { dataService } from '../../services/dataService';
 import {
@@ -13,6 +14,11 @@ import {
 } from '../../services/googleDriveService';
 import type { ActionPlanItem, PupilGamificationState } from '../../types/afl';
 import { getRelevantGamesForTopic } from '../gameTopicFilter';
+import {
+  buildLessonCompletionEncouragement,
+  getMaxAllowedStepIndex,
+  SEQUENCED_LESSON_STEPS,
+} from '../sequencedLearningEngine';
 import {
   ANTI_CHEAT_LIMITS,
   clampSingleRewardDelta,
@@ -291,4 +297,68 @@ test('firestore.rules isValidPupilSubmission permits the 5 optional Google Drive
   for (const key of ['fileName', 'fileMimeType', 'fileSizeBytes', 'fileDriveUrl', 'fileDriveId']) {
     assert.ok(body.includes(`'${key}'`), `isValidPupilSubmission must permit ${key}`);
   }
+});
+
+test('sequencedLearningEngine enforces 6 ordered steps, pacing caps in school mode, and personalised thank-you', () => {
+  assert.equal(SEQUENCED_LESSON_STEPS.length, 6);
+  assert.deepEqual(
+    SEQUENCED_LESSON_STEPS.map((s) => s.index),
+    [1, 2, 3, 4, 5, 6]
+  );
+
+  assert.equal(
+    getMaxAllowedStepIndex({
+      guidedStepPacing: 'step-2',
+      isHomeMode: false,
+      completedSteps: [1, 2, 3],
+      requireStepOrder: false,
+    }),
+    2
+  );
+  assert.equal(
+    getMaxAllowedStepIndex({
+      guidedStepPacing: 'step-2',
+      isHomeMode: true,
+      completedSteps: [1, 2, 3, 4, 5],
+      requireStepOrder: true,
+    }),
+    6
+  );
+  assert.equal(
+    getMaxAllowedStepIndex({
+      guidedStepPacing: 'self-paced',
+      isHomeMode: false,
+      completedSteps: [1],
+      requireStepOrder: true,
+    }),
+    2
+  );
+
+  const msg = buildLessonCompletionEncouragement({
+    firstName: 'Nadia',
+    lessonTitle: 'Loops in Scratch',
+    teacherName: 'Mr. Mohammed Omar',
+    quizBestPct: 92,
+    isHomeMode: false,
+  });
+  assert.ok(msg.headline.includes('Nadia'));
+  assert.ok(msg.encouragement.includes('92%'));
+  assert.ok(msg.thankYou.includes('Mr. Mohammed Omar'));
+  assert.ok(msg.thankYou.toLowerCase().includes('thank you'));
+});
+
+test('Zero-PII client privacy: roster.private.json is gitignored and NIS_KS2_STUDENTS stays empty', () => {
+  const gitignore = fs.readFileSync(path.resolve(process.cwd(), '.gitignore'), 'utf8');
+  assert.ok(gitignore.split(/\r?\n/).includes('roster.private.json'));
+  assert.equal(NIS_KS2_STUDENTS.length, 0);
+});
+
+test('server.ts protects /api/staff/roster with staff cookie and exposes single-pupil /api/pupil/verify-code', () => {
+  const serverText = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+  assert.ok(serverText.includes("app.get('/api/staff/roster'"));
+  assert.ok(serverText.includes("app.post('/api/staff/roster'"));
+  assert.ok(serverText.includes("app.post('/api/pupil/verify-code'"));
+  const getMatch = serverText.match(/app\.get\('\/api\/staff\/roster'[\s\S]{0,400}/);
+  assert.ok(getMatch && getMatch[0].includes('verifyStaffSessionCookie'), 'GET /api/staff/roster must verify staff session cookie');
+  assert.ok(getMatch && getMatch[0].includes('401'), 'GET /api/staff/roster must return 401 when unauthenticated');
 });

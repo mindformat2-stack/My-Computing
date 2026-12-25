@@ -99,6 +99,7 @@ import { PupilAssignedHelpModal } from './PupilAssignedHelpModal';
 import { PupilBadgeDock } from './PupilBadgeDock';
 import { PupilHelpHubView } from './PupilHelpHubView';
 import { PupilLabStarterAndBugJournal } from './PupilLabStarterAndBugJournal';
+import { SequencedLessonJourney } from './SequencedLessonJourney';
 import {
   getStudentScopedNotifications,
   PupilNotificationsModal,
@@ -341,9 +342,12 @@ export function PupilPortal({
   const [audioMuted, setAudioMuted] = useState(() => magicSoundFx.isMuted());
 
   useEffect(() => {
-    magicSoundFx.setTeacherSilentLab(Boolean(db.settings.schedule.mutePupilAudio));
+    const quietLab = Boolean(
+      db.settings.schedule.mutePupilAudio || db.settings.schedule.teacherControls?.quietModeEnabled
+    );
+    magicSoundFx.setTeacherSilentLab(quietLab);
     setAudioMuted(magicSoundFx.isMuted());
-  }, [db.settings.schedule.mutePupilAudio]);
+  }, [db.settings.schedule.mutePupilAudio, db.settings.schedule.teacherControls?.quietModeEnabled]);
 
   useEffect(() => {
     return magicSoundFx.subscribe(() => setAudioMuted(magicSoundFx.isMuted()));
@@ -354,13 +358,15 @@ export function PupilPortal({
       readingFriendly: Boolean(liveStudent.profile?.accessibility?.readingFriendly),
       highContrast: Boolean(liveStudent.profile?.accessibility?.highContrast),
       reducedMotion: Boolean(liveStudent.profile?.accessibility?.reducedMotion),
-      arabicGlossary: Boolean(liveStudent.profile?.accessibility?.arabicGlossary),
+      arabicGlossary:
+        liveStudent.profile?.accessibility?.arabicGlossary ??
+        Boolean(db.settings.schedule.teacherControls?.showArabicSupportDefault),
       calmFocusMode: Boolean(liveStudent.profile?.accessibility?.calmFocusMode),
       readingOverlay: liveStudent.profile?.accessibility?.readingOverlay ?? 'none',
       readingRuler: Boolean(liveStudent.profile?.accessibility?.readingRuler),
       extraTimeNoPressure: Boolean(liveStudent.profile?.accessibility?.extraTimeNoPressure),
     }),
-    [liveStudent.profile?.accessibility]
+    [liveStudent.profile?.accessibility, db.settings.schedule.teacherControls?.showArabicSupportDefault]
   );
 
   useEffect(() => {
@@ -1999,252 +2005,36 @@ export function PupilPortal({
                 )}
               </TopicPlaceholderScene>
             ) : (
-              <>
-                {/* Compact Unified Lesson Card — lands straight on Step 1 with zero stacked walls */}
-                <section className="studio-card lesson-frame-ink overflow-hidden">
-                  <div className="grid h-1.5 w-full grid-cols-4" aria-hidden="true">
-                    <div className="bg-[#2554D4]" />
-                    <div className="bg-[#E04E32]" />
-                    <div className="bg-[#0F8B6D]" />
-                    <div className="bg-[#D98A16]" />
-                  </div>
-                  <div className="p-4 sm:p-5 space-y-3">
-                    {/* Row 1: Meta + Switch Week + Compact 3-Step Pills */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-600 min-w-0">
-                        <span className="rounded-md bg-[#EEF3FF] px-2 py-0.5 font-extrabold text-[#1A3DA0]">
-                          {activeSlot?.week.label ?? activeUnit.term} · Lesson {activeLesson.lessonNumber}
-                        </span>
-                        <span className="truncate font-bold text-slate-700">
-                          {activeUnit.title}
-                        </span>
-                        {restrictToCurrentLesson ? (
-                          <span className="no-print inline-flex min-h-[30px] items-center gap-1 rounded-lg border border-[#2554D4]/25 bg-blue-50 px-2.5 py-0.5 text-[11px] font-extrabold text-[#1E3A8A]">
-                            <Lock className="h-3 w-3" />
-                            <span>Current Lesson Only</span>
-                          </span>
-                        ) : (
-                          !forcedLesson?.lockedToLesson && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setMissionDrawer((prev) => (prev === 'weeks' ? null : 'weeks'))
-                              }
-                              className={`no-print inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
-                                missionDrawer === 'weeks'
-                                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]'
-                              }`}
-                            >
-                              <Calendar className="h-3.5 w-3.5" />
-                              <span>Switch Week</span>
-                              {missionDrawer === 'weeks' ? (
-                                <ChevronUp className="h-3 w-3" />
-                              ) : (
-                                <ChevronDown className="h-3 w-3" />
-                              )}
-                            </button>
-                          )
-                        )}
-                      </div>
-
-                      {/* Compact Clickable 3-Step Mission Progress */}
-                      <div className="no-print flex flex-wrap items-center gap-1.5">
-                        {(
-                          [
-                            { id: 'guide' as const, label: '1. Guide', done: activeLessonUnlock.guideStudied },
-                            { id: 'goals' as const, label: '2. Goals', done: activeLessonUnlock.objectivesRated },
-                            { id: 'checkin' as const, label: '3. Quiz', done: activeLessonUnlock.checkInDone },
-                          ] as const
-                        ).map((step) => (
-                          <button
-                            key={step.id}
-                            type="button"
-                            onClick={() => handleGoToLessonStep(step.id)}
-                            className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-extrabold transition-colors ${
-                              step.done
-                                ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                                : 'border-[#D98A16] bg-amber-50 text-[#92400E] hover:bg-amber-100'
-                            }`}
-                          >
-                            {step.done ? (
-                              <Check className="h-3 w-3 stroke-[3]" />
-                            ) : (
-                              <span className="h-1.5 w-1.5 rounded-full bg-[#D98A16]" />
-                            )}
-                            <span>{step.label}</span>
-                          </button>
-                        ))}
-                        {controls.allowGames &&
-                          (!controls.requireLessonBeforeGames || activeLessonUnlock.unlocked) && (
-                            <button
-                              type="button"
-                              onClick={() => setActiveTab('games')}
-                              className={`inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[#0F8B6D] px-2.5 py-0.5 text-[11px] font-extrabold text-white hover:bg-[#0B6650] ${equippedProfileEffects.buttonEffect.cssClass}`}
-                            >
-                              <Gamepad2 className="h-3.5 w-3.5" />
-                              <span>Game Hub</span>
-                              <ArrowRight className="h-3 w-3" />
-                            </button>
-                          )}
-                      </div>
-                    </div>
-
-                    {/* Row 2: Lesson Title + Objective + Quick Action Chips */}
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 leading-tight">
-                          {activeLesson.title}
-                        </h1>
-                        <p className="text-sm leading-snug text-slate-600">
-                          <span className="font-bold text-slate-900">Goal: </span>
-                          {activeLesson.learningObjective}
-                        </p>
-                      </div>
-
-                      <div className="no-print flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={lessonAudio.toggle}
-                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                            lessonAudio.playing
-                              ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                              : 'border-slate-300 bg-slate-50 text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
-                          }`}
-                          aria-label={
-                            lessonAudio.playing
-                              ? 'Stop reading lesson aloud'
-                              : 'Listen to lesson aloud'
-                          }
-                        >
-                          {lessonAudio.playing ? (
-                            <VolumeX className="h-3.5 w-3.5" />
-                          ) : (
-                            <Volume2 className="h-3.5 w-3.5 text-[#2554D4]" />
-                          )}
-                          <span>{lessonAudio.playing ? 'Stop' : 'Listen'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={lessonAudio.toggleRate}
-                          title="Switch narration speed (normal or slower)"
-                          className="inline-flex min-h-[40px] items-center rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-[11px] font-extrabold text-slate-700 hover:bg-slate-50"
-                        >
-                          {lessonAudio.rate === 1 ? '1.0×' : '0.85×'}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMissionDrawer((prev) => (prev === 'starter' ? null : 'starter'))
-                          }
-                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                            missionDrawer === 'starter'
-                              ? 'border-[#D98A16] bg-[#D98A16] text-white'
-                              : starterDoneToday
-                                ? 'border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
-                                : 'border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
-                          }`}
-                        >
-                          {starterDoneToday ? (
-                            <Flame className="h-3.5 w-3.5 text-emerald-600" />
-                          ) : (
-                            <Zap className="h-3.5 w-3.5 text-amber-600" />
-                          )}
-                          <span>60s Starter</span>
-                          {starterStreak > 0 && (
-                            <span className="rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-900">
-                              {starterStreak}d
-                            </span>
-                          )}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setMissionDrawer((prev) => (prev === 'bugs' ? null : 'bugs'))
-                          }
-                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
-                            missionDrawer === 'bugs'
-                              ? 'border-rose-700 bg-rose-700 text-white'
-                              : 'border-rose-200 bg-rose-50/70 text-rose-900 hover:bg-rose-100'
-                          }`}
-                        >
-                          <Bug className="h-3.5 w-3.5" />
-                          <span>Bug Journal</span>
-                          {openBugCount > 0 && (
-                            <span className="rounded-md bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] text-white">
-                              {openBugCount}
-                            </span>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Row 3: Clean 3-Mode Lesson Switcher */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 border-t border-slate-200 pt-3 no-print">
-                      <button
-                        type="button"
-                        onClick={() => openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage' })}
-                        className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
-                          lessonSubTab === 'learn'
-                            ? 'studio-tab-active'
-                            : 'studio-tab-inactive'
-                        }`}
-                      >
-                        <Compass className="h-4 w-4 shrink-0" />
-                        <span className="truncate">1. Learn &amp; Steps</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openLessonMaterial({ subTab: 'presentation', scrollTarget: 'stage' })}
-                        className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
-                          lessonSubTab === 'presentation'
-                            ? 'studio-tab-active'
-                            : 'studio-tab-inactive'
-                        }`}
-                      >
-                        <Presentation className="h-4 w-4 shrink-0" />
-                        <span className="truncate">2. Slides &amp; Study Helper</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openLessonMaterial({ subTab: 'checkin', scrollTarget: 'stage' })}
-                        className={`min-h-[44px] sm:min-h-[40px] w-full justify-center px-3 text-xs sm:text-sm ${
-                          lessonSubTab === 'checkin'
-                            ? 'studio-tab-active'
-                            : 'studio-tab-inactive'
-                        }`}
-                      >
-                        <Gamepad2 className="h-4 w-4 shrink-0" />
-                        <span className="truncate">3. Check-In &amp; Game</span>
-                        {activeLessonScore && (
-                          <span
-                            className={`ml-1 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold ${
-                              lessonSubTab === 'checkin'
-                                ? 'bg-white/20 text-white'
-                                : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
-                            }`}
-                          >
-                            {activeLessonScore.bestScorePct}%
-                          </span>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </section>
-
-                {/* On-Demand Expandable Drawer: 60s Lab Starter OR My Bug Journal */}
-                {(missionDrawer === 'starter' || missionDrawer === 'bugs') && (
-                  <PupilLabStarterAndBugJournal
-                    key={`starter-bugs-${activeLesson.id}`}
-                    student={liveStudent}
-                    activeLesson={activeLesson}
-                    externalPanel={missionDrawer}
-                    onExternalPanelChange={(panel) => setMissionDrawer(panel)}
-                  />
-                )}
-
+                <SequencedLessonJourney
+                  student={liveStudent}
+                  unit={activeUnit}
+                  lesson={activeLesson}
+                  weekLabel={activeSlot?.week.label}
+                  dateRangeLabel={activeSlot?.week.dateRangeLabel}
+                  teacherName={teacherName}
+                  isHomeMode={isHomeMode}
+                  guidedStepPacing={controls.guidedStepPacing}
+                  requireStepOrder={controls.requireStepOrder === true}
+                  quizBestPct={activeLessonScore?.bestScorePct}
+                  ratedObjectivesCount={ratedObjectivesCount}
+                  totalObjectivesCount={totalObjectivesCount}
+                  miniGameUnlocked={miniGameUnlocked}
+                  lessonAudioPlaying={lessonAudio.playing}
+                  lessonAudioRate={lessonAudio.rate}
+                  onToggleAudio={lessonAudio.toggle}
+                  onToggleAudioRate={lessonAudio.toggleRate}
+                  onOpenWeekSwitcher={
+                    !restrictToCurrentLesson && !forcedLesson?.lockedToLesson
+                      ? () => setMissionDrawer((prev) => (prev === "weeks" ? null : "weeks"))
+                      : undefined
+                  }
+                  onOpenGames={controls.allowGames ? () => setActiveTab("games") : undefined}
+                  onOpenWords={
+                    controls.allowWordWallAndTools ? () => openSecondaryTab("wordwall") : undefined
+                  }
+                  onOpenGallery={() => setActiveTab("gallery")}
+                  headerNoticeSlot={
+                    <>
                 {/* On-Demand Collapsible Week 1–12 & Past Learning Picker */}
                 {missionDrawer === 'weeks' && !forcedLesson?.lockedToLesson && (
                   <section className="house-card-blue p-4 no-print space-y-3">
@@ -2484,53 +2274,93 @@ export function PupilPortal({
                     </div>
                   </section>
                 )}
-
-                {/* Automated RAG Adaptive Support Pack, Teacher WWW/EBI Feedback & Positive Commendations */}
-                <PupilAdaptiveFeedbackPanel
-                  key={`adaptive-${activeLesson.id}`}
-                  student={liveStudent}
-                  activeLesson={activeLesson}
-                  onJumpToAction={(action) => {
-                    if (action === 'simulator') {
-                      openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'studio' });
-                    } else if (action === 'wordwall') {
-                      openSecondaryTab('wordwall');
-                    } else {
-                      openSecondaryTab('studio');
-                    }
-                  }}
-                />
-
-                {/* Active Lesson Resource Stage Anchor — scrolled into view smoothly on resource clicks */}
-                <div ref={lessonStageRef} className="scroll-mt-24 space-y-5">
-                {/* SUB-TAB 1: BEGINNER HOME LEARNING PACK */}
-                {lessonSubTab === 'learn' && (
-                  <div className="space-y-5">
-                    <HomeLearningPackView
-                      key={`pack-${activeUnit.id}-${activeLesson.id}`}
-                      lesson={activeLesson}
-                      unit={activeUnit}
+                    </>
+                  }
+                  step1StarterSlot={
+                    <PupilLabStarterAndBugJournal
+                      key={`starter-step1-${activeLesson.id}`}
                       student={liveStudent}
-                      studentCode={liveStudent.code}
-                      weekLabel={activeSlot?.week.label}
-                      dateRangeLabel={activeSlot?.week.dateRangeLabel}
-                      requestedCategory={requestedPackCategory}
-                      reducedMotion={accessibilityPrefs.reducedMotion}
-                      maxResources={controls.maxPupilResources}
-                      onStartCheckIn={() => {
-                        dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
-                        openLessonMaterial({ subTab: 'checkin', scrollTarget: 'goals' });
-                      }}
-                      onOpenScratchGuide={() => {
-                        setToolsSubTab('scratch');
-                        setActiveTab('scratch');
-                      }}
-                      onOpenToolsGuide={() => {
-                        setToolsSubTab('ks2-tools');
-                        setActiveTab('scratch');
-                      }}
+                      activeLesson={activeLesson}
+                      externalPanel="starter"
                     />
-
+                  }
+                  step2SlidesAndGuideSlot={
+                    <div className="space-y-5">
+                      <LessonPresentationDeck
+                        key={`deck-${activeUnit.id}-${activeLesson.id}`}
+                        lesson={activeLesson}
+                        unit={activeUnit}
+                        weekLabel={activeSlot?.week.label}
+                      />
+                      <HomeLearningPackView
+                        key={`pack-steps-${activeUnit.id}-${activeLesson.id}`}
+                        lesson={activeLesson}
+                        unit={activeUnit}
+                        student={liveStudent}
+                        studentCode={liveStudent.code}
+                        weekLabel={activeSlot?.week.label}
+                        dateRangeLabel={activeSlot?.week.dateRangeLabel}
+                        requestedCategory={requestedPackCategory}
+                        reducedMotion={accessibilityPrefs.reducedMotion}
+                        maxResources={controls.maxPupilResources}
+                        sequencedMode="learn-steps"
+                        onStartCheckIn={() => {
+                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, "guideStudied");
+                        }}
+                        onOpenScratchGuide={() => {
+                          setToolsSubTab("scratch");
+                          setActiveTab("scratch");
+                        }}
+                        onOpenToolsGuide={() => {
+                          setToolsSubTab("ks2-tools");
+                          setActiveTab("scratch");
+                        }}
+                      />
+                      {isExamLocked ? (
+                        <section className="studio-card border-2 border-[#2554D4]/30 bg-[#EEF3FF]/60 p-5 text-center space-y-1.5">
+                          <p className="text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+                            Assessment Focus Mode
+                          </p>
+                          <p className="text-sm font-bold text-[#111827]">
+                            The Lesson Study Helper is paused while your class completes an assessment.
+                          </p>
+                        </section>
+                      ) : (
+                        <AiStudyCoach
+                          key={`coach-${activeUnit.id}-${activeLesson.id}`}
+                          lesson={activeLesson}
+                          unit={activeUnit}
+                          student={student}
+                        />
+                      )}
+                    </div>
+                  }
+                  step3PracticalLabSlot={
+                    <div className="space-y-5">
+                      <HomeLearningPackView
+                        key={`pack-lab-${activeUnit.id}-${activeLesson.id}`}
+                        lesson={activeLesson}
+                        unit={activeUnit}
+                        student={liveStudent}
+                        studentCode={liveStudent.code}
+                        weekLabel={activeSlot?.week.label}
+                        dateRangeLabel={activeSlot?.week.dateRangeLabel}
+                        requestedCategory={requestedPackCategory}
+                        reducedMotion={accessibilityPrefs.reducedMotion}
+                        maxResources={controls.maxPupilResources}
+                        sequencedMode="practical-lab"
+                        onStartCheckIn={() => {
+                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, "guideStudied");
+                        }}
+                        onOpenScratchGuide={() => {
+                          setToolsSubTab("scratch");
+                          setActiveTab("scratch");
+                        }}
+                        onOpenToolsGuide={() => {
+                          setToolsSubTab("ks2-tools");
+                          setActiveTab("scratch");
+                        }}
+                      />
                     {/* Teacher-Curated Extra Resource Links for this Year / Unit */}
                     {lessonExtraLinks.length > 0 && (
                       <section className="studio-card lesson-frame-emerald p-5 space-y-3 no-print">
@@ -2585,86 +2415,25 @@ export function PupilPortal({
                         </div>
                       </section>
                     )}
-
-                    {/* Clear Step-by-Step Pathway Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2554D4]/25 bg-[#EEF3FF]/70 px-5 py-3.5 no-print">
-                      <div>
-                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
-                          Step 1 of 3 Complete?
-                        </p>
-                        <p className="text-sm font-bold text-[#111827]">
-                          Continue to Step 2 to view the lesson slides and practise key concepts.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          dataService.markLessonStepCompleted(liveStudent.code, activeLesson.id, 'guideStudied');
-                          openLessonMaterial({ subTab: 'presentation', scrollTarget: 'stage' });
-                        }}
-                        className="studio-btn-primary min-h-[44px] px-4 text-xs sm:text-sm"
-                      >
-                        <span>Next: Step 2 — Slides &amp; Study Helper</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
                     </div>
-                  </div>
-                )}
-
-                {/* SUB-TAB 2: INTERACTIVE LESSON PRESENTATION TEACHING AID + STUDY HELPER */}
-                {lessonSubTab === 'presentation' && (
-                  <div className="space-y-6">
-                    <LessonPresentationDeck
-                      key={`deck-${activeUnit.id}-${activeLesson.id}`}
-                      lesson={activeLesson}
-                      unit={activeUnit}
-                      weekLabel={activeSlot?.week.label}
-                    />
-                    {isExamLocked ? (
-                      <section className="studio-card border-2 border-[#2554D4]/30 bg-[#EEF3FF]/60 p-5 text-center space-y-1.5">
-                        <p className="text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
-                          Assessment Focus Mode
-                        </p>
-                        <p className="text-sm font-bold text-[#111827]">
-                          The Lesson Study Helper is paused while your class completes an assessment.
-                        </p>
-                      </section>
-                    ) : (
-                      <AiStudyCoach
-                        key={`coach-${activeUnit.id}-${activeLesson.id}`}
-                        lesson={activeLesson}
-                        unit={activeUnit}
-                        student={student}
-                      />
-                    )}
-
-                    {/* Clear Step-by-Step Pathway Bar */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0F8B6D]/25 bg-[#ECFBF6]/80 px-5 py-3.5 no-print">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'steps' })
-                        }
-                        className="studio-btn-secondary min-h-[44px] px-3.5 text-xs"
-                      >
-                        <ArrowLeft className="h-4 w-4" />
-                        <span>Back to Step 1</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openLessonMaterial({ subTab: 'checkin', scrollTarget: 'goals' })}
-                        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F8B6D] px-4 py-2 text-xs sm:text-sm font-extrabold text-white shadow-xs hover:bg-[#0B6650] transition-colors"
-                      >
-                        <span>Next: Step 3 — Check-In &amp; Game</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* SUB-TAB 3: AFL CHECK-IN, MINI-GAME & EXIT REFLECTION */}
-                {lessonSubTab === 'checkin' && (
-                  <div className="space-y-8">
+                  }
+                  step4ConfidenceSlot={
+                    <div className="space-y-5">
+                {/* Automated RAG Adaptive Support Pack, Teacher WWW/EBI Feedback & Positive Commendations */}
+                <PupilAdaptiveFeedbackPanel
+                  key={`adaptive-${activeLesson.id}`}
+                  student={liveStudent}
+                  activeLesson={activeLesson}
+                  onJumpToAction={(action) => {
+                    if (action === 'simulator') {
+                      openLessonMaterial({ subTab: 'learn', scrollTarget: 'stage', packCategory: 'studio' });
+                    } else if (action === 'wordwall') {
+                      openSecondaryTab('wordwall');
+                    } else {
+                      openSecondaryTab('studio');
+                    }
+                  }}
+                />
                     {/* Step 1: RAG Self-Assessment */}
                     <section ref={ragGoalsRef} className="scroll-mt-24 studio-card lesson-frame-cobalt p-6 sm:p-7">
                       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-4">
@@ -2822,7 +2591,10 @@ export function PupilPortal({
                         })}
                       </div>
                     </section>
-
+                    </div>
+                  }
+                  step5QuizAndReflectSlot={
+                    <div className="space-y-6">
                     {/* Step 2: Gated Interactive Mini-Game */}
                     <section ref={checkinQuizRef} className="scroll-mt-24">
                       {miniGameUnlocked ? (
@@ -2952,10 +2724,10 @@ export function PupilPortal({
                         </div>
                       </form>
                     </section>
-                  </div>
-                )}
-                </div>
-              </>
+                    </div>
+                  }
+                />
+
             )}
           </div>
         )}

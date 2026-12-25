@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import { magicSoundFx } from '../../utils/magicSoundFx';
@@ -98,18 +99,29 @@ export function HeatmapTab({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showPairingDrawer, noteTargetCode]);
 
-  // Available classes filtered by Year Group
+  const hasRealStudents = useMemo(
+    () => db.students.some((s) => s.active && !SAMPLE_STUDENT_CODES.has(s.code)),
+    [db.students]
+  );
+
+  // Available classes filtered by Year Group (hides demo-only accounts when real school roster is loaded)
   const availableClasses = useMemo(() => {
     const classMap = new Map<string, YearGroup>();
-    db.classStates.forEach((c) => classMap.set(c.className, c.yearGroup));
-    db.students.forEach((s) => {
-      if (s.active && !classMap.has(s.className)) classMap.set(s.className, s.yearGroup);
-    });
+    for (const s of db.students) {
+      if (!s.active) continue;
+      if (hasRealStudents && SAMPLE_STUDENT_CODES.has(s.code)) continue;
+      classMap.set(s.className, s.yearGroup);
+    }
+    if (!hasRealStudents) {
+      db.classStates.forEach((c) => {
+        if (!classMap.has(c.className)) classMap.set(c.className, c.yearGroup);
+      });
+    }
     return Array.from(classMap.entries())
       .filter(([, yr]) => selectedYear === 'All Years' || yr === selectedYear)
       .map(([name, yr]) => ({ className: name, yearGroup: yr }))
       .sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }));
-  }, [db.classStates, db.students, selectedYear]);
+  }, [db.classStates, db.students, selectedYear, hasRealStudents]);
 
   useEffect(() => {
     if (availableClasses.length === 0) {
@@ -139,9 +151,14 @@ export function HeatmapTab({
   const classPupils = useMemo(
     () =>
       db.students
-        .filter((s) => s.active && s.className === selectedClass)
+        .filter(
+          (s) =>
+            s.active &&
+            s.className === selectedClass &&
+            (!hasRealStudents || !SAMPLE_STUDENT_CODES.has(s.code))
+        )
         .sort((a, b) => a.displayName.localeCompare(b.displayName)),
-    [db.students, selectedClass]
+    [db.students, selectedClass, hasRealStudents]
   );
 
   const displayedPupils = useMemo(() => {
@@ -961,8 +978,34 @@ export function HeatmapTab({
                             </button>
                           )}
                         </div>
-                        <div className="font-mono text-[11px] text-slate-400 tabular-nums">
-                          {pupil.code}
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                            {pupil.code}
+                          </span>
+                          {(() => {
+                            const prog =
+                              db.settings.schedule.pupilGamification?.[pupil.code]
+                                ?.lessonStepsCompleted?.[activeLesson.id];
+                            const step = prog?.currentJourneyStep;
+                            if (!step && !prog?.journeyCompletedAt) return null;
+                            const isDone = Boolean(prog?.journeyCompletedAt) || step === 6;
+                            return (
+                              <span
+                                className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
+                                  isDone
+                                    ? 'bg-emerald-100 text-emerald-900 border border-emerald-200'
+                                    : 'bg-blue-50 text-[#1E3A8A] border border-blue-200'
+                                }`}
+                                title={
+                                  isDone
+                                    ? 'Completed all 6 sequenced lesson steps'
+                                    : `Currently on sequenced step ${step} of 6`
+                                }
+                              >
+                                {isDone ? 'Done ✓' : `Step ${step}/6`}
+                              </span>
+                            );
+                          })()}
                         </div>
                       </td>
 

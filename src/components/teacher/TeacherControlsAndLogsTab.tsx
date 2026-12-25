@@ -49,59 +49,62 @@ import { StaffAndGovernancePanel } from './StaffAndGovernancePanel';
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
 const CONTROL_TOGGLES: Array<{
-  key: Exclude<keyof TeacherPlatformControls, 'lockedAbilityTier' | 'classOverrides'>;
+  key: Exclude<
+    keyof TeacherPlatformControls,
+    'lockedAbilityTier' | 'classOverrides' | 'guidedStepPacing' | 'maxPupilResources'
+  >;
   label: string;
   description: string;
 }> = [
   {
+    key: 'requireStepOrder',
+    label: 'Sequenced Step-by-Step Pathway',
+    description: 'Students finish each learning screen in order before moving to the next step.',
+  },
+  {
+    key: 'quietModeEnabled',
+    label: 'Lab Quiet Mode (Mute Sounds)',
+    description: 'Automatically mutes student game and celebration sound effects during focused work.',
+  },
+  {
+    key: 'showArabicSupportDefault',
+    label: 'EAL Arabic Vocabulary Default',
+    description: 'Turns on Arabic keyword translations by default to support EAL learners.',
+  },
+  {
     key: 'allowGames',
-    label: 'Game Hub Access',
-    description: 'Allow pupils to open and play the 4 Computing mini-games.',
+    label: 'Computing Games Access',
+    description: 'Allow students to open and play the 4 Computing-focused games.',
   },
   {
     key: 'requireLessonBeforeGames',
     label: 'Lesson Before Games Gate',
-    description: 'Pupils must finish their Guide/Slides, Goals and Check-In before games unlock.',
-  },
-  {
-    key: 'allowMagicalEgg',
-    label: 'Magical Egg & Hatching',
-    description: 'Allow eggs to crack on correct answers and hatch into Magical Birds.',
-  },
-  {
-    key: 'allowBirdTrading',
-    label: 'Class-Only Bird Trading',
-    description: 'Allow classmates in the same class to swap birds in the Class Market.',
-  },
-  {
-    key: 'allowMarketShop',
-    label: 'Mystery Eggs & Perk Shop',
-    description: 'Allow pupils to spend Coins and Gems on Mystery Eggs and titles.',
+    description: 'Students must finish their lesson steps before games unlock.',
   },
   {
     key: 'allowStudentMessages',
     label: 'Student Messages to Teacher',
-    description: 'Allow pupils to send private Computing questions to your inbox.',
+    description: 'Allow students to send private Computing questions to your inbox.',
   },
   {
     key: 'allowPrintingCertificates',
     label: 'Certificate Printing & PDF',
-    description: 'Allow pupils to print or download their unlocked certificates and badges.',
+    description: 'Allow students to print or download their earned certificates and badges.',
   },
   {
     key: 'allowPastLearning',
     label: 'Past Learning Archive',
-    description: 'Allow pupils to open earlier terms to revise previous units.',
+    description: 'Allow students to open earlier terms to revise previous units.',
   },
   {
     key: 'allowWordWallAndTools',
     label: 'Word Wall & Software Tools',
-    description: 'Allow pupils to open the Magic Word Wall and Scratch / software guides.',
+    description: 'Allow students to open the Key Words bank and Scratch / software guides.',
   },
   {
     key: 'allowAbilityTierSwitch',
-    label: 'Pupil Level Switcher',
-    description: 'Allow pupils to switch between Starter, Standard and Challenge in games.',
+    label: 'Student Level Switcher',
+    description: 'Allow students to switch between Support, Core, and Stretch levels.',
   },
 ];
 
@@ -1096,6 +1099,39 @@ export function TeacherControlsAndLogsTab({
               </button>
             )}
           </div>
+        </div>
+
+        <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div>
+            <p className="text-xs font-extrabold text-[#1E3A8A]">
+              Live Lesson Step Pacing (School Mode)
+            </p>
+            <p className="text-[11px] text-slate-600">
+              Keep the class together on one step during lessons, or allow Self-Paced progression. Home Mode is always self-paced.
+            </p>
+          </div>
+          <select
+            aria-label="Live lesson step pacing"
+            value={effectiveControls.guidedStepPacing ?? 'self-paced'}
+            onChange={(e) =>
+              dataService.updateTeacherControls(
+                {
+                  guidedStepPacing: e.target.value as NonNullable<
+                    TeacherPlatformControls['guidedStepPacing']
+                  >,
+                },
+                controlScope === 'GLOBAL' ? undefined : controlScope
+              )
+            }
+            className="studio-input bg-white px-3 py-2 text-xs font-extrabold text-[#111827] min-w-[180px]"
+          >
+            <option value="self-paced">Self-Paced (All 6 Steps Open)</option>
+            <option value="step-1">Hold at Step 1 — Goals</option>
+            <option value="step-2">Hold at Step 2 — Learn</option>
+            <option value="step-3">Hold at Step 3 — Practice Lab</option>
+            <option value="step-4">Hold at Step 4 — Self-Check</option>
+            <option value="step-5">Hold at Step 5 — Quiz &amp; Reflect</option>
+          </select>
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

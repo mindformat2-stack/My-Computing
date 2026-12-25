@@ -370,10 +370,15 @@ async function startServer() {
   });
 
   const standardJsonParser = express.json({ limit: '250kb' });
+  const staffRosterJsonParser = express.json({ limit: '2mb' });
   const driveUploadJsonParser = express.json({ limit: '12mb' });
   app.use((req, res, next) => {
     if (req.path === '/api/drive/upload-school' || req.path === '/api/pupil/upload-work') {
       driveUploadJsonParser(req, res, next);
+      return;
+    }
+    if (req.path === '/api/staff/roster') {
+      staffRosterJsonParser(req, res, next);
       return;
     }
     standardJsonParser(req, res, next);
@@ -657,6 +662,137 @@ async function startServer() {
     } catch {
       res.status(502).json({ ok: false, error: 'Unable to verify Firebase session right now.' });
     }
+  });
+
+  // =========================================================================
+  // 0C. ZERO-PII PRIVATE SERVER ROSTER (NEVER EXPOSED IN PUBLIC JS BUNDLE)
+  // =========================================================================
+  interface ServerStudentRecord {
+    code: string;
+    firstName: string;
+    lastName: string;
+    displayName: string;
+    className: string;
+    yearGroup: 'Year 3' | 'Year 4' | 'Year 5' | 'Year 6';
+    active: boolean;
+  }
+
+  let privateRosterCache: ServerStudentRecord[] | null = null;
+  const runtimeRosterOverrides = new Map<string, ServerStudentRecord>();
+  const VALID_SERVER_YEARS = new Set(['Year 3', 'Year 4', 'Year 5', 'Year 6']);
+
+  function loadPrivateRosterBase(): ServerStudentRecord[] {
+    if (privateRosterCache) return privateRosterCache;
+    try {
+      const rosterPath = path.join(process.cwd(), 'roster.private.json');
+      if (!fs.existsSync(rosterPath)) {
+        privateRosterCache = [];
+        return privateRosterCache;
+      }
+      const parsed = JSON.parse(fs.readFileSync(rosterPath, 'utf8'));
+      if (Array.isArray(parsed)) {
+        privateRosterCache = parsed
+          .filter(
+            (s): s is ServerStudentRecord =>
+              Boolean(s) &&
+              typeof s.code === 'string' &&
+              typeof s.displayName === 'string' &&
+              typeof s.className === 'string' &&
+              VALID_SERVER_YEARS.has(s.yearGroup)
+          )
+          .map((s) => ({
+            code: s.code.trim().toUpperCase().slice(0, 24),
+            firstName: String(s.firstName ?? '').trim().slice(0, 60),
+            lastName: String(s.lastName ?? '').trim().slice(0, 60),
+            displayName: String(s.displayName ?? '').trim().slice(0, 120),
+            className: String(s.className ?? '').trim().slice(0, 24),
+            yearGroup: s.yearGroup,
+            active: s.active !== false,
+          }));
+        return privateRosterCache;
+      }
+    } catch {
+      // Fallback safely if file cannot be parsed
+    }
+    privateRosterCache = [];
+    return privateRosterCache;
+  }
+
+  function getMergedServerRoster(): ServerStudentRecord[] {
+    const map = new Map<string, ServerStudentRecord>();
+    for (const s of loadPrivateRosterBase()) {
+      map.set(s.code, s);
+    }
+    for (const [code, s] of runtimeRosterOverrides.entries()) {
+      map.set(code, s);
+    }
+    return Array.from(map.values());
+  }
+
+  app.get('/api/staff/roster', (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required to load the school roster.' });
+      return;
+    }
+    const students = getMergedServerRoster();
+    res.status(200).json({ ok: true, students, count: students.length });
+  });
+
+  app.post('/api/staff/roster', (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher')) {
+      res.status(403).json({ ok: false, error: 'Teacher or Admin sign-in required to update the roster.' });
+      return;
+    }
+    const incoming = (req.body as { students?: unknown })?.students;
+    if (!Array.isArray(incoming) || incoming.length > 2000) {
+      res.status(400).json({ ok: false, error: 'Expected an array of up to 2000 students.' });
+      return;
+    }
+    let updated = 0;
+    for (const raw of incoming) {
+      if (!raw || typeof raw !== 'object') continue;
+      const item = raw as Record<string, unknown>;
+      const code = typeof item.code === 'string' ? item.code.trim().toUpperCase().slice(0, 24) : '';
+      const displayName =
+        typeof item.displayName === 'string' ? item.displayName.trim().slice(0, 120) : '';
+      const className =
+        typeof item.className === 'string' ? item.className.trim().slice(0, 24) : '';
+      const yearGroup = typeof item.yearGroup === 'string' ? item.yearGroup : '';
+      if (!/^[A-Z0-9_-]{3,24}$/.test(code) || !displayName || !className || !VALID_SERVER_YEARS.has(yearGroup)) {
+        continue;
+      }
+      runtimeRosterOverrides.set(code, {
+        code,
+        firstName: typeof item.firstName === 'string' ? item.firstName.trim().slice(0, 60) : displayName.split(' ')[0] || displayName,
+        lastName: typeof item.lastName === 'string' ? item.lastName.trim().slice(0, 60) : '',
+        displayName,
+        className,
+        yearGroup: yearGroup as ServerStudentRecord['yearGroup'],
+        active: item.active !== false,
+      });
+      updated += 1;
+    }
+    res.status(200).json({ ok: true, count: updated });
+  });
+
+  app.post('/api/pupil/verify-code', (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const rawCode = (req.body as { code?: unknown })?.code;
+    const clean = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
+    if (!/^[A-Z0-9_-]{3,24}$/.test(clean)) {
+      res.status(400).json({ ok: false, error: 'Please enter a valid student code.' });
+      return;
+    }
+    const matched = getMergedServerRoster().find((s) => s.active && s.code === clean);
+    if (!matched) {
+      res.status(404).json({ ok: false, error: 'Student code not found.' });
+      return;
+    }
+    res.status(200).json({ ok: true, student: matched });
   });
 
   app.get('/api/drive/school-status', async (req: Request, res: Response) => {

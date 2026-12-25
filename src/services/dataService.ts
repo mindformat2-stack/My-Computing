@@ -22,6 +22,7 @@ import {
 } from '../data/academicCalendar';
 import {
   buildDefaultWeeklyLessonOrder,
+  buildInitialClassStates,
   createDefaultScheduleSettings,
   createSeedDatabase,
   SAMPLE_KS2_STUDENTS,
@@ -3509,7 +3510,119 @@ class AfLDataService {
         active: s.active,
       });
     });
+    if (added.length > 0 && typeof fetch === 'function') {
+      void apiClient.saveStaffRoster(added).catch(() => null);
+    }
     return added;
+  }
+
+  /**
+   * Non-destructively merges the authenticated server-side private school roster
+   * (e.g. 483 NIS West Bay KS2 pupils across 21 classes) into local cache without
+   * ever embedding pupil PII in the public client JS bundle.
+   */
+  public async hydrateServerRosterForStaff(): Promise<{
+    ok: boolean;
+    loadedCount: number;
+    totalCount: number;
+  }> {
+    try {
+      const res = await apiClient.fetchStaffRoster();
+      if (!res.ok || !res.data?.ok || !Array.isArray(res.data.students)) {
+        const cur = this.load();
+        return { ok: false, loadedCount: 0, totalCount: cur.students.length };
+      }
+      const incoming = res.data.students;
+      if (incoming.length === 0) {
+        const cur = this.load();
+        return { ok: true, loadedCount: 0, totalCount: cur.students.length };
+      }
+
+      const db = this.load();
+      const byCode = new Map<string, Student>();
+      for (const s of db.students) {
+        byCode.set(sanitiseLoginCode(s.code), s);
+      }
+
+      let addedOrUpdated = 0;
+      for (const raw of incoming) {
+        const normCode = sanitiseLoginCode(raw.code);
+        if (!normCode) continue;
+        const existing = byCode.get(normCode);
+        if (existing) {
+          byCode.set(normCode, {
+            ...existing,
+            firstName: existing.firstName || raw.firstName,
+            lastName: existing.lastName || raw.lastName,
+            displayName: existing.displayName || raw.displayName,
+            className: existing.className || raw.className,
+            yearGroup: existing.yearGroup || raw.yearGroup,
+          });
+        } else {
+          byCode.set(normCode, { ...raw, code: normCode });
+          addedOrUpdated += 1;
+        }
+      }
+
+      const mergedStudents = Array.from(byCode.values()).sort(
+        (a, b) =>
+          a.className.localeCompare(b.className, undefined, { numeric: true }) ||
+          a.displayName.localeCompare(b.displayName)
+      );
+      const existingClassNames = new Set(db.classStates.map((c) => c.className));
+      const missingClassStates = buildInitialClassStates(
+        mergedStudents,
+        db.units,
+        db.lessons,
+        db.settings.schedule
+      ).filter((cs) => !existingClassNames.has(cs.className));
+
+      if (addedOrUpdated > 0 || missingClassStates.length > 0) {
+        this.saveLocalOnly({
+          ...db,
+          students: mergedStudents,
+          classStates: [...db.classStates, ...missingClassStates].sort((a, b) =>
+            a.className.localeCompare(b.className, undefined, { numeric: true })
+          ),
+        });
+      }
+
+      return { ok: true, loadedCount: addedOrUpdated, totalCount: mergedStudents.length };
+    } catch {
+      const cur = this.load();
+      return { ok: false, loadedCount: 0, totalCount: cur.students.length };
+    }
+  }
+
+  /**
+   * Stores a single server-verified pupil record locally after passcode login
+   * and ensures their class state exists so lesson views load immediately.
+   */
+  public upsertAuthenticatedPupil(student: Student): Student {
+    const db = this.load();
+    const normCode = sanitiseLoginCode(student.code);
+    const existing = db.students.find((s) => sanitiseLoginCode(s.code) === normCode);
+    const resolved: Student = existing
+      ? { ...student, ...existing, code: existing.code }
+      : { ...student, code: normCode || student.code };
+
+    const nextStudents = existing
+      ? db.students.map((s) => (sanitiseLoginCode(s.code) === normCode ? resolved : s))
+      : [...db.students, resolved];
+
+    const existingClassNames = new Set(db.classStates.map((c) => c.className));
+    const missingClassStates = existingClassNames.has(resolved.className)
+      ? []
+      : buildInitialClassStates([resolved], db.units, db.lessons, db.settings.schedule);
+
+    this.saveLocalOnly({
+      ...db,
+      students: nextStudents,
+      classStates: [...db.classStates, ...missingClassStates].sort((a, b) =>
+        a.className.localeCompare(b.className, undefined, { numeric: true })
+      ),
+    });
+    return resolved;
   }
 
   public toggleStudentActive(code: string, active: boolean): void {
@@ -4640,6 +4753,61 @@ class AfLDataService {
         coins: 12,
         gems: 0,
         xpBonus: 15,
+      }).nextState;
+    }
+
+    return nextState;
+  }
+
+  public savePupilJourneyStep(
+    studentCode: string,
+    lessonId: string,
+    stepIndex: number,
+    markCompletedStep?: number
+  ): PupilGamificationState {
+    const prev = this.getPupilGamification(studentCode);
+    const current = prev.lessonStepsCompleted?.[lessonId] ?? {};
+    const clampedStep = Math.max(1, Math.min(6, Math.round(stepIndex)));
+    const prevCompleted = Array.isArray(current.completedJourneySteps)
+      ? current.completedJourneySteps
+      : [];
+    const nextCompletedSet = new Set<number>(prevCompleted);
+    if (typeof markCompletedStep === 'number' && markCompletedStep >= 1 && markCompletedStep <= 6) {
+      nextCompletedSet.add(Math.round(markCompletedStep));
+    }
+    if (clampedStep === 6) {
+      for (let i = 1; i <= 6; i += 1) nextCompletedSet.add(i);
+    }
+    const nextCompleted = Array.from(nextCompletedSet).sort((a, b) => a - b);
+
+    const nextLessonProgress = {
+      ...current,
+      currentJourneyStep: clampedStep,
+      completedJourneySteps: nextCompleted,
+      ...(clampedStep >= 3 || nextCompleted.includes(2) ? { guideStudied: true, slidesViewed: true } : {}),
+      ...(nextCompleted.includes(4) ? { objectivesRated: true } : {}),
+      ...(clampedStep === 6 || nextCompleted.includes(5)
+        ? { checkInDone: true, journeyCompletedAt: current.journeyCompletedAt ?? new Date().toISOString() }
+        : {}),
+    };
+
+    const nextState: PupilGamificationState = {
+      ...prev,
+      lessonStepsCompleted: {
+        ...(prev.lessonStepsCompleted ?? {}),
+        [lessonId]: nextLessonProgress,
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+
+    if (clampedStep === 6 && !current.journeyCompletedAt) {
+      return this.awardActivityReward(studentCode, {
+        activityKey: `journey_complete_${lessonId}`,
+        label: 'Completed Full Lesson Pathway',
+        coins: 20,
+        gems: 1,
+        xpBonus: 35,
       }).nextState;
     }
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { getEffectiveTermContext } from '../../data/academicCalendar';
+import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PracticalRubricLevel, Student, TermId, TrendDirection, YearGroup } from '../../types/afl';
@@ -80,15 +81,25 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
     return ['All Terms', ...Array.from(terms).sort()];
   }, [db.units]);
 
+  const hasRealStudents = useMemo(
+    () => db.students.some((s) => s.active && !SAMPLE_STUDENT_CODES.has(s.code)),
+    [db.students]
+  );
+
   const availableClasses = useMemo(() => {
     const map = new Map<string, YearGroup>();
-    db.students.forEach((s) => map.set(s.className, s.yearGroup));
-    db.classStates.forEach((c) => map.set(c.className, c.yearGroup));
+    db.students.forEach((s) => {
+      if (hasRealStudents && SAMPLE_STUDENT_CODES.has(s.code)) return;
+      map.set(s.className, s.yearGroup);
+    });
+    if (!hasRealStudents) {
+      db.classStates.forEach((c) => map.set(c.className, c.yearGroup));
+    }
     return Array.from(map.entries())
       .filter(([, yr]) => selectedYear === 'All Years' || yr === selectedYear)
       .map(([className, yearGroup]) => ({ className, yearGroup }))
       .sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }));
-  }, [db.students, db.classStates, selectedYear]);
+  }, [db.students, db.classStates, selectedYear, hasRealStudents]);
 
   useEffect(() => {
     if (availableClasses.length === 0) {
@@ -103,9 +114,13 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
   const classPupils = useMemo(
     () =>
       db.students
-        .filter((s) => s.className === selectedClass)
+        .filter(
+          (s) =>
+            s.className === selectedClass &&
+            (!hasRealStudents || !SAMPLE_STUDENT_CODES.has(s.code))
+        )
         .sort((a, b) => a.displayName.localeCompare(b.displayName)),
-    [db.students, selectedClass]
+    [db.students, selectedClass, hasRealStudents]
   );
 
   const activeClassPupils = useMemo(() => classPupils.filter((p) => p.active), [classPupils]);

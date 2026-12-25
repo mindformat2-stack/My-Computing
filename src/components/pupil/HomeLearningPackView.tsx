@@ -58,6 +58,7 @@ interface HomeLearningPackViewProps {
   requestedCategory?: { category: PackCategory; nonce: number } | null;
   reducedMotion?: boolean;
   maxResources?: number | null;
+  sequencedMode?: 'learn-steps' | 'practical-lab';
   onStartCheckIn: () => void;
   onOpenScratchGuide?: () => void;
   onOpenToolsGuide?: () => void;
@@ -87,6 +88,7 @@ export function HomeLearningPackView({
   requestedCategory,
   reducedMotion = false,
   maxResources = null,
+  sequencedMode,
   onStartCheckIn,
   onOpenScratchGuide,
   onOpenToolsGuide,
@@ -177,7 +179,8 @@ export function HomeLearningPackView({
 
   return (
     <div ref={packRef} className="space-y-4 print-home-pack">
-      {/* Calm 4-Tab Lesson Navigation Strip (Zero Duplication with Slides/AI Coach) */}
+      {/* Calm 4-Tab Lesson Navigation Strip (hidden when inside SequencedLessonJourney) */}
+      {!sequencedMode && (
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xs no-print">
         <div className="grid flex-1 grid-cols-2 sm:grid-cols-4 gap-1.5">
           {(
@@ -235,9 +238,10 @@ export function HomeLearningPackView({
           <span className="hidden md:inline">Print</span>
         </button>
       </div>
+      )}
 
       {/* ======================== TAB 1: BIG IDEA + STEP-BY-STEP GUIDE (ABOVE THE FOLD!) ======================== */}
-      {activeCategory === 'steps' && (
+      {(sequencedMode === 'learn-steps' || (!sequencedMode && activeCategory === 'steps')) && (
         <div className="space-y-4">
           {/* Compact Big Idea Card with subtle topic- & age-themed crystalline corner filigree */}
           <section className="relative overflow-hidden studio-card lesson-frame-cobalt p-4 sm:p-5 space-y-3">
@@ -402,7 +406,7 @@ export function HomeLearningPackView({
       )}
 
       {/* ======================== TAB 2: INTERACTIVE SIMULATOR & TOOLS ======================== */}
-      {activeCategory === 'studio' && (
+      {(sequencedMode === 'practical-lab' || (!sequencedMode && activeCategory === 'studio')) && (
         <div className="space-y-4">
           <LessonVisualConceptBoard
             key={`${unit.id}-${lesson.id}`}
@@ -445,7 +449,7 @@ export function HomeLearningPackView({
       )}
 
       {/* ======================== TAB 3: WORKED EXAMPLE & DIFFERENTIATED TASK ======================== */}
-      {activeCategory === 'practice' && (
+      {(sequencedMode === 'practical-lab' || (!sequencedMode && activeCategory === 'practice')) && (
         <div className="space-y-4">
           <section className="studio-card lesson-frame-emerald p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -615,7 +619,7 @@ export function HomeLearningPackView({
       )}
 
       {/* ======================== TAB 4: QUICK FIXES, SAFETY & RESOURCES ======================== */}
-      {activeCategory === 'rescue' && (
+      {(sequencedMode === 'practical-lab' || (!sequencedMode && activeCategory === 'rescue')) && (
         <div className="space-y-4">
           <section className="studio-card lesson-frame-marigold p-5 space-y-4">
             <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D98A16]">
