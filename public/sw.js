@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mycomputing-shell-v4';
+const CACHE_NAME = 'mycomputing-shell-v5';
 
 // Match Vite content-hashed immutable bundles such as /assets/index-Ab12Cd34.js or .css
 const HASHED_BUNDLE_RE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(js|css|woff2?)$/i;

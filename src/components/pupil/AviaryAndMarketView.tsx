@@ -42,6 +42,7 @@ import {
 import { MagicalEggWidget } from './MagicalEggWidget';
 import { ProceduralBirdSvg } from './ProceduralBirdSvg';
 import { RewardPathwayView } from './RewardPathwayView';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type RewardsHubSubTab = 'pathway' | 'market' | 'aviary' | 'shop';
 
@@ -650,7 +651,7 @@ export function AviaryAndMarketView({
                     <label className="block text-xs font-extrabold text-[#111827]">
                       1. Pick your bird to offer in a Class {student.className} swap:
                     </label>
-                    <select
+                    <PrismSelect
                       value={effectiveSwapOfferBirdId}
                       onChange={(e) => setSwapOfferBirdId(e.target.value)}
                       className="w-full rounded-xl border-2 border-[#111827]/15 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-[#111827]"
@@ -660,7 +661,7 @@ export function AviaryAndMarketView({
                           {b.name} ({RARITY_CONFIG[b.rarity].label} · {b.coinValue}c)
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </div>
                 )}
 
@@ -788,7 +789,7 @@ export function AviaryAndMarketView({
                       <label className="block text-xs font-extrabold text-[#111827] mb-1">
                         Bird to Put on Your Stall
                       </label>
-                      <select
+                      <PrismSelect
                         value={effectiveStallBirdId}
                         onChange={(e) => setStallBirdId(e.target.value)}
                         className="w-full rounded-xl border-2 border-[#111827]/15 bg-[#F7F6F2] px-3 py-2 text-xs font-bold text-[#111827]"
@@ -798,14 +799,14 @@ export function AviaryAndMarketView({
                             {b.name} ({RARITY_CONFIG[b.rarity].label})
                           </option>
                         ))}
-                      </select>
+                      </PrismSelect>
                     </div>
 
                     <div>
                       <label className="block text-xs font-extrabold text-[#111827] mb-1">
                         Looking For (Optional)
                       </label>
-                      <select
+                      <PrismSelect
                         value={wantedRarity}
                         onChange={(e) => setWantedRarity(e.target.value as BirdRarity | 'any')}
                         className="w-full rounded-xl border-2 border-[#111827]/15 bg-[#F7F6F2] px-3 py-2 text-xs font-bold text-[#111827]"
@@ -815,7 +816,7 @@ export function AviaryAndMarketView({
                         <option value="rare">Rare Bird</option>
                         <option value="super-rare">Super Rare Bird</option>
                         <option value="legendary">Legendary Bird</option>
-                      </select>
+                      </PrismSelect>
                     </div>
 
                     <div>

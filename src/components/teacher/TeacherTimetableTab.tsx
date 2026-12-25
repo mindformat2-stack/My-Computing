@@ -32,6 +32,7 @@ import {
 } from '../../utils/schoolTimetableEngine';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { LiveLessonCountdownBar } from './LiveLessonCountdownBar';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface TeacherTimetableTabProps {
   teacherId: string;
@@ -474,7 +475,7 @@ export function TeacherTimetableTab({
                         >
                           {isEditing ? (
                             <div className="space-y-1.5 rounded-lg border border-[#2554D4] bg-blue-50/60 p-2">
-                              <select
+                              <PrismSelect
                                 value={slotDraft.className}
                                 onChange={(e) =>
                                   setSlotDraft((d) => ({ ...d, className: e.target.value }))
@@ -487,7 +488,7 @@ export function TeacherTimetableTab({
                                     Class {c}
                                   </option>
                                 ))}
-                              </select>
+                              </PrismSelect>
                               <input
                                 type="text"
                                 value={slotDraft.room}
@@ -702,7 +703,7 @@ export function TeacherTimetableTab({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <select
+                  <PrismSelect
                     disabled={!isAdmin}
                     value={p.kind}
                     onChange={(e) => {
@@ -719,7 +720,7 @@ export function TeacherTimetableTab({
                     <option value="break">Break</option>
                     <option value="registration">Registration</option>
                     <option value="assembly">Assembly</option>
-                  </select>
+                  </PrismSelect>
                 </div>
                 <div className="sm:col-span-2">
                   <input
@@ -788,7 +789,7 @@ export function TeacherTimetableTab({
                 Record where each class stopped, which pupils need follow-up, and any lab PC notes — automatically included in Cover Packs.
               </p>
             </div>
-            <select
+            <PrismSelect
               value={activeHandoverClass}
               onChange={(e) => {
                 const nextCls = e.target.value;
@@ -805,7 +806,7 @@ export function TeacherTimetableTab({
                   Class {c}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">

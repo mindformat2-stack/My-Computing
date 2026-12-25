@@ -32,6 +32,7 @@ import { sanitiseStudentProfile } from '../../utils/profileHelpers';
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { BinaryAndLogicGateLab, CyberSafetyEscapeRoom } from './BinaryAndCyberLabs';
 import { QuickSubmitWorkBar } from './QuickSubmitWorkBar';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type StudioTabId =
   | 'sadu'
@@ -1777,7 +1778,7 @@ export function CreativeStudioHub({
                   <label htmlFor="kudos-classmate" className="block text-xs font-bold text-slate-700 mb-1">
                     Class {liveStudent.className} Classmate
                   </label>
-                  <select
+                  <PrismSelect
                     id="kudos-classmate"
                     value={kudosTargetCode}
                     onChange={(e) => setKudosTargetCode(e.target.value)}
@@ -1788,14 +1789,14 @@ export function CreativeStudioHub({
                         {c.displayName}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 <div>
                   <label htmlFor="kudos-preset" className="block text-xs font-bold text-slate-700 mb-1">
                     Preset Kind Stamp
                   </label>
-                  <select
+                  <PrismSelect
                     id="kudos-preset"
                     value={kudosMessage}
                     onChange={(e) => setKudosMessage(e.target.value)}
@@ -1806,7 +1807,7 @@ export function CreativeStudioHub({
                         ★ {preset}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 <button

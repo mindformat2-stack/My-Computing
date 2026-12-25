@@ -19,6 +19,7 @@ import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { CustomTeacherQuestion, Unit, YearGroup } from '../../types/afl';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { FourStrandBar, HouseStyleIcon, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type SchemesSubTab = 'nc-matrix' | 'spiral-unplugged' | 'question-bank' | 'pathways';
 
@@ -420,7 +421,7 @@ export function SchemesAndQuestionsHub() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <label className="block font-bold text-slate-700 mb-1">Unit</label>
-              <select
+              <PrismSelect
                 value={effectiveQbUnitId}
                 onChange={(e) => {
                   setQbUnitId(e.target.value);
@@ -433,11 +434,11 @@ export function SchemesAndQuestionsHub() {
                     {u.yearGroup} · {u.title}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Lesson</label>
-              <select
+              <PrismSelect
                 value={effectiveQbLesson?.id ?? ''}
                 onChange={(e) => setQbLessonId(e.target.value)}
                 className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
@@ -447,7 +448,7 @@ export function SchemesAndQuestionsHub() {
                     L{l.lessonNumber}: {l.title} ({l.gameData.length} built-in items)
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
           </div>
 
@@ -487,7 +488,7 @@ export function SchemesAndQuestionsHub() {
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
-              <select
+              <PrismSelect
                 value={newCorrectIdx}
                 onChange={(e) => setNewCorrectIdx(Number(e.target.value))}
                 className="studio-input py-1.5 px-2.5 text-xs font-bold"
@@ -495,8 +496,8 @@ export function SchemesAndQuestionsHub() {
                 <option value={0}>Correct Answer: Option A</option>
                 <option value={1}>Correct Answer: Option B</option>
                 <option value={2}>Correct Answer: Option C</option>
-              </select>
-              <select
+              </PrismSelect>
+              <PrismSelect
                 value={newBloom}
                 onChange={(e) => setNewBloom(e.target.value as CustomTeacherQuestion['bloomLevel'])}
                 className="studio-input py-1.5 px-2.5 text-xs font-bold"
@@ -506,7 +507,7 @@ export function SchemesAndQuestionsHub() {
                     Bloom’s: {b}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
               <input
                 type="text"
                 value={newMisconception}
@@ -579,7 +580,7 @@ export function SchemesAndQuestionsHub() {
               <ShieldCheck className="h-4 w-4 text-[#D98A16] shrink-0" />
               Private Teacher Inclusion Flags (never displayed to pupils). Use these to track SEND scaffolds, EAL Arabic Glossary support, and Greater Depth stretch.
             </span>
-            <select
+            <PrismSelect
               value={pathwayYear}
               onChange={(e) => setPathwayYear(e.target.value as 'All' | YearGroup)}
               className="studio-input py-1 px-2.5 text-xs font-bold"
@@ -589,7 +590,7 @@ export function SchemesAndQuestionsHub() {
               <option value="Year 4">Year 4</option>
               <option value="Year 5">Year 5</option>
               <option value="Year 6">Year 6</option>
-            </select>
+            </PrismSelect>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto">

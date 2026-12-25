@@ -7,8 +7,6 @@ import {
   Calendar,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Compass,
   ExternalLink,
   Gamepad2,
@@ -30,7 +28,9 @@ import {
   X,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { PrismCollapseBody, PrismExpandable, PrismExpandOrb } from '../shared/PrismExpandable';
 import {
   formatShortQatarDate,
   getEffectiveTermContext,
@@ -339,6 +339,49 @@ export function PupilPortal({
   const [showTeacherMessageModal, setShowTeacherMessageModal] = useState(false);
   const [showAccessibilityMenu, setShowAccessibilityMenu] = useState(false);
   const [showMoreAa, setShowMoreAa] = useState(false);
+  const aaTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const aaPopoverRef = useRef<HTMLDivElement | null>(null);
+  const [aaCoords, setAaCoords] = useState({ left: 12, top: 68, width: 288 });
+
+  const updateAaCoords = useCallback(() => {
+    const trigger = aaTriggerRef.current;
+    if (!trigger || typeof window === 'undefined') return;
+    const rect = trigger.getBoundingClientRect();
+    const margin = 12;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const width = Math.min(292, Math.max(230, vw - margin * 2));
+    const left = Math.max(margin, Math.min(rect.right - width, vw - width - margin));
+    const top = Math.max(margin, Math.min(rect.bottom + 8, vh - margin - 180));
+    setAaCoords({ left, top, width });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!showAccessibilityMenu) return;
+    updateAaCoords();
+    const raf = window.requestAnimationFrame(updateAaCoords);
+    window.addEventListener('resize', updateAaCoords);
+    window.addEventListener('scroll', updateAaCoords, true);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateAaCoords);
+      window.removeEventListener('scroll', updateAaCoords, true);
+    };
+  }, [showAccessibilityMenu, showMoreAa, updateAaCoords]);
+
+  useEffect(() => {
+    if (!showAccessibilityMenu) return;
+    const handleOutside = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (aaTriggerRef.current?.contains(target) || aaPopoverRef.current?.contains(target)) {
+        return;
+      }
+      setShowAccessibilityMenu(false);
+    };
+    window.addEventListener('pointerdown', handleOutside, true);
+    return () => window.removeEventListener('pointerdown', handleOutside, true);
+  }, [showAccessibilityMenu]);
+
   const [activeGameWindow, setActiveGameWindow] = useState<ActiveGameId>(null);
   const [rulerY, setRulerY] = useState<number>(220);
 
@@ -1357,12 +1400,21 @@ export function PupilPortal({
             {/* Simplified Aa Reading & SEND Support Menu (3 quick buttons + More) */}
             <div className="relative">
               <button
+                ref={aaTriggerRef}
                 type="button"
-                onClick={() => setShowAccessibilityMenu((prev) => !prev)}
+                data-custom-sfx="true"
+                onClick={() =>
+                  setShowAccessibilityMenu((prev) => {
+                    const next = !prev;
+                    if (next) magicSoundFx.playHoloExpand();
+                    else magicSoundFx.playHoloCollapse();
+                    return next;
+                  })
+                }
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
                 title="Reading & Support (Aa)"
-                className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex min-h-[40px] sm:min-h-[38px] items-center gap-1 rounded-xl border-2 px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
                     ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
                     : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4]'
@@ -1376,171 +1428,206 @@ export function PupilPortal({
                 )}
               </button>
 
-              {showAccessibilityMenu && (
-                <div
-                  className="absolute right-0 top-12 z-50 w-[min(18rem,calc(100vw-1.5rem))] max-h-[80dvh] overflow-y-auto rounded-2xl border-2 border-[#2554D4] bg-white p-3.5 shadow-xl space-y-2"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Reading and special needs support"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-display text-xs font-extrabold text-[#111827]">
-                      Reading Help (Aa)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowAccessibilityMenu(false)}
-                      className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
-                      aria-label="Close accessibility menu"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  {/* 3 One-Tap Quick Options */}
-                  {(
-                    [
-                      {
-                        key: 'readingFriendly' as const,
-                        label: 'Easy Reading',
-                        desc: 'Wider letters and spacing',
-                      },
-                      {
-                        key: 'arabicGlossary' as const,
-                        label: 'Arabic Help (العربية)',
-                        desc: 'Show Arabic word meanings',
-                      },
-                      {
-                        key: 'calmFocusMode' as const,
-                        label: 'Calm Mode',
-                        desc: 'Hide extra bars to focus',
-                      },
-                    ] as const
-                  ).map((opt) => {
-                    const enabled = accessibilityPrefs[opt.key];
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        onClick={() => toggleAccessibilityPref(opt.key)}
-                        className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
-                          enabled
-                            ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
-                            : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:bg-slate-100'
-                        }`}
+              {typeof document !== 'undefined' &&
+                createPortal(
+                  <AnimatePresence>
+                    {showAccessibilityMenu && (
+                      <div
+                        ref={aaPopoverRef}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Reading and special needs support"
+                        data-custom-sfx="true"
+                        style={{
+                          position: 'fixed',
+                          left: aaCoords.left,
+                          top: aaCoords.top,
+                          width: aaCoords.width,
+                          zIndex: 9999,
+                          maxHeight: 'calc(100dvh - 24px)',
+                        }}
                       >
-                        <div className="min-w-0">
-                          <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
-                          <div className="text-[10px] text-slate-500">{opt.desc}</div>
-                        </div>
-                        <span
-                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
-                            enabled ? 'bg-[#0F8B6D] text-white' : 'bg-slate-200 text-slate-600'
-                          }`}
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.96, y: -8 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.97, y: -6 }}
+                          transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                          className="liquid-glass-pro max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border-2 border-[#2554D4]/35 p-3.5 shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-2"
+                          style={{ background: 'linear-gradient(155deg, rgba(255,255,255,0.95) 0%, rgba(247,246,242,0.92) 55%, rgba(238,243,255,0.94) 100%)', backdropFilter: 'blur(30px) saturate(190%)', WebkitBackdropFilter: 'blur(30px) saturate(190%)' }}
                         >
-                          {enabled ? 'ON' : 'OFF'}
-                        </span>
-                      </button>
-                    );
-                  })}
-
-                  <button
-                    type="button"
-                    onClick={() => setShowMoreAa((v) => !v)}
-                    className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-extrabold text-[#2554D4] hover:bg-blue-50"
-                  >
-                    <span>More reading options</span>
-                    {showMoreAa ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  </button>
-
-                  {showMoreAa && (
-                    <div className="space-y-2 pt-1">
-                      <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-2.5 space-y-1.5">
-                        <div className="text-[11px] font-extrabold text-slate-800">
-                          Page Colour Tint
-                        </div>
-                        <div className="grid grid-cols-4 gap-1">
-                          {(
-                            [
-                              { id: 'none', label: 'Off', swatch: 'bg-white' },
-                              { id: 'cream', label: 'Cream', swatch: 'bg-[#FFFBEB]' },
-                              { id: 'soft-blue', label: 'Blue', swatch: 'bg-[#EFF6FF]' },
-                              { id: 'soft-mint', label: 'Mint', swatch: 'bg-[#ECFDF5]' },
-                            ] as const
-                          ).map((tint) => {
-                            const active = (accessibilityPrefs.readingOverlay ?? 'none') === tint.id;
-                            return (
-                              <button
-                                key={tint.id}
-                                type="button"
-                                onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
-                                className={`rounded-lg border px-1.5 py-1 text-[10px] font-extrabold transition-all ${tint.swatch} ${
-                                  active
-                                    ? 'border-[#2554D4] ring-2 ring-[#2554D4]/30 text-[#1E3A8A]'
-                                    : 'border-slate-300 text-slate-700'
-                                }`}
-                              >
-                                {tint.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {(
-                        [
-                          {
-                            key: 'readingRuler' as const,
-                            label: 'Reading Focus Ruler',
-                            desc: 'Line highlight follows pointer',
-                          },
-                          {
-                            key: 'extraTimeNoPressure' as const,
-                            label: 'Extra Time (No Timers)',
-                            desc: 'Hides countdown timers',
-                          },
-                          {
-                            key: 'highContrast' as const,
-                            label: 'High Contrast',
-                            desc: 'Strong dark text & borders',
-                          },
-                          {
-                            key: 'reducedMotion' as const,
-                            label: 'Less Movement',
-                            desc: 'Turns off animations',
-                          },
-                        ] as const
-                      ).map((opt) => {
-                        const enabled = accessibilityPrefs[opt.key];
-                        return (
-                          <button
-                            key={opt.key}
-                            type="button"
-                            onClick={() => toggleAccessibilityPref(opt.key)}
-                            className={`flex w-full min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
-                              enabled
-                                ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
-                                : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:bg-slate-100'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
-                              <div className="text-[10px] text-slate-500">{opt.desc}</div>
-                            </div>
-                            <span
-                              className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
-                                enabled ? 'bg-[#0F8B6D] text-white' : 'bg-slate-200 text-slate-600'
-                              }`}
-                            >
-                              {enabled ? 'ON' : 'OFF'}
+                          <div className="relative z-10 flex items-center justify-between">
+                            <span className="font-display text-xs font-extrabold text-[#111827]">
+                              Reading Help (Aa)
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                magicSoundFx.playHoloCollapse();
+                                setShowAccessibilityMenu(false);
+                              }}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white/75 text-slate-500 hover:bg-white"
+                              aria-label="Close accessibility menu"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+
+                          {/* 3 One-Tap Quick Options */}
+                          <div className="relative z-10 space-y-1.5">
+                            {(
+                              [
+                                {
+                                  key: 'readingFriendly' as const,
+                                  label: 'Easy Reading',
+                                  desc: 'Wider letters and spacing',
+                                },
+                                {
+                                  key: 'arabicGlossary' as const,
+                                  label: 'Arabic Help (العربية)',
+                                  desc: 'Show Arabic word meanings',
+                                },
+                                {
+                                  key: 'calmFocusMode' as const,
+                                  label: 'Calm Mode',
+                                  desc: 'Hide extra bars to focus',
+                                },
+                              ] as const
+                            ).map((opt) => {
+                              const enabled = accessibilityPrefs[opt.key];
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => toggleAccessibilityPref(opt.key)}
+                                  className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                                    enabled
+                                      ? 'border-[#0F8B6D] bg-emerald-50/90 text-emerald-950'
+                                      : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95'
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
+                                    <div className="text-[10px] text-slate-500">{opt.desc}</div>
+                                  </div>
+                                  <span
+                                    className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
+                                      enabled ? 'bg-[#0F8B6D] text-white' : 'bg-slate-200 text-slate-600'
+                                    }`}
+                                  >
+                                    {enabled ? 'ON' : 'OFF'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowMoreAa((v) => {
+                                const next = !v;
+                                if (next) magicSoundFx.playHoloExpand();
+                                else magicSoundFx.playHoloCollapse();
+                                return next;
+                              })
+                            }
+                            aria-expanded={showMoreAa}
+                            className="relative z-10 flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-white/75 px-3 py-2 text-[11px] font-extrabold text-[#2554D4] hover:bg-white"
+                          >
+                            <span>More reading options</span>
+                            <PrismExpandOrb open={showMoreAa} accent="cobalt" size="sm" />
                           </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
+
+                          <PrismCollapseBody open={showMoreAa} className="relative z-10 space-y-2 pt-1">
+                            <div className="rounded-xl border border-slate-200/80 bg-white/70 p-2.5 space-y-1.5">
+                              <div className="text-[11px] font-extrabold text-slate-800">
+                                Page Colour Tint
+                              </div>
+                              <div className="grid grid-cols-4 gap-1">
+                                {(
+                                  [
+                                    { id: 'none', label: 'Off', swatch: 'bg-white' },
+                                    { id: 'cream', label: 'Cream', swatch: 'bg-[#FFFBEB]' },
+                                    { id: 'soft-blue', label: 'Blue', swatch: 'bg-[#EFF6FF]' },
+                                    { id: 'soft-mint', label: 'Mint', swatch: 'bg-[#ECFDF5]' },
+                                  ] as const
+                                ).map((tint) => {
+                                  const active = (accessibilityPrefs.readingOverlay ?? 'none') === tint.id;
+                                  return (
+                                    <button
+                                      key={tint.id}
+                                      type="button"
+                                      onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
+                                      className={`rounded-lg border px-1.5 py-1 text-[10px] font-extrabold transition-all ${tint.swatch} ${
+                                        active
+                                          ? 'border-[#2554D4] ring-2 ring-[#2554D4]/30 text-[#1E3A8A]'
+                                          : 'border-slate-300 text-slate-700'
+                                      }`}
+                                    >
+                                      {tint.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {(
+                              [
+                                {
+                                  key: 'readingRuler' as const,
+                                  label: 'Reading Focus Ruler',
+                                  desc: 'Line highlight follows pointer',
+                                },
+                                {
+                                  key: 'extraTimeNoPressure' as const,
+                                  label: 'Extra Time (No Timers)',
+                                  desc: 'Hides countdown timers',
+                                },
+                                {
+                                  key: 'highContrast' as const,
+                                  label: 'High Contrast',
+                                  desc: 'Strong dark text & borders',
+                                },
+                                {
+                                  key: 'reducedMotion' as const,
+                                  label: 'Less Movement',
+                                  desc: 'Turns off animations',
+                                },
+                              ] as const
+                            ).map((opt) => {
+                              const enabled = accessibilityPrefs[opt.key];
+                              return (
+                                <button
+                                  key={opt.key}
+                                  type="button"
+                                  onClick={() => toggleAccessibilityPref(opt.key)}
+                                  className={`flex w-full min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
+                                    enabled
+                                      ? 'border-[#0F8B6D] bg-emerald-50/90 text-emerald-950'
+                                      : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95'
+                                  }`}
+                                >
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
+                                    <div className="text-[10px] text-slate-500">{opt.desc}</div>
+                                  </div>
+                                  <span
+                                    className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
+                                      enabled ? 'bg-[#0F8B6D] text-white' : 'bg-slate-200 text-slate-600'
+                                    }`}
+                                  >
+                                    {enabled ? 'ON' : 'OFF'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </PrismCollapseBody>
+                        </motion.div>
+                      </div>
+                    )}
+                  </AnimatePresence>,
+                  (document.fullscreenElement as HTMLElement | null) ?? document.body
+                )}
             </div>
 
             {isTeacherPreview && onReturnToTeacher && (
@@ -2384,34 +2471,26 @@ export function PupilPortal({
                           </p>
                         </section>
                       ) : (
-                        <div className="space-y-3 no-print">
-                          <button
-                            type="button"
-                            onClick={() => setShowStudyHelper((v) => !v)}
-                            className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-indigo-200 bg-white px-4 py-2.5 text-xs font-extrabold text-[#1E3A8A] shadow-2xs hover:bg-blue-50/70 transition-colors"
+                        <div className="no-print">
+                          <PrismExpandable
+                            title={
+                              showStudyHelper
+                                ? 'Hide Study Helper'
+                                : 'Need an easier explanation? Open Study Helper'
+                            }
+                            icon={<Sparkles className="h-4 w-4 text-[#2554D4]" />}
+                            accent="cobalt"
+                            open={showStudyHelper}
+                            onOpenChange={setShowStudyHelper}
+                            bodyClassName="pt-3"
                           >
-                            <span className="inline-flex items-center gap-2">
-                              <Sparkles className="h-4 w-4 text-[#2554D4]" />
-                              <span>
-                                {showStudyHelper
-                                  ? 'Hide Study Helper'
-                                  : 'Need an easier explanation? Open Study Helper'}
-                              </span>
-                            </span>
-                            {showStudyHelper ? (
-                              <ChevronUp className="h-4 w-4 shrink-0" />
-                            ) : (
-                              <ChevronDown className="h-4 w-4 shrink-0" />
-                            )}
-                          </button>
-                          {showStudyHelper && (
                             <AiStudyCoach
                               key={`coach-${activeUnit.id}-${activeLesson.id}`}
                               lesson={activeLesson}
                               unit={activeUnit}
                               student={student}
                             />
-                          )}
+                          </PrismExpandable>
                         </div>
                       )}
                     </div>
@@ -2447,62 +2526,52 @@ export function PupilPortal({
                       const hasUploadedFile = lessonExtraLinks.some((l) => Boolean(l.uploadedFileName));
                       const linksOpen = hasUploadedFile || showExtraTeacherLinks;
                       return (
-                        <section className="space-y-2.5 no-print">
-                          <button
-                            type="button"
-                            onClick={() => setShowExtraTeacherLinks((v) => !v)}
-                            className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-extrabold text-[#065F46] shadow-2xs hover:bg-emerald-50/70 transition-colors"
+                        <section className="no-print">
+                          <PrismExpandable
+                            title={`Teacher Files & Extra Links (${lessonExtraLinks.length})`}
+                            icon={<ExternalLink className="h-4 w-4 text-[#0F8B6D]" />}
+                            accent="emerald"
+                            open={linksOpen}
+                            onOpenChange={(next) => setShowExtraTeacherLinks(next)}
+                            bodyClassName="p-4"
                           >
-                            <span className="inline-flex items-center gap-2">
-                              <ExternalLink className="h-4 w-4 text-[#0F8B6D]" />
-                              <span>Teacher Files &amp; Extra Links ({lessonExtraLinks.length})</span>
-                            </span>
-                            {linksOpen ? (
-                              <ChevronUp className="h-4 w-4 shrink-0" />
-                            ) : (
-                              <ChevronDown className="h-4 w-4 shrink-0" />
-                            )}
-                          </button>
-                          {linksOpen && (
-                            <div className="studio-card lesson-frame-emerald p-4 space-y-3">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                {lessonExtraLinks.map((link) => (
-                                  <a
-                                    key={link.id}
-                                    href={link.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 hover:border-[#0F8B6D] hover:bg-emerald-50/40 transition-colors"
-                                  >
-                                    <div className="min-w-0">
-                                      <p className="text-sm font-extrabold text-[#111827] group-hover:text-[#0F8B6D] truncate">
-                                        {link.title}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                              {lessonExtraLinks.map((link) => (
+                                <a
+                                  key={link.id}
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white/85 p-3 hover:border-[#0F8B6D] hover:bg-emerald-50/40 transition-colors"
+                                >
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-extrabold text-[#111827] group-hover:text-[#0F8B6D] truncate">
+                                      {link.title}
+                                    </p>
+                                    {link.note && (
+                                      <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">
+                                        {link.note}
                                       </p>
-                                      {link.note && (
-                                        <p className="mt-0.5 text-xs text-slate-600 line-clamp-2">
-                                          {link.note}
-                                        </p>
-                                      )}
-                                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                        <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
-                                          {link.category}
+                                    )}
+                                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                      <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                        {link.category}
+                                      </span>
+                                      {link.uploadedFileName && (
+                                        <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A8A] max-w-full truncate">
+                                          File: {link.uploadedFileName}
+                                          {link.uploadedSizeBytes
+                                            ? ` (${(link.uploadedSizeBytes / 1024).toFixed(0)} KB)`
+                                            : ''}
                                         </span>
-                                        {link.uploadedFileName && (
-                                          <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A8A] max-w-full truncate">
-                                            File: {link.uploadedFileName}
-                                            {link.uploadedSizeBytes
-                                              ? ` (${(link.uploadedSizeBytes / 1024).toFixed(0)} KB)`
-                                              : ''}
-                                          </span>
-                                        )}
-                                      </div>
+                                      )}
                                     </div>
-                                    <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#0F8B6D] mt-0.5" />
-                                  </a>
-                                ))}
-                              </div>
+                                  </div>
+                                  <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#0F8B6D] mt-0.5" />
+                                </a>
+                              ))}
                             </div>
-                          )}
+                          </PrismExpandable>
                         </section>
                       );
                     })()}
@@ -2723,27 +2792,19 @@ export function PupilPortal({
 
                     {/* Optional Bonus Stretch Challenge (Collapsed by default so EAL/core pupils finish cleanly) */}
                     {activeUnit && activeLesson && (
-                      <div className="space-y-3 no-print">
-                        <button
-                          type="button"
-                          onClick={() => setShowBonusChallenge((v) => !v)}
-                          className="flex w-full min-h-[44px] items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-white px-4 py-2.5 text-xs font-extrabold text-[#0B6650] shadow-2xs hover:bg-emerald-50/70 transition-colors"
+                      <div className="no-print">
+                        <PrismExpandable
+                          title={
+                            showBonusChallenge
+                              ? 'Hide Bonus Stretch Challenge'
+                              : 'Finished early? Try the Bonus Stretch Challenge (Parsons & Code Trace)'
+                          }
+                          icon={<Sparkles className="h-4 w-4 text-[#0F8B6D]" />}
+                          accent="emerald"
+                          open={showBonusChallenge}
+                          onOpenChange={setShowBonusChallenge}
+                          bodyClassName="pt-3"
                         >
-                          <span className="inline-flex items-center gap-2">
-                            <Sparkles className="h-4 w-4 text-[#0F8B6D]" />
-                            <span>
-                              {showBonusChallenge
-                                ? 'Hide Bonus Stretch Challenge'
-                                : 'Finished early? Try the Bonus Stretch Challenge (Parsons & Code Trace)'}
-                            </span>
-                          </span>
-                          {showBonusChallenge ? (
-                            <ChevronUp className="h-4 w-4 shrink-0" />
-                          ) : (
-                            <ChevronDown className="h-4 w-4 shrink-0" />
-                          )}
-                        </button>
-                        {showBonusChallenge && (
                           <SpacedRetrievalAndParsonsCard
                             key={`spaced-${activeUnit.id}-${activeLesson.id}`}
                             student={liveStudent}
@@ -2751,7 +2812,7 @@ export function PupilPortal({
                             activeLesson={activeLesson}
                             restrictToCurrentLesson={restrictToCurrentLesson}
                           />
-                        )}
+                        </PrismExpandable>
                       </div>
                     )}
 

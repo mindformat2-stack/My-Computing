@@ -46,6 +46,7 @@ import {
   LiveLabCockpitPanel,
   MarkingGalleryAndGroupsPanel,
 } from './LiveLabCockpitAndMarking';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: Array<'All Years' | YearGroup> = [
   'All Years',
@@ -368,7 +369,7 @@ export function HeatmapTab({
         }`}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <PrismSelect
             id="heatmap-year-filter"
             aria-label="Year Group"
             value={selectedYear}
@@ -380,9 +381,9 @@ export function HeatmapTab({
                 {yg}
               </option>
             ))}
-          </select>
+          </PrismSelect>
 
-          <select
+          <PrismSelect
             id="heatmap-class-filter"
             aria-label="Class"
             value={selectedClass}
@@ -394,7 +395,7 @@ export function HeatmapTab({
                 {c.className} ({c.yearGroup})
               </option>
             ))}
-          </select>
+          </PrismSelect>
 
           {/* Synced Classroom Focus Light Bar */}
           <div

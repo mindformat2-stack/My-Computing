@@ -1,8 +1,7 @@
+import { PrismExpandable } from '../shared/PrismExpandable';
 import {
   Award,
   BookOpen,
-  ChevronDown,
-  ChevronUp,
   Compass,
   Download,
   Gamepad2,
@@ -335,34 +334,21 @@ export function PupilHelpHubView({
           </p>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {COMMON_ISSUES.map((item, idx) => {
             const isOpen = openFaqIdx === idx;
+            const accents = ['cobalt', 'emerald', 'marigold', 'vermilion'] as const;
             return (
-              <div
+              <PrismExpandable
                 key={item.q}
-                className="rounded-2xl border-2 border-[#111827]/10 bg-[#F7F6F2] overflow-hidden"
+                title={item.q}
+                accent={accents[idx % accents.length]}
+                open={isOpen}
+                onOpenChange={(next) => setOpenFaqIdx(next ? idx : null)}
+                bodyClassName="text-xs sm:text-sm font-medium leading-relaxed text-[#374151]"
               >
-                <button
-                  type="button"
-                  onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-                >
-                  <span className="font-display text-sm font-extrabold text-[#111827]">
-                    {item.q}
-                  </span>
-                  {isOpen ? (
-                    <ChevronUp className="h-4 w-4 shrink-0 text-[#2554D4]" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0 text-[#475467]" />
-                  )}
-                </button>
-                {isOpen && (
-                  <div className="border-t border-[#111827]/10 bg-white px-4 py-3 text-xs sm:text-sm font-medium leading-relaxed text-[#374151]">
-                    {item.a}
-                  </div>
-                )}
-              </div>
+                {item.a}
+              </PrismExpandable>
             );
           })}
         </div>

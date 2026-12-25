@@ -58,6 +58,7 @@ import { ExtraResourceLinksPanel } from './ExtraResourceLinksPanel';
 import { LessonPlanAndExitTicketView } from './LessonPlanAndExitTicketView';
 import { TeacherAnswerKeysPanel } from './TeacherAnswerKeysPanel';
 import type { PlanningSubView } from './TeacherPlanningTab';
+import { PrismSelect } from '../shared/PrismSelect';
 
 export interface ResourcesLibraryFilterPreset {
   yearGroup?: YearGroup;
@@ -982,7 +983,7 @@ export function ResourcesLibraryTab({
                     </button>
                     {yearClassOptions.length > 0 && (
                       <div className="ml-auto flex items-center gap-1">
-                        <select
+                        <PrismSelect
                           aria-label={`Select ${yearGroup} class`}
                           value={selectedCls}
                           onChange={(e) =>
@@ -998,7 +999,7 @@ export function ResourcesLibraryTab({
                               {c}
                             </option>
                           ))}
-                        </select>
+                        </PrismSelect>
                         <button
                           type="button"
                           onClick={() => handlePushAidToClass(lesson, yearGroup, card)}
@@ -1049,7 +1050,7 @@ export function ResourcesLibraryTab({
             <div className="grid grid-cols-2 gap-2 text-xs">
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Year Group</span>
-                <select
+                <PrismSelect
                   value={customYear}
                   onChange={(e) => setCustomYear(e.target.value as YearGroup)}
                   className="studio-input w-full text-xs"
@@ -1059,11 +1060,11 @@ export function ResourcesLibraryTab({
                       {yg}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Term</span>
-                <select
+                <PrismSelect
                   value={customTerm}
                   onChange={(e) => setCustomTerm(e.target.value as TermId)}
                   className="studio-input w-full text-xs"
@@ -1073,13 +1074,13 @@ export function ResourcesLibraryTab({
                       {tm}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </label>
             </div>
 
             <label className="block space-y-1 text-xs">
               <span className="font-bold text-slate-700">Target Week &amp; Lesson</span>
-              <select
+              <PrismSelect
                 value={customLessonId}
                 onChange={(e) => setCustomLessonId(e.target.value)}
                 className="studio-input w-full text-xs"
@@ -1089,7 +1090,7 @@ export function ResourcesLibraryTab({
                     {item.weekLabel} — {item.lesson.title}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </label>
 
             {!showBulkImport ? (
@@ -1121,7 +1122,7 @@ export function ResourcesLibraryTab({
                 <div className="grid grid-cols-2 gap-2">
                   <label className="space-y-1">
                     <span className="font-bold text-slate-700">Type</span>
-                    <select
+                    <PrismSelect
                       value={linkKind}
                       onChange={(e) => setLinkKind(e.target.value as LessonResourceLink['kind'])}
                       className="studio-input w-full text-xs"
@@ -1131,7 +1132,7 @@ export function ResourcesLibraryTab({
                       <option value="video">Video Demo</option>
                       <option value="interactive">Interactive / Scratch</option>
                       <option value="other">Other Link</option>
-                    </select>
+                    </PrismSelect>
                   </label>
                   <label className="space-y-1">
                     <span className="font-bold text-slate-700">Note (Optional)</span>

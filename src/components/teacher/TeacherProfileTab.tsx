@@ -34,6 +34,7 @@ import {
 import { AvatarPhotoPicker } from '../shared/AvatarPhotoPicker';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type ProfileSection = 'teacher' | 'pupils';
 
@@ -541,7 +542,7 @@ export function TeacherProfileTab() {
                 ))}
               </div>
 
-              <select
+              <PrismSelect
                 aria-label="Filter by class"
                 value={classFilter}
                 onChange={(e) => setClassFilter(e.target.value)}
@@ -553,7 +554,7 @@ export function TeacherProfileTab() {
                     Class {cls}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
 
               <label className="inline-flex items-center gap-2 pl-2 text-xs font-medium text-slate-700 cursor-pointer">
                 <input
@@ -808,7 +809,7 @@ export function TeacherProfileTab() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     School House / Team
                   </label>
-                  <select
+                  <PrismSelect
                     value={pupilDraft.houseTeam ?? ''}
                     onChange={(e) =>
                       setPupilDraft((prev) => ({ ...prev, houseTeam: e.target.value }))
@@ -821,14 +822,14 @@ export function TeacherProfileTab() {
                         {SCHOOL_HOUSES[h].name} ({SCHOOL_HOUSES[h].colourName})
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Favourite Computing Topic
                   </label>
-                  <select
+                  <PrismSelect
                     value={pupilDraft.favouriteTopic ?? ''}
                     onChange={(e) =>
                       setPupilDraft((prev) => ({ ...prev, favouriteTopic: e.target.value }))
@@ -841,14 +842,14 @@ export function TeacherProfileTab() {
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Favourite Software Tool
                   </label>
-                  <select
+                  <PrismSelect
                     value={pupilDraft.favouriteTool ?? ''}
                     onChange={(e) =>
                       setPupilDraft((prev) => ({ ...prev, favouriteTool: e.target.value }))
@@ -861,7 +862,7 @@ export function TeacherProfileTab() {
                         {t}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
               </div>
 

@@ -838,3 +838,76 @@ test('House-Style certificate generator and printHelper enforce single header, f
     'printHelper.ts must skip duplicate header injection on pre-branded House-Style documents'
   );
 });
+
+test('magicSoundFx implements Futuristic & Calm master bus with zero raw sawtooth/square buzzes', () => {
+  const sfxSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/utils/magicSoundFx.ts'),
+    'utf8'
+  );
+  for (const token of [
+    'createDynamicsCompressor',
+    'createBiquadFilter',
+    'createDelay',
+    'playGlassBell',
+    'playHoloSwell',
+    'playAirPulse',
+    'playHoloExpand',
+    'playHoloCollapse',
+  ]) {
+    assert.ok(sfxSrc.includes(token), `magicSoundFx.ts must include ${token}`);
+  }
+  assert.ok(!sfxSrc.includes("'sawtooth'"), 'magicSoundFx.ts must not use raw sawtooth oscillators');
+  assert.ok(!sfxSrc.includes("'square'"), 'magicSoundFx.ts must not use raw square oscillators');
+});
+
+test('AudioControlPill portals into fullscreenElement/body with viewport-clamped fixed positioning', () => {
+  const pillSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/AudioControlPill.tsx'),
+    'utf8'
+  );
+  assert.ok(pillSrc.includes('createPortal'));
+  assert.ok(pillSrc.includes('document.fullscreenElement'));
+  assert.ok(pillSrc.includes("position: 'fixed'"));
+  assert.ok(pillSrc.includes('Close sound controls'));
+  assert.ok(pillSrc.includes('Preview Calm Chime'));
+  assert.ok(pillSrc.includes('playHoloExpand'));
+  assert.ok(pillSrc.includes('playHoloCollapse'));
+});
+
+test('PrismSelect replaces all native <select> tags and PrismExpandable powers kinetic accordions', () => {
+  const selectSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/PrismSelect.tsx'),
+    'utf8'
+  );
+  assert.ok(selectSrc.includes('createPortal'));
+  assert.ok(selectSrc.includes('AnimatePresence'));
+  assert.ok(selectSrc.includes('role="listbox"'));
+  assert.ok(selectSrc.includes('isMobile'));
+
+  const expandSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/PrismExpandable.tsx'),
+    'utf8'
+  );
+  assert.ok(expandSrc.includes('PrismExpandOrb'));
+  assert.ok(expandSrc.includes('PrismCollapseBody'));
+  assert.ok(expandSrc.includes('playHoloExpand'));
+  assert.ok(expandSrc.includes('playHoloCollapse'));
+
+  const walk = (dir: string): string[] => {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) out.push(...walk(full));
+      else if (entry.name.endsWith('.tsx')) out.push(full);
+    }
+    return out;
+  };
+  const offenders: string[] = [];
+  for (const file of walk(path.resolve(process.cwd(), 'src/components'))) {
+    if (file.endsWith('PrismSelect.tsx')) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    if (/<select\b/.test(text)) offenders.push(path.relative(process.cwd(), file));
+  }
+  assert.deepEqual(offenders, [], `Found legacy raw <select> tags in: ${offenders.join(', ')}`);
+});
+

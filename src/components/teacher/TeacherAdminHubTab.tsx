@@ -52,6 +52,7 @@ import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { BehaviourAndFeedbackHub } from './BehaviourAndFeedbackHub';
 import { LabSeatingPlanPanel } from './LabSeatingPlanPanel';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type AdminSubTab =
   | 'smart-care'
@@ -864,7 +865,7 @@ export function TeacherAdminHubTab() {
                         <label className="text-[11px] font-bold text-slate-600">
                           Top 5 in {yg}:
                         </label>
-                        <select
+                        <PrismSelect
                           aria-label={`Select Star of the Week candidate for ${yg}`}
                           value={chosen.student.code}
                           onChange={(e) =>
@@ -880,7 +881,7 @@ export function TeacherAdminHubTab() {
                               #{idx + 1} {c.student.displayName} ({c.student.className}) — {c.classroomPoints} pts · Score {c.score}
                             </option>
                           ))}
-                        </select>
+                        </PrismSelect>
                       </div>
 
                       {/* Actions: Crown + White Certificate PDF */}
@@ -1007,7 +1008,7 @@ export function TeacherAdminHubTab() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-end">
               <div className="sm:col-span-3">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Class</label>
-                <select
+                <PrismSelect
                   value={bonusClass}
                   onChange={(e) => setBonusClass(e.target.value)}
                   className="studio-input w-full text-xs font-semibold"
@@ -1017,11 +1018,11 @@ export function TeacherAdminHubTab() {
                       Class {cls} ({db.settings.schedule.classPointsByClass?.[cls] ?? 0} Class Pts)
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Class Points</label>
-                <select
+                <PrismSelect
                   value={String(bonusPoints)}
                   onChange={(e) => setBonusPoints(Number(e.target.value))}
                   className="studio-input w-full text-xs font-semibold"
@@ -1031,7 +1032,7 @@ export function TeacherAdminHubTab() {
                       +{p} {p === 1 ? 'Class Pt' : 'Class Pts'}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
               <div className="sm:col-span-5">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Reason</label>
@@ -1234,7 +1235,7 @@ export function TeacherAdminHubTab() {
                 Individual Pupil Classroom Points Leaderboard
               </h3>
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <PrismSelect
                   aria-label="Filter leaderboard by year"
                   value={lbYear}
                   onChange={(e) => setLbYear(e.target.value as 'All' | YearGroup)}
@@ -1246,8 +1247,8 @@ export function TeacherAdminHubTab() {
                       {yg}
                     </option>
                   ))}
-                </select>
-                <select
+                </PrismSelect>
+                <PrismSelect
                   aria-label="Filter leaderboard by class"
                   value={lbClass}
                   onChange={(e) => setLbClass(e.target.value)}
@@ -1259,8 +1260,8 @@ export function TeacherAdminHubTab() {
                       Class {cls}
                     </option>
                   ))}
-                </select>
-                <select
+                </PrismSelect>
+                <PrismSelect
                   aria-label="Filter leaderboard by house"
                   value={lbHouse}
                   onChange={(e) => setLbHouse(e.target.value)}
@@ -1272,7 +1273,7 @@ export function TeacherAdminHubTab() {
                       {SCHOOL_HOUSES[h].name} ({SCHOOL_HOUSES[h].colourName})
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
             </div>
 
@@ -1423,7 +1424,7 @@ export function TeacherAdminHubTab() {
             <div className="flex flex-wrap items-center gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Class</label>
-                <select
+                <PrismSelect
                   value={reportClass}
                   onChange={(e) => setReportClass(e.target.value)}
                   className="studio-input text-xs font-semibold"
@@ -1433,11 +1434,11 @@ export function TeacherAdminHubTab() {
                       Class {cls}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Term</label>
-                <select
+                <PrismSelect
                   value={reportTerm}
                   onChange={(e) => setReportTerm(e.target.value as TermId)}
                   className="studio-input text-xs font-semibold"
@@ -1447,11 +1448,11 @@ export function TeacherAdminHubTab() {
                       {t}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Pupil</label>
-                <select
+                <PrismSelect
                   value={reportStudentCode}
                   onChange={(e) => {
                     setReportStudentCode(e.target.value);
@@ -1464,7 +1465,7 @@ export function TeacherAdminHubTab() {
                       {p.displayName} ({p.code})
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
             </div>
 
@@ -1545,7 +1546,7 @@ export function TeacherAdminHubTab() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Select Class
                 </label>
-                <select
+                <PrismSelect
                   value={cardsClass}
                   onChange={(e) => setCardsClass(e.target.value)}
                   className="studio-input text-xs font-semibold"
@@ -1555,7 +1556,7 @@ export function TeacherAdminHubTab() {
                       Class {cls}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
               <div className="pt-5 text-xs font-semibold text-slate-600">
                 {cardsStudents.length} printable cut-out cards (8 per pure-white A4 page)
@@ -1623,7 +1624,7 @@ export function TeacherAdminHubTab() {
             <div className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Class</label>
-                <select
+                <PrismSelect
                   value={refClass}
                   onChange={(e) => setRefClass(e.target.value)}
                   className="studio-input w-full text-xs font-semibold"
@@ -1633,12 +1634,12 @@ export function TeacherAdminHubTab() {
                       Class {cls}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Lesson</label>
-                <select
+                <PrismSelect
                   value={refLessonId}
                   onChange={(e) => setRefLessonId(e.target.value)}
                   className="studio-input w-full text-xs font-semibold"
@@ -1648,7 +1649,7 @@ export function TeacherAdminHubTab() {
                       L{l.lessonNumber}: {l.title}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
 
               <div>
@@ -1785,7 +1786,7 @@ export function TeacherAdminHubTab() {
                 Automatically lists pupils marked absent on the Live AfL Grid and lets you send a 1-click Home Learning Pack catch-up reminder.
               </p>
             </div>
-            <select
+            <PrismSelect
               aria-label="Filter catch-up list by class"
               value={catchUpClass}
               onChange={(e) => setCatchUpClass(e.target.value)}
@@ -1797,7 +1798,7 @@ export function TeacherAdminHubTab() {
                   Class {cls}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           {catchUpItems.length === 0 ? (

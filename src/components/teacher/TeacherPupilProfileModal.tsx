@@ -50,6 +50,7 @@ import {
 } from '../../utils/profileHelpers';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type ProfileTabId = 'overview' | 'lessons' | 'communicate' | 'report';
 
@@ -1084,7 +1085,7 @@ export function TeacherPupilProfileModal({
                     <span className="text-xs font-semibold text-indigo-900">
                       {selectedTerm} Mark
                     </span>
-                    <select
+                    <PrismSelect
                       value={selectedTerm}
                       onChange={(e) => setSelectedTerm(e.target.value as TermId)}
                       aria-label="Select term for mark"
@@ -1093,7 +1094,7 @@ export function TeacherPupilProfileModal({
                       <option value="Term 1">Term 1</option>
                       <option value="Term 2">Term 2</option>
                       <option value="Term 3">Term 3</option>
-                    </select>
+                    </PrismSelect>
                   </div>
                   <div className="mt-1.5 flex items-center gap-1.5">
                     <input
@@ -1321,7 +1322,7 @@ export function TeacherPupilProfileModal({
                               {m.unitAvgPct !== null ? `${m.unitAvgPct}%` : '—'}
                             </td>
                             <td className="px-4 py-2.5 text-right">
-                              <select
+                              <PrismSelect
                                 value={note?.practicalLevel ?? ''}
                                 onChange={(e) => {
                                   const val = e.target.value as PracticalRubricLevel | '';
@@ -1345,7 +1346,7 @@ export function TeacherPupilProfileModal({
                                 <option value="mastery">
                                   {formatPracticalRubricLabel('mastery')}
                                 </option>
-                              </select>
+                              </PrismSelect>
                             </td>
                           </tr>
                         );
@@ -1365,7 +1366,7 @@ export function TeacherPupilProfileModal({
                   <label htmlFor="profile-unit-select" className="text-xs font-bold text-slate-700">
                     Inspect Unit:
                   </label>
-                  <select
+                  <PrismSelect
                     id="profile-unit-select"
                     value={selectedUnit?.id ?? ''}
                     onChange={(e) => setSelectedUnitId(e.target.value)}
@@ -1376,7 +1377,7 @@ export function TeacherPupilProfileModal({
                         {u.term} · {u.title}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 {selectedUnit && (
@@ -1620,7 +1621,7 @@ export function TeacherPupilProfileModal({
                 </div>
 
                 <div className="border-t border-slate-200 bg-white p-3 space-y-2">
-                  <select
+                  <PrismSelect
                     value=""
                     onChange={(e) => {
                       if (e.target.value) setReplyDraft(e.target.value);
@@ -1634,7 +1635,7 @@ export function TeacherPupilProfileModal({
                         {qr}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                   <form onSubmit={handleSendMessage} className="flex items-end gap-2">
                     <textarea
                       ref={chatInputRef}
@@ -1669,7 +1670,7 @@ export function TeacherPupilProfileModal({
                     Push Guided Support Aid Directly to {student.displayName}
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <select
+                    <PrismSelect
                       value={feedbackLesson?.id ?? ''}
                       onChange={(e) => setFeedbackLessonId(e.target.value)}
                       className="studio-input py-1.5 text-xs"
@@ -1679,8 +1680,8 @@ export function TeacherPupilProfileModal({
                           L{l.lessonNumber}: {l.title}
                         </option>
                       ))}
-                    </select>
-                    <select
+                    </PrismSelect>
+                    <PrismSelect
                       value={selectedAidId}
                       onChange={(e) => setSelectedAidId(e.target.value)}
                       className="studio-input py-1.5 text-xs"
@@ -1690,7 +1691,7 @@ export function TeacherPupilProfileModal({
                           {c.title}
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </div>
                   <div className="flex items-center gap-2">
                     <input
@@ -1760,7 +1761,7 @@ export function TeacherPupilProfileModal({
                       <Award className="h-4 w-4 text-amber-600" />
                       Award Computing Badge
                     </div>
-                    <select
+                    <PrismSelect
                       value={badgeKind}
                       onChange={(e) => setBadgeKind(e.target.value as TeacherAwardKind)}
                       className="studio-input w-full py-1.5 text-xs"
@@ -1770,7 +1771,7 @@ export function TeacherPupilProfileModal({
                           {b.title}
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                     <input
                       type="text"
                       value={badgeCitation}
@@ -1792,7 +1793,7 @@ export function TeacherPupilProfileModal({
                       <HeartHandshake className="h-4 w-4 text-[#2554D4]" />
                       Behaviour &amp; Attitude Log
                     </div>
-                    <select
+                    <PrismSelect
                       value={behaviourLevel}
                       onChange={(e) => {
                         const lvl = e.target.value as BehaviourLevel;
@@ -1807,7 +1808,7 @@ export function TeacherPupilProfileModal({
                           {b.label}
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                     <input
                       type="text"
                       value={behaviourComment}
@@ -1837,7 +1838,7 @@ export function TeacherPupilProfileModal({
                       Auto-drafted from live RAG ratings, practical moderation, and quiz scores.
                     </p>
                   </div>
-                  <select
+                  <PrismSelect
                     value={selectedUnit?.id ?? ''}
                     onChange={(e) => setSelectedUnitId(e.target.value)}
                     className="studio-input py-1.5 text-xs font-semibold"
@@ -1847,7 +1848,7 @@ export function TeacherPupilProfileModal({
                         {u.term} · {u.title}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 <textarea
@@ -1915,7 +1916,7 @@ export function TeacherPupilProfileModal({
                     >
                       School House
                     </label>
-                    <select
+                    <PrismSelect
                       id="teacher-pupil-house-select"
                       value={normaliseSchoolHouse(student.profile?.houseTeam) ?? ''}
                       onChange={(e) => {
@@ -1938,7 +1939,7 @@ export function TeacherPupilProfileModal({
                           {SCHOOL_HOUSES[h].name} ({SCHOOL_HOUSES[h].colourName})
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-slate-700">
                     <div>

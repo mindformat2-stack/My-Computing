@@ -37,6 +37,7 @@ import {
 import { sortUnitsForTerm } from '../../utils/classroomGovernance';
 import { SchemesAndQuestionsHub } from './SchemesAndQuestionsHub';
 import { UnitTermSequenceManager } from './UnitTermSequenceManager';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -464,7 +465,7 @@ export function CurriculumTab() {
                   <label className="sr-only" htmlFor={`unit-select-${cs.className}`}>
                     Active Unit for {cs.className}
                   </label>
-                  <select
+                  <PrismSelect
                     id={`unit-select-${cs.className}`}
                     value={cs.activeUnitId}
                     onChange={(e) => handleClassUnitChange(cs.className, e.target.value)}
@@ -506,14 +507,14 @@ export function CurriculumTab() {
                         ))}
                       </optgroup>
                     )}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 <div className="md:col-span-4">
                   <label className="sr-only" htmlFor={`lesson-select-${cs.className}`}>
                     Active Lesson for {cs.className}
                   </label>
-                  <select
+                  <PrismSelect
                     id={`lesson-select-${cs.className}`}
                     value={cs.activeLessonId}
                     onChange={(e) =>
@@ -526,7 +527,7 @@ export function CurriculumTab() {
                         Lesson {l.lessonNumber}: {l.title}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 <div className="md:col-span-1 text-right">
@@ -787,7 +788,7 @@ export function CurriculumTab() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="sm:col-span-1">
                   <label className="block text-xs font-semibold text-slate-600">Year Group</label>
-                  <select
+                  <PrismSelect
                     value={unitDraft.yearGroup}
                     onChange={(e) =>
                       setUnitDraft({ ...unitDraft, yearGroup: e.target.value as YearGroup })
@@ -799,11 +800,11 @@ export function CurriculumTab() {
                         {y}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
                 <div className="sm:col-span-1">
                   <label className="block text-xs font-semibold text-slate-600">Term</label>
-                  <select
+                  <PrismSelect
                     value={unitDraft.term}
                     onChange={(e) => setUnitDraft({ ...unitDraft, term: e.target.value })}
                     className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"
@@ -811,7 +812,7 @@ export function CurriculumTab() {
                     <option value="Term 1">Term 1</option>
                     <option value="Term 2">Term 2</option>
                     <option value="Term 3">Term 3</option>
-                  </select>
+                  </PrismSelect>
                 </div>
                 <div className="sm:col-span-1">
                   <label className="block text-xs font-semibold text-slate-600">Unit Title</label>

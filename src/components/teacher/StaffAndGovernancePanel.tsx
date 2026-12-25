@@ -32,6 +32,7 @@ import {
 import type { StaffAccount, TeacherRole, YearGroup } from '../../types/afl';
 import { getEffectiveBellSchedule } from '../../utils/schoolTimetableEngine';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface StaffAndGovernancePanelProps {
   actorName: string;
@@ -426,7 +427,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
             <div>
               <label className="block font-bold text-slate-700 mb-1">Role &amp; Optional Lab PIN</label>
               <div className="flex gap-1.5">
-                <select
+                <PrismSelect
                   value={roleInput}
                   onChange={(e) => setRoleInput(e.target.value as TeacherRole)}
                   className="studio-input flex-1 py-1.5 px-2 text-xs font-bold bg-white"
@@ -435,7 +436,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   <option value="admin">Co-Admin</option>
                   <option value="cover">Cover Teacher</option>
                   <option value="slt">SLT Observer</option>
-                </select>
+                </PrismSelect>
                 <input
                   type="text"
                   maxLength={6}

@@ -28,6 +28,7 @@ import {
   PrintableCertificateCard,
 } from '../shared/PrintableCertificateCard';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type StudioSubTab = 'award' | 'leaderboard' | 'certificates';
 type CertMode = 'single' | 'bulk-stars' | 'bulk-top5';
@@ -306,7 +307,7 @@ export function AwardsCertificatesTab() {
               ))}
             </div>
 
-            <select
+            <PrismSelect
               aria-label="Select class"
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
@@ -317,7 +318,7 @@ export function AwardsCertificatesTab() {
                   Class {cls}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
         </div>
 
@@ -397,7 +398,7 @@ export function AwardsCertificatesTab() {
               <label className="block text-xs font-bold text-slate-700 mb-1.5">
                 Select Pupil in Class {selectedClass}
               </label>
-              <select
+              <PrismSelect
                 value={awardPupilCode}
                 onChange={(e) => setAwardPupilCode(e.target.value)}
                 className="studio-input w-full"
@@ -407,7 +408,7 @@ export function AwardsCertificatesTab() {
                     {p.displayName} ({p.code})
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
 
             <div>
@@ -775,7 +776,7 @@ export function AwardsCertificatesTab() {
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Certificate Type
                   </label>
-                  <select
+                  <PrismSelect
                     value={certTheme}
                     onChange={(e) => setCertTheme(e.target.value as CertTheme)}
                     className="studio-input w-full text-xs font-bold"
@@ -784,13 +785,13 @@ export function AwardsCertificatesTab() {
                     <option value="rank-level">Computing Rank Level-Up (Lv 1–10)</option>
                     <option value="badge-honour">Specific Achievement Badge</option>
                     <option value="unit-graduate">Unit Mastery Graduate</option>
-                  </select>
+                  </PrismSelect>
                 </div>
 
                 {certMode === 'single' && (
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Pupil</label>
-                    <select
+                    <PrismSelect
                       value={certPupilCode}
                       onChange={(e) => setCertPupilCode(e.target.value)}
                       className="studio-input w-full text-xs font-bold"
@@ -800,14 +801,14 @@ export function AwardsCertificatesTab() {
                           {p.displayName}
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </div>
                 )}
 
                 {certTheme === 'unit-graduate' && (
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Unit</label>
-                    <select
+                    <PrismSelect
                       value={certUnitId}
                       onChange={(e) => setCertUnitId(e.target.value)}
                       className="studio-input w-full text-xs font-bold"
@@ -817,14 +818,14 @@ export function AwardsCertificatesTab() {
                           {u.term} · {u.title}
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </div>
                 )}
 
                 {certTheme === 'badge-honour' && classProfiles[0] && (
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">Badge</label>
-                    <select
+                    <PrismSelect
                       value={certBadgeId}
                       onChange={(e) => setCertBadgeId(e.target.value)}
                       className="studio-input w-full text-xs font-bold"
@@ -834,7 +835,7 @@ export function AwardsCertificatesTab() {
                           {b.title} ({b.category})
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </div>
                 )}
               </div>

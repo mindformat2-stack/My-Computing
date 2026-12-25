@@ -36,6 +36,7 @@ import {
   LuxuryTimerFullscreenModal,
   useClassroomTimer,
 } from './LuxuryClassroomTimer';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type LabSubTab = 'seating' | 'magic-hat' | 'celebration';
 
@@ -343,7 +344,7 @@ export function ClassroomLabMagicTab({
                 </button>
               ))}
             </div>
-            <select
+            <PrismSelect
               aria-label="Select class"
               value={selectedClass}
               onChange={(e) => {
@@ -359,7 +360,7 @@ export function ClassroomLabMagicTab({
                   Class {cls}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
             <button
               type="button"
               onClick={() => setSoundEnabled((prev) => !prev)}

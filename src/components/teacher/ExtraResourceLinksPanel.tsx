@@ -7,6 +7,7 @@ import {
   validateUploadFile,
 } from '../../services/googleDriveService';
 import type { SchoolExtraResourceLink, YearGroup } from '../../types/afl';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface ExtraResourceLinksPanelProps {
   teacherName?: string;
@@ -195,7 +196,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
           >
             Resources shown to pupils
           </label>
-          <select
+          <PrismSelect
             id="teacher-max-pupil-resources"
             value={typeof globalMaxResources === 'number' ? String(globalMaxResources) : 'all'}
             onChange={(e) => {
@@ -223,7 +224,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
             <option value="6">Up to 6</option>
             <option value="8">Up to 8</option>
             <option value="10">Up to 10</option>
-          </select>
+          </PrismSelect>
         </div>
       </div>
 
@@ -349,7 +350,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
           )}
           <div>
             <label className="block font-bold text-slate-700 mb-1">Category</label>
-            <select
+            <PrismSelect
               value={category}
               onChange={(e) => setCategory(e.target.value as SchoolExtraResourceLink['category'])}
               className="studio-input w-full py-1.5 px-3 text-xs font-bold bg-white"
@@ -360,26 +361,26 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
               <option value="video">Video Walkthrough</option>
               <option value="extension">Extension / Stretch</option>
               <option value="other">Reference Link</option>
-            </select>
+            </PrismSelect>
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
             <label className="block font-bold text-slate-700 mb-1">Target Scope</label>
-            <select
+            <PrismSelect
               value={scope}
               onChange={(e) => setScope(e.target.value as SchoolExtraResourceLink['scope'])}
               className="studio-input w-full py-1.5 px-3 text-xs font-bold bg-white"
             >
               <option value="school">Whole School / Year Group</option>
               <option value="unit">Specific Curriculum Unit</option>
-            </select>
+            </PrismSelect>
           </div>
           {scope === 'unit' ? (
             <div>
               <label className="block font-bold text-slate-700 mb-1">Curriculum Unit</label>
-              <select
+              <PrismSelect
                 value={unitId}
                 onChange={(e) => setUnitId(e.target.value)}
                 className="studio-input w-full py-1.5 px-3 text-xs font-bold bg-white"
@@ -389,12 +390,12 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
                     {u.yearGroup} · {u.title}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
           ) : (
             <div>
               <label className="block font-bold text-slate-700 mb-1">Year Group</label>
-              <select
+              <PrismSelect
                 value={yearGroup}
                 onChange={(e) => setYearGroup(e.target.value as YearGroup | 'All KS2')}
                 className="studio-input w-full py-1.5 px-3 text-xs font-bold bg-white"
@@ -404,7 +405,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
                 <option value="Year 4">Year 4</option>
                 <option value="Year 5">Year 5</option>
                 <option value="Year 6">Year 6</option>
-              </select>
+              </PrismSelect>
             </div>
           )}
           <div>

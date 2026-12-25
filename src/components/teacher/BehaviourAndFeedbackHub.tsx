@@ -24,6 +24,7 @@ import {
   suggestLessonFeedback,
 } from '../../utils/smartAutomationEngine';
 import { FourStrandBar } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const BEHAVIOUR_LEVELS: BehaviourLevel[] = ['exemplary', 'good', 'reminder', 'concern'];
@@ -512,7 +513,7 @@ export function BehaviourAndFeedbackHub() {
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Year Group
               </label>
-              <select
+              <PrismSelect
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value as YearGroup)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
@@ -522,13 +523,13 @@ export function BehaviourAndFeedbackHub() {
                     {y}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Class
               </label>
-              <select
+              <PrismSelect
                 value={selectedClass}
                 onChange={(e) => setSelectedClass(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
@@ -538,13 +539,13 @@ export function BehaviourAndFeedbackHub() {
                     Class {c}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
             <div>
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Pupil
               </label>
-              <select
+              <PrismSelect
                 value={selectedStudentCode}
                 onChange={(e) => setSelectedStudentCode(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
@@ -554,7 +555,7 @@ export function BehaviourAndFeedbackHub() {
                     {s.displayName} ({s.code})
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
           </div>
 
@@ -616,7 +617,7 @@ export function BehaviourAndFeedbackHub() {
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Behaviour / Citizenship Category
               </label>
-              <select
+              <PrismSelect
                 value={behCategory}
                 onChange={(e) => setBehCategory(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800"
@@ -626,7 +627,7 @@ export function BehaviourAndFeedbackHub() {
                     {cat}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
 
             <div>

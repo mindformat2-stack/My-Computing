@@ -18,6 +18,7 @@ import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const AnalyticsRosterTab = lazy(() =>
   import('./AnalyticsRosterTab').then((m) => ({ default: m.AnalyticsRosterTab }))
@@ -380,7 +381,7 @@ export function UnifiedStudentsHubTab({
                   className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#2554D4] focus:outline-none"
                 />
               </label>
-              <select
+              <PrismSelect
                 value={classFilter}
                 onChange={(e) => setClassFilter(e.target.value)}
                 aria-label="Filter students by class"
@@ -392,7 +393,7 @@ export function UnifiedStudentsHubTab({
                     Class {cls}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
 
             {/* Mobile Card List (zero horizontal scroll at 375px) */}

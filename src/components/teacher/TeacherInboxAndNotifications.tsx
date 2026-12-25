@@ -16,6 +16,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { AppNotification, Student, YearGroup } from '../../types/afl';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const QUICK_TEACHER_REPLIES = [
   'Great question! Let’s check this together at your PC in our next lesson.',
@@ -288,7 +289,7 @@ export function TeacherMessagesModal({
                 </button>
               </div>
 
-              <select
+              <PrismSelect
                 value={selectedStudentCode}
                 onChange={(e) => {
                   const code = e.target.value;
@@ -303,7 +304,7 @@ export function TeacherMessagesModal({
                     {st.displayName} ({st.className} · {st.code})
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 space-y-1.5">
@@ -433,7 +434,7 @@ export function TeacherMessagesModal({
 
                 {/* Compact Reply Composer with Dropdown */}
                 <div className="shrink-0 border-t border-slate-200 bg-white px-3.5 sm:px-4 py-2.5 sm:py-3 space-y-2">
-                  <select
+                  <PrismSelect
                     value={selectedQuickReply}
                     onChange={(e) => {
                       const value = e.target.value;
@@ -449,7 +450,7 @@ export function TeacherMessagesModal({
                         {qr}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
 
                   <form onSubmit={handleSendReply} className="flex items-end gap-2">
                     <textarea
@@ -736,7 +737,7 @@ export function TeacherNotificationsModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="space-y-1">
                   <span className="font-bold text-slate-700">Send To</span>
-                  <select
+                  <PrismSelect
                     value={audience}
                     onChange={(e) => setAudience(e.target.value as typeof audience)}
                     className="studio-input w-full text-xs"
@@ -745,13 +746,13 @@ export function TeacherNotificationsModal({
                     <option value="year">Whole Year Group</option>
                     <option value="student">Individual Pupil</option>
                     <option value="all-students">All Pupils</option>
-                  </select>
+                  </PrismSelect>
                 </label>
 
                 {audience === 'class' && (
                   <label className="space-y-1">
                     <span className="font-bold text-slate-700">Class</span>
-                    <select
+                    <PrismSelect
                       value={targetId}
                       onChange={(e) => setTargetId(e.target.value)}
                       className="studio-input w-full text-xs"
@@ -761,14 +762,14 @@ export function TeacherNotificationsModal({
                           Class {cls}
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </label>
                 )}
 
                 {audience === 'year' && (
                   <label className="space-y-1">
                     <span className="font-bold text-slate-700">Year Group</span>
-                    <select
+                    <PrismSelect
                       value={targetId}
                       onChange={(e) => setTargetId(e.target.value)}
                       className="studio-input w-full text-xs"
@@ -778,14 +779,14 @@ export function TeacherNotificationsModal({
                           {yg}
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </label>
                 )}
 
                 {audience === 'student' && (
                   <label className="space-y-1">
                     <span className="font-bold text-slate-700">Pupil</span>
-                    <select
+                    <PrismSelect
                       value={targetId}
                       onChange={(e) => setTargetId(e.target.value)}
                       className="studio-input w-full text-xs"
@@ -795,7 +796,7 @@ export function TeacherNotificationsModal({
                           {st.displayName} ({st.className} · {st.code})
                         </option>
                       ))}
-                    </select>
+                    </PrismSelect>
                   </label>
                 )}
               </div>

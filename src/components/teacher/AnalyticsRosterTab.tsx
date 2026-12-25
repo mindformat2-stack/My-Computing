@@ -33,6 +33,7 @@ import { printDomElement } from '../../utils/printHelper';
 import { LabSeatingPlanPanel } from './LabSeatingPlanPanel';
 import { StrandRagBreakdownChart } from './StrandRagBreakdownChart';
 import { YearGroupRagChart } from './YearGroupRagChart';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_OPTIONS: Array<'All Years' | YearGroup> = [
   'All Years',
@@ -428,7 +429,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
       <section className="studio-card overflow-hidden no-print">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <PrismSelect
               id="perf-year"
               aria-label="Filter year group"
               value={selectedYear}
@@ -440,9 +441,9 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   {y}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
 
-            <select
+            <PrismSelect
               id="perf-class"
               aria-label="Filter class"
               value={selectedClass}
@@ -454,9 +455,9 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   {c.className} ({c.yearGroup})
                 </option>
               ))}
-            </select>
+            </PrismSelect>
 
-            <select
+            <PrismSelect
               id="perf-term"
               aria-label="Filter term"
               value={selectedTerm}
@@ -468,10 +469,10 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   {t}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
 
             {availableUnitsForClass.length > 0 && (
-              <select
+              <PrismSelect
                 id="perf-unit"
                 aria-label="Filter unit"
                 value={activeUnit?.id ?? ''}
@@ -483,7 +484,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     {u.title}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             )}
           </div>
 
@@ -941,7 +942,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {pupil.active && selectedClass && (
-                      <select
+                      <PrismSelect
                         aria-label={`Assign PC number to ${pupil.displayName}`}
                         value={assignedPc ? String(assignedPc) : ''}
                         onChange={(e) => {
@@ -964,7 +965,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                             PC {String(pcNum).padStart(2, '0')}
                           </option>
                         ))}
-                      </select>
+                      </PrismSelect>
                     )}
                     <button
                       type="button"

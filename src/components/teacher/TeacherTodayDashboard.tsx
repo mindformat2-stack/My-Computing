@@ -27,6 +27,7 @@ import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PushedFocusSignal, TeacherPlatformControls } from '../../types/afl';
 import { getLivePeriodStatus, isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface TeacherTodayDashboardProps {
   teacherId: string;
@@ -274,7 +275,7 @@ export function TeacherTodayDashboard({
             <label htmlFor="today-class-picker" className="text-xs font-extrabold text-slate-600">
               Class:
             </label>
-            <select
+            <PrismSelect
               id="today-class-picker"
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
@@ -289,7 +290,7 @@ export function TeacherTodayDashboard({
                   </option>
                 ))
               )}
-            </select>
+            </PrismSelect>
             <span className="text-[11px] font-bold text-slate-500">
               {classRoster.length} pupil{classRoster.length === 1 ? '' : 's'}
             </span>

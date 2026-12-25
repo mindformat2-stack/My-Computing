@@ -19,6 +19,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { PrismSelect } from './PrismSelect';
 
 /* ============================================================================
  * 1. YEAR 4 AUDIO PRODUCTION — INTERACTIVE MULTI-TRACK PODCAST LAB
@@ -671,7 +672,7 @@ export function InteractiveVideoStoryboardLab() {
               {/* Transition */}
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
                 <span className="text-[10px] font-bold text-slate-500">Transition:</span>
-                <select
+                <PrismSelect
                   value={scene.transitionAfter}
                   onChange={(e) =>
                     updateScene(scene.id, {
@@ -683,7 +684,7 @@ export function InteractiveVideoStoryboardLab() {
                   <option value="Hard Cut">Hard Cut</option>
                   <option value="Crossfade">Crossfade</option>
                   <option value="Slide">Slide</option>
-                </select>
+                </PrismSelect>
               </div>
             </div>
           );

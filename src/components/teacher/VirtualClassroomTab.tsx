@@ -37,6 +37,7 @@ import {
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { LiveInkWhiteboard } from '../shared/LiveInkWhiteboard';
 import { PlenaryRaceAndCoverPanel } from './PlenaryRaceAndCoverPanel';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_OPTIONS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -433,7 +434,7 @@ export function VirtualClassroomTab() {
               Target Students
             </label>
             <div className="flex gap-1.5">
-              <select
+              <PrismSelect
                 id="vc-scope"
                 value={targetScope}
                 onChange={(e) => {
@@ -450,10 +451,10 @@ export function VirtualClassroomTab() {
                 <option value="all">All KS2 Classes</option>
                 <option value="year">Specific Year</option>
                 <option value="class">Specific Class</option>
-              </select>
+              </PrismSelect>
 
               {targetScope === 'year' && (
-                <select
+                <PrismSelect
                   aria-label="Select target year group"
                   value={targetYear}
                   onChange={(e) => {
@@ -472,11 +473,11 @@ export function VirtualClassroomTab() {
                       {y}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               )}
 
               {targetScope === 'class' && (
-                <select
+                <PrismSelect
                   aria-label="Select target class"
                   value={effectiveTargetClass}
                   onChange={(e) => {
@@ -495,7 +496,7 @@ export function VirtualClassroomTab() {
                       Class {c.className} ({c.yearGroup})
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               )}
             </div>
           </div>
@@ -583,7 +584,7 @@ export function VirtualClassroomTab() {
             <div className="space-y-2.5 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Curriculum Unit (All 24 Units)</label>
-                <select
+                <PrismSelect
                   value={effectiveUnit?.id ?? ''}
                   onChange={(e) => {
                     setSelectedUnitId(e.target.value);
@@ -596,12 +597,12 @@ export function VirtualClassroomTab() {
                       {u.yearGroup} · {u.title}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Lesson (L1–L6)</label>
-                <select
+                <PrismSelect
                   value={effectiveLesson?.id ?? ''}
                   onChange={(e) => setSelectedLessonId(e.target.value)}
                   className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
@@ -611,14 +612,14 @@ export function VirtualClassroomTab() {
                       L{l.lessonNumber}: {l.title}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Hardware / Concept Visual Aid</label>
-                <select
+                <PrismSelect
                   value={selectedVisualAidId}
                   onChange={(e) => setSelectedVisualAidId(e.target.value as VisualAidId)}
                   className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
@@ -628,7 +629,7 @@ export function VirtualClassroomTab() {
                       {aid.shortLabel} — {aid.strandTag}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Optional Custom Pupil Instruction</label>

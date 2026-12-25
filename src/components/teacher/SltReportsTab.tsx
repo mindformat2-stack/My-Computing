@@ -47,6 +47,7 @@ import { UnitAndTermReportsPanel } from './UnitAndTermReportsPanel';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { BsoDeepDivePanel } from './BsoDeepDivePanel';
 import { YearGroupRagChart } from './YearGroupRagChart';
+import { PrismSelect } from '../shared/PrismSelect';
 
 type ReportViewMode = 'slt' | 'dossier' | 'bulk' | 'unit-term';
 
@@ -586,7 +587,7 @@ export function SltReportsTab() {
         <div className="flex flex-wrap items-center gap-2.5">
           {mode === 'slt' ? (
             <>
-              <select
+              <PrismSelect
                 aria-label="Filter SLT report by Year Group"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value as 'All KS2' | YearGroup)}
@@ -597,8 +598,8 @@ export function SltReportsTab() {
                     {yg === 'All KS2' ? 'All Years (Y3–Y6)' : yg}
                   </option>
                 ))}
-              </select>
-              <select
+              </PrismSelect>
+              <PrismSelect
                 aria-label="Filter SLT report by Term"
                 value={selectedTerm}
                 onChange={(e) =>
@@ -611,11 +612,11 @@ export function SltReportsTab() {
                     {t}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </>
           ) : mode === 'dossier' ? (
             <>
-              <select
+              <PrismSelect
                 aria-label="Filter pupil dossier by Year Group"
                 value={dossierYearFilter}
                 onChange={(e) => setDossierYearFilter(e.target.value as YearGroup)}
@@ -626,8 +627,8 @@ export function SltReportsTab() {
                     {yg}
                   </option>
                 ))}
-              </select>
-              <select
+              </PrismSelect>
+              <PrismSelect
                 aria-label="Filter pupils by class"
                 value={dossierClassFilter}
                 onChange={(e) => setDossierClassFilter(e.target.value)}
@@ -638,8 +639,8 @@ export function SltReportsTab() {
                     Class {cls}
                   </option>
                 ))}
-              </select>
-              <select
+              </PrismSelect>
+              <PrismSelect
                 aria-label="Select pupil for progress dossier"
                 value={selectedPupilCode}
                 onChange={(e) => setSelectedPupilCode(e.target.value)}
@@ -650,7 +651,7 @@ export function SltReportsTab() {
                     {p.displayName} ({p.code})
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </>
           ) : null}
 
@@ -1329,7 +1330,7 @@ export function SltReportsTab() {
                   <label htmlFor="digest-unit-select" className="block text-xs font-bold text-slate-700 mb-1">
                     Curriculum Unit (Word Wall Source)
                   </label>
-                  <select
+                  <PrismSelect
                     id="digest-unit-select"
                     value={selectedDigestUnit.id}
                     onChange={(e) => setDigestUnitId(e.target.value)}
@@ -1340,7 +1341,7 @@ export function SltReportsTab() {
                         {u.yearGroup} · {u.title}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
                 <div>
                   <label htmlFor="digest-class-label" className="block text-xs font-bold text-slate-700 mb-1">
@@ -1467,7 +1468,7 @@ export function SltReportsTab() {
                   <label htmlFor="star-pupil-select" className="block text-xs font-bold text-slate-700 mb-1">
                     Select Pupil
                   </label>
-                  <select
+                  <PrismSelect
                     id="star-pupil-select"
                     value={selectedStarPupil.code}
                     onChange={(e) => setStarPupilCode(e.target.value)}
@@ -1478,7 +1479,7 @@ export function SltReportsTab() {
                         {s.displayName} ({s.className} · {s.yearGroup})
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
                 <div>
                   <label htmlFor="star-reason-input" className="block text-xs font-bold text-slate-700 mb-1">

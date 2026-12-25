@@ -18,6 +18,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { PrismSelect } from './PrismSelect';
 
 /* ============================================================================
  * 1. Y5 U3 — VIRTUAL CRUMBLE PHYSICAL COMPUTING WORKBENCH (NO HARDWARE NEEDED)
@@ -608,7 +609,7 @@ export function InteractiveFlatFileDatabaseLab() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <select
+        <PrismSelect
           aria-label="Filter by category"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value as 'All' | 'Culture' | 'Heritage' | 'Nature')}
@@ -618,7 +619,7 @@ export function InteractiveFlatFileDatabaseLab() {
           <option value="Culture">Category = Culture</option>
           <option value="Heritage">Category = Heritage</option>
           <option value="Nature">Category = Nature</option>
-        </select>
+        </PrismSelect>
 
         <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-bold text-slate-700">
           <input

@@ -2,8 +2,6 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   ExternalLink,
   Hand,
   Radio,
@@ -12,6 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
+import { magicSoundFx } from '../../utils/magicSoundFx';
+import { PrismCollapseBody, PrismExpandOrb } from '../shared/PrismExpandable';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student, VirtualPushedActivity } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
@@ -235,18 +235,26 @@ export function PupilVirtualClassroomBar({
 
             <button
               type="button"
-              onClick={() => setCollapsed((c) => !c)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              data-custom-sfx="true"
+              onClick={() =>
+                setCollapsed((c) => {
+                  const next = !c;
+                  if (next) magicSoundFx.playHoloCollapse();
+                  else magicSoundFx.playHoloExpand();
+                  return next;
+                })
+              }
+              className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]/40"
+              aria-expanded={!collapsed}
               aria-label={collapsed ? 'Expand Virtual Classroom panel' : 'Collapse Virtual Classroom panel'}
             >
-              {collapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+              <PrismExpandOrb open={!collapsed} accent="cobalt" size="sm" />
             </button>
           </div>
         </div>
 
         {/* Expanded Live Classroom Body: Whiteboard + Pushed Activity + Live Assessment Poll */}
-        {!collapsed && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-1">
+        <PrismCollapseBody open={!collapsed} className="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-1">
             {/* Live Whiteboard & Checklist */}
             <div className="lg:col-span-5 rounded-xl border border-blue-200 bg-white p-3.5 space-y-2 text-xs">
               <div className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
@@ -367,8 +375,7 @@ export function PupilVirtualClassroomBar({
                 </div>
               )}
             </div>
-          </div>
-        )}
+        </PrismCollapseBody>
 
         {/* Inline Pushed Simulator Drawer so pupils can run ANY pushed unit simulator right inside the live class */}
         {openInlineSimulator && pushedUnit && pushedLesson && (

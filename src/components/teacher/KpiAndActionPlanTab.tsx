@@ -22,6 +22,7 @@ import {
 } from '../../utils/longitudinalAnalyticsEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface KpiAndActionPlanTabProps {
   teacherName: string;
@@ -289,7 +290,7 @@ export function KpiAndActionPlanTab({
               ))}
             </div>
 
-            <select
+            <PrismSelect
               value={yearFilter}
               onChange={(e) => setYearFilter(e.target.value as YearGroup | 'All KS2')}
               className="studio-input py-1.5 px-3 text-xs font-bold"
@@ -299,10 +300,10 @@ export function KpiAndActionPlanTab({
                   {yg}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
 
             {scope === 'term' && (
-              <select
+              <PrismSelect
                 value={termFilter}
                 onChange={(e) => setTermFilter(e.target.value as TermId)}
                 className="studio-input py-1.5 px-3 text-xs font-bold"
@@ -312,11 +313,11 @@ export function KpiAndActionPlanTab({
                     {t}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             )}
 
             {scope === 'unit' && (
-              <select
+              <PrismSelect
                 value={effectiveUnitId}
                 onChange={(e) => setUnitId(e.target.value)}
                 className="studio-input py-1.5 px-3 text-xs font-bold max-w-[260px]"
@@ -326,7 +327,7 @@ export function KpiAndActionPlanTab({
                     {u.yearGroup} · {u.title}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             )}
           </div>
 
@@ -666,7 +667,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Ofsted / BSO Inspection Area</label>
-                  <select
+                  <PrismSelect
                     value={planOfstedArea}
                     onChange={(e) =>
                       setPlanOfstedArea(e.target.value as NonNullable<ActionPlanItem['ofstedArea']>)
@@ -679,7 +680,7 @@ export function KpiAndActionPlanTab({
                     <option value="Behaviour & Attitudes">Behaviour &amp; Attitudes</option>
                     <option value="Personal Development & E-Safety">Personal Development &amp; E-Safety</option>
                     <option value="Leadership & Management">Leadership &amp; Management</option>
-                  </select>
+                  </PrismSelect>
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">School Development Plan (SDP) Link</label>
@@ -696,7 +697,7 @@ export function KpiAndActionPlanTab({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Linked Live KPI</label>
-                  <select
+                  <PrismSelect
                     value={planKpiKey}
                     onChange={(e) => setPlanKpiKey(e.target.value)}
                     className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
@@ -706,7 +707,7 @@ export function KpiAndActionPlanTab({
                         {k.label} (Now {k.value}{k.unitSuffix})
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Target KPI &amp; Review Date</label>
@@ -868,7 +869,7 @@ export function KpiAndActionPlanTab({
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <select
+                        <PrismSelect
                           value={plan.status}
                           onChange={(e) =>
                             dataService.upsertActionPlan({
@@ -883,7 +884,7 @@ export function KpiAndActionPlanTab({
                           <option value="on-track">On Track</option>
                           <option value="at-risk">At Risk</option>
                           <option value="completed">Completed</option>
-                        </select>
+                        </PrismSelect>
                         <button
                           type="button"
                           onClick={() => {
@@ -1033,7 +1034,7 @@ export function KpiAndActionPlanTab({
                             <label className="block font-bold text-slate-700 mb-1">
                               BSO Impact Rating
                             </label>
-                            <select
+                            <PrismSelect
                               value={evalForm.impactRating}
                               onChange={(e) =>
                                 setEvalForm((f) => ({
@@ -1047,7 +1048,7 @@ export function KpiAndActionPlanTab({
                               <option value="Good">Good</option>
                               <option value="Developing">Developing</option>
                               <option value="Needs Focus">Needs Focus</option>
-                            </select>
+                            </PrismSelect>
                           </div>
                         </div>
                         <textarea

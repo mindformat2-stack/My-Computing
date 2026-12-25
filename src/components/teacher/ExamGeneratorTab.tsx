@@ -38,6 +38,7 @@ import {
 } from '../../utils/examTemplateEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface ExamGeneratorTabProps {
   teacherName: string;
@@ -325,7 +326,7 @@ export function ExamGeneratorTab({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
           <div>
             <label className="block font-bold text-slate-700 mb-1">Year Group</label>
-            <select
+            <PrismSelect
               value={yearGroup}
               onChange={(e) => setYearGroup(e.target.value as YearGroup)}
               className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
@@ -335,12 +336,12 @@ export function ExamGeneratorTab({
                   {yg}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           <div>
             <label className="block font-bold text-slate-700 mb-1">Coverage Scope</label>
-            <select
+            <PrismSelect
               value={scope}
               onChange={(e) => setScope(e.target.value as 'unit' | 'term' | 'year')}
               className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
@@ -348,13 +349,13 @@ export function ExamGeneratorTab({
               <option value="unit">Single Unit</option>
               <option value="term">Full Term (2 Units)</option>
               <option value="year">Whole Year (6 Units)</option>
-            </select>
+            </PrismSelect>
           </div>
 
           {scope === 'unit' && (
             <div className="lg:col-span-2">
               <label className="block font-bold text-slate-700 mb-1">Curriculum Unit</label>
-              <select
+              <PrismSelect
                 value={effectiveUnitId}
                 onChange={(e) => setUnitId(e.target.value)}
                 className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
@@ -364,14 +365,14 @@ export function ExamGeneratorTab({
                     {u.term} · {u.title}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
           )}
 
           {scope === 'term' && (
             <div className="lg:col-span-2">
               <label className="block font-bold text-slate-700 mb-1">Academic Term</label>
-              <select
+              <PrismSelect
                 value={term}
                 onChange={(e) => setTerm(e.target.value as TermId)}
                 className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
@@ -381,7 +382,7 @@ export function ExamGeneratorTab({
                     {t}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
           )}
 
@@ -395,7 +396,7 @@ export function ExamGeneratorTab({
 
           <div>
             <label className="block font-bold text-slate-700 mb-1">Exam Type</label>
-            <select
+            <PrismSelect
               value={examType}
               onChange={(e) =>
                 setExamType(e.target.value as 'theoretical' | 'practical' | 'combined')
@@ -405,13 +406,13 @@ export function ExamGeneratorTab({
               <option value="combined">Combined (Theory + Practical)</option>
               <option value="theoretical">Theoretical Only</option>
               <option value="practical">Practical Lab Only</option>
-            </select>
+            </PrismSelect>
           </div>
 
           <div>
             <label className="block font-bold text-slate-700 mb-1">Tier &amp; Mins</label>
             <div className="flex gap-1.5">
-              <select
+              <PrismSelect
                 value={tier}
                 onChange={(e) =>
                   setTier(e.target.value as 'foundation' | 'core' | 'stretch' | 'mixed')
@@ -422,7 +423,7 @@ export function ExamGeneratorTab({
                 <option value="core">Core</option>
                 <option value="stretch">Greater Depth</option>
                 <option value="mixed">Mixed</option>
-              </select>
+              </PrismSelect>
               <input
                 type="number"
                 min={15}
@@ -517,7 +518,7 @@ export function ExamGeneratorTab({
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50/70 px-3 py-1.5 text-xs">
               <ShieldAlert className="h-4 w-4 text-amber-800 shrink-0" />
               <span className="font-bold text-amber-950">Lab Exam Focus Mode:</span>
-              <select
+              <PrismSelect
                 value={activeLockdownClass}
                 onChange={(e) => setLockdownClass(e.target.value)}
                 className="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-bold"
@@ -527,7 +528,7 @@ export function ExamGeneratorTab({
                     Class {c}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
               <button
                 type="button"
                 onClick={() => {

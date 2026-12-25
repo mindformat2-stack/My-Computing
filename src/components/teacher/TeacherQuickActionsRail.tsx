@@ -21,6 +21,7 @@ import type {
 } from '../../types/afl';
 import { getLivePeriodStatus, isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface TeacherQuickActionsRailProps {
   onOpenStudentProfile: (studentCode: string, focusLessonId?: string) => void;
@@ -302,7 +303,7 @@ export function TeacherQuickActionsRail({
           <div className="space-y-1.5 pt-1 border-t border-slate-100">
             <label className="block text-[10px] font-bold text-slate-600">
               Target Class
-              <select
+              <PrismSelect
                 value={focusScopeClass}
                 onChange={(e) => setFocusScopeClass(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 focus:border-[#2554D4] focus:outline-none"
@@ -313,7 +314,7 @@ export function TeacherQuickActionsRail({
                     Class {cls} only
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </label>
 
             <label className="flex items-start gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
@@ -404,7 +405,7 @@ export function TeacherQuickActionsRail({
                 Per-Class Override
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                <select
+                <PrismSelect
                   value={selectedOverrideClass}
                   onChange={(e) => setSelectedOverrideClass(e.target.value)}
                   aria-label="Select class for out-of-hours override"
@@ -415,8 +416,8 @@ export function TeacherQuickActionsRail({
                       Class {cls}
                     </option>
                   ))}
-                </select>
-                <select
+                </PrismSelect>
+                <PrismSelect
                   value={currentClassOverride}
                   onChange={(e) =>
                     handleClassOverrideChange(
@@ -430,7 +431,7 @@ export function TeacherQuickActionsRail({
                   <option value="inherit">Inherit Global</option>
                   <option value="independent-only">Independent Only</option>
                   <option value="full-lesson-pack">Full Pack</option>
-                </select>
+                </PrismSelect>
               </div>
 
               {activeClassOverrides.length > 0 && (

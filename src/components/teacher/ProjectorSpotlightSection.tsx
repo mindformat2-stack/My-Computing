@@ -36,6 +36,7 @@ import {
   LUXURY_TIMER_PRESETS,
   type ClassroomTimerController,
 } from './LuxuryClassroomTimer';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface LessonOralQuestion {
   id: string;
@@ -618,7 +619,7 @@ export function ProjectorSpotlightSection({
               {isSpinning ? 'Choosing Student...' : 'Pick Random Student'}
             </button>
 
-            <select
+            <PrismSelect
               aria-label="Choose a specific student"
               value={spotlightCode}
               onChange={(e) => handleManualSelect(e.target.value)}
@@ -631,7 +632,7 @@ export function ProjectorSpotlightSection({
                   {pupil.displayName}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           {/* Spotlighted Student Card */}

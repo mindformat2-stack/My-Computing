@@ -4,6 +4,7 @@ import { getStrandColorHex } from '../../data/brandStudioLinks';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { TermId, Unit, YearGroup } from '../../types/afl';
 import { sortUnitsForTerm } from '../../utils/classroomGovernance';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEARS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const TERMS: TermId[] = ['Term 1', 'Term 2', 'Term 3'];
@@ -184,7 +185,7 @@ export function UnitTermSequenceManager() {
                           >
                             Assigned Term:
                           </label>
-                          <select
+                          <PrismSelect
                             id={`unit-term-${unit.id}`}
                             value={unit.term}
                             onChange={(e) => handleMoveTerm(unit, e.target.value as TermId)}
@@ -195,7 +196,7 @@ export function UnitTermSequenceManager() {
                                 {t}
                               </option>
                             ))}
-                          </select>
+                          </PrismSelect>
                         </div>
                       </div>
                     );

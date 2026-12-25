@@ -21,6 +21,7 @@ import { dataService } from '../../services/dataService';
 import type { Student, YearGroup } from '../../types/afl';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface PupilCodesDirectoryModalProps {
   open: boolean;
@@ -674,7 +675,7 @@ export function PupilCodesDirectoryModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              <select
+              <PrismSelect
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as 'class-name' | 'name' | 'code')}
                 aria-label="Sort pupils"
@@ -683,7 +684,7 @@ export function PupilCodesDirectoryModal({
                 <option value="class-name">Sort: Class &amp; Name</option>
                 <option value="name">Sort: Name A–Z</option>
                 <option value="code">Sort: Passcode</option>
-              </select>
+              </PrismSelect>
 
               <button
                 type="button"

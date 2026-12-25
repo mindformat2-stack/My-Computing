@@ -25,6 +25,7 @@ import type { RagRating, Student, YearGroup } from '../../types/afl';
 import { OBSERVATION_CHIPS } from '../../utils/phase4ClassroomEngine';
 import { printDomElement } from '../../utils/printHelper';
 import { EducatorAttribution, FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const PC_FAULT_PRESETS = [
   'No Mouse',
@@ -895,7 +896,7 @@ export function LabSeatingPlanPanel({
                           </div>
 
                           {/* Direct Pupil Assignment Dropdown (from Uploaded Class List) */}
-                          <select
+                          <PrismSelect
                             aria-label={`Assign student to ${pcLabel} in Class ${selectedClass}`}
                             value={assignedCode}
                             onChange={(e) => handleAssignPc(pcNumber, e.target.value)}
@@ -915,7 +916,7 @@ export function LabSeatingPlanPanel({
                                 </option>
                               );
                             })}
-                          </select>
+                          </PrismSelect>
                         </div>
                       );
                     })}
@@ -997,7 +998,7 @@ export function LabSeatingPlanPanel({
                           </div>
                         </div>
 
-                        <select
+                        <PrismSelect
                           aria-label={`Assign PC number to ${pupil.displayName}`}
                           value={currentPc ? String(currentPc) : ''}
                           onChange={(e) => {
@@ -1028,7 +1029,7 @@ export function LabSeatingPlanPanel({
                               </option>
                             );
                           })}
-                        </select>
+                        </PrismSelect>
                       </div>
                     );
                   })}

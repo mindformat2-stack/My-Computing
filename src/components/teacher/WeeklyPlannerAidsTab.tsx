@@ -51,6 +51,7 @@ import {
   TeacherScratchBoardStrip,
 } from '../shared/ScratchVisualStudio';
 import { Year3OnlineSafetyCharter } from '../shared/Year3OnlineSafetyCharter';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -497,7 +498,7 @@ export function WeeklyPlannerAidsTab() {
                 <label htmlFor="preview-date-select" className="font-medium text-slate-600">
                   Calendar Date:
                 </label>
-                <select
+                <PrismSelect
                   id="preview-date-select"
                   value={schedule.simulatedDate ?? ''}
                   onChange={(e) =>
@@ -512,7 +513,7 @@ export function WeeklyPlannerAidsTab() {
                       {p.label}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
                 <span className="text-slate-500">
                   Active date: <strong className="font-mono text-slate-800">{refDateInfo.isoDate}</strong>
                   {refDateInfo.isSimulated ? ' (Preview)' : refDateInfo.isPreTermFloor ? ' (Term 1 W1 floor)' : ' (Live)'}
@@ -523,7 +524,7 @@ export function WeeklyPlannerAidsTab() {
                 <label htmlFor="manual-week-cap" className="font-medium text-slate-600">
                   Unlock up to:
                 </label>
-                <select
+                <PrismSelect
                   id="manual-week-cap"
                   value={manualWeekCap}
                   onChange={(e) =>
@@ -536,7 +537,7 @@ export function WeeklyPlannerAidsTab() {
                       Week {w} (Weeks 1–{w} accessible at home)
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
             )}
           </div>
@@ -727,7 +728,7 @@ export function WeeklyPlannerAidsTab() {
                         <ArrowDown className="h-3.5 w-3.5" />
                       </button>
 
-                      <select
+                      <PrismSelect
                         aria-label={`Move ${lesson.title} to week`}
                         value={lessonIdx}
                         onChange={(e) => handleMoveToWeekIndex(lesson.id, Number(e.target.value))}
@@ -738,7 +739,7 @@ export function WeeklyPlannerAidsTab() {
                             Wk {ts.week.teachingWeekNumber}
                           </option>
                         ))}
-                      </select>
+                      </PrismSelect>
 
                       <button
                         type="button"
@@ -950,7 +951,7 @@ export function WeeklyPlannerAidsTab() {
                           <label htmlFor="aid-class-select" className="block text-[11px] font-semibold text-slate-600">
                             Class
                           </label>
-                          <select
+                          <PrismSelect
                             id="aid-class-select"
                             value={selectedClass}
                             onChange={(e) => setSelectedClass(e.target.value)}
@@ -961,14 +962,14 @@ export function WeeklyPlannerAidsTab() {
                                 {cls} ({db.students.filter((s) => s.active && s.className === cls).length} pupils)
                               </option>
                             ))}
-                          </select>
+                          </PrismSelect>
                         </div>
 
                         <div>
                           <label htmlFor="aid-pupil-select" className="block text-[11px] font-semibold text-slate-600">
                             Specific Pupil (Full Name)
                           </label>
-                          <select
+                          <PrismSelect
                             id="aid-pupil-select"
                             value={selectedPupilCode}
                             onChange={(e) => setSelectedPupilCode(e.target.value)}
@@ -979,7 +980,7 @@ export function WeeklyPlannerAidsTab() {
                                 {p.displayName} ({p.code})
                               </option>
                             ))}
-                          </select>
+                          </PrismSelect>
                         </div>
                       </div>
 
@@ -1215,7 +1216,7 @@ export function WeeklyPlannerAidsTab() {
                           className="studio-input w-full py-2 text-xs bg-white"
                         />
                         <div className="grid grid-cols-2 gap-2">
-                          <select
+                          <PrismSelect
                             value={resKind}
                             onChange={(e) =>
                               setResKind(e.target.value as LessonResourceLink['kind'])
@@ -1227,7 +1228,7 @@ export function WeeklyPlannerAidsTab() {
                             <option value="video">Video Walkthrough</option>
                             <option value="interactive">Interactive Tool</option>
                             <option value="other">Other Resource</option>
-                          </select>
+                          </PrismSelect>
                           <input
                             type="text"
                             placeholder="Optional short note"

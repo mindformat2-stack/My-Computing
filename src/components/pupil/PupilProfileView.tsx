@@ -37,6 +37,7 @@ import {
 import { AvatarPhotoPicker } from '../shared/AvatarPhotoPicker';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { EducatorAttribution, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 interface PupilProfileViewProps {
   student: Student;
@@ -628,7 +629,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 >
                   School House / Team
                 </label>
-                <select
+                <PrismSelect
                   id="pupil-house"
                   value={draft.houseTeam ?? ''}
                   onChange={(e) =>
@@ -646,7 +647,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       {SCHOOL_HOUSES[house].name} ({SCHOOL_HOUSES[house].colourName})
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
 
               <div>
@@ -656,7 +657,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 >
                   Favourite Computing Topic
                 </label>
-                <select
+                <PrismSelect
                   id="pupil-fav-topic"
                   value={draft.favouriteTopic ?? ''}
                   onChange={(e) =>
@@ -674,7 +675,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       {topic}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
 
               <div>
@@ -684,7 +685,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 >
                   Favourite Computing Tool
                 </label>
-                <select
+                <PrismSelect
                   id="pupil-fav-tool"
                   value={draft.favouriteTool ?? ''}
                   onChange={(e) =>
@@ -702,7 +703,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       {tool}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
             </div>
 

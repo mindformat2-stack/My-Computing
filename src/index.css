@@ -2300,6 +2300,7 @@ select:not(.no-glass):focus {
 [data-high-contrast='true'] header.sticky,
 [data-high-contrast='true'] .glass-label,
 [data-high-contrast='true'] .glass-chip,
+[data-high-contrast='true'] .prism-select-trigger,
 [data-high-contrast='true'] input:not([type='checkbox']):not([type='radio']):not([type='range']),
 [data-high-contrast='true'] textarea,
 [data-high-contrast='true'] select {
@@ -2311,12 +2312,35 @@ select:not(.no-glass):focus {
   border-color: #111827 !important;
 }
 
+.prism-select-trigger {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(247, 246, 242, 0.66) 100%
+  );
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  box-shadow:
+    0 2px 10px rgba(17, 24, 39, 0.045),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.prism-select-trigger:hover:not(:disabled) {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(238, 243, 255, 0.82) 100%
+  );
+  border-color: rgba(37, 84, 212, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .liquid-glass-pro::after,
   .mc-prism-petal,
   .mc-prism-sheen,
   .prism-silk-ribbon-a,
   .prism-silk-ribbon-b,
+  .prism-expand-spine,
   .pathway-beam-flow,
   .pathway-current-beacon,
   .pathway-current-ring,

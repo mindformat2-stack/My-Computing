@@ -6,6 +6,7 @@ import type { BugQuestion, MatchPair, QuizQuestion, SequenceQuestion, YearGroup 
 import { isBugQuestion, isMatchPair, isQuizQuestion, isSequenceQuestion } from '../../utils/aflHelpers';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -191,7 +192,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div>
           <label className="block font-bold text-slate-700 mb-1">Year Group</label>
-          <select
+          <PrismSelect
             value={selectedYear}
             onChange={(e) => {
               setSelectedYear(e.target.value as YearGroup);
@@ -205,11 +206,11 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
                 {yg}
               </option>
             ))}
-          </select>
+          </PrismSelect>
         </div>
         <div>
           <label className="block font-bold text-slate-700 mb-1">Curriculum Unit</label>
-          <select
+          <PrismSelect
             value={activeUnit?.id ?? ''}
             onChange={(e) => {
               setSelectedUnitId(e.target.value);
@@ -222,11 +223,11 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
                 {u.term} · {u.title}
               </option>
             ))}
-          </select>
+          </PrismSelect>
         </div>
         <div>
           <label className="block font-bold text-slate-700 mb-1">Lesson</label>
-          <select
+          <PrismSelect
             value={activeLesson?.id ?? ''}
             onChange={(e) => setSelectedLessonId(e.target.value)}
             className="studio-input w-full py-2 px-3 text-xs font-bold"
@@ -236,7 +237,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
                 L{l.lessonNumber}: {l.title}
               </option>
             ))}
-          </select>
+          </PrismSelect>
         </div>
       </div>
 

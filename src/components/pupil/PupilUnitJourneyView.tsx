@@ -1,10 +1,10 @@
+import { PrismCollapseBody, PrismExpandOrb } from '../shared/PrismExpandable';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 import {
   ArrowUpRight,
   Award,
   BookOpen,
   CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Diamond,
   Lock,
   Presentation,
@@ -359,26 +359,31 @@ export function PupilUnitJourneyView({
 
                   <button
                     type="button"
+                    data-custom-sfx="true"
                     onClick={() =>
-                      setExpandedLessons((prev) => ({
-                        ...prev,
-                        [lesson.id]: !isExpanded,
-                      }))
+                      setExpandedLessons((prev) => {
+                        const next = !isExpanded;
+                        if (next) magicSoundFx.playHoloExpand();
+                        else magicSoundFx.playHoloCollapse();
+                        return {
+                          ...prev,
+                          [lesson.id]: next,
+                        };
+                      })
                     }
+                    aria-expanded={isExpanded}
                     aria-label={isExpanded ? 'Collapse lesson details' : 'Expand lesson details'}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                    className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]/40"
                   >
-                    {isExpanded ? (
-                      <ChevronUp className="h-4 w-4" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" />
-                    )}
+                    <PrismExpandOrb open={isExpanded} accent="cobalt" size="sm" />
                   </button>
                 </div>
               </div>
 
-              {isExpanded && (
-                <div className="border-t border-slate-100 px-6 py-4 space-y-3">
+              <PrismCollapseBody
+                open={isExpanded}
+                className="border-t border-slate-200/70 px-6 py-4 space-y-3"
+              >
                   {isAbsent && (
                     <p className="text-xs text-amber-800 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 leading-relaxed">
                       You were marked absent for this lesson. Use its Home Guide in your Weekly
@@ -446,8 +451,7 @@ export function PupilUnitJourneyView({
                       );
                     })}
                   </div>
-                </div>
-              )}
+              </PrismCollapseBody>
             </div>
           );
         })}

@@ -1,5 +1,7 @@
-import { Award, Check, ChevronDown, ChevronUp, Printer, Trophy, X } from 'lucide-react';
+import { Award, Check, Printer, Trophy, X } from 'lucide-react';
 import { useState } from 'react';
+import { magicSoundFx } from '../../utils/magicSoundFx';
+import { PrismExpandOrb } from '../shared/PrismExpandable';
 import { HOUSE_STYLE_CRESTS } from '../../data/houseStyleAssets';
 import { dataService } from '../../services/dataService';
 import type { Student } from '../../types/afl';
@@ -268,14 +270,18 @@ export function PupilBadgeDock({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/90 bg-white/90 px-4 py-2 shadow-2xs">
             <button
               type="button"
-              onClick={() => updateCollapsed(false)}
-              className="inline-flex items-center gap-2 rounded-full border border-[#2554D4]/30 bg-[#EEF3FF] px-3.5 py-1 text-xs font-extrabold text-[#111827] hover:bg-blue-100 transition-all"
+              data-custom-sfx="true"
+              onClick={() => {
+                magicSoundFx.playHoloExpand();
+                updateCollapsed(false);
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-[#2554D4]/30 bg-[#EEF3FF]/85 backdrop-blur-md px-3 py-1 text-xs font-extrabold text-[#111827] hover:bg-blue-100 transition-all"
             >
               <Award className="h-4 w-4 text-[#D98A16]" />
               <span>
                 My Visual Badges ({earnedCount}/{badges.length})
               </span>
-              <ChevronUp className="h-3.5 w-3.5 text-[#2554D4]" />
+              <PrismExpandOrb open={false} accent="cobalt" size="sm" />
             </button>
             <button
               type="button"
@@ -287,8 +293,8 @@ export function PupilBadgeDock({
           </div>
         ) : (
           /* Expanded Visual Badges Dock */
-          <div className="rounded-2xl border-2 border-[#2554D4]/30 bg-white/95 px-3 py-2 shadow-md">
-            <div className="flex items-center gap-2 sm:gap-3">
+          <div className="liquid-glass-pro rounded-2xl border-2 border-[#2554D4]/30 px-3 py-2 shadow-md">
+            <div className="relative z-10 flex items-center gap-2 sm:gap-3">
               {/* Left Badge Counter */}
               <button
                 type="button"
@@ -369,15 +375,17 @@ export function PupilBadgeDock({
                 )}
                 <button
                   type="button"
+                  data-custom-sfx="true"
                   onClick={() => {
+                    magicSoundFx.playHoloCollapse();
                     setSelectedBadge(null);
                     updateCollapsed(true);
                   }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
+                  className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]/40"
                   title="Minimise Badges Bar"
                   aria-label="Minimise Badges Bar"
                 >
-                  <ChevronDown className="h-4 w-4" />
+                  <PrismExpandOrb open accent="cobalt" size="sm" />
                 </button>
               </div>
             </div>

@@ -19,6 +19,7 @@ import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { resolveStudentHouse, SCHOOL_HOUSE_LIST } from '../../utils/profileHelpers';
 import { FourStrandBar, HouseStyleIcon, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const HOUSES = SCHOOL_HOUSE_LIST.map((h) => ({
   id: h.id,
@@ -358,7 +359,7 @@ export function PlenaryRaceAndCoverPanel() {
           <div className="flex flex-wrap items-center gap-2">
             {!race?.active ? (
               <>
-                <select
+                <PrismSelect
                   aria-label="Select unit for Plenary Race"
                   value={effectiveRaceUnitId}
                   onChange={(e) => setRaceUnitId(e.target.value)}
@@ -369,8 +370,8 @@ export function PlenaryRaceAndCoverPanel() {
                       {u.yearGroup} · {u.title}
                     </option>
                   ))}
-                </select>
-                <select
+                </PrismSelect>
+                <PrismSelect
                   aria-label="Select Plenary Race audience scope"
                   value={raceTargetScope}
                   onChange={(e) => setRaceTargetScope(e.target.value as 'all' | 'year' | 'class')}
@@ -379,7 +380,7 @@ export function PlenaryRaceAndCoverPanel() {
                   <option value="year">Unit Year Group</option>
                   <option value="class">Class {effectiveCoverClassName || 'Selected'}</option>
                   <option value="all">All KS2</option>
-                </select>
+                </PrismSelect>
                 <button
                   type="button"
                   onClick={handleLaunchRace}
@@ -503,7 +504,7 @@ export function PlenaryRaceAndCoverPanel() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <select
+            <PrismSelect
               aria-label="Select class for Cover Pack"
               value={effectiveCoverClassName}
               onChange={(e) => setCoverClassName(e.target.value)}
@@ -514,7 +515,7 @@ export function PlenaryRaceAndCoverPanel() {
                   Class {c.className} ({c.yearGroup})
                 </option>
               ))}
-            </select>
+            </PrismSelect>
             <button
               type="button"
               onClick={handlePrintCoverPack}

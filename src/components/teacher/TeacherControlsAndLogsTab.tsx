@@ -46,6 +46,7 @@ import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { DslSafeguardingPanel } from './DslSafeguardingPanel';
 import { PupilActivityLogsPanel } from './PupilActivityLogsPanel';
 import { StaffAndGovernancePanel } from './StaffAndGovernancePanel';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -555,7 +556,7 @@ export function TeacherControlsAndLogsTab({
                   Active Term &amp; Unlock Mode
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <select
+                  <PrismSelect
                     value={db.settings.schedule.activeTerm}
                     onChange={(e) => {
                       dataService.updateScheduleSettings({ activeTerm: e.target.value as TermId });
@@ -567,8 +568,8 @@ export function TeacherControlsAndLogsTab({
                     <option value="Term 1">Term 1</option>
                     <option value="Term 2">Term 2</option>
                     <option value="Term 3">Term 3</option>
-                  </select>
-                  <select
+                  </PrismSelect>
+                  <PrismSelect
                     value={db.settings.schedule.unlockMode}
                     onChange={(e) => {
                       dataService.updateScheduleSettings({
@@ -583,7 +584,7 @@ export function TeacherControlsAndLogsTab({
                   >
                     <option value="calendar-auto">Calendar</option>
                     <option value="manual">Manual</option>
-                  </select>
+                  </PrismSelect>
                 </div>
               </label>
 
@@ -592,7 +593,7 @@ export function TeacherControlsAndLogsTab({
                   Auto-Lock &amp; Ramadan Mode
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
-                  <select
+                  <PrismSelect
                     value={db.settings.schedule.teacherAutoLockMinutes ?? 10}
                     onChange={(e) => {
                       const mins = Number(e.target.value) as 5 | 10 | 15;
@@ -605,7 +606,7 @@ export function TeacherControlsAndLogsTab({
                     <option value={5}>Lock: 5m</option>
                     <option value={10}>Lock: 10m</option>
                     <option value={15}>Lock: 15m</option>
-                  </select>
+                  </PrismSelect>
                   <button
                     type="button"
                     onClick={() => {
@@ -886,7 +887,7 @@ export function TeacherControlsAndLogsTab({
               {forceScope === 'class' ? 'Choose Class' : 'Choose Year Group'}
             </label>
             {forceScope === 'class' ? (
-              <select
+              <PrismSelect
                 value={forceClass}
                 onChange={(e) => setForceClass(e.target.value)}
                 className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
@@ -896,9 +897,9 @@ export function TeacherControlsAndLogsTab({
                     Class {c}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             ) : (
-              <select
+              <PrismSelect
                 value={forceYear}
                 onChange={(e) => setForceYear(e.target.value as YearGroup)}
                 className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
@@ -908,7 +909,7 @@ export function TeacherControlsAndLogsTab({
                     {yg}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             )}
           </div>
 
@@ -916,7 +917,7 @@ export function TeacherControlsAndLogsTab({
             <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
               Unit ({derivedForceYear})
             </label>
-            <select
+            <PrismSelect
               value={effectiveForceUnitId}
               onChange={(e) => setSelectedForceUnitId(e.target.value)}
               className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
@@ -926,14 +927,14 @@ export function TeacherControlsAndLogsTab({
                   Unit {u.unitNumber}: {u.title}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           <div>
             <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
               Lesson to Show
             </label>
-            <select
+            <PrismSelect
               value={effectiveForceLessonId}
               onChange={(e) => setSelectedForceLessonId(e.target.value)}
               className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
@@ -943,7 +944,7 @@ export function TeacherControlsAndLogsTab({
                   Lesson {l.lessonNumber}: {l.title}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
         </div>
 
@@ -1084,7 +1085,7 @@ export function TeacherControlsAndLogsTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <PrismSelect
               value={controlScope}
               onChange={(e) => setControlScope(e.target.value)}
               className="rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 focus:border-[#0F8B6D] focus:outline-none"
@@ -1098,7 +1099,7 @@ export function TeacherControlsAndLogsTab({
                   </option>
                 );
               })}
-            </select>
+            </PrismSelect>
             {hasClassOverride && (
               <button
                 type="button"
@@ -1121,7 +1122,7 @@ export function TeacherControlsAndLogsTab({
               Keep the class together on one step during lessons, or allow Self-Paced progression. Home Mode is always self-paced.
             </p>
           </div>
-          <select
+          <PrismSelect
             aria-label="Live lesson step pacing"
             value={effectiveControls.guidedStepPacing ?? 'self-paced'}
             onChange={(e) =>
@@ -1142,7 +1143,7 @@ export function TeacherControlsAndLogsTab({
             <option value="step-3">Hold at Step 3 — Practice Lab</option>
             <option value="step-4">Hold at Step 4 — Self-Check</option>
             <option value="step-5">Hold at Step 5 — Quiz &amp; Reflect</option>
-          </select>
+          </PrismSelect>
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -1197,7 +1198,7 @@ export function TeacherControlsAndLogsTab({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <PrismSelect
               value={effectiveControls.deviceLockMode ?? 'auto'}
               aria-label="Device lock duration"
               onChange={(e) =>
@@ -1222,7 +1223,7 @@ export function TeacherControlsAndLogsTab({
               <option value="60">60 minutes</option>
               <option value="until_unlock">Until Teacher Unlocks</option>
               <option value="off">Off</option>
-            </select>
+            </PrismSelect>
             <button
               type="button"
               onClick={() => {
@@ -1252,7 +1253,7 @@ export function TeacherControlsAndLogsTab({
               Force every pupil in this scope to practise at one level, or leave on Pupil Choice.
             </p>
           </div>
-          <select
+          <PrismSelect
             value={effectiveControls.lockedAbilityTier ?? 'auto'}
             onChange={(e) => {
               const v = e.target.value;
@@ -1267,7 +1268,7 @@ export function TeacherControlsAndLogsTab({
             <option value="foundation">Locked: Starter</option>
             <option value="core">Locked: Standard</option>
             <option value="stretch">Locked: Challenge</option>
-          </select>
+          </PrismSelect>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
@@ -1279,7 +1280,7 @@ export function TeacherControlsAndLogsTab({
               Choose how many extra links, lesson resources, and software guides pupils can see at once.
             </p>
           </div>
-          <select
+          <PrismSelect
             aria-label="Resources shown to pupils"
             value={
               typeof effectiveControls.maxPupilResources === 'number'
@@ -1306,7 +1307,7 @@ export function TeacherControlsAndLogsTab({
             <option value="6">Up to 6 resources</option>
             <option value="8">Up to 8 resources</option>
             <option value="10">Up to 10 resources</option>
-          </select>
+          </PrismSelect>
         </div>
       </section>
 
@@ -1326,7 +1327,7 @@ export function TeacherControlsAndLogsTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <PrismSelect
               value={sparkClass}
               onChange={(e) => setSparkClass(e.target.value)}
               className="rounded-xl border-2 border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900"
@@ -1336,8 +1337,8 @@ export function TeacherControlsAndLogsTab({
                   Class {c}
                 </option>
               ))}
-            </select>
-            <select
+            </PrismSelect>
+            <PrismSelect
               value={effectiveSparkUnitId}
               onChange={(e) => setSelectedSparkUnitId(e.target.value)}
               className="rounded-xl border-2 border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 max-w-[240px]"
@@ -1347,7 +1348,7 @@ export function TeacherControlsAndLogsTab({
                   Unit {u.unitNumber}: {u.title}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
         </div>
 
@@ -1579,7 +1580,7 @@ export function TeacherControlsAndLogsTab({
             />
           </div>
 
-          <select
+          <PrismSelect
             value={logClassFilter}
             onChange={(e) => setLogClassFilter(e.target.value)}
             className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
@@ -1590,9 +1591,9 @@ export function TeacherControlsAndLogsTab({
                 Class {c}
               </option>
             ))}
-          </select>
+          </PrismSelect>
 
-          <select
+          <PrismSelect
             value={logCategory}
             onChange={(e) => setLogCategory(e.target.value as PlatformActivityCategory | 'all')}
             className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
@@ -1603,7 +1604,7 @@ export function TeacherControlsAndLogsTab({
                 {CATEGORY_META[cat].label}
               </option>
             ))}
-          </select>
+          </PrismSelect>
         </div>
 
         {/* Log Table */}

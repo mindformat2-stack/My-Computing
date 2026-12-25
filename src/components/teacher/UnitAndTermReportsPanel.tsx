@@ -22,6 +22,7 @@ import {
   buildUnitSummaryReportData,
 } from '../../utils/smartAutomationEngine';
 import { FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const TERMS: TermId[] = ['Term 1', 'Term 2', 'Term 3'];
@@ -288,7 +289,7 @@ export function UnitAndTermReportsPanel() {
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Year Group
             </label>
-            <select
+            <PrismSelect
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value as YearGroup)}
               className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
@@ -298,14 +299,14 @@ export function UnitAndTermReportsPanel() {
                   {y}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           <div className="lg:col-span-2">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Class
             </label>
-            <select
+            <PrismSelect
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
@@ -315,14 +316,14 @@ export function UnitAndTermReportsPanel() {
                   Class {c}
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           <div className="lg:col-span-4">
             <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
               Pupil
             </label>
-            <select
+            <PrismSelect
               value={selectedStudentCode}
               onChange={(e) => setSelectedStudentCode(e.target.value)}
               className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
@@ -332,7 +333,7 @@ export function UnitAndTermReportsPanel() {
                   {s.displayName} ({s.code})
                 </option>
               ))}
-            </select>
+            </PrismSelect>
           </div>
 
           {reportKind === 'unit' ? (
@@ -340,7 +341,7 @@ export function UnitAndTermReportsPanel() {
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Computing Unit
               </label>
-              <select
+              <PrismSelect
                 value={selectedUnitId}
                 onChange={(e) => setSelectedUnitId(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
@@ -350,14 +351,14 @@ export function UnitAndTermReportsPanel() {
                     {/^unit\s+\d+/i.test(u.title) ? u.title : `Unit ${u.unitNumber ?? 1} · ${u.title}`}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
           ) : (
             <div className="lg:col-span-4">
               <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Academic Term
               </label>
-              <select
+              <PrismSelect
                 value={selectedTerm}
                 onChange={(e) => setSelectedTerm(e.target.value as TermId)}
                 className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
@@ -367,7 +368,7 @@ export function UnitAndTermReportsPanel() {
                     {t}
                   </option>
                 ))}
-              </select>
+              </PrismSelect>
             </div>
           )}
         </div>

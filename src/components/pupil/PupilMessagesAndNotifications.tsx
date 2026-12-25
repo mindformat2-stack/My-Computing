@@ -14,6 +14,7 @@ import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { AppNotification, Lesson, Student } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const QUICK_STUDENT_PROMPTS = [
   'I need help understanding a step in this week’s Computing task.',
@@ -208,7 +209,7 @@ export function PupilTeacherMessageModal({
           ) : (
             <>
               <div className="flex items-center gap-2">
-                <select
+                <PrismSelect
                   value={selectedPrompt}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -224,7 +225,7 @@ export function PupilTeacherMessageModal({
                       {prompt}
                     </option>
                   ))}
-                </select>
+                </PrismSelect>
               </div>
 
               <form onSubmit={handleSubmit} className="flex items-end gap-2">

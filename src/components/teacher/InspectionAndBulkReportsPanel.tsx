@@ -42,6 +42,7 @@ import {
   computeWholeSchoolTermComparison,
   generateParentSummaryText,
 } from '../../utils/awardsAndLabHelpers';
+import { PrismSelect } from '../shared/PrismSelect';
 
 // ============================================================================
 // 1. WHOLE-SCHOOL INSPECTION ANALYTICS (STRANDS + TERM-ON-TERM + HOME ENGAGEMENT)
@@ -498,7 +499,7 @@ export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
           ))}
         </div>
 
-        <select
+        <PrismSelect
           aria-label="Select class"
           value={activeClass}
           onChange={(e) => setClassFilter(e.target.value)}
@@ -509,9 +510,9 @@ export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
               Class {c}
             </option>
           ))}
-        </select>
+        </PrismSelect>
 
-        <select
+        <PrismSelect
           aria-label="Select term"
           value={termFilter}
           onChange={(e) =>
@@ -523,7 +524,7 @@ export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
           <option value="Term 1">Term 1</option>
           <option value="Term 2">Term 2</option>
           <option value="Term 3">Term 3</option>
-        </select>
+        </PrismSelect>
 
         <span className="ml-auto text-xs font-bold text-slate-600 tabular-nums">
           {rows.length} pupils ready

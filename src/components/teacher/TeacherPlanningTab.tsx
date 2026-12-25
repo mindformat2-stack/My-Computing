@@ -60,6 +60,7 @@ import {
   type ResourceQuickActionType,
   ShortTermPlanningSheet,
 } from './ShortTermPlanningSheet';
+import { PrismSelect } from '../shared/PrismSelect';
 
 export type PlanningSubView = 'stp' | 'activities' | 'slides' | 'tickets';
 
@@ -618,7 +619,7 @@ export function TeacherPlanningTab({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs items-center">
               <label className="flex items-center justify-between sm:justify-start gap-2 font-semibold text-slate-800">
                 <span className="whitespace-nowrap">Pupils’ Active Term:</span>
-                <select
+                <PrismSelect
                   value={schedule.activeTerm}
                   onChange={(e) =>
                     dataService.updateScheduleSettings({ activeTerm: e.target.value as TermId })
@@ -628,7 +629,7 @@ export function TeacherPlanningTab({
                   <option value="Term 1">Term 1</option>
                   <option value="Term 2">Term 2</option>
                   <option value="Term 3">Term 3</option>
-                </select>
+                </PrismSelect>
               </label>
               <label className="flex items-center justify-between sm:justify-end gap-2 font-semibold text-slate-800">
                 <span className="whitespace-nowrap">
@@ -780,7 +781,7 @@ export function TeacherPlanningTab({
                       >
                         <ArrowDown className="h-3 w-3" />
                       </button>
-                      <select
+                      <PrismSelect
                         aria-label={`Jump ${lesson.title} to week`}
                         value={teachingIdx}
                         onChange={(e) => handleJumpWeekIndex(teachingIdx, Number(e.target.value))}
@@ -791,7 +792,7 @@ export function TeacherPlanningTab({
                             Wk {i + 1}
                           </option>
                         ))}
-                      </select>
+                      </PrismSelect>
                     </div>
 
                     <button
@@ -1138,7 +1139,7 @@ export function TeacherPlanningTab({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <select
+                          <PrismSelect
                             value={selectedClassName}
                             onChange={(e) => {
                               setSelectedClassName(e.target.value);
@@ -1152,8 +1153,8 @@ export function TeacherPlanningTab({
                                 Class {cs.className}
                               </option>
                             ))}
-                          </select>
-                          <select
+                          </PrismSelect>
+                          <PrismSelect
                             value={selectedPupilCode}
                             onChange={(e) => setSelectedPupilCode(e.target.value)}
                             aria-label="Optional individual pupil"
@@ -1165,7 +1166,7 @@ export function TeacherPlanningTab({
                                 {st.displayName} ({st.code})
                               </option>
                             ))}
-                          </select>
+                          </PrismSelect>
                         </div>
                       </div>
 

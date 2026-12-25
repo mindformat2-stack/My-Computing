@@ -20,6 +20,7 @@ import {
   parseStudentTransferCsv,
   type ClassPromotionRule,
 } from '../../utils/classroomGovernance';
+import { PrismSelect } from '../shared/PrismSelect';
 
 const YEARS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const HOUSES: SchoolHouseId[] = ['Bell', 'Wright', 'Edison', 'Curie'];
@@ -319,7 +320,7 @@ export function StudentOperationsPanel({
                     className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm font-semibold text-slate-900 focus:border-[#2554D4] focus:outline-none"
                   />
                 </label>
-                <select
+                <PrismSelect
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
                   aria-label="Filter by class"
@@ -331,8 +332,8 @@ export function StudentOperationsPanel({
                       Class {cls}
                     </option>
                   ))}
-                </select>
-                <select
+                </PrismSelect>
+                <PrismSelect
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as 'active' | 'archived' | 'all')}
                   aria-label="Filter by status"
@@ -341,7 +342,7 @@ export function StudentOperationsPanel({
                   <option value="active">Active Only</option>
                   <option value="archived">Archived Only</option>
                   <option value="all">All Records</option>
-                </select>
+                </PrismSelect>
               </div>
 
               <button
@@ -378,7 +379,7 @@ export function StudentOperationsPanel({
                     placeholder="Last name / initial"
                     className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900"
                   />
-                  <select
+                  <PrismSelect
                     value={newYear}
                     onChange={(e) => {
                       const yg = e.target.value as YearGroup;
@@ -395,7 +396,7 @@ export function StudentOperationsPanel({
                         {y}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                   <input
                     type="text"
                     required
@@ -404,7 +405,7 @@ export function StudentOperationsPanel({
                     placeholder="Class (e.g. 4B) *"
                     className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold uppercase text-slate-900"
                   />
-                  <select
+                  <PrismSelect
                     value={newHouse}
                     onChange={(e) => setNewHouse(e.target.value as SchoolHouseId)}
                     className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
@@ -414,7 +415,7 @@ export function StudentOperationsPanel({
                         House {h}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                   <input
                     type="text"
                     value={newCustomCode}
@@ -445,7 +446,7 @@ export function StudentOperationsPanel({
                   {selectedCodes.length} student{selectedCodes.length === 1 ? '' : 's'} selected
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <PrismSelect
                     value={bulkTargetYear}
                     onChange={(e) => setBulkTargetYear(e.target.value as YearGroup)}
                     aria-label="Target year group for bulk transfer"
@@ -456,7 +457,7 @@ export function StudentOperationsPanel({
                         {y}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                   <input
                     type="text"
                     value={bulkTargetClass}
@@ -502,7 +503,7 @@ export function StudentOperationsPanel({
                   Reallocating <span className="font-extrabold">{transferTargetStudent.displayName}</span> (currently {transferTargetStudent.className})
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  <PrismSelect
                     value={singleTargetYear}
                     onChange={(e) => setSingleTargetYear(e.target.value as YearGroup)}
                     className="rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold"
@@ -512,7 +513,7 @@ export function StudentOperationsPanel({
                         {y}
                       </option>
                     ))}
-                  </select>
+                  </PrismSelect>
                   <input
                     type="text"
                     value={singleTargetClass}
@@ -877,7 +878,7 @@ export function StudentOperationsPanel({
                         {rule.studentCount}
                       </td>
                       <td className="px-3 py-2">
-                        <select
+                        <PrismSelect
                           value={rule.targetYearGroup}
                           onChange={(e) =>
                             setPromotionEdits((prev) => ({
@@ -897,7 +898,7 @@ export function StudentOperationsPanel({
                             </option>
                           ))}
                           <option value="Archive">Graduate / Archive (KS3)</option>
-                        </select>
+                        </PrismSelect>
                       </td>
                       <td className="px-3 py-2">
                         <input
