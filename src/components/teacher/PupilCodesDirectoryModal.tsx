@@ -538,8 +538,8 @@ export function PupilCodesDirectoryModal({
         <div className="shrink-0 border-b border-slate-200 bg-white px-4 sm:px-6 py-3.5 space-y-3">
           {/* Row 1: Year Group Filter + Print Actions */}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+              <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
                 <Filter className="h-3.5 w-3.5" />
                 Year:
               </span>
@@ -558,7 +558,7 @@ export function PupilCodesDirectoryModal({
                       setClassFilter('All');
                       setShowAllRows(false);
                     }}
-                    className={`rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                    className={`shrink-0 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold transition-colors whitespace-nowrap ${
                       active
                         ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
                         : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:border-[#2554D4]/50'
@@ -572,11 +572,11 @@ export function PupilCodesDirectoryModal({
             </div>
 
             {/* Print & Export Controls (Strict Print vs Download Separation) */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => setIncludeQrCodes((prev) => !prev)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   includeQrCodes
                     ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
                     : 'border-slate-300 bg-slate-50 text-slate-600'
@@ -590,7 +590,7 @@ export function PupilCodesDirectoryModal({
                 type="button"
                 disabled={targetStudents.length === 0}
                 onClick={() => void handlePrintLoginCards()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#1B3FA8] disabled:opacity-40 whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#1B3FA8] disabled:opacity-40 whitespace-nowrap"
               >
                 <Printer className="h-3.5 w-3.5 shrink-0" />
                 <span>Print Login Cards ({targetStudents.length})</span>
@@ -599,7 +599,7 @@ export function PupilCodesDirectoryModal({
                 type="button"
                 disabled={targetStudents.length === 0}
                 onClick={handlePrintRegister}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0F8B6D] bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-emerald-100 disabled:opacity-40 whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-[#0F8B6D] bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-emerald-100 disabled:opacity-40 whitespace-nowrap"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
                 <span>Print Register</span>
@@ -608,7 +608,7 @@ export function PupilCodesDirectoryModal({
                 type="button"
                 disabled={targetStudents.length === 0}
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-800 hover:bg-slate-50 disabled:opacity-40 whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span>Export CSV</span>
@@ -617,8 +617,8 @@ export function PupilCodesDirectoryModal({
           </div>
 
           {/* Row 2: Dynamic Class Filter Pills */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
+            <span className="shrink-0 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
               Class:
             </span>
             <button
@@ -627,7 +627,7 @@ export function PupilCodesDirectoryModal({
                 setClassFilter('All');
                 setShowAllRows(false);
               }}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+              className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                 effectiveClassFilter === 'All'
                   ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:border-[#0F8B6D]/50'
@@ -645,7 +645,7 @@ export function PupilCodesDirectoryModal({
                     setClassFilter(cls.className);
                     setShowAllRows(false);
                   }}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                  className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
                     active
                       ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50 hover:border-[#0F8B6D]/40'

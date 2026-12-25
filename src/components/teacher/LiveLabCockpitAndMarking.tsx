@@ -281,6 +281,7 @@ export function MarkingGalleryAndGroupsPanel({
   activeLesson,
 }: MarkingGalleryAndGroupsPanelProps) {
   const db = useAfLDatabase();
+  const liveTeacherName = db.settings.teacherProfile?.displayName?.trim() || 'your teacher';
   const [filterScope, setFilterScope] = useState<'class' | 'all'>('class');
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
@@ -339,7 +340,7 @@ export function MarkingGalleryAndGroupsPanel({
       className: selectedClass,
       studentCodes: diffGroups.guidedSupport.map((m) => m.student.code),
       teacherNote:
-        'Use this step-by-step guide alongside the simulator — Mr. Mohammed Omar is checking in with your group first!',
+        `Use this step-by-step guide alongside the simulator — ${liveTeacherName} is checking in with your group first!`,
     });
     flash(`Assigned Guided Support scaffold to ${count} pupil${count === 1 ? '' : 's'} in ${selectedClass}!`);
   };
@@ -396,7 +397,7 @@ export function MarkingGalleryAndGroupsPanel({
               No pupil work submissions yet for {filterScope === 'class' ? `Class ${selectedClass}` : 'any class'}
             </p>
             <p className="text-xs text-slate-500">
-              When pupils click “Submit to Mr. Mohammed Omar” inside any of the 24 Simulators or Creative Studio, their work appears right here!
+              When pupils click “Send Work” inside any of the 24 Simulators or Creative Studio, their work appears right here!
             </p>
           </div>
         ) : (
@@ -542,7 +543,7 @@ export function MarkingGalleryAndGroupsPanel({
               </span>
             </div>
             <p className="text-[11px] text-slate-600">
-              Silent Hand, Red RAG, or quiz &lt; 60% — work with Mr. Mohammed Omar first.
+              Silent Hand, Red RAG, or quiz &lt; 60% — work with {liveTeacherName} first.
             </p>
             <div className="space-y-1.5">
               {diffGroups.guidedSupport.length === 0 ? (

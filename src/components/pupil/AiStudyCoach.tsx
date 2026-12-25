@@ -465,7 +465,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
             reply.practiceQuestion.options.length >= 2 && (
               <div className="rounded-xl border-2 border-indigo-200 bg-indigo-50/60 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-indigo-900">
-                  <span>Quick Warm-Up Question from Owlbert (+5 Coins)</span>
+                  <span>Quick Warm-Up Question from Owlbert (+5 Points)</span>
                   {coinEarnedNotice && (
                     <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] text-emerald-900">
                       {coinEarnedNotice}
@@ -506,7 +506,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                                 gems: 0,
                                 xpBonus: 8,
                               });
-                              setCoinEarnedNotice('+5 Coins & +8 XP earned!');
+                              setCoinEarnedNotice('+5 Points & +8 XP earned!');
                             }
                           } else {
                             magicSoundFx.playGentleMiss();

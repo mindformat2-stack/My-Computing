@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   BookOpen,
   CheckCircle2,
@@ -47,8 +48,7 @@ export function UnitAndTermReportsPanel() {
 
   const activeStudents = useMemo(
     () =>
-      db.students
-        .filter((s) => s.active)
+      getVisibleSchoolStudents(db.students)
         .sort(
           (a, b) =>
             a.className.localeCompare(b.className, undefined, { numeric: true }) ||

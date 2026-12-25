@@ -3727,6 +3727,9 @@ class AfLDataService {
         active: st.active,
       });
     });
+    if (typeof fetch === 'function') {
+      void apiClient.saveStaffRoster(updatedStudents).catch(() => null);
+    }
     return updatedStudents.length;
   }
 
@@ -3746,6 +3749,9 @@ class AfLDataService {
     changed.forEach((st) => {
       void this.upsertDoc('students', st.code, { ...st }, { active: st.active });
     });
+    if (typeof fetch === 'function') {
+      void apiClient.saveStaffRoster(changed).catch(() => null);
+    }
     return changed.length;
   }
 
@@ -3824,6 +3830,9 @@ class AfLDataService {
         active: st.active,
       });
     });
+    if (touched.length > 0 && typeof fetch === 'function') {
+      void apiClient.saveStaffRoster(touched).catch(() => null);
+    }
 
     return { promotedCount, archivedCount };
   }
@@ -3926,6 +3935,9 @@ class AfLDataService {
           profile: st.profile,
         });
       });
+      if (touched.length > 0 && typeof fetch === 'function') {
+        void apiClient.saveStaffRoster(touched).catch(() => null);
+      }
     }
 
     return { addedCount, transferredCount, updatedCount };

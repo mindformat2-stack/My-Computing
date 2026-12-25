@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   Activity,
   BookOpenCheck,
@@ -205,8 +206,8 @@ export function TeacherControlsAndLogsTab({
 
   const allClasses = useMemo(() => {
     const set = new Set<string>();
-    for (const s of db.students) {
-      if (s.active && s.className) set.add(s.className);
+    for (const s of getVisibleSchoolStudents(db.students)) {
+      if (s.className) set.add(s.className);
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b));
   }, [db.students]);
@@ -321,8 +322,8 @@ export function TeacherControlsAndLogsTab({
 
   const classPupils = useMemo(() => {
     const q = sparkSearch.trim().toLowerCase();
-    return db.students
-      .filter((s) => s.active && s.className === sparkClass)
+    return getVisibleSchoolStudents(db.students)
+      .filter((s) => s.className === sparkClass)
       .filter((s) => !q || s.displayName.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))
       .sort((a, b) => a.displayName.localeCompare(b.displayName));
   }, [db.students, sparkClass, sparkSearch]);

@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import { BarChart3 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
@@ -135,7 +136,7 @@ export function YearGroupRagChart({
   const [snapshotMode, setSnapshotMode] = useState<SnapshotMode>('current');
 
   const chartStats = useMemo(() => {
-    const activeStudents = db.students.filter((s) => s.active);
+    const activeStudents = getVisibleSchoolStudents(db.students);
     const studentYearByCode = new Map<string, YearGroup>();
     const totalPupilsByYear: Record<YearGroup, number> = {
       'Year 3': 0,

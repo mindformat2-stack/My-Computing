@@ -40,14 +40,14 @@ interface RewardPathwayViewProps {
 }
 
 const ACTIVITY_EARNING_GUIDE = [
-  { activity: 'Read Your Lesson Guide & Slides', reward: '+12 Coins · +15 XP', accent: 'blue' },
-  { activity: 'Rate Your Goals & Reach Green', reward: '+10 to +22 Coins · Egg Crack', accent: 'green' },
-  { activity: 'Write a Lesson Reflection', reward: '+15 Coins · +1 Gem · +20 XP', accent: 'yellow' },
-  { activity: 'Finish Your Lesson Check-In', reward: '+15 to +35 Coins · +2 Gems · Egg Crack', accent: 'blue' },
-  { activity: 'Complete a Bonus Challenge', reward: '+45 Coins · +4 Gems · +35 XP', accent: 'red' },
-  { activity: 'Computing Sprint & Class Polls', reward: '+12 to +25 Coins · +2 Gems', accent: 'green' },
-  { activity: 'Swap Birds in Your Class Market', reward: '+15 Coins · +1 Gem · Class Pot', accent: 'yellow' },
-  { activity: 'Play Unlocked Game Hub Games', reward: 'Coins, Gems & Egg Pieces', accent: 'red' },
+  { activity: 'Read Your Lesson Guide & Slides', reward: '+12 Points · +15 XP', accent: 'blue' },
+  { activity: 'Rate Your Goals & Reach Green', reward: '+10 to +22 Points', accent: 'green' },
+  { activity: 'Write a Lesson Reflection', reward: '+15 Points · +20 XP', accent: 'yellow' },
+  { activity: 'Finish Your Lesson Check-In', reward: '+15 to +35 Points', accent: 'blue' },
+  { activity: 'Complete a Bonus Challenge', reward: '+45 Points · +35 XP', accent: 'red' },
+  { activity: 'Computing Sprint & Class Polls', reward: '+12 to +25 Points', accent: 'green' },
+  { activity: 'Submit Practical Lab Work', reward: '+15 Points · Teacher Review', accent: 'yellow' },
+  { activity: 'Play Unlocked Computing Games', reward: 'High Scores & Skill Badges', accent: 'red' },
 ] as const;
 
 export function RewardPathwayView({

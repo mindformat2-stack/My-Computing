@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   Activity,
   AlertTriangle,
@@ -187,12 +188,12 @@ export function LabSeatingPlanPanel({
   const allClasses = useMemo(() => {
     const classMap = new Map<string, YearGroup>();
     db.classStates.forEach((c) => classMap.set(c.className, c.yearGroup));
-    db.students.forEach((s) => classMap.set(s.className, s.yearGroup));
+    getVisibleSchoolStudents(db.students).forEach((s) => classMap.set(s.className, s.yearGroup));
 
     return Array.from(classMap.entries())
       .map(([className, yearGroup]) => {
-        const activeCount = db.students.filter(
-          (s) => s.active && s.className === className
+        const activeCount = getVisibleSchoolStudents(db.students).filter(
+          (s) => s.className === className
         ).length;
         const saved = db.settings.schedule.labSeatingPlans?.[className] ?? [];
         const assignedCount = saved.filter((code) => Boolean(code && code.trim())).length;
@@ -246,8 +247,8 @@ export function LabSeatingPlanPanel({
 
   const classPupils = useMemo(
     () =>
-      db.students
-        .filter((s) => s.active && s.className === selectedClass)
+      getVisibleSchoolStudents(db.students)
+        .filter((s) => s.className === selectedClass)
         .sort((a, b) => a.displayName.localeCompare(b.displayName)),
     [db.students, selectedClass]
   );

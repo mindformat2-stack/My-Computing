@@ -28,6 +28,7 @@ import {
   getAttainmentBand,
   getAttainmentBandFromMark25,
   getGameTypeLabel,
+  getVisibleSchoolStudents,
 } from '../../utils/aflHelpers';
 import { printDomElement } from '../../utils/printHelper';
 import {
@@ -71,8 +72,7 @@ export function SltReportsTab() {
   // Pupil Dossier Selection (strictly scoped by Year Group -> Class -> Pupil)
   const activeStudents = useMemo(
     () =>
-      db.students
-        .filter((s) => s.active)
+      getVisibleSchoolStudents(db.students)
         .sort(
           (a, b) =>
             a.yearGroup.localeCompare(b.yearGroup) ||

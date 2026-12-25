@@ -1375,7 +1375,7 @@ export function CreativeStudioHub({
                 Shift Complete! Network Score: {packetScore} pts
               </h3>
               <p className="text-xs sm:text-sm text-[#475467]">
-                Your best score and bonus Coins have been saved to your Computing profile!
+                Your best score and bonus Points have been saved to your Computing profile!
               </p>
               <button
                 type="button"

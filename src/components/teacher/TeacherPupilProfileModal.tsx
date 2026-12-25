@@ -1961,14 +1961,18 @@ export function TeacherPupilProfileModal({
                   {gamification && (
                     <div className="border-t border-slate-200 pt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-700 tabular-nums">
                       <span>
-                        Coins: <strong className="font-mono">{gamification.coins}</strong>
+                        Score: <strong className="font-mono">{gamification.coins}</strong>
                       </span>
                       <span>
-                        Gems: <strong className="font-mono">{gamification.gems}</strong>
+                        Streak: <strong className="font-mono">{gamification.streak}</strong>
                       </span>
                       <span>
-                        Aviary Birds:{' '}
-                        <strong className="font-mono">{gamification.hatchedBirds.length}</strong>
+                        Lessons Done:{' '}
+                        <strong className="font-mono">
+                          {Object.values(gamification.lessonStepsCompleted ?? {}).filter((l) =>
+                            Boolean(l.journeyCompletedAt || l.checkInDone)
+                          ).length}
+                        </strong>
                       </span>
                     </div>
                   )}

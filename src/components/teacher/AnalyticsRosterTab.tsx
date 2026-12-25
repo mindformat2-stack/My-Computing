@@ -823,7 +823,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     +{newJoiners} New Joiner{newJoiners === 1 ? '' : 's'}
                   </span>
                   <span className="rounded-md bg-blue-100 px-2 py-0.5 text-blue-900">
-                    {preservedExisting} Existing Preserved (Aviary &amp; AfL safe)
+                    {preservedExisting} Existing Preserved (AfL &amp; Progress safe)
                   </span>
                   {transfers.length > 0 && (
                     <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-950">

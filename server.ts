@@ -665,7 +665,9 @@ async function startServer() {
   });
 
   // =========================================================================
-  // 0C. ZERO-PII PRIVATE SERVER ROSTER (NEVER EXPOSED IN PUBLIC JS BUNDLE)
+  // 0C. ZERO-PII PRIVATE SERVER ROSTER (FIRESTORE serverPrivate/nisRoster)
+  //     100% denied to client SDKs by firestore.rules; read/written strictly
+  //     by the Cloud Run service account so GitHub auto-deploys never wipe it.
   // =========================================================================
   interface ServerStudentRecord {
     code: string;
@@ -677,50 +679,162 @@ async function startServer() {
     active: boolean;
   }
 
-  let privateRosterCache: ServerStudentRecord[] | null = null;
+  let privateRosterFileCache: ServerStudentRecord[] | null = null;
+  let firestoreRosterCache: ServerStudentRecord[] | null = null;
+  let firestoreRosterLoadedAtMs = 0;
+  const ROSTER_CACHE_TTL_MS = 5 * 60 * 1000;
   const runtimeRosterOverrides = new Map<string, ServerStudentRecord>();
   const VALID_SERVER_YEARS = new Set(['Year 3', 'Year 4', 'Year 5', 'Year 6']);
 
+  let resolvedFirestoreProjectId = (process.env.GCP_PROJECT_ID || '').trim();
+  let resolvedFirestoreDatabaseId = (process.env.FIRESTORE_DATABASE_ID || '').trim();
+  if (!resolvedFirestoreProjectId || !resolvedFirestoreDatabaseId) {
+    try {
+      const cfgPath = path.join(process.cwd(), 'firebase-applet-config.json');
+      if (fs.existsSync(cfgPath)) {
+        const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as {
+          projectId?: string;
+          firestoreDatabaseId?: string;
+        };
+        if (!resolvedFirestoreProjectId) resolvedFirestoreProjectId = (cfg.projectId || '').trim();
+        if (!resolvedFirestoreDatabaseId) {
+          resolvedFirestoreDatabaseId = (cfg.firestoreDatabaseId || '').trim();
+        }
+      }
+    } catch {
+      // Fall back to project defaults below
+    }
+  }
+  const FIRESTORE_PROJECT_ID = resolvedFirestoreProjectId || 'peppy-physics-v7jcg';
+  const FIRESTORE_DATABASE_ID =
+    resolvedFirestoreDatabaseId || 'ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364';
+  const FIRESTORE_ROSTER_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/nisRoster`;
+
+  async function getGcpFirestoreToken(): Promise<string | null> {
+    const raw = await getGcpMetadataValue(
+      'instance/service-accounts/default/token?scopes=https://www.googleapis.com/auth/datastore'
+    );
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw) as { access_token?: string };
+      return parsed.access_token || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function normaliseServerStudentList(rawList: unknown): ServerStudentRecord[] {
+    if (!Array.isArray(rawList)) return [];
+    return rawList
+      .filter(
+        (s): s is ServerStudentRecord =>
+          Boolean(s) &&
+          typeof s.code === 'string' &&
+          typeof s.displayName === 'string' &&
+          typeof s.className === 'string' &&
+          VALID_SERVER_YEARS.has(s.yearGroup)
+      )
+      .map((s) => ({
+        code: s.code.trim().toUpperCase().slice(0, 24),
+        firstName: String(s.firstName ?? '').trim().slice(0, 60),
+        lastName: String(s.lastName ?? '').trim().slice(0, 60),
+        displayName: String(s.displayName ?? '').trim().slice(0, 120),
+        className: String(s.className ?? '').trim().slice(0, 24),
+        yearGroup: s.yearGroup,
+        active: s.active !== false,
+      }));
+  }
+
   function loadPrivateRosterBase(): ServerStudentRecord[] {
-    if (privateRosterCache) return privateRosterCache;
+    if (privateRosterFileCache) return privateRosterFileCache;
     try {
       const rosterPath = path.join(process.cwd(), 'roster.private.json');
       if (!fs.existsSync(rosterPath)) {
-        privateRosterCache = [];
-        return privateRosterCache;
+        privateRosterFileCache = [];
+        return privateRosterFileCache;
       }
       const parsed = JSON.parse(fs.readFileSync(rosterPath, 'utf8'));
-      if (Array.isArray(parsed)) {
-        privateRosterCache = parsed
-          .filter(
-            (s): s is ServerStudentRecord =>
-              Boolean(s) &&
-              typeof s.code === 'string' &&
-              typeof s.displayName === 'string' &&
-              typeof s.className === 'string' &&
-              VALID_SERVER_YEARS.has(s.yearGroup)
-          )
-          .map((s) => ({
-            code: s.code.trim().toUpperCase().slice(0, 24),
-            firstName: String(s.firstName ?? '').trim().slice(0, 60),
-            lastName: String(s.lastName ?? '').trim().slice(0, 60),
-            displayName: String(s.displayName ?? '').trim().slice(0, 120),
-            className: String(s.className ?? '').trim().slice(0, 24),
-            yearGroup: s.yearGroup,
-            active: s.active !== false,
-          }));
-        return privateRosterCache;
-      }
+      privateRosterFileCache = normaliseServerStudentList(parsed);
+      return privateRosterFileCache;
     } catch {
-      // Fallback safely if file cannot be parsed
+      privateRosterFileCache = [];
+      return privateRosterFileCache;
     }
-    privateRosterCache = [];
-    return privateRosterCache;
   }
 
-  function getMergedServerRoster(): ServerStudentRecord[] {
+  async function fetchRosterFromFirestore(): Promise<ServerStudentRecord[] | null> {
+    const token = await getGcpFirestoreToken();
+    if (!token) return null;
+    try {
+      const resp = await fetch(FIRESTORE_ROSTER_DOC_URL, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+        },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!resp.ok) return null;
+      const docJson = (await resp.json()) as {
+        fields?: { studentsJson?: { stringValue?: string } };
+      };
+      const rawStr = docJson.fields?.studentsJson?.stringValue;
+      if (!rawStr) return null;
+      const list = normaliseServerStudentList(JSON.parse(rawStr));
+      firestoreRosterCache = list;
+      firestoreRosterLoadedAtMs = Date.now();
+      return list;
+    } catch {
+      return null;
+    }
+  }
+
+  async function saveRosterToFirestore(students: ServerStudentRecord[]): Promise<boolean> {
+    const token = await getGcpFirestoreToken();
+    if (!token) return false;
+    try {
+      const resp = await fetch(FIRESTORE_ROSTER_DOC_URL, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            studentsJson: { stringValue: JSON.stringify(students) },
+            count: { integerValue: String(students.length) },
+            updatedAt: { stringValue: new Date().toISOString() },
+          },
+        }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (!resp.ok) return false;
+      firestoreRosterCache = students;
+      firestoreRosterLoadedAtMs = Date.now();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function getMergedServerRosterAsync(): Promise<ServerStudentRecord[]> {
+    let base: ServerStudentRecord[] = [];
+    const now = Date.now();
+    if (firestoreRosterCache && now - firestoreRosterLoadedAtMs < ROSTER_CACHE_TTL_MS) {
+      base = firestoreRosterCache;
+    } else {
+      const fromCloud = await fetchRosterFromFirestore();
+      if (fromCloud && fromCloud.length > 0) {
+        base = fromCloud;
+      } else if (firestoreRosterCache && firestoreRosterCache.length > 0) {
+        base = firestoreRosterCache;
+      } else {
+        base = loadPrivateRosterBase();
+      }
+    }
     const map = new Map<string, ServerStudentRecord>();
-    for (const s of loadPrivateRosterBase()) {
+    for (const s of base) {
       map.set(s.code, s);
     }
     for (const [code, s] of runtimeRosterOverrides.entries()) {
@@ -729,18 +843,20 @@ async function startServer() {
     return Array.from(map.values());
   }
 
-  app.get('/api/staff/roster', (req: Request, res: Response) => {
+  app.get('/api/staff/roster', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
     const staff = verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff sign-in required to load the school roster.' });
       return;
     }
-    const students = getMergedServerRoster();
+    const students = await getMergedServerRosterAsync();
     res.status(200).json({ ok: true, students, count: students.length });
   });
 
-  app.post('/api/staff/roster', (req: Request, res: Response) => {
+  app.post('/api/staff/roster', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
     const staff = verifyStaffSessionCookie(req);
     if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher')) {
@@ -776,10 +892,15 @@ async function startServer() {
       });
       updated += 1;
     }
-    res.status(200).json({ ok: true, count: updated });
+    const merged = await getMergedServerRosterAsync();
+    if (updated > 0) {
+      await saveRosterToFirestore(merged);
+    }
+    res.status(200).json({ ok: true, count: updated, totalCount: merged.length });
   });
 
-  app.post('/api/pupil/verify-code', (req: Request, res: Response) => {
+  app.post('/api/pupil/verify-code', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
     const rawCode = (req.body as { code?: unknown })?.code;
     const clean = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
@@ -787,7 +908,8 @@ async function startServer() {
       res.status(400).json({ ok: false, error: 'Please enter a valid student code.' });
       return;
     }
-    const matched = getMergedServerRoster().find((s) => s.active && s.code === clean);
+    const roster = await getMergedServerRosterAsync();
+    const matched = roster.find((s) => s.active && s.code === clean);
     if (!matched) {
       res.status(404).json({ ok: false, error: 'Student code not found.' });
       return;

@@ -15,7 +15,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { BehaviourLevel, DirectMessage, YearGroup } from '../../types/afl';
-import { getPupilFirstName } from '../../utils/aflHelpers';
+import { getPupilFirstName, getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   BEHAVIOUR_CATEGORIES,
   BEHAVIOUR_LEVEL_META,
@@ -45,8 +45,7 @@ export function BehaviourAndFeedbackHub() {
   // ==================== SHARED PUPIL PICKER ====================
   const activeStudents = useMemo(
     () =>
-      db.students
-        .filter((s) => s.active)
+      getVisibleSchoolStudents(db.students)
         .sort(
           (a, b) =>
             a.className.localeCompare(b.className, undefined, { numeric: true }) ||

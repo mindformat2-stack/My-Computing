@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   CalendarClock,
   Check,
@@ -63,7 +64,7 @@ export function TeacherTimetableTab({
     const all = Array.from(
       new Set([
         ...db.classStates.map((c) => c.className),
-        ...db.students.filter((s) => s.active).map((s) => s.className),
+        ...getVisibleSchoolStudents(db.students).map((s) => s.className),
       ])
     ).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
     if (!isAdmin && assignedClasses.length > 0) {

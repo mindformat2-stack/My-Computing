@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   ArrowLeftRight,
   Award,
@@ -77,8 +78,8 @@ export function ClassroomLabMagicTab({
 
   const classesInYear = useMemo(() => {
     const set = new Set<string>();
-    db.students
-      .filter((s) => s.active && s.yearGroup === selectedYear)
+    getVisibleSchoolStudents(db.students)
+      .filter((s) => s.yearGroup === selectedYear)
       .forEach((s) => set.add(s.className));
     return Array.from(set).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   }, [db.students, selectedYear]);
@@ -121,8 +122,8 @@ export function ClassroomLabMagicTab({
 
   const classPupils = useMemo(
     () =>
-      db.students
-        .filter((s) => s.active && s.className === selectedClass)
+      getVisibleSchoolStudents(db.students)
+        .filter((s) => s.className === selectedClass)
         .sort((a, b) => a.displayName.localeCompare(b.displayName)),
     [db.students, selectedClass]
   );

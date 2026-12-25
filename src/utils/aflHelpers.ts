@@ -19,6 +19,23 @@ import type {
   WordWallItem,
   YearGroup,
 } from '../types/afl';
+import { SAMPLE_STUDENT_CODES } from '../data/seedData';
+
+/**
+ * Returns the school student list consistently across all teacher screens:
+ * hides the 4 synthetic demo accounts (`S301`–`S601`) automatically whenever
+ * real school students are loaded, unless `includeDemo: true` is passed.
+ */
+export function getVisibleSchoolStudents(
+  students: Student[],
+  opts: { includeInactive?: boolean; includeDemo?: boolean } = {}
+): Student[] {
+  const pool = opts.includeInactive ? students : students.filter((s) => s.active);
+  if (opts.includeDemo) return pool;
+  const hasReal = students.some((s) => s.active && !SAMPLE_STUDENT_CODES.has(s.code));
+  if (!hasReal) return pool;
+  return pool.filter((s) => !SAMPLE_STUDENT_CODES.has(s.code));
+}
 
 // Excludes ambiguous 0, O, 1, I, L
 const SAFE_CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';

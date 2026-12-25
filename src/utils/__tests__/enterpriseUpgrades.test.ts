@@ -13,6 +13,7 @@ import {
   validateUploadFile,
 } from '../../services/googleDriveService';
 import type { ActionPlanItem, PupilGamificationState } from '../../types/afl';
+import { getVisibleSchoolStudents } from '../aflHelpers';
 import { getRelevantGamesForTopic } from '../gameTopicFilter';
 import {
   buildLessonCompletionEncouragement,
@@ -361,4 +362,59 @@ test('server.ts protects /api/staff/roster with staff cookie and exposes single-
   const getMatch = serverText.match(/app\.get\('\/api\/staff\/roster'[\s\S]{0,400}/);
   assert.ok(getMatch && getMatch[0].includes('verifyStaffSessionCookie'), 'GET /api/staff/roster must verify staff session cookie');
   assert.ok(getMatch && getMatch[0].includes('401'), 'GET /api/staff/roster must return 401 when unauthenticated');
+});
+
+test('getVisibleSchoolStudents hides demo students when real students exist and falls back cleanly', () => {
+  const demoStudents = createSeedDatabase().students.slice(0, 4);
+  assert.equal(demoStudents.length, 4);
+
+  // When only demo accounts exist, return them so fresh sandboxes stay usable
+  const onlyDemo = getVisibleSchoolStudents(demoStudents);
+  assert.equal(onlyDemo.length, 4);
+
+  // When real school students exist, hide synthetic S301-S601 demo accounts by default
+  const realStudent = {
+    ...demoStudents[0],
+    code: 'W99999',
+    displayName: 'Test Pupil',
+    className: '4A',
+    yearGroup: 'Year 4' as const,
+    active: true,
+  };
+  const mixed = [...demoStudents, realStudent];
+  const visible = getVisibleSchoolStudents(mixed);
+  assert.deepEqual(
+    visible.map((s) => s.code),
+    ['W99999']
+  );
+
+  // Explicitly requesting includeDemo includes both demo and real students
+  const withDemo = getVisibleSchoolStudents(mixed, { includeDemo: true });
+  assert.equal(withDemo.length, 5);
+});
+
+test('server.ts persists roster in Firestore serverPrivate/nisRoster with Cache-Control: no-store', () => {
+  const serverText = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+  assert.ok(
+    serverText.includes('serverPrivate/nisRoster'),
+    'server.ts must reference Firestore serverPrivate/nisRoster document'
+  );
+  assert.ok(
+    /Cache-Control['"]?\s*,\s*['"]no-store/i.test(serverText),
+    'server.ts must set Cache-Control: no-store on roster endpoints'
+  );
+});
+
+test('Active UI components contain no legacy Aviary Birds, Bird Trading, or +15 Coins copy', () => {
+  const filesToCheck = [
+    'src/components/teacher/TeacherPupilProfileModal.tsx',
+    'src/components/teacher/PupilActivityLogsPanel.tsx',
+    'src/components/pupil/PupilAdaptiveFeedbackPanel.tsx',
+  ];
+  for (const rel of filesToCheck) {
+    const content = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+    assert.ok(!content.includes('Aviary Birds'), `${rel} must not contain "Aviary Birds"`);
+    assert.ok(!content.includes('Pause Bird Trading'), `${rel} must not contain "Pause Bird Trading"`);
+    assert.ok(!content.includes('+15 Coins'), `${rel} must not contain "+15 Coins"`);
+  }
 });

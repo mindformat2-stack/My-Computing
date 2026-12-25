@@ -1,7 +1,11 @@
 import { FileCheck2, Printer, ShieldCheck, Users } from 'lucide-react';
 import { useMemo } from 'react';
 import type { AfLDatabase, Student, YearGroup } from '../../types/afl';
-import { computePupilTermMarkOutOf25, getAttainmentBandFromMark25 } from '../../utils/aflHelpers';
+import {
+  computePupilTermMarkOutOf25,
+  getAttainmentBandFromMark25,
+  getVisibleSchoolStudents,
+} from '../../utils/aflHelpers';
 import { printStructuredDocument, type PrintBlock } from '../../utils/printDocument';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
@@ -69,8 +73,8 @@ function computeCohortStats(
 export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
   const activeStudents = useMemo(
     () =>
-      db.students.filter(
-        (s) => s.active && (yearFilter === 'All' || s.yearGroup === yearFilter)
+      getVisibleSchoolStudents(db.students).filter(
+        (s) => yearFilter === 'All' || s.yearGroup === yearFilter
       ),
     [db.students, yearFilter]
   );

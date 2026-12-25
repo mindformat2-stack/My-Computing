@@ -45,6 +45,7 @@ interface SequencedLessonJourneyProps {
   onOpenGames?: () => void;
   onOpenWords?: () => void;
   onOpenGallery?: () => void;
+  requestedStep?: { step: number; nonce: number } | null;
   /** Optional inline content slots (reuses existing wired components cleanly) */
   headerNoticeSlot?: ReactNode;
   step1StarterSlot?: ReactNode;
@@ -76,6 +77,7 @@ export function SequencedLessonJourney({
   onOpenGames,
   onOpenWords,
   onOpenGallery,
+  requestedStep,
   headerNoticeSlot,
   step1StarterSlot,
   step2SlidesAndGuideSlot,
@@ -142,6 +144,17 @@ export function SequencedLessonJourney({
     }
   }, [currentStep, maxAllowedStep]);
 
+  // Handle programmatic step jumps from Help Packs / Adaptive Feedback / Next Mission buttons
+  useEffect(() => {
+    if (!requestedStep) return;
+    const clamped = Math.max(1, Math.min(maxAllowedStep, Math.round(requestedStep.step)));
+    setCurrentStep(clamped);
+    dataService.savePupilJourneyStep(student.code, lesson.id, clamped);
+    window.setTimeout(() => {
+      topAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  }, [requestedStep, maxAllowedStep, student.code, lesson.id]);
+
   const goToStep = (nextStep: number, markCompleted?: number) => {
     const safeTarget = Math.max(1, Math.min(6, nextStep));
     const effectiveCompleted =
@@ -201,6 +214,9 @@ export function SequencedLessonJourney({
             <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
               <span className="rounded-md bg-[#EEF3FF] border border-blue-200 px-2 py-0.5 font-mono text-[#1E3A8A]">
                 {unit.yearGroup} · {weekLabel ?? `Lesson ${lesson.lessonNumber}`}
+              </span>
+              <span className="sm:hidden rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                Step {currentStep} / 6
               </span>
               <span className="text-slate-600 truncate max-w-[260px]">{unit.title}</span>
               {dateRangeLabel && (
@@ -284,7 +300,7 @@ export function SequencedLessonJourney({
 
           {/* Persistent Full Learning Path Stepper (Desktop + Mobile Scrollable) */}
           <nav aria-label="Lesson learning path" className="no-print border-t border-slate-100 pt-3.5">
-            <div className="flex items-stretch gap-1.5 overflow-x-auto pb-1">
+            <div className="flex items-stretch gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               {SEQUENCED_LESSON_STEPS.map((step) => {
                 const isCurrent = currentStep === step.index;
                 const isDone = completedSteps.includes(step.index) && !isCurrent;

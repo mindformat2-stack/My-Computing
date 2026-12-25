@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import { Layers } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
@@ -261,7 +262,7 @@ export function StrandRagBreakdownChart({
 
   const strandStats = useMemo(() => {
     const allowedStudentCodes = new Set(
-      db.students
+      getVisibleSchoolStudents(db.students)
         .filter((s) => {
           if (!s.active) return false;
           if (

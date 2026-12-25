@@ -2,7 +2,6 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
-  Coins,
   Compass,
   Lightbulb,
   Sparkles,
@@ -96,7 +95,7 @@ export function PupilAdaptiveFeedbackPanel({
     <div className="space-y-4">
       {rewardToast && (
         <div className="inline-flex items-center gap-2 rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-3.5 py-2 text-xs font-extrabold text-[#0B6650] shadow-xs">
-          <Coins className="h-4 w-4 text-[#D98A16]" />
+          <Award className="h-4 w-4 text-[#D98A16]" />
           {rewardToast}
         </div>
       )}
@@ -114,7 +113,7 @@ export function PupilAdaptiveFeedbackPanel({
             {activePack.completedByPupil && (
               <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B6650] border border-[#0F8B6D]/30">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Activity Done (+15 Coins Earned)
+                Activity Done (+15 Points Earned)
               </span>
             )}
           </div>
@@ -158,13 +157,13 @@ export function PupilAdaptiveFeedbackPanel({
                 onClick={() => {
                   const ok = dataService.completeAdaptiveRagPack(activePack.id, student.code);
                   if (ok) {
-                    flashToast('Awesome effort! +15 Coins & +15 XP added for finishing your RAG Activity Pack!');
+                    flashToast('Awesome effort! +15 Points & +15 XP added for finishing your RAG Activity Pack!');
                   }
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/40 bg-white px-4 py-2 text-xs font-extrabold text-[#0B6650] hover:bg-[#ECFBF6]"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Mark Activity Done (+15 Coins)
+                Mark Activity Done (+15 Points)
               </button>
             )}
           </div>
@@ -200,12 +199,12 @@ export function PupilAdaptiveFeedbackPanel({
                       type="button"
                       onClick={() => {
                         dataService.acknowledgeLessonFeedback(fb.id, student.code);
-                        flashToast('Feedback checked! +10 Coins & +12 XP for acting on teacher feedback.');
+                        flashToast('Feedback checked! +10 Points & +12 XP for acting on teacher feedback.');
                       }}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#2554D4] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#1E44B3]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      I Read &amp; Acted on My Feedback! (+10 Coins)
+                      I Read &amp; Acted on My Feedback! (+10 Points)
                     </button>
                   )}
                 </div>
@@ -242,14 +241,14 @@ export function PupilAdaptiveFeedbackPanel({
                         const ok = dataService.submitPupilDirtResponse(fb.id, student.code, note);
                         if (ok) {
                           setDirtDrafts((prev) => ({ ...prev, [fb.id]: '' }));
-                          flashToast('Green-Pen Fix sent to your teacher! +18 Coins & +20 XP!');
+                          flashToast('Green-Pen Fix sent to your teacher! +18 Points & +20 XP!');
                         }
                       }}
                       disabled={!(dirtDrafts[fb.id] ?? '').trim()}
                       className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F8B6D] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-40 whitespace-nowrap"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
-                      Show My Fix (+18 Coins)
+                      Show My Fix (+18 Points)
                     </button>
                   </div>
                 )}

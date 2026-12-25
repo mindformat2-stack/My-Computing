@@ -165,7 +165,7 @@ export function PupilVirtualClassroomBar({
             {(chosenRaceIdx !== undefined || alreadyAnsweredInDb) && (
               <p className="text-xs font-extrabold text-emerald-800">
                 {chosenRaceIdx === undefined
-                  ? 'You have already answered this race question — House Points & Coins saved!'
+                  ? 'You have already answered this race question — House Points & Score saved!'
                   : chosenRaceIdx === activeRaceQuestion.correctIndex
                     ? '+10 House Points scored for your House!'
                     : '+2 Participation Points scored for your House — keep going!'}

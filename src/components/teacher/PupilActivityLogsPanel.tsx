@@ -144,7 +144,7 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
             },
             {
               key: 'pauseSocialTradingAtHome' as const,
-              label: 'Pause Bird Trading at Home',
+              label: 'Pause Social Exchanges at Home',
               desc: 'Keeps home practice focused on independent learning',
             },
             {

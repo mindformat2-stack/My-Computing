@@ -809,6 +809,10 @@ export function PupilPortal({
   const ragGoalsRef = useRef<HTMLElement | null>(null);
   const checkinQuizRef = useRef<HTMLElement | null>(null);
   const scrollTimerRef = useRef<number | null>(null);
+  const [requestedJourneyStep, setRequestedJourneyStep] = useState<{
+    step: number;
+    nonce: number;
+  } | null>(null);
   const [requestedPackCategory, setRequestedPackCategory] = useState<{
     category: PackCategory;
     nonce: number;
@@ -1019,6 +1023,16 @@ export function PupilPortal({
         nonce: (prev?.nonce ?? 0) + 1,
       }));
     }
+    const targetStep =
+      opts.subTab === 'checkin' && opts.scrollTarget === 'quiz'
+        ? 5
+        : opts.subTab === 'checkin'
+          ? 4
+          : opts.subTab === 'learn' &&
+              (opts.packCategory === 'studio' || opts.packCategory === 'practice')
+            ? 3
+            : 2;
+    setRequestedJourneyStep({ step: targetStep, nonce: Date.now() });
     if (scrollTimerRef.current !== null) {
       window.clearTimeout(scrollTimerRef.current);
     }
@@ -2033,6 +2047,7 @@ export function PupilPortal({
                     controls.allowWordWallAndTools ? () => openSecondaryTab("wordwall") : undefined
                   }
                   onOpenGallery={() => setActiveTab("gallery")}
+                  requestedStep={requestedJourneyStep}
                   headerNoticeSlot={
                     <>
                 {/* On-Demand Collapsible Week 1–12 & Past Learning Picker */}

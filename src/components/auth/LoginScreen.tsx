@@ -422,7 +422,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-[#475467]">
                     <span>Spaces are removed automatically and letters capitalise as you type.</span>
                     <span className="font-semibold text-[#111827]">
-                      Forgot your code? Ask Mr. Mohammed Omar in class.
+                      Forgot your code? Ask your Computing teacher in class.
                     </span>
                   </div>
                 </div>

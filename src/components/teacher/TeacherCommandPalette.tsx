@@ -1,3 +1,4 @@
+import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   Bell,
   Clock,
@@ -142,7 +143,7 @@ export function TeacherCommandPalette({
     }
 
     // 3. Active Pupils
-    const activeStudents: Student[] = db.students.filter((s) => s.active);
+    const activeStudents: Student[] = getVisibleSchoolStudents(db.students);
     for (const st of activeStudents) {
       items.push({
         id: `pupil-${st.code}`,
