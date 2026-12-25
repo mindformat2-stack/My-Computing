@@ -53,21 +53,21 @@ export function SereneAuroraBackground({
       data-aurora-reduced={reducedMotion ? 'true' : undefined}
       className="serene-aurora-bg fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none no-print"
     >
-      {/* Base Canvas: Bright, serene #F8FAFC blending subtly into pure #FFFFFF */}
+      {/* Base Canvas: Warm Daylight Atelier #F7F6F2 blending into luminous #FFFFFF */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(155deg, #F8FAFC 0%, #FFFFFF 46%, #F8FAFC 100%)',
+            'linear-gradient(155deg, #F7F6F2 0%, #FFFFFF 46%, #F4F7FC 100%)',
         }}
       />
 
-      {/* Layer 1: Relaxing Ambient Flow — 4 ultra-soft Royal Blue, Gold & Sky Blue organic orbs */}
+      {/* Layer 1: Relaxing Ambient Flow — 4 house-style daylight orbs refracting behind Liquid Glass */}
       <div
         className="serene-orb serene-orb-1 absolute -top-[18%] -left-[12%] h-[64vmax] w-[64vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 42% 42%, rgba(29, 78, 216, 0.115) 0%, rgba(30, 58, 138, 0.055) 38%, rgba(29, 78, 216, 0) 70%)',
+            'radial-gradient(circle at 42% 42%, rgba(37, 84, 212, 0.17) 0%, rgba(30, 58, 138, 0.08) 38%, rgba(37, 84, 212, 0) 70%)',
         }}
       />
 
@@ -75,7 +75,7 @@ export function SereneAuroraBackground({
         className="serene-orb serene-orb-2 absolute -top-[14%] -right-[14%] h-[60vmax] w-[60vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 52% 46%, rgba(217, 119, 6, 0.095) 0%, rgba(245, 158, 11, 0.05) 36%, rgba(197, 155, 39, 0) 70%)',
+            'radial-gradient(circle at 52% 46%, rgba(217, 138, 22, 0.14) 0%, rgba(245, 158, 11, 0.07) 36%, rgba(217, 138, 22, 0) 70%)',
         }}
       />
 
@@ -83,7 +83,7 @@ export function SereneAuroraBackground({
         className="serene-orb serene-orb-3 absolute -bottom-[22%] left-[12%] h-[58vmax] w-[58vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 48% 52%, rgba(147, 197, 253, 0.11) 0%, rgba(29, 78, 216, 0.045) 42%, rgba(147, 197, 253, 0) 72%)',
+            'radial-gradient(circle at 48% 52%, rgba(56, 189, 248, 0.15) 0%, rgba(37, 84, 212, 0.065) 42%, rgba(56, 189, 248, 0) 72%)',
         }}
       />
 
@@ -91,7 +91,7 @@ export function SereneAuroraBackground({
         className="serene-orb serene-orb-4 absolute -bottom-[18%] -right-[10%] h-[56vmax] w-[56vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 50% 50%, rgba(197, 155, 39, 0.10) 0%, rgba(245, 158, 11, 0.045) 40%, rgba(217, 119, 6, 0) 70%)',
+            'radial-gradient(circle at 50% 50%, rgba(15, 139, 109, 0.12) 0%, rgba(15, 139, 109, 0.05) 40%, rgba(15, 139, 109, 0) 70%)',
         }}
       />
 

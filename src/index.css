@@ -157,91 +157,199 @@
   }
 
   .studio-card {
-    background-color: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(15, 23, 42, 0.11);
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(247, 246, 242, 0.66) 100%
+    );
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
+    border: 1.5px solid rgba(255, 255, 255, 0.85);
     color: #0f172a;
     min-width: 0;
     overflow-wrap: break-word;
-    @apply rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-shadow duration-200;
+    box-shadow:
+      0 8px 26px rgba(17, 24, 39, 0.06),
+      0 1px 2px rgba(17, 24, 39, 0.05),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+      inset 1px 0 0 rgba(255, 255, 255, 0.68);
+    @apply rounded-2xl transition-shadow duration-200;
   }
 
   .studio-card-interactive {
-    background-color: rgba(255, 255, 255, 0.96);
-    border: 1px solid rgba(15, 23, 42, 0.11);
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.8) 0%,
+      rgba(247, 246, 242, 0.66) 100%
+    );
+    backdrop-filter: blur(18px) saturate(175%);
+    -webkit-backdrop-filter: blur(18px) saturate(175%);
+    border: 1.5px solid rgba(255, 255, 255, 0.86);
     color: #0f172a;
     min-width: 0;
     overflow-wrap: break-word;
-    @apply rounded-2xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2554D4]/45 hover:bg-white hover:shadow-[0_6px_18px_rgba(15,23,42,0.08)];
+    box-shadow:
+      0 8px 24px rgba(17, 24, 39, 0.06),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+      inset 1px 0 0 rgba(255, 255, 255, 0.68);
+    @apply rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2554D4]/55 hover:shadow-[0_14px_34px_rgba(37,84,212,0.14)];
   }
 
   .studio-panel {
-    background-color: rgba(248, 250, 252, 0.94);
-    border: 1px solid rgba(15, 23, 42, 0.1);
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.72) 0%,
+      rgba(247, 246, 242, 0.58) 100%
+    );
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
     min-width: 0;
     overflow-wrap: break-word;
     @apply rounded-xl;
   }
 
-  /* Clear, thick MyComputing House-Style Lesson Section Borders */
+  /* Clear, thick MyComputing House-Style Lesson Section Borders + Liquid Glass Pro */
   .lesson-frame-cobalt {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(238, 243, 255, 0.72) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid #2554d4;
     border-top-width: 7px;
-    box-shadow: 0 2px 10px rgba(37, 84, 212, 0.08);
+    box-shadow:
+      0 14px 34px rgba(37, 84, 212, 0.14),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
   }
 
   .lesson-frame-vermilion {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(255, 241, 238, 0.72) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid #e04e32;
     border-top-width: 7px;
-    box-shadow: 0 2px 10px rgba(224, 78, 50, 0.08);
+    box-shadow:
+      0 14px 34px rgba(224, 78, 50, 0.13),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
   }
 
   .lesson-frame-emerald {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(236, 251, 246, 0.72) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid #0f8b6d;
     border-top-width: 7px;
-    box-shadow: 0 2px 10px rgba(15, 139, 109, 0.08);
+    box-shadow:
+      0 14px 34px rgba(15, 139, 109, 0.13),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
   }
 
   .lesson-frame-marigold {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(255, 248, 235, 0.74) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid #d98a16;
     border-top-width: 7px;
-    box-shadow: 0 2px 10px rgba(217, 138, 22, 0.08);
+    box-shadow:
+      0 14px 34px rgba(217, 138, 22, 0.15),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
   }
 
   .lesson-frame-ink {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(247, 246, 242, 0.74) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid #111827;
-    box-shadow: 0 2px 10px rgba(17, 24, 39, 0.07);
+    box-shadow:
+      0 14px 34px rgba(17, 24, 39, 0.12),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
   }
 
-  /* Modular House-Style Divided Cards mapped to --house-* variables with AAA 3D Bevel */
+  /* Modular House-Style Divided Cards with Liquid Glass Pro Optical Bevel */
   .house-card-red,
   .house-card-vermilion {
-    background-color: rgba(255, 255, 255, 0.96);
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(255, 241, 238, 0.68) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid var(--house-red);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
-    box-shadow: 0 6px 20px rgba(224, 78, 50, 0.14), 0 0 0 1px rgba(224, 78, 50, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    box-shadow:
+      0 14px 34px rgba(224, 78, 50, 0.14),
+      0 0 0 1px rgba(224, 78, 50, 0.12),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
     min-width: 0;
     overflow-wrap: break-word;
   }
 
   .house-card-blue,
   .house-card-cobalt {
-    background-color: rgba(255, 255, 255, 0.96);
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(238, 243, 255, 0.68) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid var(--house-blue);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
-    box-shadow: 0 6px 20px rgba(37, 84, 212, 0.14), 0 0 0 1px rgba(37, 84, 212, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    box-shadow:
+      0 14px 34px rgba(37, 84, 212, 0.15),
+      0 0 0 1px rgba(37, 84, 212, 0.12),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
     min-width: 0;
     overflow-wrap: break-word;
   }
 
   .house-card-green,
   .house-card-emerald {
-    background-color: rgba(255, 255, 255, 0.96);
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(236, 251, 246, 0.68) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid var(--house-green);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
-    box-shadow: 0 6px 20px rgba(15, 139, 109, 0.14), 0 0 0 1px rgba(15, 139, 109, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    box-shadow:
+      0 14px 34px rgba(15, 139, 109, 0.15),
+      0 0 0 1px rgba(15, 139, 109, 0.12),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
     min-width: 0;
     overflow-wrap: break-word;
   }
@@ -249,11 +357,21 @@
   .house-card-yellow,
   .house-card-marigold,
   .house-card-amber {
-    background-color: rgba(255, 255, 255, 0.96);
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(255, 248, 235, 0.7) 100%
+    );
+    backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
+    -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.02);
     border: 3px solid var(--house-yellow);
     border-top-width: 7px;
     border-radius: var(--year-radius, 1rem);
-    box-shadow: 0 6px 20px rgba(217, 138, 22, 0.16), 0 0 0 1px rgba(217, 138, 22, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    box-shadow:
+      0 14px 34px rgba(217, 138, 22, 0.16),
+      0 0 0 1px rgba(217, 138, 22, 0.12),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98),
+      inset 1.5px 0 0 rgba(255, 255, 255, 0.8);
     min-width: 0;
     overflow-wrap: break-word;
   }
@@ -335,8 +453,18 @@
   }
 
   .studio-header {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(247, 246, 242, 0.72) 100%
+    );
+    backdrop-filter: blur(22px) saturate(185%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
     border-bottom: 1px solid rgba(17, 24, 39, 0.12);
-    @apply sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-md;
+    box-shadow:
+      0 6px 20px rgba(17, 24, 39, 0.04),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.75);
+    @apply sticky top-0 z-30 h-16;
   }
 
   .studio-btn-primary {
@@ -1208,6 +1336,41 @@
     color: #111827 !important;
   }
 
+  .studio-card,
+  .studio-card-interactive,
+  .studio-panel,
+  .studio-header,
+  .house-card-blue,
+  .house-card-cobalt,
+  .house-card-red,
+  .house-card-vermilion,
+  .house-card-green,
+  .house-card-emerald,
+  .house-card-yellow,
+  .house-card-marigold,
+  .house-card-amber,
+  .lesson-frame-cobalt,
+  .lesson-frame-vermilion,
+  .lesson-frame-emerald,
+  .lesson-frame-marigold,
+  .lesson-frame-ink,
+  .liquid-glass,
+  .liquid-glass-pro,
+  .house-placeholder-frame,
+  .house-placeholder-empty {
+    background: #ffffff !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .liquid-glass::before,
+  .liquid-glass-pro::before,
+  .liquid-glass-pro::after {
+    display: none !important;
+  }
+
   * {
     color-scheme: only light !important;
     -webkit-print-color-adjust: exact !important;
@@ -1371,6 +1534,7 @@
 [data-high-contrast='true'] .studio-card,
 [data-high-contrast='true'] .studio-card-interactive,
 [data-high-contrast='true'] .studio-panel,
+[data-high-contrast='true'] .studio-header,
 [data-high-contrast='true'] .lesson-frame-cobalt,
 [data-high-contrast='true'] .lesson-frame-vermilion,
 [data-high-contrast='true'] .lesson-frame-emerald,
@@ -1386,7 +1550,11 @@
 [data-high-contrast='true'] .house-card-marigold,
 [data-high-contrast='true'] .house-card-amber {
   border-color: #111827 !important;
+  background: #ffffff !important;
   background-color: #ffffff !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   color: #000000 !important;
 }
 

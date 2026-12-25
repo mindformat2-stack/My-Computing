@@ -211,7 +211,8 @@ export function SequencedLessonJourney({
   return (
     <div ref={topAnchorRef} className="space-y-4 sm:space-y-5 scroll-mt-20">
       {/* Academic Lesson Header & Persistent Full-Width 3D Glowing Pathway */}
-      <section className="overflow-hidden rounded-2xl border-2 border-[#111827]/12 bg-white shadow-sm">
+      <section className="liquid-glass-pro overflow-hidden rounded-2xl border-2 border-[#2554D4]/20 shadow-sm">
+        <div className="relative z-10">
         <FourStrandBar className="w-full" heightClass="h-[5px]" />
 
         <div className="p-3.5 sm:p-6 space-y-4">
@@ -440,6 +441,7 @@ export function SequencedLessonJourney({
               </div>
             </div>
           </nav>
+        </div>
         </div>
       </section>
 
