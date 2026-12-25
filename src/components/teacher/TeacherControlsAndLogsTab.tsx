@@ -83,6 +83,16 @@ const CONTROL_TOGGLES: Array<{
     description: 'Students must finish their lesson steps before games unlock.',
   },
   {
+    key: 'progressiveGameUnlock',
+    label: 'One-by-One Game Unlock (6 Games)',
+    description: 'Keep all 6 arcade games visible; start with 2 active and unlock games 3–6 as pupils practice.',
+  },
+  {
+    key: 'preventCodeSharing',
+    label: 'Prevent Student Code Sharing',
+    description: 'Block 2+ student codes on one device (45 min Normal / 30 min Ramadan auto-scaling) & concurrent logins.',
+  },
+  {
     key: 'allowStudentMessages',
     label: 'Student Messages to Teacher',
     description: 'Allow students to send private Computing questions to your inbox.',
@@ -1137,7 +1147,10 @@ export function TeacherControlsAndLogsTab({
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {CONTROL_TOGGLES.map((item) => {
-            const enabled = Boolean(effectiveControls[item.key]);
+            const enabled =
+              item.key === 'progressiveGameUnlock' || item.key === 'preventCodeSharing'
+                ? effectiveControls[item.key] !== false
+                : Boolean(effectiveControls[item.key]);
             return (
               <button
                 key={item.key}
@@ -1171,6 +1184,63 @@ export function TeacherControlsAndLogsTab({
               </button>
             );
           })}
+        </div>
+
+        {/* Anti-Code-Sharing Device Lock Window (Auto: 45 min Normal / 30 min Ramadan) */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#2554D4]/25 bg-blue-50/40 px-4 py-3">
+          <div className="min-w-0">
+            <p className="text-xs font-extrabold text-[#111827]">
+              Same-Device Lock Window (Anti-Code-Sharing)
+            </p>
+            <p className="text-[11px] text-[#475467]">
+              In <strong>Auto</strong> mode: <strong>45 min</strong> under Normal Timetable and automatically <strong>30 min</strong> when Ramadan Timetable is active.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={effectiveControls.deviceLockMode ?? 'auto'}
+              aria-label="Device lock duration"
+              onChange={(e) =>
+                dataService.updateTeacherControls(
+                  {
+                    deviceLockMode: e.target.value as
+                      | 'auto'
+                      | '30'
+                      | '45'
+                      | '60'
+                      | 'until_unlock'
+                      | 'off',
+                  },
+                  controlScope === 'GLOBAL' ? undefined : controlScope
+                )
+              }
+              className="studio-input rounded-xl border border-[#2554D4]/30 px-3 py-2 text-xs font-extrabold text-[#111827]"
+            >
+              <option value="auto">Auto (45m Normal / 30m Ramadan)</option>
+              <option value="30">30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="until_unlock">Until Teacher Unlocks</option>
+              <option value="off">Off</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => {
+                void import('../../utils/pupilSessionGuard').then(({ clearDeviceLockByTeacher }) =>
+                  clearDeviceLockByTeacher()
+                );
+                void import('../../services/apiClient').then(({ apiClient }) =>
+                  apiClient.resetStaffSessions({ all: true }).catch(() => null)
+                );
+                setCustomiserNotice('All shared lab device locks cleared for the next lesson.');
+                window.setTimeout(() => setCustomiserNotice(null), 3200);
+              }}
+              className="studio-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
+            >
+              <Unlock className="h-3.5 w-3.5 text-[#2554D4]" />
+              Reset All Lab Devices
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">

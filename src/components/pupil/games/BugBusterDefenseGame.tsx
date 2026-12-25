@@ -283,6 +283,8 @@ export function BugBusterDefenseGame({
   const [burstKey, setBurstKey] = useState(0);
   const [vfxTick, setVfxTick] = useState(0);
   const [hitShake, setHitShake] = useState(false);
+  const [empCooldown, setEmpCooldown] = useState(0);
+  const [manualZapCombo, setManualZapCombo] = useState(0);
 
   const bugIdRef = useRef(1);
   const towerIdRef = useRef(10);
@@ -705,10 +707,109 @@ export function BugBusterDefenseGame({
     }
   };
 
+  useEffect(() => {
+    if (empCooldown <= 0 || !running || gameOver) return;
+    const t = window.setTimeout(() => setEmpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [empCooldown, running, gameOver]);
+
+  const handleManualZapBug = (bugId: number) => {
+    if (!running || gameOver) return;
+    const target = bugsRef.current.find((b) => b.id === bugId);
+    if (!target) return;
+    magicSoundFx.playLaserZap();
+    setVfxTick((v) => v + 1);
+    const nextCombo = manualZapCombo + 1;
+    setManualZapCombo(nextCombo);
+    const manualDamage = 3.2;
+    const nextHp = target.hp - manualDamage;
+
+    setLaserBeams((prev) => [
+      ...prev.slice(-8),
+      { lane: target.lane, fromX: 4, toX: target.x, color: '#38BDF8' },
+    ]);
+    window.setTimeout(() => {
+      setLaserBeams((prev) => prev.filter((b) => !(b.lane === target.lane && b.toX === target.x && b.color === '#38BDF8')));
+    }, 150);
+
+    if (nextHp <= 0) {
+      const cfg = CYBER_FLY_TYPES[target.flyTier];
+      const nextList = bugsRef.current.filter((b) => b.id !== bugId);
+      bugsRef.current = nextList;
+      setBugs(nextList);
+      setBugsZapped((z) => {
+        const nz = z + 1;
+        bugsZappedRef.current = nz;
+        return nz;
+      });
+      const bonus = cfg.scoreValue + Math.min(nextCombo, 8) * 3;
+      setScore((s) => {
+        const ns = s + bonus;
+        scoreRef.current = ns;
+        if (ns > bestScore) setBestScore(ns);
+        return ns;
+      });
+      setEnergy((e) => Math.min(180, e + 6));
+      setCoinsEarned((c) => c + cfg.coinValue);
+      setStatusBanner(`Direct Blast! ${cfg.name} destroyed (+${bonus} pts, +6 Energy)`);
+      magicSoundFx.playComboRise(Math.min(8, nextCombo));
+    } else {
+      const nextList = bugsRef.current.map((b) =>
+        b.id === bugId ? { ...b, hp: nextHp, shieldFlashing: true } : b
+      );
+      bugsRef.current = nextList;
+      setBugs(nextList);
+      window.setTimeout(() => {
+        setBugs((prev) => prev.map((b) => (b.id === bugId ? { ...b, shieldFlashing: false } : b)));
+      }, 140);
+    }
+  };
+
+  const triggerEmpWave = () => {
+    if (!running || gameOver || empCooldown > 0) return;
+    setEmpCooldown(10);
+    magicSoundFx.playEmpWave();
+    setVfxTick((v) => v + 1);
+    setHitShake(true);
+    window.setTimeout(() => setHitShake(false), 240);
+
+    let defeated = 0;
+    const survivors: BugEnemy[] = [];
+    for (const b of bugsRef.current) {
+      const hpAfter = b.hp - 5.5;
+      if (hpAfter <= 0) {
+        defeated++;
+        const cfg = CYBER_FLY_TYPES[b.flyTier];
+        setScore((s) => s + cfg.scoreValue);
+        setCoinsEarned((c) => c + cfg.coinValue);
+      } else {
+        survivors.push({ ...b, hp: hpAfter, x: Math.min(95, b.x + 14), shieldFlashing: true });
+      }
+    }
+    bugsRef.current = survivors;
+    setBugs(survivors);
+    if (defeated > 0) {
+      setBugsZapped((z) => z + defeated);
+      magicSoundFx.playWaveClear();
+    }
+    setStatusBanner(`EMP Pulse fired! Pushed back ${survivors.length} bugs & zapped ${defeated}!`);
+  };
+
+  useEffect(() => {
+    const onSpace = (e: KeyboardEvent) => {
+      if (e.code === 'Space' && running && !gameOver && !quizOpen) {
+        e.preventDefault();
+        triggerEmpWave();
+      }
+    };
+    window.addEventListener('keydown', onSpace);
+    return () => window.removeEventListener('keydown', onSpace);
+  });
+
   const corePct = Math.round((coreHp / maxCoreHp) * 100);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5" data-custom-sfx="true">
       <CelebrationBurst triggerKey={burstKey} />
 
       {/* Futuristic Cyber-Command Top HUD */}
@@ -832,6 +933,16 @@ export function BugBusterDefenseGame({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={!running || gameOver || empCooldown > 0}
+                onClick={triggerEmpWave}
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-cyan-400/70 bg-cyan-500/20 px-3 py-2 text-xs font-extrabold text-cyan-100 hover:bg-cyan-500/35 disabled:opacity-45"
+                title="Fire EMP Wave (Spacebar) to stun & push back all bugs"
+              >
+                <Zap className="h-3.5 w-3.5 text-cyan-300" />
+                <span>{empCooldown > 0 ? `EMP (${empCooldown}s)` : 'EMP Pulse (Space)'}</span>
+              </button>
               <button
                 type="button"
                 disabled={gameOver}
@@ -1037,18 +1148,21 @@ export function BugBusterDefenseGame({
                     />
                   ))}
 
-                  {/* Futuristic Coloured Laser-Resistant Cyber-Flies */}
+                  {/* Futuristic Coloured Laser-Resistant Cyber-Flies (Click/Tap to Zap!) */}
                   {laneBugs.map((bug) => {
                     const cfg = CYBER_FLY_TYPES[bug.flyTier];
                     const hpPct = Math.max(0, Math.round((bug.hp / bug.maxHp) * 100));
                     return (
-                      <div
+                      <button
                         key={bug.id}
+                        type="button"
+                        onClick={() => handleManualZapBug(bug.id)}
                         style={{
                           left: `${Math.max(4, Math.min(95, bug.x))}%`,
                           transition: 'left 290ms linear',
                         }}
-                        className="pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center"
+                        title={`Tap/Click to blast ${cfg.name}!`}
+                        className="pointer-events-auto cursor-crosshair absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center active:scale-90 focus:outline-none z-20"
                       >
                         <span
                           className={`mb-0.5 rounded px-1.5 py-0.5 font-mono text-[8.5px] font-black uppercase shadow ${cfg.badgeClass}`}
@@ -1077,7 +1191,7 @@ export function BugBusterDefenseGame({
                             style={{ width: `${hpPct}%` }}
                           />
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

@@ -21,7 +21,9 @@ import type {
 } from '../../types/afl';
 import { ARCADE_HERO_BANNER_ART, GAME_WORLD_CROPS } from '../../utils/aaaGameAssets';
 import {
-  getRelevantGamesForTopic,
+  ARCADE_UNLOCK_THRESHOLDS,
+  computeArcadePracticePoints,
+  getOrderedArcadeGamesForTopic,
   getTopicGamesCaption,
   requestSafeFullscreen,
 } from '../../utils/gameTopicFilter';
@@ -43,13 +45,21 @@ const BinaryBlitzGame = lazy(() =>
 const PhishOrSafeGame = lazy(() =>
   import('./games/ExtraComputingGames').then((m) => ({ default: m.PhishOrSafeGame }))
 );
+const PacketDashGame = lazy(() =>
+  import('./games/PacketDashGame').then((m) => ({ default: m.PacketDashGame }))
+);
+const PixelForgeRacerGame = lazy(() =>
+  import('./games/PixelForgeRacerGame').then((m) => ({ default: m.PixelForgeRacerGame }))
+);
 
 export type ActiveGameId =
   | null
   | 'bugbuster'
   | 'maze-runner'
   | 'phish-guard'
-  | 'binary-blitz';
+  | 'binary-blitz'
+  | 'packet-dash'
+  | 'pixel-racer';
 
 export type GameHubCardId = Exclude<ActiveGameId, null>;
 
@@ -155,7 +165,15 @@ export function GameHubView({
     gamification.gameHighScores.bugBuster +
     (gamification.gameHighScores.mazeRunner ?? 0) +
     (gamification.gameHighScores.phishGuard ?? 0) +
-    (gamification.gameHighScores.binaryBlitz ?? 0);
+    (gamification.gameHighScores.binaryBlitz ?? 0) +
+    (gamification.gameHighScores.packetDash ?? 0) +
+    (gamification.gameHighScores.pixelRacer ?? 0);
+
+  const practicePoints = useMemo(
+    () => computeArcadePracticePoints(gamification),
+    [gamification]
+  );
+  const progressiveLockEnabled = controls.progressiveGameUnlock !== false;
 
   const allGames: Array<{
     id: Exclude<ActiveGameId, null>;
@@ -172,8 +190,8 @@ export function GameHubView({
     {
       id: 'bugbuster',
       title: 'Bug Buster Defence',
-      subtitle: 'Debugging Practice · 4 Rounds',
-      tagline: 'Stop incoming code bugs by answering debugging and programming questions.',
+      subtitle: 'Tap-to-Zap Blaster & EMP · 4 Rounds',
+      tagline: 'Tap bugs directly to fire lasers, trigger EMP waves, and answer debugging questions.',
       accent: 'green',
       houseCard: 'house-card-green',
       btnClass: 'aaa-btn-green',
@@ -184,8 +202,8 @@ export function GameHubView({
     {
       id: 'maze-runner',
       title: 'Algorithm Maze Runner',
-      subtitle: 'Sequencing & Loops · 3 Courses',
-      tagline: 'Plan step-by-step instructions and loops to steer the rover to the goal.',
+      subtitle: 'Live Drive & Loops · 3 Courses',
+      tagline: 'Steer live or build step-by-step loop algorithms to guide the rover to the goal.',
       accent: 'blue',
       houseCard: 'house-card-blue',
       btnClass: 'aaa-btn-blue',
@@ -196,8 +214,8 @@ export function GameHubView({
     {
       id: 'phish-guard',
       title: 'Phish or Safe?',
-      subtitle: 'Online Safety · 3 Rounds',
-      tagline: 'Read each message carefully and decide whether it is safe or a trick.',
+      subtitle: 'Radar Intercept · ← / → Keys',
+      tagline: 'Spot tricks fast before incoming messages reach the school server!',
       accent: 'red',
       houseCard: 'house-card-red',
       btnClass: 'aaa-btn-red',
@@ -208,8 +226,8 @@ export function GameHubView({
     {
       id: 'binary-blitz',
       title: 'Binary Blitz',
-      subtitle: 'Binary Numbers · 1s and 0s',
-      tagline: 'Switch the 1 and 0 bits on or off to make the target number before time runs out.',
+      subtitle: 'Binary Switches · 1s and 0s',
+      tagline: 'Flip the 1 and 0 bits on or off to match the target number before time runs out.',
       accent: 'yellow',
       houseCard: 'house-card-yellow',
       btnClass: 'aaa-btn-gold',
@@ -217,18 +235,46 @@ export function GameHubView({
       bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
       worldArt: GAME_WORLD_CROPS.binaryBlitz,
     },
+    {
+      id: 'packet-dash',
+      title: 'Packet Dash',
+      subtitle: 'Real-Time Router Arcade · Keys 1–3',
+      tagline: 'Switch live router ports to guide Web, Media & Code packets and zap red Malware!',
+      accent: 'blue',
+      houseCard: 'house-card-blue',
+      btnClass: 'aaa-btn-blue',
+      skillBadge: 'Networks Arcade',
+      bestScore: gamification.gameHighScores.packetDash ?? 0,
+      worldArt: GAME_WORLD_CROPS.mazeRunner,
+    },
+    {
+      id: 'pixel-racer',
+      title: 'Pixel Forge Racer',
+      subtitle: 'Live IF/ELSE & Coordinates · D-Pad',
+      tagline: 'Drive the Logic Bot to grab tiles matching the live IF rule and dodge Glitch Drones!',
+      accent: 'yellow',
+      houseCard: 'house-card-yellow',
+      btnClass: 'aaa-btn-gold',
+      skillBadge: 'Logic Arcade',
+      bestScore: gamification.gameHighScores.pixelRacer ?? 0,
+      worldArt: GAME_WORLD_CROPS.binaryBlitz,
+    },
   ];
 
   const relevantGameIds = useMemo(
-    () => getRelevantGamesForTopic(unit, lesson),
+    () => getOrderedArcadeGamesForTopic(unit, lesson),
     [unit, lesson]
   );
 
-  const games = useMemo(
-    () => allGames.filter((g) => relevantGameIds.includes(g.id)),
+  const orderedGames = useMemo(
+    () =>
+      relevantGameIds
+        .map((id) => allGames.find((g) => g.id === id))
+        .filter((g): g is (typeof allGames)[number] => Boolean(g)),
     [allGames, relevantGameIds]
   );
 
+  const games = orderedGames;
   const activeLocalGameMeta = allGames.find((g) => g.id === localActiveGame) ?? null;
   const topicGamesCaption = getTopicGamesCaption(unit);
 
@@ -537,49 +583,138 @@ export function GameHubView({
         </div>
       </section>
 
-      {/* Clean 2x2 Computing Game Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {games.map((g) => (
-          <div
-            key={g.id}
-            className={`${g.houseCard} group overflow-hidden bg-white flex flex-col justify-between transition-all hover:shadow-md`}
-          >
-            <div className="relative h-44 overflow-hidden bg-slate-950">
-              <img
-                src={g.worldArt.image}
-                alt={g.title}
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
-              <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                <span className="rounded-lg border border-white/25 bg-slate-950/75 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-200 backdrop-blur-sm">
-                  {g.skillBadge}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/75 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-white backdrop-blur-sm tabular-nums">
-                  <Trophy className="h-3 w-3 text-amber-300" />
-                  Best {g.bestScore}
-                </span>
-              </div>
-              <div className="absolute bottom-3 left-4 right-4 text-white">
-                <h3 className="font-display text-lg font-extrabold">{g.title}</h3>
-                <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">{g.tagline}</p>
-              </div>
-            </div>
-
-            <div className="p-3.5 bg-white flex items-center justify-between gap-2.5 border-t border-slate-100">
-              <span className="text-xs font-bold text-slate-600 truncate">{g.subtitle}</span>
-              <button
-                type="button"
-                onClick={() => openGame(g.id)}
-                className={`aaa-bevel-btn ${g.btnClass} min-h-[40px] px-4 py-2 text-xs shrink-0 whitespace-nowrap`}
-              >
-                <Play className="h-3.5 w-3.5 fill-current" />
-                <span>Play</span>
-              </button>
-            </div>
+      {/* Clean 6-Game Arcade Grid — All 6 Always Visible, Unlocking One by One */}
+      {progressiveLockEnabled && !isTeacherPreview && (
+        <div className="liquid-glass rounded-2xl border border-[#2554D4]/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="space-y-0.5 min-w-0">
+            <p className="font-display font-extrabold text-[#111827]">
+              Unlock Games One by One as You Practice!
+            </p>
+            <p className="text-[11.5px] font-medium text-[#475467]">
+              Your first <strong>2 games</strong> are ready to play now. Answer lesson quiz questions and complete lessons to unlock games <strong>3, 4, 5, and 6</strong>!
+            </p>
           </div>
-        ))}
+          <span className="glass-chip rounded-xl px-3 py-1.5 font-mono text-xs font-extrabold text-[#2554D4] tabular-nums shrink-0">
+            Practice Score: {practicePoints} pts
+          </span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {(() => {
+          const firstLockedIdx = games.findIndex((_, idx) => {
+            const threshold = ARCADE_UNLOCK_THRESHOLDS[idx] ?? 0;
+            return progressiveLockEnabled && !isTeacherPreview && practicePoints < threshold;
+          });
+
+          return games.map((g, idx) => {
+            const threshold = ARCADE_UNLOCK_THRESHOLDS[idx] ?? 0;
+            const isLockedByPractice =
+              progressiveLockEnabled && !isTeacherPreview && practicePoints < threshold;
+            const isNextToUnlock = isLockedByPractice && idx === firstLockedIdx;
+            const remainingPts = Math.max(0, threshold - practicePoints);
+            const pct = threshold > 0 ? Math.min(100, Math.round((practicePoints / threshold) * 100)) : 100;
+
+            return (
+              <div
+                key={g.id}
+                className={`${g.houseCard} group overflow-hidden flex flex-col justify-between transition-all ${
+                  isLockedByPractice ? 'opacity-80' : 'hover:shadow-md'
+                }`}
+              >
+                <div className="relative h-40 overflow-hidden bg-slate-950">
+                  <img
+                    src={g.worldArt.image}
+                    alt={g.title}
+                    referrerPolicy="no-referrer"
+                    className={`h-full w-full object-cover transition-transform duration-500 ${
+                      isLockedByPractice
+                        ? 'grayscale-[55%] brightness-50 blur-[1px]'
+                        : 'group-hover:scale-105'
+                    }`}
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-lg border px-2 py-0.5 text-[10.5px] font-extrabold backdrop-blur-sm ${
+                        isNextToUnlock
+                          ? 'border-amber-300 bg-amber-500/85 text-slate-950'
+                          : isLockedByPractice
+                            ? 'border-white/25 bg-slate-900/80 text-slate-200'
+                            : 'border-white/25 bg-slate-950/75 text-amber-200'
+                      }`}
+                    >
+                      {isNextToUnlock
+                        ? `Next to Unlock · #${idx + 1}`
+                        : isLockedByPractice
+                          ? `Locked · #${idx + 1}`
+                          : idx < 2
+                            ? `Active · ${g.skillBadge}`
+                            : g.skillBadge}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/75 px-2 py-0.5 font-mono text-[10.5px] font-extrabold text-white backdrop-blur-sm tabular-nums">
+                      {isLockedByPractice ? (
+                        <Lock className="h-3 w-3 text-amber-300" />
+                      ) : (
+                        <>
+                          <Trophy className="h-3 w-3 text-amber-300" />
+                          {g.bestScore}
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
+                    <h3 className="font-display text-base font-extrabold leading-tight">{g.title}</h3>
+                    <p className="mt-0.5 text-[11px] font-medium text-slate-200 line-clamp-2">
+                      {g.tagline}
+                    </p>
+                  </div>
+                </div>
+
+                {isLockedByPractice ? (
+                  <div className="p-3.5 space-y-2 border-t border-slate-200/60">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-[#1E3A8A]">
+                      <span>Practice more to unlock</span>
+                      <span className="font-mono tabular-nums">
+                        {practicePoints}/{threshold} pts
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                      <div
+                        className="h-full rounded-full bg-gradient-to-r from-[#2554D4] via-[#0F8B6D] to-[#D98A16] transition-all duration-300"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-[10.5px] font-semibold text-[#475467]">
+                        {remainingPts} pts left to unlock
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onGoToLessonStep('checkin')}
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#2554D4]/30 bg-white/80 px-2.5 py-1 text-[11px] font-extrabold text-[#2554D4] hover:bg-white"
+                      >
+                        Practice More →
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-3.5 flex items-center justify-between gap-2.5 border-t border-slate-200/50">
+                    <span className="text-[11px] font-bold text-slate-600 truncate">{g.subtitle}</span>
+                    <button
+                      type="button"
+                      onClick={() => openGame(g.id)}
+                      className={`aaa-bevel-btn ${g.btnClass} min-h-[38px] px-4 py-1.5 text-xs shrink-0 whitespace-nowrap`}
+                    >
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      <span>Play</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          });
+        })()}
       </div>
 
       {/* Fallback Local Child Game Window when not lifted to PupilPortal */}
@@ -629,6 +764,22 @@ export function GameHubView({
               <BinaryBlitzGame
                 student={student}
                 bestScore={gamification.gameHighScores.binaryBlitz ?? 0}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'packet-dash' && (
+              <PacketDashGame
+                student={student}
+                bestScore={gamification.gameHighScores.packetDash ?? 0}
+                mainTotalScore={mainTotalScore}
+                onBack={() => setLocalActiveGame(null)}
+              />
+            )}
+            {localActiveGame === 'pixel-racer' && (
+              <PixelForgeRacerGame
+                student={student}
+                bestScore={gamification.gameHighScores.pixelRacer ?? 0}
                 mainTotalScore={mainTotalScore}
                 onBack={() => setLocalActiveGame(null)}
               />

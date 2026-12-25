@@ -187,11 +187,11 @@ export function SchoolBrandMark({
   showTagline = true,
 }: SchoolBrandMarkProps) {
   return (
-    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0">
+    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
       <LogicPrismLogo
         variant="emblem"
         size={compact ? 'sm' : 'md'}
-        className={compact ? 'h-11 w-11 sm:h-12 sm:w-12' : 'h-13 w-13 sm:h-14 sm:w-14'}
+        className={compact ? 'h-10 w-10 sm:h-12 sm:w-12' : 'h-12 w-12 sm:h-14 sm:w-14'}
       />
       <div className="min-w-0">
         <div className="flex items-baseline gap-2 whitespace-nowrap leading-tight">
@@ -210,7 +210,7 @@ export function SchoolBrandMark({
           )}
         </div>
         {(subtitle ?? SCHOOL_INFO.schoolName) !== '' && (
-          <div className="text-[9.5px] sm:text-[11px] font-medium text-[#475467] whitespace-nowrap leading-tight tracking-[-0.01em]">
+          <div className="text-[9.5px] sm:text-[11px] font-medium text-[#475467] truncate leading-tight tracking-[-0.01em]">
             {subtitle ?? SCHOOL_INFO.schoolName}
           </div>
         )}

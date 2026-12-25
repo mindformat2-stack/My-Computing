@@ -1000,62 +1000,96 @@
     transform: translate3d(0, 0, 0) scale(1);
     opacity: 0.92;
   }
-  50% {
-    transform: translate3d(5vw, 4vh, 0) scale(1.09);
+  33% {
+    transform: translate3d(8vw, 6vh, 0) scale(1.12);
     opacity: 1;
+  }
+  66% {
+    transform: translate3d(3vw, 10vh, 0) scale(0.96);
+    opacity: 0.94;
   }
 }
 
 @keyframes sereneOrbDrift2 {
   0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1.02);
+    transform: translate3d(0, 0, 0) scale(1.03);
     opacity: 0.88;
   }
-  50% {
-    transform: translate3d(-5.5vw, 5vh, 0) scale(0.95);
+  35% {
+    transform: translate3d(-9vw, 7vh, 0) scale(0.94);
     opacity: 1;
+  }
+  70% {
+    transform: translate3d(-4vw, -3vh, 0) scale(1.1);
+    opacity: 0.95;
   }
 }
 
 @keyframes sereneOrbDrift3 {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(0.98);
-    opacity: 0.85;
+    opacity: 0.88;
   }
-  50% {
-    transform: translate3d(4vw, -5vh, 0) scale(1.08);
+  40% {
+    transform: translate3d(7vw, -8vh, 0) scale(1.11);
     opacity: 1;
+  }
+  75% {
+    transform: translate3d(-3vw, -4vh, 0) scale(1.02);
+    opacity: 0.92;
   }
 }
 
 @keyframes sereneOrbDrift4 {
   0%, 100% {
     transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.86;
+    opacity: 0.88;
+  }
+  45% {
+    transform: translate3d(-7vw, -6vh, 0) scale(1.1);
+    opacity: 1;
+  }
+  78% {
+    transform: translate3d(2vw, -9vh, 0) scale(0.95);
+    opacity: 0.92;
+  }
+}
+
+@keyframes prismSilkWaveA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scaleY(1);
   }
   50% {
-    transform: translate3d(-4.5vw, -4vh, 0) scale(1.07);
-    opacity: 1;
+    transform: translate3d(-24px, 18px, 0) scaleY(1.08);
+  }
+}
+
+@keyframes prismSilkWaveB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scaleY(1);
+  }
+  50% {
+    transform: translate3d(26px, -16px, 0) scaleY(1.09);
   }
 }
 
 @keyframes sereneMoteFloatUp {
   0% {
-    transform: translate3d(0, 0, 0) scale(0.7);
+    transform: translate3d(0, 0, 0) scale(0.75) rotate(0deg);
     opacity: 0;
   }
   16% {
     opacity: var(--mote-peak-opacity, 0.48);
   }
   55% {
-    transform: translate3d(var(--mote-drift-x, 14px), -55vh, 0) scale(1.08);
+    transform: translate3d(var(--mote-drift-x, 20px), -55vh, 0) scale(1.08) rotate(32deg);
     opacity: var(--mote-peak-opacity, 0.48);
   }
   88% {
     opacity: calc(var(--mote-peak-opacity, 0.48) * 0.55);
   }
   100% {
-    transform: translate3d(calc(var(--mote-drift-x, 14px) * -0.5), -112vh, 0) scale(0.75);
+    transform: translate3d(calc(var(--mote-drift-x, 20px) * -0.5), -112vh, 0) scale(0.8) rotate(72deg);
     opacity: 0;
   }
 }
@@ -1065,28 +1099,43 @@
 }
 
 .serene-orb-1 {
-  animation: sereneOrbDrift1 25s ease-in-out infinite;
+  animation: sereneOrbDrift1 22s ease-in-out infinite;
 }
 
 .serene-orb-2 {
-  animation: sereneOrbDrift2 29s ease-in-out infinite;
+  animation: sereneOrbDrift2 26s ease-in-out infinite;
 }
 
 .serene-orb-3 {
-  animation: sereneOrbDrift3 23s ease-in-out infinite;
+  animation: sereneOrbDrift3 20s ease-in-out infinite;
 }
 
 .serene-orb-4 {
-  animation: sereneOrbDrift4 27s ease-in-out infinite;
+  animation: sereneOrbDrift4 24s ease-in-out infinite;
+}
+
+.prism-silk-ribbon-a {
+  transform-origin: center;
+  animation: prismSilkWaveA 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.prism-silk-ribbon-b {
+  transform-origin: center;
+  animation: prismSilkWaveB 21s ease-in-out infinite;
+  will-change: transform;
 }
 
 .serene-mote {
   animation-name: sereneMoteFloatUp;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
+  will-change: transform, opacity;
 }
 
-[data-aurora-reduced='true'] .serene-orb {
+[data-aurora-reduced='true'] .serene-orb,
+[data-aurora-reduced='true'] .prism-silk-ribbon-a,
+[data-aurora-reduced='true'] .prism-silk-ribbon-b {
   animation: none !important;
 }
 
@@ -1832,104 +1881,258 @@ textarea::placeholder {
 }
 
 /* ============================================================================
-   FANCY ANIMATED WEBSITE LOGO WAITING LOADER
+   PURE 5-SECTION WEBSITE LOGO LOADER — CLOCKWISE PRISMATIC BLOOM & REFLECTION
+   Zero extra rings, dots, or bars: animates ONLY the 4 outer strand petals.
    ============================================================================ */
-@keyframes mcLogoOrbitSpin {
-  0% {
-    transform: rotate(0deg);
+@keyframes mcPrismPetalBloom {
+  0%, 42%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 transparent);
   }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes mcLogoOrbitReverse {
-  0% {
-    transform: rotate(360deg);
-  }
-  100% {
-    transform: rotate(0deg);
+  18% {
+    transform: scale(1.075);
+    filter: drop-shadow(0 6px 12px var(--petal-glow, rgba(37, 84, 212, 0.42)));
   }
 }
 
-@keyframes mcLogoLevitate {
-  0%,
-  100% {
-    transform: translateY(0px) scale(1);
-    box-shadow:
-      0 12px 28px rgba(37, 84, 212, 0.18),
-      0 0 0 1px rgba(17, 24, 39, 0.06),
-      inset 0 2px 4px rgba(255, 255, 255, 0.98);
-  }
-  50% {
-    transform: translateY(-5px) scale(1.045);
-    box-shadow:
-      0 20px 38px rgba(37, 84, 212, 0.24),
-      0 0 24px rgba(15, 139, 109, 0.22),
-      0 0 0 1px rgba(37, 84, 212, 0.14),
-      inset 0 2px 6px rgba(255, 255, 255, 1);
-  }
-}
-
-@keyframes mcLogoSheen {
+@keyframes mcPrismPetalSheen {
   0% {
-    transform: translateX(-140%) skewX(-22deg);
+    transform: translateX(-28px) skewX(-24deg);
     opacity: 0;
   }
-  30% {
-    opacity: 0.72;
+  14% {
+    opacity: 0.92;
   }
-  65%,
+  38% {
+    transform: translateX(132px) skewX(-24deg);
+    opacity: 0;
+  }
   100% {
-    transform: translateX(220%) skewX(-22deg);
+    transform: translateX(132px) skewX(-24deg);
     opacity: 0;
   }
 }
 
-@keyframes mcStrandWave {
-  0%,
-  100% {
-    transform: scaleY(0.55);
-    opacity: 0.55;
-  }
-  50% {
-    transform: scaleY(1.25);
-    opacity: 1;
-  }
+.mc-prism-petal {
+  transform-box: view-box;
+  animation: mcPrismPetalBloom 2.2s cubic-bezier(0.37, 0, 0.25, 1) infinite;
+  will-change: transform, filter;
 }
 
-.mc-loader-orbit {
-  background: conic-gradient(
-    from 0deg,
-    #2554d4 0deg 82deg,
-    #e04e32 90deg 172deg,
-    #0f8b6d 180deg 262deg,
-    #d98a16 270deg 352deg,
-    #2554d4 360deg
-  );
-  animation: mcLogoOrbitSpin 2.6s linear infinite;
+.mc-prism-petal-tl {
+  transform-origin: 112px 112px;
+  animation-delay: 0s;
+  --petal-glow: rgba(37, 84, 212, 0.46);
 }
 
-.mc-loader-orbit-reverse {
-  animation: mcLogoOrbitReverse 5.8s linear infinite;
+.mc-prism-petal-tr {
+  transform-origin: 128px 112px;
+  animation-delay: 0.32s;
+  --petal-glow: rgba(224, 78, 50, 0.44);
 }
 
-.mc-loader-medallion {
-  animation: mcLogoLevitate 2.8s ease-in-out infinite;
+.mc-prism-petal-br {
+  transform-origin: 128px 128px;
+  animation-delay: 0.64s;
+  --petal-glow: rgba(217, 138, 22, 0.44);
 }
 
-.mc-loader-sheen {
+.mc-prism-petal-bl {
+  transform-origin: 112px 128px;
+  animation-delay: 0.96s;
+  --petal-glow: rgba(15, 139, 109, 0.44);
+}
+
+.mc-prism-sheen {
+  animation: mcPrismPetalSheen 2.2s ease-in-out infinite;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.mc-prism-sheen-tl {
+  animation-delay: 0s;
+}
+
+.mc-prism-sheen-tr {
+  animation-delay: 0.32s;
+}
+
+.mc-prism-sheen-br {
+  animation-delay: 0.64s;
+}
+
+.mc-prism-sheen-bl {
+  animation-delay: 0.96s;
+}
+
+/* ============================================================================
+   FULL 3-TIER LIQUID GLASS & LIQUID GLASS PRO SYSTEM (UNLAYERED)
+   Placed outside @layer components so Tailwind v4 @layer utilities (bg-white)
+   never paints opaque white over frosted daylight cards, text boxes, or labels.
+   Dark game arenas (bg-slate-950 / bg-slate-900) remain untouched.
+   ============================================================================ */
+
+/* Tier 1 — Liquid Glass Pro: Feature cards, strand frames, headers & light modals */
+.house-card-red:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.house-card-vermilion:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.lesson-frame-vermilion:not([class*='bg-slate-9']):not([class*='bg-indigo-950']) {
   background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.75) 50%,
-    transparent 100%
+    150deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 241, 238, 0.56) 100%
   );
-  animation: mcLogoSheen 2.4s ease-in-out infinite;
+  backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+  -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
 }
 
-.mc-loader-strand-dot {
-  animation: mcStrandWave 1.15s ease-in-out infinite;
+.house-card-blue:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.house-card-cobalt:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.lesson-frame-cobalt:not([class*='bg-slate-9']):not([class*='bg-indigo-950']) {
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(238, 243, 255, 0.56) 100%
+  );
+  backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+  -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+}
+
+.house-card-green:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.house-card-emerald:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.lesson-frame-emerald:not([class*='bg-slate-9']):not([class*='bg-indigo-950']) {
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(236, 251, 246, 0.56) 100%
+  );
+  backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+  -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+}
+
+.house-card-yellow:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.house-card-marigold:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.house-card-amber:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.lesson-frame-marigold:not([class*='bg-slate-9']):not([class*='bg-indigo-950']) {
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(255, 248, 235, 0.58) 100%
+  );
+  backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+  -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+}
+
+.lesson-frame-ink:not([class*='bg-slate-9']):not([class*='bg-indigo-950']) {
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(247, 246, 242, 0.58) 100%
+  );
+  backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+  -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.03);
+}
+
+/* Tier 2 — Liquid Glass Surface: studio cards, panels & sticky daylight headers */
+.studio-card:not([class*='bg-slate-9']):not([class*='bg-indigo-950']),
+.studio-card-interactive:not([class*='bg-slate-9']):not([class*='bg-indigo-950']) {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(247, 246, 242, 0.58) 100%
+  );
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  border-color: rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 10px 30px rgba(17, 24, 39, 0.07),
+    0 1px 2px rgba(17, 24, 39, 0.05),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 1px 0 0 rgba(255, 255, 255, 0.72);
+}
+
+.studio-panel:not([class*='bg-slate-9']):not([class*='bg-indigo-950']) {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(247, 246, 242, 0.52) 100%
+  );
+  backdrop-filter: blur(14px) saturate(170%);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  border-color: rgba(255, 255, 255, 0.82);
+  box-shadow:
+    0 4px 16px rgba(17, 24, 39, 0.045),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+}
+
+.studio-header,
+header.sticky {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(247, 246, 242, 0.62) 100%
+  );
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  box-shadow:
+    0 4px 20px rgba(17, 24, 39, 0.06),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.86);
+}
+
+/* Tier 3A — Liquid Glass Text Boxes, Textareas & Select Controls (daylight UI) */
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not(.no-glass),
+textarea:not(.no-glass),
+select:not(.no-glass) {
+  background-color: rgba(255, 255, 255, 0.62);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(247, 246, 242, 0.56) 100%
+  );
+  backdrop-filter: blur(12px) saturate(165%);
+  -webkit-backdrop-filter: blur(12px) saturate(165%);
+  box-shadow:
+    inset 0 1.5px 2px rgba(17, 24, 39, 0.055),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.92),
+    0 2px 8px rgba(17, 24, 39, 0.035);
+  transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']):not([type='file']):not(.no-glass):focus,
+textarea:not(.no-glass):focus,
+select:not(.no-glass):focus {
+  background-color: rgba(255, 255, 255, 0.84);
+  box-shadow:
+    0 0 0 3px rgba(37, 84, 212, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 4px 14px rgba(37, 84, 212, 0.12);
+}
+
+/* Tier 3B — Liquid Glass Content Labels, Pills & Semantic Chips */
+.glass-label,
+.glass-chip {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(247, 246, 242, 0.56) 100%
+  );
+  backdrop-filter: blur(12px) saturate(175%);
+  -webkit-backdrop-filter: blur(12px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 3px 10px rgba(17, 24, 39, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.studio-card span[class*='rounded-full']:not([class*='bg-slate-9']):not([class*='bg-blue-6']):not([class*='bg-[#2554D4]']):not([class*='bg-[#0F8B6D]']):not([class*='bg-[#E04E32]']):not([class*='bg-[#D98A16]']),
+.house-card-blue span[class*='rounded-full']:not([class*='bg-slate-9']),
+.house-card-red span[class*='rounded-full']:not([class*='bg-slate-9']),
+.house-card-green span[class*='rounded-full']:not([class*='bg-slate-9']),
+.house-card-yellow span[class*='rounded-full']:not([class*='bg-slate-9']),
+.studio-card span[class*='rounded-lg'][class*='px-2'],
+.studio-card span[class*='rounded-md'][class*='px-2'] {
+  backdrop-filter: blur(10px) saturate(170%);
+  -webkit-backdrop-filter: blur(10px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 1px 4px rgba(17, 24, 39, 0.04);
 }
 
 /* ============================================================================
@@ -2054,31 +2257,91 @@ textarea::placeholder {
   animation: pathwayHereFloat 1.9s ease-in-out infinite;
 }
 
+/* ============================================================================
+   PRINT & HIGH-CONTRAST SAFETY OVERRIDES FOR ALL 3 GLASS TIERS
+   ============================================================================ */
+@media print {
+  .studio-card,
+  .studio-card-interactive,
+  .studio-panel,
+  .studio-header,
+  header.sticky,
+  .house-card-red,
+  .house-card-vermilion,
+  .house-card-blue,
+  .house-card-cobalt,
+  .house-card-green,
+  .house-card-emerald,
+  .house-card-yellow,
+  .house-card-marigold,
+  .house-card-amber,
+  .lesson-frame-cobalt,
+  .lesson-frame-vermilion,
+  .lesson-frame-emerald,
+  .lesson-frame-marigold,
+  .lesson-frame-ink,
+  .glass-label,
+  .glass-chip,
+  input,
+  textarea,
+  select {
+    background: #ffffff !important;
+    background-image: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+}
+
+[data-high-contrast='true'] .studio-card,
+[data-high-contrast='true'] .studio-card-interactive,
+[data-high-contrast='true'] .studio-panel,
+[data-high-contrast='true'] .studio-header,
+[data-high-contrast='true'] header.sticky,
+[data-high-contrast='true'] .glass-label,
+[data-high-contrast='true'] .glass-chip,
+[data-high-contrast='true'] input:not([type='checkbox']):not([type='radio']):not([type='range']),
+[data-high-contrast='true'] textarea,
+[data-high-contrast='true'] select {
+  background: #ffffff !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-color: #111827 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .liquid-glass-pro::after,
-  .mc-loader-orbit,
-  .mc-loader-orbit-reverse,
-  .mc-loader-medallion,
-  .mc-loader-sheen,
-  .mc-loader-strand-dot,
+  .mc-prism-petal,
+  .mc-prism-sheen,
+  .prism-silk-ribbon-a,
+  .prism-silk-ribbon-b,
   .pathway-beam-flow,
   .pathway-current-beacon,
   .pathway-current-ring,
   .pathway-here-float {
     animation: none !important;
   }
+  .mc-prism-sheen {
+    opacity: 0 !important;
+  }
 }
 
 [data-reduced-motion='true'] .liquid-glass-pro::after,
-[data-reduced-motion='true'] .mc-loader-orbit,
-[data-reduced-motion='true'] .mc-loader-orbit-reverse,
-[data-reduced-motion='true'] .mc-loader-medallion,
-[data-reduced-motion='true'] .mc-loader-sheen,
-[data-reduced-motion='true'] .mc-loader-strand-dot,
+[data-reduced-motion='true'] .mc-prism-petal,
+[data-reduced-motion='true'] .mc-prism-sheen,
+[data-reduced-motion='true'] .prism-silk-ribbon-a,
+[data-reduced-motion='true'] .prism-silk-ribbon-b,
 [data-reduced-motion='true'] .pathway-beam-flow,
 [data-reduced-motion='true'] .pathway-current-beacon,
 [data-reduced-motion='true'] .pathway-current-ring,
 [data-reduced-motion='true'] .pathway-here-float {
   animation: none !important;
 }
+
+[data-reduced-motion='true'] .mc-prism-sheen {
+  opacity: 0 !important;
+}
+
 

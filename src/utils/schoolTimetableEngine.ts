@@ -126,6 +126,27 @@ export function getActivePeriods(
   };
 }
 
+export type DeviceLockMode = 'auto' | '30' | '45' | '60' | 'until_unlock' | 'off';
+
+/**
+ * Returns the anti-code-sharing same-device lock duration (minutes).
+ * When mode is 'auto' (default): Normal Timetable = 45 min, Ramadan Timetable = 30 min.
+ */
+export function getEffectiveDeviceLockMinutes(
+  schedule?: SchoolBellSchedule,
+  mode: DeviceLockMode = 'auto',
+  nowDate: Date = new Date()
+): { minutes: number; isRamadan: boolean } {
+  const effective = getEffectiveBellSchedule(schedule);
+  const isRamadan = isRamadanTimetableActive(effective, nowDate);
+  if (mode === 'off') return { minutes: 0, isRamadan };
+  if (mode === 'until_unlock') return { minutes: 1440, isRamadan };
+  if (mode === '30') return { minutes: 30, isRamadan };
+  if (mode === '45') return { minutes: 45, isRamadan };
+  if (mode === '60') return { minutes: 60, isRamadan };
+  return { minutes: isRamadan ? 30 : 45, isRamadan };
+}
+
 /**
  * Returns the standard lesson duration (minutes) for the active bell schedule
  * so Short-Term Plans automatically scale Normal (e.g. 50 min) vs Ramadan (35 min).

@@ -6,7 +6,10 @@ import type {
   LessonResourceLink,
   VisualPreview,
 } from '../types/afl';
-import { CONCISE_CORRECT_OPTION_OVERRIDES } from './conciseOptionOverrides';
+import {
+  CONCISE_CORRECT_OPTION_OVERRIDES,
+  FULL_OPTION_SET_OVERRIDES,
+} from './conciseOptionOverrides';
 
 export interface LessonBlueprint {
   id: string;
@@ -52,34 +55,50 @@ export interface LessonBlueprint {
 export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
   const balancedGameData: GameDataItem[] = bp.gameData.map((item, idx) => {
     if ('options' in item && 'correctIndex' in item) {
-      const override = CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:Q${idx}`];
-      if (override && item.options[item.correctIndex] !== undefined) {
-        const nextOptions = [...item.options];
-        nextOptions[item.correctIndex] = override;
-        return { ...item, options: nextOptions };
+      const fullSet = FULL_OPTION_SET_OVERRIDES[`${bp.id}:Q${idx}`];
+      const baseOptions =
+        fullSet && fullSet.length === item.options.length ? [...fullSet] : [...item.options];
+      const override = fullSet ? undefined : CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:Q${idx}`];
+      if (override && baseOptions[item.correctIndex] !== undefined) {
+        baseOptions[item.correctIndex] = override;
+      }
+      if (fullSet || override) {
+        return { ...item, options: baseOptions };
       }
     }
     if ('reasonOptions' in item && 'correctReasonIndex' in item) {
-      const override = CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:B${idx}`];
-      if (override && item.reasonOptions[item.correctReasonIndex] !== undefined) {
-        const nextReasons = [...item.reasonOptions];
-        nextReasons[item.correctReasonIndex] = override;
-        return { ...item, reasonOptions: nextReasons };
+      const fullSet = FULL_OPTION_SET_OVERRIDES[`${bp.id}:B${idx}`];
+      const baseReasons =
+        fullSet && fullSet.length === item.reasonOptions.length
+          ? [...fullSet]
+          : [...item.reasonOptions];
+      const override = fullSet ? undefined : CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:B${idx}`];
+      if (override && baseReasons[item.correctReasonIndex] !== undefined) {
+        baseReasons[item.correctReasonIndex] = override;
+      }
+      if (fullSet || override) {
+        return { ...item, reasonOptions: baseReasons };
       }
     }
     return item;
   });
 
-  const exOverride = CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:E`];
+  const exFullSet = FULL_OPTION_SET_OVERRIDES[`${bp.id}:E`];
+  const exOverride = exFullSet ? undefined : CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:E`];
   const balancedExceeding: ExceedingChallenge =
-    exOverride && bp.exceedingChallenge.options[bp.exceedingChallenge.correctIndex] !== undefined
+    exFullSet && exFullSet.length === bp.exceedingChallenge.options.length
       ? {
           ...bp.exceedingChallenge,
-          options: bp.exceedingChallenge.options.map((opt, idx) =>
-            idx === bp.exceedingChallenge.correctIndex ? exOverride : opt
-          ),
+          options: [...exFullSet],
         }
-      : bp.exceedingChallenge;
+      : exOverride && bp.exceedingChallenge.options[bp.exceedingChallenge.correctIndex] !== undefined
+        ? {
+            ...bp.exceedingChallenge,
+            options: bp.exceedingChallenge.options.map((opt, idx) =>
+              idx === bp.exceedingChallenge.correctIndex ? exOverride : opt
+            ),
+          }
+        : bp.exceedingChallenge;
 
   return {
     id: bp.id,

@@ -351,3 +351,256 @@ export const CONCISE_CORRECT_OPTION_OVERRIDES: Record<string, string> = {
   'y6-u6-l6:Q2': 'Scrolling on every step misses footsteps',
   'y6-u6-l6:E': 'Remainder of 10 = 0',
 };
+
+/**
+ * Balanced full option-set overrides keyed by `lessonId:kind` (`Q0`, `B0`, `E`).
+ * Ensures parallel British English phrasing, zero embedded calculations/giveaways,
+ * and matched lengths across distractors and correct answers (max gap <= 6 chars).
+ * Keeps the original `correctIndex` slot unchanged for every entry.
+ */
+export const FULL_OPTION_SET_OVERRIDES: Record<string, string[]> = {
+  'y3-u1-l6:B0': [
+    'Computers share one printer via the switch.',
+    'Printers can never plug into school switches.',
+    'Tablets cannot connect over school Wi-Fi.',
+  ],
+  'y3-u2-l4:E': [
+    'Small, wider, then small gaps',
+    'Equal huge gaps on every frame',
+    'Only three frames in the scene',
+  ],
+  'y3-u2-l6:Q0': [
+    'Shows the film title before action starts',
+    'Makes the tablet screen brighter and bigger',
+    'Deletes unused characters from the project',
+    'Slows down the Wi-Fi speed during filming',
+  ],
+  'y3-u2-l6:Q1': [
+    'Quiet tiptoe sounds and gentle playful music',
+    'Loud heavy-metal drums and passing car horns',
+    'Random radio static played at full volume',
+    'Complete silence with mismatched timing cues',
+  ],
+  'y3-u3-l2:E': [
+    'Motion blocks vanish because backdrops stay still',
+    'All Motion blocks switch to a purple costume tab',
+    'The Guitar sprite hides itself behind the stage',
+  ],
+  'y3-u4-l4:E': [
+    'Up to 8 animals in total',
+    'At most 3 animals sorted',
+    'Only 6 animals per branch',
+  ],
+  'y3-u5-l1:Q0': [
+    'So readers spot the main message quickly',
+    'Because printers only print large images',
+    'To make the sign harder for pupils to read',
+    'So posters never need any headline words',
+  ],
+  'y3-u5-l1:Q1': [
+    'Year 3 pupils and their parents',
+    'Astronauts living on the Moon',
+    'Bus drivers in another country',
+    'Keyboard manufacturers abroad',
+  ],
+  'y3-u5-l1:Q2': [
+    'It hides the headline behind busy stickers',
+    'It leaves out the event time and location',
+    'It uses a clear layout and matching photo',
+    'It mixes six bright fonts on every corner',
+  ],
+  'y3-u6-l1:E': [
+    'set rotation style [left-right v]',
+    'move (-100) steps backwards once',
+    'delete this sprite from the stage',
+  ],
+  'y3-u6-l2:Q0': [
+    'Resets start position and size',
+    'Deletes every wall in the maze',
+    'Turns off all keyboard controls',
+    'Makes the sprite fill the stage',
+  ],
+  'y3-u6-l4:Q1': [
+    'Use two keys to change pen size',
+    'Remove the Pen extension blocks',
+    'Only draw using white pen ink',
+    'Restart the laptop after drawing',
+  ],
+  'y4-u2-l4:Q1': [
+    'Ctrl + Z (Undo)',
+    'Alt + F4 (Close)',
+    'Caps Lock (Text)',
+    'Spacebar (Play)',
+  ],
+  'y4-u2-l6:E': [
+    'MP3 files are small and easy to share',
+    'MP3 removes every recorded voice track',
+    'WAV files cannot play background music',
+  ],
+  'y4-u3-l3:B0': [
+    'REPEAT needs square brackets [ ].',
+    'A square has three sides, not four.',
+    'CS belongs at the end of the code.',
+  ],
+  'y4-u3-l5:Q0': [
+    '10 rotated squares in a flower',
+    'One single flat horizontal line',
+    'A blank white canvas screen',
+    '40 stacked triangles in a row',
+  ],
+  'y4-u4-l1:Q0': [
+    'When is the school corridor loudest?',
+    'What is the headteacher’s full name?',
+    'How many corners are on a square?',
+    'What colour is the school crest badge?',
+  ],
+  'y4-u4-l1:E': [
+    'Logs steadily without getting tired',
+    'Pupils can never read thermometers',
+    'Data loggers control sunny weather',
+  ],
+  'y4-u4-l3:Q1': [
+    'A time stamp and a sensor reading',
+    'A pupil’s favourite colour and age',
+    'A photo file and a music track',
+    'A quick guess written after lunch',
+  ],
+  'y4-u4-l4:Q2': [
+    '4.5°C',
+    '19.5°C',
+    '9.0°C',
+    '48.0°C',
+  ],
+  'y4-u4-l6:E': [
+    'Stagger break times at 10:00 AM',
+    'Cancel every break time forever',
+    'Unplug the wall clock on Friday',
+  ],
+  'y4-u5-l4:Q1': [
+    'One image built from two or more',
+    'A photo taken in a dark hallway',
+    'A short music clip saved as MP3',
+    'A broken picture that will not load',
+  ],
+  'y4-u5-l4:E': [
+    'Scale it down using a corner handle',
+    'Stretch the penguin sideways only',
+    'Delete the whole desert background',
+  ],
+  'y4-u5-l5:E': [
+    'Lower brightness and add a cool tint',
+    'Make the dog layer twice as bright',
+    'Crop the forest layer off completely',
+  ],
+  'y4-u6-l6:E': [
+    'start sound hides the bubble immediately',
+    'play until done produces zero audio',
+    'Both blocks always pause the script',
+  ],
+  'y5-u1-l4:E': [
+    'Crawlers follow links to find new pages',
+    'Web crawlers only scan red text links',
+    'Blog posts can never join search indexes',
+  ],
+  'y5-u1-l5:Q0': [
+    'A museum page with clear facts and trusted school links',
+    'A recipe blog mentioning dinosaurs once in a side comment',
+    'A spam page repeating the word dinosaurs 100 times only',
+    'An empty page with broken links and no helpful title',
+  ],
+  'y5-u2-l1:E': [
+    'Visuals and audio support each other',
+    'Cooking videos never include any audio',
+    'Muting sound deletes the video clips',
+  ],
+  'y5-u3-l1:E': [
+    'Add a wait block after off',
+    'Connect ten extra batteries',
+    'Remove the forever loop block',
+  ],
+  'y5-u3-l4:B0': [
+    'Put the if block inside a forever loop.',
+    'Gold is not allowed on any LED screen.',
+    'Wait blocks permanently break button A.',
+  ],
+  'y5-u4-l2:E': [
+    'Text sorts "100" before "25" and "9"',
+    'Text always sorts numbers by size',
+    'The database closes with an error',
+  ],
+  'y5-u4-l5:Q0': [
+    'Build a Bar Chart grouped by Continent',
+    'Read 195 separate Form cards by hand',
+    'Print raw unformatted text on A4 paper',
+    'Hide all column headers on the table',
+  ],
+  'y5-u4-l5:Q2': [
+    'A text field for country names',
+    'A background colour setting',
+    'A number field or record count',
+    'Deleting every older record',
+  ],
+  'y5-u6-l3:B0': [
+    'Ask one clear question with one answer.',
+    'Mars does not exist as a real planet.',
+    'Scratch cannot check short text words.',
+  ],
+  'y6-u1-l5:Q0': [
+    'Posting a school article on a public website',
+    'Sending a private 1-to-1 email to a teacher',
+    'Joining a private family call with parents',
+    'Writing ideas in a locked paper notebook',
+  ],
+  'y6-u1-l6:E': [
+    'Background clues reveal your location',
+    'School blazers block every Wi-Fi signal',
+    'Selfie photos can never be zoomed in',
+  ],
+  'y6-u3-l3:E': [
+    'Use Score > 9 instead of Score = 10',
+    'Remove every bonus gem from the game',
+    'Reset the Score variable back to 0',
+  ],
+  'y6-u3-l5:B0': [
+    'Reset the apple to the top after scoring.',
+    'Change y by -5 adds 15 bonus points.',
+    'Bowls cannot detect touches with apples.',
+  ],
+  'y6-u4-l1:E': [
+    'Type 15, then format as currency',
+    'Type fifteen using letter words',
+    'Avoid using formulas in sheets',
+  ],
+  'y6-u5-l2:E': [
+    '15mm tall to cut cleanly through',
+    '5mm tall halfway through the base',
+    '0mm tall sitting flat on top',
+  ],
+  'y6-u5-l3:B0': [
+    'Lower letters to 2–3mm so they fuse.',
+    '70mm is far too wide for any letter.',
+    'Keyrings cannot include mounting holes.',
+  ],
+  'y6-u5-l6:E': [
+    '.STL or .OBJ',
+    '.MP3 or .WAV',
+    '.CSV or .TXT',
+  ],
+  'y6-u6-l2:B0': [
+    'Store one random roll in a variable.',
+    'Shake never runs on a real micro:bit.',
+    'Pick random 1 to 3 is invalid syntax.',
+  ],
+  'y6-u6-l5:E': [
+    'Count silently; show on Button A',
+    'Stop counting once steps hit nine',
+    'Delete the show number block',
+  ],
+  'y6-u6-l6:Q0': [
+    'Sequence, Loops, Selection, Variables',
+    'Fonts, colours, borders, and margins',
+    'Clicking, scrolling, and double-taps',
+    'Turning monitors and lamps off daily',
+  ],
+};
+

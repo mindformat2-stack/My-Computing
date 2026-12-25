@@ -43,32 +43,84 @@
   <body class="bg-[#F7F6F2] text-[#111827] antialiased selection:bg-amber-200 selection:text-[#111827]">
     <div id="root">
       <style>
-        .mc-boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; background: radial-gradient(circle at 20% 10%, rgba(37,84,212,0.08), transparent 45%), radial-gradient(circle at 80% 90%, rgba(15,139,109,0.08), transparent 45%), #F7F6F2; color: #111827; font-family: "Plus Jakarta Sans", system-ui, sans-serif; text-align: center; }
-        .mc-boot-card { width: 100%; max-width: 390px; background: linear-gradient(150deg, rgba(255,255,255,0.84) 0%, rgba(247,246,242,0.72) 60%, rgba(238,243,255,0.76) 100%); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); border: 3px solid #2554D4; border-top-width: 7px; border-radius: 20px; padding: 32px 24px; box-shadow: 0 18px 44px rgba(37,84,212,0.18), inset 0 2px 0 rgba(255,255,255,0.96), inset 0 -1px 0 rgba(37,84,212,0.1); }
-        .mc-boot-ring-wrap { position: relative; width: 112px; height: 112px; margin: 0 auto 18px; display: flex; align-items: center; justify-content: center; }
-        .mc-boot-ring { position: absolute; inset: 0; border-radius: 9999px; padding: 4px; background: conic-gradient(#2554D4, #E04E32, #0F8B6D, #D98A16, #2554D4); animation: mcBootSpin 2.4s linear infinite; }
-        .mc-boot-ring-inner { width: 100%; height: 100%; border-radius: 9999px; background: #F7F6F2; }
-        .mc-boot-logo-box { position: relative; z-index: 2; width: 88px; height: 88px; border-radius: 9999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(37,84,212,0.18); animation: mcBootFloat 2.4s ease-in-out infinite; }
-        .mc-boot-logo-box img { width: 66px; height: 66px; object-fit: contain; }
-        .mc-boot-badge { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #1E3A8A; margin: 0 0 6px; }
-        .mc-boot-title { font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; margin: 0; color: #111827; }
-        .mc-boot-sub { font-size: 13px; font-weight: 500; color: #475467; margin: 6px 0 0; }
-        @keyframes mcBootSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes mcBootFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.04); } }
-        @media (prefers-reduced-motion: reduce) { .mc-boot-ring, .mc-boot-logo-box { animation: none; } }
+        .mc-boot { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.12), transparent 48%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.11), transparent 48%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.09), transparent 44%), #F7F6F2; }
+        .mc-boot-logo { width: 136px; height: 136px; overflow: visible; }
+        .mc-b-petal { animation: mcBootBloom 2.2s cubic-bezier(0.37, 0, 0.25, 1) infinite; transform-box: view-box; }
+        .mc-b-tl { transform-origin: 112px 112px; animation-delay: 0s; --glow: rgba(37,84,212,0.45); }
+        .mc-b-tr { transform-origin: 128px 112px; animation-delay: 0.32s; --glow: rgba(224,78,50,0.42); }
+        .mc-b-br { transform-origin: 128px 128px; animation-delay: 0.64s; --glow: rgba(217,138,22,0.44); }
+        .mc-b-bl { transform-origin: 112px 128px; animation-delay: 0.96s; --glow: rgba(15,139,109,0.42); }
+        .mc-b-sheen { animation: mcBootSheen 2.2s ease-in-out infinite; opacity: 0; }
+        .mc-b-sheen-tl { animation-delay: 0s; }
+        .mc-b-sheen-tr { animation-delay: 0.32s; }
+        .mc-b-sheen-br { animation-delay: 0.64s; }
+        .mc-b-sheen-bl { animation-delay: 0.96s; }
+        @keyframes mcBootBloom {
+          0%, 42%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 transparent); }
+          18% { transform: scale(1.075); filter: drop-shadow(0 6px 12px var(--glow)); }
+        }
+        @keyframes mcBootSheen {
+          0% { transform: translateX(-20px) skewX(-24deg); opacity: 0; }
+          14% { opacity: 0.9; }
+          36% { transform: translateX(132px) skewX(-24deg); opacity: 0; }
+          100% { transform: translateX(132px) skewX(-24deg); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .mc-b-petal, .mc-b-sheen { animation: none; opacity: 0; }
+          .mc-b-petal { opacity: 1; }
+        }
       </style>
-      <div class="mc-boot" role="status" aria-live="polite">
-        <div class="mc-boot-card">
-          <div class="mc-boot-ring-wrap">
-            <div class="mc-boot-ring"><div class="mc-boot-ring-inner"></div></div>
-            <div class="mc-boot-logo-box">
-              <img src="/assets/house-style/01-logos-and-lockups/mycomputing-emblem-transparent-2048px.png" alt="MyComputing Logo" />
-            </div>
-          </div>
-          <p class="mc-boot-badge">Think · Code · Create</p>
-          <h1 class="mc-boot-title">MyComputing</h1>
-          <p class="mc-boot-sub">Newton International School West Bay</p>
-        </div>
+      <div class="mc-boot" role="status" aria-live="polite" aria-label="Loading MyComputing">
+        <svg class="mc-boot-logo" viewBox="0 0 240 240" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <clipPath id="b-core"><rect x="85" y="85" width="70" height="70" rx="17" /></clipPath>
+            <clipPath id="b-tl"><path d="M32 50 C32 40.0589 40.0589 32 50 32 H104 C108.418 32 112 35.5817 112 40 V84 C112 99.464 99.464 112 84 112 H40 C35.5817 112 32 108.418 32 104 V50 Z" /></clipPath>
+            <clipPath id="b-tr"><path d="M128 40 C128 35.5817 131.582 32 136 32 H190 C199.941 32 208 40.0589 208 50 V104 C208 108.418 204.418 112 200 112 H156 C140.536 112 128 99.464 128 84 V40 Z" /></clipPath>
+            <clipPath id="b-br"><path d="M128 156 C128 140.536 140.536 128 156 128 H200 C204.418 128 208 131.582 208 136 V190 C208 199.941 199.941 208 190 208 H136 C131.582 208 128 204.418 128 200 V156 Z" /></clipPath>
+            <clipPath id="b-bl"><path d="M32 136 C32 131.582 35.5817 128 40 128 H84 C99.464 128 112 140.536 112 156 V200 C112 204.418 108.418 208 104 208 H50 C40.0589 208 32 199.941 32 190 V136 Z" /></clipPath>
+            <linearGradient id="b-sheen" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+              <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.68" />
+              <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <g stroke="#B8893A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M120 28 V68" /><path d="M120 172 V212" /><path d="M28 120 H68" /><path d="M172 120 H212" />
+            <circle cx="120" cy="28" r="3.2" fill="#B8893A" /><circle cx="120" cy="212" r="3.2" fill="#B8893A" />
+            <circle cx="28" cy="120" r="3.2" fill="#B8893A" /><circle cx="212" cy="120" r="3.2" fill="#B8893A" />
+          </g>
+          <g class="mc-b-petal mc-b-tl">
+            <path d="M32 50 C32 40.0589 40.0589 32 50 32 H104 C108.418 32 112 35.5817 112 40 V84 C112 99.464 99.464 112 84 112 H40 C35.5817 112 32 108.418 32 104 V50 Z" fill="#2554D4" />
+            <path d="M54 73 L71 54 L88 63" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="54" cy="73" r="4.3" fill="#FFFFFF" /><circle cx="71" cy="54" r="4.3" fill="#FFFFFF" /><circle cx="88" cy="63" r="4.3" fill="#FFFFFF" />
+            <g clip-path="url(#b-tl)"><rect class="mc-b-sheen mc-b-sheen-tl" x="18" y="10" width="34" height="128" fill="url(#b-sheen)" /></g>
+          </g>
+          <g class="mc-b-petal mc-b-tr">
+            <path d="M128 40 C128 35.5817 131.582 32 136 32 H190 C199.941 32 208 40.0589 208 50 V104 C208 108.418 204.418 112 200 112 H156 C140.536 112 128 99.464 128 84 V40 Z" fill="#E04E32" />
+            <rect x="153" y="49" width="34" height="26" rx="5" stroke="#FFFFFF" stroke-width="2.6" />
+            <polygon points="166,56 177,62 166,68" fill="#FFFFFF" />
+            <g clip-path="url(#b-tr)"><rect class="mc-b-sheen mc-b-sheen-tr" x="114" y="10" width="34" height="128" fill="url(#b-sheen)" /></g>
+          </g>
+          <g class="mc-b-petal mc-b-br">
+            <path d="M128 156 C128 140.536 140.536 128 156 128 H200 C204.418 128 208 131.582 208 136 V190 C208 199.941 199.941 208 190 208 H136 C131.582 208 128 204.418 128 200 V156 Z" fill="#D98A16" />
+            <rect x="155" y="175" width="7" height="14" rx="2" fill="#FFFFFF" /><rect x="168" y="163" width="7" height="26" rx="2" fill="#FFFFFF" /><rect x="181" y="169" width="7" height="20" rx="2" fill="#FFFFFF" />
+            <g clip-path="url(#b-br)"><rect class="mc-b-sheen mc-b-sheen-br" x="114" y="106" width="34" height="128" fill="url(#b-sheen)" /></g>
+          </g>
+          <g class="mc-b-petal mc-b-bl">
+            <path d="M32 136 C32 131.582 35.5817 128 40 128 H84 C99.464 128 112 140.536 112 156 V200 C112 204.418 108.418 208 104 208 H50 C40.0589 208 32 199.941 32 190 V136 Z" fill="#0F8B6D" />
+            <path d="M60 165 L50 175 L60 185" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M80 165 L90 175 L80 185" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="70" cy="175" r="3.4" fill="#FFFFFF" />
+            <g clip-path="url(#b-bl)"><rect class="mc-b-sheen mc-b-sheen-bl" x="18" y="106" width="34" height="128" fill="url(#b-sheen)" /></g>
+          </g>
+          <g>
+            <rect x="82" y="82" width="76" height="76" rx="20" fill="#FFFFFF" stroke="#111827" stroke-width="3" />
+            <g clip-path="url(#b-core)">
+              <rect x="85" y="85" width="70" height="70" fill="#FFFFFF" />
+              <image href="/assets/house-style/01-logos-and-lockups/newton-tree-core.png" x="88" y="89" width="64" height="65" preserveAspectRatio="xMidYMid meet" />
+            </g>
+          </g>
+        </svg>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

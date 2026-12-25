@@ -70,8 +70,16 @@ import {
   resolveEquippedProfileEffects,
   type ProfilePerkDefinition,
 } from '../../utils/profileUnlocks';
+import {
+  getOrCreateDeviceId,
+  getStoredPupilSessionToken,
+  refreshActiveTabHeartbeat,
+  releaseActiveTab,
+  subscribeToMultiTabSessionGuard,
+} from '../../utils/pupilSessionGuard';
 import { isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 import { getYearTheme } from '../../utils/yearTheme';
+import { AudioControlPill } from '../shared/AudioControlPill';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
@@ -124,6 +132,12 @@ const PhishOrSafeGame = lazy(() =>
 );
 const BinaryBlitzGame = lazy(() =>
   import('./games/ExtraComputingGames').then((m) => ({ default: m.BinaryBlitzGame }))
+);
+const PacketDashGame = lazy(() =>
+  import('./games/PacketDashGame').then((m) => ({ default: m.PacketDashGame }))
+);
+const PixelForgeRacerGame = lazy(() =>
+  import('./games/PixelForgeRacerGame').then((m) => ({ default: m.PixelForgeRacerGame }))
 );
 
 type PupilTab =
@@ -452,6 +466,30 @@ export function PupilPortal({
     // Log once per pupil sign-in / mode switch
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveStudent.code, isHomeMode]);
+
+  // Anti-code-sharing 45s heartbeat & cross-tab guard (skipped in Teacher Preview)
+  useEffect(() => {
+    if (isTeacherPreview) return;
+    const deviceId = getOrCreateDeviceId();
+    const sendBeat = () => {
+      refreshActiveTabHeartbeat(liveStudent.code);
+      const token = getStoredPupilSessionToken() ?? undefined;
+      void import('../../services/apiClient').then(({ apiClient }) =>
+        apiClient.pupilSessionHeartbeat({ code: liveStudent.code, deviceId, sessionToken: token }).catch(() => null)
+      );
+    };
+    sendBeat();
+    const interval = window.setInterval(sendBeat, 45_000);
+    const unsub = subscribeToMultiTabSessionGuard(liveStudent.code, () => {
+      onLockLogout('This device was opened with your session in another tab.');
+    });
+    return () => {
+      window.clearInterval(interval);
+      unsub();
+      releaseActiveTab(liveStudent.code);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveStudent.code, isTeacherPreview]);
 
   const controls = useMemo(
     () => {
@@ -1085,7 +1123,9 @@ export function PupilPortal({
     (pupilGamification.gameHighScores.packetPost ?? 0) +
     (pupilGamification.gameHighScores.mazeRunner ?? 0) +
     (pupilGamification.gameHighScores.phishGuard ?? 0) +
-    (pupilGamification.gameHighScores.binaryBlitz ?? 0);
+    (pupilGamification.gameHighScores.binaryBlitz ?? 0) +
+    (pupilGamification.gameHighScores.packetDash ?? 0) +
+    (pupilGamification.gameHighScores.pixelRacer ?? 0);
 
   const preferredGameTier =
     controls.lockedAbilityTier !== 'auto'
@@ -1311,27 +1351,8 @@ export function PupilPortal({
               )}
             </button>
 
-            {/* Sound Mute Icon */}
-            <button
-              type="button"
-              disabled={Boolean(db.settings.schedule.mutePupilAudio)}
-              onClick={() => magicSoundFx.toggleMuted()}
-              aria-label={audioMuted ? 'Unmute sound effects' : 'Mute sound effects'}
-              title={
-                db.settings.schedule.mutePupilAudio
-                  ? 'Sound muted by teacher'
-                  : audioMuted
-                    ? 'Turn sound on'
-                    : 'Mute sound'
-              }
-              className={`inline-flex min-h-[44px] lg:min-h-[38px] items-center justify-center rounded-xl border-2 px-2 text-xs font-extrabold transition-colors shrink-0 ${
-                audioMuted
-                  ? 'border-amber-400 bg-amber-50 text-amber-900'
-                  : 'border-slate-300 bg-white text-slate-700 hover:border-[#2554D4]'
-              }`}
-            >
-              {audioMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-            </button>
+            {/* Sound & Volume Controls (Enable/Disable, Mute, Volume +/- & Slider) */}
+            <AudioControlPill />
 
             {/* Simplified Aa Reading & SEND Support Menu (3 quick buttons + More) */}
             <div className="relative">
@@ -1735,7 +1756,7 @@ export function PupilPortal({
             <div role="tablist" aria-label="Play and Create sections" className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: 'games' as const, label: 'Computing Games (4)', icon: Gamepad2 },
+                  { id: 'games' as const, label: 'Computing Arcade (6)', icon: Gamepad2 },
                   { id: 'studio' as const, label: 'Creative Studio', icon: Palette },
                   ...(!restrictToCurrentLesson
                     ? [{ id: 'journey' as const, label: 'Unit Map', icon: Compass }]
@@ -2994,7 +3015,7 @@ export function PupilPortal({
         activeLesson={activeLesson}
       />
 
-      {/* Persistent Scrollable Child Game Window (4 Computing Games) */}
+      {/* Persistent Scrollable Child Game Window (6 Interactive Computing Games) */}
       {activeGameWindow && (
         <GameChildWindow
           title={
@@ -3004,13 +3025,17 @@ export function PupilPortal({
                 ? 'Algorithm Maze Runner'
                 : activeGameWindow === 'phish-guard'
                   ? 'Phish or Safe?'
-                  : 'Binary Blitz'
+                  : activeGameWindow === 'packet-dash'
+                    ? 'Packet Dash · Router Switchboard'
+                    : activeGameWindow === 'pixel-racer'
+                      ? 'Pixel Forge Racer'
+                      : 'Binary Blitz'
           }
-          subtitle="Full-screen game mode · Use Minimise to check your lesson without losing your score"
+          subtitle="Full-screen interactive mode · Use Minimise to check your lesson without losing your score"
           accent={
             activeGameWindow === 'bugbuster'
               ? 'green'
-              : activeGameWindow === 'maze-runner'
+              : activeGameWindow === 'maze-runner' || activeGameWindow === 'packet-dash'
                 ? 'blue'
                 : activeGameWindow === 'phish-guard'
                   ? 'red'
@@ -3023,7 +3048,11 @@ export function PupilPortal({
                 ? pupilGamification.gameHighScores.mazeRunner ?? 0
                 : activeGameWindow === 'phish-guard'
                   ? pupilGamification.gameHighScores.phishGuard ?? 0
-                  : pupilGamification.gameHighScores.binaryBlitz ?? 0
+                  : activeGameWindow === 'packet-dash'
+                    ? pupilGamification.gameHighScores.packetDash ?? 0
+                    : activeGameWindow === 'pixel-racer'
+                      ? pupilGamification.gameHighScores.pixelRacer ?? 0
+                      : pupilGamification.gameHighScores.binaryBlitz ?? 0
           }
           mainTotalScore={awardsProfile.xp}
           rankLevel={awardsProfile.rank.level}
@@ -3073,6 +3102,22 @@ export function PupilPortal({
                 <BinaryBlitzGame
                   student={liveStudent}
                   bestScore={pupilGamification.gameHighScores.binaryBlitz ?? 0}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'packet-dash' && (
+                <PacketDashGame
+                  student={liveStudent}
+                  bestScore={pupilGamification.gameHighScores.packetDash ?? 0}
+                  mainTotalScore={awardsProfile.xp}
+                  onBack={() => setActiveGameWindow(null)}
+                />
+              )}
+              {activeGameWindow === 'pixel-racer' && (
+                <PixelForgeRacerGame
+                  student={liveStudent}
+                  bestScore={pupilGamification.gameHighScores.pixelRacer ?? 0}
                   mainTotalScore={awardsProfile.xp}
                   onBack={() => setActiveGameWindow(null)}
                 />

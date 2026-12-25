@@ -899,11 +899,87 @@ async function startServer() {
     res.status(200).json({ ok: true, count: updated, totalCount: merged.length });
   });
 
+  interface ServerPupilDeviceSession {
+    deviceId: string;
+    code: string;
+    sessionToken: string;
+    lockedUntil: number;
+    lastSeenAt: number;
+  }
+  const pupilDeviceSessions = new Map<string, ServerPupilDeviceSession>();
+  const pupilBlockedAttempts: Array<{ at: string; reason: string; codeHash: string }> = [];
+
+  function hashShortCode(code: string): string {
+    return crypto.createHash('sha256').update(`mc_sess_${code}`).digest('hex').slice(0, 10);
+  }
+
+  function recordBlockedAttempt(reason: string, code: string): void {
+    pupilBlockedAttempts.unshift({
+      at: new Date().toISOString(),
+      reason,
+      codeHash: hashShortCode(code),
+    });
+    if (pupilBlockedAttempts.length > 50) pupilBlockedAttempts.length = 50;
+  }
+
+  function isValidTeacherOrCoverPin(pin: string): boolean {
+    const trimmed = pin.trim();
+    if (!/^[0-9]{4,8}$/.test(trimmed)) return false;
+    const validPins = new Set<string>(
+      [
+        runtimePins.admin || process.env.TEACHER_PIN || '2361',
+        runtimePins.cover || process.env.COVER_PIN || '2468',
+        runtimePins.slt || process.env.SLT_PIN || '7890',
+        ...runtimePins.staffDirectory.filter((s) => s.active && s.quickPin).map((s) => s.quickPin!.trim()),
+      ].filter(Boolean)
+    );
+    return validPins.has(trimmed);
+  }
+
+  async function persistPupilSessionsBestEffort(): Promise<void> {
+    try {
+      const token = await getGcpMetadataValue('instance/service-accounts/default/token');
+      if (!token) return;
+      const parsedToken = JSON.parse(token) as { access_token?: string };
+      if (!parsedToken.access_token) return;
+      const projectId = process.env.GOOGLE_CLOUD_PROJECT || 'peppy-physics-v7jcg';
+      const dbId = 'ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364';
+      const now = Date.now();
+      const activeList = Array.from(pupilDeviceSessions.values())
+        .filter((s) => s.lockedUntil > now)
+        .slice(0, 500);
+      await fetch(
+        `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbId}/documents/serverPrivate/pupilSessions`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${parsedToken.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            fields: {
+              updatedAt: { stringValue: new Date().toISOString() },
+              sessionsJson: { stringValue: JSON.stringify(activeList) },
+              blockedJson: { stringValue: JSON.stringify(pupilBlockedAttempts.slice(0, 50)) },
+            },
+          }),
+        }
+      );
+    } catch {
+      // Non-fatal: in-memory guard remains active
+    }
+  }
+
   app.post('/api/pupil/verify-code', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
-    const rawCode = (req.body as { code?: unknown })?.code;
-    const clean = typeof rawCode === 'string' ? rawCode.trim().toUpperCase() : '';
+    const body = (req.body ?? {}) as {
+      code?: unknown;
+      deviceId?: unknown;
+      lockMinutes?: unknown;
+      enforceAntiSharing?: unknown;
+    };
+    const clean = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
     if (!/^[A-Z0-9_-]{3,24}$/.test(clean)) {
       res.status(400).json({ ok: false, error: 'Please enter a valid student code.' });
       return;
@@ -914,7 +990,150 @@ async function startServer() {
       res.status(404).json({ ok: false, error: 'Student code not found.' });
       return;
     }
+
+    const deviceId =
+      typeof body.deviceId === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(body.deviceId.trim())
+        ? body.deviceId.trim()
+        : '';
+    const enforce = body.enforceAntiSharing !== false;
+    const rawLockMins = typeof body.lockMinutes === 'number' ? body.lockMinutes : 45;
+    const lockMinutes = Math.max(0, Math.min(1440, Math.round(rawLockMins)));
+    const now = Date.now();
+
+    if (enforce && deviceId && lockMinutes > 0) {
+      // 1. Check if this device is locked to a different student code
+      const existingDevice = pupilDeviceSessions.get(deviceId);
+      if (existingDevice && existingDevice.code !== clean && existingDevice.lockedUntil > now) {
+        const remainingMinutes = Math.max(1, Math.ceil((existingDevice.lockedUntil - now) / 60_000));
+        recordBlockedAttempt('device_locked', clean);
+        void persistPupilSessionsBestEffort();
+        res.status(409).json({
+          ok: false,
+          blockedReason: 'device_locked',
+          remainingMinutes,
+          error: `This device is locked to another student code for ${remainingMinutes} more minute${remainingMinutes === 1 ? '' : 's'}. Ask your teacher to unlock it.`,
+        });
+        return;
+      }
+
+      // 2. Check if this student code is actively open on a DIFFERENT device (last 2 min heartbeat)
+      for (const s of pupilDeviceSessions.values()) {
+        if (s.code === clean && s.deviceId !== deviceId && now - s.lastSeenAt < 120_000) {
+          recordBlockedAttempt('code_active_elsewhere', clean);
+          void persistPupilSessionsBestEffort();
+          res.status(409).json({
+            ok: false,
+            blockedReason: 'code_active_elsewhere',
+            error:
+              'This student code is already active on another device. Code sharing is blocked — sign out on the first device or ask your teacher.',
+          });
+          return;
+        }
+      }
+
+      const sessionToken = crypto.randomBytes(24).toString('hex');
+      const lockedUntil = now + lockMinutes * 60_000;
+      pupilDeviceSessions.set(deviceId, {
+        deviceId,
+        code: clean,
+        sessionToken,
+        lockedUntil,
+        lastSeenAt: now,
+      });
+      void persistPupilSessionsBestEffort();
+      res.status(200).json({ ok: true, student: matched, sessionToken, lockedUntil });
+      return;
+    }
+
     res.status(200).json({ ok: true, student: matched });
+  });
+
+  app.post('/api/pupil/session/heartbeat', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const body = (req.body ?? {}) as { code?: unknown; deviceId?: unknown; sessionToken?: unknown };
+    const cleanCode = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
+    const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
+    const sessionToken = typeof body.sessionToken === 'string' ? body.sessionToken.trim() : '';
+    if (!cleanCode || !deviceId) {
+      res.status(200).json({ ok: true, valid: true });
+      return;
+    }
+    const existing = pupilDeviceSessions.get(deviceId);
+    if (!existing) {
+      res.status(200).json({ ok: true, valid: false });
+      return;
+    }
+    if (existing.code !== cleanCode || (sessionToken && existing.sessionToken !== sessionToken)) {
+      res.status(200).json({ ok: true, valid: false });
+      return;
+    }
+    existing.lastSeenAt = Date.now();
+    res.status(200).json({ ok: true, valid: true });
+  });
+
+  app.post('/api/pupil/session/unlock', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!checkRateLimit(req, res)) return;
+    const body = (req.body ?? {}) as { deviceId?: unknown; code?: unknown; pin?: unknown };
+    const staff = verifyStaffSessionCookie(req);
+    const pinOk = typeof body.pin === 'string' && isValidTeacherOrCoverPin(body.pin);
+    if (!staff && !pinOk) {
+      res.status(401).json({ ok: false, error: 'Incorrect Teacher PIN.' });
+      return;
+    }
+    const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
+    const cleanCode = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
+    if (deviceId) pupilDeviceSessions.delete(deviceId);
+    if (cleanCode) {
+      for (const [key, sess] of pupilDeviceSessions.entries()) {
+        if (sess.code === cleanCode) pupilDeviceSessions.delete(key);
+      }
+    }
+    void persistPupilSessionsBestEffort();
+    res.status(200).json({ ok: true });
+  });
+
+  app.get('/api/staff/sessions', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    const now = Date.now();
+    const activeDevices = Array.from(pupilDeviceSessions.values()).filter((s) => s.lockedUntil > now).length;
+    res.status(200).json({
+      ok: true,
+      activeDevices,
+      blockedAttempts: pupilBlockedAttempts.slice(0, 30),
+    });
+  });
+
+  app.post('/api/staff/sessions/reset', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { code?: unknown; deviceId?: unknown; all?: unknown };
+    let cleared = 0;
+    if (body.all) {
+      cleared = pupilDeviceSessions.size;
+      pupilDeviceSessions.clear();
+    } else if (typeof body.deviceId === 'string' && body.deviceId.trim()) {
+      if (pupilDeviceSessions.delete(body.deviceId.trim())) cleared = 1;
+    } else if (typeof body.code === 'string' && body.code.trim()) {
+      const target = body.code.trim().toUpperCase();
+      for (const [k, s] of pupilDeviceSessions.entries()) {
+        if (s.code === target) {
+          pupilDeviceSessions.delete(k);
+          cleared++;
+        }
+      }
+    }
+    void persistPupilSessionsBestEffort();
+    res.status(200).json({ ok: true, cleared });
   });
 
   app.get('/api/drive/school-status', async (req: Request, res: Response) => {
@@ -1363,7 +1582,7 @@ async function startServer() {
           'Generate:',
           '1. A whimsical questTitle and 1-sentence storyIntro inviting pupils to unlock the Computing Spellbook.',
           '2. 4 riddles (one per chosen term from the list above): each riddle gives a clear 2-line clue WITHOUT naming the term, provides 4 multiple-choice options (taken ONLY from the provided terms, with exact spelling), the correctIndex, a short 1-line memorySpell (memory hook), and a brief realWorldExample.',
-          '3. 1 bossSpell challenge combining two terms from the list in a short classroom scenario with 3 choices, correctIndex, and explanation. Keep all 3 choices similar in length and detail — never make the correct option noticeably longer than the distractors, and vary correctIndex unpredictably.',
+          '3. 1 bossSpell challenge combining two terms from the list in a short classroom scenario with 3 choices, correctIndex, and explanation. All answer options must be similar in length (±3 words). Never make the correct option noticeably longer or include working/explanations inside the option text — put full explanations strictly in the explanation field, and vary correctIndex unpredictably.',
         ].join('\n'),
         systemInstruction:
           'You are a creative British primary Computing teacher crafting genuine, age-appropriate vocabulary riddles aligned with the UK DfE KS2 Computing National Curriculum for ages 7–11. Always use strict British English spelling and clear, easy English suitable for non-native English speakers.',
@@ -1460,7 +1679,7 @@ async function startServer() {
       analogy:
         'Create a vivid, universally relatable everyday analogy (such as sports, cooking, building blocks, nature, or a school library) that makes this computing concept click instantly, and ask 1 connecting question.',
       practice:
-        'Give a short encouraging warm-up hint AND create 1 brand-new interactive multiple-choice practice question (3 options) to test understanding of this lesson. Keep all 3 options similar in length and detail — do NOT make the correct answer longer than the wrong choices, and vary correctIndex unpredictably.',
+        'Give a short encouraging warm-up hint AND create 1 brand-new interactive multiple-choice practice question (3 options) to test understanding of this lesson. All answer options must be similar in length (±3 words). Never make the correct option noticeably longer or include working/explanations inside the option text — put full explanations strictly in the explanation field, and vary correctIndex unpredictably.',
       mnemonic:
         'Invent a super catchy, memorable rhyme, acronym, or memory trick so the pupil never forgets the key concept in this lesson.',
       ask: `Coach the pupil using the Socratic method for their question about this KS2 Computing lesson: "${studentQuestion}". Give a helpful hint, a relatable analogy, and 1–2 guiding questions so the pupil works out the answer themselves. If they ask for a quiz answer or test solution, NEVER give away the direct answer—scaffold their thinking with clues instead.`,

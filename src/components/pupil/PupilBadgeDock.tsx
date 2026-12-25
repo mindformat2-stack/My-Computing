@@ -4,6 +4,7 @@ import { HOUSE_STYLE_CRESTS } from '../../data/houseStyleAssets';
 import { dataService } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import type { BadgeIconKey, PupilBadgeStatus } from '../../utils/awardsAndLabHelpers';
+import { buildHouseStyleFooterHtml, buildHouseStyleHeaderHtml } from '../../utils/ipProtection';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { BadgeEmblem } from '../shared/BadgeEmblem';
@@ -73,34 +74,20 @@ export function printVisualBadgesSheet(student: Student, badges: PupilBadgeStatu
     .join('');
 
   const html = `
-    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color:#111827; padding: 12px 18px;">
-      <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:3px solid #2554D4; padding-bottom:12px; margin-bottom:16px;">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <img src="${HOUSE_STYLE_CRESTS.nisWestBay}" alt="${escapePrintHtml(SCHOOL_INFO.schoolName)}" style="height:54px; width:auto; object-fit:contain;" />
-          <div>
-            <div style="font-size:11px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#2554D4;">
-              ${escapePrintHtml(SCHOOL_INFO.schoolName)} · Visual Computing Badges
-            </div>
-            <h1 style="margin:2px 0 0; font-size:22px; font-weight:900;">${escapePrintHtml(student.displayName)}</h1>
-            <div style="font-size:12px; color:#475467; font-weight:600;">
-              ${escapePrintHtml(student.yearGroup)} · Class ${escapePrintHtml(student.className)} · ${dateStr}
-            </div>
-          </div>
-        </div>
-        <div style="text-align:right; background:#EFF6FF; border:2px solid #2554D4; border-radius:12px; padding:8px 14px;">
-          <div style="font-size:10px; font-weight:800; text-transform:uppercase; color:#1E3A8A;">Earned Badges</div>
-          <div style="font-size:22px; font-weight:900; color:#2554D4;">${earnedCount} / ${badges.length}</div>
-        </div>
-      </div>
+    <div style="font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color:#111827; padding: 6px 4px;">
+      ${buildHouseStyleHeaderHtml({
+        documentType: 'Visual Computing Badges',
+        title: student.displayName,
+        subtitle: `${student.yearGroup} · Class ${student.className} · ${earnedCount} of ${badges.length} Badges Earned`,
+        metaRight: [liveTeacher.displayName, dateStr],
+        accentColor: '#0F8B6D',
+      })}
 
       <div class="badge-grid">
         ${cardsHtml}
       </div>
 
-      <div style="margin-top:16px; display:flex; justify-content:space-between; font-size:11px; color:#64748b; border-top:1px solid #e2e8f0; padding-top:10px;">
-        <span>MyComputing · Visual Badges Sticker &amp; Progress Sheet</span>
-        <span>${escapePrintHtml(liveTeacher.displayName)} · ${escapePrintHtml(liveTeacher.roleTitle || SCHOOL_INFO.teacherRole)}</span>
-      </div>
+      ${buildHouseStyleFooterHtml(`${SCHOOL_INFO.schoolName} · Visual Badges Progress Sheet`)}
     </div>
   `;
 

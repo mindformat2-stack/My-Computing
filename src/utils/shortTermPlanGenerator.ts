@@ -1,4 +1,5 @@
 import { SCHOOL_INFO } from '../components/shared/SchoolBrandMark';
+import { resolveBrandAssetUrl } from './ipProtection';
 import { getComputingToolForLesson } from '../data/ks2ToolsLibrary';
 import { getScratchGuideForLesson, isScratchUnit } from '../data/scratchVisualLibrary';
 import type {
@@ -454,19 +455,19 @@ function formatMultilineHtml(text: string): string {
  * suitable for printing a single week or an entire 12-week term pack in A4 Landscape.
  */
 export function buildShortTermPlanPageHtml(plan: GeneratedShortTermPlan, teacherName: string): string {
-  const crestSrc = SCHOOL_INFO.schoolCrestUrl;
-  const brandSrc = SCHOOL_INFO.logoUrl;
+  const crestSrc = resolveBrandAssetUrl(SCHOOL_INFO.schoolCrestUrl);
+  const brandSrc = resolveBrandAssetUrl(SCHOOL_INFO.logoUrl);
   const d = plan.data;
 
   return `
     <section class="nis-stp-page" style="page-break-after: always; break-after: page; font-family: Arial, 'Plus Jakarta Sans', sans-serif; color: #0f172a; margin-bottom: 18px;">
       <!-- Official Dual-Crest Header -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+      <table style="width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 8px; word-break: break-word;">
         <tr>
           <td style="width: 72px; text-align: center; vertical-align: middle; border-right: 1.5px solid #94a3b8; padding: 4px 8px;">
             <img src="${escapePrintHtml(crestSrc)}" alt="NIS West Bay Crest" style="width: 56px; height: 56px; object-fit: contain;" />
           </td>
-          <td style="text-align: center; vertical-align: middle; padding: 4px 12px;">
+          <td style="text-align: center; vertical-align: middle; padding: 4px 12px; overflow-wrap: anywhere;">
             <div style="font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: #0f172a;">NEWTON INTERNATIONAL SCHOOL WEST BAY</div>
             <div style="font-size: 10px; color: #475569; margin-top: 2px;">www.newtoninternationalschool.edu.qa</div>
             <div style="font-size: 10.5px; font-style: italic; color: #1e293b; margin-top: 2px;">“An international community of learners striving for excellence and celebrating success”</div>

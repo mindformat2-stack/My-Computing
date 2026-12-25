@@ -490,6 +490,68 @@ export function AlgorithmMazeRunnerGame({
               );
             })}
           </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-mono text-[10px] font-bold uppercase text-cyan-200">Live Drive:</span>
+            {(
+              [
+                { label: '↺ Left', cmd: 'LEFT' as const },
+                { label: '↑ Step', cmd: 'FWD' as const },
+                { label: '↻ Right', cmd: 'RIGHT' as const },
+              ] as const
+            ).map((step) => (
+              <button
+                key={step.cmd}
+                type="button"
+                disabled={running || wonLevel}
+                onClick={() => {
+                  magicSoundFx.playTap();
+                  setQueue((q) => [...q.slice(-17), step.cmd]);
+                  if (step.cmd === 'LEFT') {
+                    setBot((prev) => ({ ...prev, dir: ((prev.dir + 3) % 4) as Dir }));
+                  } else if (step.cmd === 'RIGHT') {
+                    setBot((prev) => ({ ...prev, dir: ((prev.dir + 1) % 4) as Dir }));
+                  } else {
+                    setBot((prev) => {
+                      const d = DIR_DELTA[prev.dir];
+                      const nx = prev.x + d.dx;
+                      const ny = prev.y + d.dy;
+                      const key = `${nx},${ny}`;
+                      if (nx < 0 || nx > 5 || ny < 0 || ny > 5 || level.walls.includes(key)) {
+                        setBumpFlash(true);
+                        window.setTimeout(() => setBumpFlash(false), 260);
+                        magicSoundFx.playShieldHit();
+                        setStatusMsg('Obstacle ahead! Turn left or right to steer around the wall.');
+                        return prev;
+                      }
+                      setVisited((v) => (v.includes(key) ? v : [...v, key]));
+                      if (level.crystals.includes(key)) {
+                        setCollected((c) => {
+                          if (c.includes(key)) return c;
+                          magicSoundFx.playComboRise(c.length + 1);
+                          return [...c, key];
+                        });
+                      }
+                      if (nx === level.goal.x && ny === level.goal.y) {
+                        const pts = 120 + collected.length * 25;
+                        setWonLevel(true);
+                        setScore((s) => s + pts);
+                        setLastEarned({ pts, coins: 20, crystals: collected.length });
+                        setCompletedWorlds((w) => (w.includes(levelIdx) ? w : [...w, levelIdx]));
+                        setConfettiKey((k) => k + 1);
+                        magicSoundFx.playWaveClear();
+                        dataService.recordMiniGameReward(student.code, 'mazeRunner', score + pts, 20, 1);
+                        setStatusMsg('Oasis Portal reached by live driving! Try Run Algorithm for a loop challenge!');
+                      }
+                      return { ...prev, x: nx, y: ny };
+                    });
+                  }
+                }}
+                className="rounded-lg border border-cyan-300/40 bg-cyan-500/20 px-2 py-1 text-[11px] font-extrabold text-cyan-100 hover:bg-cyan-500/35 disabled:opacity-45"
+              >
+                {step.label}
+              </button>
+            ))}
+          </div>
           <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
             <Compass className="h-3.5 w-3.5 text-amber-300" />
             Facing: <strong className="text-white">{DIR_DELTA[bot.dir].label}</strong>
@@ -887,6 +949,7 @@ export function PhishOrSafeGame({
   const [finished, setFinished] = useState(false);
   const [vfxBurst, setVfxBurst] = useState(0);
   const [confettiKey, setConfettiKey] = useState(0);
+  const [packetPos, setPacketPos] = useState(0); // 0..100 live radar distance
 
   const liveBest = Math.max(bestScore, score);
 
@@ -903,6 +966,16 @@ export function PhishOrSafeGame({
     }, 1000);
     return () => window.clearInterval(t);
   }, [finished]);
+
+  // Live Radar Conveyor: incoming message glides toward the School Server!
+  useEffect(() => {
+    if (finished) return;
+    setPacketPos(0);
+    const step = window.setInterval(() => {
+      setPacketPos((prev) => Math.min(100, prev + 1.8));
+    }, 100);
+    return () => window.clearInterval(step);
+  }, [idx, finished]);
 
   const finishRound = (finalScore: number, wonAll: boolean) => {
     setFinished(true);
@@ -924,24 +997,33 @@ export function PhishOrSafeGame({
     if (finished) return;
     const card = CYBER_DECK[idx];
     const ok = pickedPhish === card.isPhish;
+    const speedBonus = packetPos < 55 ? 15 : 0;
     const nextStreak = ok ? streak + 1 : 0;
-    const delta = ok ? 30 + streak * 10 : 0;
+    const delta = ok ? 30 + streak * 10 + speedBonus : 0;
     const nextScore = score + delta;
     const nextShields = ok ? shields : Math.max(0, shields - 1);
 
     setScore(nextScore);
     setStreak(nextStreak);
     setShields(nextShields);
+    setPacketPos(0);
     setVfxBurst((b) => b + 1);
     setFeedback({
       ok,
-      text: `${ok ? 'Shield Deflected!' : 'Firewall Breach!'} ${card.reason}`,
+      text: `${
+        ok
+          ? speedBonus > 0
+            ? 'Fast Intercept! +15 speed bonus. '
+            : 'Shield Deflected! '
+          : 'Firewall Breach! '
+      }${card.reason}`,
     });
 
     if (ok) {
-      magicSoundFx.playSpellMatch(Math.min(4, nextStreak));
+      if (card.isPhish) magicSoundFx.playMalwareZap();
+      else magicSoundFx.playPacketRoute();
     } else {
-      magicSoundFx.playGentleMiss();
+      magicSoundFx.playShieldHit();
     }
 
     if (nextShields <= 0) {
@@ -953,6 +1035,21 @@ export function PhishOrSafeGame({
     }
   };
 
+  useEffect(() => {
+    if (finished) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleChoice(true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleChoice(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   const restartGame = () => {
     magicSoundFx.playTap();
     setIdx(0);
@@ -960,6 +1057,7 @@ export function PhishOrSafeGame({
     setStreak(0);
     setShields(3);
     setTimeLeft(45);
+    setPacketPos(0);
     setFeedback(null);
     setFinished(false);
   };
@@ -967,7 +1065,7 @@ export function PhishOrSafeGame({
   const card = CYBER_DECK[idx];
 
   return (
-    <div className="space-y-4 relative">
+    <div className="space-y-4 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Cinematic Cyber Command Top HUD */}
@@ -1104,6 +1202,29 @@ export function PhishOrSafeGame({
                     style={{ width: `${Math.round(((idx + 1) / CYBER_DECK.length) * 100)}%` }}
                   />
                 </div>
+              </div>
+
+              {/* Live Animated Radar Conveyor Track */}
+              <div className="rounded-xl border border-cyan-400/35 bg-slate-950/85 px-3 py-2 space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-mono font-bold text-cyan-200">
+                  <span>INCOMING RADAR</span>
+                  <span className={packetPos > 70 ? 'text-rose-300 animate-pulse' : 'text-amber-200'}>
+                    {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL!'}
+                  </span>
+                </div>
+                <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-800 border border-white/10">
+                  <div
+                    className={`h-full rounded-full transition-all duration-100 ${
+                      packetPos > 70
+                        ? 'bg-gradient-to-r from-amber-400 to-rose-500'
+                        : 'bg-gradient-to-r from-emerald-400 to-sky-400'
+                    }`}
+                    style={{ width: `${Math.min(100, packetPos)}%` }}
+                  />
+                </div>
+                <p className="text-[10px] text-slate-400 text-center">
+                  Keyboard: Press <strong>← Left</strong> to Block Phish · <strong>→ Right</strong> to Allow Safe
+                </p>
               </div>
 
               {/* Incoming Message Card */}
@@ -1279,7 +1400,7 @@ export function BinaryBlitzGame({
   const ringOffset = ringCircumference * (1 - chargePct / 100);
 
   return (
-    <div className="space-y-4 relative">
+    <div className="space-y-4 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
       {/* Binary Switches Top HUD */}

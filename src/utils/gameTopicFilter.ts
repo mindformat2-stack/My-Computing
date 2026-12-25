@@ -167,14 +167,59 @@ export function getRelevantGamesForTopic(
   return Array.from(new Set(relevant));
 }
 
+export const ALL_ARCADE_GAME_IDS: readonly GameHubCardId[] = [
+  'bugbuster',
+  'maze-runner',
+  'phish-guard',
+  'binary-blitz',
+  'packet-dash',
+  'pixel-racer',
+] as const;
+
+/** Progressive 1-by-1 unlock thresholds for the 6 ordered arcade slots.
+ *  Slots 1 & 2 start playable immediately (0 pts); Slots 3–6 unlock one by one with practice. */
+export const ARCADE_UNLOCK_THRESHOLDS: readonly number[] = [0, 0, 10, 25, 45, 70] as const;
+
+/** Computes integrity-backed practice points driving one-by-one arcade game unlocks. */
+export function computeArcadePracticePoints(gamification?: {
+  totalCorrectAnswers?: number;
+  lessonStepsCompleted?: Record<string, { checkInDone?: boolean; journeyCompletedAt?: string }>;
+}): number {
+  const correct = Math.max(0, Number(gamification?.totalCorrectAnswers ?? 0));
+  const lessonsDone = Object.values(gamification?.lessonStepsCompleted ?? {}).filter(
+    (s) => Boolean(s?.checkInDone || s?.journeyCompletedAt)
+  ).length;
+  return correct * 2 + lessonsDone * 5;
+}
+
+/**
+ * Returns ALL 6 Computing Arcade games ordered so the best matches for today's unit
+ * appear first in Slots 1 & 2 (playable immediately), followed by Slots 3–6 in order.
+ */
+export function getOrderedArcadeGamesForTopic(
+  unit?: Unit | null,
+  lesson?: Lesson | null
+): GameHubCardId[] {
+  const primary = getRelevantGamesForTopic(unit, lesson);
+  const s = getTopicSignals(unit, lesson);
+  const bonusMatched: GameHubCardId[] = [];
+  if (s.isNetworks || s.isOnlineSafety || s.isData) {
+    bonusMatched.push('packet-dash');
+  }
+  if (s.isProgramming || s.isPatternOrRepetition || s.isData) {
+    bonusMatched.push('pixel-racer');
+  }
+  return Array.from(new Set<GameHubCardId>([...primary, ...bonusMatched, ...ALL_ARCADE_GAME_IDS]));
+}
+
 /**
  * Returns a short, natural British English explanation of why the shown games fit this unit.
  */
 export function getTopicGamesCaption(unit?: Unit | null): string {
   if (!unit) {
-    return 'Showing Computing games matched to your current lesson.';
+    return 'All 6 interactive Computing games — play your first 2 now and unlock the rest one by one as you practice!';
   }
-  return `Matched to ${unit.title}. Each game practises a real KS2 Computing skill.`;
+  return `Top games matched to ${unit.title}. Practice more in your lessons to unlock the rest one by one!`;
 }
 
 /**

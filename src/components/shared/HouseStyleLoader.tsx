@@ -1,4 +1,5 @@
-import { FourStrandBar, LogicPrismLogo, SCHOOL_INFO } from './SchoolBrandMark';
+import { useId } from 'react';
+import { SCHOOL_INFO } from './SchoolBrandMark';
 
 export type HouseLoaderStrand = 'cobalt' | 'vermilion' | 'emerald' | 'marigold';
 
@@ -12,166 +13,238 @@ interface HouseStyleLoaderProps {
   className?: string;
 }
 
-const STRAND_FRAME_CLASS: Record<HouseLoaderStrand, string> = {
-  cobalt: 'house-placeholder-cobalt',
-  vermilion: 'house-placeholder-vermilion',
-  emerald: 'house-placeholder-emerald',
-  marigold: 'house-placeholder-marigold',
-};
-
-const STRAND_BADGE_COLOR: Record<HouseLoaderStrand, string> = {
-  cobalt: 'text-[#1E3A8A]',
-  vermilion: 'text-[#9A3412]',
-  emerald: 'text-[#065F46]',
-  marigold: 'text-[#92400E]',
-};
+const NEWTON_TREE_CORE_URL = '/assets/house-style/01-logos-and-lockups/newton-tree-core.png';
 
 /**
- * Official MyComputing animated website-logo waiting loader.
- * Forces Daylight Atelier House Style (Bricolage Grotesque, Plus Jakarta Sans,
- * IBM Plex Mono, warm #F7F6F2 ground, 4-strand accent palette, thick strand frame).
+ * Pure Official MyComputing Logic Prism Loading Icon.
+ * Renders ONLY the 5-section website logo with zero extra rings, borders, dots, or bars.
+ * Clockwise Prismatic Bloom & Glass Reflection animates the 4 outer strand petals
+ * while keeping the central Newton Tree & Apple core calm and anchored.
  */
 export function HouseStyleLoader({
   title = 'Loading MyComputing…',
-  subtitle = 'Preparing your lessons, tools, and learning pathway.',
-  badge = `${SCHOOL_INFO.platformName} · ${SCHOOL_INFO.tagline}`,
   variant = 'section',
-  strand = 'cobalt',
   reducedMotion = false,
   className = '',
 }: HouseStyleLoaderProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const isCompact = variant === 'compact';
   const isFullscreen = variant === 'fullscreen';
   const animate = !reducedMotion;
 
-  const orbitSizeClass = isCompact ? 'h-20 w-20' : isFullscreen ? 'h-32 w-32 sm:h-36 sm:w-36' : 'h-28 w-28';
-  const medallionInsetClass = isCompact ? 'inset-[5px]' : 'inset-[7px]';
-  const logoSize = isCompact ? 'sm' : isFullscreen ? 'lg' : 'md';
+  const sizeClass = isCompact
+    ? 'h-16 w-16 sm:h-20 sm:w-20'
+    : isFullscreen
+      ? 'h-32 w-32 sm:h-36 sm:w-36'
+      : 'h-24 w-24 sm:h-28 sm:w-28';
 
-  const content = (
-    <div
+  const coreClipId = `mc-core-${uid}`;
+  const tlClipId = `mc-petal-tl-${uid}`;
+  const trClipId = `mc-petal-tr-${uid}`;
+  const brClipId = `mc-petal-br-${uid}`;
+  const blClipId = `mc-petal-bl-${uid}`;
+  const sheenGradId = `mc-sheen-${uid}`;
+
+  const logoSvg = (
+    <svg
+      viewBox="0 0 240 240"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className={`house-placeholder-frame ${
-        isCompact ? 'liquid-glass' : 'liquid-glass-pro'
-      } ${STRAND_FRAME_CLASS[strand]} relative w-full overflow-hidden text-center ${
-        isCompact ? 'p-5 sm:p-6' : 'p-6 sm:p-10'
-      } ${isFullscreen ? 'max-w-lg mx-auto' : ''} ${className}`}
+      aria-label={`${title} — ${SCHOOL_INFO.platformName}`}
+      className={`${sizeClass} overflow-visible select-none ${
+        animate ? 'mc-prism-loader-svg' : ''
+      } ${className}`}
     >
-      {/* Top 4-strand house bar */}
-      <div className="relative z-10 mb-4 flex justify-center">
-        <FourStrandBar className={isCompact ? 'w-20' : 'w-32'} heightClass="h-[3.5px]" />
-      </div>
+      <defs>
+        <clipPath id={coreClipId}>
+          <rect x="85" y="85" width="70" height="70" rx="17" />
+        </clipPath>
+        <clipPath id={tlClipId}>
+          <path d="M32 50 C32 40.0589 40.0589 32 50 32 H104 C108.418 32 112 35.5817 112 40 V84 C112 99.464 99.464 112 84 112 H40 C35.5817 112 32 108.418 32 104 V50 Z" />
+        </clipPath>
+        <clipPath id={trClipId}>
+          <path d="M128 40 C128 35.5817 131.582 32 136 32 H190 C199.941 32 208 40.0589 208 50 V104 C208 108.418 204.418 112 200 112 H156 C140.536 112 128 99.464 128 84 V40 Z" />
+        </clipPath>
+        <clipPath id={brClipId}>
+          <path d="M128 156 C128 140.536 140.536 128 156 128 H200 C204.418 128 208 131.582 208 136 V190 C208 199.941 199.941 208 190 208 H136 C131.582 208 128 204.418 128 200 V156 Z" />
+        </clipPath>
+        <clipPath id={blClipId}>
+          <path d="M32 136 C32 131.582 35.5817 128 40 128 H84 C99.464 128 112 140.536 112 156 V200 C112 204.418 108.418 208 104 208 H50 C40.0589 208 32 199.941 32 190 V136 Z" />
+        </clipPath>
+        <linearGradient id={sheenGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="50%" stopColor="#FFFFFF" stopOpacity="0.68" />
+          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+        </linearGradient>
+      </defs>
 
-      {/* Animated Website Logo Stage */}
-      <div className="relative z-10 mx-auto flex items-center justify-center my-2 sm:my-3">
-        {/* Soft house-tinted radial aura */}
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute rounded-full blur-2xl opacity-55 ${
-            isCompact ? 'h-24 w-24' : 'h-40 w-40'
-          }`}
-          style={{
-            background:
-              'radial-gradient(circle, rgba(37,84,212,0.38) 0%, rgba(15,139,109,0.24) 48%, rgba(217,138,22,0.12) 75%, transparent 100%)',
-          }}
+      {/* Original 4 Brass Compass Pins */}
+      <g stroke="#B8893A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M120 28 V68" />
+        <path d="M120 172 V212" />
+        <path d="M28 120 H68" />
+        <path d="M172 120 H212" />
+        <circle cx="120" cy="28" r="3.2" fill="#B8893A" />
+        <circle cx="120" cy="212" r="3.2" fill="#B8893A" />
+        <circle cx="28" cy="120" r="3.2" fill="#B8893A" />
+        <circle cx="212" cy="120" r="3.2" fill="#B8893A" />
+      </g>
+
+      {/* Outer Section 1 (Top-Left Cobalt — Networks & Systems) */}
+      <g className={animate ? 'mc-prism-petal mc-prism-petal-tl' : ''}>
+        <path
+          d="M32 50 C32 40.0589 40.0589 32 50 32 H104 C108.418 32 112 35.5817 112 40 V84 C112 99.464 99.464 112 84 112 H40 C35.5817 112 32 108.418 32 104 V50 Z"
+          fill="#2554D4"
         />
-
-        <div className={`relative flex items-center justify-center ${orbitSizeClass}`}>
-          {/* Outer rotating 4-colour house conic halo */}
-          <div
-            aria-hidden="true"
-            className={`absolute inset-0 rounded-full p-[3.5px] ${
-              animate ? 'mc-loader-orbit' : ''
-            }`}
-            style={{
-              background: animate
-                ? undefined
-                : 'conic-gradient(#2554D4, #E04E32, #0F8B6D, #D98A16, #2554D4)',
-            }}
-          >
-            <div className="h-full w-full rounded-full bg-[#F7F6F2]" />
-          </div>
-
-          {/* Counter-rotating precision orbit with 4 house-colour beacons */}
-          <div
-            aria-hidden="true"
-            className={`pointer-events-none absolute -inset-2.5 rounded-full border border-dashed border-[#111827]/20 ${
-              animate ? 'mc-loader-orbit-reverse' : ''
-            }`}
-          >
-            <span className="absolute -top-1 left-1/2 -translate-x-1/2 h-2.5 w-2.5 rounded-full bg-[#2554D4] shadow-[0_0_8px_rgba(37,84,212,0.75)]" />
-            <span className="absolute top-1/2 -right-1 -translate-y-1/2 h-2 w-2 rounded-full bg-[#E04E32] shadow-[0_0_8px_rgba(224,78,50,0.75)]" />
-            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 h-2.5 w-2.5 rounded-full bg-[#0F8B6D] shadow-[0_0_8px_rgba(15,139,109,0.75)]" />
-            <span className="absolute top-1/2 -left-1 -translate-y-1/2 h-2 w-2 rounded-full bg-[#D98A16] shadow-[0_0_8px_rgba(217,138,22,0.75)]" />
-          </div>
-
-          {/* Levitating Ceramic Logo Medallion + Specular Sheen Sweep */}
-          <div
-            className={`absolute ${medallionInsetClass} flex items-center justify-center overflow-hidden rounded-full border-2 border-white bg-white ${
-              animate ? 'mc-loader-medallion' : 'shadow-md'
-            }`}
-          >
-            <LogicPrismLogo
-              variant="emblem"
-              size={logoSize}
-              className="relative z-10 h-[76%] w-[76%] drop-shadow-xs"
+        <path
+          d="M54 73 L71 54 L88 63"
+          stroke="#FFFFFF"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="54" cy="73" r="4.3" fill="#FFFFFF" />
+        <circle cx="71" cy="54" r="4.3" fill="#FFFFFF" />
+        <circle cx="88" cy="63" r="4.3" fill="#FFFFFF" />
+        {animate && (
+          <g clipPath={`url(#${tlClipId})`}>
+            <rect
+              className="mc-prism-sheen mc-prism-sheen-tl"
+              x="18"
+              y="10"
+              width="34"
+              height="128"
+              fill={`url(#${sheenGradId})`}
             />
-            {animate && (
-              <span
-                aria-hidden="true"
-                className="mc-loader-sheen pointer-events-none absolute inset-y-0 left-0 z-20 w-1/2"
-              />
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* House-Style Editorial Copy */}
-      <div className="relative z-10 mt-5 space-y-1.5">
-        <p
-          className={`font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] ${STRAND_BADGE_COLOR[strand]}`}
-        >
-          {badge}
-        </p>
-        <h2
-          className={`font-display font-extrabold tracking-tight text-[#111827] ${
-            isCompact ? 'text-base sm:text-lg' : 'text-lg sm:text-2xl'
-          }`}
-        >
-          {title}
-        </h2>
-        {subtitle && (
-          <p className="mx-auto max-w-md font-sans text-xs sm:text-sm font-medium leading-relaxed text-[#475467]">
-            {subtitle}
-          </p>
+          </g>
         )}
-      </div>
+      </g>
 
-      {/* 4-Strand Animated Progress Wave */}
-      <div aria-hidden="true" className="mt-5 flex items-center justify-center gap-1.5">
-        {(['#2554D4', '#E04E32', '#0F8B6D', '#D98A16'] as const).map((color, idx) => (
-          <span
-            key={color}
-            className={`h-3 w-3 rounded-full ${animate ? 'mc-loader-strand-dot' : ''}`}
-            style={{
-              backgroundColor: color,
-              animationDelay: `${idx * 0.14}s`,
-            }}
+      {/* Outer Section 2 (Top-Right Vermilion — Creating Media) */}
+      <g className={animate ? 'mc-prism-petal mc-prism-petal-tr' : ''}>
+        <path
+          d="M128 40 C128 35.5817 131.582 32 136 32 H190 C199.941 32 208 40.0589 208 50 V104 C208 108.418 204.418 112 200 112 H156 C140.536 112 128 99.464 128 84 V40 Z"
+          fill="#E04E32"
+        />
+        <rect x="153" y="49" width="34" height="26" rx="5" stroke="#FFFFFF" strokeWidth="2.6" />
+        <polygon points="166,56 177,62 166,68" fill="#FFFFFF" />
+        {animate && (
+          <g clipPath={`url(#${trClipId})`}>
+            <rect
+              className="mc-prism-sheen mc-prism-sheen-tr"
+              x="114"
+              y="10"
+              width="34"
+              height="128"
+              fill={`url(#${sheenGradId})`}
+            />
+          </g>
+        )}
+      </g>
+
+      {/* Outer Section 3 (Bottom-Right Marigold — Data & Information) */}
+      <g className={animate ? 'mc-prism-petal mc-prism-petal-br' : ''}>
+        <path
+          d="M128 156 C128 140.536 140.536 128 156 128 H200 C204.418 128 208 131.582 208 136 V190 C208 199.941 199.941 208 190 208 H136 C131.582 208 128 204.418 128 200 V156 Z"
+          fill="#D98A16"
+        />
+        <rect x="155" y="175" width="7" height="14" rx="2" fill="#FFFFFF" />
+        <rect x="168" y="163" width="7" height="26" rx="2" fill="#FFFFFF" />
+        <rect x="181" y="169" width="7" height="20" rx="2" fill="#FFFFFF" />
+        {animate && (
+          <g clipPath={`url(#${brClipId})`}>
+            <rect
+              className="mc-prism-sheen mc-prism-sheen-br"
+              x="114"
+              y="106"
+              width="34"
+              height="128"
+              fill={`url(#${sheenGradId})`}
+            />
+          </g>
+        )}
+      </g>
+
+      {/* Outer Section 4 (Bottom-Left Emerald — Programming & Code) */}
+      <g className={animate ? 'mc-prism-petal mc-prism-petal-bl' : ''}>
+        <path
+          d="M32 136 C32 131.582 35.5817 128 40 128 H84 C99.464 128 112 140.536 112 156 V200 C112 204.418 108.418 208 104 208 H50 C40.0589 208 32 199.941 32 190 V136 Z"
+          fill="#0F8B6D"
+        />
+        <path
+          d="M60 165 L50 175 L60 185"
+          stroke="#FFFFFF"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M80 165 L90 175 L80 185"
+          stroke="#FFFFFF"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="70" cy="175" r="3.4" fill="#FFFFFF" />
+        {animate && (
+          <g clipPath={`url(#${blClipId})`}>
+            <rect
+              className="mc-prism-sheen mc-prism-sheen-bl"
+              x="18"
+              y="106"
+              width="34"
+              height="128"
+              fill={`url(#${sheenGradId})`}
+            />
+          </g>
+        )}
+      </g>
+
+      {/* Center 5th Section: Calm Anchored Newton Tree & Apple Core */}
+      <g>
+        <rect
+          x="82"
+          y="82"
+          width="76"
+          height="76"
+          rx="20"
+          fill="#FFFFFF"
+          stroke="#111827"
+          strokeWidth="3"
+        />
+        <g clipPath={`url(#${coreClipId})`}>
+          <rect x="85" y="85" width="70" height="70" fill="#FFFFFF" />
+          <image
+            href={NEWTON_TREE_CORE_URL}
+            x="88"
+            y="89"
+            width="64"
+            height="65"
+            preserveAspectRatio="xMidYMid meet"
           />
-        ))}
-      </div>
-    </div>
+        </g>
+      </g>
+    </svg>
   );
 
   if (isFullscreen) {
     return (
-      <div className="min-h-screen atelier-canvas bg-[#F7F6F2] flex items-center justify-center p-5 sm:p-8">
-        {content}
+      <div className="min-h-screen w-full flex items-center justify-center bg-[#F7F6F2] p-6">
+        {logoSvg}
       </div>
     );
   }
 
-  return content;
+  return (
+    <div
+      className={`w-full flex items-center justify-center ${
+        isCompact ? 'py-4' : 'py-10 sm:py-14'
+      }`}
+    >
+      {logoSvg}
+    </div>
+  );
 }

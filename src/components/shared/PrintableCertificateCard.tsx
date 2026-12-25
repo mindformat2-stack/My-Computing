@@ -90,7 +90,7 @@ export function PrintableCertificateCard({
                       {SCHOOL_INFO.tagline}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs sm:text-[13px] font-bold text-[#111827] whitespace-nowrap">
+                  <p className="mt-0.5 text-xs sm:text-[13px] font-bold text-[#111827] break-words">
                     {SCHOOL_INFO.schoolName}
                   </p>
                 </div>
@@ -189,7 +189,7 @@ export function PrintableCertificateCard({
               </div>
 
               <div className="hidden text-center sm:block">
-                <p className="font-bold text-[#111827] whitespace-nowrap">
+                <p className="font-bold text-[#111827] break-words">
                   {SCHOOL_INFO.schoolName}
                 </p>
                 <p className="mt-0.5 font-mono text-[10.5px] text-[#475467]">

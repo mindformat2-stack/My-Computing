@@ -297,36 +297,71 @@ export function ShortTermPlanningSheet({
       )}
 
       {/* Official NIS West Bay Document Surface */}
-      <div className="studio-card lesson-frame-cobalt bg-white p-4 sm:p-6">
-        {/* Official Dual-Crest Header */}
-        <div className="grid grid-cols-[64px_1fr_64px] sm:grid-cols-[84px_1fr_84px] items-center gap-3 border-b-2 border-slate-300 pb-4">
-          <div className="flex items-center justify-center border-r border-slate-300 pr-2">
+      <div className="studio-card lesson-frame-cobalt overflow-hidden p-4 sm:p-6">
+        {/* Official Dual-Crest Header — Mobile Stacked Bar */}
+        <div className="border-b-2 border-slate-300 pb-4">
+          <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200/80 sm:hidden">
             <img
               src={SCHOOL_INFO.schoolCrestUrl}
               alt="Newton International School West Bay Crest"
-              className="h-14 w-14 sm:h-16 sm:w-16 object-contain"
+              className="h-12 w-12 shrink-0 object-contain"
+            />
+            <span className="glass-chip rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1E3A8A]">
+              Official STP
+            </span>
+            <img
+              src={SCHOOL_INFO.logoUrl}
+              alt="MyComputing Logic Prism Emblem"
+              className="h-12 w-12 shrink-0 object-contain"
             />
           </div>
-          <div className="text-center px-1">
-            <h2 className="font-display text-sm sm:text-lg font-extrabold tracking-wide text-slate-900 uppercase">
+
+          {/* Mobile Title Stack */}
+          <div className="text-center px-1 min-w-0 sm:hidden">
+            <h2 className="font-display text-sm font-extrabold tracking-wide text-slate-900 uppercase break-words">
               NEWTON INTERNATIONAL SCHOOL WEST BAY
             </h2>
-            <p className="text-[11px] font-medium text-slate-500">
+            <p className="text-[11px] font-medium text-slate-500 break-words [overflow-wrap:anywhere]">
               www.newtoninternationalschool.edu.qa
             </p>
             <p className="mt-0.5 text-[11px] italic text-slate-700">
               “An international community of learners striving for excellence and celebrating success”
             </p>
-            <p className="mt-1.5 font-display text-base sm:text-lg font-extrabold text-indigo-950">
+            <p className="mt-1.5 font-display text-base font-extrabold text-indigo-950">
               Short Term Planning
             </p>
           </div>
-          <div className="flex items-center justify-center border-l border-slate-300 pl-2">
-            <img
-              src={SCHOOL_INFO.logoUrl}
-              alt="MyComputing Logic Prism Emblem"
-              className="h-14 w-14 sm:h-16 sm:w-16 object-contain"
-            />
+
+          {/* Tablet & Desktop Official 3-Column Crest Header */}
+          <div className="hidden sm:grid sm:grid-cols-[84px_minmax(0,1fr)_84px] items-center gap-3">
+            <div className="flex items-center justify-center border-r border-slate-300 pr-2">
+              <img
+                src={SCHOOL_INFO.schoolCrestUrl}
+                alt="Newton International School West Bay Crest"
+                className="h-16 w-16 shrink-0 object-contain"
+              />
+            </div>
+            <div className="min-w-0 text-center px-1">
+              <h2 className="font-display text-base lg:text-lg font-extrabold tracking-wide text-slate-900 uppercase break-words">
+                NEWTON INTERNATIONAL SCHOOL WEST BAY
+              </h2>
+              <p className="text-[11px] font-medium text-slate-500 break-words [overflow-wrap:anywhere]">
+                www.newtoninternationalschool.edu.qa
+              </p>
+              <p className="mt-0.5 text-[11px] italic text-slate-700">
+                “An international community of learners striving for excellence and celebrating success”
+              </p>
+              <p className="mt-1.5 font-display text-lg font-extrabold text-indigo-950">
+                Short Term Planning
+              </p>
+            </div>
+            <div className="flex items-center justify-center border-l border-slate-300 pl-2">
+              <img
+                src={SCHOOL_INFO.logoUrl}
+                alt="MyComputing Logic Prism Emblem"
+                className="h-16 w-16 shrink-0 object-contain"
+              />
+            </div>
           </div>
         </div>
 

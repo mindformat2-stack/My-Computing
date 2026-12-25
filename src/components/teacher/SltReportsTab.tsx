@@ -786,7 +786,7 @@ export function SltReportsTab() {
                 />
               </div>
               <div>
-                <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#2554D4] whitespace-nowrap">
+                <p className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#2554D4] break-words">
                   {SCHOOL_INFO.schoolName}
                 </p>
                 <h1 className="mt-0.5 font-display text-2xl font-extrabold text-[#111827]">
@@ -1281,7 +1281,7 @@ export function SltReportsTab() {
               <div>{SCHOOL_INFO.teacherName}</div>
             </div>
             <div className="text-right">
-              <div className="font-bold text-slate-900 whitespace-nowrap">{SCHOOL_INFO.schoolName}</div>
+              <div className="font-bold text-slate-900 break-words">{SCHOOL_INFO.schoolName}</div>
               <div>MyComputing · Assessment for Learning</div>
             </div>
           </footer>

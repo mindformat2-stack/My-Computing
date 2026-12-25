@@ -7,7 +7,17 @@ import { apiClient } from '../../services/apiClient';
 import { dataService } from '../../services/dataService';
 import type { StaffAccount, Student, TeacherRole } from '../../types/afl';
 import { sanitiseLoginCode } from '../../utils/aflHelpers';
+import { magicSoundFx } from '../../utils/magicSoundFx';
+import {
+  checkDeviceLockForCode,
+  clearDeviceLockByTeacher,
+  getOrCreateDeviceId,
+  recordDeviceLock,
+  setStoredPupilSessionToken,
+} from '../../utils/pupilSessionGuard';
+import { getEffectiveDeviceLockMinutes } from '../../utils/schoolTimetableEngine';
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
+import { AudioControlPill } from '../shared/AudioControlPill';
 import {
   EducatorAttribution,
   LogicPrismLogo,
@@ -36,6 +46,15 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
   const [showPin, setShowPin] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
   const [verifyingPin, setVerifyingPin] = useState(false);
+  const [deviceBlockInfo, setDeviceBlockInfo] = useState<{
+    message: string;
+    remainingMinutes?: number;
+    isRamadan?: boolean;
+    attemptedCode: string;
+  } | null>(null);
+  const [unlockPinOpen, setUnlockPinOpen] = useState(false);
+  const [unlockPinInput, setUnlockPinInput] = useState('');
+  const [unlockPinStatus, setUnlockPinStatus] = useState<string | null>(null);
 
   useLockBodyScroll(showTeacherModal);
 
@@ -52,6 +71,47 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showTeacherModal]);
 
+  const handleTeacherUnlockDevice = async (e: FormEvent) => {
+    e.preventDefault();
+    const trimmed = unlockPinInput.trim();
+    if (!trimmed) {
+      setUnlockPinStatus('Enter Teacher or Cover PIN.');
+      return;
+    }
+    const snap = dataService.getSnapshot();
+    const validLocal =
+      trimmed === snap.settings.teacherPin ||
+      trimmed === (snap.settings.schedule.coverPin || '2468') ||
+      trimmed === (snap.settings.schedule.sltPin || '7890') ||
+      (snap.settings.schedule.staffAccounts ?? []).some(
+        (s) => s.active && s.quickPin && s.quickPin.trim() === trimmed
+      );
+    const deviceId = getOrCreateDeviceId();
+    const serverRes = await apiClient
+      .unlockPupilDevice({ deviceId, code: deviceBlockInfo?.attemptedCode, pin: trimmed })
+      .catch(() => null);
+
+    if (serverRes?.ok || validLocal) {
+      clearDeviceLockByTeacher();
+      setDeviceBlockInfo(null);
+      setLoginError(null);
+      setUnlockPinOpen(false);
+      setUnlockPinInput('');
+      setUnlockPinStatus(null);
+      magicSoundFx.playSaveSuccess();
+      dataService.logPlatformActivity({
+        actorRole: 'teacher',
+        actorName: 'Teacher PIN Override',
+        category: 'auth',
+        action: 'Unlocked Shared Lab Device',
+        detail: 'Cleared pupil device lock for next student sign-in.',
+      });
+    } else {
+      magicSoundFx.playBlockedAlert();
+      setUnlockPinStatus(serverRes?.error || 'Incorrect Teacher PIN.');
+    }
+  };
+
   const handlePupilSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleaned = sanitiseLoginCode(codeInput);
@@ -59,11 +119,72 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       setLoginError('Please enter your personal Computing code.');
       return;
     }
+
+    const snap = dataService.getSnapshot();
+    const globalControls = snap.settings.schedule.teacherControls;
+    const enforceAntiSharing = globalControls?.preventCodeSharing !== false;
+    const { minutes: lockMinutes, isRamadan } = getEffectiveDeviceLockMinutes(
+      snap.settings.schedule.schoolBellSchedule,
+      globalControls?.deviceLockMode ?? 'auto'
+    );
+
+    // 1. Immediate client-side same-device & multi-tab check
+    const localLock = checkDeviceLockForCode(cleaned, enforceAntiSharing, lockMinutes);
+    if (!localLock.allowed) {
+      const msg =
+        localLock.message ||
+        'Code sharing is disabled. This device is locked to another student for this lesson.';
+      setDeviceBlockInfo({
+        message: msg,
+        remainingMinutes: localLock.remainingMinutes,
+        isRamadan: localLock.isRamadan ?? isRamadan,
+        attemptedCode: cleaned,
+      });
+      setLoginError(msg);
+      magicSoundFx.playBlockedAlert();
+      dataService.logPlatformActivity({
+        actorRole: 'student',
+        actorName: 'Device Lock Guard',
+        category: 'auth',
+        action: 'Blocked Second Student Code on Same Device',
+        detail: localLock.blockedReason || 'device_locked',
+      });
+      return;
+    }
+
+    const deviceId = getOrCreateDeviceId();
+    const serverRes = await apiClient
+      .verifyPupilCode({ code: cleaned, deviceId, lockMinutes, enforceAntiSharing })
+      .catch(() => null);
+
+    if (serverRes && !serverRes.ok && serverRes.status === 409) {
+      const msg =
+        serverRes.data?.error ||
+        serverRes.error ||
+        'This device or student code is already in use. Ask your teacher to unlock it.';
+      setDeviceBlockInfo({
+        message: msg,
+        remainingMinutes: serverRes.data?.remainingMinutes,
+        isRamadan,
+        attemptedCode: cleaned,
+      });
+      setLoginError(msg);
+      magicSoundFx.playBlockedAlert();
+      dataService.logPlatformActivity({
+        actorRole: 'student',
+        actorName: 'Server Anti-Sharing Guard',
+        category: 'auth',
+        action: 'Blocked Code Sharing Attempt',
+        detail: serverRes.data?.blockedReason || 'server_conflict',
+      });
+      return;
+    }
+
     let matched = dataService.authenticatePupil(cleaned);
-    if (!matched) {
-      const serverRes = await apiClient.verifyPupilCode(cleaned).catch(() => null);
-      if (serverRes?.ok && serverRes.data?.student) {
-        matched = dataService.upsertAuthenticatedPupil(serverRes.data.student);
+    if (serverRes?.ok && serverRes.data?.student) {
+      matched = dataService.upsertAuthenticatedPupil(serverRes.data.student);
+      if (serverRes.data.sessionToken) {
+        setStoredPupilSessionToken(serverRes.data.sessionToken);
       }
     }
     if (!matched) {
@@ -72,7 +193,18 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       );
       return;
     }
+
+    if (enforceAntiSharing && lockMinutes > 0) {
+      recordDeviceLock({
+        code: matched.code,
+        lockMinutes,
+        isRamadan,
+        serverLockedUntil: serverRes?.ok ? serverRes.data?.lockedUntil : undefined,
+      });
+    }
+    setDeviceBlockInfo(null);
     setLoginError(null);
+    magicSoundFx.playStepAdvance();
     onPupilLogin(matched);
   };
 
@@ -268,6 +400,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
           <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <AudioControlPill compact />
             <button
               type="button"
               onClick={() => {
@@ -430,9 +563,57 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 {loginError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-4 py-3 text-sm text-[#9A2C16]"
+                    className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-4 py-3 text-sm text-[#9A2C16] space-y-2.5"
                   >
-                    {loginError}
+                    <p className="font-semibold">{loginError}</p>
+                    {deviceBlockInfo && (
+                      <div className="pt-1 border-t border-[#E04E32]/20 space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#111827]">
+                          <span>
+                            {deviceBlockInfo.isRamadan
+                              ? 'Ramadan Timetable Lock (30 min)'
+                              : 'Lesson Device Lock (45 min)'}
+                            {deviceBlockInfo.remainingMinutes
+                              ? ` · ~${deviceBlockInfo.remainingMinutes} min left`
+                              : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUnlockPinOpen((v) => !v);
+                              setUnlockPinStatus(null);
+                            }}
+                            className="rounded-lg border border-[#2554D4]/35 bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-[#2554D4] hover:bg-white"
+                          >
+                            {unlockPinOpen ? 'Hide Unlock' : 'Teacher Unlock (PIN)'}
+                          </button>
+                        </div>
+                        {unlockPinOpen && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              value={unlockPinInput}
+                              onChange={(e) => setUnlockPinInput(e.target.value)}
+                              placeholder="Teacher PIN"
+                              className="min-w-[120px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono text-[#111827]"
+                            />
+                            <button
+                              type="button"
+                              onClick={(e) => void handleTeacherUnlockDevice(e)}
+                              className="rounded-lg bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                            >
+                              Unlock PC
+                            </button>
+                            {unlockPinStatus && (
+                              <p className="w-full text-[11px] font-bold text-rose-700">
+                                {unlockPinStatus}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 

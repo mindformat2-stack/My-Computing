@@ -460,6 +460,8 @@ export interface PupilGameHighScores {
   mazeRunner?: number;
   phishGuard?: number;
   binaryBlitz?: number;
+  packetDash?: number;
+  pixelRacer?: number;
 }
 
 export type AbilityTier = 'foundation' | 'core' | 'stretch';
@@ -549,6 +551,12 @@ export interface TeacherPlatformControls {
   showArabicSupportDefault?: boolean;
   /** Lab quiet mode: automatically mutes student sound effects */
   quietModeEnabled?: boolean;
+  /** Progressive 1-by-1 arcade unlock (2 active initially, remaining 4 unlock with practice) */
+  progressiveGameUnlock?: boolean;
+  /** Prevent students from opening 2+ student codes on one device or sharing active codes */
+  preventCodeSharing?: boolean;
+  /** Same-device lock duration mode: 'auto' uses 45 min Normal / 30 min Ramadan timetable */
+  deviceLockMode?: 'auto' | '30' | '45' | '60' | 'until_unlock' | 'off';
   classOverrides?: Record<
     string,
     Partial<Omit<TeacherPlatformControls, 'classOverrides'>>

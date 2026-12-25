@@ -450,13 +450,13 @@ export function TeacherPlanningTab({
   return (
     <div className="space-y-5">
       {/* Top Executive Header: Year + All Terms + Teaching Weeks Release Mode */}
-      <section className="studio-card p-5 space-y-4">
+      <section className="studio-card overflow-hidden p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-800">
+          <div className="min-w-0">
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-800 break-words">
               Teacher Planning &amp; Teaching Weeks Control · Full Year Overview
             </p>
-            <h1 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900">
+            <h1 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
               NIS West Bay Short Term Planning ({selectedYear} · {selectedTerm})
             </h1>
             <p className="mt-1 text-xs text-slate-600">

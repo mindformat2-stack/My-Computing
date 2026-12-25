@@ -11,6 +11,7 @@ import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
 import { StageReveal } from './components/shared/MotionPrimitives';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
 import { useAppRouter } from './hooks/useAppRouter';
+import { usePlatformSoundEffects } from './hooks/usePlatformSoundEffects';
 import { useScrollToTop } from './hooks/useScrollToTop';
 import { useActivePupil } from './services/domain';
 
@@ -51,6 +52,7 @@ export default function App() {
   const stageKey = route.kind === 'pupil' ? `pupil-${route.studentCode}` : route.kind;
 
   useScrollToTop([stageKey]);
+  usePlatformSoundEffects();
 
   const renderView = () => {
     if (route.kind === 'teacher') {

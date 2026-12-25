@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useLockBodyScroll } from '../../../hooks/useLockBodyScroll';
 import { exitSafeFullscreen, requestSafeFullscreen } from '../../../utils/gameTopicFilter';
 import { magicSoundFx } from '../../../utils/magicSoundFx';
+import { AudioControlPill } from '../../shared/AudioControlPill';
 
 export type GameWindowAccent = 'blue' | 'green' | 'yellow' | 'red';
 
@@ -242,34 +243,8 @@ export function GameChildWindow({
                 </span>
               </div>
 
-              {/* Global Audio Mute Toggle */}
-              <button
-                type="button"
-                disabled={teacherSilentLab}
-                onClick={() => magicSoundFx.toggleMuted()}
-                className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
-                  soundMuted
-                    ? 'border-amber-300/70 bg-amber-500/25 text-amber-100'
-                    : 'border-white/30 bg-white/15 text-white hover:bg-white/30'
-                }`}
-                title={
-                  teacherSilentLab
-                    ? 'Teacher Silent Lab Mode is active — audio muted across the room'
-                    : soundMuted
-                      ? 'Unmute game sound effects'
-                      : 'Mute game sound effects'
-                }
-                aria-label={soundMuted ? 'Unmute game sound effects' : 'Mute game sound effects'}
-              >
-                {soundMuted ? (
-                  <VolumeX className="h-3.5 w-3.5" />
-                ) : (
-                  <Volume2 className="h-3.5 w-3.5" />
-                )}
-                <span className="hidden sm:inline text-[11px]">
-                  {teacherSilentLab ? 'Lab Muted' : soundMuted ? 'Muted' : 'Sound'}
-                </span>
-              </button>
+              {/* Full Audio Controls (Disable, Mute, Volume +/- & Slider) */}
+              <AudioControlPill tone="dark" compact />
 
               {/* Minimise Button */}
               <button

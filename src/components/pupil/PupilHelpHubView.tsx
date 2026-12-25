@@ -179,24 +179,30 @@ export function PupilHelpHubView({
           <div className="flex items-center gap-2">
             <Gamepad2 className="h-5 w-5 text-[#D98A16]" />
             <h2 className="font-display text-lg font-extrabold text-[#111827]">
-              2. How to Unlock &amp; Play the 4 Computing Games
+              2. How to Unlock &amp; Play All 6 Computing Arcade Games
             </h2>
           </div>
           <p className="text-xs font-medium text-[#475467]">
-            Work through your 6-step 3D Lesson Pathway first to unlock the Computing Arcade. Pick Starter, Core, or Stretch questions at your own pace!
+            All 6 games are visible in your Computing Arcade. Your first <strong>2 games</strong> are ready right away — practice more in your lessons and quizzes to unlock games <strong>3, 4, 5, and 6 one by one</strong>!
           </p>
           <ul className="space-y-2 text-xs text-[#111827]">
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Bug Buster Defence:</strong> Answer Computing questions to charge Energy, then place Crystal Towers to stop Cyber-Bugs.
+              <strong>Bug Buster Defence:</strong> Tap incoming Cyber-Flies to fire lasers, press Space for an EMP Pulse, and answer debugging questions to recharge Energy.
             </li>
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Algorithm Maze Runner:</strong> Plan clear step-by-step instructions to guide a desert rover through oasis mazes.
+              <strong>Algorithm Maze Runner:</strong> Drive the rover live with steering buttons or code a loop sequence through Doha oasis mazes.
             </li>
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Phish or Safe?:</strong> Spot safe school messages vs suspicious phishing tricks to build strong e-safety habits.
+              <strong>Phish or Safe?:</strong> Intercept moving messages fast with ← / → keys or touch buttons before they reach the school server.
             </li>
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Binary Blitz:</strong> Decode 8-bit binary patterns quickly and accurately to level up your computer science fluency.
+              <strong>Binary Blitz:</strong> Flip 1 and 0 switches quickly to match target numbers and master binary place value.
+            </li>
+            <li className="rounded-xl bg-[#F7F6F2] p-3">
+              <strong>Packet Dash:</strong> Switch live router ports (Keys 1–3 or tap) to guide Web, Media &amp; Code packets home and trap red Malware.
+            </li>
+            <li className="rounded-xl bg-[#F7F6F2] p-3">
+              <strong>Pixel Forge Racer:</strong> Drive the Logic Bot (Arrows / WASD / D-pad) to collect tiles matching the live IF rule and dodge Glitch Drones.
             </li>
           </ul>
         </section>

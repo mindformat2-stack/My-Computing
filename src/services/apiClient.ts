@@ -97,10 +97,61 @@ export const apiClient = {
     });
   },
 
-  verifyPupilCode(code: string) {
-    return postApiJson<{ ok: boolean; student?: Student; error?: string }>('/api/pupil/verify-code', {
-      code,
+  verifyPupilCode(params: string | {
+    code: string;
+    deviceId?: string;
+    lockMinutes?: number;
+    enforceAntiSharing?: boolean;
+  }) {
+    const payload = typeof params === 'string' ? { code: params } : params;
+    return postApiJson<{
+      ok: boolean;
+      student?: Student;
+      sessionToken?: string;
+      lockedUntil?: number;
+      blockedReason?: 'device_locked' | 'code_active_elsewhere';
+      remainingMinutes?: number;
+      error?: string;
+    }>('/api/pupil/verify-code', payload);
+  },
+
+  pupilSessionHeartbeat(params: { code: string; deviceId: string; sessionToken?: string }) {
+    return postApiJson<{ ok: boolean; valid?: boolean }>('/api/pupil/session/heartbeat', params);
+  },
+
+  unlockPupilDevice(params: { deviceId?: string; code?: string; pin?: string }) {
+    return postApiJson<{ ok: boolean; error?: string }>('/api/pupil/session/unlock', params);
+  },
+
+  async fetchStaffSessions(): Promise<
+    ApiResult<{
+      ok: boolean;
+      activeDevices: number;
+      blockedAttempts: Array<{ at: string; reason: string; codeHash: string }>;
+      error?: string;
+    }>
+  > {
+    const resp = await fetch('/api/staff/sessions', {
+      method: 'GET',
+      credentials: 'same-origin',
     });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      activeDevices: number;
+      blockedAttempts: Array<{ at: string; reason: string; codeHash: string }>;
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
+  },
+
+  resetStaffSessions(params: { code?: string; deviceId?: string; all?: boolean }) {
+    return postApiJson<{ ok: boolean; cleared?: number; error?: string }>(
+      '/api/staff/sessions/reset',
+      params
+    );
   },
 
   async getSchoolDriveStatus(): Promise<

@@ -86,6 +86,9 @@ function buildStandaloneHtml(options: {
   <meta name="color-scheme" content="only light" />
   <meta name="supported-color-schemes" content="light only" />
   <title>${escapeHtml(title)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Cormorant+Garamond:ital,wght@0,600;1,700&family=IBM+Plex+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   ${stylesBlock}
   <style>
     @page {
@@ -364,7 +367,7 @@ function buildStandaloneHtml(options: {
   ${showWatermark && !bodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
   <div class="print-container" style="position:relative;z-index:1;">
     ${
-      bodyContent.includes('hs-doc-header')
+      /hs-doc-header|nis-stp-page|print-certificate-page|print-report-page/.test(bodyContent)
         ? ''
         : buildHouseStyleHeaderHtml({
             documentType,
@@ -387,8 +390,8 @@ function downloadPrintableHtml(title: string, fullHtml: string): void {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'printable-sheet';
   const htmlWithToolbar = fullHtml.replace(
-    '<div class="print-container">',
-    `<div class="print-container"><div class="print-toolbar no-print"><button onclick="window.print()">Print This Sheet</button></div>`
+    /<div class="print-container"[^>]*>/,
+    (match) => `${match}<div class="print-toolbar no-print"><button onclick="window.print()">Print This Sheet</button></div>`
   );
   const blob = new Blob([htmlWithToolbar], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);

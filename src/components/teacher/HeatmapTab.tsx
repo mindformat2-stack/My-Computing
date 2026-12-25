@@ -580,16 +580,16 @@ export function HeatmapTab({
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <LogicPrismLogo size="lg" />
-                <div>
-                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#2554D4]">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                <LogicPrismLogo size="lg" className="h-14 w-14 sm:h-20 sm:w-20" />
+                <div className="min-w-0">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-[#2554D4] break-words">
                     {selectedClass} · {activeUnit.title}
                   </p>
-                  <h2 className="mt-0.5 font-display text-2xl font-extrabold text-[#111827]">
+                  <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-[#111827] break-words">
                     Lesson {activeLesson.lessonNumber}: {activeLesson.title}
                   </h2>
-                  <p className="mt-0.5 text-xs font-medium text-[#475467] whitespace-nowrap">
+                  <p className="mt-0.5 text-xs font-medium text-[#475467] break-words">
                     {SCHOOL_INFO.platformName} · {SCHOOL_INFO.schoolName}
                   </p>
                 </div>

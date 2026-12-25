@@ -30,6 +30,7 @@ import {
 import { isAdminRole, type StaffAccount, type Student, type TeacherRole } from '../../types/afl';
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import { AudioControlPill } from '../shared/AudioControlPill';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
@@ -931,6 +932,8 @@ export function TeacherCommandCentre({
                   </div>
                 </>
               )}
+
+              <AudioControlPill />
 
               <button
                 type="button"

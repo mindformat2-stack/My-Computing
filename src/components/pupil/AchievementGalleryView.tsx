@@ -12,7 +12,12 @@ import { useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
-import { IP_COPYRIGHT } from '../../utils/ipProtection';
+import {
+  buildHouseStyleCertificateHtml,
+  buildHouseStyleFooterHtml,
+  buildHouseStyleHeaderHtml,
+  IP_COPYRIGHT,
+} from '../../utils/ipProtection';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
@@ -193,51 +198,42 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
 
     return `
       <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:#111827;max-width:780px;margin:0 auto;">
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111827;padding-bottom:10px;margin-bottom:14px;">
-          <div>
-            <div style="font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#2554D4;">
-              Student Achievement Gallery · ${escapePrintHtml(SCHOOL_INFO.schoolName)}
-            </div>
-            <h1 style="margin:4px 0 0;font-size:22px;font-weight:900;">${escapePrintHtml(student.displayName)}</h1>
-            <div style="font-size:12px;color:#475467;margin-top:2px;">
-              Class ${escapePrintHtml(student.className)} · ${escapePrintHtml(student.yearGroup)} · Rank: <strong>${escapePrintHtml(awardsProfile.rank.title)}</strong> (${awardsProfile.xp} XP)
-            </div>
-          </div>
-          <div style="text-align:right;font-size:11px;color:#475467;">
-            <div><strong>Date:</strong> ${escapePrintHtml(today)}</div>
-            <div><strong>Teacher:</strong> ${escapePrintHtml(teacherProfile.displayName)}</div>
-          </div>
-        </div>
+        ${buildHouseStyleHeaderHtml({
+          documentType: 'Student Achievement Gallery',
+          title: student.displayName,
+          subtitle: `Class ${student.className} · ${student.yearGroup} · Rank: ${awardsProfile.rank.title} (${awardsProfile.xp} Score)`,
+          metaRight: [teacherProfile.displayName, today],
+        })}
 
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;">
-          <div style="border:1px solid #cbd5e1;border-top:4px solid #2554D4;border-radius:10px;padding:8px;text-align:center;">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;page-break-inside:avoid;">
+          <div style="border:1.5px solid #cbd5e1;border-top:5px solid #2554D4;border-radius:10px;padding:8px;text-align:center;background:#F7F6F2;">
             <div style="font-size:18px;font-weight:900;color:#2554D4;">${unlockedBadges.length}</div>
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475467;">Badges</div>
           </div>
-          <div style="border:1px solid #cbd5e1;border-top:4px solid #D98A16;border-radius:10px;padding:8px;text-align:center;">
+          <div style="border:1.5px solid #cbd5e1;border-top:5px solid #D98A16;border-radius:10px;padding:8px;text-align:center;background:#F7F6F2;">
             <div style="font-size:18px;font-weight:900;color:#B45309;">${certificates.length}</div>
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475467;">Certificates</div>
           </div>
-          <div style="border:1px solid #cbd5e1;border-top:4px solid #0F8B6D;border-radius:10px;padding:8px;text-align:center;">
+          <div style="border:1.5px solid #cbd5e1;border-top:5px solid #0F8B6D;border-radius:10px;padding:8px;text-align:center;background:#F7F6F2;">
             <div style="font-size:18px;font-weight:900;color:#0F8B6D;">${shoutOuts.length}</div>
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475467;">Shout-Outs</div>
           </div>
-          <div style="border:1px solid #cbd5e1;border-top:4px solid #E04E32;border-radius:10px;padding:8px;text-align:center;">
+          <div style="border:1.5px solid #cbd5e1;border-top:5px solid #E04E32;border-radius:10px;padding:8px;text-align:center;background:#F7F6F2;">
             <div style="font-size:18px;font-weight:900;color:#E04E32;">Lv ${awardsProfile.rank.level}</div>
             <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475467;">Computing Rank</div>
           </div>
         </div>
 
-        <h2 style="font-size:14px;font-weight:900;margin:14px 0 6px;color:#1E3A8A;">1. Official Certificates</h2>
+        <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:900;margin:14px 0 6px;color:#1E3A8A;">1. Official Certificates</h2>
         ${certRows}
 
-        <h2 style="font-size:14px;font-weight:900;margin:14px 0 6px;color:#0F8B6D;">2. Computing Badges Unlocked</h2>
+        <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:900;margin:14px 0 6px;color:#0F8B6D;">2. Computing Badges Unlocked</h2>
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
           ${badgeRows}
         </div>
 
-        <h2 style="font-size:14px;font-weight:900;margin:14px 0 6px;color:#B45309;">3. Teacher Shout-Outs &amp; Commendations</h2>
-        <table style="width:100%;border-collapse:collapse;font-size:11.5px;border:1px solid #cbd5e1;">
+        <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:900;margin:14px 0 6px;color:#B45309;">3. Teacher Shout-Outs &amp; Commendations</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:11.5px;border:1px solid #cbd5e1;page-break-inside:avoid;">
           <thead>
             <tr style="background:#f1f5f9;text-align:left;">
               <th style="padding:6px 8px;border-bottom:1px solid #cbd5e1;">Award</th>
@@ -248,45 +244,28 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
           <tbody>${shoutRows}</tbody>
         </table>
 
-        <div style="font-size:11px;color:#475467;border-top:1px dashed #cbd5e1;padding-top:8px;margin-top:14px;display:flex;justify-content:space-between;">
-          <span>Total Score: <strong>${awardsProfile.xp}</strong> · Rank: <strong>${escapePrintHtml(awardsProfile.rank.title)}</strong> · Verified by ${escapePrintHtml(teacherProfile.displayName)}</span>
-          <span>${escapePrintHtml(IP_COPYRIGHT.shortNotice)}</span>
-        </div>
+        ${buildHouseStyleFooterHtml(`${SCHOOL_INFO.schoolName} · Verified by ${teacherProfile.displayName}`)}
       </div>
     `;
   };
 
   const handlePrintSingleCertificate = (cert: { title: string; subtitle: string; dateLabel: string }) => {
-    const html = `
-      <div style="border:6px double #2554D4;border-radius:18px;padding:34px 28px;text-align:center;background:#FFFFFF;max-width:740px;margin:16px auto;">
-        <div style="font-size:12px;font-weight:800;letter-spacing:0.14em;text-transform:uppercase;color:#2554D4;">
-          ${escapePrintHtml(SCHOOL_INFO.schoolName)} · KS2 Computing
-        </div>
-        <h1 style="font-size:28px;font-weight:900;color:#111827;margin:12px 0 6px;">
-          ${escapePrintHtml(cert.title)}
-        </h1>
-        <p style="font-size:14px;color:#475467;margin:0 0 18px;">This official House Style certificate is proudly presented to</p>
-        <div style="font-size:30px;font-weight:900;color:#0F8B6D;border-bottom:2px solid #D98A16;display:inline-block;padding:0 24px 6px;margin-bottom:16px;">
-          ${escapePrintHtml(student.displayName)}
-        </div>
-        <p style="font-size:14px;color:#1E293B;max-width:560px;margin:0 auto 22px;line-height:1.6;">
-          ${escapePrintHtml(cert.subtitle)}
-        </p>
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:28px;padding-top:14px;border-top:1px solid #cbd5e1;font-size:12px;color:#475467;">
-          <div style="text-align:left;">
-            <div style="font-weight:800;color:#111827;">${escapePrintHtml(teacherProfile.displayName)}</div>
-            <div>${escapePrintHtml(teacherProfile.roleTitle)}</div>
-          </div>
-          <div style="text-align:right;">
-            <div style="font-weight:800;color:#111827;">Class ${escapePrintHtml(student.className)}</div>
-            <div>Awarded: ${escapePrintHtml(cert.dateLabel)}</div>
-          </div>
-        </div>
-      </div>
-    `;
+    const html = buildHouseStyleCertificateHtml({
+      recipientName: student.displayName,
+      className: student.className,
+      yearGroup: student.yearGroup,
+      categoryLabel: 'Official Computing Award',
+      awardTitle: cert.title,
+      citation: cert.subtitle,
+      dateLabel: cert.dateLabel,
+      signedBy: teacherProfile.displayName,
+      roleTitle: teacherProfile.roleTitle,
+      metaLine: `${awardsProfile.xp} Score · ${unlockedBadges.length} Badges Unlocked · ${awardsProfile.rank.title}`,
+    });
     printHtmlDocument({
       title: `${student.displayName} - ${cert.title}`,
       bodyHtml: html,
+      landscape: true,
     });
   };
 

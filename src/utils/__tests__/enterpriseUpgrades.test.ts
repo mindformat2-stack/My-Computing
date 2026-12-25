@@ -12,9 +12,15 @@ import {
   MAX_TEACHER_UPLOAD_BYTES,
   validateUploadFile,
 } from '../../services/googleDriveService';
-import type { ActionPlanItem, PupilGamificationState } from '../../types/afl';
+import type { ActionPlanItem, BugQuestion, PupilGamificationState, QuizQuestion } from '../../types/afl';
 import { getVisibleSchoolStudents } from '../aflHelpers';
-import { getRelevantGamesForTopic } from '../gameTopicFilter';
+import {
+  ALL_ARCADE_GAME_IDS,
+  ARCADE_UNLOCK_THRESHOLDS,
+  computeArcadePracticePoints,
+  getOrderedArcadeGamesForTopic,
+  getRelevantGamesForTopic,
+} from '../gameTopicFilter';
 import {
   buildLessonCompletionEncouragement,
   getMaxAllowedStepIndex,
@@ -30,6 +36,7 @@ import {
   verifyAndSanitiseGamificationState,
 } from '../antiCheatGuard';
 import {
+  buildHouseStyleCertificateHtml,
   buildHouseStyleFooterHtml,
   buildHouseStyleHeaderHtml,
   IP_COPYRIGHT,
@@ -39,7 +46,10 @@ import {
   buildPrintableKpiReportHtml,
   computeLongitudinalKpiReport,
 } from '../longitudinalAnalyticsEngine';
+import { magicSoundFx } from '../magicSoundFx';
 import { sanitiseStudentProfile } from '../profileHelpers';
+import { evaluateDeviceLock } from '../pupilSessionGuard';
+import { createDefaultBellSchedule, getEffectiveDeviceLockMinutes } from '../schoolTimetableEngine';
 
 function makeGamificationState(
   overrides: Partial<PupilGamificationState> = {}
@@ -474,19 +484,21 @@ test('PupilLabStarterAndBugJournal supports opt-in starterOnly and HomeModePanel
   assert.ok(homeMode.includes('E-Safety Confirmed'));
 });
 
-test('HouseStyleLoader uses official animated website logo and is wired into all loading boundaries', () => {
+test('HouseStyleLoader uses pure 5-section animated website logo and is wired into all loading boundaries', () => {
   const loader = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/shared/HouseStyleLoader.tsx'),
     'utf8'
   );
-  assert.ok(loader.includes('LogicPrismLogo'));
-  assert.ok(loader.includes('FourStrandBar'));
-  assert.ok(loader.includes('mc-loader-orbit'));
-  assert.ok(loader.includes('house-placeholder-frame'));
+  assert.ok(loader.includes('mc-prism-petal'));
+  assert.ok(loader.includes('mc-prism-sheen'));
+  assert.ok(loader.includes('newton-tree-core.png'));
+  assert.ok(!loader.includes('mc-loader-orbit'));
+  assert.ok(!loader.includes('house-placeholder-frame'));
 
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('mycomputing-emblem-transparent-2048px.png'));
-  assert.ok(indexHtml.includes('mc-boot-ring'));
+  assert.ok(indexHtml.includes('mc-boot-logo'));
+  assert.ok(indexHtml.includes('newton-tree-core.png'));
+  assert.ok(!indexHtml.includes('mc-boot-ring'));
 
   for (const rel of [
     'src/App.tsx',
@@ -540,10 +552,14 @@ test('getStepReasoningBridge connects all 6 steps logically and SequencedLessonJ
   assert.ok(!journey.includes('overflow-x-auto'), '3D pathway must show 100% length inside window without horizontal scroll');
 });
 
-test('Liquid Glass and Liquid Glass Pro optical classes are defined with a11y overrides and applied to placeholders', () => {
+test('Liquid Glass and Liquid Glass Pro optical classes cover cards, inputs, and labels with a11y overrides', () => {
   const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
   assert.ok(css.includes('.liquid-glass {'));
   assert.ok(css.includes('.liquid-glass-pro {'));
+  assert.ok(css.includes('.glass-chip'));
+  assert.ok(css.includes('.glass-label'));
+  assert.ok(css.includes('input:not('));
+  assert.ok(css.includes('textarea:not('));
   assert.ok(css.includes('.house-placeholder-empty {'));
   assert.ok(css.includes('backdrop-filter: blur('));
   assert.ok(css.includes('[data-high-contrast=\'true\'] .liquid-glass-pro'));
@@ -556,18 +572,12 @@ test('Liquid Glass and Liquid Glass Pro optical classes are defined with a11y ov
   assert.ok(placeholder.includes('liquid-glass-pro'));
   assert.ok(placeholder.includes('liquid-glass'));
 
-  const loader = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/components/shared/HouseStyleLoader.tsx'),
-    'utf8'
-  );
-  assert.ok(loader.includes('liquid-glass-pro'));
-  assert.ok(loader.includes('liquid-glass'));
-
   const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
-  assert.ok(indexHtml.includes('backdrop-filter: blur('));
+  assert.ok(indexHtml.includes('mc-boot-logo'));
+  assert.ok(indexHtml.includes('mc-b-petal'));
 });
 
-test('Self-diagnosis hygiene: PupilHelpHubView, SimulatorEvidenceBar, and games have zero stale Aviary/Coins/removed-game copy', () => {
+test('Self-diagnosis hygiene: PupilHelpHubView, SimulatorEvidenceBar, and all 6 games have zero stale Aviary/Coins/removed-game copy', () => {
   const helpHub = fs.readFileSync(
     path.resolve(process.cwd(), 'src/components/pupil/PupilHelpHubView.tsx'),
     'utf8'
@@ -575,12 +585,14 @@ test('Self-diagnosis hygiene: PupilHelpHubView, SimulatorEvidenceBar, and games 
   assert.ok(!helpHub.includes('Egg &amp; Aviary'));
   assert.ok(!helpHub.includes('Royal Vault Heist'));
   assert.ok(!helpHub.includes('Bird Market'));
-  assert.ok(helpHub.includes('4 Computing Games'));
+  assert.ok(helpHub.includes('All 6 Computing Arcade Games'));
 
   for (const rel of [
     'src/components/shared/SimulatorEvidenceBar.tsx',
     'src/components/pupil/games/BugBusterDefenseGame.tsx',
     'src/components/pupil/games/ExtraComputingGames.tsx',
+    'src/components/pupil/games/PacketDashGame.tsx',
+    'src/components/pupil/games/PixelForgeRacerGame.tsx',
   ]) {
     const text = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
     assert.ok(!text.includes('+15 Coins'), `${rel} must not contain "+15 Coins"`);
@@ -592,4 +604,237 @@ test('Self-diagnosis hygiene: PupilHelpHubView, SimulatorEvidenceBar, and games 
     'utf8'
   );
   assert.ok(!portal.includes('useOpenBugCount'), 'PupilPortal must not keep dead useOpenBugCount hook');
+});
+
+test('6-game Computing Arcade exposes all 6 unique games with [0, 0, 10, 25, 45, 70] progressive unlock', () => {
+  assert.equal(ALL_ARCADE_GAME_IDS.length, 6);
+  assert.deepEqual([...ARCADE_UNLOCK_THRESHOLDS], [0, 0, 10, 25, 45, 70]);
+
+  const seed = createSeedDatabase();
+  const unit = seed.units[0];
+  const lesson = seed.lessons.find((l) => l.unitId === unit.id) ?? seed.lessons[0];
+  const ordered = getOrderedArcadeGamesForTopic(unit, lesson);
+  assert.equal(ordered.length, 6);
+  assert.equal(new Set(ordered).size, 6);
+  for (const id of ALL_ARCADE_GAME_IDS) {
+    assert.ok(ordered.includes(id), `Expected arcade game ${id} to be ordered`);
+  }
+
+  const pts = computeArcadePracticePoints({
+    totalCorrectAnswers: 5,
+    lessonStepsCompleted: { a: { checkInDone: true } },
+  });
+  assert.equal(pts, 15);
+  assert.ok(pts >= ARCADE_UNLOCK_THRESHOLDS[2], 'Slot 3 should unlock at 10+ practice pts');
+  assert.ok(pts < ARCADE_UNLOCK_THRESHOLDS[3], 'Slot 4 should stay locked below 25 practice pts');
+});
+
+test('MCQ answer-length parity eliminates longest-answer bias across live curriculum questions', () => {
+  const seed = createSeedDatabase();
+  let total = 0;
+  let strictLongest = 0;
+  let shortest = 0;
+  let maxGap = 0;
+
+  const inspectQuestion = (options: string[], correctIndex: number) => {
+    if (!options || options.length < 2 || correctIndex < 0 || correctIndex >= options.length) return;
+    const lengths = options.map((opt) => String(opt ?? '').trim().length);
+    const correctLen = lengths[correctIndex];
+    const distractorLens = lengths.filter((_, idx) => idx !== correctIndex);
+    const maxDistractor = Math.max(...distractorLens);
+    const minAll = Math.min(...lengths);
+
+    total += 1;
+    if (correctLen > maxDistractor) strictLongest += 1;
+    if (correctLen === minAll) shortest += 1;
+    const gap = correctLen - maxDistractor;
+    if (gap > maxGap) maxGap = gap;
+  };
+
+  for (const lesson of seed.lessons) {
+    if (lesson.gameType === 'quiz') {
+      for (const item of lesson.gameData as QuizQuestion[]) {
+        inspectQuestion(item.options, item.correctIndex);
+      }
+    } else if (lesson.gameType === 'bug') {
+      for (const item of lesson.gameData as BugQuestion[]) {
+        inspectQuestion(item.reasonOptions, item.correctReasonIndex);
+      }
+    }
+    if (lesson.exceedingChallenge?.options) {
+      inspectQuestion(lesson.exceedingChallenge.options, lesson.exceedingChallenge.correctIndex);
+    }
+  }
+
+  assert.ok(total >= 300, `Expected >= 300 live MCQs, got ${total}`);
+  assert.ok(
+    strictLongest / total <= 0.26,
+    `strictLongest ratio ${(strictLongest / total).toFixed(3)} exceeded 0.26 (${strictLongest}/${total})`
+  );
+  assert.ok(
+    shortest / total >= 0.20,
+    `shortest ratio ${(shortest / total).toFixed(3)} dropped below 0.20 (${shortest}/${total})`
+  );
+  assert.ok(maxGap <= 6, `Max correct-minus-distractor length gap ${maxGap} exceeded 6 chars`);
+});
+
+test('Anti-code-sharing device lock enforces 45m Normal / 30m Ramadan windows and blocks second codes', () => {
+  const normalSched = createDefaultBellSchedule();
+  const normalRes = getEffectiveDeviceLockMinutes(
+    normalSched,
+    'auto',
+    new Date('2026-10-15T09:00:00Z')
+  );
+  assert.deepEqual(normalRes, { minutes: 45, isRamadan: false });
+
+  const ramadanRes = getEffectiveDeviceLockMinutes(
+    { ...normalSched, forceRamadanMode: true },
+    'auto',
+    new Date('2026-10-15T09:00:00Z')
+  );
+  assert.deepEqual(ramadanRes, { minutes: 30, isRamadan: true });
+
+  const now = 1_700_000_000_000;
+  const activeLock = {
+    code: 'STU001',
+    lockedAt: now - 5 * 60_000,
+    lockedUntil: now + 25 * 60_000,
+    lockMinutes: 30,
+    isRamadan: true,
+    activeTabId: 'tab-A',
+    lastActiveAt: now - 10_000,
+  };
+
+  // Same code is always allowed back on their device
+  assert.equal(
+    evaluateDeviceLock({
+      candidateCode: 'stu001',
+      lock: activeLock,
+      enforceAntiSharing: true,
+      lockMinutes: 30,
+      now,
+      currentTabId: 'tab-A',
+    }).allowed,
+    true
+  );
+
+  // Second code while another tab is active -> other_tab_active
+  const otherTabBlock = evaluateDeviceLock({
+    candidateCode: 'STU002',
+    lock: activeLock,
+    enforceAntiSharing: true,
+    lockMinutes: 30,
+    now,
+    currentTabId: 'tab-B',
+  });
+  assert.equal(otherTabBlock.allowed, false);
+  assert.equal(otherTabBlock.blockedReason, 'other_tab_active');
+
+  // Second code after logout (no active tab) while cooldown remains -> device_locked
+  const cooldownBlock = evaluateDeviceLock({
+    candidateCode: 'STU002',
+    lock: { ...activeLock, activeTabId: null, lastActiveAt: now - 120_000 },
+    enforceAntiSharing: true,
+    lockMinutes: 30,
+    now,
+    currentTabId: 'tab-B',
+  });
+  assert.equal(cooldownBlock.allowed, false);
+  assert.equal(cooldownBlock.blockedReason, 'device_locked');
+
+  // Expired cooldown -> allowed
+  assert.equal(
+    evaluateDeviceLock({
+      candidateCode: 'STU002',
+      lock: { ...activeLock, activeTabId: null, lastActiveAt: now - 2_000_000, lockedUntil: now - 1 },
+      enforceAntiSharing: true,
+      lockMinutes: 30,
+      now,
+      currentTabId: 'tab-B',
+    }).allowed,
+    true
+  );
+
+  // Disabled anti-sharing -> allowed
+  assert.equal(
+    evaluateDeviceLock({
+      candidateCode: 'STU002',
+      lock: activeLock,
+      enforceAntiSharing: false,
+      lockMinutes: 30,
+      now,
+      currentTabId: 'tab-B',
+    }).allowed,
+    true
+  );
+});
+
+test('magicSoundFx supports enable/disable, volume clamping, +/- step, and Silent Lab override', () => {
+  const prevEnabled = magicSoundFx.isEnabled();
+  const prevVol = magicSoundFx.getVolume();
+  const prevSilent = magicSoundFx.isTeacherSilentLab();
+  const prevMuted = magicSoundFx.isUserMuted();
+  try {
+    magicSoundFx.setTeacherSilentLab(false);
+    magicSoundFx.setVolume(0.5);
+    magicSoundFx.setEnabled(false);
+    assert.equal(magicSoundFx.isAudible(), false);
+
+    magicSoundFx.setEnabled(true);
+    assert.equal(magicSoundFx.isAudible(), true);
+
+    assert.equal(magicSoundFx.setVolume(1.8), 1);
+    assert.equal(magicSoundFx.setVolume(-0.5), 0);
+    assert.equal(magicSoundFx.isAudible(), false);
+
+    magicSoundFx.setVolume(0.5);
+    assert.ok(Math.abs(magicSoundFx.volumeUp(0.1) - 0.6) < 0.001);
+    assert.ok(Math.abs(magicSoundFx.volumeDown(0.1) - 0.5) < 0.001);
+
+    magicSoundFx.setTeacherSilentLab(true);
+    assert.equal(magicSoundFx.isAudible(), false);
+  } finally {
+    magicSoundFx.setTeacherSilentLab(prevSilent);
+    magicSoundFx.setEnabled(prevEnabled);
+    magicSoundFx.setVolume(prevVol);
+    if (prevMuted && magicSoundFx.isAudible()) {
+      magicSoundFx.toggleMuted();
+    }
+  }
+});
+
+test('House-Style certificate generator and printHelper enforce single header, fonts, crests, and IP copyright', () => {
+  const certHtml = buildHouseStyleCertificateHtml({
+    recipientName: 'Example Learner',
+    className: '4B',
+    yearGroup: 'Year 4',
+    categoryLabel: 'Computing Excellence',
+    awardTitle: 'Logic Prism Award',
+    citation: 'Completed all debugging missions accurately.',
+    dateLabel: '25 December 2026',
+    signedBy: 'Mohammed Omar',
+  });
+  assert.ok(certHtml.includes('print-certificate-page'));
+  assert.ok(certHtml.includes('hs-doc-header'));
+  assert.ok(certHtml.includes('hs-doc-footer'));
+  assert.ok(certHtml.includes('nis-west-bay-crest-transparent.png'));
+  assert.ok(certHtml.includes('mycomputing-emblem-transparent-2048px.png'));
+  assert.ok(certHtml.includes(IP_COPYRIGHT.shortNotice) || certHtml.includes('Mohammed Omar'));
+
+  const printHelperSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/utils/printHelper.ts'),
+    'utf8'
+  );
+  for (const font of [
+    'Bricolage+Grotesque',
+    'Plus+Jakarta+Sans',
+    'IBM+Plex+Mono',
+    'Cormorant+Garamond',
+  ]) {
+    assert.ok(printHelperSrc.includes(font), `printHelper.ts must load font ${font}`);
+  }
+  assert.ok(
+    printHelperSrc.includes('hs-doc-header|nis-stp-page|print-certificate-page|print-report-page'),
+    'printHelper.ts must skip duplicate header injection on pre-branded House-Style documents'
+  );
 });

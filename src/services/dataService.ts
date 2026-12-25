@@ -5400,6 +5400,8 @@ class AfLDataService {
       mazeRunner: 'Algorithm Maze Runner',
       phishGuard: 'Phish or Safe? Cyber Blitz',
       binaryBlitz: 'Binary Blitz',
+      packetDash: 'Packet Dash',
+      pixelRacer: 'Pixel Forge Racer',
     };
     const safeCoins = Math.max(0, Math.round(coinsDelta));
     const safeGems = Math.max(0, Math.round(gemsDelta));
