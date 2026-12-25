@@ -409,7 +409,7 @@ export function BehaviourAndFeedbackHub() {
           </div>
 
           {studentMessages.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-[#F7F6F2] p-6 text-center text-xs text-slate-600">
+            <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-[#475467]">
               No pupil messages yet. When a pupil messages you from their portal, MyComputing automatically detects their active lesson &amp; RAG rating and prepares a Socratic reply here.
             </div>
           ) : (
@@ -675,7 +675,7 @@ export function BehaviourAndFeedbackHub() {
             </div>
 
             {behaviourRecords.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-[#F7F6F2] p-6 text-center text-xs text-slate-600">
+              <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-[#475467]">
                 No behaviour entries recorded for this filter yet.
               </div>
             ) : (
@@ -805,7 +805,7 @@ export function BehaviourAndFeedbackHub() {
               Sent Feedback &amp; Pupil Response Tracker
             </h3>
             {recentFeedback.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-[#F7F6F2] p-6 text-center text-xs text-slate-600">
+              <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-[#475467]">
                 No WWW / EBI feedback sent yet. Click &ldquo;Auto-Suggest&rdquo; to craft tailored feedback from live AfL progress.
               </div>
             ) : (

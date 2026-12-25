@@ -243,7 +243,7 @@ function Cinematic3DStage({
 
   return (
     <div
-      className={`group relative w-full overflow-hidden border-2 bg-[#F7F6F2] ${
+      className={`liquid-glass group relative w-full overflow-hidden border-2 bg-[#F7F6F2] ${
         compact
           ? 'aspect-video rounded-xl shadow-[0_4px_16px_rgba(17,24,39,0.10)]'
           : 'max-w-lg mx-auto aspect-video rounded-2xl shadow-[0_14px_34px_rgba(17,24,39,0.13)]'
@@ -390,7 +390,7 @@ export function TopicPlaceholderScene({
 
   return (
     <section
-      className={`house-placeholder-frame ${spec.frameClass} relative overflow-hidden bg-gradient-to-br p-5 sm:p-8 text-center ${spec.frostTint} ${className}`}
+      className={`house-placeholder-frame liquid-glass-pro ${spec.frameClass} relative overflow-hidden p-5 sm:p-8 text-center ${className}`}
     >
       <FrostCornerFiligree spec={spec} animate={animate} />
 

@@ -503,7 +503,7 @@ export function AwardsCertificatesTab() {
             </div>
 
             {classTeacherAwards.length === 0 ? (
-              <div className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+              <div className="house-placeholder-empty p-6 text-center">
                 <Award className="mx-auto h-8 w-8 text-slate-400" />
                 <p className="mt-2 text-sm font-bold text-slate-800">
                   No Teacher Star Awards yet in Class {selectedClass}

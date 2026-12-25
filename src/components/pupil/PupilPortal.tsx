@@ -43,7 +43,6 @@ import { useLessonAudio } from '../../hooks/useLessonAudio';
 import { useRewardQueue } from '../../hooks/useRewardQueue';
 import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import { useOpenBugCount } from '../../services/domain';
 import type {
   AssignedAid,
   PupilAccessibilityPrefs,
@@ -1152,12 +1151,6 @@ export function PupilPortal({
     setActiveTab(tabId);
     setShowAccessibilityMenu(false);
   };
-
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const starterRec = db.settings.schedule.starterStreaksByStudent?.[liveStudent.code];
-  const starterDoneToday = starterRec?.lastDate === todayIso;
-  const starterStreak = starterRec?.streak ?? 0;
-  const openBugCount = useOpenBugCount(liveStudent.code);
 
   const gamesLocked =
     controls.allowGames &&

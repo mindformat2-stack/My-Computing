@@ -53,17 +53,19 @@ export function HouseStyleLoader({
       role="status"
       aria-live="polite"
       aria-busy="true"
-      className={`house-placeholder-frame ${STRAND_FRAME_CLASS[strand]} relative w-full overflow-hidden text-center ${
+      className={`house-placeholder-frame ${
+        isCompact ? 'liquid-glass' : 'liquid-glass-pro'
+      } ${STRAND_FRAME_CLASS[strand]} relative w-full overflow-hidden text-center ${
         isCompact ? 'p-5 sm:p-6' : 'p-6 sm:p-10'
       } ${isFullscreen ? 'max-w-lg mx-auto' : ''} ${className}`}
     >
       {/* Top 4-strand house bar */}
-      <div className="mb-4 flex justify-center">
+      <div className="relative z-10 mb-4 flex justify-center">
         <FourStrandBar className={isCompact ? 'w-20' : 'w-32'} heightClass="h-[3.5px]" />
       </div>
 
       {/* Animated Website Logo Stage */}
-      <div className="relative mx-auto flex items-center justify-center my-2 sm:my-3">
+      <div className="relative z-10 mx-auto flex items-center justify-center my-2 sm:my-3">
         {/* Soft house-tinted radial aura */}
         <div
           aria-hidden="true"

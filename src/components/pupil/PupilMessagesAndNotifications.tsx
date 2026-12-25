@@ -159,7 +159,7 @@ export function PupilTeacherMessageModal({
         {/* Full-Height Conversation Thread */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/70 px-3.5 sm:px-5 py-3.5 space-y-3">
           {threadMessages.length === 0 ? (
-            <div className="flex h-full min-h-[160px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/90 p-5 text-center space-y-1.5">
+            <div className="house-placeholder-empty flex h-full min-h-[160px] flex-col items-center justify-center p-5 text-center space-y-1.5">
               <MessageSquare className="h-6 w-6 text-indigo-400" />
               <p className="text-sm font-bold text-slate-800">
                 Ask {teacherProfile.displayName} a Computing question

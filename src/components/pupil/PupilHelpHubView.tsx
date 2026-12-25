@@ -3,19 +3,16 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
-  Coins,
   Compass,
   Download,
-  Egg,
   Gamepad2,
-  Gem,
   Hand,
   HelpCircle,
   LifeBuoy,
   MessageSquare,
   Printer,
+  ShieldCheck,
   Sparkles,
-  Store,
   Wrench,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -144,9 +141,9 @@ export function PupilHelpHubView({
             className="text-left rounded-2xl border-2 border-[#0F8B6D]/35 bg-[#F7F6F2] p-4 space-y-1.5 hover:border-[#0F8B6D] transition-colors"
           >
             <Gamepad2 className="h-6 w-6 text-[#0F8B6D]" />
-            <h3 className="font-display text-sm font-extrabold text-[#111827]">Game Hub</h3>
+            <h3 className="font-display text-sm font-extrabold text-[#111827]">Computing Games</h3>
             <p className="text-xs text-[#475467]">
-              Unlocks after your 3 lesson steps! Play 7 Computing adventure games to earn Coins, Gems, and egg cracks.
+              Unlocks after your lesson steps! Play 4 Computing games to build coding, logic, binary, and e-safety skills.
             </p>
           </button>
 
@@ -155,10 +152,10 @@ export function PupilHelpHubView({
             onClick={onGoToRewards}
             className="text-left rounded-2xl border-2 border-[#D98A16]/35 bg-[#F7F6F2] p-4 space-y-1.5 hover:border-[#D98A16] transition-colors"
           >
-            <Store className="h-6 w-6 text-[#D98A16]" />
-            <h3 className="font-display text-sm font-extrabold text-[#111827]">Rewards &amp; Market</h3>
+            <Award className="h-6 w-6 text-[#D98A16]" />
+            <h3 className="font-display text-sm font-extrabold text-[#111827]">Achievements</h3>
             <p className="text-xs text-[#475467]">
-              Follow your Reward Pathway, hatch Magical Eggs, swap birds with Class {student.className}, and visit the Shop.
+              View your Computing badges, teacher shout-outs, rank progress, and printable house-style certificates.
             </p>
           </button>
 
@@ -167,76 +164,73 @@ export function PupilHelpHubView({
             onClick={onGoToTrophies}
             className="text-left rounded-2xl border-2 border-[#E04E32]/35 bg-[#F7F6F2] p-4 space-y-1.5 hover:border-[#E04E32] transition-colors"
           >
-            <Award className="h-6 w-6 text-[#E04E32]" />
-            <h3 className="font-display text-sm font-extrabold text-[#111827]">Trophy Room &amp; More</h3>
+            <Sparkles className="h-6 w-6 text-[#E04E32]" />
+            <h3 className="font-display text-sm font-extrabold text-[#111827]">My Profile &amp; Tools</h3>
             <p className="text-xs text-[#475467]">
-              View your 16 Computing badges, pick certificates to print or download, and check the Word Wall and Tools.
+              Pick your avatar, view your learning progress, check the Word Wall, and customise your reading support (Aa).
             </p>
           </button>
         </div>
       </section>
 
-      {/* 2. Games + Coins, Gems & Magical Birds */}
+      {/* 2. Games + Points, Badges & 3D Pathway */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-3.5">
           <div className="flex items-center gap-2">
             <Gamepad2 className="h-5 w-5 text-[#D98A16]" />
             <h2 className="font-display text-lg font-extrabold text-[#111827]">
-              2. How to Unlock &amp; Play the 7 Games
+              2. How to Unlock &amp; Play the 4 Computing Games
             </h2>
           </div>
           <p className="text-xs font-medium text-[#475467]">
-            Complete your lesson guide, goals, and Check-In first to unlock the Game Hub. You can pick Starter, Standard, or Challenge questions anytime!
+            Work through your 6-step 3D Lesson Pathway first to unlock the Computing Arcade. Pick Starter, Core, or Stretch questions at your own pace!
           </p>
           <ul className="space-y-2 text-xs text-[#111827]">
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Treasure Hunt Island:</strong> Tap spots on the island map and answer Computing questions to find hidden Coins, Gems, and Egg Pieces.
+              <strong>Bug Buster Defence:</strong> Answer Computing questions to charge Energy, then place Crystal Towers to stop Cyber-Bugs.
             </li>
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Sky Dash Cloud Track:</strong> Tap the 3 colourful Sky Rails (or press Up/Down arrows) to dodge Storm Crystals, grab Coins, and answer questions for an Energy Shield.
+              <strong>Algorithm Maze Runner:</strong> Plan clear step-by-step instructions to guide a desert rover through oasis mazes.
             </li>
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Bug Buster Defence:</strong> Answer questions to charge Energy, then tap empty glowing pads to place Crystal Towers that stop Cyber-Bugs.
+              <strong>Phish or Safe?:</strong> Spot safe school messages vs suspicious phishing tricks to build strong e-safety habits.
             </li>
             <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Royal Vault Heist:</strong> Answer 3 questions to crack the secret Vault PIN, then choose treasure doors carefully to bank huge Coins or Gems!
-            </li>
-            <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Algorithm Maze Runner, Phish or Safe? &amp; Binary Blitz:</strong> Program a desert rover through oasis mazes, spot safe vs phishing messages, and decode 8-bit binary numbers!
+              <strong>Binary Blitz:</strong> Decode 8-bit binary patterns quickly and accurately to level up your computer science fluency.
             </li>
           </ul>
         </section>
 
         <section className="house-card-red bg-white p-5 sm:p-6 space-y-3.5">
           <div className="flex items-center gap-2">
-            <Coins className="h-5 w-5 text-[#E04E32]" />
+            <Award className="h-5 w-5 text-[#E04E32]" />
             <h2 className="font-display text-lg font-extrabold text-[#111827]">
-              3. Coins, Gems, Eggs &amp; Class Market
+              3. Points, Badges, Certificates &amp; 3D Pathway
             </h2>
           </div>
           <div className="space-y-2.5 text-xs text-[#111827]">
             <div className="flex items-start gap-2.5 rounded-xl bg-[#F7F6F2] p-3">
-              <Gem className="h-4 w-4 text-[#0F8B6D] shrink-0 mt-0.5" />
+              <Sparkles className="h-4 w-4 text-[#0F8B6D] shrink-0 mt-0.5" />
               <p>
-                <strong>How to Earn Coins &amp; Gems:</strong> Read lesson guides (+12 Coins), rate your goals (+10 to +22 Coins), save reflections (+15 Coins &amp; +1 Gem), finish Check-Ins, and play unlocked games!
+                <strong>How to Earn Computing Points:</strong> Progress through your 6-step 3D Lesson Pathway (Goals → Learn → Practice → Self-Check → Quiz → Complete), complete simulations, save reflections, and play unlocked games!
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl bg-[#F7F6F2] p-3">
-              <Egg className="h-4 w-4 text-[#D98A16] shrink-0 mt-0.5" />
+              <Award className="h-4 w-4 text-[#D98A16] shrink-0 mt-0.5" />
               <p>
-                <strong>Hatching Magical Birds:</strong> Every right answer cracks your egg. At Stage 4, tap your egg in <em>Rewards &amp; Market → Egg &amp; Aviary</em> to hatch a new companion bird!
+                <strong>Badges &amp; Shout-Outs:</strong> Open <em>My Rewards → Achievements</em> to see every badge you have earned, positive teacher shout-outs, and your current Computing rank.
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl bg-[#F7F6F2] p-3">
-              <Sparkles className="h-4 w-4 text-[#2554D4] shrink-0 mt-0.5" />
+              <Printer className="h-4 w-4 text-[#2554D4] shrink-0 mt-0.5" />
               <p>
-                <strong>Super Rare &amp; Legendary Birds:</strong> These are extra rare across the whole unit — only a few pupils in Class {student.className} can hatch them each unit! Finish lessons or watch for a special Golden Spark.
+                <strong>Printable Certificates:</strong> Whenever your teacher enables printing, print your official Newton International School West Bay certificates straight from <em>Achievements</em>.
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl bg-[#F7F6F2] p-3">
-              <Store className="h-4 w-4 text-[#E04E32] shrink-0 mt-0.5" />
+              <ShieldCheck className="h-4 w-4 text-[#E04E32] shrink-0 mt-0.5" />
               <p>
-                <strong>Class {student.className} Bird Market:</strong> Swap birds safely with classmates in your own class to complete House Colour Sets and earn a +15 Coin &amp; +1 Gem Fair Trade Bonus!
+                <strong>Safe Independent Home Mode:</strong> When practising after school, confirm the 3 Home E-Safety rules first. Timers pause automatically so you can learn calmly at your own speed.
               </p>
             </div>
           </div>

@@ -1708,7 +1708,7 @@ export function TeacherAdminHubTab() {
             </div>
 
             {savedReflections.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-8 text-center text-xs text-slate-600">
+              <div className="house-placeholder-empty p-8 text-center text-xs font-medium text-[#475467]">
                 No reflection notes logged yet. Record quick post-lesson reminders or PC issues on the left.
               </div>
             ) : (

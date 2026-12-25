@@ -549,7 +549,7 @@ export function StrandRagBreakdownChart({
 
       {/* Recharts Horizontal Stacked Bar Chart */}
       {strandStats.totalRatings === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-6 py-10 text-center text-sm text-slate-500 space-y-3">
+        <div className="house-placeholder-empty px-6 py-10 text-center text-sm font-medium text-[#475467] space-y-3">
           <p>
             No RAG self-assessments recorded for <strong>{scopeLabel}</strong> yet.
           </p>

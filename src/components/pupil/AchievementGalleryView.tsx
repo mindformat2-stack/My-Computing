@@ -502,7 +502,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
             </h3>
           </div>
           {shoutOuts.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-5 text-center text-xs font-semibold text-slate-600">
+            <div className="house-placeholder-empty p-5 text-center text-xs font-semibold text-[#475467]">
               Your teacher&apos;s stars and praise notes will appear here as soon as you earn them!
             </div>
           ) : (

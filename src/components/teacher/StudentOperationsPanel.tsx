@@ -678,7 +678,7 @@ export function StudentOperationsPanel({
                 );
               })}
               {filteredStudents.length === 0 && (
-                <div className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs font-semibold text-slate-500">
+                <div className="house-placeholder-empty px-4 py-8 text-center text-xs font-semibold text-[#475467]">
                   No students matched the current filters.
                 </div>
               )}

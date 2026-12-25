@@ -539,3 +539,57 @@ test('getStepReasoningBridge connects all 6 steps logically and SequencedLessonJ
   assert.ok(journey.includes('grid grid-cols-6'));
   assert.ok(!journey.includes('overflow-x-auto'), '3D pathway must show 100% length inside window without horizontal scroll');
 });
+
+test('Liquid Glass and Liquid Glass Pro optical classes are defined with a11y overrides and applied to placeholders', () => {
+  const css = fs.readFileSync(path.resolve(process.cwd(), 'src/index.css'), 'utf8');
+  assert.ok(css.includes('.liquid-glass {'));
+  assert.ok(css.includes('.liquid-glass-pro {'));
+  assert.ok(css.includes('.house-placeholder-empty {'));
+  assert.ok(css.includes('backdrop-filter: blur('));
+  assert.ok(css.includes('[data-high-contrast=\'true\'] .liquid-glass-pro'));
+  assert.ok(css.includes('.liquid-glass-pro::after'));
+
+  const placeholder = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/TopicPlaceholderScene.tsx'),
+    'utf8'
+  );
+  assert.ok(placeholder.includes('liquid-glass-pro'));
+  assert.ok(placeholder.includes('liquid-glass'));
+
+  const loader = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/shared/HouseStyleLoader.tsx'),
+    'utf8'
+  );
+  assert.ok(loader.includes('liquid-glass-pro'));
+  assert.ok(loader.includes('liquid-glass'));
+
+  const indexHtml = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+  assert.ok(indexHtml.includes('backdrop-filter: blur('));
+});
+
+test('Self-diagnosis hygiene: PupilHelpHubView, SimulatorEvidenceBar, and games have zero stale Aviary/Coins/removed-game copy', () => {
+  const helpHub = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/PupilHelpHubView.tsx'),
+    'utf8'
+  );
+  assert.ok(!helpHub.includes('Egg &amp; Aviary'));
+  assert.ok(!helpHub.includes('Royal Vault Heist'));
+  assert.ok(!helpHub.includes('Bird Market'));
+  assert.ok(helpHub.includes('4 Computing Games'));
+
+  for (const rel of [
+    'src/components/shared/SimulatorEvidenceBar.tsx',
+    'src/components/pupil/games/BugBusterDefenseGame.tsx',
+    'src/components/pupil/games/ExtraComputingGames.tsx',
+  ]) {
+    const text = fs.readFileSync(path.resolve(process.cwd(), rel), 'utf8');
+    assert.ok(!text.includes('+15 Coins'), `${rel} must not contain "+15 Coins"`);
+    assert.ok(!text.includes('Aviary account'), `${rel} must not contain "Aviary account"`);
+  }
+
+  const portal = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/pupil/PupilPortal.tsx'),
+    'utf8'
+  );
+  assert.ok(!portal.includes('useOpenBugCount'), 'PupilPortal must not keep dead useOpenBugCount hook');
+});

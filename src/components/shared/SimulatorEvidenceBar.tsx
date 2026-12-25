@@ -165,7 +165,7 @@ export function SimulatorEvidenceBar({
       snapshotDataUrl,
     });
     magicSoundFx.playSuccess();
-    setSubmittedNotice('Visual Snapshot saved to your Portfolio & Teacher Marking Gallery (+15 Coins)!');
+    setSubmittedNotice('Visual Snapshot saved to your Portfolio & Teacher Marking Gallery (+15 Computing Points)!');
     persistDraft([true, true, true], finalReflection);
     setChecked([true, true, true]);
   };

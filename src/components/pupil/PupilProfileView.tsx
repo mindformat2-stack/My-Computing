@@ -811,7 +811,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
         </div>
 
         {(liveStudent.profile?.evidencePortfolio?.length ?? 0) === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-xs text-slate-500">
+          <div className="house-placeholder-empty px-4 py-6 text-center text-xs font-medium text-[#475467]">
             No portfolio snapshots yet — visit <strong>Creative Studio</strong> to weave a Sadu banner, decode 8×8 Binary Pixel Art, or complete the Cyber Escape Room!
           </div>
         ) : (

@@ -695,7 +695,7 @@ export function BugBusterDefenseGame({
         difficulty: activeQ.difficulty,
       });
       setQuizFeedback(
-        'Right answer! +45 Energy recharged, +15 HP nano-repair to all turrets, and +15 Coins!'
+        'Right answer! +45 Energy recharged, +15 HP nano-repair to all turrets, and +15 Points!'
       );
     } else {
       dataService.recordGamifiedWrongAnswer(student.code, activeQ.id);

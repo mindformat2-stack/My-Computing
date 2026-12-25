@@ -21,6 +21,7 @@ import { dataService } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { runSafeguardingTextCheck } from '../../utils/safeguardingFilter';
 import { SpeechButton } from '../shared/SpeechButton';
 
@@ -196,8 +197,9 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
       if (check.urgentDsl) {
         setReply(null);
         setError(null);
+        const activeTeacher = sanitiseTeacherProfile(dataService.getSnapshot().settings.teacherProfile).displayName;
         setSafeguardingBanner(
-          'Thank you for speaking up. You are safe here — please put up your hand or tell Mr. Mohammed Omar (or any trusted adult in school) right away so we can help you personally.'
+          `Thank you for speaking up. You are safe here — please put up your hand or tell ${activeTeacher} (or any trusted adult in school) right away so we can help you personally.`
         );
         return;
       }

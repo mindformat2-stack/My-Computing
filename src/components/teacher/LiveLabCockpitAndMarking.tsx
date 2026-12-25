@@ -391,7 +391,7 @@ export function MarkingGalleryAndGroupsPanel({
         </div>
 
         {submissions.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-[#F7F6F2] p-6 text-center space-y-1">
+          <div className="house-placeholder-empty p-6 text-center space-y-1">
             <Layers className="mx-auto h-7 w-7 text-slate-400" />
             <p className="font-display text-sm font-extrabold text-slate-800">
               No pupil work submissions yet for {filterScope === 'class' ? `Class ${selectedClass}` : 'any class'}

@@ -859,7 +859,7 @@ const CYBER_DECK: CyberCard[] = [
   {
     wave: 'Wave 3 · Hard',
     sender: 'Classmate-DM (Unknown Account)',
-    prompt: 'Hey! Tell me your NIS login code so I can play your Aviary account for you.',
+    prompt: 'Hey! Tell me your NIS login code so I can play your MyComputing account for you.',
     isPhish: true,
     reason: 'Keep your login code secret — never share it even with someone claiming to be a friend.',
   },
