@@ -369,7 +369,7 @@ export function VirtualClassroomTab() {
                 [
                   { id: 'green', label: 'Lab', active: 'bg-emerald-600 text-white' },
                   { id: 'amber', label: 'Partner', active: 'bg-amber-500 text-white' },
-                  { id: 'red', label: 'Eyes on Board', active: 'bg-rose-600 text-white' },
+                  { id: 'red', label: 'Eyes on Board', active: 'bg-[#E04E32] text-white' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -390,7 +390,7 @@ export function VirtualClassroomTab() {
               onClick={handleToggleGoLive}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold shadow-sm transition-colors ${
                 session?.active
-                  ? 'bg-rose-600 text-white hover:bg-rose-700'
+                  ? 'bg-[#E04E32] text-white hover:bg-[#B2361F]'
                   : 'bg-[#2554D4] text-white hover:bg-[#1B3FA8]'
               }`}
             >
@@ -530,7 +530,7 @@ export function VirtualClassroomTab() {
               />
             </div>
             {meetingUrlError && (
-              <p className="mt-1 text-[11px] font-bold text-rose-700">{meetingUrlError}</p>
+              <p className="mt-1 text-[11px] font-bold text-[#B2361F]">{meetingUrlError}</p>
             )}
           </div>
         </div>
@@ -574,7 +574,7 @@ export function VirtualClassroomTab() {
                       curr ? { ...curr, pushedActivity: null, updatedAt: new Date().toISOString() } : null
                     )
                   }
-                  className="text-xs font-bold text-rose-700 hover:underline"
+                  className="text-xs font-bold text-[#B2361F] hover:underline"
                 >
                   Clear Active Push
                 </button>
@@ -687,7 +687,7 @@ export function VirtualClassroomTab() {
               <button
                 type="button"
                 onClick={() => handlePushActivity('studio')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-900 hover:bg-rose-100"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-[#FFF1EE] px-3 py-2 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFE1DA]"
               >
                 <Palette className="h-3.5 w-3.5 shrink-0" />
                 Push Studio
@@ -742,7 +742,7 @@ export function VirtualClassroomTab() {
                   <button
                     type="button"
                     onClick={() => setChecklistDraft((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-slate-400 hover:text-rose-600"
+                    className="text-slate-400 hover:text-[#E04E32]"
                     aria-label="Remove whiteboard step"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -940,7 +940,7 @@ export function VirtualClassroomTab() {
                 <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-800">
                   ✓ {readyCount} Ready
                 </span>
-                <span className="rounded-md bg-rose-100 px-2 py-0.5 text-rose-800">
+                <span className="rounded-md bg-[#FFE1DA] px-2 py-0.5 text-[#B2361F]">
                   ✋ {hintCount} Hint
                 </span>
               </div>
@@ -957,7 +957,7 @@ export function VirtualClassroomTab() {
                     key={ps.studentCode}
                     className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
                       ps.status === 'needs-hint'
-                        ? 'border-rose-300 bg-rose-50'
+                        ? 'border-red-300 bg-[#FFF1EE]'
                         : ps.status === 'ready'
                           ? 'border-emerald-200 bg-emerald-50/60'
                           : 'border-slate-200 bg-white'
@@ -972,7 +972,7 @@ export function VirtualClassroomTab() {
                     <span
                       className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${
                         ps.status === 'needs-hint'
-                          ? 'bg-rose-600 text-white'
+                          ? 'bg-[#E04E32] text-white'
                           : ps.status === 'ready'
                             ? 'bg-emerald-600 text-white'
                             : 'bg-slate-200 text-slate-700'

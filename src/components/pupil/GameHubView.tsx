@@ -135,6 +135,128 @@ export function GameHubView({
     unlockState.unlocked ||
     (isTeacherPreview && previewBypass);
 
+  const totalGameHighScores =
+    gamification.gameHighScores.bugBuster +
+    (gamification.gameHighScores.mazeRunner ?? 0) +
+    (gamification.gameHighScores.phishGuard ?? 0) +
+    (gamification.gameHighScores.binaryBlitz ?? 0) +
+    (gamification.gameHighScores.packetDash ?? 0) +
+    (gamification.gameHighScores.pixelRacer ?? 0);
+
+  const practicePoints = useMemo(
+    () => computeArcadePracticePoints(gamification),
+    [gamification]
+  );
+  const progressiveLockEnabled = controls.progressiveGameUnlock !== false;
+
+  const allGames = useMemo<
+    Array<{
+      id: Exclude<ActiveGameId, null>;
+      title: string;
+      subtitle: string;
+      tagline: string;
+      accent: GameWindowAccent;
+      houseCard: string;
+      btnClass: string;
+      skillBadge: string;
+      bestScore: number;
+      worldArt: (typeof GAME_WORLD_CROPS)[keyof typeof GAME_WORLD_CROPS];
+    }>
+  >(
+    () => [
+      {
+        id: 'bugbuster',
+        title: 'Bug Buster Defence',
+        subtitle: 'Tap-to-Zap Blaster & EMP · 4 Rounds',
+        tagline: 'Tap bugs directly to fire lasers, trigger EMP waves, and answer debugging questions.',
+        accent: 'green',
+        houseCard: 'house-card-green',
+        btnClass: 'aaa-btn-green',
+        skillBadge: 'Debugging Badge',
+        bestScore: gamification.gameHighScores.bugBuster,
+        worldArt: GAME_WORLD_CROPS.bugBuster,
+      },
+      {
+        id: 'maze-runner',
+        title: 'Algorithm Maze Runner',
+        subtitle: 'Live Drive & Loops · 3 Courses',
+        tagline: 'Steer live or build step-by-step loop algorithms to guide the rover to the goal.',
+        accent: 'green',
+        houseCard: 'house-card-green',
+        btnClass: 'aaa-btn-green',
+        skillBadge: 'Programming · Algorithms',
+        bestScore: gamification.gameHighScores.mazeRunner ?? 0,
+        worldArt: GAME_WORLD_CROPS.mazeRunner,
+      },
+      {
+        id: 'phish-guard',
+        title: 'Phish or Safe?',
+        subtitle: 'Radar Intercept · ← / → Keys',
+        tagline: 'Spot tricks fast before incoming messages reach the school server!',
+        accent: 'red',
+        houseCard: 'house-card-red',
+        btnClass: 'aaa-btn-red',
+        skillBadge: 'E-Safety Badge',
+        bestScore: gamification.gameHighScores.phishGuard ?? 0,
+        worldArt: GAME_WORLD_CROPS.phishGuard,
+      },
+      {
+        id: 'binary-blitz',
+        title: 'Binary Blitz',
+        subtitle: 'Binary Switches · 1s and 0s',
+        tagline: 'Flip the 1 and 0 bits on or off to match the target number before time runs out.',
+        accent: 'yellow',
+        houseCard: 'house-card-yellow',
+        btnClass: 'aaa-btn-gold',
+        skillBadge: 'Data & Binary Badge',
+        bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
+        worldArt: GAME_WORLD_CROPS.binaryBlitz,
+      },
+      {
+        id: 'packet-dash',
+        title: 'Packet Dash',
+        subtitle: 'Real-Time Router Arcade · Keys 1–3',
+        tagline: 'Switch live router ports to guide Web, Media & Code packets and zap red Malware!',
+        accent: 'blue',
+        houseCard: 'house-card-blue',
+        btnClass: 'aaa-btn-blue',
+        skillBadge: 'Networks Arcade',
+        bestScore: gamification.gameHighScores.packetDash ?? 0,
+        worldArt: GAME_WORLD_CROPS.mazeRunner,
+      },
+      {
+        id: 'pixel-racer',
+        title: 'Pixel Forge Racer',
+        subtitle: 'Live IF/ELSE & Coordinates · D-Pad',
+        tagline: 'Drive the Logic Bot to grab tiles matching the live IF rule and dodge Glitch Drones!',
+        accent: 'green',
+        houseCard: 'house-card-green',
+        btnClass: 'aaa-btn-green',
+        skillBadge: 'Programming · Selection',
+        bestScore: gamification.gameHighScores.pixelRacer ?? 0,
+        worldArt: GAME_WORLD_CROPS.binaryBlitz,
+      },
+    ],
+    [gamification.gameHighScores]
+  );
+
+  const relevantGameIds = useMemo(
+    () => getOrderedArcadeGamesForTopic(unit, lesson),
+    [unit, lesson]
+  );
+
+  const orderedGames = useMemo(
+    () =>
+      relevantGameIds
+        .map((id) => allGames.find((g) => g.id === id))
+        .filter((g): g is (typeof allGames)[number] => Boolean(g)),
+    [allGames, relevantGameIds]
+  );
+
+  const games = orderedGames;
+  const activeLocalGameMeta = allGames.find((g) => g.id === localActiveGame) ?? null;
+  const topicGamesCaption = getTopicGamesCaption(unit);
+
   if (!controls.allowGames && !isTeacherPreview) {
     return (
       <section className="house-card-blue bg-white p-6 sm:p-8 text-center space-y-4">
@@ -160,123 +282,6 @@ export function GameHubView({
       </section>
     );
   }
-
-  const totalGameHighScores =
-    gamification.gameHighScores.bugBuster +
-    (gamification.gameHighScores.mazeRunner ?? 0) +
-    (gamification.gameHighScores.phishGuard ?? 0) +
-    (gamification.gameHighScores.binaryBlitz ?? 0) +
-    (gamification.gameHighScores.packetDash ?? 0) +
-    (gamification.gameHighScores.pixelRacer ?? 0);
-
-  const practicePoints = useMemo(
-    () => computeArcadePracticePoints(gamification),
-    [gamification]
-  );
-  const progressiveLockEnabled = controls.progressiveGameUnlock !== false;
-
-  const allGames: Array<{
-    id: Exclude<ActiveGameId, null>;
-    title: string;
-    subtitle: string;
-    tagline: string;
-    accent: GameWindowAccent;
-    houseCard: string;
-    btnClass: string;
-    skillBadge: string;
-    bestScore: number;
-    worldArt: (typeof GAME_WORLD_CROPS)[keyof typeof GAME_WORLD_CROPS];
-  }> = [
-    {
-      id: 'bugbuster',
-      title: 'Bug Buster Defence',
-      subtitle: 'Tap-to-Zap Blaster & EMP · 4 Rounds',
-      tagline: 'Tap bugs directly to fire lasers, trigger EMP waves, and answer debugging questions.',
-      accent: 'green',
-      houseCard: 'house-card-green',
-      btnClass: 'aaa-btn-green',
-      skillBadge: 'Debugging Badge',
-      bestScore: gamification.gameHighScores.bugBuster,
-      worldArt: GAME_WORLD_CROPS.bugBuster,
-    },
-    {
-      id: 'maze-runner',
-      title: 'Algorithm Maze Runner',
-      subtitle: 'Live Drive & Loops · 3 Courses',
-      tagline: 'Steer live or build step-by-step loop algorithms to guide the rover to the goal.',
-      accent: 'blue',
-      houseCard: 'house-card-blue',
-      btnClass: 'aaa-btn-blue',
-      skillBadge: 'Algorithms Badge',
-      bestScore: gamification.gameHighScores.mazeRunner ?? 0,
-      worldArt: GAME_WORLD_CROPS.mazeRunner,
-    },
-    {
-      id: 'phish-guard',
-      title: 'Phish or Safe?',
-      subtitle: 'Radar Intercept · ← / → Keys',
-      tagline: 'Spot tricks fast before incoming messages reach the school server!',
-      accent: 'red',
-      houseCard: 'house-card-red',
-      btnClass: 'aaa-btn-red',
-      skillBadge: 'E-Safety Badge',
-      bestScore: gamification.gameHighScores.phishGuard ?? 0,
-      worldArt: GAME_WORLD_CROPS.phishGuard,
-    },
-    {
-      id: 'binary-blitz',
-      title: 'Binary Blitz',
-      subtitle: 'Binary Switches · 1s and 0s',
-      tagline: 'Flip the 1 and 0 bits on or off to match the target number before time runs out.',
-      accent: 'yellow',
-      houseCard: 'house-card-yellow',
-      btnClass: 'aaa-btn-gold',
-      skillBadge: 'Data & Binary Badge',
-      bestScore: gamification.gameHighScores.binaryBlitz ?? 0,
-      worldArt: GAME_WORLD_CROPS.binaryBlitz,
-    },
-    {
-      id: 'packet-dash',
-      title: 'Packet Dash',
-      subtitle: 'Real-Time Router Arcade · Keys 1–3',
-      tagline: 'Switch live router ports to guide Web, Media & Code packets and zap red Malware!',
-      accent: 'blue',
-      houseCard: 'house-card-blue',
-      btnClass: 'aaa-btn-blue',
-      skillBadge: 'Networks Arcade',
-      bestScore: gamification.gameHighScores.packetDash ?? 0,
-      worldArt: GAME_WORLD_CROPS.mazeRunner,
-    },
-    {
-      id: 'pixel-racer',
-      title: 'Pixel Forge Racer',
-      subtitle: 'Live IF/ELSE & Coordinates · D-Pad',
-      tagline: 'Drive the Logic Bot to grab tiles matching the live IF rule and dodge Glitch Drones!',
-      accent: 'yellow',
-      houseCard: 'house-card-yellow',
-      btnClass: 'aaa-btn-gold',
-      skillBadge: 'Logic Arcade',
-      bestScore: gamification.gameHighScores.pixelRacer ?? 0,
-      worldArt: GAME_WORLD_CROPS.binaryBlitz,
-    },
-  ];
-
-  const relevantGameIds = useMemo(
-    () => getOrderedArcadeGamesForTopic(unit, lesson),
-    [unit, lesson]
-  );
-
-  const orderedGames = useMemo(
-    () =>
-      relevantGameIds
-        .map((id) => allGames.find((g) => g.id === id))
-        .filter((g): g is (typeof allGames)[number] => Boolean(g)),
-    [allGames, relevantGameIds]
-  );
-
-  const games = orderedGames;
-  const activeLocalGameMeta = allGames.find((g) => g.id === localActiveGame) ?? null;
-  const topicGamesCaption = getTopicGamesCaption(unit);
 
   if (!isHubUnlocked) {
     const steps = [
@@ -443,7 +448,11 @@ export function GameHubView({
         ? gamification.gameHighScores.mazeRunner ?? 0
         : weeklyQuest.gameId === 'phish-guard'
           ? gamification.gameHighScores.phishGuard ?? 0
-          : gamification.gameHighScores.binaryBlitz ?? 0
+          : weeklyQuest.gameId === 'packet-dash'
+            ? gamification.gameHighScores.packetDash ?? 0
+            : weeklyQuest.gameId === 'pixel-racer'
+              ? gamification.gameHighScores.pixelRacer ?? 0
+              : gamification.gameHighScores.binaryBlitz ?? 0
     : 0;
   const questCompleted = Boolean(weeklyQuest && questGameScore >= weeklyQuest.targetScore);
 
@@ -564,7 +573,7 @@ export function GameHubView({
                             ? 'border-emerald-300 bg-[#0F8B6D] text-white'
                             : tier === 'stretch'
                               ? 'border-amber-300 bg-[#D98A16] text-white'
-                              : 'border-sky-300 bg-[#2554D4] text-white'
+                              : 'border-blue-300 bg-[#2554D4] text-white'
                           : 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/20'
                       }`}
                     >
@@ -574,7 +583,7 @@ export function GameHubView({
                 })}
               </div>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-400/50 bg-slate-900/90 px-3 py-1 text-xs font-extrabold text-sky-200">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/50 bg-slate-900/90 px-3 py-1 text-xs font-extrabold text-blue-200">
                 <Lock className="h-3.5 w-3.5" />
                 {ABILITY_TIER_META[preferredTier].label}
               </span>
@@ -588,7 +597,7 @@ export function GameHubView({
         <div className="liquid-glass rounded-2xl border border-[#2554D4]/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="space-y-0.5 min-w-0">
             <p className="font-display font-extrabold text-[#111827]">
-              Unlock Games One by One as You Practice!
+              Unlock Games One by One as You Practise!
             </p>
             <p className="text-[11.5px] font-medium text-[#475467]">
               Your first <strong>2 games</strong> are ready to play now. Answer lesson quiz questions and complete lessons to unlock games <strong>3, 4, 5, and 6</strong>!
@@ -674,7 +683,7 @@ export function GameHubView({
                 {isLockedByPractice ? (
                   <div className="p-3.5 space-y-2 border-t border-slate-200/60">
                     <div className="flex items-center justify-between text-[11px] font-bold text-[#1E3A8A]">
-                      <span>Practice more to unlock</span>
+                      <span>Practise more to unlock</span>
                       <span className="font-mono tabular-nums">
                         {practicePoints}/{threshold} pts
                       </span>
@@ -694,7 +703,7 @@ export function GameHubView({
                         onClick={() => onGoToLessonStep('checkin')}
                         className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#2554D4]/30 bg-white/80 px-2.5 py-1 text-[11px] font-extrabold text-[#2554D4] hover:bg-white"
                       >
-                        Practice More →
+                        Practise More →
                       </button>
                     </div>
                   </div>

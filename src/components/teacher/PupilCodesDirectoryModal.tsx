@@ -749,14 +749,14 @@ export function PupilCodesDirectoryModal({
               {sampleStudents.map((sample) => (
                 <div
                   key={sample.code}
-                  className="flex items-center justify-between gap-2 rounded-xl border-2 border-indigo-200/80 bg-indigo-50/50 p-2.5 min-w-0"
+                  className="flex items-center justify-between gap-2 rounded-xl border-2 border-blue-200/80 bg-[#EEF3FF]/50 p-2.5 min-w-0"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="rounded bg-[#2554D4] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
                         {sample.yearGroup}
                       </span>
-                      <span className="font-mono text-[11px] font-bold text-indigo-950 truncate">
+                      <span className="font-mono text-[11px] font-bold text-[#1A3DA0] truncate">
                         {sample.code}
                       </span>
                     </div>

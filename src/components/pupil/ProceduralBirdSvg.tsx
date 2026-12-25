@@ -188,8 +188,8 @@ export function MagicalEggSvg({
           stage === 4
             ? 'border-amber-300'
             : stage >= 2
-              ? 'border-sky-300'
-              : 'border-indigo-400/75'
+              ? 'border-blue-300'
+              : 'border-blue-400/75'
         }`}
       >
         {!imgError ? (

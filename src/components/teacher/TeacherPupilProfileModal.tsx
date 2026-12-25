@@ -89,7 +89,7 @@ const BEHAVIOUR_OPTIONS: Array<{
     level: 'concern',
     label: 'L4 · Pastoral Note',
     defaultCategory: 'Equipment / Safeguarding Follow-Up',
-    chipClass: 'border-rose-300 bg-rose-50 text-rose-900',
+    chipClass: 'border-red-300 bg-[#FFF1EE] text-[#B2361F]',
   },
 ];
 
@@ -826,7 +826,7 @@ export function TeacherPupilProfileModal({
                     {student.displayName}
                   </h2>
                   {activeSilentHands.length > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-0.5 text-xs font-bold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#E04E32] px-2.5 py-0.5 text-xs font-bold text-white">
                       <Hand className="h-3.5 w-3.5" />
                       Silent Hand Raised ({activeSilentHands.length})
                     </span>
@@ -895,7 +895,7 @@ export function TeacherPupilProfileModal({
                 <MessageSquare className="h-3.5 w-3.5" />
                 Message
                 {unreadFromStudent > 0 && (
-                  <span className="rounded-md bg-indigo-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                  <span className="rounded-md bg-[#2554D4] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
                     {unreadFromStudent}
                   </span>
                 )}
@@ -931,10 +931,10 @@ export function TeacherPupilProfileModal({
 
           {/* ======================== ACTIVE SILENT HAND PRIORITY BANNER ======================== */}
           {activeSilentHands.length > 0 && (
-            <div className="mt-3.5 rounded-xl border-2 border-rose-400 bg-rose-50/90 p-3.5 space-y-2.5">
+            <div className="mt-3.5 rounded-xl border-2 border-red-400 bg-[#FFF1EE]/90 p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-rose-900">
-                  <Hand className="h-4 w-4 text-rose-600 shrink-0" />
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#B2361F]">
+                  <Hand className="h-4 w-4 text-[#E04E32] shrink-0" />
                   <span>
                     Active Silent Hand — Exactly What {student.displayName} Needs Help With
                   </span>
@@ -945,16 +945,16 @@ export function TeacherPupilProfileModal({
                 {activeSilentHands.map((hand) => (
                   <div
                     key={hand.lessonId}
-                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-rose-200 bg-white px-3.5 py-3"
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-red-200 bg-white px-3.5 py-3"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="text-xs font-bold text-rose-800">
+                      <div className="text-xs font-bold text-[#B2361F]">
                         {hand.unitTitle} · Lesson {hand.lessonNumber}: {hand.lessonTitle}
                       </div>
                       <ul className="space-y-1">
                         {hand.objectives.map((obj) => (
                           <li key={obj.objectiveId} className="text-sm font-semibold text-slate-900">
-                            <span className="font-mono text-xs font-bold text-rose-700 mr-1.5">
+                            <span className="font-mono text-xs font-bold text-[#B2361F] mr-1.5">
                               Obj {obj.objectiveNumber}:
                             </span>
                             {obj.text}
@@ -980,7 +980,7 @@ export function TeacherPupilProfileModal({
                           setActiveTab('communicate');
                           window.setTimeout(() => chatInputRef.current?.focus(), 80);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-[#EEF3FF] px-3 py-1.5 text-xs font-bold text-[#1A3DA0] hover:bg-[#DCE6FF] whitespace-nowrap"
                       >
                         <MessageSquare className="h-3.5 w-3.5" />
                         Reply Now
@@ -1080,16 +1080,16 @@ export function TeacherPupilProfileModal({
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4">
+                <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-indigo-900">
+                    <span className="text-xs font-semibold text-[#1A3DA0]">
                       {selectedTerm} Mark
                     </span>
                     <PrismSelect
                       value={selectedTerm}
                       onChange={(e) => setSelectedTerm(e.target.value as TermId)}
                       aria-label="Select term for mark"
-                      className="rounded-md border border-indigo-200 bg-white px-1.5 py-0.5 text-[11px] font-bold text-indigo-900"
+                      className="rounded-md border border-blue-200 bg-white px-1.5 py-0.5 text-[11px] font-bold text-[#1A3DA0]"
                     >
                       <option value="Term 1">Term 1</option>
                       <option value="Term 2">Term 2</option>
@@ -1115,9 +1115,9 @@ export function TeacherPupilProfileModal({
                           dataService.savePupilTermMark(student.code, selectedTerm, num);
                         }
                       }}
-                      className="w-16 rounded-lg border border-indigo-300 bg-white px-2 py-1 font-mono text-base font-extrabold text-indigo-950"
+                      className="w-16 rounded-lg border border-blue-300 bg-white px-2 py-1 font-mono text-base font-extrabold text-[#1A3DA0]"
                     />
-                    <span className="font-mono text-sm font-bold text-indigo-800">/ 25</span>
+                    <span className="font-mono text-sm font-bold text-[#1A3DA0]">/ 25</span>
                   </div>
                 </div>
               </div>
@@ -1150,7 +1150,7 @@ export function TeacherPupilProfileModal({
                             <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-500">
                               <span
                                 className={
-                                  item.rating === 'red' ? 'text-rose-700 font-bold' : 'text-amber-700 font-bold'
+                                  item.rating === 'red' ? 'text-[#B2361F] font-bold' : 'text-amber-700 font-bold'
                                 }
                               >
                                 {item.rating === 'red' ? 'Red (Need help)' : 'Amber (Getting there)'}
@@ -1224,8 +1224,8 @@ export function TeacherPupilProfileModal({
                           onClick={() => handleToggleSupportFlag(flag.key)}
                           className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
                             active
-                              ? 'border-indigo-900 bg-indigo-800 text-white'
-                              : 'border-slate-300 bg-white text-slate-700 hover:border-indigo-400'
+                              ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                              : 'border-slate-300 bg-white text-slate-700 hover:border-blue-400'
                           }`}
                         >
                           {active ? '✓ ' : '+ '}
@@ -1316,7 +1316,7 @@ export function TeacherPupilProfileModal({
                               <span className="mx-1 text-slate-300">/</span>
                               <span className="text-amber-700">{m.ragCounts.amber}A</span>
                               <span className="mx-1 text-slate-300">/</span>
-                              <span className="text-rose-700">{m.ragCounts.red}R</span>
+                              <span className="text-[#B2361F]">{m.ragCounts.red}R</span>
                             </td>
                             <td className="px-3 py-2.5 text-right font-mono font-bold text-slate-900">
                               {m.unitAvgPct !== null ? `${m.unitAvgPct}%` : '—'}
@@ -1417,7 +1417,7 @@ export function TeacherPupilProfileModal({
                       key={lesson.id}
                       className={`rounded-2xl border p-4 space-y-3 ${
                         hasHand
-                          ? 'border-rose-300 bg-rose-50/30'
+                          ? 'border-red-300 bg-[#FFF1EE]/30'
                           : 'border-slate-200 bg-white'
                       }`}
                     >
@@ -1428,7 +1428,7 @@ export function TeacherPupilProfileModal({
                               Lesson {lesson.lessonNumber}: {lesson.title}
                             </span>
                             {hasHand && (
-                              <span className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                              <span className="rounded-md bg-[#E04E32] px-2 py-0.5 text-[10px] font-bold text-white">
                                 Silent Hand Active
                               </span>
                             )}
@@ -1451,7 +1451,7 @@ export function TeacherPupilProfileModal({
                             {score?.exceedingComplete && (
                               <>
                                 <span>·</span>
-                                <span className="inline-flex items-center gap-1 font-semibold text-sky-700">
+                                <span className="inline-flex items-center gap-1 font-semibold text-[#1A3DA0]">
                                   <Diamond className="h-3 w-3" />
                                   Exceeding Complete
                                 </span>
@@ -1539,7 +1539,7 @@ export function TeacherPupilProfileModal({
                                             ? 'border-emerald-700 bg-emerald-600 text-white'
                                             : r === 'amber'
                                               ? 'border-amber-600 bg-amber-400 text-slate-950'
-                                              : 'border-rose-700 bg-rose-600 text-white'
+                                              : 'border-[#B2361F] bg-[#E04E32] text-white'
                                           : 'border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-400'
                                       }`}
                                       title={`Set ${r.toUpperCase()} rating`}
@@ -2023,7 +2023,7 @@ export function TeacherPupilProfileModal({
                     <span className="font-display text-sm font-extrabold text-slate-900">
                       Earned Computing Badges
                     </span>
-                    <span className="font-mono font-bold text-indigo-800 tabular-nums">
+                    <span className="font-mono font-bold text-[#1A3DA0] tabular-nums">
                       {unlockedBadges.length}
                     </span>
                   </div>

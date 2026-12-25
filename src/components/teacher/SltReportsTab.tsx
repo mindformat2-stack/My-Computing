@@ -538,8 +538,8 @@ export function SltReportsTab() {
             onClick={() => setMode('slt')}
             className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-all whitespace-nowrap ${
               mode === 'slt'
-                ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
             }`}
           >
             <FileText className="h-3.5 w-3.5 shrink-0" />
@@ -550,8 +550,8 @@ export function SltReportsTab() {
             onClick={() => setMode('unit-term')}
             className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-all whitespace-nowrap ${
               mode === 'unit-term'
-                ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
             }`}
           >
             <BookOpen className="h-3.5 w-3.5 shrink-0" />
@@ -562,8 +562,8 @@ export function SltReportsTab() {
             onClick={() => setMode('dossier')}
             className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-all whitespace-nowrap ${
               mode === 'dossier'
-                ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
             }`}
           >
             <UserCheck className="h-3.5 w-3.5 shrink-0" />
@@ -574,8 +574,8 @@ export function SltReportsTab() {
             onClick={() => setMode('bulk')}
             className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-all whitespace-nowrap ${
               mode === 'bulk'
-                ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
             }`}
           >
             <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -739,7 +739,7 @@ export function SltReportsTab() {
                 termLabel: selectedTerm === 'All Terms' ? '2026–2027' : `${selectedTerm} · 2026–2027`,
               });
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-xs font-bold text-indigo-900 hover:bg-indigo-100 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-[#EEF3FF] px-3 py-1.5 text-xs font-bold text-[#1A3DA0] hover:bg-[#DCE6FF] transition-colors whitespace-nowrap"
           >
             <BookOpen className="h-3.5 w-3.5" />
             {mode === 'dossier' && selectedPupil
@@ -892,7 +892,7 @@ export function SltReportsTab() {
                       <td className="px-3 py-3 text-center font-mono font-semibold text-slate-800">
                         {cohort.pupilCount}
                       </td>
-                      <td className="px-3 py-3 text-center font-mono font-extrabold text-indigo-900">
+                      <td className="px-3 py-3 text-center font-mono font-extrabold text-[#1A3DA0]">
                         {formatTermMark25(cohort.meanMark25)}
                       </td>
                       <td className="px-3 py-3 text-center font-mono text-slate-700">
@@ -908,7 +908,7 @@ export function SltReportsTab() {
                               cohort.delta > 0
                                 ? 'text-emerald-700'
                                 : cohort.delta < 0
-                                  ? 'text-rose-700'
+                                  ? 'text-[#B2361F]'
                                   : 'text-slate-600'
                             }
                           >
@@ -918,7 +918,7 @@ export function SltReportsTab() {
                           <span className="text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-center font-mono font-semibold text-indigo-800">
+                      <td className="px-3 py-3 text-center font-mono font-semibold text-[#1A3DA0]">
                         {cohort.gdPct}%
                       </td>
                       <td className="px-3 py-3 text-center font-mono font-semibold text-emerald-700">
@@ -927,7 +927,7 @@ export function SltReportsTab() {
                       <td className="px-3 py-3 text-center font-mono font-semibold text-amber-800">
                         {cohort.wtPct}%
                       </td>
-                      <td className="px-3 py-3 text-center font-mono font-semibold text-indigo-700">
+                      <td className="px-3 py-3 text-center font-mono font-semibold text-[#1A3DA0]">
                         {cohort.diamonds}
                       </td>
                     </tr>
@@ -1024,7 +1024,7 @@ export function SltReportsTab() {
                 />
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-800">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#1A3DA0]">
                   {SCHOOL_INFO.schoolName} · {SCHOOL_INFO.subject}
                 </p>
                 <h1 className="mt-0.5 font-display text-2xl font-extrabold text-slate-950">
@@ -1071,19 +1071,19 @@ export function SltReportsTab() {
             </div>
             <div className="studio-panel p-3.5 text-center tabular-nums">
               <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-1">
-                <TrendingUp className="h-3 w-3 text-indigo-700" />
+                <TrendingUp className="h-3 w-3 text-[#1A3DA0]" />
                 Levelled Up!
               </div>
-              <div className="mt-1 font-mono text-xl font-extrabold text-indigo-800">
+              <div className="mt-1 font-mono text-xl font-extrabold text-[#1A3DA0]">
                 {dossierData.totalLevelledUp}
               </div>
             </div>
             <div className="studio-panel p-3.5 text-center tabular-nums">
               <div className="text-[11px] font-semibold text-slate-500 flex items-center justify-center gap-1">
-                <Diamond className="h-3 w-3 text-violet-600" />
+                <Diamond className="h-3 w-3 text-[#2554D4]" />
                 Boss Diamonds
               </div>
-              <div className="mt-1 font-mono text-xl font-extrabold text-violet-700">
+              <div className="mt-1 font-mono text-xl font-extrabold text-[#1A3DA0]">
                 {dossierData.totalExceeding}
               </div>
             </div>
@@ -1130,12 +1130,12 @@ export function SltReportsTab() {
                         <span className="text-slate-400"> / </span>
                         <span className="text-amber-700 font-bold">{metrics.ragCounts.amber}</span>
                         <span className="text-slate-400"> / </span>
-                        <span className="text-rose-700 font-bold">{metrics.ragCounts.red}</span>
+                        <span className="text-[#B2361F] font-bold">{metrics.ragCounts.red}</span>
                       </td>
                       <td className="px-3 py-2.5 text-center font-mono font-semibold text-emerald-700">
                         {metrics.verifiedGreenCount}
                       </td>
-                      <td className="px-3 py-2.5 text-center font-mono font-semibold text-indigo-700">
+                      <td className="px-3 py-2.5 text-center font-mono font-semibold text-[#1A3DA0]">
                         {metrics.exceedingCount}
                       </td>
                     </tr>
@@ -1176,7 +1176,7 @@ export function SltReportsTab() {
                               <strong className="text-emerald-700">{rec.score.bestScorePct}%</strong>
                             </span>
                             {rec.score.exceedingComplete && (
-                              <span className="inline-flex items-center gap-0.5 text-indigo-700 font-bold">
+                              <span className="inline-flex items-center gap-0.5 text-[#1A3DA0] font-bold">
                                 <Sparkles className="h-3 w-3" />
                                 Boss
                               </span>
@@ -1220,8 +1220,8 @@ export function SltReportsTab() {
             </div>
 
             {dossierData.activeUnitSummary?.note?.note && (
-              <div className="rounded-xl border border-indigo-200/70 bg-indigo-50/40 px-4 py-2.5 text-xs text-slate-700">
-                <strong className="text-indigo-900">Classroom Observation Note: </strong>
+              <div className="rounded-xl border border-blue-200/70 bg-[#EEF3FF]/40 px-4 py-2.5 text-xs text-slate-700">
+                <strong className="text-[#1A3DA0]">Classroom Observation Note: </strong>
                 {dossierData.activeUnitSummary.note.note}
               </div>
             )}
@@ -1562,7 +1562,7 @@ function KpiCard({
 }) {
   const valueTone = {
     slate: 'text-slate-950',
-    indigo: 'text-indigo-800',
+    indigo: 'text-[#1A3DA0]',
     emerald: 'text-emerald-700',
     amber: 'text-amber-800',
   }[tone];

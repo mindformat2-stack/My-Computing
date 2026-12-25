@@ -764,7 +764,7 @@ export function TeacherTimetableTab({
                       type="button"
                       onClick={() => updateDraftPeriodList(editablePeriods.filter((_, i) => i !== idx))}
                       aria-label={`Remove ${p.label}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-[#FFF1EE] hover:text-[#E04E32]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

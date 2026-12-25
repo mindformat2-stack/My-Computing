@@ -122,11 +122,11 @@ const AID_CATEGORY_LABELS: Record<AidCategory, { label: string; style: string }>
   },
   'visual-walkthrough': {
     label: 'Visual Walkthrough',
-    style: 'border-sky-300 bg-sky-50 text-sky-900',
+    style: 'border-blue-300 bg-[#EEF3FF] text-[#1A3DA0]',
   },
   'stretch-challenge': {
     label: 'Greater Depth',
-    style: 'border-indigo-300 bg-indigo-50 text-indigo-900',
+    style: 'border-blue-300 bg-[#EEF3FF] text-[#1A3DA0]',
   },
   'parent-home-guide': {
     label: 'Home & Family Guide',
@@ -504,7 +504,7 @@ export function ResourcesLibraryTab({
               {allIndexedLessons.length} Lessons
             </span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums font-bold text-indigo-900">
+            <span className="tabular-nums font-bold text-[#1A3DA0]">
               {allIndexedLessons.length * 4} Help Packs
             </span>
             <span aria-hidden="true">·</span>
@@ -588,8 +588,8 @@ export function ResourcesLibraryTab({
                     onClick={() => setYearFilter(yg)}
                     className={`h-8 w-full rounded-lg border px-1.5 text-[11px] font-bold transition-colors whitespace-nowrap truncate ${
                       yearFilter === yg
-                        ? 'border-indigo-950 bg-indigo-800 text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-indigo-50'
+                        ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
                     }`}
                   >
                     {yg === 'All' ? 'All Yrs' : yg}
@@ -605,8 +605,8 @@ export function ResourcesLibraryTab({
                     onClick={() => setTermFilter(tm)}
                     className={`h-8 w-full rounded-lg border px-1.5 text-[11px] font-bold transition-colors whitespace-nowrap truncate ${
                       termFilter === tm
-                        ? 'border-indigo-950 bg-indigo-800 text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-indigo-50'
+                        ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
                     }`}
                   >
                     {tm === 'All' ? 'All Terms' : tm}
@@ -636,10 +636,10 @@ export function ResourcesLibraryTab({
                 href={docItem.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="studio-card p-3.5 flex items-center justify-between gap-3 hover:border-indigo-400 transition-colors"
+                className="studio-card p-3.5 flex items-center justify-between gap-3 hover:border-blue-400 transition-colors"
               >
                 <div className="min-w-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-800">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#1A3DA0]">
                     {docItem.tag}
                   </span>
                   <p className="mt-0.5 text-xs font-extrabold text-slate-900 truncate">
@@ -647,7 +647,7 @@ export function ResourcesLibraryTab({
                   </p>
                   <p className="text-[11px] text-slate-500 truncate">{docItem.subtitle}</p>
                 </div>
-                <ExternalLink className="h-4 w-4 text-indigo-700 shrink-0" />
+                <ExternalLink className="h-4 w-4 text-[#1A3DA0] shrink-0" />
               </a>
             ))}
           </div>
@@ -670,7 +670,7 @@ export function ResourcesLibraryTab({
                   >
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-                        <span className="font-bold text-indigo-900">
+                        <span className="font-bold text-[#1A3DA0]">
                           {yearGroup} · {term} · {weekLabel}
                         </span>
                         <span>{dateRangeLabel}</span>
@@ -713,9 +713,9 @@ export function ResourcesLibraryTab({
                             dateRangeLabel,
                           })
                         }
-                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
+                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
                       >
-                        <Presentation className="h-3.5 w-3.5 text-indigo-700 shrink-0" />
+                        <Presentation className="h-3.5 w-3.5 text-[#1A3DA0] shrink-0" />
                         <span className="truncate">Slides</span>
                       </button>
 
@@ -730,9 +730,9 @@ export function ResourcesLibraryTab({
                             dateRangeLabel,
                           })
                         }
-                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
+                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
                       >
-                        <BookOpen className="h-3.5 w-3.5 text-sky-700 shrink-0" />
+                        <BookOpen className="h-3.5 w-3.5 text-[#1A3DA0] shrink-0" />
                         <span className="truncate">Visual Board</span>
                       </button>
 
@@ -747,7 +747,7 @@ export function ResourcesLibraryTab({
                             dateRangeLabel,
                           })
                         }
-                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
+                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
                       >
                         <GraduationCap className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
                         <span className="truncate">Study Card</span>
@@ -764,7 +764,7 @@ export function ResourcesLibraryTab({
                             dateRangeLabel,
                           })
                         }
-                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
+                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
                       >
                         <Layers className="h-3.5 w-3.5 text-amber-700 shrink-0" />
                         <span className="truncate">Exit Tickets</span>
@@ -781,9 +781,9 @@ export function ResourcesLibraryTab({
                             dateRangeLabel,
                           })
                         }
-                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
+                        className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
                       >
-                        <Sparkles className="h-3.5 w-3.5 text-violet-700 shrink-0" />
+                        <Sparkles className="h-3.5 w-3.5 text-[#1A3DA0] shrink-0" />
                         <span className="truncate">{aidsCount} Aids</span>
                       </button>
 
@@ -799,9 +799,9 @@ export function ResourcesLibraryTab({
                                 subView: 'activities',
                               })
                             }
-                            className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
+                            className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] inline-flex items-center justify-center gap-1 whitespace-nowrap truncate"
                           >
-                            <Gamepad2 className="h-3.5 w-3.5 text-rose-700 shrink-0" />
+                            <Gamepad2 className="h-3.5 w-3.5 text-[#B2361F] shrink-0" />
                             <span className="truncate">Activity</span>
                           </button>
                           <button
@@ -814,7 +814,7 @@ export function ResourcesLibraryTab({
                                 subView: 'stp',
                               })
                             }
-                            className="col-span-2 sm:col-span-3 h-8 w-full rounded-lg bg-indigo-800 px-2.5 text-[11px] font-bold text-white hover:bg-indigo-900 inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                            className="col-span-2 sm:col-span-3 h-8 w-full rounded-lg bg-[#2554D4] px-2.5 text-[11px] font-bold text-white hover:bg-[#1A3DA0] inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                           >
                             <ClipboardList className="h-3.5 w-3.5 shrink-0" />
                             <span>Open Short Term Plan</span>
@@ -836,7 +836,7 @@ export function ResourcesLibraryTab({
           {/* Official School Templates & Calendars */}
           <section className="studio-card p-5 space-y-3">
             <h2 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <FileText className="h-4 w-4 text-indigo-800" />
+              <FileText className="h-4 w-4 text-[#1A3DA0]" />
               <span>Official NIS West Bay School Templates &amp; 2026–2027 Calendars</span>
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -846,10 +846,10 @@ export function ResourcesLibraryTab({
                   href={docItem.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3 hover:border-indigo-500 hover:bg-indigo-50/40 transition-colors"
+                  className="rounded-xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3 hover:border-blue-500 hover:bg-[#EEF3FF]/40 transition-colors"
                 >
                   <div>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-900">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#DCE6FF] px-2 py-0.5 text-[10px] font-bold text-[#1A3DA0]">
                       <Calendar className="h-3 w-3" />
                       {docItem.tag}
                     </span>
@@ -858,7 +858,7 @@ export function ResourcesLibraryTab({
                     </h3>
                     <p className="mt-1 text-xs text-slate-600">{docItem.subtitle}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
                     Open / Download PDF
                     <ExternalLink className="h-3.5 w-3.5" />
                   </span>
@@ -926,8 +926,8 @@ export function ResourcesLibraryTab({
                   onClick={() => setAidCategoryFilter(cat)}
                   className={`rounded-lg border px-3 py-1 text-xs font-bold transition-colors ${
                     aidCategoryFilter === cat
-                      ? 'border-indigo-950 bg-indigo-800 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-indigo-50'
+                      ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
                   }`}
                 >
                   {cat === 'All' ? 'All 4 Types' : AID_CATEGORY_LABELS[cat].label}
@@ -961,7 +961,7 @@ export function ResourcesLibraryTab({
                     <h3 className="font-display text-sm font-extrabold text-slate-900">
                       {card.title}
                     </h3>
-                    <p className="text-[11px] font-semibold text-indigo-800">{lesson.title}</p>
+                    <p className="text-[11px] font-semibold text-[#1A3DA0]">{lesson.title}</p>
                     <p className="text-xs text-slate-600 leading-relaxed">{card.summary}</p>
                     <ul className="list-disc list-inside text-[11px] text-slate-700 space-y-0.5">
                       {card.steps.slice(0, 2).map((st, idx) => (
@@ -1034,7 +1034,7 @@ export function ResourcesLibraryTab({
           <section className="studio-card p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <Plus className="h-4 w-4 text-indigo-800" />
+                <Plus className="h-4 w-4 text-[#1A3DA0]" />
                 <span>Attach Resource to Any Week</span>
               </h2>
               <button
@@ -1214,7 +1214,7 @@ export function ResourcesLibraryTab({
                           dataService.removeLessonResourceLink(lesson.id, link.id);
                           showToast('Removed custom resource link.');
                         }}
-                        className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-100"
+                        className="rounded-lg p-1.5 text-[#E04E32] hover:bg-[#FFE1DA]"
                         title="Remove link"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -1240,7 +1240,7 @@ export function ResourcesLibraryTab({
           >
             <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 sm:px-5 py-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-bold text-indigo-800 truncate">
+                <p className="text-[11px] font-bold text-[#1A3DA0] truncate">
                   {previewModal.unit.yearGroup} · {previewModal.unit.term} · {previewModal.weekLabel}
                 </p>
                 <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">

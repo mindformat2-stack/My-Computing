@@ -230,7 +230,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
 
             {draft.codingGoal && (
               <div className="border-t border-slate-200/80 pt-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-indigo-800">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1A3DA0]">
                   <Target className="h-3.5 w-3.5" />
                   <span>My Term Goal</span>
                 </div>
@@ -804,7 +804,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
               </span>
             )}
             {liveStudent.profile?.binaryLabMastered && (
-              <span className="rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-indigo-900">
+              <span className="rounded-lg border border-blue-300 bg-[#EEF3FF] px-2.5 py-1 text-[#1A3DA0]">
                 Binary &amp; Logic Master
               </span>
             )}

@@ -151,8 +151,8 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-rose-900">
-            <ShieldCheck className="h-3.5 w-3.5 text-rose-700" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF1EE] border border-red-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#B2361F]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#B2361F]" />
             Teacher-Only Answer Keys · Hidden From Pupils
           </span>
           <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
@@ -288,7 +288,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
 
           {parsedItems.bugs.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-2.5">
-              <div className="font-display text-sm font-extrabold text-rose-900">
+              <div className="font-display text-sm font-extrabold text-[#B2361F]">
                 Spot-the-Bug Solutions ({parsedItems.bugs.length})
               </div>
               {parsedItems.bugs.map((b, idx) => (
@@ -296,7 +296,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
                   <div className="font-extrabold text-[#111827]">
                     Bug {idx + 1}: {b.prompt}
                   </div>
-                  <div className="font-mono text-[11px] rounded bg-rose-50 border border-rose-200 px-2.5 py-1 text-rose-950">
+                  <div className="font-mono text-[11px] rounded bg-[#FFF1EE] border border-red-200 px-2.5 py-1 text-[#B2361F]">
                     Faulty Line {b.bugLineIndex + 1}: {b.codeLines[b.bugLineIndex]}
                   </div>
                   <div className="font-bold text-emerald-900">
@@ -360,12 +360,12 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           </div>
 
           {parsedItems.custom.length > 0 && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-2 text-xs">
-              <div className="font-display text-sm font-extrabold text-indigo-950">
+            <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/40 p-4 space-y-2 text-xs">
+              <div className="font-display text-sm font-extrabold text-[#1A3DA0]">
                 Custom Teacher Question Bank Answers ({parsedItems.custom.length})
               </div>
               {parsedItems.custom.map((cq, i) => (
-                <div key={i} className="rounded-lg border border-indigo-200 bg-white p-2.5 space-y-1">
+                <div key={i} className="rounded-lg border border-blue-200 bg-white p-2.5 space-y-1">
                   <div className="font-bold text-[#111827]">{cq.prompt}</div>
                   <div className="font-extrabold text-emerald-900">Answer: {cq.answer}</div>
                   {cq.explanation && <p className="text-slate-600">{cq.explanation}</p>}

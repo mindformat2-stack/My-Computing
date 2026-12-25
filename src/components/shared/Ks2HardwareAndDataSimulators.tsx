@@ -160,7 +160,7 @@ export function InteractiveCrumblePhysicalLab() {
             <div
               className={`rounded-lg px-2.5 py-1.5 ${
                 !switchPressed
-                  ? 'bg-rose-100 border border-rose-400 text-rose-950 font-bold'
+                  ? 'bg-[#FFE1DA] border border-red-400 text-[#B2361F] font-bold'
                   : 'bg-slate-50 text-slate-600'
               }`}
             >
@@ -385,7 +385,7 @@ export function InteractiveDataLoggerLab() {
             </div>
             <div className="rounded-lg bg-slate-50 p-1.5 border border-slate-200">
               <div className="text-slate-500">MAX</div>
-              <div className="font-extrabold text-rose-700">{stats.max}</div>
+              <div className="font-extrabold text-[#B2361F]">{stats.max}</div>
             </div>
           </div>
         </div>
@@ -493,7 +493,7 @@ export function InteractiveBranchingTreeLab() {
               }}
               className={`flex-1 rounded-lg border py-1.5 font-extrabold ${
                 step1Wings === false
-                  ? 'border-rose-600 bg-rose-600 text-white'
+                  ? 'border-[#E04E32] bg-[#E04E32] text-white'
                   : 'border-slate-200 bg-slate-50 text-slate-700'
               }`}
             >
@@ -533,7 +533,7 @@ export function InteractiveBranchingTreeLab() {
                 onClick={() => setStep2Detail(false)}
                 className={`flex-1 rounded-lg border py-1.5 font-extrabold ${
                   step2Detail === false
-                    ? 'border-rose-600 bg-rose-600 text-white'
+                    ? 'border-[#E04E32] bg-[#E04E32] text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700'
                 }`}
               >
@@ -829,7 +829,7 @@ export function InteractiveSpreadsheetFormulaLab() {
 
       <p
         className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-          evaluated.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'
+          evaluated.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-[#FFE1DA] text-[#B2361F]'
         }`}
       >
         {evaluated.msg}
@@ -900,7 +900,7 @@ export function InteractiveInternetTrustLab() {
           {sample.https ? (
             <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
           ) : (
-            <ShieldAlert className="h-4 w-4 text-rose-600 shrink-0" />
+            <ShieldAlert className="h-4 w-4 text-[#E04E32] shrink-0" />
           )}
           <span className="truncate font-bold text-slate-800">{sample.url}</span>
         </div>
@@ -917,7 +917,7 @@ export function InteractiveInternetTrustLab() {
           <button
             type="button"
             onClick={() => setVerdict(false)}
-            className="rounded-lg border border-rose-400 bg-rose-50 px-3 py-1.5 font-extrabold text-rose-900 hover:bg-rose-100"
+            className="rounded-lg border border-red-400 bg-[#FFF1EE] px-3 py-1.5 font-extrabold text-[#B2361F] hover:bg-[#FFE1DA]"
           >
             Unreliable / Needs Fact-Check
           </button>

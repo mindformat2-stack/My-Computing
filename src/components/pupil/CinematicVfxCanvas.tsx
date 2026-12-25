@@ -36,7 +36,7 @@ export function CinematicVfxCanvas({
 
   useEffect(() => {
     modeRef.current = mode;
-    colorsRef.current = colors.length > 0 ? colors : ['#FACC15', '#38BDF8', '#FFFFFF'];
+    colorsRef.current = colors.length > 0 ? colors : ['#2554D4', '#E04E32', '#0F8B6D', '#D98A16'];
   }, [mode, colors]);
 
   // Trigger burst whenever burstNonce increments or mode switches to hatch-burst

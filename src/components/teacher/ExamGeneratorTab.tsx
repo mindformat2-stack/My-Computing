@@ -176,7 +176,7 @@ export function ExamGeneratorTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-indigo-900">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1A3DA0]">
               <FileUp className="h-3.5 w-3.5" />
               Whole-School Official Templates (.docx · .html · .pdf · .txt)
             </span>
@@ -248,10 +248,10 @@ export function ExamGeneratorTab({
           </div>
 
           {/* Mark Scheme Template Card */}
-          <div className="rounded-xl border border-rose-200 bg-rose-50/40 p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/40 p-3.5 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-extrabold text-rose-900">2. Whole-School Mark Scheme Template</p>
+                <p className="font-extrabold text-[#B2361F]">2. Whole-School Mark Scheme Template</p>
                 <p className="text-[11px] text-slate-600">
                   Active:{' '}
                   <span className="font-bold text-slate-900">
@@ -277,7 +277,7 @@ export function ExamGeneratorTab({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-xl bg-rose-700 px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-rose-800">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-xl bg-[#B2361F] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#B2361F]">
                 <FileUp className="h-3.5 w-3.5" />
                 <span>{uploadingKind === 'mark-scheme' ? 'Reading…' : 'Upload Mark Scheme Template'}</span>
                 <input
@@ -547,7 +547,7 @@ export function ExamGeneratorTab({
                 }}
                 className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
                   isSelectedClassLocked
-                    ? 'bg-rose-600 text-white'
+                    ? 'bg-[#E04E32] text-white'
                     : 'bg-amber-700 text-white hover:bg-amber-800'
                 }`}
               >
@@ -743,7 +743,7 @@ export function ExamGeneratorTab({
               <>
                 {activeExam.theoreticalQuestions.length > 0 && (
                   <div className="space-y-2">
-                    <h4 className="font-display text-sm font-extrabold text-rose-900">
+                    <h4 className="font-display text-sm font-extrabold text-[#B2361F]">
                       Confidential Mark Scheme — Theoretical Answers
                     </h4>
                     {activeExam.theoreticalQuestions.map((q, idx) => (
@@ -816,7 +816,7 @@ export function ExamGeneratorTab({
                     type="button"
                     onClick={() => dataService.deleteExamPaper(ex.id)}
                     aria-label="Delete saved exam"
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-[#FFF1EE] hover:text-[#E04E32]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

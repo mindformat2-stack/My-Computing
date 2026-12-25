@@ -124,12 +124,12 @@ const CATEGORY_META: Record<
   PlatformActivityCategory,
   { label: string; pillClass: string }
 > = {
-  lesson: { label: 'Lesson', pillClass: 'bg-blue-100 text-blue-900 border-blue-200' },
-  game: { label: 'Game', pillClass: 'bg-emerald-100 text-emerald-900 border-emerald-200' },
-  birds: { label: 'Bird / Egg', pillClass: 'bg-amber-100 text-amber-900 border-amber-200' },
-  market: { label: 'Market', pillClass: 'bg-purple-100 text-purple-900 border-purple-200' },
-  certificate: { label: 'Certificate', pillClass: 'bg-sky-100 text-sky-900 border-sky-200' },
-  teacher: { label: 'Teacher', pillClass: 'bg-rose-100 text-rose-900 border-rose-200' },
+  lesson: { label: 'Lesson', pillClass: 'bg-[#EEF3FF] text-[#1A3DA0] border-[#2554D4]/30' },
+  game: { label: 'Game', pillClass: 'bg-[#ECFBF6] text-[#0B6650] border-[#0F8B6D]/30' },
+  birds: { label: 'Bird / Egg', pillClass: 'bg-[#FFF8EB] text-[#9A5D0A] border-[#D98A16]/30' },
+  market: { label: 'Market', pillClass: 'bg-[#FFF8EB] text-[#9A5D0A] border-[#D98A16]/30' },
+  certificate: { label: 'Certificate', pillClass: 'bg-[#FFF8EB] text-[#9A5D0A] border-[#D98A16]/30' },
+  teacher: { label: 'Teacher', pillClass: 'bg-[#FFF1EE] text-[#B2361F] border-[#E04E32]/30' },
   auth: { label: 'Sign-In', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' },
 };
 
@@ -768,7 +768,7 @@ export function TeacherControlsAndLogsTab({
               <button
                 type="button"
                 onClick={() => dataService.setWeeklyBossQuest(null)}
-                className="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-50"
+                className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#B2361F] hover:bg-[#FFF1EE]"
               >
                 Clear Quest
               </button>
@@ -1020,7 +1020,7 @@ export function TeacherControlsAndLogsTab({
                     <button
                       type="button"
                       onClick={() => dataService.setForcedLesson('class', cls, null)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFF1EE]"
                     >
                       <X className="h-3.5 w-3.5" />
                       Release
@@ -1056,7 +1056,7 @@ export function TeacherControlsAndLogsTab({
                     <button
                       type="button"
                       onClick={() => dataService.setForcedLesson('year', yg, null)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-rose-700 hover:bg-rose-50"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFF1EE]"
                     >
                       <X className="h-3.5 w-3.5" />
                       Release
@@ -1165,7 +1165,7 @@ export function TeacherControlsAndLogsTab({
                 className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 text-left transition-all ${
                   enabled
                     ? 'border-emerald-300 bg-emerald-50/45 hover:bg-emerald-50'
-                    : 'border-rose-200 bg-rose-50/40 hover:bg-rose-50'
+                    : 'border-red-200 bg-[#FFF1EE]/40 hover:bg-[#FFF1EE]'
                 }`}
               >
                 <div className="min-w-0">
@@ -1359,7 +1359,7 @@ export function TeacherControlsAndLogsTab({
               Class {sparkClass} · Remaining This Unit
             </p>
             <div className="flex items-center gap-4 text-sm font-extrabold">
-              <span className="text-purple-800">
+              <span className="text-[#B2361F]">
                 Super Rare: {scarcityStatus.superRareRemaining}/{scarcityStatus.maxSuperRare} left
               </span>
               <span className="text-amber-700">
@@ -1408,14 +1408,14 @@ export function TeacherControlsAndLogsTab({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-purple-200 bg-purple-50/60 p-4 flex flex-col justify-between gap-2">
-            <p className="text-xs font-bold text-purple-950">
+          <div className="rounded-2xl border border-[#D98A16]/40 bg-[#FFF8EB] p-4 flex flex-col justify-between gap-2">
+            <p className="text-xs font-bold text-[#9A5D0A]">
               Spice up the unit! Secretly gift Golden Sparks to 3 random pupils in Class {sparkClass} (1 Legendary + 2 Super Rare).
             </p>
             <button
               type="button"
               onClick={handlePickLuckyPupils}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-700 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-purple-800"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#D98A16] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#9A5D0A]"
             >
               <Wand2 className="h-4 w-4" />
               Pick 3 Lucky Pupils
@@ -1472,8 +1472,8 @@ export function TeacherControlsAndLogsTab({
                       }
                       className={`rounded-lg px-2 py-1 text-[10px] font-extrabold transition-colors ${
                         spark === 'super-rare'
-                          ? 'bg-purple-700 text-white'
-                          : 'border border-purple-200 bg-white text-purple-800 hover:bg-purple-50'
+                          ? 'bg-[#E04E32] text-white'
+                          : 'border border-[#E04E32]/40 bg-white text-[#B2361F] hover:bg-[#FFF1EE]'
                       }`}
                       title="Toggle Super Rare Golden Spark for this unit"
                     >
@@ -1538,7 +1538,7 @@ export function TeacherControlsAndLogsTab({
                 type="button"
                 onClick={() => setConfirmClearLog(true)}
                 disabled={activityLogs.length === 0}
-                className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-800 hover:bg-rose-100 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-[#FFF1EE] px-3 py-1.5 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFE1DA] disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear Log
@@ -1551,7 +1551,7 @@ export function TeacherControlsAndLogsTab({
                     dataService.clearPlatformActivityLog();
                     setConfirmClearLog(false);
                   }}
-                  className="rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-extrabold text-white"
+                  className="rounded-lg bg-[#E04E32] px-2.5 py-1.5 text-xs font-extrabold text-white"
                 >
                   Confirm Clear
                 </button>

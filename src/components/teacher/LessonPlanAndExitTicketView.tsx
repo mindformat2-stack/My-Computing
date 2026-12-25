@@ -73,9 +73,9 @@ export function LessonPlanAndExitTicketView({
       {/* VIEW 1: FORMAL 50-MINUTE LESSON PLAN */}
       {subView === 'plan' && (
         <article className="print-report-page rounded-2xl border-2 border-slate-300 bg-white p-5 space-y-5 text-slate-900">
-          <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-indigo-900 pb-3">
+          <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#1A3DA0] pb-3">
             <div>
-              <p className="text-xs font-bold text-indigo-800">{plan.header.school}</p>
+              <p className="text-xs font-bold text-[#1A3DA0]">{plan.header.school}</p>
               <h3 className="font-display text-lg font-extrabold text-slate-950">
                 {plan.header.lessonTitle}
               </h3>
@@ -86,14 +86,14 @@ export function LessonPlanAndExitTicketView({
             <div className="text-right text-xs text-slate-700">
               <p className="font-bold">{plan.header.teacher}</p>
               <p>{plan.header.duration} · {plan.header.softwareTool}</p>
-              <p className="text-indigo-800 font-semibold">{plan.header.labSetup}</p>
+              <p className="text-[#1A3DA0] font-semibold">{plan.header.labSetup}</p>
             </div>
           </header>
 
           {/* Learning Objective & Success Criteria */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5">
-              <p className="text-xs font-extrabold text-indigo-950 uppercase">Learning Objective</p>
+            <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-3.5">
+              <p className="text-xs font-extrabold text-[#1A3DA0] uppercase">Learning Objective</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{plan.learningObjective}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
@@ -118,12 +118,12 @@ export function LessonPlanAndExitTicketView({
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-teal-950 uppercase">
-                <ShieldCheck className="h-3.5 w-3.5 text-teal-700" />
+            <div className="rounded-xl border border-emerald-200 bg-[#ECFBF6]/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#0B6650] uppercase">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#0B6650]" />
                 <span>Online Safety &amp; Digital Citizenship</span>
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-teal-950">
+              <p className="mt-1 text-xs leading-relaxed text-[#0B6650]">
                 {plan.onlineSafetyLink}
               </p>
             </div>
@@ -142,7 +142,7 @@ export function LessonPlanAndExitTicketView({
               <tbody>
                 {plan.timings.map((row) => (
                   <tr key={row.phase} className="align-top">
-                    <td className="border border-slate-300 px-3 py-2 font-bold text-indigo-950">
+                    <td className="border border-slate-300 px-3 py-2 font-bold text-[#1A3DA0]">
                       <p>{row.phase}</p>
                       <p className="font-mono text-[11px] text-slate-500">{row.minutes}</p>
                     </td>
@@ -166,8 +166,8 @@ export function LessonPlanAndExitTicketView({
                 {plan.differentiation.support}
               </p>
             </div>
-            <div className="rounded-xl border border-sky-300 bg-sky-50/60 p-3">
-              <p className="text-xs font-extrabold text-sky-950">Core Expected</p>
+            <div className="rounded-xl border border-blue-300 bg-[#EEF3FF]/60 p-3">
+              <p className="text-xs font-extrabold text-[#1A3DA0]">Core Expected</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-800">
                 {plan.differentiation.core}
               </p>

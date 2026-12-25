@@ -262,7 +262,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-900">
+        <div className="rounded-xl border border-red-300 bg-[#FFF1EE] px-4 py-2.5 text-xs font-bold text-[#B2361F]">
           {errorMsg}
         </div>
       )}

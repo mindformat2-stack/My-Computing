@@ -159,7 +159,7 @@ function buildStandaloneHtml(options: {
     .fancy-glass-banner,
     [class*="bg-slate-900"],
     [class*="bg-slate-950"],
-    [class*="bg-indigo-950"] {
+    [class*="bg-[#0D1A3B]"] {
       background-color: #f8fafc !important;
       background-image: none !important;
       color: #0f172a !important;
@@ -169,7 +169,7 @@ function buildStandaloneHtml(options: {
     .fancy-glass-banner *,
     [class*="bg-slate-900"] *,
     [class*="bg-slate-950"] *,
-    [class*="bg-indigo-950"] * {
+    [class*="bg-[#0D1A3B]"] * {
       color: #0f172a !important;
     }
 

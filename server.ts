@@ -185,6 +185,25 @@ function timingSafePinEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function hashPinForStorage(pin: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(pin.trim(), salt, 32).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+function verifyStoredPinHash(candidate: string, stored: string): boolean {
+  const trimmed = candidate.trim();
+  if (!stored) return false;
+  if (stored.startsWith('scrypt:')) {
+    const parts = stored.split(':');
+    if (parts.length !== 3) return false;
+    const [, salt, expectedHex] = parts;
+    const actualHex = crypto.scryptSync(trimmed, salt, 32).toString('hex');
+    return timingSafePinEqual(actualHex, expectedHex);
+  }
+  return timingSafePinEqual(trimmed, stored);
+}
+
 function checkRateLimit(req: Request, res: Response, isTts = false): boolean {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
@@ -421,29 +440,72 @@ async function startServer() {
     }
   }, 5 * 60_000).unref();
 
-  // Runtime-synced school PIN & staff registry (populated by authenticated Admin sessions)
+  // Runtime-synced school PIN hashes, staff registry & session policy
+  // Persisted to Firestore serverPrivate/schoolAuthState so restarts never lose PINs or deactivated staff
+  type DeviceLockMode = 'auto' | '30' | '45' | '60' | 'until_unlock' | 'off';
+
   const runtimePins: {
-    admin?: string;
-    cover?: string;
-    slt?: string;
+    adminHash?: string;
+    coverHash?: string;
+    sltHash?: string;
     staffDirectory: Array<{
       id: string;
       email: string;
       displayName: string;
       role: ServerStaffRole;
       active: boolean;
-      quickPin?: string;
+      quickPinHash?: string;
     }>;
   } = {
     staffDirectory: [],
   };
 
-  app.post('/api/auth/sync-pins', (req: Request, res: Response) => {
+  const runtimeSessionPolicy: {
+    enforceAntiSharing: boolean;
+    deviceLockMode: DeviceLockMode;
+  } = {
+    enforceAntiSharing: true,
+    deviceLockMode: 'auto',
+  };
+
+  function resolveServerLockMinutes(mode: DeviceLockMode): number {
+    if (mode === 'off') return 0;
+    if (mode === 'until_unlock') return 480;
+    if (mode === '30') return 30;
+    if (mode === '45') return 45;
+    if (mode === '60') return 60;
+    const nowIso = new Date().toISOString().slice(0, 10);
+    if (nowIso >= '2027-02-08' && nowIso <= '2027-03-10') return 30;
+    return 45;
+  }
+
+  function verifyRolePin(enteredPin: string, role: 'admin' | 'cover' | 'slt'): boolean {
+    if (role === 'admin' && runtimePins.adminHash) {
+      return verifyStoredPinHash(enteredPin, runtimePins.adminHash);
+    }
+    if (role === 'cover' && runtimePins.coverHash) {
+      return verifyStoredPinHash(enteredPin, runtimePins.coverHash);
+    }
+    if (role === 'slt' && runtimePins.sltHash) {
+      return verifyStoredPinHash(enteredPin, runtimePins.sltHash);
+    }
+    const fallbackPins: Record<'admin' | 'cover' | 'slt', string> = {
+      admin: (process.env.TEACHER_PIN || '2361').trim(),
+      cover: (process.env.COVER_PIN || '2468').trim(),
+      slt: (process.env.SLT_PIN || '7890').trim(),
+    };
+    return timingSafePinEqual(enteredPin.trim(), fallbackPins[role]);
+  }
+
+  let privateStateHydratePromise: Promise<void> | null = null;
+
+  app.post('/api/auth/sync-pins', async (req: Request, res: Response) => {
     const staff = verifyStaffSessionCookie(req);
     if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin')) {
       res.status(403).json({ ok: false, error: 'Admin sign-in required to update server PINs.' });
       return;
     }
+    await ensureServerPrivateHydrated();
     const body = (req.body ?? {}) as {
       adminPin?: string;
       coverPin?: string;
@@ -458,33 +520,75 @@ async function startServer() {
       }>;
     };
     const isPin = (v: unknown): v is string => typeof v === 'string' && /^[0-9]{4,8}$/.test(v.trim());
-    if (isPin(body.adminPin)) runtimePins.admin = body.adminPin.trim();
-    if (isPin(body.coverPin)) runtimePins.cover = body.coverPin.trim();
-    if (isPin(body.sltPin)) runtimePins.slt = body.sltPin.trim();
+    if (isPin(body.adminPin)) runtimePins.adminHash = hashPinForStorage(body.adminPin);
+    if (isPin(body.coverPin)) runtimePins.coverHash = hashPinForStorage(body.coverPin);
+    if (isPin(body.sltPin)) runtimePins.sltHash = hashPinForStorage(body.sltPin);
     if (Array.isArray(body.staffDirectory)) {
+      const prevByEmail = new Map(runtimePins.staffDirectory.map((s) => [s.email, s]));
       runtimePins.staffDirectory = body.staffDirectory
         .slice(0, 120)
         .filter((s) => s && typeof s.email === 'string' && s.email.trim().length > 0)
-        .map((s) => ({
-          id: cleanString(s.id, 80) || cleanString(s.email, 80),
-          email: cleanString(s.email, 120).toLowerCase(),
-          displayName: cleanString(s.displayName, 120),
-          role:
-            s.role === 'super_admin' ||
-            s.role === 'admin' ||
-            s.role === 'teacher' ||
-            s.role === 'cover' ||
-            s.role === 'slt'
-              ? s.role
-              : 'teacher',
-          active: s.active !== false,
-          ...(isPin(s.quickPin) ? { quickPin: s.quickPin.trim() } : {}),
-        }));
+        .map((s) => {
+          const email = cleanString(s.email, 120).toLowerCase();
+          const prev = prevByEmail.get(email);
+          return {
+            id: cleanString(s.id, 80) || email,
+            email,
+            displayName: cleanString(s.displayName, 120),
+            role:
+              s.role === 'super_admin' ||
+              s.role === 'admin' ||
+              s.role === 'teacher' ||
+              s.role === 'cover' ||
+              s.role === 'slt'
+                ? s.role
+                : 'teacher',
+            active: s.active !== false,
+            ...(isPin(s.quickPin)
+              ? { quickPinHash: hashPinForStorage(s.quickPin) }
+              : prev?.quickPinHash
+                ? { quickPinHash: prev.quickPinHash }
+                : {}),
+          };
+        });
     }
+    void persistAuthStateBestEffort();
     res.status(200).json({ ok: true });
   });
 
-  app.post('/api/auth/verify-pin', (req: Request, res: Response) => {
+  app.post('/api/staff/session-policy', async (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    await ensureServerPrivateHydrated();
+    const body = (req.body ?? {}) as {
+      enforceAntiSharing?: unknown;
+      deviceLockMode?: unknown;
+    };
+    if (typeof body.enforceAntiSharing === 'boolean') {
+      runtimeSessionPolicy.enforceAntiSharing = body.enforceAntiSharing;
+    }
+    if (
+      body.deviceLockMode === 'auto' ||
+      body.deviceLockMode === '30' ||
+      body.deviceLockMode === '45' ||
+      body.deviceLockMode === '60' ||
+      body.deviceLockMode === 'until_unlock' ||
+      body.deviceLockMode === 'off'
+    ) {
+      runtimeSessionPolicy.deviceLockMode = body.deviceLockMode;
+    }
+    void persistAuthStateBestEffort();
+    res.status(200).json({
+      ok: true,
+      enforceAntiSharing: runtimeSessionPolicy.enforceAntiSharing,
+      deviceLockMode: runtimeSessionPolicy.deviceLockMode,
+    });
+  });
+
+  app.post('/api/auth/verify-pin', async (req: Request, res: Response) => {
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
     const record = pinFailureBuckets.get(ip) ?? { fails: 0, lockedUntil: 0 };
@@ -501,16 +605,10 @@ async function startServer() {
 
     const parsed = parseBody(VerifyPinRequestSchema, req, res);
     if (!parsed) return;
+    await ensureServerPrivateHydrated();
     const { pin: enteredPin, role } = parsed;
 
-    const serverPins: Record<'admin' | 'cover' | 'slt', string> = {
-      admin: (runtimePins.admin || process.env.TEACHER_PIN || '2361').trim(),
-      cover: (runtimePins.cover || process.env.COVER_PIN || '2468').trim(),
-      slt: (runtimePins.slt || process.env.SLT_PIN || '7890').trim(),
-    };
-    const expectedPin = serverPins[role];
-
-    if (timingSafePinEqual(enteredPin, expectedPin)) {
+    if (verifyRolePin(enteredPin, role)) {
       pinFailureBuckets.delete(ip);
       const grantedRole: ServerStaffRole = role === 'admin' ? 'super_admin' : role;
       const token = signStaffToken(grantedRole);
@@ -521,7 +619,7 @@ async function startServer() {
 
     // Also allow active synced Staff Quick PINs so colleagues receive a real server session cookie
     const matchedStaff = runtimePins.staffDirectory.find(
-      (s) => s.active && s.quickPin && timingSafePinEqual(enteredPin, s.quickPin)
+      (s) => s.active && s.quickPinHash && verifyStoredPinHash(enteredPin, s.quickPinHash)
     );
     if (matchedStaff) {
       pinFailureBuckets.delete(ip);
@@ -589,7 +687,7 @@ async function startServer() {
 
   app.post('/api/auth/firebase-session', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-    const { idToken, role } = (req.body ?? {}) as { idToken?: string; role?: string };
+    const { idToken } = (req.body ?? {}) as { idToken?: string };
     if (!idToken || typeof idToken !== 'string' || idToken.length < 32) {
       res.status(400).json({ ok: false, error: 'Missing Firebase authentication token.' });
       return;
@@ -613,6 +711,7 @@ async function startServer() {
     }
 
     try {
+      await ensureServerPrivateHydrated();
       const lookupResp = await fetch(
         `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
         {
@@ -626,11 +725,15 @@ async function startServer() {
         return;
       }
       const lookupData = (await lookupResp.json()) as {
-        users?: Array<{ localId?: string; email?: string }>;
+        users?: Array<{ localId?: string; email?: string; emailVerified?: boolean }>;
       };
       const user = lookupData.users?.[0];
       if (!user?.localId || !user?.email) {
         res.status(401).json({ ok: false, error: 'Could not verify teacher account.' });
+        return;
+      }
+      if (user.emailVerified === false) {
+        res.status(403).json({ ok: false, error: 'Please verify your Google account email before signing in.' });
         return;
       }
 
@@ -646,15 +749,13 @@ async function startServer() {
         return;
       }
 
-      // Resolve role strictly server-side: never elevate to admin/super_admin from client body
+      // Resolve role strictly server-side from verified directory (never trust role from request body)
       const normalisedRole: ServerStaffRole =
         cleanedEmail === 'mind.format2@gmail.com'
           ? 'super_admin'
           : matchedDirectoryEntry
             ? matchedDirectoryEntry.role
-            : role === 'cover' || role === 'slt'
-              ? role
-              : 'teacher';
+            : 'teacher';
 
       const token = signStaffToken(normalisedRole, { uid: user.localId, email: user.email });
       res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
@@ -922,62 +1023,201 @@ async function startServer() {
     if (pupilBlockedAttempts.length > 50) pupilBlockedAttempts.length = 50;
   }
 
+  const FIRESTORE_AUTH_STATE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/schoolAuthState`;
+  const FIRESTORE_SESSIONS_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/pupilSessions`;
+
   function isValidTeacherOrCoverPin(pin: string): boolean {
     const trimmed = pin.trim();
     if (!/^[0-9]{4,8}$/.test(trimmed)) return false;
-    const validPins = new Set<string>(
-      [
-        runtimePins.admin || process.env.TEACHER_PIN || '2361',
-        runtimePins.cover || process.env.COVER_PIN || '2468',
-        runtimePins.slt || process.env.SLT_PIN || '7890',
-        ...runtimePins.staffDirectory.filter((s) => s.active && s.quickPin).map((s) => s.quickPin!.trim()),
-      ].filter(Boolean)
+    if (verifyRolePin(trimmed, 'admin') || verifyRolePin(trimmed, 'cover') || verifyRolePin(trimmed, 'slt')) {
+      return true;
+    }
+    return runtimePins.staffDirectory.some(
+      (s) => s.active && s.quickPinHash && verifyStoredPinHash(trimmed, s.quickPinHash)
     );
-    return validPins.has(trimmed);
+  }
+
+  async function persistAuthStateBestEffort(): Promise<void> {
+    try {
+      const token = await getGcpFirestoreToken();
+      if (!token) return;
+      const statePayload = {
+        adminHash: runtimePins.adminHash,
+        coverHash: runtimePins.coverHash,
+        sltHash: runtimePins.sltHash,
+        staffDirectory: runtimePins.staffDirectory,
+        sessionPolicy: runtimeSessionPolicy,
+      };
+      await fetch(FIRESTORE_AUTH_STATE_DOC_URL, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            updatedAt: { stringValue: new Date().toISOString() },
+            authStateJson: { stringValue: JSON.stringify(statePayload) },
+          },
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      // Non-fatal: in-memory state remains active
+    }
   }
 
   async function persistPupilSessionsBestEffort(): Promise<void> {
     try {
-      const token = await getGcpMetadataValue('instance/service-accounts/default/token');
+      const token = await getGcpFirestoreToken();
       if (!token) return;
-      const parsedToken = JSON.parse(token) as { access_token?: string };
-      if (!parsedToken.access_token) return;
-      const projectId = process.env.GOOGLE_CLOUD_PROJECT || 'peppy-physics-v7jcg';
-      const dbId = 'ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364';
       const now = Date.now();
       const activeList = Array.from(pupilDeviceSessions.values())
         .filter((s) => s.lockedUntil > now)
         .slice(0, 500);
-      await fetch(
-        `https://firestore.googleapis.com/v1/projects/${projectId}/databases/${dbId}/documents/serverPrivate/pupilSessions`,
-        {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${parsedToken.access_token}`,
-            'Content-Type': 'application/json',
+      await fetch(FIRESTORE_SESSIONS_DOC_URL, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            updatedAt: { stringValue: new Date().toISOString() },
+            sessionsJson: { stringValue: JSON.stringify(activeList) },
+            blockedJson: { stringValue: JSON.stringify(pupilBlockedAttempts.slice(0, 50)) },
           },
-          body: JSON.stringify({
-            fields: {
-              updatedAt: { stringValue: new Date().toISOString() },
-              sessionsJson: { stringValue: JSON.stringify(activeList) },
-              blockedJson: { stringValue: JSON.stringify(pupilBlockedAttempts.slice(0, 50)) },
-            },
-          }),
-        }
-      );
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
     } catch {
       // Non-fatal: in-memory guard remains active
     }
   }
 
+  async function ensureServerPrivateHydrated(): Promise<void> {
+    if (privateStateHydratePromise) return privateStateHydratePromise;
+    privateStateHydratePromise = (async () => {
+      const token = await getGcpFirestoreToken();
+      if (!token) return;
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        'x-goog-user-project': FIRESTORE_PROJECT_ID,
+      };
+      // 1. Hydrate PIN hashes, staff directory & anti-sharing policy
+      try {
+        const resp = await fetch(FIRESTORE_AUTH_STATE_DOC_URL, {
+          method: 'GET',
+          headers,
+          signal: AbortSignal.timeout(3500),
+        });
+        if (resp.ok) {
+          const docJson = (await resp.json()) as {
+            fields?: { authStateJson?: { stringValue?: string } };
+          };
+          const raw = docJson.fields?.authStateJson?.stringValue;
+          if (raw) {
+            const parsed = JSON.parse(raw) as {
+              adminHash?: string;
+              coverHash?: string;
+              sltHash?: string;
+              staffDirectory?: typeof runtimePins.staffDirectory;
+              sessionPolicy?: { enforceAntiSharing?: boolean; deviceLockMode?: DeviceLockMode };
+            };
+            if (!runtimePins.adminHash && typeof parsed.adminHash === 'string') {
+              runtimePins.adminHash = parsed.adminHash;
+            }
+            if (!runtimePins.coverHash && typeof parsed.coverHash === 'string') {
+              runtimePins.coverHash = parsed.coverHash;
+            }
+            if (!runtimePins.sltHash && typeof parsed.sltHash === 'string') {
+              runtimePins.sltHash = parsed.sltHash;
+            }
+            if (runtimePins.staffDirectory.length === 0 && Array.isArray(parsed.staffDirectory)) {
+              runtimePins.staffDirectory = parsed.staffDirectory.slice(0, 120);
+            }
+            if (parsed.sessionPolicy) {
+              if (typeof parsed.sessionPolicy.enforceAntiSharing === 'boolean') {
+                runtimeSessionPolicy.enforceAntiSharing = parsed.sessionPolicy.enforceAntiSharing;
+              }
+              if (
+                parsed.sessionPolicy.deviceLockMode === 'auto' ||
+                parsed.sessionPolicy.deviceLockMode === '30' ||
+                parsed.sessionPolicy.deviceLockMode === '45' ||
+                parsed.sessionPolicy.deviceLockMode === '60' ||
+                parsed.sessionPolicy.deviceLockMode === 'until_unlock' ||
+                parsed.sessionPolicy.deviceLockMode === 'off'
+              ) {
+                runtimeSessionPolicy.deviceLockMode = parsed.sessionPolicy.deviceLockMode;
+              }
+            }
+          }
+        }
+      } catch {
+        // Non-fatal on local dev
+      }
+
+      // 2. Hydrate active pupil device locks & recent blocked attempts
+      try {
+        const resp = await fetch(FIRESTORE_SESSIONS_DOC_URL, {
+          method: 'GET',
+          headers,
+          signal: AbortSignal.timeout(3500),
+        });
+        if (resp.ok) {
+          const docJson = (await resp.json()) as {
+            fields?: {
+              sessionsJson?: { stringValue?: string };
+              blockedJson?: { stringValue?: string };
+            };
+          };
+          const now = Date.now();
+          const sessionsRaw = docJson.fields?.sessionsJson?.stringValue;
+          if (sessionsRaw) {
+            const list = JSON.parse(sessionsRaw) as ServerPupilDeviceSession[];
+            if (Array.isArray(list)) {
+              for (const s of list) {
+                if (
+                  s &&
+                  typeof s.deviceId === 'string' &&
+                  typeof s.code === 'string' &&
+                  typeof s.sessionToken === 'string' &&
+                  typeof s.lockedUntil === 'number' &&
+                  s.lockedUntil > now &&
+                  !pupilDeviceSessions.has(s.deviceId)
+                ) {
+                  pupilDeviceSessions.set(s.deviceId, s);
+                }
+              }
+            }
+          }
+          const blockedRaw = docJson.fields?.blockedJson?.stringValue;
+          if (blockedRaw && pupilBlockedAttempts.length === 0) {
+            const list = JSON.parse(blockedRaw) as Array<{ at: string; reason: string; codeHash: string }>;
+            if (Array.isArray(list)) {
+              pupilBlockedAttempts.push(...list.slice(0, 50));
+            }
+          }
+        }
+      } catch {
+        // Non-fatal on local dev
+      }
+    })();
+    return privateStateHydratePromise;
+  }
+
+  // Kick off background hydration on server boot
+  void ensureServerPrivateHydrated();
+
   app.post('/api/pupil/verify-code', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
+    await ensureServerPrivateHydrated();
     const body = (req.body ?? {}) as {
       code?: unknown;
       deviceId?: unknown;
-      lockMinutes?: unknown;
-      enforceAntiSharing?: unknown;
     };
     const clean = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
     if (!/^[A-Z0-9_-]{3,24}$/.test(clean)) {
@@ -995,9 +1235,9 @@ async function startServer() {
       typeof body.deviceId === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(body.deviceId.trim())
         ? body.deviceId.trim()
         : '';
-    const enforce = body.enforceAntiSharing !== false;
-    const rawLockMins = typeof body.lockMinutes === 'number' ? body.lockMinutes : 45;
-    const lockMinutes = Math.max(0, Math.min(1440, Math.round(rawLockMins)));
+    // Strictly enforce server-side anti-sharing policy (never trust client-supplied override flags)
+    const enforce = runtimeSessionPolicy.enforceAntiSharing;
+    const lockMinutes = resolveServerLockMinutes(runtimeSessionPolicy.deviceLockMode);
     const now = Date.now();
 
     if (enforce && deviceId && lockMinutes > 0) {
@@ -1048,12 +1288,17 @@ async function startServer() {
     res.status(200).json({ ok: true, student: matched });
   });
 
-  app.post('/api/pupil/session/heartbeat', (req: Request, res: Response) => {
+  app.post('/api/pupil/session/heartbeat', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
+    await ensureServerPrivateHydrated();
     const body = (req.body ?? {}) as { code?: unknown; deviceId?: unknown; sessionToken?: unknown };
     const cleanCode = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
     const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
     const sessionToken = typeof body.sessionToken === 'string' ? body.sessionToken.trim() : '';
+    if (!runtimeSessionPolicy.enforceAntiSharing) {
+      res.status(200).json({ ok: true, valid: true });
+      return;
+    }
     if (!cleanCode || !deviceId) {
       res.status(200).json({ ok: true, valid: true });
       return;
@@ -1071,16 +1316,50 @@ async function startServer() {
     res.status(200).json({ ok: true, valid: true });
   });
 
-  app.post('/api/pupil/session/unlock', (req: Request, res: Response) => {
+  app.post('/api/pupil/session/unlock', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
+    await ensureServerPrivateHydrated();
     const body = (req.body ?? {}) as { deviceId?: unknown; code?: unknown; pin?: unknown };
     const staff = verifyStaffSessionCookie(req);
-    const pinOk = typeof body.pin === 'string' && isValidTeacherOrCoverPin(body.pin);
-    if (!staff && !pinOk) {
-      res.status(401).json({ ok: false, error: 'Incorrect Teacher PIN.' });
-      return;
+
+    if (!staff) {
+      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const now = Date.now();
+      const record = pinFailureBuckets.get(ip) ?? { fails: 0, lockedUntil: 0 };
+      if (record.lockedUntil > now) {
+        const waitSecs = Math.ceil((record.lockedUntil - now) / 1000);
+        res.status(429).json({
+          ok: false,
+          locked: true,
+          error: `Too many incorrect PIN attempts. Please wait ${waitSecs}s before trying again.`,
+        });
+        return;
+      }
+
+      const pinOk = typeof body.pin === 'string' && isValidTeacherOrCoverPin(body.pin);
+      if (!pinOk) {
+        const nextFails = record.fails + 1;
+        if (nextFails >= 5) {
+          pinFailureBuckets.set(ip, { fails: 0, lockedUntil: now + 60_000 });
+          res.status(429).json({
+            ok: false,
+            locked: true,
+            error: '5 incorrect PIN attempts reached. Device unlock paused for 60 seconds.',
+          });
+          return;
+        }
+        pinFailureBuckets.set(ip, { fails: nextFails, lockedUntil: 0 });
+        res.status(401).json({
+          ok: false,
+          remainingAttempts: 5 - nextFails,
+          error: `Incorrect Teacher PIN (${5 - nextFails} attempts remaining).`,
+        });
+        return;
+      }
+      pinFailureBuckets.delete(ip);
     }
+
     const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
     const cleanCode = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
     if (deviceId) pupilDeviceSessions.delete(deviceId);
@@ -1093,13 +1372,14 @@ async function startServer() {
     res.status(200).json({ ok: true });
   });
 
-  app.get('/api/staff/sessions', (req: Request, res: Response) => {
+  app.get('/api/staff/sessions', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const staff = verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
       return;
     }
+    await ensureServerPrivateHydrated();
     const now = Date.now();
     const activeDevices = Array.from(pupilDeviceSessions.values()).filter((s) => s.lockedUntil > now).length;
     res.status(200).json({
@@ -1109,13 +1389,14 @@ async function startServer() {
     });
   });
 
-  app.post('/api/staff/sessions/reset', (req: Request, res: Response) => {
+  app.post('/api/staff/sessions/reset', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     const staff = verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
       return;
     }
+    await ensureServerPrivateHydrated();
     const body = (req.body ?? {}) as { code?: unknown; deviceId?: unknown; all?: unknown };
     let cleared = 0;
     if (body.all) {
@@ -1351,9 +1632,18 @@ async function startServer() {
       contentBase64?: string;
     };
 
-    const safeCode = (studentCode || '').trim();
-    if (!/^[a-zA-Z0-9_-]{3,24}$/.test(safeCode)) {
+    const safeCode = (studentCode || '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,24}$/.test(safeCode)) {
       res.status(400).json({ ok: false, error: 'Invalid student code.' });
+      return;
+    }
+    const roster = await getMergedServerRosterAsync();
+    const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
+    if (!matchedStudent) {
+      res.status(403).json({
+        ok: false,
+        error: 'Student code is not recognised on the active school roster.',
+      });
       return;
     }
     if (!fileName || typeof contentBase64 !== 'string' || contentBase64.length === 0) {
@@ -1393,7 +1683,8 @@ async function startServer() {
         process.env.SCHOOL_DRIVE_FOLDER_ID ||
         DEFAULT_SCHOOL_DRIVE_FOLDER_ID
       ).trim();
-      const safeClass = (className || 'Class').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'Class';
+      const safeClass =
+        (matchedStudent.className || className || 'Class').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'Class';
       const safeLesson = (lessonId || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'lesson';
       const driveName = sanitizeDriveFileName(`${safeClass}_${safeLesson}_${safeCode}_${safeFileName}`);
       const fileBuffer = Buffer.from(contentBase64, 'base64');

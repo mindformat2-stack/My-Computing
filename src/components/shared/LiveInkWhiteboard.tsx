@@ -139,7 +139,7 @@ export function LiveInkWhiteboard({
               type="button"
               disabled={strokes.length === 0}
               onClick={() => onChangeStrokes?.([])}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2 py-1 text-[11px] font-bold text-[#B2361F] hover:bg-[#FFE1DA] disabled:opacity-40"
               aria-label="Clear whiteboard"
             >
               {strokes.length > 0 ? <Trash2 className="h-3 w-3" /> : <Eraser className="h-3 w-3" />}

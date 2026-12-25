@@ -57,8 +57,8 @@ const FOCUS_PRESETS: FocusPreset[] = [
     shortLabel: 'Eyes Front',
     headline: 'TEACHER TALKING · EYES TO THE FRONT',
     subline: 'Hands off keyboards & mice — listen carefully to the demonstration.',
-    bannerClass: 'border-indigo-900 bg-indigo-950 text-white',
-    btnActiveClass: 'bg-indigo-800 text-white border-indigo-900',
+    bannerClass: 'border-[#1A3DA0] bg-[#0D1A3B] text-white',
+    btnActiveClass: 'bg-[#2554D4] text-white border-[#1A3DA0]',
   },
   {
     id: 'quiet-coding',
@@ -73,8 +73,8 @@ const FOCUS_PRESETS: FocusPreset[] = [
     shortLabel: 'Save & Log Off',
     headline: 'SAVE YOUR WORK, CLOSE APPS & LOG OFF',
     subline: 'Tuck chairs neatly under the desk and place headphones on the monitor.',
-    bannerClass: 'border-rose-700 bg-rose-700 text-white',
-    btnActiveClass: 'bg-rose-700 text-white border-rose-800',
+    bannerClass: 'border-[#B2361F] bg-[#B2361F] text-white',
+    btnActiveClass: 'bg-[#B2361F] text-white border-[#B2361F]',
   },
 ];
 
@@ -122,7 +122,7 @@ export function ProjectorFocusBanner({ selectedClass }: { selectedClass?: string
             Classroom Focus Signal
           </span>
           {pushedSignal && (
-            <span className="text-[11px] font-semibold text-indigo-800">
+            <span className="text-[11px] font-semibold text-[#1A3DA0]">
               · Live on {pushedSignal.className ? `Class ${pushedSignal.className}` : 'All Pupils'} screens
             </span>
           )}
@@ -269,7 +269,7 @@ export function ProjectorStepsAndVocabPanel({
       <section className="lg:col-span-7 rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
               Practical Lesson Checklist
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -301,7 +301,7 @@ export function ProjectorStepsAndVocabPanel({
                     done
                       ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                       : isNext
-                        ? 'border-indigo-700 bg-indigo-50/70 text-slate-950'
+                        ? 'border-[#1A3DA0] bg-[#EEF3FF]/70 text-slate-950'
                         : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400'
                   }`}
                 >
@@ -309,7 +309,7 @@ export function ProjectorStepsAndVocabPanel({
                     {done ? (
                       <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                     ) : (
-                      <Circle className={`h-6 w-6 ${isNext ? 'text-indigo-700' : 'text-slate-400'}`} />
+                      <Circle className={`h-6 w-6 ${isNext ? 'text-[#1A3DA0]' : 'text-slate-400'}`} />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -332,16 +332,16 @@ export function ProjectorStepsAndVocabPanel({
       </section>
 
       {/* Right: Key Vocabulary Spotlight (1-3 Huge Words) */}
-      <section className="lg:col-span-5 rounded-2xl border-2 border-indigo-900 bg-indigo-50/40 p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="lg:col-span-5 rounded-2xl border-2 border-[#1A3DA0] bg-[#EEF3FF]/40 p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-indigo-800" />
+              <BookOpen className="h-4 w-4 text-[#1A3DA0]" />
               <h3 className="font-display text-lg font-extrabold text-slate-950">
                 Key Words Spotlight
               </h3>
             </div>
-            <p className="mt-0.5 text-xs font-semibold text-indigo-800">
+            <p className="mt-0.5 text-xs font-semibold text-[#1A3DA0]">
               Lesson {activeLesson.lessonNumber} only · {wordWall.length} key term
               {wordWall.length === 1 ? '' : 's'}
             </p>
@@ -354,7 +354,7 @@ export function ProjectorStepsAndVocabPanel({
                 onClick={() => setVocabCount(n)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
                   vocabCount === n
-                    ? 'bg-indigo-800 text-white'
+                    ? 'bg-[#2554D4] text-white'
                     : 'bg-white text-slate-700 border border-slate-300'
                 }`}
               >
@@ -365,7 +365,7 @@ export function ProjectorStepsAndVocabPanel({
               <button
                 type="button"
                 onClick={() => setVocabStart((prev) => (prev + vocabCount) % wordWall.length)}
-                className="ml-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white hover:bg-indigo-800"
+                className="ml-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#2554D4]"
               >
                 Next Words
               </button>
@@ -382,9 +382,9 @@ export function ProjectorStepsAndVocabPanel({
             {visibleWords.map((item) => (
               <div
                 key={item.term}
-                className="rounded-xl border-2 border-indigo-200 bg-white px-5 py-4 shadow-xs"
+                className="rounded-xl border-2 border-blue-200 bg-white px-5 py-4 shadow-xs"
               >
-                <div className="font-display text-2xl font-extrabold text-indigo-950 tracking-tight">
+                <div className="font-display text-2xl font-extrabold text-[#1A3DA0] tracking-tight">
                   {item.term}
                 </div>
                 <p className="mt-1.5 text-sm font-semibold leading-relaxed text-slate-700">
@@ -478,19 +478,19 @@ export function ProjectorExitPollPanel({
   const barColors = [
     'bg-emerald-600 text-white',
     'bg-amber-400 text-slate-950',
-    'bg-rose-600 text-white',
-    'bg-indigo-700 text-white',
+    'bg-[#E04E32] text-white',
+    'bg-[#2554D4] text-white',
   ];
 
   return (
     <section className="rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-800 text-white shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2554D4] text-white shrink-0">
             <BarChart3 className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
               Anonymous Live Exit Ticket · Class {selectedClass}
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -505,7 +505,7 @@ export function ProjectorExitPollPanel({
             onClick={() => setPollMode('thumbs')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border ${
               pollMode === 'thumbs'
-                ? 'border-indigo-900 bg-indigo-800 text-white'
+                ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
                 : 'border-slate-300 bg-slate-50 text-slate-700'
             }`}
           >
@@ -517,7 +517,7 @@ export function ProjectorExitPollPanel({
             onClick={() => setPollMode('abcd')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border ${
               pollMode === 'abcd'
-                ? 'border-indigo-900 bg-indigo-800 text-white'
+                ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
                 : 'border-slate-300 bg-slate-50 text-slate-700'
             }`}
           >
@@ -548,7 +548,7 @@ export function ProjectorExitPollPanel({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {abcdOptions.map((opt, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-800 text-xs font-extrabold text-white">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2554D4] text-xs font-extrabold text-white">
                     {['A', 'B', 'C', 'D'][idx]}
                   </span>
                   <input
@@ -582,7 +582,7 @@ export function ProjectorExitPollPanel({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-indigo-200 bg-indigo-50/50 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-blue-200 bg-[#EEF3FF]/50 px-5 py-4">
             <p className="font-display text-xl font-extrabold text-slate-950">
               {activePoll.question}
             </p>
@@ -608,7 +608,7 @@ export function ProjectorExitPollPanel({
               <button
                 type="button"
                 onClick={() => dataService.clearExitPoll()}
-                className="studio-btn-secondary text-xs px-3 py-1.5 text-rose-700"
+                className="studio-btn-secondary text-xs px-3 py-1.5 text-[#B2361F]"
               >
                 New Poll
               </button>
@@ -633,7 +633,7 @@ export function ProjectorExitPollPanel({
                         <ThumbsUp className="h-4 w-4 text-emerald-600" />
                       )}
                       {activePoll.mode === 'thumbs' && idx === 2 && (
-                        <ThumbsDown className="h-4 w-4 text-rose-600" />
+                        <ThumbsDown className="h-4 w-4 text-[#E04E32]" />
                       )}
                       {label}
                     </span>
@@ -654,7 +654,7 @@ export function ProjectorExitPollPanel({
                       <button
                         type="button"
                         onClick={() => dataService.adjustExitPollManualCount(idx, 1)}
-                        className="rounded-lg bg-slate-900 p-1 text-white hover:bg-indigo-800"
+                        className="rounded-lg bg-slate-900 p-1 text-white hover:bg-[#2554D4]"
                         title="Add 1 hands-up count"
                         aria-label={`Increase count for ${label}`}
                       >

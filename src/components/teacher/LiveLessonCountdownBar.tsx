@@ -19,7 +19,7 @@ const PHASE_META = {
   starter: { label: 'Starter', cls: 'bg-blue-100 text-[#1E3A8A] border-blue-300' },
   main: { label: 'Main Activity', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
   plenary: { label: 'Plenary', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
-  'final-5': { label: 'Final 5 Min', cls: 'bg-rose-100 text-rose-900 border-rose-300 animate-pulse' },
+  'final-5': { label: 'Final 5 Min', cls: 'bg-[#FFE1DA] text-[#B2361F] border-red-300 animate-pulse' },
   break: { label: 'Break', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
   'outside-hours': { label: 'Standby', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
 } as const;
@@ -119,7 +119,7 @@ export function LiveLessonCountdownBar({
               <div className="w-36 h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1">
                 <div
                   className={`h-full transition-all duration-500 ${
-                    status.phase === 'final-5' ? 'bg-rose-600' : 'bg-[#2554D4]'
+                    status.phase === 'final-5' ? 'bg-[#E04E32]' : 'bg-[#2554D4]'
                   }`}
                   style={{ width: `${status.progressPct}%` }}
                 />

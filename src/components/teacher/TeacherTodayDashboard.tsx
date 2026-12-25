@@ -47,7 +47,7 @@ const ROOM_SIGNALS: Array<{
   activeClass: string;
 }> = [
   { mode: 'normal', label: 'Normal', activeClass: 'border-slate-800 bg-slate-800 text-white' },
-  { mode: 'eyes-front', label: 'Eyes on Board', activeClass: 'border-rose-700 bg-rose-700 text-white' },
+  { mode: 'eyes-front', label: 'Eyes on Board', activeClass: 'border-[#B2361F] bg-[#B2361F] text-white' },
   { mode: 'quiet-coding', label: 'Quiet Coding', activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white' },
   { mode: 'save-logoff', label: 'Save & Log Off', activeClass: 'border-[#D98A16] bg-[#D98A16] text-white' },
 ];
@@ -161,7 +161,9 @@ export function TeacherTodayDashboard({
   const pushedSignal = db.settings.schedule.pushedFocusSignal ?? null;
   const allowGames = db.settings.schedule.teacherControls?.allowGames !== false;
   const allowMessages = db.settings.schedule.allowStudentMessages !== false;
-  const quietModeEnabled = Boolean(db.settings.schedule.teacherControls?.quietModeEnabled);
+  const quietModeEnabled = Boolean(
+    db.settings.schedule.teacherControls?.quietModeEnabled ?? db.settings.schedule.mutePupilAudio
+  );
   const guidedStepPacing: PacingMode =
     db.settings.schedule.teacherControls?.guidedStepPacing ?? 'self-paced';
   const ramadanActive = Boolean(bellSchedule?.forceRamadanMode);
@@ -385,7 +387,7 @@ export function TeacherTodayDashboard({
               }}
               className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
                 quietModeEnabled
-                  ? 'border-indigo-400 bg-indigo-100 text-indigo-950'
+                  ? 'border-blue-400 bg-[#DCE6FF] text-[#1A3DA0]'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -521,11 +523,11 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5 sm:p-3 text-left hover:bg-rose-100 transition-colors"
+              className="rounded-xl border border-red-200 bg-[#FFF1EE]/70 p-2.5 sm:p-3 text-left hover:bg-[#FFE1DA] transition-colors"
             >
-              <Hand className="h-4 w-4 text-rose-700 mb-1" />
-              <div className="font-display text-lg sm:text-xl font-black text-rose-900">{silentHands.length}</div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-rose-800 leading-tight">Help Hands</div>
+              <Hand className="h-4 w-4 text-[#B2361F] mb-1" />
+              <div className="font-display text-lg sm:text-xl font-black text-[#B2361F]">{silentHands.length}</div>
+              <div className="text-[10px] sm:text-[11px] font-bold text-[#B2361F] leading-tight">Help Hands</div>
             </button>
 
             <button

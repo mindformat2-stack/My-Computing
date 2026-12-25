@@ -19,7 +19,7 @@ export function TeacherAutoLockBadge({ minutes, onExpire }: TeacherAutoLockBadge
     <span
       className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap ${
         isUrgent
-          ? 'border-rose-300 bg-rose-50 text-rose-700'
+          ? 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
           : 'border-slate-200 bg-[#F7F6F2] text-slate-600'
       }`}
       title={`Teacher session auto-locks after ${minutes} minutes of inactivity (configurable in Settings)`}

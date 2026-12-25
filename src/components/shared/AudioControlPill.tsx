@@ -268,7 +268,7 @@ export function AudioControlPill({
                         className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-colors ${
                           enabled
                             ? 'border-emerald-400 bg-emerald-50/90 text-emerald-900'
-                            : 'border-rose-300 bg-rose-50/90 text-rose-800'
+                            : 'border-red-300 bg-[#FFF1EE]/90 text-[#B2361F]'
                         }`}
                       >
                         <Power className="h-3.5 w-3.5 shrink-0" />

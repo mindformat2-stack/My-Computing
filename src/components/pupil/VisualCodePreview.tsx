@@ -10,10 +10,10 @@ export function VisualCodePreview({ preview }: VisualCodePreviewProps) {
     <div className="rounded-xl border border-slate-200/90 bg-slate-50/90 p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-          {preview.kind === 'logo' && <Terminal className="h-4 w-4 text-indigo-800" />}
-          {preview.kind === 'scratch' && <Cpu className="h-4 w-4 text-indigo-800" />}
-          {preview.kind === 'spreadsheet' && <Table2 className="h-4 w-4 text-indigo-800" />}
-          {preview.kind === 'network' && <Network className="h-4 w-4 text-indigo-800" />}
+          {preview.kind === 'logo' && <Terminal className="h-4 w-4 text-[#1A3DA0]" />}
+          {preview.kind === 'scratch' && <Cpu className="h-4 w-4 text-[#1A3DA0]" />}
+          {preview.kind === 'spreadsheet' && <Table2 className="h-4 w-4 text-[#1A3DA0]" />}
+          {preview.kind === 'network' && <Network className="h-4 w-4 text-[#1A3DA0]" />}
           <span>Visual Stage Preview — {preview.title}</span>
         </div>
         <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wide text-slate-500">
@@ -141,7 +141,7 @@ function LogoCanvasPreview({
         </div>
         <div className="flex items-center justify-between text-slate-600 tabular-nums">
           <span>Total Turtle Turn:</span>
-          <strong className={`font-mono ${totalTurn === 360 ? 'text-emerald-700' : 'text-rose-700'}`}>
+          <strong className={`font-mono ${totalTurn === 360 ? 'text-emerald-700' : 'text-[#B2361F]'}`}>
             {totalTurn}° {totalTurn === 360 ? '(Closed!)' : '(Needs 360°)'}
           </strong>
         </div>
@@ -198,7 +198,7 @@ function SpreadsheetGridPreview({
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       {preview.formulaBar && (
         <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs">
-          <span className="rounded bg-white border border-slate-300 px-2 py-0.5 font-bold text-indigo-800">
+          <span className="rounded bg-white border border-slate-300 px-2 py-0.5 font-bold text-[#1A3DA0]">
             {preview.formulaBar.cellRef}
           </span>
           <span className="italic text-slate-400">fx</span>
@@ -230,7 +230,7 @@ function SpreadsheetGridPreview({
                       key={cIdx}
                       className={`border-r border-slate-200 px-3 py-1.5 last:border-r-0 ${
                         isHighlighted
-                          ? 'bg-indigo-50 font-bold text-indigo-900 ring-1 ring-inset ring-indigo-500'
+                          ? 'bg-[#EEF3FF] font-bold text-[#1A3DA0] ring-1 ring-inset ring-blue-500'
                           : 'text-slate-800'
                       }`}
                     >
@@ -277,13 +277,13 @@ function NetworkFlowPreview({
           return (
             <div key={node.id} className="flex items-center gap-2 sm:gap-3">
               <div className="flex flex-col items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center min-w-[92px]">
-                <Icon className="h-5 w-5 text-indigo-800" />
+                <Icon className="h-5 w-5 text-[#1A3DA0]" />
                 <span className="mt-1 font-mono text-[11px] font-semibold text-slate-900">
                   {node.label}
                 </span>
               </div>
               {idx < preview.nodes.length - 1 && (
-                <ArrowRight className="h-4 w-4 text-indigo-400 shrink-0" />
+                <ArrowRight className="h-4 w-4 text-blue-400 shrink-0" />
               )}
             </div>
           );
@@ -291,7 +291,7 @@ function NetworkFlowPreview({
       </div>
       {preview.highlightPacket && (
         <div className="flex justify-center">
-          <span className="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1 font-mono text-[11px] font-semibold text-indigo-900">
+          <span className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-[#EEF3FF] px-3 py-1 font-mono text-[11px] font-semibold text-[#1A3DA0]">
             Data Packet: {preview.highlightPacket}
           </span>
         </div>

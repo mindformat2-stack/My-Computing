@@ -76,10 +76,10 @@ function RagChartTooltip({ active, payload, metricMode, snapshotMode }: CustomTo
       <div className="mt-2.5 space-y-1.5 tabular-nums">
         <div className="flex items-center justify-between gap-4">
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0F8B6D]" aria-hidden="true" />
             Green (Got it!)
           </span>
-          <span className="font-mono font-bold text-emerald-700">
+          <span className="font-mono font-bold text-[#0B6650]">
             {metricMode === 'percent'
               ? `${row.greenPct}% (${row.greenCount})`
               : `${row.greenCount} (${row.greenPct}%)`}
@@ -88,10 +88,10 @@ function RagChartTooltip({ active, payload, metricMode, snapshotMode }: CustomTo
 
         <div className="flex items-center justify-between gap-4">
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#D98A16]" aria-hidden="true" />
             Amber (Getting there)
           </span>
-          <span className="font-mono font-bold text-amber-700">
+          <span className="font-mono font-bold text-[#9A5D0A]">
             {metricMode === 'percent'
               ? `${row.amberPct}% (${row.amberCount})`
               : `${row.amberCount} (${row.amberPct}%)`}
@@ -100,10 +100,10 @@ function RagChartTooltip({ active, payload, metricMode, snapshotMode }: CustomTo
 
         <div className="flex items-center justify-between gap-4">
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-500" aria-hidden="true" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#E04E32]" aria-hidden="true" />
             Red (Need help)
           </span>
-          <span className="font-mono font-bold text-rose-700">
+          <span className="font-mono font-bold text-[#B2361F]">
             {metricMode === 'percent'
               ? `${row.redPct}% (${row.redCount})`
               : `${row.redCount} (${row.redPct}%)`}
@@ -116,7 +116,7 @@ function RagChartTooltip({ active, payload, metricMode, snapshotMode }: CustomTo
           {row.pupilsRated} / {row.pupilsTotal} pupils rated
         </span>
         {snapshotMode === 'current' && (
-          <span className="font-semibold text-amber-700">
+          <span className="font-semibold text-[#9A5D0A]">
             {row.verifiedGreenCount} Verified
           </span>
         )}
@@ -247,8 +247,8 @@ export function YearGroupRagChart({
               onClick={() => setSnapshotMode('current')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 snapshotMode === 'current'
-                  ? 'border-indigo-900 bg-indigo-800 text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
               }`}
             >
               Current RAG
@@ -258,8 +258,8 @@ export function YearGroupRagChart({
               onClick={() => setSnapshotMode('initial')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 snapshotMode === 'initial'
-                  ? 'border-indigo-900 bg-indigo-800 text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
               }`}
             >
               Initial RAG
@@ -273,8 +273,8 @@ export function YearGroupRagChart({
               onClick={() => setMetricMode('percent')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 metricMode === 'percent'
-                  ? 'border-indigo-900 bg-indigo-800 text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
               }`}
             >
               % Share
@@ -284,8 +284,8 @@ export function YearGroupRagChart({
               onClick={() => setMetricMode('count')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 metricMode === 'count'
-                  ? 'border-indigo-900 bg-indigo-800 text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
               }`}
             >
               Ratings Count
@@ -296,31 +296,31 @@ export function YearGroupRagChart({
 
       {/* Whole-School Totals Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 tabular-nums">
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
-          <div className="text-[11px] font-semibold text-emerald-800">Green (Got it!)</div>
+        <div className="rounded-xl border border-[#0F8B6D]/35 bg-[#ECFBF6] px-3.5 py-2.5">
+          <div className="text-[11px] font-semibold text-[#0B6650]">Green (Got it!)</div>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="font-mono text-xl font-extrabold text-emerald-900">
+            <span className="font-mono text-xl font-extrabold text-[#0B6650]">
               {chartStats.ks2GreenPct}%
             </span>
-            <span className="font-mono text-xs text-emerald-700">{chartStats.ks2Green} ratings</span>
+            <span className="font-mono text-xs text-[#0F8B6D]">{chartStats.ks2Green} ratings</span>
           </div>
         </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5">
-          <div className="text-[11px] font-semibold text-amber-800">Amber (Getting there)</div>
+        <div className="rounded-xl border border-[#D98A16]/35 bg-[#FFF8EB] px-3.5 py-2.5">
+          <div className="text-[11px] font-semibold text-[#9A5D0A]">Amber (Getting there)</div>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="font-mono text-xl font-extrabold text-amber-900">
+            <span className="font-mono text-xl font-extrabold text-[#9A5D0A]">
               {chartStats.ks2AmberPct}%
             </span>
-            <span className="font-mono text-xs text-amber-700">{chartStats.ks2Amber} ratings</span>
+            <span className="font-mono text-xs text-[#D98A16]">{chartStats.ks2Amber} ratings</span>
           </div>
         </div>
-        <div className="rounded-xl border border-rose-200 bg-rose-50/70 px-3.5 py-2.5">
-          <div className="text-[11px] font-semibold text-rose-800">Red (Need help)</div>
+        <div className="rounded-xl border border-[#E04E32]/35 bg-[#FFF1EE] px-3.5 py-2.5">
+          <div className="text-[11px] font-semibold text-[#B2361F]">Red (Need help)</div>
           <div className="mt-0.5 flex items-baseline gap-2">
-            <span className="font-mono text-xl font-extrabold text-rose-900">
+            <span className="font-mono text-xl font-extrabold text-[#B2361F]">
               {chartStats.ks2RedPct}%
             </span>
-            <span className="font-mono text-xs text-rose-700">{chartStats.ks2Red} ratings</span>
+            <span className="font-mono text-xs text-[#E04E32]">{chartStats.ks2Red} ratings</span>
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
@@ -329,7 +329,7 @@ export function YearGroupRagChart({
             <span className="font-mono text-xl font-extrabold text-slate-900">
               {chartStats.ks2Total}
             </span>
-            <span className="font-mono text-xs text-amber-700">
+            <span className="font-mono text-xs text-[#9A5D0A]">
               {chartStats.ks2Verified} Verified
             </span>
           </div>
@@ -375,7 +375,7 @@ export function YearGroupRagChart({
                 width={42}
               />
               <Tooltip
-                cursor={{ fill: 'rgba(99, 102, 241, 0.06)' }}
+                cursor={{ fill: 'rgba(37, 84, 212, 0.06)' }}
                 content={
                   <RagChartTooltip metricMode={metricMode} snapshotMode={snapshotMode} />
                 }
@@ -392,7 +392,7 @@ export function YearGroupRagChart({
                 dataKey={metricMode === 'percent' ? 'greenPct' : 'greenCount'}
                 name="Green (I've got it!)"
                 stackId="rag"
-                fill="#10b981"
+                fill="#0F8B6D"
                 maxBarSize={68}
                 className={onSelectYearGroup ? 'cursor-pointer' : undefined}
               />
@@ -400,7 +400,7 @@ export function YearGroupRagChart({
                 dataKey={metricMode === 'percent' ? 'amberPct' : 'amberCount'}
                 name="Amber (Getting there)"
                 stackId="rag"
-                fill="#f59e0b"
+                fill="#D98A16"
                 maxBarSize={68}
                 className={onSelectYearGroup ? 'cursor-pointer' : undefined}
               />
@@ -408,7 +408,7 @@ export function YearGroupRagChart({
                 dataKey={metricMode === 'percent' ? 'redPct' : 'redCount'}
                 name="Red (Need help)"
                 stackId="rag"
-                fill="#f43f5e"
+                fill="#E04E32"
                 radius={[6, 6, 0, 0]}
                 maxBarSize={68}
                 className={onSelectYearGroup ? 'cursor-pointer' : undefined}
@@ -430,8 +430,8 @@ export function YearGroupRagChart({
               onClick={() => onSelectYearGroup?.(row.yearGroup)}
               className={`rounded-xl border-2 px-3 py-2 text-left transition-colors ${
                 isHighlighted
-                  ? 'border-indigo-800 bg-indigo-100/80 shadow-xs'
-                  : 'border-slate-300 bg-slate-50 hover:border-indigo-500 hover:bg-indigo-50/60'
+                  ? 'border-[#2554D4] bg-[#EEF3FF] shadow-xs'
+                  : 'border-slate-300 bg-slate-50 hover:border-[#2554D4] hover:bg-[#EEF3FF]/60'
               } ${onSelectYearGroup ? 'cursor-pointer' : 'cursor-default'}`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -441,9 +441,9 @@ export function YearGroupRagChart({
                 </span>
               </div>
               <div className="mt-1 flex items-center gap-2 font-mono text-[11px] font-semibold">
-                <span className="text-emerald-700">{row.greenPct}%G</span>
-                <span className="text-amber-700">{row.amberPct}%A</span>
-                <span className="text-rose-700">{row.redPct}%R</span>
+                <span className="text-[#0B6650]">{row.greenPct}%G</span>
+                <span className="text-[#9A5D0A]">{row.amberPct}%A</span>
+                <span className="text-[#B2361F]">{row.redPct}%R</span>
               </div>
             </button>
           );

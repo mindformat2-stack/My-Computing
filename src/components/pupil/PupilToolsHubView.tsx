@@ -83,7 +83,7 @@ export function PupilToolsHubView({
             My {yearGroup} Software Tools ({pupilYearToolCount})
           </button>
         </div>
-        <span className="px-2 text-xs font-semibold text-indigo-900">
+        <span className="px-2 text-xs font-semibold text-[#1A3DA0]">
           Showing only tools &amp; guides for {yearGroup}
           {activeLesson ? ` · Lesson ${activeLesson.lessonNumber}` : ''}
         </span>

@@ -92,7 +92,7 @@ export function PupilAssignedHelpModal({
       }
     >
       {modal.assigned.teacherNote && (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-sm text-indigo-950">
+        <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-3.5 py-2.5 text-sm text-[#1A3DA0]">
           <strong className="font-semibold">Teacher Note: </strong>
           {modal.assigned.teacherNote}
         </div>
@@ -116,7 +116,7 @@ export function PupilAssignedHelpModal({
                 key={i}
                 className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm text-slate-800"
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-800 font-mono text-xs font-bold text-white">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#2554D4] font-mono text-xs font-bold text-white">
                   {i + 1}
                 </span>
                 <span className="leading-relaxed">{step}</span>

@@ -639,7 +639,7 @@ export function LabSeatingPlanPanel({
                   Live AfL Desk Overlay:
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#FFF1EE]0" />
                   Red / Silent Hand
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -671,7 +671,7 @@ export function LabSeatingPlanPanel({
                         type="button"
                         onClick={() => dataService.setLabPcFault(f.pcNumber, null)}
                         title={`Clear fault on PC ${String(f.pcNumber).padStart(2, '0')}`}
-                        className="ml-0.5 text-slate-400 hover:text-rose-600"
+                        className="ml-0.5 text-slate-400 hover:text-[#E04E32]"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -714,7 +714,7 @@ export function LabSeatingPlanPanel({
                       const liveStatus = pupil && showAfLOverlay ? livePupilStatusMap.get(pupil.code) : undefined;
                       const overlayRingClass =
                         liveStatus?.hasSilentHand || liveStatus?.worstRag === 'red'
-                          ? 'border-2 border-rose-500 bg-rose-50/45 shadow-xs'
+                          ? 'border-2 border-red-500 bg-[#FFF1EE]/45 shadow-xs'
                           : liveStatus?.worstRag === 'amber'
                             ? 'border-2 border-amber-400 bg-amber-50/45 shadow-xs'
                             : liveStatus?.worstRag === 'green'
@@ -745,7 +745,7 @@ export function LabSeatingPlanPanel({
                               {pcLabel}
                               {liveStatus?.hasSilentHand && (
                                 <span
-                                  className="no-print inline-flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white animate-pulse"
+                                  className="no-print inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#E04E32] text-white animate-pulse"
                                   title="Silent Hand raised"
                                 >
                                   <Hand className="h-2.5 w-2.5" />
@@ -877,7 +877,7 @@ export function LabSeatingPlanPanel({
                                     <span
                                       className={`no-print rounded px-1.5 py-0.2 text-[9px] font-extrabold uppercase ${
                                         liveStatus.worstRag === 'red'
-                                          ? 'bg-rose-100 text-rose-800'
+                                          ? 'bg-[#FFE1DA] text-[#B2361F]'
                                           : liveStatus.worstRag === 'amber'
                                             ? 'bg-amber-100 text-amber-900'
                                             : 'bg-emerald-100 text-emerald-800'

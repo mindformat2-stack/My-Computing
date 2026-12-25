@@ -212,7 +212,7 @@ export function QuickSubmitWorkBar({
           <button
             type="button"
             onClick={clearFile}
-            className="rounded-full p-0.5 text-slate-500 hover:bg-slate-100 hover:text-rose-700"
+            className="rounded-full p-0.5 text-slate-500 hover:bg-slate-100 hover:text-[#B2361F]"
             aria-label="Remove attached file"
           >
             <X className="h-3.5 w-3.5" />
@@ -221,7 +221,7 @@ export function QuickSubmitWorkBar({
       )}
 
       {fileError && (
-        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-900">
+        <p className="rounded-lg border border-red-200 bg-[#FFF1EE] px-3 py-1.5 text-[11px] font-bold text-[#B2361F]">
           {fileError}
         </p>
       )}

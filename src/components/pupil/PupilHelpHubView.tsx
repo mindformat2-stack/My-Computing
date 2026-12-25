@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { Student } from '../../types/afl';
+import { HOUSE_COLOR_ORDER, HOUSE_COLORS } from '../../utils/houseStyleColors';
 
 interface PupilHelpHubViewProps {
   student: Student;
@@ -112,10 +113,46 @@ export function PupilHelpHubView({
         </div>
       </section>
 
+      {/* House-Style Colour Meaning Key */}
+      <section className="house-card-blue bg-white p-5 sm:p-6 space-y-3.5">
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+            Our Four House Colours · What Each Colour Means
+          </p>
+          <h2 className="font-display text-lg font-extrabold text-[#111827]">
+            Every colour on MyComputing has a clear job
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {HOUSE_COLOR_ORDER.map((id) => {
+            const c = HOUSE_COLORS[id];
+            return (
+              <div
+                key={id}
+                className={`rounded-2xl border-2 p-3.5 space-y-1.5 ${c.softBgClass} ${c.borderClass}`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className={`h-3 w-8 rounded-full ${c.solidBgClass}`} />
+                  <span className={`text-[11px] font-extrabold uppercase tracking-wider ${c.deepTextClass}`}>
+                    {c.signalName}
+                  </span>
+                </div>
+                <p className="font-display text-sm font-extrabold text-[#111827]">
+                  {c.strandLabel}
+                </p>
+                <p className="text-xs font-medium text-[#475467] leading-snug">
+                  {c.functionalMeaning}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 1. How to Move Around the Website */}
-      <section className="house-card-green bg-white p-5 sm:p-6 space-y-4">
+      <section className="house-card-blue bg-white p-5 sm:p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Compass className="h-5 w-5 text-[#0F8B6D]" />
+          <Compass className="h-5 w-5 text-[#2554D4]" />
           <h2 className="font-display text-xl font-extrabold text-[#111827]">
             1. How to Find Your Way Around
           </h2>
@@ -142,7 +179,7 @@ export function PupilHelpHubView({
             <Gamepad2 className="h-6 w-6 text-[#0F8B6D]" />
             <h3 className="font-display text-sm font-extrabold text-[#111827]">Computing Games</h3>
             <p className="text-xs text-[#475467]">
-              Unlocks after your lesson steps! Play 4 Computing games to build coding, logic, binary, and e-safety skills.
+              Unlocks after your lesson steps! Play 6 Computing games to build coding, logic, binary, and e-safety skills.
             </p>
           </button>
 
@@ -174,41 +211,41 @@ export function PupilHelpHubView({
 
       {/* 2. Games + Points, Badges & 3D Pathway */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-3.5">
+        <section className="house-card-green bg-white p-5 sm:p-6 space-y-3.5">
           <div className="flex items-center gap-2">
-            <Gamepad2 className="h-5 w-5 text-[#D98A16]" />
+            <Gamepad2 className="h-5 w-5 text-[#0F8B6D]" />
             <h2 className="font-display text-lg font-extrabold text-[#111827]">
               2. How to Unlock &amp; Play All 6 Computing Arcade Games
             </h2>
           </div>
           <p className="text-xs font-medium text-[#475467]">
-            All 6 games are visible in your Computing Arcade. Your first <strong>2 games</strong> are ready right away — practice more in your lessons and quizzes to unlock games <strong>3, 4, 5, and 6 one by one</strong>!
+            All 6 games are visible in your Computing Arcade. Your first <strong>2 games</strong> are ready right away — practise more in your lessons and quizzes to unlock games <strong>3, 4, 5, and 6 one by one</strong>!
           </p>
           <ul className="space-y-2 text-xs text-[#111827]">
-            <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Bug Buster Defence:</strong> Tap incoming Cyber-Flies to fire lasers, press Space for an EMP Pulse, and answer debugging questions to recharge Energy.
+            <li className="rounded-xl bg-[#ECFBF6] border border-[#0F8B6D]/25 p-3">
+              <strong>Bug Buster Defence (Programming):</strong> Tap incoming Cyber-Flies to fire lasers, press Space for an EMP Pulse, and answer debugging questions to recharge Energy.
             </li>
-            <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Algorithm Maze Runner:</strong> Drive the rover live with steering buttons or code a loop sequence through Doha oasis mazes.
+            <li className="rounded-xl bg-[#ECFBF6] border border-[#0F8B6D]/25 p-3">
+              <strong>Algorithm Maze Runner (Programming):</strong> Drive the rover live with steering buttons or code a loop sequence through Doha oasis mazes.
             </li>
-            <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Phish or Safe?:</strong> Intercept moving messages fast with ← / → keys or touch buttons before they reach the school server.
+            <li className="rounded-xl bg-[#FFF1EE] border border-[#E04E32]/25 p-3">
+              <strong>Phish or Safe? (Online Safety Alert):</strong> Intercept moving messages fast with ← / → keys or touch buttons before they reach the school server.
             </li>
-            <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Binary Blitz:</strong> Flip 1 and 0 switches quickly to match target numbers and master binary place value.
+            <li className="rounded-xl bg-[#FFF8EB] border border-[#D98A16]/25 p-3">
+              <strong>Binary Blitz (Data &amp; Information):</strong> Flip 1 and 0 switches quickly to match target numbers and master binary place value.
             </li>
-            <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Packet Dash:</strong> Switch live router ports (Keys 1–3 or tap) to guide Web, Media &amp; Code packets home and trap red Malware.
+            <li className="rounded-xl bg-[#EEF3FF] border border-[#2554D4]/25 p-3">
+              <strong>Packet Dash (Systems &amp; Networks):</strong> Switch live router ports (Keys 1–3 or tap) to guide Web, Media &amp; Code packets home and trap red Malware.
             </li>
-            <li className="rounded-xl bg-[#F7F6F2] p-3">
-              <strong>Pixel Forge Racer:</strong> Drive the Logic Bot (Arrows / WASD / D-pad) to collect tiles matching the live IF rule and dodge Glitch Drones.
+            <li className="rounded-xl bg-[#ECFBF6] border border-[#0F8B6D]/25 p-3">
+              <strong>Pixel Forge Racer (Programming):</strong> Drive the Logic Bot (Arrows / WASD / D-pad) to collect tiles matching the live IF rule and dodge Glitch Drones.
             </li>
           </ul>
         </section>
 
-        <section className="house-card-red bg-white p-5 sm:p-6 space-y-3.5">
+        <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-3.5">
           <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#E04E32]" />
+            <Award className="h-5 w-5 text-[#D98A16]" />
             <h2 className="font-display text-lg font-extrabold text-[#111827]">
               3. Points, Badges, Certificates &amp; 3D Pathway
             </h2>
@@ -256,8 +293,8 @@ export function PupilHelpHubView({
           </p>
         </section>
 
-        <section className="house-card-green bg-white p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-[#0F8B6D]">
+        <section className="house-card-yellow bg-white p-5 space-y-2.5">
+          <div className="flex items-center gap-2 text-[#D98A16]">
             <Printer className="h-5 w-5" />
             <h2 className="font-display text-base font-extrabold text-[#111827]">
               5. Printing &amp; Downloading Certificates
@@ -279,15 +316,15 @@ export function PupilHelpHubView({
           <button
             type="button"
             onClick={onGoToTrophies}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-3 py-1.5 text-xs font-extrabold text-white"
+            className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#D98A16] px-3 py-1.5 text-xs font-extrabold text-white"
           >
             <Award className="h-3.5 w-3.5" />
             <span>Open Trophy Room</span>
           </button>
         </section>
 
-        <section className="house-card-yellow bg-white p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-[#D98A16]">
+        <section className="house-card-red bg-white p-5 space-y-2.5">
+          <div className="flex items-center gap-2 text-[#E04E32]">
             <LifeBuoy className="h-5 w-5" />
             <h2 className="font-display text-base font-extrabold text-[#111827]">
               6. How to Contact {teacherName}
@@ -302,7 +339,7 @@ export function PupilHelpHubView({
               <span><strong>Silent Hand:</strong> Tap the hand button on any lesson goal to call your teacher quietly.</span>
             </p>
             <p className="flex items-start gap-1.5">
-              <MessageSquare className="h-4 w-4 text-[#2554D4] shrink-0 mt-0.5" />
+              <MessageSquare className="h-4 w-4 text-[#0F8B6D] shrink-0 mt-0.5" />
               <span><strong>Private Message:</strong> Send a polite note straight to {teacherName} and read their reply in your inbox.</span>
             </p>
           </div>
@@ -310,13 +347,13 @@ export function PupilHelpHubView({
             <button
               type="button"
               onClick={onOpenMessageTeacher}
-              className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-1.5 text-xs font-extrabold text-white"
+              className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-3.5 py-1.5 text-xs font-extrabold text-white"
             >
               <MessageSquare className="h-3.5 w-3.5" />
               <span>Message {teacherName} Now</span>
             </button>
           ) : (
-            <p className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-[11px] font-bold text-amber-900">
+            <p className="rounded-lg bg-[#FFF8EB] border border-[#D98A16]/40 px-2.5 py-1.5 text-[11px] font-bold text-[#9A5D0A]">
               Messaging is paused by your teacher right now — put up your hand or use Silent Hand in class!
             </p>
           )}

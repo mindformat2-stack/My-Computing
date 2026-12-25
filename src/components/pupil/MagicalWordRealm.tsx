@@ -74,7 +74,7 @@ export function MagicalWordRealm({
   if (unit.wordWall.length < 2) {
     return (
       <div className="studio-card p-8 text-center">
-        <Wand2 className="mx-auto h-8 w-8 text-indigo-400" />
+        <Wand2 className="mx-auto h-8 w-8 text-blue-400" />
         <p className="mt-2 text-sm font-medium text-slate-700">
           Add at least 2 vocabulary words to this unit to unlock the Magical Word Studio.
         </p>
@@ -85,7 +85,7 @@ export function MagicalWordRealm({
   return (
     <div className="space-y-6">
       {/* Enchanted Storybook Hero Header */}
-      <section className="overflow-hidden rounded-2xl border-2 border-indigo-900 bg-slate-950 shadow-md relative">
+      <section className="overflow-hidden rounded-2xl border-2 border-[#1A3DA0] bg-slate-950 shadow-md relative">
         <div className="relative min-h-[165px] sm:min-h-[195px] flex flex-col justify-end p-5 sm:p-7">
           {!bannerFailed ? (
             <img
@@ -96,7 +96,7 @@ export function MagicalWordRealm({
               className="absolute inset-0 h-full w-full object-cover opacity-85"
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-950 via-violet-950 to-slate-950" />
+            <div className="absolute inset-0 bg-gradient-to-br from-[#0D1A3B] via-[#0D1A3B] to-slate-950" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-slate-950/20" />
           <AmbientAuroraGlow variant="warm" />
@@ -130,7 +130,7 @@ export function MagicalWordRealm({
                 aria-label={muted ? 'Turn sound effects on' : 'Mute sound effects'}
                 className="inline-flex items-center gap-1.5 rounded-xl border-2 border-white/30 bg-slate-900/80 px-3 py-2 text-xs font-bold text-white hover:border-amber-300 hover:bg-slate-800 transition-colors"
               >
-                {muted ? <VolumeX className="h-4 w-4 text-rose-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
+                {muted ? <VolumeX className="h-4 w-4 text-red-300" /> : <Volume2 className="h-4 w-4 text-emerald-300" />}
                 {muted ? 'Muted' : 'Sound On'}
               </button>
             </div>
@@ -138,7 +138,7 @@ export function MagicalWordRealm({
         </div>
 
         {/* 4 Magical Game Mode Selector Tabs */}
-        <div className="border-t-2 border-indigo-900/80 bg-slate-900 px-4 py-3 sm:px-6">
+        <div className="border-t-2 border-[#1A3DA0]/80 bg-slate-900 px-4 py-3 sm:px-6">
           <div className="flex flex-wrap items-center gap-2">
             {(
               [
@@ -161,7 +161,7 @@ export function MagicalWordRealm({
                   className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-bold transition-all whitespace-nowrap ${
                     active
                       ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-sm'
-                      : 'border-slate-700 bg-slate-800 text-slate-100 hover:border-indigo-400 hover:bg-slate-700'
+                      : 'border-slate-700 bg-slate-800 text-slate-100 hover:border-blue-400 hover:bg-slate-700'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -314,14 +314,14 @@ function SpellcraftMatchArena({
   const progressPct = Math.round((matchedTerms.size / Math.max(1, activeSet.length)) * 100);
 
   return (
-    <section className="relative overflow-hidden studio-card p-6 space-y-5 border-2 border-indigo-200">
+    <section className="relative overflow-hidden studio-card p-6 space-y-5 border-2 border-blue-200">
       <CelebrationBurst triggerKey={burstKey} particleCount={finished ? 30 : 18} />
       {/* Compact Game HUD */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-slate-200 bg-slate-50 px-4 py-3 tabular-nums">
         <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-slate-700">
           <span>
             Runes Sealed:{' '}
-            <strong className="font-mono text-indigo-900">
+            <strong className="font-mono text-[#1A3DA0]">
               {matchedTerms.size} / {activeSet.length}
             </strong>
           </span>
@@ -364,7 +364,7 @@ function SpellcraftMatchArena({
           initial={false}
           animate={{ width: `${progressPct}%` }}
           transition={{ type: 'spring', stiffness: 200, damping: 24 }}
-          className="h-full rounded-full bg-gradient-to-r from-indigo-700 via-violet-600 to-amber-500 fancy-shimmer-bar"
+          className="h-full rounded-full bg-gradient-to-r from-[#2554D4] via-[#2554D4] to-amber-500 fancy-shimmer-bar"
         />
       </div>
 
@@ -391,7 +391,7 @@ function SpellcraftMatchArena({
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {/* Left: Computing Term Runes */}
           <div className="space-y-2.5">
-            <p className="text-xs font-bold text-indigo-900">
+            <p className="text-xs font-bold text-[#1A3DA0]">
               Step 1 — Tap a Computing Term Rune
             </p>
             {activeSet.map((item) => {
@@ -400,11 +400,11 @@ function SpellcraftMatchArena({
               const isWrong = wrongPair?.term === item.term;
 
               let cls =
-                'border-indigo-300 bg-indigo-50/70 text-indigo-950 hover:border-indigo-700 hover:bg-indigo-100';
+                'border-blue-300 bg-[#EEF3FF]/70 text-[#1A3DA0] hover:border-[#1A3DA0] hover:bg-[#DCE6FF]';
               if (isMatched) {
                 cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 opacity-85';
               } else if (isWrong) {
-                cls = 'border-rose-500 bg-rose-50 text-rose-900';
+                cls = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
               } else if (isSelected) {
                 cls =
                   'border-amber-500 bg-amber-100 text-slate-950 ring-2 ring-amber-400/50 scale-[1.01]';
@@ -436,7 +436,7 @@ function SpellcraftMatchArena({
 
           {/* Right: Meaning Scrolls */}
           <div className="space-y-2.5">
-            <p className="text-xs font-bold text-indigo-900">
+            <p className="text-xs font-bold text-[#1A3DA0]">
               Step 2 — Tap its Matching Meaning Scroll
             </p>
             {shuffledDefs.map((item) => {
@@ -444,12 +444,12 @@ function SpellcraftMatchArena({
               const isWrong = wrongPair?.defTerm === item.term;
 
               let cls = selectedTerm
-                ? 'border-slate-400 bg-white text-slate-900 hover:border-indigo-800 hover:bg-indigo-50'
+                ? 'border-slate-400 bg-white text-slate-900 hover:border-[#1A3DA0] hover:bg-[#EEF3FF]'
                 : 'border-slate-300 bg-slate-50 text-slate-600';
               if (isMatched) {
                 cls = 'border-emerald-500 bg-emerald-50 text-emerald-900 opacity-85';
               } else if (isWrong) {
-                cls = 'border-rose-500 bg-rose-50 text-rose-900 animate-gentle-shake';
+                cls = 'border-red-500 bg-[#FFF1EE] text-[#B2361F] animate-gentle-shake';
               }
 
               return (
@@ -616,10 +616,10 @@ function RuneLetterForgeArena({
   }
 
   return (
-    <section className="studio-card p-6 space-y-5 border-2 border-indigo-200">
+    <section className="studio-card p-6 space-y-5 border-2 border-blue-200">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <div className="text-xs font-bold text-indigo-800">
+          <div className="text-xs font-bold text-[#1A3DA0]">
             Rune Forge · Word {wordIdx + 1} of {forgePool.length}
           </div>
           <h3 className="font-display text-lg font-extrabold text-slate-900">
@@ -645,8 +645,8 @@ function RuneLetterForgeArena({
       </div>
 
       {/* Clue Scroll */}
-      <div className="rounded-2xl border-2 border-indigo-200 bg-indigo-50/70 p-5">
-        <div className="text-xs font-bold text-indigo-900">Clue from the Spellbook:</div>
+      <div className="rounded-2xl border-2 border-blue-200 bg-[#EEF3FF]/70 p-5">
+        <div className="text-xs font-bold text-[#1A3DA0]">Clue from the Spellbook:</div>
         <p className="mt-1 font-display text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
           “{currentItem.definition}”
         </p>
@@ -668,7 +668,7 @@ function RuneLetterForgeArena({
             <button
               type="button"
               onClick={() => setPlacedTileIds([])}
-              className="text-indigo-800 hover:underline"
+              className="text-[#1A3DA0] hover:underline"
             >
               Clear Slots
             </button>
@@ -679,7 +679,7 @@ function RuneLetterForgeArena({
             solved
               ? 'border-emerald-500 bg-emerald-50'
               : wrongShake
-                ? 'border-rose-500 bg-rose-50 animate-gentle-shake'
+                ? 'border-red-500 bg-[#FFF1EE] animate-gentle-shake'
                 : 'border-slate-300 bg-slate-50'
           }`}
         >
@@ -695,7 +695,7 @@ function RuneLetterForgeArena({
                 className={`flex h-12 min-w-[46px] items-center justify-center rounded-xl border-2 px-3 font-mono text-lg font-extrabold shadow-xs transition-all ${
                   solved
                     ? 'border-emerald-700 bg-emerald-600 text-white'
-                    : 'border-indigo-900 bg-indigo-800 text-white hover:bg-indigo-700'
+                    : 'border-[#1A3DA0] bg-[#2554D4] text-white hover:bg-[#2554D4]'
                 }`}
               >
                 {tile.ch}
@@ -711,7 +711,7 @@ function RuneLetterForgeArena({
           })}
         </div>
         {wrongShake && (
-          <p className="text-xs font-bold text-rose-700">
+          <p className="text-xs font-bold text-[#B2361F]">
             Almost! “{placedChars}” isn’t quite right — tap any letter to rearrange or wave the Magic Hint wand.
           </p>
         )}
@@ -876,8 +876,8 @@ function AiRiddleWeaverArena({
 
   if (!quest) {
     return (
-      <section className="studio-card p-6 sm:p-8 text-center space-y-4 border-2 border-violet-300 bg-gradient-to-br from-violet-50/70 via-white to-indigo-50/70">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-800 text-amber-300 shadow-sm">
+      <section className="studio-card p-6 sm:p-8 text-center space-y-4 border-2 border-blue-300 bg-gradient-to-br from-[#EEF3FF]/70 via-white to-[#EEF3FF]/70">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2554D4] text-amber-300 shadow-sm">
           <Wand2 className="h-7 w-7" />
         </div>
         <div className="space-y-1.5 max-w-xl mx-auto">
@@ -890,7 +890,7 @@ function AiRiddleWeaverArena({
         </div>
 
         {error && (
-          <div className="mx-auto max-w-md rounded-xl border-2 border-rose-300 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-900">
+          <div className="mx-auto max-w-md rounded-xl border-2 border-red-300 bg-[#FFF1EE] px-4 py-3 text-xs font-semibold text-[#B2361F]">
             {error}
           </div>
         )}
@@ -948,8 +948,8 @@ function AiRiddleWeaverArena({
 
   if (isFinished) {
     return (
-      <section className="studio-card p-8 text-center space-y-4 border-2 border-violet-400 bg-violet-50/60">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-800 text-amber-300 shadow-sm">
+      <section className="studio-card p-8 text-center space-y-4 border-2 border-blue-400 bg-[#EEF3FF]/60">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2554D4] text-amber-300 shadow-sm">
           <Award className="h-7 w-7" />
         </div>
         <h3 className="font-display text-2xl font-extrabold text-slate-900">
@@ -973,10 +973,10 @@ function AiRiddleWeaverArena({
   }
 
   return (
-    <section className="studio-card p-6 space-y-5 border-2 border-violet-300">
+    <section className="studio-card p-6 space-y-5 border-2 border-blue-300">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <div className="text-xs font-bold text-violet-800">
+          <div className="text-xs font-bold text-[#1A3DA0]">
             {isBoss ? 'Grand Boss Spell' : `Enchanted Riddle ${step + 1} of ${totalRiddles}`} · {quest.questTitle}
           </div>
           <p className="mt-0.5 text-xs text-slate-600">{quest.storyIntro}</p>
@@ -1012,7 +1012,7 @@ function AiRiddleWeaverArena({
 
       {currentRiddle && (
         <div className="space-y-4">
-          <div className="rounded-2xl border-2 border-violet-200 bg-violet-50/70 p-5">
+          <div className="rounded-2xl border-2 border-blue-200 bg-[#EEF3FF]/70 p-5">
             <p className="font-display text-lg font-extrabold text-slate-900 leading-relaxed">
               “{currentRiddle.riddleClue}”
             </p>
@@ -1025,10 +1025,10 @@ function AiRiddleWeaverArena({
               const isChosen = picked === idx;
 
               let cls =
-                'border-slate-400 bg-white text-slate-900 hover:border-violet-700 hover:bg-violet-50';
+                'border-slate-400 bg-white text-slate-900 hover:border-[#1A3DA0] hover:bg-[#EEF3FF]';
               if (answered) {
                 if (isRight) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
-                else if (isChosen) cls = 'border-rose-500 bg-rose-50 text-rose-950';
+                else if (isChosen) cls = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
                 else cls = 'border-slate-200 bg-slate-100 text-slate-400';
               }
 
@@ -1059,10 +1059,10 @@ function AiRiddleWeaverArena({
                 )}
                 <div className="space-y-1.5 text-sm">
                   <p className="font-bold text-slate-900">
-                    Secret Term: <span className="text-indigo-900">{currentRiddle.targetTerm}</span>
+                    Secret Term: <span className="text-[#1A3DA0]">{currentRiddle.targetTerm}</span>
                   </p>
                   <p className="text-slate-800">
-                    <strong className="text-violet-900">Memory Spell:</strong> {currentRiddle.memorySpell}
+                    <strong className="text-[#1A3DA0]">Memory Spell:</strong> {currentRiddle.memorySpell}
                   </p>
                   <p className="text-slate-700">
                     <strong className="text-slate-900">In Real Life:</strong> {currentRiddle.realWorldExample}
@@ -1101,7 +1101,7 @@ function AiRiddleWeaverArena({
                 'border-slate-400 bg-white text-slate-900 hover:border-amber-600 hover:bg-amber-50';
               if (answered) {
                 if (isRight) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
-                else if (isChosen) cls = 'border-rose-500 bg-rose-50 text-rose-950';
+                else if (isChosen) cls = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
                 else cls = 'border-slate-200 bg-slate-100 text-slate-400';
               }
 

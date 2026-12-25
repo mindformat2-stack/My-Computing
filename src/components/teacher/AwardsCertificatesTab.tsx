@@ -298,8 +298,8 @@ export function AwardsCertificatesTab() {
                   onClick={() => setSelectedYear(yg)}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
                     selectedYear === yg
-                      ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                      : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                      ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                      : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
                   }`}
                 >
                   {yg}
@@ -330,9 +330,9 @@ export function AwardsCertificatesTab() {
               {classProfiles.length}
             </p>
           </div>
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3">
-            <p className="text-xs font-semibold text-indigo-800">Average Computing XP</p>
-            <p className="mt-0.5 font-display text-2xl font-extrabold text-indigo-950 tabular-nums">
+          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-4 py-3">
+            <p className="text-xs font-semibold text-[#1A3DA0]">Average Computing XP</p>
+            <p className="mt-0.5 font-display text-2xl font-extrabold text-[#1A3DA0] tabular-nums">
               {classStats.avgXp} XP
             </p>
           </div>
@@ -423,8 +423,8 @@ export function AwardsCertificatesTab() {
                       onClick={() => handleSelectPreset(preset.kind)}
                       className={`rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
                         active
-                          ? 'border-indigo-900 bg-indigo-50 text-indigo-950 shadow-xs'
-                          : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400 hover:bg-slate-50'
+                          ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0] shadow-xs'
+                          : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400 hover:bg-slate-50'
                       }`}
                     >
                       <p className="text-sm font-bold">{preset.title}</p>
@@ -498,7 +498,7 @@ export function AwardsCertificatesTab() {
               <h2 className="font-display text-lg font-extrabold text-slate-900">
                 Class {selectedClass} Hall of Commendations
               </h2>
-              <span className="text-xs font-bold text-indigo-800 tabular-nums">
+              <span className="text-xs font-bold text-[#1A3DA0] tabular-nums">
                 {classTeacherAwards.length} awarded
               </span>
             </div>
@@ -531,7 +531,7 @@ export function AwardsCertificatesTab() {
                         <button
                           type="button"
                           onClick={() => openSingleCertForPupil(aw.studentCode, 'star-award')}
-                          className="rounded-lg border border-indigo-400 bg-white px-2.5 py-1 text-xs font-bold text-indigo-900 hover:bg-indigo-50"
+                          className="rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-xs font-bold text-[#1A3DA0] hover:bg-[#EEF3FF]"
                         >
                           Cert
                         </button>
@@ -539,7 +539,7 @@ export function AwardsCertificatesTab() {
                           type="button"
                           aria-label="Remove award"
                           onClick={() => dataService.removeTeacherAward(aw.id)}
-                          className="rounded-lg border border-rose-300 bg-white p-1 text-rose-700 hover:bg-rose-50"
+                          className="rounded-lg border border-red-300 bg-white p-1 text-[#B2361F] hover:bg-[#FFF1EE]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -622,7 +622,7 @@ export function AwardsCertificatesTab() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {classProfiles.map((p, idx) => (
-                  <tr key={p.student.code} className="hover:bg-indigo-50/30">
+                  <tr key={p.student.code} className="hover:bg-[#EEF3FF]/30">
                     <td className="px-4 py-3 font-mono text-xs font-bold text-slate-500 tabular-nums">
                       {idx + 1}
                     </td>
@@ -631,7 +631,7 @@ export function AwardsCertificatesTab() {
                       <p className="font-mono text-xs text-slate-500">{p.student.code}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-bold text-indigo-950">
+                      <span className="font-bold text-[#1A3DA0]">
                         Lv {p.rank.level} · {p.rank.title}
                       </span>
                     </td>
@@ -642,7 +642,7 @@ export function AwardsCertificatesTab() {
                       </div>
                       <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                         <div
-                          className="h-full rounded-full bg-indigo-700 transition-all"
+                          className="h-full rounded-full bg-[#2554D4] transition-all"
                           style={{ width: `${p.progressToNextPct}%` }}
                         />
                       </div>
@@ -668,7 +668,7 @@ export function AwardsCertificatesTab() {
                         <button
                           type="button"
                           onClick={() => openSingleCertForPupil(p.student.code, 'rank-level')}
-                          className="rounded-lg border border-indigo-400 bg-white px-2.5 py-1 text-xs font-bold text-indigo-900 hover:bg-indigo-50"
+                          className="rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-xs font-bold text-[#1A3DA0] hover:bg-[#EEF3FF]"
                         >
                           Certificate
                         </button>
@@ -753,8 +753,8 @@ export function AwardsCertificatesTab() {
                       onClick={() => setCertMode(id)}
                       className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-colors ${
                         certMode === id
-                          ? 'border-indigo-900 bg-indigo-50 text-indigo-950'
-                          : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400'
+                          ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0]'
+                          : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400'
                       }`}
                     >
                       <span className="inline-flex items-center gap-1.5">

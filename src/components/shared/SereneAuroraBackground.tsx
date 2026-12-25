@@ -20,7 +20,7 @@ const PRISM_FACETS: readonly FloatingFacet[] = [
   { id: 'f4', leftPct: 37, sizePx: 10, durationSec: 24, delaySec: -7, driftX: '-24px', peakOpacity: 0.5, color: 'rgba(37,84,212,0.45)', borderColor: 'transparent', kind: 'orb' },
   { id: 'f5', leftPct: 48, sizePx: 22, durationSec: 28, delaySec: -15, driftX: '26px', peakOpacity: 0.4, color: 'rgba(224,78,50,0.13)', borderColor: 'rgba(224,78,50,0.28)', kind: 'facet' },
   { id: 'f6', leftPct: 58, sizePx: 13, durationSec: 22, delaySec: -3, driftX: '-20px', peakOpacity: 0.55, color: 'rgba(217,138,22,0.72)', borderColor: 'transparent', kind: 'sparkle' },
-  { id: 'f7', leftPct: 68, sizePx: 30, durationSec: 30, delaySec: -22, driftX: '30px', peakOpacity: 0.38, color: 'rgba(56,189,248,0.16)', borderColor: 'rgba(37,84,212,0.28)', kind: 'facet' },
+  { id: 'f7', leftPct: 68, sizePx: 30, durationSec: 30, delaySec: -22, driftX: '30px', peakOpacity: 0.38, color: 'rgba(37,84,212,0.14)', borderColor: 'rgba(37,84,212,0.32)', kind: 'facet' },
   { id: 'f8', leftPct: 79, sizePx: 11, durationSec: 23, delaySec: -10, driftX: '-28px', peakOpacity: 0.52, color: 'rgba(15,139,109,0.52)', borderColor: 'transparent', kind: 'orb' },
   { id: 'f9', leftPct: 89, sizePx: 24, durationSec: 27, delaySec: -17, driftX: '20px', peakOpacity: 0.42, color: 'rgba(217,138,22,0.15)', borderColor: 'rgba(217,138,22,0.34)', kind: 'facet' },
   { id: 'f10', leftPct: 95, sizePx: 12, durationSec: 25, delaySec: -6, driftX: '-18px', peakOpacity: 0.48, color: 'rgba(224,78,50,0.55)', borderColor: 'transparent', kind: 'sparkle' },
@@ -69,28 +69,28 @@ export function SereneAuroraBackground({
         className="serene-orb serene-orb-1 absolute -top-[20%] -left-[12%] h-[68vmax] w-[68vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 42% 40%, rgba(37, 84, 212, 0.28) 0%, rgba(56, 189, 248, 0.16) 36%, rgba(37, 84, 212, 0) 70%)',
+            'radial-gradient(circle at 42% 40%, rgba(37, 84, 212, 0.24) 0%, rgba(37, 84, 212, 0.1) 38%, rgba(37, 84, 212, 0) 70%)',
         }}
       />
       <div
         className="serene-orb serene-orb-2 absolute -top-[16%] -right-[14%] h-[64vmax] w-[64vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 52% 46%, rgba(217, 138, 22, 0.24) 0%, rgba(224, 78, 50, 0.14) 38%, rgba(217, 138, 22, 0) 70%)',
+            'radial-gradient(circle at 52% 46%, rgba(224, 78, 50, 0.18) 0%, rgba(217, 138, 22, 0.12) 38%, rgba(224, 78, 50, 0) 70%)',
         }}
       />
       <div
         className="serene-orb serene-orb-3 absolute -bottom-[24%] left-[10%] h-[62vmax] w-[62vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 48% 52%, rgba(56, 189, 248, 0.24) 0%, rgba(37, 84, 212, 0.13) 40%, rgba(56, 189, 248, 0) 72%)',
+            'radial-gradient(circle at 48% 52%, rgba(15, 139, 109, 0.2) 0%, rgba(37, 84, 212, 0.1) 42%, rgba(15, 139, 109, 0) 72%)',
         }}
       />
       <div
         className="serene-orb serene-orb-4 absolute -bottom-[20%] -right-[10%] h-[60vmax] w-[60vmax] rounded-full"
         style={{
           background:
-            'radial-gradient(circle at 50% 50%, rgba(15, 139, 109, 0.22) 0%, rgba(52, 211, 153, 0.12) 40%, rgba(15, 139, 109, 0) 70%)',
+            'radial-gradient(circle at 50% 50%, rgba(217, 138, 22, 0.2) 0%, rgba(15, 139, 109, 0.1) 42%, rgba(217, 138, 22, 0) 70%)',
         }}
       />
 
@@ -103,16 +103,14 @@ export function SereneAuroraBackground({
         <defs>
           <linearGradient id="silkRibbonA" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#2554D4" stopOpacity="0" />
-            <stop offset="30%" stopColor="#2554D4" stopOpacity="0.16" />
-            <stop offset="56%" stopColor="#38BDF8" stopOpacity="0.18" />
-            <stop offset="80%" stopColor="#0F8B6D" stopOpacity="0.13" />
+            <stop offset="32%" stopColor="#2554D4" stopOpacity="0.16" />
+            <stop offset="68%" stopColor="#0F8B6D" stopOpacity="0.14" />
             <stop offset="100%" stopColor="#0F8B6D" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="silkRibbonB" x1="100%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#E04E32" stopOpacity="0" />
-            <stop offset="35%" stopColor="#E04E32" stopOpacity="0.11" />
-            <stop offset="58%" stopColor="#D98A16" stopOpacity="0.16" />
-            <stop offset="82%" stopColor="#FACC15" stopOpacity="0.09" />
+            <stop offset="35%" stopColor="#E04E32" stopOpacity="0.12" />
+            <stop offset="68%" stopColor="#D98A16" stopOpacity="0.15" />
             <stop offset="100%" stopColor="#D98A16" stopOpacity="0" />
           </linearGradient>
         </defs>

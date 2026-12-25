@@ -198,7 +198,7 @@ const MAZE_LEVELS: MazeLevel[] = [
     name: 'Stage 3 · West Bay Challenge',
     shortName: '3. West Bay',
     difficultyLabel: 'Stage 3 · Hard',
-    badgeClass: 'border-rose-300 bg-rose-500/25 text-rose-100',
+    badgeClass: 'border-red-300 bg-[#FFF1EE]0/25 text-red-100',
     theme: 'quantum',
     start: { x: 0, y: 0, dir: 1 },
     goal: { x: 5, y: 5 },
@@ -217,8 +217,8 @@ const DIR_DELTA: Record<Dir, { dx: number; dy: number; label: string; deg: numbe
 
 const CMD_META: Record<MazeCmd, { short: string; cls: string }> = {
   FWD: { short: 'FWD ↑', cls: 'border-blue-400/70 bg-blue-600/30 text-blue-100' },
-  LEFT: { short: 'LEFT ↺', cls: 'border-sky-400/60 bg-sky-600/25 text-sky-100' },
-  RIGHT: { short: 'RIGHT ↻', cls: 'border-indigo-400/60 bg-indigo-600/25 text-indigo-100' },
+  LEFT: { short: 'LEFT ↺', cls: 'border-blue-400/60 bg-[#2554D4]/25 text-blue-100' },
+  RIGHT: { short: 'RIGHT ↻', cls: 'border-blue-400/60 bg-[#2554D4]/25 text-blue-100' },
   REPEAT2: { short: 'REPEAT ×2', cls: 'border-amber-400/80 bg-amber-500/30 text-amber-100' },
 };
 
@@ -408,8 +408,8 @@ export function AlgorithmMazeRunnerGame({
     <div className="space-y-4 relative">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Cinematic Oasis Top HUD Banner */}
-      <section className="house-card-blue relative overflow-hidden bg-slate-950 text-white">
+      {/* Cinematic Oasis Top HUD Banner (Emerald Logic · Programming Strand) */}
+      <section className="house-card-emerald relative overflow-hidden bg-slate-950 text-white">
         <img
           src={GAME_WORLD_CROPS.mazeRunner.image}
           alt={GAME_WORLD_CROPS.mazeRunner.title}
@@ -480,7 +480,7 @@ export function AlgorithmMazeRunnerGame({
                   onClick={() => selectWorld(idx)}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition-all whitespace-nowrap ${
                     active
-                      ? 'bg-[#2554D4] text-white shadow-sm ring-1 ring-sky-300'
+                      ? 'bg-[#2554D4] text-white shadow-sm ring-1 ring-blue-300'
                       : 'bg-white/10 text-slate-200 hover:bg-white/20'
                   }`}
                 >
@@ -491,7 +491,7 @@ export function AlgorithmMazeRunnerGame({
             })}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase text-cyan-200">Live Drive:</span>
+            <span className="font-mono text-[10px] font-bold uppercase text-blue-200">Live Drive:</span>
             {(
               [
                 { label: '↺ Left', cmd: 'LEFT' as const },
@@ -546,7 +546,7 @@ export function AlgorithmMazeRunnerGame({
                     });
                   }
                 }}
-                className="rounded-lg border border-cyan-300/40 bg-cyan-500/20 px-2 py-1 text-[11px] font-extrabold text-cyan-100 hover:bg-cyan-500/35 disabled:opacity-45"
+                className="rounded-lg border border-blue-300/40 bg-[#EEF3FF]0/20 px-2 py-1 text-[11px] font-extrabold text-blue-100 hover:bg-[#EEF3FF]0/35 disabled:opacity-45"
               >
                 {step.label}
               </button>
@@ -594,7 +594,7 @@ export function AlgorithmMazeRunnerGame({
               {/* 6x6 Translucent Oasis Mosaic Grid */}
               <div
                 className={`relative grid grid-cols-6 gap-1.5 sm:gap-2 w-full max-w-[400px] rounded-2xl border-2 border-amber-300/60 bg-slate-950/55 p-2 sm:p-2.5 backdrop-blur-[3px] shadow-[0_14px_40px_rgba(2,6,23,0.75)] transition-transform ${
-                  bumpFlash ? 'ring-4 ring-rose-500 scale-[0.985]' : ''
+                  bumpFlash ? 'ring-4 ring-red-500 scale-[0.985]' : ''
                 }`}
               >
                 {Array.from({ length: 36 }).map((_, idx) => {
@@ -617,7 +617,7 @@ export function AlgorithmMazeRunnerGame({
                           : isGoal
                             ? 'border-emerald-300/90 bg-emerald-950/60 shadow-[inset_0_0_14px_rgba(52,211,153,0.45)]'
                             : isVisited
-                              ? 'border-sky-300/65 bg-sky-500/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.35)]'
+                              ? 'border-blue-300/65 bg-[#EEF3FF]0/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.35)]'
                               : 'border-amber-100/25 bg-amber-950/35'
                       }`}
                     >
@@ -635,7 +635,7 @@ export function AlgorithmMazeRunnerGame({
 
                       {/* Visited Energy Trail Dot */}
                       {isVisited && !isBot && !isGoal && !hasCrystal && !isStart && (
-                        <span className="h-2 w-2 rounded-full bg-sky-300 shadow-[0_0_8px_#38BDF8]" />
+                        <span className="h-2 w-2 rounded-full bg-blue-300 shadow-[0_0_8px_#38BDF8]" />
                       )}
 
                       {/* Sculpted Obstacle Graphic */}
@@ -661,7 +661,7 @@ export function AlgorithmMazeRunnerGame({
                           {/* Circular Rover Chassis with Bespoke 3D Hero Portrait */}
                           <div
                             className={`h-[84%] w-[84%] overflow-hidden rounded-full border-2 shadow-[0_0_16px_rgba(56,189,248,0.9)] ${
-                              bumpFlash ? 'border-rose-400' : 'border-amber-300'
+                              bumpFlash ? 'border-red-400' : 'border-amber-300'
                             }`}
                           >
                             <img
@@ -732,8 +732,8 @@ export function AlgorithmMazeRunnerGame({
         <div className="lg:col-span-5 rounded-2xl border-2 border-slate-700 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 p-4 sm:p-5 text-white shadow-xl flex flex-col justify-between gap-4">
           <div className="space-y-4">
             {/* Mission Briefing Box */}
-            <div className="rounded-xl border border-sky-400/35 bg-sky-950/50 p-3 space-y-1">
-              <p className="text-[11px] font-extrabold text-sky-300">Mission Clue</p>
+            <div className="rounded-xl border border-blue-400/35 bg-[#0D1A3B]/50 p-3 space-y-1">
+              <p className="text-[11px] font-extrabold text-blue-300">Mission Clue</p>
               <p className="text-xs leading-relaxed text-slate-200">{level.hint}</p>
             </div>
 
@@ -769,7 +769,7 @@ export function AlgorithmMazeRunnerGame({
                   type="button"
                   disabled={running || queue.length >= 20}
                   onClick={() => addCmd('LEFT')}
-                  className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-sky-400/50 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-sky-100 hover:bg-slate-700 disabled:opacity-45"
+                  className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-blue-400/50 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-blue-100 hover:bg-slate-700 disabled:opacity-45"
                 >
                   <ArrowLeft className="h-4 w-4 shrink-0" />
                   <span>Turn Left</span>
@@ -778,7 +778,7 @@ export function AlgorithmMazeRunnerGame({
                   type="button"
                   disabled={running || queue.length >= 20}
                   onClick={() => addCmd('RIGHT')}
-                  className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-sky-400/50 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-sky-100 hover:bg-slate-700 disabled:opacity-45"
+                  className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-blue-400/50 bg-slate-800/90 px-3 py-2.5 text-xs font-extrabold text-blue-100 hover:bg-slate-700 disabled:opacity-45"
                 >
                   <ArrowRight className="h-4 w-4 shrink-0" />
                   <span>Turn Right</span>
@@ -804,7 +804,7 @@ export function AlgorithmMazeRunnerGame({
               <div className="min-h-[118px] max-h-[168px] overflow-y-auto rounded-xl border-2 border-slate-700 bg-slate-950/90 p-2.5 flex flex-wrap gap-1.5 content-start">
                 {queue.length === 0 ? (
                   <div className="w-full py-6 text-center text-xs text-slate-400">
-                    Tap <strong className="text-sky-300">Forward</strong>, <strong className="text-sky-300">Turn Left</strong>, or <strong className="text-amber-300">Repeat 2×</strong> to queue your rover commands!
+                    Tap <strong className="text-blue-300">Forward</strong>, <strong className="text-blue-300">Turn Left</strong>, or <strong className="text-amber-300">Repeat 2×</strong> to queue your rover commands!
                   </div>
                 ) : (
                   queue.map((c, i) => {
@@ -822,7 +822,7 @@ export function AlgorithmMazeRunnerGame({
                         className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-extrabold transition-all ${
                           isExecuting
                             ? 'border-amber-300 bg-amber-400 text-slate-950 scale-105 shadow-[0_0_14px_rgba(250,204,21,0.9)]'
-                            : `${CMD_META[c].cls} hover:border-rose-400`
+                            : `${CMD_META[c].cls} hover:border-red-400`
                         }`}
                       >
                         {i + 1}. {CMD_META[c].short}
@@ -1081,7 +1081,7 @@ export function PhishOrSafeGame({
         <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-rose-300/60 bg-rose-500/25 px-2 py-0.5 text-[10px] font-extrabold text-rose-100">
+              <span className="rounded-lg border border-red-300/60 bg-[#FFF1EE]0/25 px-2 py-0.5 text-[10px] font-extrabold text-red-100">
                 {card.wave}
               </span>
               <span className="text-[11px] font-bold text-amber-200">
@@ -1094,12 +1094,12 @@ export function PhishOrSafeGame({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-rose-400/60 bg-slate-950/80 px-2.5 py-1.5 text-rose-200">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-red-400/60 bg-slate-950/80 px-2.5 py-1.5 text-red-200">
               {Array.from({ length: 3 }).map((_, i) => (
                 <Heart
                   key={i}
                   className={`h-3.5 w-3.5 ${
-                    i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-600'
+                    i < shields ? 'fill-red-500 text-red-400' : 'text-slate-600'
                   }`}
                 />
               ))}
@@ -1113,7 +1113,7 @@ export function PhishOrSafeGame({
               {score} · Best {liveBest}
             </span>
             {streak >= 2 && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-orange-400/70 bg-orange-500/30 px-2.5 py-1.5 text-orange-100">
+              <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/70 bg-amber-500/30 px-2.5 py-1.5 text-amber-100">
                 <Flame className="h-3.5 w-3.5 text-amber-300" />
                 ×{streak}
               </span>
@@ -1205,10 +1205,10 @@ export function PhishOrSafeGame({
               </div>
 
               {/* Live Animated Radar Conveyor Track */}
-              <div className="rounded-xl border border-cyan-400/35 bg-slate-950/85 px-3 py-2 space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-mono font-bold text-cyan-200">
+              <div className="rounded-xl border border-blue-400/35 bg-slate-950/85 px-3 py-2 space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-mono font-bold text-blue-200">
                   <span>INCOMING RADAR</span>
-                  <span className={packetPos > 70 ? 'text-rose-300 animate-pulse' : 'text-amber-200'}>
+                  <span className={packetPos > 70 ? 'text-red-300 animate-pulse' : 'text-amber-200'}>
                     {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL!'}
                   </span>
                 </div>
@@ -1216,8 +1216,8 @@ export function PhishOrSafeGame({
                   <div
                     className={`h-full rounded-full transition-all duration-100 ${
                       packetPos > 70
-                        ? 'bg-gradient-to-r from-amber-400 to-rose-500'
-                        : 'bg-gradient-to-r from-emerald-400 to-sky-400'
+                        ? 'bg-gradient-to-r from-amber-400 to-[#FFF1EE]0'
+                        : 'bg-gradient-to-r from-emerald-400 to-blue-400'
                     }`}
                     style={{ width: `${Math.min(100, packetPos)}%` }}
                   />
@@ -1228,14 +1228,14 @@ export function PhishOrSafeGame({
               </div>
 
               {/* Incoming Message Card */}
-              <div className="rounded-2xl border-2 border-sky-400/50 bg-slate-900/90 p-4 sm:p-5 space-y-3 shadow-[0_12px_36px_rgba(2,6,23,0.75)] backdrop-blur-md">
+              <div className="rounded-2xl border-2 border-blue-400/50 bg-slate-900/90 p-4 sm:p-5 space-y-3 shadow-[0_12px_36px_rgba(2,6,23,0.75)] backdrop-blur-md">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-500/20 text-amber-300">
                       <ShieldAlert className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold text-sky-300">FROM</p>
+                      <p className="text-[10px] font-bold text-blue-300">FROM</p>
                       <p className="font-mono text-xs sm:text-sm font-extrabold text-white break-words [overflow-wrap:anywhere]">
                         {card.sender}
                       </p>
@@ -1277,13 +1277,13 @@ export function PhishOrSafeGame({
                   className={`rounded-xl border-2 px-4 py-3 text-xs sm:text-sm font-bold flex items-start gap-2.5 backdrop-blur-md ${
                     feedback.ok
                       ? 'border-emerald-400/70 bg-emerald-950/80 text-emerald-100'
-                      : 'border-rose-400/70 bg-rose-950/80 text-rose-100'
+                      : 'border-red-400/70 bg-[#4A1208]/80 text-red-100'
                   }`}
                 >
                   {feedback.ok ? (
                     <ShieldCheck className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
                   ) : (
-                    <ShieldAlert className="h-5 w-5 text-rose-300 shrink-0 mt-0.5" />
+                    <ShieldAlert className="h-5 w-5 text-red-300 shrink-0 mt-0.5" />
                   )}
                   <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
                     {feedback.text}
@@ -1403,8 +1403,8 @@ export function BinaryBlitzGame({
     <div className="space-y-4 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Binary Switches Top HUD */}
-      <section className="house-card-green relative overflow-hidden bg-slate-950 text-white">
+      {/* Binary Switches Top HUD (Marigold Data · Data & Information Strand) */}
+      <section className="house-card-marigold relative overflow-hidden bg-slate-950 text-white">
         <img
           src={BINARY_BLITZ_ARENA_BG}
           alt="Binary switchboard backdrop"
@@ -1415,12 +1415,12 @@ export function BinaryBlitzGame({
 
         <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-emerald-300/80 bg-emerald-500/20 text-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.45)]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#D98A16]/85 bg-[#D98A16]/20 text-amber-200 shadow-[0_0_16px_rgba(217,138,22,0.45)]">
               <Cpu className="h-6 w-6" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border border-emerald-300/60 bg-emerald-500/25 px-2 py-0.5 text-[10px] font-extrabold text-emerald-100">
+                <span className="rounded-lg border border-[#D98A16]/70 bg-[#D98A16]/25 px-2 py-0.5 text-[10px] font-extrabold text-amber-100">
                   {waveLabel}
                 </span>
                 <span className="text-[11px] font-bold text-amber-200">
@@ -1442,8 +1442,8 @@ export function BinaryBlitzGame({
               <Trophy className="h-3.5 w-3.5 text-emerald-400" />
               {score} · Best {liveBest}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-sky-400/60 bg-slate-950/80 px-2.5 py-1.5 text-sky-200">
-              <Zap className="h-3.5 w-3.5 text-sky-300" />
+            <span className="inline-flex items-center gap-1 rounded-xl border border-blue-400/60 bg-slate-950/80 px-2.5 py-1.5 text-blue-200">
+              <Zap className="h-3.5 w-3.5 text-blue-300" />
               {solved} Charged
             </span>
             <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-blue-400/60 bg-slate-950/80 px-2.5 py-1.5 text-blue-200">
@@ -1527,7 +1527,7 @@ export function BinaryBlitzGame({
               {/* Central Holographic Quantum Core Gauge + Target & Charge Readouts */}
               <div className="grid grid-cols-3 items-center gap-3 sm:gap-5 rounded-2xl border border-emerald-400/35 bg-slate-950/75 p-4 backdrop-blur-md">
                 <div className="space-y-0.5">
-                  <p className="font-mono text-[10px] sm:text-xs font-bold text-sky-300">
+                  <p className="font-mono text-[10px] sm:text-xs font-bold text-blue-300">
                     TARGET DECIMAL
                   </p>
                   <p className="font-display text-3xl sm:text-5xl font-black text-white tabular-nums drop-shadow">
@@ -1585,7 +1585,7 @@ export function BinaryBlitzGame({
                       coreFlash
                         ? 'text-amber-300'
                         : isOvercharged
-                          ? 'text-rose-400'
+                          ? 'text-red-400'
                           : 'text-emerald-300'
                     }`}
                   >
@@ -1614,7 +1614,7 @@ export function BinaryBlitzGame({
                         className={`tap-bouncy relative w-16 sm:w-20 rounded-2xl border-2 py-3 px-2 transition-all duration-200 ${
                           isOn
                             ? 'border-amber-300 bg-gradient-to-b from-emerald-500 via-emerald-600 to-emerald-800 text-white shadow-[0_0_22px_rgba(52,211,153,0.65)] -translate-y-1'
-                            : 'border-slate-600 bg-gradient-to-b from-slate-800 to-slate-900 text-slate-300 hover:border-sky-400 hover:text-white'
+                            : 'border-slate-600 bg-gradient-to-b from-slate-800 to-slate-900 text-slate-300 hover:border-blue-400 hover:text-white'
                         }`}
                       >
                         <span
@@ -1645,7 +1645,7 @@ export function BinaryBlitzGame({
                   {activeWeights.length > 0 ? activeWeights.join(' + ') : '0'} = {currentVal}₁₀
                 </span>
                 <span className="text-slate-400">·</span>
-                <span className={isOvercharged ? 'text-rose-300' : 'text-slate-200'}>
+                <span className={isOvercharged ? 'text-red-300' : 'text-slate-200'}>
                   {isOvercharged
                     ? `Overcharged by ${currentVal - target} — switch a bit OFF!`
                     : `Flip switches to match ${target} (+10 Coins each!)`}

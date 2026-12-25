@@ -121,7 +121,7 @@ export function LiveLabCockpitPanel({
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#1A3DA0] hover:bg-indigo-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#1A3DA0] hover:bg-[#DCE6FF]"
             title="Start or pause the global Lab Timer"
           >
             <Clock className="h-3.5 w-3.5" />
@@ -134,7 +134,7 @@ export function LiveLabCockpitPanel({
         <div
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-extrabold ${
             silentHandsCount > 0
-              ? 'border-[#E04E32] bg-rose-50 text-[#9A2E1A] animate-pulse'
+              ? 'border-[#E04E32] bg-[#FFF1EE] text-[#9A2E1A] animate-pulse'
               : 'border-emerald-200 bg-emerald-50 text-[#0B6650]'
           }`}
         >
@@ -174,7 +174,7 @@ export function LiveLabCockpitPanel({
               key={pupil.code}
               className={`rounded-2xl border bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-2.5 ${
                 hasHand
-                  ? 'border-2 border-[#E04E32] bg-rose-50/40'
+                  ? 'border-2 border-[#E04E32] bg-[#FFF1EE]/40'
                   : isAbsent
                     ? 'border-slate-200 opacity-60'
                     : 'border-slate-200'
@@ -552,7 +552,7 @@ export function MarkingGalleryAndGroupsPanel({
                 diffGroups.guidedSupport.map((m) => (
                   <div
                     key={m.student.code}
-                    className="rounded-xl border border-rose-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                    className="rounded-xl border border-red-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
                     <span className="font-mono text-[10px] font-bold text-[#9A2E1A] shrink-0">

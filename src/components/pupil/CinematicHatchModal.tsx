@@ -200,7 +200,7 @@ export function CinematicHatchModal({
               <>
                 <span className="text-white/25" aria-hidden="true">|</span>
                 <div className="flex items-center gap-1.5">
-                  <Gem className="h-5 w-5 text-sky-400" />
+                  <Gem className="h-5 w-5 text-blue-400" />
                   <span className="font-mono text-lg font-extrabold">+{bird.gemValue}</span>
                   <span className="text-xs text-slate-300">Gems</span>
                 </div>

@@ -986,7 +986,7 @@ class WhitePaperPdfWriter {
       if (text && text.length > 1) {
         if (cls.includes('bg-emerald-50')) {
           this.drawCallout(text, 'emerald');
-        } else if (cls.includes('bg-indigo-50')) {
+        } else if (cls.includes('bg-[#EEF3FF]')) {
           this.drawCallout(text, 'indigo');
         } else if (cls.includes('bg-amber-50')) {
           this.drawCallout(text, 'amber');

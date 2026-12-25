@@ -104,12 +104,12 @@ const AID_CATEGORY_META: Record<
   },
   'visual-walkthrough': {
     badge: 'Visual Walkthrough',
-    accent: 'border-sky-300 bg-sky-50 text-sky-900',
+    accent: 'border-blue-300 bg-[#EEF3FF] text-[#1A3DA0]',
     defaultNote: 'Follow this visual walkthrough to spot the key pattern in today’s task.',
   },
   'stretch-challenge': {
     badge: 'Greater Depth',
-    accent: 'border-indigo-300 bg-indigo-50 text-indigo-900',
+    accent: 'border-blue-300 bg-[#EEF3FF] text-[#1A3DA0]',
     defaultNote: 'You are secure on today’s WALT — try this Greater Depth extension challenge!',
   },
   'parent-home-guide': {
@@ -454,7 +454,7 @@ export function TeacherPlanningTab({
       <section className="studio-card overflow-hidden p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-800 break-words">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#1A3DA0] break-words">
               Teacher Planning &amp; Teaching Weeks Control · Full Year Overview
             </p>
             <h1 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
@@ -493,8 +493,8 @@ export function TeacherPlanningTab({
                 onClick={() => setSelectedYear(yg)}
                 className={`rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition-colors ${
                   selectedYear === yg
-                    ? 'border-indigo-950 bg-indigo-800 text-white'
-                    : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400 hover:bg-indigo-50'
+                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400 hover:bg-[#EEF3FF]'
                 }`}
               >
                 {yg}
@@ -512,8 +512,8 @@ export function TeacherPlanningTab({
                 onClick={() => setSelectedTerm(t.id)}
                 className={`rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition-colors ${
                   selectedTerm === t.id
-                    ? 'border-indigo-950 bg-indigo-800 text-white'
-                    : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-400 hover:bg-indigo-50'
+                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400 hover:bg-[#EEF3FF]'
                 }`}
               >
                 <span>{t.shortLabel}</span>
@@ -529,7 +529,7 @@ export function TeacherPlanningTab({
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
             <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 whitespace-nowrap shrink-0">
-              <CalendarDays className="h-4 w-4 text-indigo-800 shrink-0" />
+              <CalendarDays className="h-4 w-4 text-[#1A3DA0] shrink-0" />
               Pupil Release Control
             </span>
             <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-300 bg-white p-1 w-full sm:w-auto sm:min-w-[280px]">
@@ -538,7 +538,7 @@ export function TeacherPlanningTab({
                 onClick={() => dataService.updateScheduleSettings({ unlockMode: 'calendar-auto' })}
                 className={`h-8 w-full rounded-md px-2.5 text-xs font-bold transition-colors whitespace-nowrap truncate ${
                   schedule.unlockMode === 'calendar-auto'
-                    ? 'bg-indigo-800 text-white shadow-xs'
+                    ? 'bg-[#2554D4] text-white shadow-xs'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -554,7 +554,7 @@ export function TeacherPlanningTab({
                 }
                 className={`h-8 w-full rounded-md px-2.5 text-xs font-bold transition-colors whitespace-nowrap truncate ${
                   schedule.unlockMode === 'manual'
-                    ? 'bg-indigo-800 text-white shadow-xs'
+                    ? 'bg-[#2554D4] text-white shadow-xs'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
@@ -567,7 +567,7 @@ export function TeacherPlanningTab({
             <div className="space-y-2.5 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium whitespace-nowrap">
-                  <Clock className="h-3.5 w-3.5 text-indigo-700 shrink-0" />
+                  <Clock className="h-3.5 w-3.5 text-[#1A3DA0] shrink-0" />
                   <span>
                     Active Date: <strong>{formatShortQatarDate(refDate.isoDate)}</strong>
                     {refDate.isSimulated ? ' (Preview)' : ` (${refDate.localTimeLabel})`}
@@ -606,8 +606,8 @@ export function TeacherPlanningTab({
                     }
                     className={`h-8 w-full rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap truncate ${
                       schedule.simulatedDate === preset.iso
-                        ? 'border-indigo-800 bg-indigo-800 text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-indigo-50'
+                        ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
                     }`}
                   >
                     {preset.label}
@@ -633,7 +633,7 @@ export function TeacherPlanningTab({
               </label>
               <label className="flex items-center justify-between sm:justify-end gap-2 font-semibold text-slate-800">
                 <span className="whitespace-nowrap">
-                  Unlocked: <strong className="text-indigo-800 tabular-nums">Wk {manualWeekCap}</strong> / 12
+                  Unlocked: <strong className="text-[#1A3DA0] tabular-nums">Wk {manualWeekCap}</strong> / 12
                 </span>
                 <input
                   type="range"
@@ -647,7 +647,7 @@ export function TeacherPlanningTab({
                       Number(e.target.value)
                     )
                   }
-                  className="w-28 accent-indigo-800"
+                  className="w-28 accent-[#1A3DA0]"
                 />
               </label>
             </div>
@@ -669,7 +669,7 @@ export function TeacherPlanningTab({
           <div className="flex items-center justify-between gap-2 border-b border-slate-200 pb-3">
             <div className="min-w-0">
               <h2 className="font-display text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <Calendar className="h-4 w-4 text-indigo-800 shrink-0" />
+                <Calendar className="h-4 w-4 text-[#1A3DA0] shrink-0" />
                 <span className="truncate">
                   {selectedYear} · {selectedTerm} Weeks
                 </span>
@@ -719,8 +719,8 @@ export function TeacherPlanningTab({
                   key={slot.week.id}
                   className={`rounded-xl border-2 p-2.5 transition-all ${
                     isSelected
-                      ? 'border-indigo-800 bg-indigo-50/80 shadow-xs'
-                      : 'border-slate-200 bg-white hover:border-indigo-300'
+                      ? 'border-[#1A3DA0] bg-[#EEF3FF]/80 shadow-xs'
+                      : 'border-slate-200 bg-white hover:border-blue-300'
                   }`}
                 >
                   <button
@@ -729,7 +729,7 @@ export function TeacherPlanningTab({
                     className="w-full text-left"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-extrabold text-indigo-900">
+                      <span className="text-[11px] font-extrabold text-[#1A3DA0]">
                         {slot.week.label} · {slot.week.dateRangeLabel}
                       </span>
                       <span
@@ -737,7 +737,7 @@ export function TeacherPlanningTab({
                           slot.status === 'current'
                             ? 'bg-emerald-100 text-emerald-900'
                             : slot.status === 'unlocked'
-                              ? 'bg-sky-100 text-sky-900'
+                              ? 'bg-[#DCE6FF] text-[#1A3DA0]'
                               : 'bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -803,7 +803,7 @@ export function TeacherPlanningTab({
                         slot.overrideApplied === 'unlocked'
                           ? 'border-emerald-400 bg-emerald-50 text-emerald-900'
                           : slot.overrideApplied === 'locked'
-                            ? 'border-rose-400 bg-rose-50 text-rose-900'
+                            ? 'border-red-400 bg-[#FFF1EE] text-[#B2361F]'
                             : 'border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
@@ -836,7 +836,7 @@ export function TeacherPlanningTab({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                      <span className="font-bold text-indigo-800">
+                      <span className="font-bold text-[#1A3DA0]">
                         {selectedYear} · {selectedTerm} · {selectedSlot.week.label}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -870,7 +870,7 @@ export function TeacherPlanningTab({
                             className={`h-8 min-w-[48px] rounded-lg border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
                               isLiveHere
                                 ? 'border-emerald-700 bg-emerald-600 text-white'
-                                : 'border-slate-300 bg-white text-slate-800 hover:border-indigo-500 hover:bg-indigo-50'
+                                : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
                             }`}
                             title={
                               isLiveHere
@@ -885,7 +885,7 @@ export function TeacherPlanningTab({
                       <button
                         type="button"
                         onClick={handleActivateForAllYearClasses}
-                        className="h-8 rounded-lg border border-indigo-300 bg-indigo-50 px-2.5 text-xs font-bold text-indigo-900 hover:bg-indigo-100 whitespace-nowrap"
+                        className="h-8 rounded-lg border border-blue-300 bg-[#EEF3FF] px-2.5 text-xs font-bold text-[#1A3DA0] hover:bg-[#DCE6FF] whitespace-nowrap"
                       >
                         All {selectedYear}
                       </button>
@@ -940,7 +940,7 @@ export function TeacherPlanningTab({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                       <div>
                         <h3 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-                          <Edit3 className="h-4 w-4 text-indigo-800" />
+                          <Edit3 className="h-4 w-4 text-[#1A3DA0]" />
                           <span>Edit Week’s Lesson, WALT/WILF &amp; Exceeding Challenge</span>
                         </h3>
                         <p className="text-xs text-slate-500">
@@ -992,7 +992,7 @@ export function TeacherPlanningTab({
                       <div className="grid grid-cols-1 gap-2">
                         {editObjectivesList.map((txt, idx) => (
                           <div key={idx} className="flex items-center gap-2">
-                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-extrabold text-indigo-900">
+                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DCE6FF] text-xs font-extrabold text-[#1A3DA0]">
                               {idx + 1}
                             </span>
                             <input
@@ -1041,7 +1041,7 @@ export function TeacherPlanningTab({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <h3 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-                          <PlayCircle className="h-4 w-4 text-indigo-800" />
+                          <PlayCircle className="h-4 w-4 text-[#1A3DA0]" />
                           <span>
                             Interactive Verification Activity ({selectedLesson.gameType.toUpperCase()} · {selectedLesson.gameData.length} items)
                           </span>
@@ -1058,7 +1058,7 @@ export function TeacherPlanningTab({
                           key={item.id}
                           className="flex flex-col h-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs space-y-2"
                         >
-                          <div className="font-bold text-indigo-900">Item {idx + 1}</div>
+                          <div className="font-bold text-[#1A3DA0]">Item {idx + 1}</div>
                           {isQuizQuestion(item) && (
                             <>
                               <p className="font-semibold text-slate-900">{item.prompt}</p>
@@ -1085,7 +1085,7 @@ export function TeacherPlanningTab({
                               <span className="font-bold text-slate-900 sm:shrink-0 sm:max-w-[44%] leading-snug">
                                 {item.left}
                               </span>
-                              <span className="hidden sm:inline shrink-0 text-indigo-700 font-bold" aria-hidden="true">
+                              <span className="hidden sm:inline shrink-0 text-[#1A3DA0] font-bold" aria-hidden="true">
                                 →
                               </span>
                               <span className="text-slate-700 sm:text-right leading-snug border-t border-slate-100 pt-1.5 sm:border-t-0 sm:pt-0">
@@ -1130,7 +1130,7 @@ export function TeacherPlanningTab({
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
                         <div>
                           <h3 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-                            <Sparkles className="h-4 w-4 text-indigo-800" />
+                            <Sparkles className="h-4 w-4 text-[#1A3DA0]" />
                             <span>Assign Differentiated Help Packs to Class or Pupils</span>
                           </h3>
                           <p className="text-xs text-slate-500">
@@ -1259,7 +1259,7 @@ export function TeacherPlanningTab({
                                 <button
                                   type="button"
                                   onClick={() => dataService.removeAssignedAid(a.id)}
-                                  className="rounded-md p-1 text-rose-600 hover:bg-rose-50"
+                                  className="rounded-md p-1 text-[#E04E32] hover:bg-[#FFF1EE]"
                                   title="Remove assigned pack"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />

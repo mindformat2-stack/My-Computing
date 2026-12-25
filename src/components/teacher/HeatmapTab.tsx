@@ -420,8 +420,8 @@ export function HeatmapTab({
                 {
                   id: 'red',
                   label: 'Eyes on Board',
-                  dot: 'bg-rose-500',
-                  active: 'bg-rose-600 text-white shadow-xs',
+                  dot: 'bg-[#FFF1EE]0',
+                  active: 'bg-[#E04E32] text-white shadow-xs',
                 },
               ] as const
             ).map((opt) => {
@@ -500,17 +500,17 @@ export function HeatmapTab({
 
       {/* Silent Hand Priority Banner with soft calm pulsing rose indicator (hidden in Projector Mode) */}
       {!projectorMode && silentHands.length > 0 && activeLesson && (
-        <div className="rounded-2xl border border-rose-300 bg-rose-50 p-4 shadow-sm">
+        <div className="rounded-2xl border border-red-300 bg-[#FFF1EE] p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500 text-white animate-pulse shadow-xs">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1EE]0 text-white animate-pulse shadow-xs">
                 <Hand className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="font-display text-sm font-bold text-rose-900">
+                <h2 className="font-display text-sm font-bold text-[#B2361F]">
                   Silent Hand Priority Queue ({silentHands.length})
                 </h2>
-                <p className="text-xs text-rose-700">
+                <p className="text-xs text-[#B2361F]">
                   These pupils quietly requested support on today’s Computing lesson.
                 </p>
               </div>
@@ -521,9 +521,9 @@ export function HeatmapTab({
             {silentHands.map((item) => (
               <div
                 key={item.studentCode}
-                className="flex items-center gap-3 rounded-xl border border-rose-200 bg-white px-3.5 py-2 shadow-xs"
+                className="flex items-center gap-3 rounded-xl border border-red-200 bg-white px-3.5 py-2 shadow-xs"
               >
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#FFF1EE]0 animate-pulse shrink-0" />
                 <div className="text-sm">
                   <button
                     type="button"
@@ -655,7 +655,7 @@ export function HeatmapTab({
                 onClick={() => setProjectorTool(item.id)}
                 className={`rounded-lg px-3.5 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   projectorTool === item.id
-                    ? 'bg-indigo-900 text-white shadow-xs'
+                    ? 'bg-[#1A3DA0] text-white shadow-xs'
                     : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                 }`}
               >
@@ -719,7 +719,7 @@ export function HeatmapTab({
                   <div className="flex flex-wrap items-center gap-4 text-xs font-bold tabular-nums">
                     <span className="text-emerald-800">✓ Green {obj.greenPct}%</span>
                     <span className="text-amber-800">~ Amber {obj.amberPct}%</span>
-                    <span className="text-rose-700">? Red {obj.redPct}%</span>
+                    <span className="text-[#B2361F]">? Red {obj.redPct}%</span>
                     {obj.unratedPct > 0 && (
                       <span className="text-slate-500">Unrated {obj.unratedPct}%</span>
                     )}
@@ -745,7 +745,7 @@ export function HeatmapTab({
                   )}
                   {obj.redPct > 0 && (
                     <div
-                      className="flex items-center justify-center bg-rose-600 text-white transition-all duration-300"
+                      className="flex items-center justify-center bg-[#E04E32] text-white transition-all duration-300"
                       style={{ width: `${obj.redPct}%` }}
                     >
                       {obj.redPct >= 10 ? `? ${obj.redPct}%` : ''}
@@ -758,14 +758,14 @@ export function HeatmapTab({
 
           {/* Anonymous Projector Mode — 2-Minute Plenary Talking Point & Anonymous Pupil Voices */}
           {plenaryInsights && (
-            <div className="rounded-2xl border-2 border-indigo-900 bg-white p-6 shadow-sm space-y-4">
+            <div className="rounded-2xl border-2 border-[#1A3DA0] bg-white p-6 shadow-sm space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-800 text-white shrink-0">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2554D4] text-white shrink-0">
                     <Lightbulb className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
                       Whole-Class Plenary Focus (Anonymous)
                     </p>
                     <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -778,14 +778,14 @@ export function HeatmapTab({
                     <div className="text-[11px] font-bold uppercase text-slate-600">
                       Class First → Best Average
                     </div>
-                    <div className="font-mono text-lg font-extrabold text-indigo-900">
+                    <div className="font-mono text-lg font-extrabold text-[#1A3DA0]">
                       {plenaryInsights.averageFirstPct}% → {plenaryInsights.averageBestPct}%
                     </div>
                   </div>
                 )}
               </div>
 
-              <p className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-5 py-4 text-base font-semibold leading-relaxed text-slate-900">
+              <p className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-5 py-4 text-base font-semibold leading-relaxed text-slate-900">
                 {plenaryInsights.talkingPoint}
               </p>
 
@@ -888,7 +888,7 @@ export function HeatmapTab({
                 onClick={() => setSortByPriority((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   sortByPriority
-                    ? 'border-rose-300 bg-rose-50 text-rose-900'
+                    ? 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
                     : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -904,7 +904,7 @@ export function HeatmapTab({
                 Misconception Alert
               </span>
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-indigo-700" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#1A3DA0]" />
                 Lab Mentor
               </span>
             </div>
@@ -972,7 +972,7 @@ export function HeatmapTab({
                             <button
                               type="button"
                               onClick={() => onOpenStudentProfile?.(pupil.code, activeLesson.id)}
-                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-white animate-pulse shrink-0 hover:bg-rose-600"
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FFF1EE]0 text-white animate-pulse shrink-0 hover:bg-[#E04E32]"
                               title="Silent Hand raised — click to open pupil profile"
                             >
                               <Hand className="h-3 w-3" />
@@ -1043,7 +1043,7 @@ export function HeatmapTab({
                                 score.bestScorePct >= 80
                                   ? 'text-emerald-700'
                                   : score.bestScorePct < 60
-                                    ? 'text-rose-700'
+                                    ? 'text-[#B2361F]'
                                     : 'text-amber-800'
                               }
                             >
@@ -1051,7 +1051,7 @@ export function HeatmapTab({
                             </span>
                             {score.exceedingComplete && (
                               <Diamond
-                                className="h-3.5 w-3.5 text-indigo-600"
+                                className="h-3.5 w-3.5 text-[#2554D4]"
                                 aria-label="Exceeding Boss Challenge complete"
                               />
                             )}
@@ -1163,7 +1163,7 @@ export function HeatmapTab({
                             }
                             className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors whitespace-nowrap ${
                               teacherNote?.note || reflection
-                                ? 'border-indigo-500 bg-indigo-100 text-indigo-950 hover:bg-indigo-200'
+                                ? 'border-blue-500 bg-[#DCE6FF] text-[#1A3DA0] hover:bg-blue-200'
                                 : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-slate-600 hover:bg-slate-200'
                             }`}
                           >
@@ -1188,7 +1188,7 @@ export function HeatmapTab({
         <section className="studio-card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-800 shrink-0">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#1A3DA0] shrink-0">
                 <Lightbulb className="h-4 w-4" />
               </div>
               <div>
@@ -1207,7 +1207,7 @@ export function HeatmapTab({
                 onClick={() => setAnonymiseReflections((prev) => !prev)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   anonymiseReflections
-                    ? 'border-indigo-800 bg-indigo-800 text-white hover:bg-indigo-900'
+                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white hover:bg-[#1A3DA0]'
                     : 'border-slate-400 bg-slate-100 text-slate-900 hover:border-slate-700 hover:bg-slate-200'
                 }`}
               >
@@ -1219,8 +1219,8 @@ export function HeatmapTab({
 
           <div className="p-6 space-y-5">
             {/* 2-Minute Plenary Talking Point */}
-            <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-4">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+            <div className="rounded-xl border border-blue-200/80 bg-[#EEF3FF]/50 p-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
                 Suggested 2-Minute Plenary Talking Point
               </div>
               <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-900">
@@ -1234,11 +1234,11 @@ export function HeatmapTab({
               <div className="studio-panel p-4 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-semibold text-slate-600">
                   <span className="inline-flex items-center gap-1.5">
-                    <Target className="h-3.5 w-3.5 text-rose-600" />
+                    <Target className="h-3.5 w-3.5 text-[#E04E32]" />
                     Hardest Objective
                   </span>
                   {plenaryInsights.hardestObjective && (
-                    <span className="font-mono font-bold text-rose-700 tabular-nums">
+                    <span className="font-mono font-bold text-[#B2361F] tabular-nums">
                       {plenaryInsights.hardestObjective.redAndAmberPct}% R/A
                     </span>
                   )}
@@ -1278,7 +1278,7 @@ export function HeatmapTab({
                   </div>
                   <div className="h-8 w-px bg-slate-200" />
                   <div>
-                    <div className="font-mono text-2xl font-extrabold text-indigo-800">
+                    <div className="font-mono text-2xl font-extrabold text-[#1A3DA0]">
                       {plenaryInsights.underconfidentCount}
                     </div>
                     <div className="text-[11px] font-medium text-slate-500">
@@ -1355,7 +1355,7 @@ export function HeatmapTab({
           >
             <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-6 py-3.5">
               <div className="min-w-0">
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
                   <Users className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Smart Lab Pairing · {selectedClass}</span>
                 </div>
@@ -1378,10 +1378,10 @@ export function HeatmapTab({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-indigo-700" />
+                    <ShieldCheck className="h-4 w-4 text-[#1A3DA0]" />
                     1:1 Lab Mentor ↔ Peer Pairs
                   </h3>
-                  <span className="font-mono text-xs font-semibold text-indigo-800 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-[#1A3DA0] tabular-nums">
                     {pairingPlan.mentorPairs.length} pair{pairingPlan.mentorPairs.length === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -1395,7 +1395,7 @@ export function HeatmapTab({
                     {pairingPlan.mentorPairs.map(({ mentor, mentee, focusReason }) => (
                       <div
                         key={`${mentor.code}_${mentee.code}`}
-                        className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-2"
+                        className="rounded-xl border border-blue-200 bg-[#EEF3FF]/40 p-4 space-y-2"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-sm">
@@ -1423,10 +1423,10 @@ export function HeatmapTab({
               <div className="space-y-3 border-t border-slate-100 pt-5">
                 <div className="flex items-center justify-between">
                   <h3 className="font-display text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Hand className="h-4 w-4 text-rose-600" />
+                    <Hand className="h-4 w-4 text-[#E04E32]" />
                     {SCHOOL_INFO.teacherName}’s Guided Table
                   </h3>
-                  <span className="font-mono text-xs font-semibold text-rose-700 tabular-nums">
+                  <span className="font-mono text-xs font-semibold text-[#B2361F] tabular-nums">
                     {pairingPlan.guidedTable.length} pupil{pairingPlan.guidedTable.length === 1 ? '' : 's'}
                   </span>
                 </div>
@@ -1440,11 +1440,11 @@ export function HeatmapTab({
                     {pairingPlan.guidedTable.map(({ student, reason }) => (
                       <div
                         key={student.code}
-                        className="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-3"
+                        className="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-[#FFF1EE]/60 px-4 py-3"
                       >
                         <div>
                           <div className="text-sm font-bold text-slate-900">{student.displayName}</div>
-                          <div className="text-xs text-rose-800">{reason}</div>
+                          <div className="text-xs text-[#B2361F]">{reason}</div>
                         </div>
                         <span className="font-mono text-[11px] font-semibold text-slate-500 shrink-0">
                           {student.code}
@@ -1590,7 +1590,7 @@ function HeatmapRagCell({
   }
 
   const map = {
-    red: { cls: 'bg-rose-500 text-white', symbol: '?', title: 'Red — Needs help' },
+    red: { cls: 'bg-[#FFF1EE]0 text-white', symbol: '?', title: 'Red — Needs help' },
     amber: { cls: 'bg-amber-400 text-slate-950', symbol: '~', title: 'Amber — Getting there' },
     green: { cls: 'bg-emerald-500 text-white', symbol: '✓', title: 'Green — Got it' },
   }[rating];

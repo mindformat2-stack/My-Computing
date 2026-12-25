@@ -34,7 +34,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       realToolName: 'BBC micro:bit v2 (MakeCode)',
       headerBg: 'bg-slate-900',
       headerText: 'text-white',
-      accentDot: 'bg-rose-500',
+      accentDot: 'bg-[#FFF1EE]0',
       calloutBadge: 'Hardware PCB · 5×5 Red LEDs · Gold Pins 0, 1, 2, 3V, GND',
       diagramKind: 'microbit',
       labelledParts: [
@@ -70,7 +70,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       realToolName: 'Browser Viewport + HTML Code Editor',
       headerBg: 'bg-slate-800',
       headerText: 'text-slate-100',
-      accentDot: 'bg-sky-400',
+      accentDot: 'bg-blue-400',
       calloutBadge: 'https://my-ks2-site.edu · Live DOM Tags & Link Safety Check',
       diagramKind: 'browser',
       labelledParts: [
@@ -104,9 +104,9 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       id: 'cad',
       chromeLabel: '3D CAD Workplane · Isometric Millimetre Grid',
       realToolName: 'Tinkercad-Style 3D Modelling Studio',
-      headerBg: 'bg-sky-900',
-      headerText: 'text-sky-50',
-      accentDot: 'bg-cyan-300',
+      headerBg: 'bg-[#1A3DA0]',
+      headerText: 'text-blue-50',
+      accentDot: 'bg-blue-300',
       calloutBadge: 'Workplane (mm) · Solid & Hole Primitives · Group / Align',
       diagramKind: 'cad',
       labelledParts: [
@@ -140,9 +140,9 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       id: 'datalogger',
       chromeLabel: 'Handheld Digital Data Logger · Live Sensor Pod',
       realToolName: 'KS2 Science & Computing Data Logger',
-      headerBg: 'bg-teal-900',
-      headerText: 'text-teal-50',
-      accentDot: 'bg-teal-300',
+      headerBg: 'bg-[#0B6650]',
+      headerText: 'text-emerald-50',
+      accentDot: 'bg-emerald-300',
       calloutBadge: 'Light (lux) · Sound (dB) · Temperature (°C) · Timed Logging',
       diagramKind: 'datalogger',
       labelledParts: [
@@ -158,8 +158,8 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       id: 'scratch',
       chromeLabel: 'Visual Block Programming Studio · Script & Stage',
       realToolName: unit.softwareTool || 'Scratch 3.0 / Logo Environment',
-      headerBg: 'bg-indigo-900',
-      headerText: 'text-indigo-50',
+      headerBg: 'bg-[#1A3DA0]',
+      headerText: 'text-blue-50',
       accentDot: 'bg-amber-400',
       calloutBadge: 'Events · Motion · Control Loops · Variables · Live Stage',
       diagramKind: 'scratch',
@@ -302,7 +302,7 @@ export function RealWorldSimulatorFrame({ unit, children }: RealWorldSimulatorFr
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+            <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
             <span className={`h-2.5 w-2.5 rounded-full ${theme.accentDot}`} />
           </div>

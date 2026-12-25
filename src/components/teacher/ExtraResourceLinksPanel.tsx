@@ -235,7 +235,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-900">
+        <div className="rounded-xl border border-red-300 bg-[#FFF1EE] px-3.5 py-2 text-xs font-bold text-[#B2361F]">
           {error}
         </div>
       )}
@@ -484,7 +484,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
                       {item.category}
                     </span>
                     {item.uploadedFileName && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 border border-teal-200 px-2 py-0.5 text-[10px] font-bold text-teal-900">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFBF6] border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-[#0B6650]">
                         <Paperclip className="h-2.5 w-2.5" />
                         Drive File{item.uploadedSizeBytes ? ` · ${formatFileSize(item.uploadedSizeBytes)}` : ''}
                       </span>
@@ -532,7 +532,7 @@ export function ExtraResourceLinksPanel({ teacherName = 'Teacher' }: ExtraResour
                       setNotice(`Removed resource "${item.title}".`);
                       window.setTimeout(() => setNotice(null), 2500);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-800 hover:bg-rose-100"
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2.5 py-1.5 text-[11px] font-bold text-[#B2361F] hover:bg-[#FFE1DA]"
                   >
                     <Trash2 className="h-3 w-3" />
                     Remove

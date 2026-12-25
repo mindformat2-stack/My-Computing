@@ -137,12 +137,12 @@ export function PupilTeacherMessageModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Header */}
-        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-indigo-50/75 px-4 py-3">
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-[#EEF3FF]/75 px-4 py-3">
           <div className="min-w-0">
             <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
               Message {teacherProfile.displayName}
             </h2>
-            <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-800">
+            <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1A3DA0]">
               <Lock className="h-3 w-3 shrink-0" />
               <span>Private · Teacher only</span>
             </p>
@@ -161,7 +161,7 @@ export function PupilTeacherMessageModal({
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/70 px-3.5 sm:px-5 py-3.5 space-y-3">
           {threadMessages.length === 0 ? (
             <div className="house-placeholder-empty flex h-full min-h-[160px] flex-col items-center justify-center p-5 text-center space-y-1.5">
-              <MessageSquare className="h-6 w-6 text-indigo-400" />
+              <MessageSquare className="h-6 w-6 text-blue-400" />
               <p className="text-sm font-bold text-slate-800">
                 Ask {teacherProfile.displayName} a Computing question
               </p>
@@ -180,7 +180,7 @@ export function PupilTeacherMessageModal({
                   <div
                     className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs ${
                       isStudent
-                        ? 'bg-indigo-800 text-white rounded-br-sm'
+                        ? 'bg-[#2554D4] text-white rounded-br-sm'
                         : 'border border-amber-200 bg-amber-50 text-slate-900 rounded-bl-sm'
                     }`}
                   >
@@ -333,7 +333,7 @@ export function PupilNotificationsModal({
       >
         <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Bell className="h-4 w-4 text-indigo-800 shrink-0" />
+            <Bell className="h-4 w-4 text-[#1A3DA0] shrink-0" />
             <h2 className="font-display text-base font-extrabold text-slate-900 truncate">
               Notifications
             </h2>
@@ -384,7 +384,7 @@ export function PupilNotificationsModal({
                   onClick={() => handleOpenItem(notif)}
                   className={`w-full text-left rounded-xl border p-3 transition-colors flex items-start gap-3 ${
                     isUnread
-                      ? 'border-indigo-300 bg-indigo-50/70 hover:bg-indigo-50'
+                      ? 'border-blue-300 bg-[#EEF3FF]/70 hover:bg-[#EEF3FF]'
                       : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
@@ -394,7 +394,7 @@ export function PupilNotificationsModal({
                         ? 'bg-amber-100 text-amber-800'
                         : notif.kind === 'help-pack'
                           ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-indigo-100 text-indigo-800'
+                          : 'bg-[#DCE6FF] text-[#1A3DA0]'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -405,7 +405,7 @@ export function PupilNotificationsModal({
                         {notif.title}
                       </p>
                       {isUnread && (
-                        <span className="rounded bg-indigo-800 px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                        <span className="rounded bg-[#2554D4] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
                           New
                         </span>
                       )}

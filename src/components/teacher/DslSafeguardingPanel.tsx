@@ -43,10 +43,10 @@ export function DslSafeguardingPanel() {
   };
 
   return (
-    <section className="rounded-2xl border-2 border-rose-200 bg-white p-4 space-y-3">
+    <section className="rounded-2xl border-2 border-red-200 bg-white p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFE1DA] text-[#B2361F]">
             <ShieldAlert className="h-4 w-4" />
           </span>
           <div>
@@ -60,7 +60,7 @@ export function DslSafeguardingPanel() {
         </div>
         <div className="flex items-center gap-2">
           {urgentCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#E04E32] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
               <AlertTriangle className="h-3 w-3" />
               {urgentCount} Urgent Unreviewed
             </span>
@@ -91,7 +91,7 @@ export function DslSafeguardingPanel() {
                 key={alert.id}
                 className={`rounded-xl border p-3 text-xs space-y-1.5 ${
                   isUrgent && !reviewed
-                    ? 'border-rose-400 bg-rose-50/80'
+                    ? 'border-red-400 bg-[#FFF1EE]/80'
                     : reviewed
                       ? 'border-slate-200 bg-slate-50/70'
                       : 'border-amber-300 bg-amber-50/70'
@@ -102,7 +102,7 @@ export function DslSafeguardingPanel() {
                     <span
                       className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
                         isUrgent
-                          ? 'bg-rose-600 text-white'
+                          ? 'bg-[#E04E32] text-white'
                           : alert.severity === 'tier1_redirect'
                             ? 'bg-amber-600 text-white'
                             : 'bg-blue-600 text-white'

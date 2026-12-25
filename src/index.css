@@ -24,6 +24,7 @@
 }
 
 :root {
+  color-scheme: only light;
   --studio-canvas: #f7f6f2;
   --studio-surface: #ffffff;
   --studio-subtle: #efece5;
@@ -32,12 +33,16 @@
   --ink-primary: #111827;
   --ink-secondary: #475467;
   --strand-systems: #2554d4;
+  --strand-systems-deep: #1a3da0;
   --strand-systems-tint: #eef3ff;
   --strand-media: #e04e32;
+  --strand-media-deep: #b2361f;
   --strand-media-tint: #fff1ee;
   --strand-programming: #0f8b6d;
+  --strand-programming-deep: #0b6650;
   --strand-programming-tint: #ecfbf6;
   --strand-data: #d98a16;
+  --strand-data-deep: #9a5d0a;
   --strand-data-tint: #fff8eb;
   --mc-brass: #b8893a;
 
@@ -92,7 +97,8 @@
 
 @layer base {
   html {
-    background-color: #f8fafc;
+    color-scheme: only light;
+    background-color: #f7f6f2;
   }
 
   html,
@@ -101,9 +107,10 @@
   }
 
   body {
+    color-scheme: only light;
     font-family: var(--font-sans);
     background-color: transparent;
-    color: #0f172a;
+    color: #111827;
     line-height: 1.6;
   }
 
@@ -408,26 +415,26 @@
   }
 
   .aaa-btn-blue {
-    background: linear-gradient(180deg, #3b6ef6 0%, #1d4ed8 100%);
-    border: 2px solid #1e40af;
+    background: linear-gradient(180deg, #3566e6 0%, #2554d4 100%);
+    border: 2px solid #1a3da0;
     color: #ffffff;
   }
 
   .aaa-btn-green {
-    background: linear-gradient(180deg, #16a37f 0%, #0f765c 100%);
-    border: 2px solid #065f46;
+    background: linear-gradient(180deg, #14a17e 0%, #0f8b6d 100%);
+    border: 2px solid #0b6650;
     color: #ffffff;
   }
 
   .aaa-btn-gold {
-    background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
-    border: 2px solid #b45309;
+    background: linear-gradient(180deg, #eba42b 0%, #d98a16 100%);
+    border: 2px solid #9a5d0a;
     color: #111827;
   }
 
   .aaa-btn-red {
-    background: linear-gradient(180deg, #ef5a3c 0%, #c93b1f 100%);
-    border: 2px solid #991b1b;
+    background: linear-gradient(180deg, #eb6246 0%, #e04e32 100%);
+    border: 2px solid #b2361f;
     color: #ffffff;
   }
 
@@ -784,7 +791,7 @@
 }
 
 .profile-text-cobalt-wave {
-  background: linear-gradient(90deg, #1d4ed8, #0f8b6d, #2554d4, #0ea5e9, #1d4ed8);
+  background: linear-gradient(90deg, #1a3da0, #0f8b6d, #2554d4, #0f8b6d, #1a3da0);
   background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -793,12 +800,12 @@
 }
 
 .profile-text-gold-foil {
-  background: linear-gradient(90deg, #b45309, #f59e0b, #fde047, #d97706, #b45309);
+  background: linear-gradient(90deg, #9a5d0a, #d98a16, #eba42b, #d98a16, #9a5d0a);
   background-size: 240% auto;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent !important;
-  filter: drop-shadow(0 1px 1px rgba(180, 83, 9, 0.22));
+  filter: drop-shadow(0 1px 1px rgba(154, 93, 10, 0.22));
   animation: houseTextShimmer 3.2s linear infinite;
 }
 
@@ -812,7 +819,7 @@
 }
 
 .profile-text-starlight-legend {
-  background: linear-gradient(90deg, #2554d4, #d98a16, #0f8b6d, #e04e32, #fbbf24, #2554d4);
+  background: linear-gradient(90deg, #2554d4, #d98a16, #0f8b6d, #e04e32, #d98a16, #2554d4);
   background-size: 300% auto;
   -webkit-background-clip: text;
   background-clip: text;
@@ -2154,7 +2161,7 @@ select:not(.no-glass):focus {
     opacity: 0.75;
     box-shadow:
       0 0 18px rgba(37, 84, 212, 0.65),
-      0 0 34px rgba(56, 189, 248, 0.42),
+      0 0 34px rgba(15, 139, 109, 0.36),
       0 0 48px rgba(217, 138, 22, 0.25);
   }
   50% {
@@ -2212,16 +2219,16 @@ select:not(.no-glass):focus {
 .pathway-beam-flow {
   background: linear-gradient(
     90deg,
-    #0f8b6d 0%,
-    #2554d4 35%,
-    #38bdf8 52%,
-    #d98a16 74%,
-    #0f8b6d 100%
+    #2554d4 0%,
+    #e04e32 33%,
+    #0f8b6d 66%,
+    #d98a16 88%,
+    #2554d4 100%
   );
   background-size: 200% 100%;
   box-shadow:
     0 0 12px rgba(37, 84, 212, 0.45),
-    0 0 22px rgba(56, 189, 248, 0.32);
+    0 0 22px rgba(15, 139, 109, 0.3);
   animation: pathwayBeamFlow 3.2s linear infinite;
 }
 
@@ -2235,8 +2242,8 @@ select:not(.no-glass):focus {
 .pathway-current-beacon {
   background: radial-gradient(
     circle,
-    rgba(56, 189, 248, 0.58) 0%,
-    rgba(37, 84, 212, 0.42) 48%,
+    rgba(37, 84, 212, 0.52) 0%,
+    rgba(15, 139, 109, 0.34) 48%,
     rgba(217, 138, 22, 0) 76%
   );
   animation: pathwayBeaconPulse 2.1s ease-in-out infinite;
@@ -2245,10 +2252,10 @@ select:not(.no-glass):focus {
 .pathway-current-ring {
   background: conic-gradient(
     from 0deg,
-    #38bdf8 0deg 95deg,
-    #2554d4 95deg 185deg,
-    #0f8b6d 185deg 275deg,
-    #d98a16 275deg 360deg
+    #2554d4 0deg 90deg,
+    #e04e32 90deg 180deg,
+    #0f8b6d 180deg 270deg,
+    #d98a16 270deg 360deg
   );
   animation: pathwayRingSpin 2.9s linear infinite;
 }

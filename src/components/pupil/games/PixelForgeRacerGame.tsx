@@ -48,14 +48,14 @@ interface PixelForgeRacerGameProps {
 
 const GRID_SIZE = 6;
 
-const LOWER_RULES: SelectionRule[] = [
+export const LOWER_RULES: SelectionRule[] = [
   { label: 'IF colour = EMERALD', check: (t) => t.color === 'emerald' },
   { label: 'IF number > 10', check: (t) => t.value > 10 },
   { label: 'IF colour = COBALT', check: (t) => t.color === 'cobalt' },
   { label: 'IF number < 10', check: (t) => t.value < 10 },
 ];
 
-const UPPER_RULES: SelectionRule[] = [
+export const UPPER_RULES: SelectionRule[] = [
   { label: 'IF number is EVEN AND >= 8', check: (t) => t.value % 2 === 0 && t.value >= 8 },
   { label: 'IF x >= 3 AND y <= 3', check: (t) => t.x >= 3 && t.y <= 3 },
   { label: 'IF colour = MARIGOLD OR EMERALD', check: (t) => t.color === 'marigold' || t.color === 'emerald' },
@@ -63,13 +63,84 @@ const UPPER_RULES: SelectionRule[] = [
 ];
 
 const TOKEN_STYLE: Record<PixelToken['color'], string> = {
-  cobalt: 'border-sky-300 bg-[#2554D4] text-white shadow-[0_0_16px_rgba(37,84,212,0.75)]',
+  cobalt: 'border-blue-300 bg-[#2554D4] text-white shadow-[0_0_16px_rgba(37,84,212,0.75)]',
   emerald: 'border-emerald-200 bg-[#0F8B6D] text-white shadow-[0_0_16px_rgba(15,139,109,0.75)]',
   marigold: 'border-amber-200 bg-[#D98A16] text-white shadow-[0_0_16px_rgba(217,138,22,0.75)]',
-  vermilion: 'border-rose-200 bg-[#E04E32] text-white shadow-[0_0_16px_rgba(224,78,50,0.75)]',
+  vermilion: 'border-red-200 bg-[#E04E32] text-white shadow-[0_0_16px_rgba(224,78,50,0.75)]',
 };
 
 const COLORS: PixelToken['color'][] = ['cobalt', 'emerald', 'marigold', 'vermilion'];
+
+/**
+ * Pure rule-aware token generator: always places 6 unique, non-overlapping tokens
+ * away from the Logic Bot, with at least 2 guaranteed to satisfy activeRule.check.
+ */
+export function buildPixelForgeTokenSet(
+  activeRule: SelectionRule,
+  exclude: { x: number; y: number },
+  allocateId: () => number,
+  rng: () => number = Math.random
+): PixelToken[] {
+  const used = new Set<string>([`${exclude.x},${exclude.y}`]);
+  const list: PixelToken[] = [];
+
+  const availableCells: Array<{ x: number; y: number }> = [];
+  for (let x = 0; x < GRID_SIZE; x++) {
+    for (let y = 0; y < GRID_SIZE; y++) {
+      if (!used.has(`${x},${y}`)) {
+        availableCells.push({ x, y });
+      }
+    }
+  }
+  // Fisher–Yates shuffle cells for uniform random placement without collisions
+  for (let i = availableCells.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [availableCells[i], availableCells[j]] = [availableCells[j], availableCells[i]];
+  }
+
+  const findMatchingTokenForCell = (cell: { x: number; y: number }): PixelToken | null => {
+    const startColor = Math.floor(rng() * COLORS.length);
+    const startVal = Math.floor(rng() * 19);
+    for (let ci = 0; ci < COLORS.length; ci++) {
+      const color = COLORS[(startColor + ci) % COLORS.length];
+      for (let vi = 0; vi < 19; vi++) {
+        const value = ((startVal + vi) % 19) + 1;
+        const candidate: PixelToken = { id: 0, x: cell.x, y: cell.y, value, color };
+        if (activeRule.check(candidate)) {
+          return { ...candidate, id: allocateId() };
+        }
+      }
+    }
+    return null;
+  };
+
+  // 1. Place at least 2 guaranteed matching tokens on distinct non-excluded cells
+  let matchesPlaced = 0;
+  for (let i = 0; i < availableCells.length && matchesPlaced < 2; i++) {
+    const cell = availableCells[i];
+    const key = `${cell.x},${cell.y}`;
+    if (used.has(key)) continue;
+    const matchToken = findMatchingTokenForCell(cell);
+    if (matchToken) {
+      used.add(key);
+      list.push(matchToken);
+      matchesPlaced++;
+    }
+  }
+
+  // 2. Fill remaining slots up to 6 with random tokens on distinct free cells
+  for (let i = 0; i < availableCells.length && list.length < 6; i++) {
+    const cell = availableCells[i];
+    const key = `${cell.x},${cell.y}`;
+    if (used.has(key)) continue;
+    used.add(key);
+    const color = COLORS[Math.floor(rng() * COLORS.length)];
+    const value = Math.floor(rng() * 19) + 1;
+    list.push({ id: allocateId(), x: cell.x, y: cell.y, value, color });
+  }
+
+  return list;
+}
 
 export function PixelForgeRacerGame({
   student,
@@ -106,50 +177,21 @@ export function PixelForgeRacerGame({
   const shieldsRef = useRef(3);
   const nextIdRef = useRef(1);
   const runningRef = useRef(false);
+  const scoreSavedRef = useRef(false);
 
   const liveBest = Math.max(bestScore, score);
   const currentRule = rules[ruleIdx];
 
-  const spawnTokenSet = useCallback((activeRule: SelectionRule, exclude: { x: number; y: number }) => {
-    const used = new Set<string>([`${exclude.x},${exclude.y}`]);
-    const list: PixelToken[] = [];
-    let guard = 0;
-    while (list.length < 6 && guard < 120) {
-      guard++;
-      const x = Math.floor(Math.random() * GRID_SIZE);
-      const y = Math.floor(Math.random() * GRID_SIZE);
-      const key = `${x},${y}`;
-      if (used.has(key)) continue;
-      used.add(key);
-      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-      const value = Math.floor(Math.random() * 19) + 1;
-      list.push({ id: nextIdRef.current++, x, y, value, color });
-    }
-    // Guarantee at least 2 tokens match the live rule so play is always fair & fast
-    let matches = list.filter((t) => activeRule.check(t)).length;
-    if (matches < 2) {
-      for (let i = 0; i < list.length && matches < 2; i++) {
-        if (!activeRule.check(list[i])) {
-          list[i] = {
-            ...list[i],
-            color: 'emerald',
-            value: 12,
-            x: Math.max(3, list[i].x),
-            y: Math.min(2, list[i].y),
-          };
-          if (!activeRule.check(list[i])) {
-            list[i].color = 'marigold';
-            list[i].value = 13;
-          }
-          matches++;
-        }
-      }
-    }
-    return list;
-  }, []);
+  const spawnTokenSet = useCallback(
+    (activeRule: SelectionRule, exclude: { x: number; y: number }) =>
+      buildPixelForgeTokenSet(activeRule, exclude, () => nextIdRef.current++),
+    []
+  );
 
   const saveScore = useCallback(
     (finalScore: number, celebrated: boolean) => {
+      if (scoreSavedRef.current) return;
+      scoreSavedRef.current = true;
       const coins = Math.max(12, Math.round(finalScore / 10));
       dataService.recordMiniGameReward(
         student.code,
@@ -168,6 +210,7 @@ export function PixelForgeRacerGame({
 
   const startOrRestart = useCallback(() => {
     magicSoundFx.playWaveClear();
+    scoreSavedRef.current = false;
     const startBot = { x: 1, y: 4 };
     const startRule = rules[0];
     const initTokens = spawnTokenSet(startRule, startBot);
@@ -317,20 +360,20 @@ export function PixelForgeRacerGame({
     return () => window.removeEventListener('keydown', onKey);
   }, [moveBot]);
 
+  // Handle round completion cleanly outside React state updaters
+  useEffect(() => {
+    if (!running || gameOver || timeLeft > 0) return;
+    runningRef.current = false;
+    setRunning(false);
+    setGameOver(true);
+    saveScore(scoreRef.current, scoreRef.current >= 120);
+  }, [gameOver, running, saveScore, timeLeft]);
+
   // Countdown timer & roving Glitch Drone patrol
   useEffect(() => {
     if (!running || gameOver) return;
     const secTimer = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          runningRef.current = false;
-          setRunning(false);
-          setGameOver(true);
-          saveScore(scoreRef.current, scoreRef.current >= 120);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     const droneTimer = window.setInterval(() => {
@@ -381,21 +424,21 @@ export function PixelForgeRacerGame({
     <div className="space-y-4 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Top HUD */}
-      <section className="house-card-yellow relative overflow-hidden bg-slate-950 text-white">
+      {/* Top HUD (Emerald Logic · Programming Strand) */}
+      <section className="house-card-emerald relative overflow-hidden bg-slate-950 text-white">
         <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="aaa-bevel-btn aaa-btn-gold px-3 py-2 text-xs shrink-0"
+              className="aaa-bevel-btn aaa-btn-green px-3 py-2 text-xs shrink-0"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Arcade</span>
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border border-amber-300/60 bg-amber-500/20 px-2 py-0.5 text-[10px] font-extrabold text-amber-100">
+                <span className="rounded-lg border border-[#0F8B6D]/70 bg-[#0F8B6D]/25 px-2 py-0.5 text-[10px] font-extrabold text-emerald-100">
                   {timeLeft}s Left
                 </span>
                 <span className="text-[11px] font-bold text-emerald-200">
@@ -409,12 +452,12 @@ export function PixelForgeRacerGame({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-rose-400/60 bg-slate-900/90 px-2.5 py-1.5">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-red-400/60 bg-slate-900/90 px-2.5 py-1.5">
               {Array.from({ length: 3 }).map((_, i) => (
                 <Heart
                   key={i}
                   className={`h-3.5 w-3.5 ${
-                    i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
+                    i < shields ? 'fill-red-500 text-red-400' : 'text-slate-700'
                   }`}
                 />
               ))}
@@ -424,7 +467,7 @@ export function PixelForgeRacerGame({
               {score} · Best {liveBest}
             </span>
             {streak >= 2 && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-orange-400/70 bg-orange-500/25 px-2.5 py-1.5 text-orange-100">
+              <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/70 bg-amber-500/25 px-2.5 py-1.5 text-amber-100">
                 <Flame className="h-3.5 w-3.5 text-amber-300" />×{streak}
               </span>
             )}
@@ -439,7 +482,7 @@ export function PixelForgeRacerGame({
       {/* Main Game Arena */}
       <section
         className={`relative overflow-hidden rounded-2xl border-2 bg-slate-950 p-4 sm:p-5 text-white shadow-2xl space-y-4 ${
-          hitFlash ? 'border-rose-500' : 'border-amber-400/50'
+          hitFlash ? 'border-red-500' : 'border-amber-400/50'
         }`}
       >
         <CinematicVfxCanvas
@@ -450,7 +493,7 @@ export function PixelForgeRacerGame({
         />
 
         {/* Active IF Rule Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-amber-300/60 bg-gradient-to-r from-indigo-950/90 to-slate-900/90 px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-amber-300/60 bg-gradient-to-r from-[#0D1A3B]/90 to-slate-900/90 px-4 py-2.5">
           <div className="flex items-center gap-2 min-w-0">
             <Cpu className="h-5 w-5 text-amber-300 shrink-0" />
             <span className="font-mono text-xs sm:text-sm font-black text-amber-200 break-words">
@@ -462,11 +505,11 @@ export function PixelForgeRacerGame({
           </span>
         </div>
 
-        <p className="text-center text-xs font-semibold text-sky-200">{statusNote}</p>
+        <p className="text-center text-xs font-semibold text-blue-200">{statusNote}</p>
 
         {/* Responsive 6x6 Interactive Coordinate Grid + Touch D-Pad */}
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_200px] gap-4 items-center">
-          <div className="relative mx-auto w-full max-w-[420px] aspect-square rounded-2xl border-2 border-sky-400/40 bg-slate-900/90 p-2">
+          <div className="relative mx-auto w-full max-w-[420px] aspect-square rounded-2xl border-2 border-blue-400/40 bg-slate-900/90 p-2">
             <div className="grid h-full w-full grid-cols-6 grid-rows-6 gap-1.5">
               {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
                 const x = idx % GRID_SIZE;
@@ -489,7 +532,7 @@ export function PixelForgeRacerGame({
                         moveBot(0, stepY);
                       }
                     }}
-                    className="relative flex flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950/75 hover:border-sky-400/60 transition-colors select-none"
+                    className="relative flex flex-col items-center justify-center rounded-xl border border-slate-700/80 bg-slate-950/75 hover:border-blue-400/60 transition-colors select-none"
                     aria-label={`Grid cell ${x},${y}`}
                   >
                     <span className="pointer-events-none absolute top-0.5 left-1 font-mono text-[7.5px] text-slate-600">
@@ -497,11 +540,11 @@ export function PixelForgeRacerGame({
                     </span>
 
                     {isBot ? (
-                      <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border-2 border-white bg-gradient-to-br from-sky-400 to-blue-600 text-xs font-black text-white shadow-[0_0_20px_rgba(56,189,248,0.85)]">
+                      <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border-2 border-white bg-gradient-to-br from-blue-400 to-blue-600 text-xs font-black text-white shadow-[0_0_20px_rgba(56,189,248,0.85)]">
                         BOT
                       </div>
                     ) : drone ? (
-                      <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-rose-300 bg-rose-600 text-[9px] font-black text-white shadow-[0_0_16px_rgba(244,63,94,0.85)] animate-pulse">
+                      <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border-2 border-red-300 bg-[#E04E32] text-[9px] font-black text-white shadow-[0_0_16px_rgba(244,63,94,0.85)] animate-pulse">
                         BUG
                       </div>
                     ) : token ? (
@@ -560,7 +603,7 @@ export function PixelForgeRacerGame({
             <button
               type="button"
               onClick={() => moveBot(0, -1)}
-              className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-sky-600 active:scale-95"
+              className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-blue-400/60 bg-slate-800 text-white hover:bg-[#2554D4] active:scale-95"
               aria-label="Move Up"
             >
               <ArrowUp className="h-5 w-5" />
@@ -569,7 +612,7 @@ export function PixelForgeRacerGame({
               <button
                 type="button"
                 onClick={() => moveBot(-1, 0)}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-sky-600 active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-blue-400/60 bg-slate-800 text-white hover:bg-[#2554D4] active:scale-95"
                 aria-label="Move Left"
               >
                 <ArrowLeft className="h-5 w-5" />
@@ -577,7 +620,7 @@ export function PixelForgeRacerGame({
               <button
                 type="button"
                 onClick={() => moveBot(0, 1)}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-sky-600 active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-blue-400/60 bg-slate-800 text-white hover:bg-[#2554D4] active:scale-95"
                 aria-label="Move Down"
               >
                 <ArrowDown className="h-5 w-5" />
@@ -585,7 +628,7 @@ export function PixelForgeRacerGame({
               <button
                 type="button"
                 onClick={() => moveBot(1, 0)}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-sky-600 active:scale-95"
+                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-blue-400/60 bg-slate-800 text-white hover:bg-[#2554D4] active:scale-95"
                 aria-label="Move Right"
               >
                 <ArrowRight className="h-5 w-5" />

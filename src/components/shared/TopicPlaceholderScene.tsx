@@ -102,7 +102,7 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
   'Data & Information': {
     strand: 'Data & Information',
     primary: '#D98A16',
-    secondary: '#38BDF8',
+    secondary: '#2554D4',
     glowRgba: 'rgba(217, 138, 22, 0.22)',
     frostTint: 'from-[#FFF9EB]/95 via-white/95 to-[#F7F6F2]',
     fallbackGradient: 'from-[#92400E] via-[#D98A16] to-[#F59E0B]',

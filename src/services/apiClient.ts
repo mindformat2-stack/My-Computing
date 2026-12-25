@@ -30,6 +30,7 @@ export async function postApiJson<TResponse, TBody = Record<string, unknown>>(
     return {
       ok: false,
       status: resp.status,
+      data: payload,
       error: payload?.error || `Request failed (${resp.status})`,
     };
   }
@@ -72,6 +73,22 @@ export const apiClient = {
       '/api/auth/firebase-session',
       params
     );
+  },
+
+  logoutStaffSession() {
+    return postApiJson<{ ok: boolean }>('/api/auth/logout', {});
+  },
+
+  syncSessionPolicy(params: {
+    enforceAntiSharing: boolean;
+    deviceLockMode: 'auto' | '30' | '45' | '60' | 'until_unlock' | 'off';
+  }) {
+    return postApiJson<{
+      ok: boolean;
+      enforceAntiSharing?: boolean;
+      deviceLockMode?: string;
+      error?: string;
+    }>('/api/staff/session-policy', params);
   },
 
   async fetchStaffRoster(): Promise<ApiResult<{ ok: boolean; students: Student[]; count: number }>> {

@@ -9,7 +9,7 @@
         "schoolName": { "type": "string", "minLength": 1, "maxLength": 160 },
         "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "teacherPin": { "type": "string", "minLength": 4, "maxLength": 6 },
-        "schedule": { "type": "object", "description": "Weekly unlock state, term lesson ordering, pushedFocusSignal (with expiresAt & allowAtHome), homeModeSettings (outOfHoursMode & classOutOfHoursOverrides), and uiLayoutSettings (Teacher & Student layout undo switches)." },
+        "schedule": { "type": "object", "description": "Weekly unlock state, term lesson ordering, teacherControls (including guidedStepPacing, requireStepOrder, showArabicSupportDefault, quietModeEnabled, progressiveGameUnlock, preventCodeSharing, deviceLockMode), plenaryRace (with targetScope, targetYearGroup, targetClassName, questionTimeLimitSec), pushedFocusSignal, homeModeSettings, and uiLayoutSettings." },
         "teacherProfile": { "type": "object", "description": "Teacher portrait thumbnail and basic classroom details (name, role, email, lab room, office hours, bio, pupil welcome message)." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -196,12 +196,33 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["ownerUid", "id", "lessonId", "aidId", "aidTitle", "category", "targetType", "targetId", "className", "teacherNote", "assignedAt", "createdAt", "updatedAt"]
+    },
+    "StaffMember": {
+      "title": "StaffMember",
+      "description": "Active colleague teacher or school admin member authorised to collaborate on a school's Computing workspace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "teacher", "cover", "slt"] },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "email", "displayName", "role", "active"]
+    },
+    "ServerPrivateDoc": {
+      "title": "ServerPrivateDoc",
+      "description": "Server-only private operational state (PIN hashes, active staff snapshots, anti-sharing policy, and pupil device locks) inaccessible to client SDKs.",
+      "type": "object",
+      "properties": {
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "firestore": {
     "/schools/{schoolId}": {
       "schema": { "$ref": "#/entities/SchoolWorkspace" },
-      "description": "Root workspace document per verified teacher/school account."
+      "description": "Root workspace document per verified school owner and authorised active staff."
     },
     "/schools/{schoolId}/students/{studentId}": {
       "schema": { "$ref": "#/entities/Student" },
@@ -238,6 +259,14 @@
     "/schools/{schoolId}/assignedAids/{assignedAidId}": {
       "schema": { "$ref": "#/entities/AssignedAid" },
       "description": "Teacher-assigned differentiated teaching aid cards per pupil or class."
+    },
+    "/schools/{schoolId}/staffMembers/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffMember" },
+      "description": "Multi-teacher staff registry controlling verified colleague access."
+    },
+    "/serverPrivate/{docId}": {
+      "schema": { "$ref": "#/entities/ServerPrivateDoc" },
+      "description": "Server-only private collection (all client read/write explicitly denied)."
     }
   }
 }

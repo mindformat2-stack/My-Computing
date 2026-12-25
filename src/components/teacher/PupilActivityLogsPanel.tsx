@@ -241,7 +241,7 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
             <button
               type="button"
               onClick={() => dataService.clearPupilActivityLogs()}
-              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-800 hover:bg-rose-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2.5 py-1 text-[11px] font-bold text-[#B2361F] hover:bg-[#FFE1DA]"
             >
               <Trash2 className="h-3 w-3" />
               Clear Log

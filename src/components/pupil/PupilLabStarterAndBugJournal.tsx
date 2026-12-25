@@ -330,7 +330,7 @@ export function PupilLabStarterAndBugJournal({
                 <span
                   className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 font-mono text-xs font-extrabold ${
                     starterSecondsLeft <= 15
-                      ? 'bg-rose-100 text-rose-800 animate-pulse'
+                      ? 'bg-[#FFE1DA] text-[#B2361F] animate-pulse'
                       : 'bg-[#EEF3FF] text-[#1A3DA0]'
                   }`}
                 >
@@ -397,7 +397,7 @@ export function PupilLabStarterAndBugJournal({
                     if (isCorrect) {
                       cls = 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650]';
                     } else if (picked) {
-                      cls = 'border-[#E04E32] bg-rose-50 text-rose-900';
+                      cls = 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]';
                     }
                   }
                   return (
@@ -496,7 +496,7 @@ export function PupilLabStarterAndBugJournal({
                           onClick={() => handleRetryBug(bug, idx)}
                           className={`min-h-[44px] w-full min-w-0 rounded-lg border px-3 py-2 text-left text-xs font-bold whitespace-normal break-words [overflow-wrap:anywhere] transition-colors ${
                             lastTry === idx && idx !== bug.correctIndex
-                              ? 'border-[#E04E32] bg-rose-50 text-rose-900'
+                              ? 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]'
                               : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
                           }`}
                         >

@@ -217,9 +217,9 @@ export function getOrderedArcadeGamesForTopic(
  */
 export function getTopicGamesCaption(unit?: Unit | null): string {
   if (!unit) {
-    return 'All 6 interactive Computing games — play your first 2 now and unlock the rest one by one as you practice!';
+    return 'All 6 interactive Computing games — play your first 2 now and unlock the rest one by one as you practise!';
   }
-  return `Top games matched to ${unit.title}. Practice more in your lessons to unlock the rest one by one!`;
+  return `Top games matched to ${unit.title}. Practise more in your lessons to unlock the rest one by one!`;
 }
 
 /**

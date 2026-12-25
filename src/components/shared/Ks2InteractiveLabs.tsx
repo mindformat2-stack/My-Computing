@@ -275,7 +275,7 @@ export function InteractiveAudioPodcastLab() {
                   aria-label={`${track.muted ? 'Unmute' : 'Mute'} ${track.label}`}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors ${
                     track.muted
-                      ? 'border-rose-500 bg-rose-600 text-white'
+                      ? 'border-red-500 bg-[#E04E32] text-white'
                       : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -1222,7 +1222,7 @@ export function InteractiveWebpageHtmlLab() {
                   {linkLabel}
                 </a>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded bg-rose-50 px-2 py-0.5 text-xs font-bold text-rose-700">
+                <span className="inline-flex items-center gap-1 rounded bg-[#FFF1EE] px-2 py-0.5 text-xs font-bold text-[#B2361F]">
                   Link disabled in preview until HTTPS verified
                 </span>
               )}
@@ -1231,7 +1231,7 @@ export function InteractiveWebpageHtmlLab() {
               {imageCredit.trim() ? (
                 <span>© {imageCredit}</span>
               ) : (
-                <span className="text-rose-700 font-semibold">
+                <span className="text-[#B2361F] font-semibold">
                   No copyright attribution provided yet
                 </span>
               )}
@@ -1246,14 +1246,14 @@ export function InteractiveWebpageHtmlLab() {
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
           </div>
           <div>
-            <span className="text-sky-400">&lt;header&gt;&lt;nav&gt;</span>
+            <span className="text-blue-400">&lt;header&gt;&lt;nav&gt;</span>
             <span>Home | Habitats | Credits</span>
-            <span className="text-sky-400">&lt;/nav&gt;&lt;/header&gt;</span>
+            <span className="text-blue-400">&lt;/nav&gt;&lt;/header&gt;</span>
           </div>
           <div>
-            <span className="text-rose-400">&lt;h1&gt;</span>
+            <span className="text-red-400">&lt;h1&gt;</span>
             <span className="text-white font-semibold">{pageTitle}</span>
-            <span className="text-rose-400">&lt;/h1&gt;</span>
+            <span className="text-red-400">&lt;/h1&gt;</span>
           </div>
           <div>
             <span className="text-emerald-400">&lt;p&gt;</span>
@@ -1268,9 +1268,9 @@ export function InteractiveWebpageHtmlLab() {
             <span className="text-amber-300">&lt;/a&gt;</span>
           </div>
           <div>
-            <span className="text-violet-300">&lt;footer&gt;</span>
+            <span className="text-blue-300">&lt;footer&gt;</span>
             <span className="text-slate-300">{imageCredit || '<!-- Add credit! -->'}</span>
-            <span className="text-violet-300">&lt;/footer&gt;</span>
+            <span className="text-blue-300">&lt;/footer&gt;</span>
           </div>
         </div>
       </div>
@@ -1282,7 +1282,7 @@ export function InteractiveWebpageHtmlLab() {
           className={`rounded-xl border-2 p-3.5 text-xs space-y-1.5 ${
             auditPassed
               ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
-              : 'border-[#E04E32] bg-rose-50 text-rose-950'
+              : 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]'
           }`}
         >
           <div className="flex items-center gap-2 font-extrabold">

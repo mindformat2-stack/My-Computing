@@ -783,7 +783,7 @@ export function TeacherCommandCentre({
         <button
           type="button"
           onClick={() => onExit()}
-          className={`flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-800`}
+          className={`flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-[#FFF1EE] hover:border-red-200 hover:text-[#B2361F]`}
           title="Log Out"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" />

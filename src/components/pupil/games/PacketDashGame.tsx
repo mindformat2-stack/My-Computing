@@ -46,15 +46,15 @@ const PORT_META: Record<
     short: 'WEB',
     color: '#38BDF8',
     bg: 'bg-blue-600/30',
-    border: 'border-sky-400',
+    border: 'border-blue-400',
     glow: 'shadow-[0_0_20px_rgba(56,189,248,0.55)]',
   },
   media: {
     label: 'Media Cloud',
     short: 'MEDIA',
     color: '#FB7185',
-    bg: 'bg-rose-600/30',
-    border: 'border-rose-400',
+    bg: 'bg-[#E04E32]/30',
+    border: 'border-red-400',
     glow: 'shadow-[0_0_20px_rgba(251,113,133,0.55)]',
   },
   code: {
@@ -426,7 +426,7 @@ export function PacketDashGame({
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border border-sky-300/60 bg-sky-500/20 px-2 py-0.5 text-[10px] font-extrabold text-sky-100">
+                <span className="rounded-lg border border-blue-300/60 bg-[#EEF3FF]0/20 px-2 py-0.5 text-[10px] font-extrabold text-blue-100">
                   Wave {wave} / {MAX_WAVES}
                 </span>
                 <span className="text-[11px] font-bold text-amber-200">
@@ -440,12 +440,12 @@ export function PacketDashGame({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-rose-400/60 bg-slate-900/90 px-2.5 py-1.5">
+            <span className="inline-flex items-center gap-1 rounded-xl border border-red-400/60 bg-slate-900/90 px-2.5 py-1.5">
               {Array.from({ length: 4 }).map((_, i) => (
                 <Heart
                   key={i}
                   className={`h-3.5 w-3.5 ${
-                    i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
+                    i < shields ? 'fill-red-500 text-red-400' : 'text-slate-700'
                   }`}
                 />
               ))}
@@ -455,7 +455,7 @@ export function PacketDashGame({
               {score} · Best {liveBest}
             </span>
             {streak >= 2 && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-orange-400/70 bg-orange-500/25 px-2.5 py-1.5 text-orange-100">
+              <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/70 bg-amber-500/25 px-2.5 py-1.5 text-amber-100">
                 <Flame className="h-3.5 w-3.5 text-amber-300" />×{streak}
               </span>
             )}
@@ -470,7 +470,7 @@ export function PacketDashGame({
       {/* Live Fibre-Optic Switchboard Arena */}
       <section
         className={`relative overflow-hidden rounded-2xl border-2 bg-slate-950 p-4 sm:p-5 text-white shadow-2xl space-y-4 transition-colors ${
-          hitFlash ? 'border-rose-500' : 'border-sky-400/50'
+          hitFlash ? 'border-red-500' : 'border-blue-400/50'
         }`}
       >
         <CinematicVfxCanvas
@@ -481,9 +481,9 @@ export function PacketDashGame({
         />
 
         {/* Status Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-500/30 bg-slate-900/85 px-3.5 py-2 text-xs font-bold">
-          <span className="text-sky-100 flex items-center gap-2">
-            <Network className="h-4 w-4 text-sky-300 shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-500/30 bg-slate-900/85 px-3.5 py-2 text-xs font-bold">
+          <span className="text-blue-100 flex items-center gap-2">
+            <Network className="h-4 w-4 text-blue-300 shrink-0" />
             {statusNote}
           </span>
           <span className="font-mono text-[11px] text-slate-300 tabular-nums">
@@ -492,7 +492,7 @@ export function PacketDashGame({
         </div>
 
         {/* Interactive Switchboard Canvas */}
-        <div className="relative h-72 sm:h-80 w-full overflow-hidden rounded-2xl border border-cyan-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none">
+        <div className="relative h-72 sm:h-80 w-full overflow-hidden rounded-2xl border border-blue-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none">
           {/* 3 Fibre-Optic Tracks */}
           {[0, 1, 2].map((lane) => {
             const topPct = lane === 0 ? 22 : lane === 1 ? 50 : 78;
@@ -543,7 +543,7 @@ export function PacketDashGame({
             style={{ left: `${JUNCTION_X}%` }}
             className={`absolute inset-y-4 -translate-x-1/2 w-12 sm:w-14 rounded-2xl border-2 flex flex-col items-center justify-center gap-2 z-10 transition-all ${
               firewallArmed
-                ? 'border-rose-400 bg-rose-600/35 shadow-[0_0_28px_rgba(244,63,94,0.6)]'
+                ? 'border-red-400 bg-[#E04E32]/35 shadow-[0_0_28px_rgba(244,63,94,0.6)]'
                 : 'border-amber-300/70 bg-slate-900/90 shadow-[0_0_22px_rgba(250,204,21,0.3)]'
             }`}
           >
@@ -554,7 +554,7 @@ export function PacketDashGame({
               title="Toggle Firewall Trap (Spacebar)"
             >
               <ShieldAlert
-                className={`h-5 w-5 ${firewallArmed ? 'text-rose-200 animate-pulse' : 'text-amber-300'}`}
+                className={`h-5 w-5 ${firewallArmed ? 'text-red-200 animate-pulse' : 'text-amber-300'}`}
               />
               <span className="mt-1 font-mono text-[8.5px] font-black uppercase leading-tight text-white">
                 {firewallArmed ? 'TRAP ON' : 'ROUTER'}
@@ -579,7 +579,7 @@ export function PacketDashGame({
                 }}
                 className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 flex h-11 sm:h-12 min-w-[54px] items-center justify-center gap-1 rounded-xl border-2 px-2 font-mono text-[10px] font-black transition-transform active:scale-90 ${
                   isMalware
-                    ? 'border-rose-300 bg-gradient-to-br from-rose-600 to-red-900 text-white shadow-[0_0_18px_rgba(244,63,94,0.85)] cursor-crosshair animate-pulse'
+                    ? 'border-red-300 bg-gradient-to-br from-[#E04E32] to-red-900 text-white shadow-[0_0_18px_rgba(244,63,94,0.85)] cursor-crosshair animate-pulse'
                     : `${meta!.border} bg-slate-900/95 text-white ${meta!.glow}`
                 }`}
                 title={isMalware ? 'Tap to Zap Malware!' : `${meta!.short} Packet — Route to ${meta!.label}`}
@@ -593,7 +593,7 @@ export function PacketDashGame({
           {/* Idle / Game Over Overlay */}
           {(!running || gameOver) && (
             <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-              <div className="max-w-md rounded-2xl border-2 border-sky-400/60 bg-slate-900/95 p-5 sm:p-6 text-center space-y-3 shadow-2xl">
+              <div className="max-w-md rounded-2xl border-2 border-blue-400/60 bg-slate-900/95 p-5 sm:p-6 text-center space-y-3 shadow-2xl">
                 <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300">
                   {gameOver ? (shields > 0 ? 'Network Secured!' : 'Server Overloaded') : 'Ready to Route'}
                 </p>
@@ -652,7 +652,7 @@ export function PacketDashGame({
             onClick={toggleFirewall}
             className={`min-h-[46px] rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-all ${
               firewallArmed
-                ? 'border-rose-400 bg-rose-600/40 text-white shadow-[0_0_16px_rgba(244,63,94,0.5)]'
+                ? 'border-red-400 bg-[#E04E32]/40 text-white shadow-[0_0_16px_rgba(244,63,94,0.5)]'
                 : 'border-amber-400/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
             }`}
           >

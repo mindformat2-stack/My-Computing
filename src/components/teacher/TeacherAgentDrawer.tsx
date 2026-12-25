@@ -356,7 +356,7 @@ export function TeacherAgentDrawer({
                       key={finding.id}
                       className={`rounded-xl border p-3.5 space-y-2 ${
                         finding.severity === 'urgent'
-                          ? 'border-rose-300 bg-rose-50/60'
+                          ? 'border-red-300 bg-[#FFF1EE]/60'
                           : finding.severity === 'attention'
                             ? 'border-amber-300 bg-amber-50/60'
                             : 'border-slate-200 bg-white'

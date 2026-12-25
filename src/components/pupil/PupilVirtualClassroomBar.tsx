@@ -152,7 +152,7 @@ export function PupilVirtualClassroomBar({
                       alreadyPicked && isCorrect
                         ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
                         : isSelected && !isCorrect
-                          ? 'border-rose-400 bg-rose-50 text-rose-900'
+                          ? 'border-red-400 bg-[#FFF1EE] text-[#B2361F]'
                           : 'border-slate-200 bg-white text-slate-800 hover:border-amber-500'
                     }`}
                   >
@@ -225,8 +225,8 @@ export function PupilVirtualClassroomBar({
               onClick={() => dataService.setVirtualPupilStatus(student, 'needs-hint')}
               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
                 myStatus === 'needs-hint'
-                  ? 'border-rose-600 bg-rose-600 text-white shadow-xs'
-                  : 'border-rose-300 bg-rose-50 text-rose-900 hover:bg-rose-100'
+                  ? 'border-[#E04E32] bg-[#E04E32] text-white shadow-xs'
+                  : 'border-red-300 bg-[#FFF1EE] text-[#B2361F] hover:bg-[#FFE1DA]'
               }`}
             >
               <Hand className="h-3.5 w-3.5" />

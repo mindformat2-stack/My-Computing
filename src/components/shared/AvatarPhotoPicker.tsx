@@ -102,7 +102,7 @@ export function AvatarPhotoPicker({
               <button
                 type="button"
                 onClick={handleRemovePhoto}
-                className="studio-btn-secondary text-xs px-3.5 py-2 whitespace-nowrap text-rose-700 hover:border-rose-300 hover:bg-rose-50"
+                className="studio-btn-secondary text-xs px-3.5 py-2 whitespace-nowrap text-[#B2361F] hover:border-red-300 hover:bg-[#FFF1EE]"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove Photo
@@ -115,7 +115,7 @@ export function AvatarPhotoPicker({
           {statusMsg && (
             <p
               className={`text-xs font-medium ${
-                statusMsg.ok ? 'text-emerald-700' : 'text-rose-700'
+                statusMsg.ok ? 'text-emerald-700' : 'text-[#B2361F]'
               }`}
             >
               {statusMsg.text}

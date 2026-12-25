@@ -258,7 +258,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               cloudMsg.ok
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-rose-300 bg-rose-50 text-rose-700'
+                : 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
             }`}
           >
             {cloudMsg.text}
@@ -296,7 +296,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 3. Full JSON Backup Export & Restore */}
       <div className="border-t border-slate-200 pt-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <Download className="h-4 w-4 text-indigo-800" />
+          <Download className="h-4 w-4 text-[#1A3DA0]" />
           <span>Full School JSON Backup &amp; Restore</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-500">
@@ -333,7 +333,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               backupMsg.ok
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-rose-300 bg-rose-50 text-rose-700'
+                : 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
             }`}
           >
             {backupMsg.text}
@@ -344,7 +344,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 4. Masked Teacher Access PIN Update */}
       <form onSubmit={handleSavePin} className="border-t border-slate-200 pt-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-indigo-800" />
+          <ShieldCheck className="h-4 w-4 text-[#1A3DA0]" />
           <span>Teacher Access PIN</span>
         </div>
         <p className="text-xs text-slate-500">
@@ -421,7 +421,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
           {pinSavedMsg && (
             <p
               className={`text-xs font-semibold ${
-                pinSavedMsg.ok ? 'text-emerald-700' : 'text-rose-700'
+                pinSavedMsg.ok ? 'text-emerald-700' : 'text-[#B2361F]'
               }`}
             >
               {pinSavedMsg.text}
@@ -514,7 +514,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             <span className="text-xs font-bold text-emerald-700">Role PINs updated!</span>
           )}
           {rbacPinError && (
-            <span className="text-xs font-bold text-rose-700" role="alert">
+            <span className="text-xs font-bold text-[#B2361F]" role="alert">
               {rbacPinError}
             </span>
           )}
@@ -550,10 +550,10 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             Backup &amp; Promote Cohorts (Y3 → Y6)
           </button>
         ) : (
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2.5">
-            <p className="text-xs font-bold text-indigo-950">
+          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-3.5 space-y-2.5">
+            <p className="text-xs font-bold text-[#1A3DA0]">
               Type{' '}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-indigo-800">
+              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[#1A3DA0]">
                 PROMOTE
               </code>{' '}
               to download a full JSON backup and advance all active cohorts to the next Year Group:
@@ -601,7 +601,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 5. Guarded Reset Clean Slate with Typed RESET & Automatic JSON Backup */}
       <div className="border-t border-slate-200 pt-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <RotateCcw className="h-4 w-4 text-rose-700" />
+          <RotateCcw className="h-4 w-4 text-[#B2361F]" />
           <span>Reset Clean Slate</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-500">
@@ -623,14 +623,14 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
               setResetConfirmText('');
               setConfirmReset(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-red-300 bg-[#FFF1EE] px-4 py-2 text-xs font-semibold text-[#B2361F] hover:bg-[#FFE1DA] transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Clean Slate
           </button>
         ) : (
-          <div className="space-y-3 rounded-xl border border-rose-300 bg-rose-50 p-3.5">
-            <p className="text-xs font-semibold text-rose-900">
+          <div className="space-y-3 rounded-xl border border-red-300 bg-[#FFF1EE] p-3.5">
+            <p className="text-xs font-semibold text-[#B2361F]">
               Type <span className="font-mono font-black">RESET</span> below to download an
               automatic JSON backup and restore a clean slate:
             </p>
@@ -647,7 +647,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                 type="button"
                 disabled={resetConfirmText.trim().toUpperCase() !== 'RESET'}
                 onClick={handleResetDemo}
-                className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rounded-lg bg-[#E04E32] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#B2361F] disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Backup &amp; Restore Clean Slate
               </button>

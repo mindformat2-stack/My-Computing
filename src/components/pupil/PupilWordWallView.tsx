@@ -259,7 +259,7 @@ export function PupilWordWallView({
                             setFlippedTerms((prev) => ({ ...prev, [entry.term]: !flipped }));
                           }
                         }}
-                        className="w-full cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-700"
+                        className="w-full cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3DA0]"
                       >
                         <AnimatePresence mode="wait" initial={false}>
                           {!flipped ? (

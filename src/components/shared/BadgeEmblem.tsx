@@ -28,10 +28,10 @@ interface BadgeEmblemProps {
 }
 
 const TIER_STYLES: Record<BadgeEmblemProps['tier'], string> = {
-  bronze: 'border-amber-700/60 bg-gradient-to-br from-amber-100 to-orange-200 text-amber-950',
-  silver: 'border-slate-400 bg-gradient-to-br from-slate-100 to-slate-200 text-slate-900',
-  gold: 'border-amber-500 bg-gradient-to-br from-amber-200 via-yellow-100 to-amber-300 text-amber-950 shadow-sm',
-  royal: 'border-indigo-700 bg-gradient-to-br from-indigo-700 via-indigo-800 to-violet-800 text-amber-200 shadow-sm',
+  bronze: 'border-[#E04E32]/65 bg-[#FFF1EE] text-[#B2361F]',
+  silver: 'border-slate-400 bg-gradient-to-br from-slate-100 to-slate-200 text-[#111827]',
+  gold: 'border-[#D98A16] bg-[#FFF8EB] text-[#9A5D0A] shadow-sm',
+  royal: 'border-[#1A3DA0] bg-gradient-to-br from-[#2554D4] to-[#1A3DA0] text-[#FFF8EB] shadow-sm',
 };
 
 export function BadgeEmblem({

@@ -180,7 +180,7 @@ export function InteractiveVocabularyExplorer({
   return (
     <div className="border-t border-slate-200 pt-5 space-y-4">
       {/* Fancy Interactive Vocabulary Explorer Header Stage */}
-      <div className="relative overflow-hidden rounded-2xl border border-indigo-900/20 fancy-glass-banner text-white shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border border-[#1A3DA0]/20 fancy-glass-banner text-white shadow-sm">
         <AmbientAuroraGlow variant={allMastered ? 'emerald' : 'indigo'} />
         <CelebrationBurst triggerKey={burstKey} particleCount={24} />
 
@@ -199,7 +199,7 @@ export function InteractiveVocabularyExplorer({
                 <h4 className="font-display text-sm sm:text-base font-extrabold tracking-tight text-white">
                   Interactive Vocabulary Explorer
                 </h4>
-                <p className="text-xs text-indigo-100/90">
+                <p className="text-xs text-blue-100/90">
                   Flip 3D cards, test yourself in Lightning Quiz, or forge key Computing terms ·{' '}
                   <span className="font-mono font-bold text-amber-300 tabular-nums">
                     {masteredCount}/{words.length} mastered
@@ -216,7 +216,7 @@ export function InteractiveVocabularyExplorer({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-white/20 whitespace-nowrap"
               >
                 {muted ? (
-                  <VolumeX className="h-3.5 w-3.5 text-rose-300" />
+                  <VolumeX className="h-3.5 w-3.5 text-red-300" />
                 ) : (
                   <Volume2 className="h-3.5 w-3.5 text-emerald-300" />
                 )}
@@ -231,7 +231,7 @@ export function InteractiveVocabularyExplorer({
 
           {/* Animated Shimmering Mastery Charge Bar */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-100 tabular-nums">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-blue-100 tabular-nums">
               <span>
                 {allMastered
                   ? 'All unit vocabulary mastered — brilliant work!'
@@ -247,7 +247,7 @@ export function InteractiveVocabularyExplorer({
                 initial={false}
                 animate={{ width: `${masteryPct}%` }}
                 transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-                className="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-sky-400 fancy-shimmer-bar"
+                className="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-400 to-blue-400 fancy-shimmer-bar"
               />
             </div>
           </div>
@@ -273,7 +273,7 @@ export function InteractiveVocabularyExplorer({
                     setMode(tab.id);
                   }}
                   className={`relative h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition-colors whitespace-nowrap overflow-hidden ${
-                    active ? 'text-slate-950' : 'text-indigo-100 hover:text-white'
+                    active ? 'text-slate-950' : 'text-blue-100 hover:text-white'
                   }`}
                 >
                   {active && (
@@ -359,7 +359,7 @@ export function InteractiveVocabularyExplorer({
                 tabIndex={0}
                 aria-pressed={flipped}
                 aria-label={`Flip vocabulary card for ${activeWord.term}`}
-                className="w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-700 rounded-2xl"
+                className="w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3DA0] rounded-2xl"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {!flipped ? (
@@ -709,14 +709,14 @@ function ExplorerLightningQuiz({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border-2 border-indigo-200 bg-white p-4 sm:p-5 space-y-4 ${
+      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 bg-white p-4 sm:p-5 space-y-4 ${
         shakeWrong ? 'animate-gentle-shake' : ''
       }`}
     >
       <CelebrationBurst triggerKey={burstKey} particleCount={18} />
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
-        <span className="text-indigo-900">
+        <span className="text-[#1A3DA0]">
           Question {qIdx + 1} of {questions.length}
         </span>
         <div className="flex items-center gap-3">
@@ -737,9 +737,9 @@ function ExplorerLightningQuiz({
 
       {currentQ && (
         <>
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 flex items-start justify-between gap-3">
+          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-4 flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold text-indigo-800">Which Computing term matches this meaning?</p>
+              <p className="text-[11px] font-bold text-[#1A3DA0]">Which Computing term matches this meaning?</p>
               <p className="mt-1 font-display text-sm sm:text-base font-extrabold text-slate-900 leading-relaxed">
                 “{currentQ.definition}”
               </p>
@@ -754,12 +754,12 @@ function ExplorerLightningQuiz({
               const isPicked = pickedTerm === opt.term;
 
               let style =
-                'border-slate-300 bg-slate-50 text-slate-900 hover:border-indigo-600 hover:bg-indigo-50';
+                'border-slate-300 bg-slate-50 text-slate-900 hover:border-[#2554D4] hover:bg-[#EEF3FF]';
               if (answered) {
                 if (isRight) {
                   style = 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
                 } else if (isPicked) {
-                  style = 'border-rose-500 bg-rose-50 text-rose-950';
+                  style = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
                 } else {
                   style = 'border-slate-200 bg-slate-50 text-slate-400 opacity-70';
                 }
@@ -892,7 +892,7 @@ function ExplorerMiniSpellForge({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border-2 border-indigo-200 bg-white p-4 sm:p-5 space-y-4 ${
+      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 bg-white p-4 sm:p-5 space-y-4 ${
         wrongShake ? 'animate-gentle-shake' : ''
       }`}
     >
@@ -900,7 +900,7 @@ function ExplorerMiniSpellForge({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-indigo-800">
+          <p className="text-xs font-bold text-[#1A3DA0]">
             Spelling Puzzle · Unscramble the {targetClean.length} letters below to spell the Computing word for this meaning:
           </p>
           <p className="mt-1 text-sm font-semibold text-slate-800">“{word.definition}”</p>
@@ -936,7 +936,7 @@ function ExplorerMiniSpellForge({
           solved
             ? 'border-emerald-500 bg-emerald-50'
             : wrongShake
-              ? 'border-rose-400 bg-rose-50'
+              ? 'border-red-400 bg-[#FFF1EE]'
               : 'border-slate-200 bg-slate-50'
         }`}
       >
@@ -959,7 +959,7 @@ function ExplorerMiniSpellForge({
               className={`flex h-10 min-w-[38px] items-center justify-center rounded-lg border-2 px-2 font-mono text-base font-extrabold shadow-xs ${
                 solved
                   ? 'border-emerald-700 bg-emerald-600 text-white'
-                  : 'border-indigo-950 bg-indigo-800 text-white hover:bg-indigo-700'
+                  : 'border-[#1A3DA0] bg-[#2554D4] text-white hover:bg-[#2554D4]'
               }`}
             >
               {tile.ch}

@@ -40,9 +40,9 @@ export function InteractiveDesktopPublishingLab() {
         : 'font-mono font-bold';
 
   return (
-    <div className="space-y-4 rounded-2xl border-2 border-rose-200 bg-rose-50/35 p-4">
+    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-[#FFF1EE]/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-rose-950">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#B2361F]">
           <FileText className="h-4 w-4 text-[#E04E32]" />
           <span>Desktop Publishing Poster Studio (No Canva / Publisher Needed)</span>
         </div>
@@ -181,9 +181,9 @@ export function InteractivePhotoEditorLab() {
     : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%) hue-rotate(${hueRotate}deg)`;
 
   return (
-    <div className="space-y-4 rounded-2xl border-2 border-rose-200 bg-rose-50/35 p-4">
+    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-[#FFF1EE]/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-rose-950">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#B2361F]">
           <ImageIcon className="h-4 w-4 text-[#E04E32]" />
           <span>Non-Destructive Photo Editing Lab (No Paint.NET / Photopea Needed)</span>
         </div>
@@ -472,7 +472,7 @@ export function InteractiveVectorCanvasLab() {
                   <button
                     type="button"
                     onClick={() => setShapes((prev) => prev.filter((s) => s.id !== selected.id))}
-                    className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 font-bold text-rose-700"
+                    className="rounded-lg border border-red-200 bg-[#FFF1EE] px-2 py-1 font-bold text-[#B2361F]"
                     aria-label="Delete selected vector shape"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -557,9 +557,9 @@ export function Interactive3dCadLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-sky-200 bg-sky-50/40 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-[#EEF3FF]/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-sky-950">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#1A3DA0]">
           <Box className="h-4 w-4 text-[#2554D4]" />
           <span>3D CAD Workplane Designer (Solid + Hole + Group · No Tinkercad Required)</span>
         </div>
@@ -586,7 +586,7 @@ export function Interactive3dCadLab() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-        <div className="lg:col-span-6 flex justify-center rounded-xl border border-sky-200 bg-white p-3">
+        <div className="lg:col-span-6 flex justify-center rounded-xl border border-blue-200 bg-white p-3">
           <svg viewBox="0 0 240 140" className="w-full max-w-[260px] h-36">
             {/* Isometric Blue Tinkercad-style Workplane */}
             <polygon points="20,104 220,104 192,130 48,130" fill="#E0F2FE" stroke="#38BDF8" strokeWidth="1.5" />
@@ -1067,7 +1067,7 @@ export function InteractiveSelectionQuizLab() {
 
         <div
           className={`rounded-xl border-2 p-3 transition-all ${
-            !isTrue ? 'border-rose-500 bg-rose-100 text-rose-950 shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-400'
+            !isTrue ? 'border-red-500 bg-[#FFE1DA] text-[#B2361F] shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-400'
           }`}
         >
           <div className="font-mono text-[10px] font-extrabold">ELSE (FALSE BRANCH)</div>
@@ -1123,7 +1123,7 @@ export function InteractiveVariablesGameLab() {
           <button
             type="button"
             onClick={() => setLives((l) => Math.max(0, l - 1))}
-            className="rounded-xl border-2 border-rose-300 bg-rose-50 px-3 py-2 text-xs font-extrabold text-rose-900"
+            className="rounded-xl border-2 border-red-300 bg-[#FFF1EE] px-3 py-2 text-xs font-extrabold text-[#B2361F]"
           >
             Hit Obstacle (-1 life)
           </button>
@@ -1141,9 +1141,9 @@ export function InteractiveVariablesGameLab() {
             <div className="text-[10px] font-bold text-slate-500">VARIABLE: score</div>
             <div className="mt-0.5 text-xl font-extrabold text-[#2554D4]">{score}</div>
           </div>
-          <div className="rounded-xl border border-rose-200 bg-white p-3">
+          <div className="rounded-xl border border-red-200 bg-white p-3">
             <div className="text-[10px] font-bold text-slate-500">VARIABLE: lives</div>
-            <div className="mt-0.5 text-xl font-extrabold text-rose-700">{lives}</div>
+            <div className="mt-0.5 text-xl font-extrabold text-[#B2361F]">{lives}</div>
           </div>
         </div>
       </div>

@@ -426,13 +426,13 @@ export function ScratchBlockStackPreview({
 }) {
   return (
     <div
-      className={`rounded-2xl border border-indigo-200/80 bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 ${
+      className={`rounded-2xl border border-blue-200/80 bg-gradient-to-br from-slate-50 via-white to-[#EEF3FF]/40 ${
         compact ? 'p-3.5 space-y-3' : 'p-4 sm:p-5 space-y-4'
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
             <Code2 className="h-3.5 w-3.5 shrink-0" />
             <span>Exact Scratch Block Stack to Build</span>
           </div>
@@ -541,7 +541,7 @@ export function ScratchVisualLightbox({
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500">
-                <span className="text-indigo-800">{cat.label}</span>
+                <span className="text-[#1A3DA0]">{cat.label}</span>
                 {cards.length > 1 && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -622,7 +622,7 @@ export function ScratchVisualLightbox({
           {/* Right: Beginner Explanation & Key Blocks */}
           <div className="lg:col-span-5 p-5 sm:p-6 space-y-5 overflow-y-auto">
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-indigo-800">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#1A3DA0]">
                 What You Are Looking At
               </p>
               <p className="text-sm sm:text-base leading-relaxed text-slate-700">
@@ -630,8 +630,8 @@ export function ScratchVisualLightbox({
               </p>
             </div>
 
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs sm:text-sm text-indigo-950">
-              <div className="flex items-center gap-1.5 font-bold text-indigo-900 mb-1">
+            <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-3.5 text-xs sm:text-sm text-[#1A3DA0]">
+              <div className="flex items-center gap-1.5 font-bold text-[#1A3DA0] mb-1">
                 <MousePointerClick className="h-4 w-4 shrink-0" />
                 <span>Where to Click in Scratch</span>
               </div>
@@ -706,7 +706,7 @@ export function ScratchLessonSpotlight({
       <section className="studio-card lesson-frame-vermilion p-6 sm:p-7 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="space-y-1 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-indigo-800">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1A3DA0]">
               <Blocks className="h-4 w-4 shrink-0" />
               <span>Scratch 3.0 Complete Learning Studio · Block Recipe, Real Pictures &amp; Fixes</span>
             </div>
@@ -761,8 +761,8 @@ export function ScratchLessonSpotlight({
                     onClick={() => setActiveIdx(idx)}
                     className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
                       active
-                        ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                        : 'border-slate-300 bg-slate-100 text-slate-900 hover:border-indigo-500 hover:bg-indigo-50'
+                        ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                        : 'border-slate-300 bg-slate-100 text-slate-900 hover:border-blue-500 hover:bg-[#EEF3FF]'
                     }`}
                   >
                     <span
@@ -839,7 +839,7 @@ export function ScratchLessonSpotlight({
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs sm:text-sm text-indigo-950">
+                <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-4 py-3 text-xs sm:text-sm text-[#1A3DA0]">
                   <strong className="font-semibold">Where to Click: </strong>
                   {currentCard.whereToClick}
                 </div>
@@ -895,7 +895,7 @@ export function ScratchLessonSpotlight({
         {/* 4. Curated Official Free Scratch Tutorials & Home Practice Packs */}
         {guide.curatedResources.length > 0 && (
           <div className="space-y-3 border-t border-slate-100 pt-5 no-print">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-800">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1A3DA0]">
               <BookOpen className="h-4 w-4 shrink-0" />
               <span>Extra Free Scratch Tutorials &amp; Coding Cards for Home Practice</span>
             </div>
@@ -906,7 +906,7 @@ export function ScratchLessonSpotlight({
                   className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
                 >
                   <div className="space-y-1">
-                    <p className="text-[11px] font-bold text-indigo-700">{res.source}</p>
+                    <p className="text-[11px] font-bold text-[#1A3DA0]">{res.source}</p>
                     <h4 className="font-display text-sm font-bold text-slate-900">{res.title}</h4>
                     <p className="text-xs leading-relaxed text-slate-600">{res.note}</p>
                   </div>
@@ -1033,7 +1033,7 @@ export function ScratchFullExplorer({
       <section className="studio-card p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-indigo-800">
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-[#1A3DA0]">
               <Blocks className="h-4 w-4" />
               <span>
                 {yearGroup && !teacherMode
@@ -1114,8 +1114,8 @@ export function ScratchFullExplorer({
                 title={`This Lesson (${lessonGuide.visuals.length})`}
                 className={`inline-flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 px-2.5 text-xs font-bold transition-all whitespace-nowrap ${
                   !query.trim() && selectedCategory === 'this-lesson'
-                    ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                    : 'border-indigo-400 bg-indigo-50 text-indigo-950 hover:border-indigo-700 hover:bg-indigo-100'
+                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                    : 'border-blue-400 bg-[#EEF3FF] text-[#1A3DA0] hover:border-[#1A3DA0] hover:bg-[#DCE6FF]'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -1136,8 +1136,8 @@ export function ScratchFullExplorer({
                   title={cat.shortLabel}
                   className={`inline-flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 px-2.5 text-xs font-bold transition-all whitespace-nowrap ${
                     active
-                      ? 'border-indigo-950 bg-indigo-800 text-white shadow-xs'
-                      : 'border-slate-300 bg-slate-100 text-slate-900 hover:border-indigo-500 hover:bg-indigo-50'
+                      ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                      : 'border-slate-300 bg-slate-100 text-slate-900 hover:border-blue-500 hover:bg-[#EEF3FF]'
                   }`}
                 >
                   <span
@@ -1267,7 +1267,7 @@ export function ScratchFullExplorer({
                     </div>
 
                     <div className="space-y-3">
-                      <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs sm:text-sm text-indigo-950">
+                      <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-4 py-3 text-xs sm:text-sm text-[#1A3DA0]">
                         <strong className="font-semibold">Where to Click: </strong>
                         {card.whereToClick}
                       </div>
@@ -1302,7 +1302,7 @@ export function ScratchFullExplorer({
       {/* Official Free Scratch Learning Libraries (Year-Group Filtered) */}
       <section className="studio-card p-6 space-y-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-indigo-800">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1A3DA0]">
             <BookOpen className="h-4 w-4" />
             <span>
               Official Free Scratch Tutorials {yearGroup ? `for ${yearGroup}` : 'for Years 3–6'}
@@ -1324,7 +1324,7 @@ export function ScratchFullExplorer({
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-                  <span className="text-indigo-800">{res.source}</span>
+                  <span className="text-[#1A3DA0]">{res.source}</span>
                   <span className="text-slate-500">{res.bestFor}</span>
                 </div>
                 <h3 className="font-display text-sm font-bold text-slate-900">{res.title}</h3>
@@ -1377,10 +1377,10 @@ export function TeacherScratchBoardStrip({ lesson, unit }: TeacherScratchBoardSt
 
   return (
     <>
-      <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-4 space-y-3.5">
+      <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/60 p-4 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-violet-950">
-            <Presentation className="h-4 w-4 text-violet-700" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
+            <Presentation className="h-4 w-4 text-[#1A3DA0]" />
             <span>Scratch 3.0 Whiteboard Demo &amp; Visuals ({guide.visuals.length} matched)</span>
           </div>
           <div className="flex items-center gap-2">
@@ -1389,7 +1389,7 @@ export function TeacherScratchBoardStrip({ lesson, unit }: TeacherScratchBoardSt
               href={SCRATCH_EDITOR_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-800 hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1A3DA0] hover:underline whitespace-nowrap"
             >
               Launch Scratch
               <ExternalLink className="h-3 w-3" />
@@ -1411,7 +1411,7 @@ export function TeacherScratchBoardStrip({ lesson, unit }: TeacherScratchBoardSt
                 key={v.id}
                 type="button"
                 onClick={() => setLightboxIdx(idx)}
-                className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-left hover:border-indigo-400 transition-all shadow-2xs"
+                className="group flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-left hover:border-blue-400 transition-all shadow-2xs"
               >
                 <div className="flex h-24 w-full items-center justify-center bg-slate-50 p-1.5">
                   <img
@@ -1429,10 +1429,10 @@ export function TeacherScratchBoardStrip({ lesson, unit }: TeacherScratchBoardSt
                     />
                     <span className="truncate">{cat.shortLabel}</span>
                   </div>
-                  <p className="text-[11px] font-semibold text-slate-900 line-clamp-1 group-hover:text-indigo-800">
+                  <p className="text-[11px] font-semibold text-slate-900 line-clamp-1 group-hover:text-[#1A3DA0]">
                     {v.title}
                   </p>
-                  <p className="text-[10px] font-semibold text-indigo-700">
+                  <p className="text-[10px] font-semibold text-[#1A3DA0]">
                     Click to project →
                   </p>
                 </div>

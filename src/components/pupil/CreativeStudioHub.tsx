@@ -880,7 +880,7 @@ export function CreativeStudioHub({
               </span>
             )}
             {profile.binaryLabMastered && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-1.5 text-indigo-900">
+              <span className="inline-flex items-center gap-1 rounded-xl border border-blue-300 bg-[#EEF3FF] px-3 py-1.5 text-[#1A3DA0]">
                 <Binary className="h-3.5 w-3.5" />
                 Binary Master
               </span>
@@ -933,8 +933,8 @@ export function CreativeStudioHub({
                   label: 'AI Detective Lab',
                   desc: 'Craft great prompts & spot AI hallucinations.',
                   badge: profile.aiFactCheckerEarned ? 'Badge Earned ✓' : 'Fact-Check',
-                  accent: 'border-indigo-300 bg-indigo-50/80 text-indigo-900',
-                  iconBg: 'bg-indigo-700 text-white',
+                  accent: 'border-blue-300 bg-[#EEF3FF]/80 text-[#1A3DA0]',
+                  iconBg: 'bg-[#2554D4] text-white',
                   icon: SearchCheck,
                 },
                 {
@@ -951,8 +951,8 @@ export function CreativeStudioHub({
                   label: 'Binary & Logic Gates',
                   desc: 'Flip 1s & 0s and test AND / OR / NOT logic gates.',
                   badge: profile.binaryLabMastered ? 'Mastered ✓' : 'Logic Lab',
-                  accent: 'border-sky-300 bg-sky-50/80 text-sky-950',
-                  iconBg: 'bg-sky-700 text-white',
+                  accent: 'border-blue-300 bg-[#EEF3FF]/80 text-[#1A3DA0]',
+                  iconBg: 'bg-[#2554D4] text-white',
                   icon: Binary,
                 },
                 {
@@ -1363,7 +1363,7 @@ export function CreativeStudioHub({
               <span className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-amber-900">
                 Best: {Math.max(packetBestScore, packetScore)}
               </span>
-              <span className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-rose-800">
+              <span className="rounded-lg bg-[#FFF1EE] border border-red-200 px-2.5 py-1 text-[#B2361F]">
                 Shields: {'♥'.repeat(packetLives) || '0'}
               </span>
             </div>
@@ -1429,13 +1429,13 @@ export function CreativeStudioHub({
                 <button
                   type="button"
                   onClick={() => handleRoutePacket('firewall')}
-                  className="rounded-xl border-2 border-[#E04E32] bg-rose-50 p-3.5 text-center hover:bg-rose-100 transition-colors"
+                  className="rounded-xl border-2 border-[#E04E32] bg-[#FFF1EE] p-3.5 text-center hover:bg-[#FFE1DA] transition-colors"
                 >
-                  <div className="inline-flex items-center justify-center gap-1 font-display text-sm font-extrabold text-rose-900">
+                  <div className="inline-flex items-center justify-center gap-1 font-display text-sm font-extrabold text-[#B2361F]">
                     <ShieldAlert className="h-4 w-4" />
                     Firewall Shield
                   </div>
-                  <div className="mt-0.5 text-[11px] text-rose-700">Block Threats!</div>
+                  <div className="mt-0.5 text-[11px] text-[#B2361F]">Block Threats!</div>
                 </button>
               </div>
             </div>
@@ -1446,7 +1446,7 @@ export function CreativeStudioHub({
               className={`rounded-xl border px-4 py-2.5 text-xs font-bold ${
                 packetFeedback.ok
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                  : 'border-rose-300 bg-rose-50 text-rose-900'
+                  : 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
               }`}
             >
               {packetFeedback.text}
@@ -1530,7 +1530,7 @@ export function CreativeStudioHub({
                       selected
                         ? opt.isCorrect
                           ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
-                          : 'border-[#E04E32] bg-rose-50 text-rose-950'
+                          : 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]'
                         : 'border-slate-200 bg-white text-slate-800 hover:border-[#2554D4]'
                     }`}
                   >
@@ -1604,10 +1604,10 @@ export function CreativeStudioHub({
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4 space-y-1">
-                <div className="text-[11px] font-extrabold uppercase text-rose-800">Vague Prompt (Weak)</div>
-                <p className="font-mono text-xs text-rose-950">“tell me loops”</p>
-                <p className="text-[11px] text-rose-700">Missing context, age level, and format — AI has to guess!</p>
+              <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/60 p-4 space-y-1">
+                <div className="text-[11px] font-extrabold uppercase text-[#B2361F]">Vague Prompt (Weak)</div>
+                <p className="font-mono text-xs text-[#B2361F]">“tell me loops”</p>
+                <p className="text-[11px] text-[#B2361F]">Missing context, age level, and format — AI has to guess!</p>
               </div>
               <div className="rounded-xl border-2 border-[#0F8B6D] bg-emerald-50/70 p-4 space-y-1">
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-emerald-900">
@@ -1651,7 +1651,7 @@ export function CreativeStudioHub({
                         ? 'border-slate-200 bg-[#F7F6F2]'
                         : isRight
                           ? 'border-[#0F8B6D] bg-emerald-50/60'
-                          : 'border-[#E04E32] bg-rose-50/60'
+                          : 'border-[#E04E32] bg-[#FFF1EE]/60'
                     }`}
                   >
                     <p className="text-xs sm:text-sm font-bold text-[#111827] leading-snug">
@@ -1675,7 +1675,7 @@ export function CreativeStudioHub({
                         className={`rounded-lg border px-3 py-1 text-xs font-extrabold ${
                           chosen === false
                             ? 'border-[#E04E32] bg-[#E04E32] text-white'
-                            : 'border-slate-300 bg-white text-slate-700 hover:bg-rose-50'
+                            : 'border-slate-300 bg-white text-slate-700 hover:bg-[#FFF1EE]'
                         }`}
                       >
                         AI Hallucination

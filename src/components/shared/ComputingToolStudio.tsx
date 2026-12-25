@@ -88,15 +88,15 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
   switch (toolId) {
     case 'j2data-branch':
       return (
-        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-sky-200/80 pb-2">
-            <span className="font-display font-bold text-sky-950">J2Data Branch · Binary Tree View</span>
+        <div className="rounded-xl border border-amber-200 bg-[#FFF8EB]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-amber-200/80 pb-2">
+            <span className="font-display font-bold text-[#9A5D0A]">J2Data Branch · Binary Tree View</span>
             <span className="rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">
               ▶ Play Mode
             </span>
           </div>
           <div className="flex flex-col items-center gap-2">
-            <div className="rounded-lg border-2 border-sky-500 bg-white px-3.5 py-2 font-semibold text-slate-900 shadow-2xs text-center">
+            <div className="rounded-lg border-2 border-amber-500 bg-white px-3.5 py-2 font-semibold text-slate-900 shadow-2xs text-center">
               Q1: Does it have wings?
             </div>
             <div className="grid w-full grid-cols-2 gap-3 pt-1">
@@ -109,11 +109,11 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                 </div>
                 <div className="flex gap-2 text-[10px] font-medium text-slate-700">
                   <span className="rounded bg-white px-2 py-0.5 border border-emerald-200">Bee</span>
-                  <span className="rounded bg-white px-2 py-0.5 border border-rose-200">Ladybird</span>
+                  <span className="rounded bg-white px-2 py-0.5 border border-red-200">Ladybird</span>
                 </div>
               </div>
-              <div className="flex flex-col items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50/70 p-2.5">
-                <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+              <div className="flex flex-col items-center gap-1.5 rounded-lg border border-red-300 bg-[#FFF1EE]/70 p-2.5">
+                <span className="rounded-full bg-[#E04E32] px-2 py-0.5 text-[10px] font-bold text-white">
                   ✕ NO
                 </span>
                 <div className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800">
@@ -121,7 +121,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                 </div>
                 <div className="flex gap-2 text-[10px] font-medium text-slate-700">
                   <span className="rounded bg-white px-2 py-0.5 border border-emerald-200">Snail</span>
-                  <span className="rounded bg-white px-2 py-0.5 border border-rose-200">Spider</span>
+                  <span className="rounded bg-white px-2 py-0.5 border border-red-200">Spider</span>
                 </div>
               </div>
             </div>
@@ -131,29 +131,29 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'canva-slides':
       return (
-        <div className="rounded-xl border border-violet-200 bg-violet-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-violet-200/80 pb-2">
-            <span className="font-display font-bold text-violet-950">Desktop Publishing Page Anatomy</span>
-            <span className="font-mono text-[10px] font-bold text-violet-800">Portrait A4 (21 × 29.7 cm)</span>
+        <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-red-200/80 pb-2">
+            <span className="font-display font-bold text-[#B2361F]">Desktop Publishing Page Anatomy</span>
+            <span className="font-mono text-[10px] font-bold text-[#B2361F]">Portrait A4 (21 × 29.7 cm)</span>
           </div>
           <div className="grid grid-cols-12 gap-3 items-stretch">
             <div className="col-span-4 rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5 text-[11px]">
               <div className="font-bold text-slate-800">Left Panel</div>
-              <div className="rounded bg-violet-100 px-2 py-1 font-semibold text-violet-900">1. Templates</div>
+              <div className="rounded bg-[#FFE1DA] px-2 py-1 font-semibold text-[#B2361F]">1. Templates</div>
               <div className="rounded bg-slate-100 px-2 py-1 text-slate-700">2. Elements / Photos</div>
               <div className="rounded bg-slate-100 px-2 py-1 text-slate-700">3. Text Boxes</div>
             </div>
             <div className="col-span-8 rounded-lg border-2 border-slate-300 bg-white p-3 space-y-2 shadow-xs">
-              <div className="rounded bg-indigo-900 px-2.5 py-1.5 text-center font-display text-sm font-extrabold tracking-wide text-white">
+              <div className="rounded bg-[#1A3DA0] px-2.5 py-1.5 text-center font-display text-sm font-extrabold tracking-wide text-white">
                 SPACE EXPLORER (Masthead)
               </div>
-              <div className="relative rounded-md border-2 border-dashed border-violet-400 bg-violet-50/60 p-3 text-center">
-                <span className="text-[11px] font-semibold text-violet-900">Main Photo Placeholder</span>
-                <span className="block text-[10px] text-violet-700">Drag CORNER dots only!</span>
-                <span className="absolute -top-1.5 -left-1.5 h-3 w-3 rounded-full bg-violet-600 ring-2 ring-white" />
-                <span className="absolute -top-1.5 -right-1.5 h-3 w-3 rounded-full bg-violet-600 ring-2 ring-white" />
-                <span className="absolute -bottom-1.5 -left-1.5 h-3 w-3 rounded-full bg-violet-600 ring-2 ring-white" />
-                <span className="absolute -bottom-1.5 -right-1.5 h-3 w-3 rounded-full bg-violet-600 ring-2 ring-white" />
+              <div className="relative rounded-md border-2 border-dashed border-red-400 bg-[#FFF1EE]/60 p-3 text-center">
+                <span className="text-[11px] font-semibold text-[#B2361F]">Main Photo Placeholder</span>
+                <span className="block text-[10px] text-[#B2361F]">Drag CORNER dots only!</span>
+                <span className="absolute -top-1.5 -left-1.5 h-3 w-3 rounded-full bg-[#E04E32] ring-2 ring-white" />
+                <span className="absolute -top-1.5 -right-1.5 h-3 w-3 rounded-full bg-[#E04E32] ring-2 ring-white" />
+                <span className="absolute -bottom-1.5 -left-1.5 h-3 w-3 rounded-full bg-[#E04E32] ring-2 ring-white" />
+                <span className="absolute -bottom-1.5 -right-1.5 h-3 w-3 rounded-full bg-[#E04E32] ring-2 ring-white" />
               </div>
               <div className="grid grid-cols-2 gap-1.5 text-[10px] text-slate-600">
                 <div className="rounded bg-slate-100 p-1.5">Short sub-heading &amp; readable facts</div>
@@ -202,10 +202,10 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'data-logger':
       return (
-        <div className="rounded-xl border border-cyan-200 bg-cyan-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-cyan-200/80 pb-2">
-            <span className="font-display font-bold text-cyan-950">Data Logger · Live Sensors &amp; Trend Graph</span>
-            <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
+        <div className="rounded-xl border border-amber-200 bg-[#FFF8EB]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-amber-200/80 pb-2">
+            <span className="font-display font-bold text-[#9A5D0A]">Data Logger · Live Sensors &amp; Trend Graph</span>
+            <span className="rounded-full bg-[#E04E32] px-2 py-0.5 text-[10px] font-bold text-white">
               ● REC (1s interval)
             </span>
           </div>
@@ -214,12 +214,12 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
               <div className="text-[10px] font-semibold text-amber-700">Light Sensor</div>
               <div className="font-mono text-sm font-extrabold text-slate-900">420 lux</div>
             </div>
-            <div className="rounded-lg border border-cyan-200 bg-white p-2">
-              <div className="text-[10px] font-semibold text-cyan-700">Sound Sensor</div>
+            <div className="rounded-lg border border-amber-200 bg-white p-2">
+              <div className="text-[10px] font-semibold text-[#9A5D0A]">Sound Sensor</div>
               <div className="font-mono text-sm font-extrabold text-slate-900">68 dB</div>
             </div>
-            <div className="rounded-lg border border-rose-200 bg-white p-2">
-              <div className="text-[10px] font-semibold text-rose-700">Temperature</div>
+            <div className="rounded-lg border border-red-200 bg-white p-2">
+              <div className="text-[10px] font-semibold text-[#B2361F]">Temperature</div>
               <div className="font-mono text-sm font-extrabold text-slate-900">24.5 °C</div>
             </div>
           </div>
@@ -242,23 +242,23 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'photopea-paintnet':
       return (
-        <div className="rounded-xl border border-pink-200 bg-pink-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-pink-200/80 pb-2">
-            <span className="font-display font-bold text-pink-950">Photopea / Paint.NET Workspace Map</span>
-            <span className="font-mono text-[10px] font-bold text-pink-800">Ctrl+D = Deselect</span>
+        <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-red-200/80 pb-2">
+            <span className="font-display font-bold text-[#B2361F]">Photopea / Paint.NET Workspace Map</span>
+            <span className="font-mono text-[10px] font-bold text-[#B2361F]">Ctrl+D = Deselect</span>
           </div>
           <div className="grid grid-cols-12 gap-2.5">
             <div className="col-span-4 rounded-lg border border-slate-200 bg-slate-900 p-2 space-y-1 text-[10px] text-slate-200 font-mono">
-              <div className="text-pink-300 font-bold mb-1">Toolbar</div>
+              <div className="text-red-300 font-bold mb-1">Toolbar</div>
               <div>[V] Move</div>
               <div>[L] Lasso Select</div>
               <div>[W] Magic Wand</div>
               <div className="text-amber-300 font-bold">[C] Crop</div>
               <div className="text-emerald-300 font-bold">[S] Clone Stamp</div>
             </div>
-            <div className="col-span-5 flex flex-col justify-between rounded-lg border-2 border-dashed border-pink-400 bg-white p-2.5 text-center">
-              <span className="text-[10px] font-bold text-pink-800">Canvas (Crop Frame)</span>
-              <div className="my-2 rounded-md bg-gradient-to-br from-sky-200 via-amber-100 to-emerald-200 py-4 text-[10px] font-semibold text-slate-800">
+            <div className="col-span-5 flex flex-col justify-between rounded-lg border-2 border-dashed border-red-400 bg-white p-2.5 text-center">
+              <span className="text-[10px] font-bold text-[#B2361F]">Canvas (Crop Frame)</span>
+              <div className="my-2 rounded-md bg-gradient-to-br from-blue-200 via-amber-100 to-emerald-200 py-4 text-[10px] font-semibold text-slate-800">
                 Alt+Click to sample
                 <br />
                 Clone Stamp source
@@ -267,7 +267,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
             </div>
             <div className="col-span-3 rounded-lg border border-slate-200 bg-white p-2 space-y-1 text-[10px]">
               <div className="font-bold text-slate-800">Layers</div>
-              <div className="rounded bg-pink-100 px-1.5 py-1 font-semibold text-pink-900">2. Cut-out</div>
+              <div className="rounded bg-[#FFE1DA] px-1.5 py-1 font-semibold text-[#B2361F]">2. Cut-out</div>
               <div className="rounded bg-slate-100 px-1.5 py-1 text-slate-700">1. Scene</div>
             </div>
           </div>
@@ -276,21 +276,21 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'crumble-selection':
       return (
-        <div className="rounded-xl border border-orange-200 bg-orange-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-orange-200/80 pb-2">
-            <span className="font-display font-bold text-orange-950">Crumble Circuit + Selection Flow</span>
-            <span className="font-mono text-[10px] font-bold text-orange-800">Input → Process → Output</span>
+        <div className="rounded-xl border border-emerald-200 bg-[#ECFBF6]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-emerald-200/80 pb-2">
+            <span className="font-display font-bold text-[#0B6650]">Crumble Circuit + Selection Flow</span>
+            <span className="font-mono text-[10px] font-bold text-[#0B6650]">Input → Process → Output</span>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center items-center">
-            <div className="rounded-lg border border-sky-300 bg-white p-2.5">
-              <div className="text-[10px] font-bold text-sky-700 uppercase">Input</div>
+            <div className="rounded-lg border border-blue-300 bg-white p-2.5">
+              <div className="text-[10px] font-bold text-[#1A3DA0] uppercase">Input</div>
               <div className="mt-1 font-semibold text-slate-900">Push Switch</div>
               <div className="font-mono text-[10px] text-slate-500">Pad A = HI / LO</div>
             </div>
-            <div className="rounded-lg border-2 border-orange-400 bg-orange-100/70 p-2.5">
-              <div className="text-[10px] font-bold text-orange-900 uppercase">Controller</div>
+            <div className="rounded-lg border-2 border-emerald-400 bg-[#D5F5EB]/70 p-2.5">
+              <div className="text-[10px] font-bold text-[#0B6650] uppercase">Controller</div>
               <div className="mt-1 font-extrabold text-slate-900">Crumble</div>
-              <div className="font-mono text-[10px] text-orange-900">if A is HI then…</div>
+              <div className="font-mono text-[10px] text-[#0B6650]">if A is HI then…</div>
             </div>
             <div className="rounded-lg border border-emerald-300 bg-white p-2.5">
               <div className="text-[10px] font-bold text-emerald-700 uppercase">Outputs</div>
@@ -299,7 +299,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
             </div>
           </div>
           <div className="rounded-lg bg-slate-900 px-3 py-2 font-mono text-[11px] text-amber-300">
-            do forever → <span className="text-sky-300">if A is HI then</span>{' '}
+            do forever → <span className="text-blue-300">if A is HI then</span>{' '}
             <span className="text-emerald-300">set sparkle 0 to green + motor 1 75%</span>
           </div>
         </div>
@@ -327,7 +327,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                <tr className="bg-indigo-50/80 font-semibold text-indigo-950">
+                <tr className="bg-[#EEF3FF]/80 font-semibold text-[#1A3DA0]">
                   <td className="px-2.5 py-1.5">Oryx (1 Record →)</td>
                   <td className="px-2.5 py-1.5">Herbivore</td>
                   <td className="px-2.5 py-1.5">Desert</td>
@@ -341,7 +341,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
             </table>
           </div>
           <div className="flex flex-wrap gap-2 text-[10px] font-semibold">
-            <span className="rounded bg-indigo-100 px-2 py-0.5 text-indigo-900">Row = Record (R = R!)</span>
+            <span className="rounded bg-[#DCE6FF] px-2 py-0.5 text-[#1A3DA0]">Row = Record (R = R!)</span>
             <span className="rounded bg-emerald-100 px-2 py-0.5 text-emerald-900">Column = Field</span>
             <span className="rounded bg-white border border-blue-200 px-2 py-0.5 text-blue-900">Filter: Habitat = Desert AND Diet = Carnivore</span>
           </div>
@@ -350,26 +350,26 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'google-drawings':
       return (
-        <div className="rounded-xl border border-rose-200 bg-rose-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-rose-200/80 pb-2">
-            <span className="font-display font-bold text-rose-950">Google Drawings · Layered Vector Canvas</span>
-            <span className="font-mono text-[10px] font-bold text-rose-800">Ctrl+D Duplicate · Ctrl+Alt+G Group</span>
+        <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-red-200/80 pb-2">
+            <span className="font-display font-bold text-[#B2361F]">Google Drawings · Layered Vector Canvas</span>
+            <span className="font-mono text-[10px] font-bold text-[#B2361F]">Ctrl+D Duplicate · Ctrl+Alt+G Group</span>
           </div>
           <div className="relative flex items-center justify-center rounded-lg border border-slate-200 bg-white py-5 px-4">
             {/* Red dashed vertical centre alignment guide */}
-            <div className="pointer-events-none absolute inset-y-2 left-1/2 border-l-2 border-dashed border-rose-400" />
+            <div className="pointer-events-none absolute inset-y-2 left-1/2 border-l-2 border-dashed border-red-400" />
             <div className="relative flex items-center gap-4">
-              <div className="h-14 w-14 rounded-xl bg-sky-200 border-2 border-sky-500 flex items-center justify-center text-[10px] font-bold text-sky-900">
+              <div className="h-14 w-14 rounded-xl bg-blue-200 border-2 border-blue-500 flex items-center justify-center text-[10px] font-bold text-[#1A3DA0]">
                 Back
               </div>
               <div className="-ml-8 mt-3 h-14 w-14 rounded-full bg-amber-300 border-2 border-amber-600 flex items-center justify-center text-[10px] font-bold text-amber-950 shadow-xs">
                 Middle
               </div>
-              <div className="-ml-8 -mt-2 h-12 w-12 rounded-lg bg-indigo-600 border-2 border-indigo-900 flex items-center justify-center text-[10px] font-bold text-white shadow-sm">
+              <div className="-ml-8 -mt-2 h-12 w-12 rounded-lg bg-[#2554D4] border-2 border-[#1A3DA0] flex items-center justify-center text-[10px] font-bold text-white shadow-sm">
                 Front
               </div>
             </div>
-            <span className="absolute bottom-1.5 right-2.5 text-[10px] font-semibold text-rose-600">
+            <span className="absolute bottom-1.5 right-2.5 text-[10px] font-semibold text-[#E04E32]">
               Red dashed line = Centred!
             </span>
           </div>
@@ -401,11 +401,11 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                   <td className="border border-slate-200 px-2 py-1 font-sans">Juice</td>
                   <td className="border border-slate-200 px-2 py-1 text-right">5</td>
                   <td className="border border-slate-200 px-2 py-1 text-right">4</td>
-                  <td className="relative border-2 border-indigo-600 bg-indigo-50/60 px-2 py-1 text-right font-bold text-indigo-900">
+                  <td className="relative border-2 border-[#2554D4] bg-[#EEF3FF]/60 px-2 py-1 text-right font-bold text-[#1A3DA0]">
                     20
                     <span
                       title="Fill Handle"
-                      className="absolute -bottom-1 -right-1 h-2.5 w-2.5 bg-indigo-600 ring-1 ring-white"
+                      className="absolute -bottom-1 -right-1 h-2.5 w-2.5 bg-[#2554D4] ring-1 ring-white"
                     />
                   </td>
                 </tr>
@@ -431,10 +431,10 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'tinkercad-3d':
       return (
-        <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-teal-200/80 pb-2">
-            <span className="font-display font-bold text-teal-950">Tinkercad 3D Workspace Anatomy</span>
-            <span className="font-mono text-[10px] font-bold text-teal-800">L = Align · Ctrl+G = Group · D = Drop</span>
+        <div className="rounded-xl border border-emerald-200 bg-[#ECFBF6]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-emerald-200/80 pb-2">
+            <span className="font-display font-bold text-[#0B6650]">Tinkercad 3D Workspace Anatomy</span>
+            <span className="font-mono text-[10px] font-bold text-[#0B6650]">L = Align · Ctrl+G = Group · D = Drop</span>
           </div>
           <div className="grid grid-cols-12 gap-2.5 items-center">
             <div className="col-span-3 flex flex-col items-center gap-1.5 rounded-lg border border-slate-200 bg-white p-2 text-center">
@@ -444,10 +444,10 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
               <span className="text-[10px] font-bold text-slate-700">ViewCube</span>
               <span className="text-[9px] text-slate-500">Orbit 360°</span>
             </div>
-            <div className="col-span-6 flex flex-col items-center justify-center rounded-lg border-2 border-sky-300 bg-sky-100/60 p-3 text-center">
+            <div className="col-span-6 flex flex-col items-center justify-center rounded-lg border-2 border-blue-300 bg-[#DCE6FF]/60 p-3 text-center">
               <span className="text-[10px] font-bold text-slate-900">▲ Black Lift Cone</span>
               <div className="mt-1 flex items-end gap-2">
-                <div className="h-12 w-14 rounded-md bg-orange-500/90 border-2 border-orange-700 flex items-center justify-center text-[10px] font-bold text-white">
+                <div className="h-12 w-14 rounded-md bg-[#FFF8EB]0/90 border-2 border-[#9A5D0A] flex items-center justify-center text-[10px] font-bold text-white">
                   Solid
                 </div>
                 <span className="font-extrabold text-slate-700">+</span>
@@ -455,13 +455,13 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                   Hole
                 </div>
               </div>
-              <span className="mt-1.5 text-[10px] font-semibold text-sky-900">
+              <span className="mt-1.5 text-[10px] font-semibold text-[#1A3DA0]">
                 Blue Workplane Grid (mm) → Ctrl+G carves hollow!
               </span>
             </div>
             <div className="col-span-3 rounded-lg border border-slate-200 bg-white p-2 space-y-1 text-[10px]">
               <div className="font-bold text-slate-800">Shapes</div>
-              <div className="rounded bg-rose-100 px-1.5 py-0.5 text-rose-900 font-semibold">Box</div>
+              <div className="rounded bg-[#FFE1DA] px-1.5 py-0.5 text-[#B2361F] font-semibold">Box</div>
               <div className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900 font-semibold">Cylinder</div>
               <div className="rounded bg-emerald-100 px-1.5 py-0.5 text-emerald-900 font-semibold">Roof</div>
             </div>
@@ -471,10 +471,10 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'makecode-microbit':
       return (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-indigo-200/80 pb-2">
-            <span className="font-display font-bold text-indigo-950">MakeCode micro:bit · Simulator + Blocks</span>
-            <span className="font-mono text-[10px] font-bold text-indigo-800">No hardware needed at home!</span>
+        <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-blue-200/80 pb-2">
+            <span className="font-display font-bold text-[#1A3DA0]">MakeCode micro:bit · Simulator + Blocks</span>
+            <span className="font-mono text-[10px] font-bold text-[#1A3DA0]">No hardware needed at home!</span>
           </div>
           <div className="grid grid-cols-12 gap-2.5 items-stretch">
             <div className="col-span-5 flex flex-col items-center justify-between rounded-xl bg-slate-900 p-2.5 text-white">
@@ -489,7 +489,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                   return (
                     <span
                       key={i}
-                      className={`h-2 w-2 rounded-xs ${lit ? 'bg-rose-500' : 'bg-slate-700'}`}
+                      className={`h-2 w-2 rounded-xs ${lit ? 'bg-[#FFF1EE]0' : 'bg-slate-700'}`}
                     />
                   );
                 })}
@@ -497,13 +497,13 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
               <span className="text-[9px] text-slate-400">Live 5×5 LED Simulator</span>
             </div>
             <div className="col-span-7 flex flex-col justify-between gap-1.5 font-mono text-[10px]">
-              <div className="rounded-lg bg-sky-600 px-2.5 py-1.5 text-white font-semibold">
-                on start → <span className="rounded bg-rose-600 px-1.5 py-0.5">set steps to 0</span>
+              <div className="rounded-lg bg-[#2554D4] px-2.5 py-1.5 text-white font-semibold">
+                on start → <span className="rounded bg-[#E04E32] px-1.5 py-0.5">set steps to 0</span>
               </div>
-              <div className="rounded-lg bg-fuchsia-600 px-2.5 py-1.5 text-white font-semibold">
-                on shake → <span className="rounded bg-rose-600 px-1.5 py-0.5">change steps by 1</span>
+              <div className="rounded-lg bg-[#E04E32] px-2.5 py-1.5 text-white font-semibold">
+                on shake → <span className="rounded bg-[#E04E32] px-1.5 py-0.5">change steps by 1</span>
               </div>
-              <div className="rounded-lg bg-teal-600 px-2.5 py-1.5 text-white font-semibold">
+              <div className="rounded-lg bg-[#0F8B6D] px-2.5 py-1.5 text-white font-semibold">
                 forever → show number (steps)
               </div>
             </div>
@@ -513,24 +513,24 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'network-explorer':
       return (
-        <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-sky-200/80 pb-2">
-            <span className="font-display font-bold text-sky-950">School Network &amp; Internet Flow</span>
-            <span className="font-mono text-[10px] font-bold text-sky-800">IPO · Switch · WAP · Router</span>
+        <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-blue-200/80 pb-2">
+            <span className="font-display font-bold text-[#1A3DA0]">School Network &amp; Internet Flow</span>
+            <span className="font-mono text-[10px] font-bold text-[#1A3DA0]">IPO · Switch · WAP · Router</span>
           </div>
           <div className="grid grid-cols-12 gap-2 items-center text-center">
-            <div className="col-span-3 rounded-lg border-2 border-sky-300 bg-white p-2">
+            <div className="col-span-3 rounded-lg border-2 border-blue-300 bg-white p-2">
               <div className="font-bold text-slate-900">Devices</div>
               <div className="text-[10px] text-slate-600 mt-0.5">PC · Tablet · Printer</div>
-              <div className="mt-1 rounded bg-sky-100 px-1 py-0.5 text-[9px] font-bold text-sky-900">Input ↔ Output</div>
+              <div className="mt-1 rounded bg-[#DCE6FF] px-1 py-0.5 text-[9px] font-bold text-[#1A3DA0]">Input ↔ Output</div>
             </div>
-            <div className="col-span-1 font-bold text-sky-700">⇄</div>
-            <div className="col-span-4 rounded-lg border-2 border-indigo-300 bg-indigo-50 p-2">
-              <div className="font-bold text-indigo-950">Switch + Wi-Fi WAP</div>
-              <div className="text-[10px] text-indigo-800 mt-0.5">School File Server</div>
-              <div className="mt-1 rounded bg-white px-1 py-0.5 text-[9px] font-semibold text-indigo-900">Local School Network</div>
+            <div className="col-span-1 font-bold text-[#1A3DA0]">⇄</div>
+            <div className="col-span-4 rounded-lg border-2 border-blue-300 bg-[#EEF3FF] p-2">
+              <div className="font-bold text-[#1A3DA0]">Switch + Wi-Fi WAP</div>
+              <div className="text-[10px] text-[#1A3DA0] mt-0.5">School File Server</div>
+              <div className="mt-1 rounded bg-white px-1 py-0.5 text-[9px] font-semibold text-[#1A3DA0]">Local School Network</div>
             </div>
-            <div className="col-span-1 font-bold text-sky-700">⇄</div>
+            <div className="col-span-1 font-bold text-[#1A3DA0]">⇄</div>
             <div className="col-span-3 rounded-lg border-2 border-emerald-400 bg-emerald-50 p-2">
               <div className="font-bold text-emerald-950">Router &amp; WWW</div>
               <div className="text-[10px] text-emerald-800 mt-0.5">Firewall + Web Servers</div>
@@ -542,23 +542,23 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'stop-motion':
       return (
-        <div className="rounded-xl border border-pink-200 bg-pink-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-pink-200/80 pb-2">
-            <span className="font-display font-bold text-pink-950">Stop-Frame Animator · Onion Skinning</span>
-            <span className="rounded bg-pink-700 px-2 py-0.5 font-mono text-[10px] font-bold text-white">6 FPS · ONION ON</span>
+        <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-red-200/80 pb-2">
+            <span className="font-display font-bold text-[#B2361F]">Stop-Frame Animator · Onion Skinning</span>
+            <span className="rounded bg-[#B2361F] px-2 py-0.5 font-mono text-[10px] font-bold text-white">6 FPS · ONION ON</span>
           </div>
           <div className="rounded-lg border-2 border-slate-300 bg-white p-3 flex items-center justify-around">
             <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-full border-2 border-dashed border-pink-300 bg-pink-100/50 flex items-center justify-center text-[9px] font-bold text-pink-400">
+              <div className="h-9 w-9 rounded-full border-2 border-dashed border-red-300 bg-[#FFE1DA]/50 flex items-center justify-center text-[9px] font-bold text-red-400">
                 F4
               </div>
-              <span className="text-pink-400 font-bold">→</span>
-              <div className="h-9 w-9 rounded-full border-2 border-pink-700 bg-pink-500 flex items-center justify-center text-[10px] font-bold text-white shadow-xs">
+              <span className="text-red-400 font-bold">→</span>
+              <div className="h-9 w-9 rounded-full border-2 border-[#B2361F] bg-[#FFF1EE]0 flex items-center justify-center text-[10px] font-bold text-white shadow-xs">
                 F5
               </div>
             </div>
             <div className="text-[10px] text-slate-600 max-w-[160px]">
-              <strong className="text-slate-900">Ghost F4</strong> helps you move <strong className="text-pink-700">F5</strong> a tiny smooth step!
+              <strong className="text-slate-900">Ghost F4</strong> helps you move <strong className="text-[#B2361F]">F5</strong> a tiny smooth step!
             </div>
           </div>
           <div className="grid grid-cols-6 gap-1 text-center font-mono text-[9px]">
@@ -567,7 +567,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                 key={lbl}
                 className={`rounded border px-1 py-1 font-bold ${
                   idx === 4
-                    ? 'border-pink-600 bg-pink-100 text-pink-950'
+                    ? 'border-[#E04E32] bg-[#FFE1DA] text-[#B2361F]'
                     : idx === 5
                       ? 'border-dashed border-slate-400 bg-white text-slate-700'
                       : 'border-slate-300 bg-white text-slate-700'
@@ -588,15 +588,15 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
             <span className="font-mono text-[10px] font-bold text-amber-900">STOP before editing!</span>
           </div>
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 rounded-lg border border-sky-300 bg-white p-2">
-              <span className="w-20 shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-950">
+            <div className="flex items-center gap-2 rounded-lg border border-blue-300 bg-white p-2">
+              <span className="w-20 shrink-0 rounded bg-[#DCE6FF] px-1.5 py-0.5 text-[10px] font-bold text-[#1A3DA0]">
                 T1: Voice
               </span>
               <div className="flex flex-1 items-center gap-0.5 h-6">
                 {[1, 1, 5, 9, 7, 10, 6, 8, 9, 4, 7, 10, 8, 5, 2, 1].map((h, i) => (
                   <span
                     key={i}
-                    className="flex-1 rounded-xs bg-sky-600"
+                    className="flex-1 rounded-xs bg-[#2554D4]"
                     style={{ height: `${h * 10}%` }}
                   />
                 ))}
@@ -624,24 +624,24 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'search-systems':
       return (
-        <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-teal-200/80 pb-2">
-            <span className="font-display font-bold text-teal-950">Search Index, DNS &amp; Data Packets</span>
-            <span className="font-mono text-[10px] font-bold text-teal-800">Y5 Crawlers · Y6 Packets</span>
+        <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-4 space-y-3 text-xs">
+          <div className="flex items-center justify-between border-b border-blue-200/80 pb-2">
+            <span className="font-display font-bold text-[#1A3DA0]">Search Index, DNS &amp; Data Packets</span>
+            <span className="font-mono text-[10px] font-bold text-[#1A3DA0]">Y5 Crawlers · Y6 Packets</span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <div className="rounded-lg border border-teal-300 bg-white p-2.5 space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-teal-800">Search Pipeline</div>
+            <div className="rounded-lg border border-blue-300 bg-white p-2.5 space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#1A3DA0]">Search Pipeline</div>
               <div className="font-mono text-[10px] text-slate-800">Crawler → Index → Rank Score</div>
               <div className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[9px] font-semibold text-amber-900">
                 Watch out for “Sponsored” Ads!
               </div>
             </div>
-            <div className="rounded-lg border border-indigo-300 bg-white p-2.5 space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-800">Data Packet (2 of 4)</div>
-              <div className="flex rounded overflow-hidden border border-indigo-400 font-mono text-[9px]">
-                <span className="bg-indigo-800 text-white px-1.5 py-1 font-bold">HEADER: IP · 2/4</span>
-                <span className="bg-indigo-50 text-indigo-950 px-1.5 py-1 flex-1 font-semibold">PAYLOAD</span>
+            <div className="rounded-lg border border-blue-300 bg-white p-2.5 space-y-1">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#1A3DA0]">Data Packet (2 of 4)</div>
+              <div className="flex rounded overflow-hidden border border-blue-400 font-mono text-[9px]">
+                <span className="bg-[#2554D4] text-white px-1.5 py-1 font-bold">HEADER: IP · 2/4</span>
+                <span className="bg-[#EEF3FF] text-[#1A3DA0] px-1.5 py-1 flex-1 font-semibold">PAYLOAD</span>
               </div>
             </div>
           </div>
@@ -658,15 +658,15 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
           <div className="space-y-1.5 font-mono text-[10px]">
             <div className="flex items-center gap-1.5">
               <span className="w-16 shrink-0 font-bold text-slate-600">Titles</span>
-              <div className="w-24 rounded border border-violet-400 bg-violet-100 px-2 py-1 font-bold text-violet-950">Opening Title</div>
+              <div className="w-24 rounded border border-blue-400 bg-[#DCE6FF] px-2 py-1 font-bold text-[#1A3DA0]">Opening Title</div>
               <div className="flex-1" />
-              <div className="w-20 rounded border border-violet-400 bg-violet-100 px-2 py-1 font-bold text-violet-950">Credits</div>
+              <div className="w-20 rounded border border-blue-400 bg-[#DCE6FF] px-2 py-1 font-bold text-[#1A3DA0]">Credits</div>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-16 shrink-0 font-bold text-slate-600">Video</span>
               <div className="flex-1 rounded border-2 border-blue-500 bg-blue-600 px-2 py-1 text-white font-bold">1. Mid-Shot</div>
-              <div className="flex-1 rounded border-2 border-sky-500 bg-sky-600 px-2 py-1 text-white font-bold">2. Close-Up</div>
-              <div className="flex-1 rounded border-2 border-indigo-500 bg-indigo-600 px-2 py-1 text-white font-bold">3. Summary</div>
+              <div className="flex-1 rounded border-2 border-blue-500 bg-[#2554D4] px-2 py-1 text-white font-bold">2. Close-Up</div>
+              <div className="flex-1 rounded border-2 border-blue-500 bg-[#2554D4] px-2 py-1 text-white font-bold">3. Summary</div>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-16 shrink-0 font-bold text-slate-600">Music</span>
@@ -680,28 +680,28 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'google-sites':
       return (
-        <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-2.5 text-xs">
-          <div className="flex items-center justify-between border-b border-indigo-200/80 pb-2">
-            <span className="font-display font-bold text-indigo-950">Google Sites · Wireframe &amp; Breadcrumbs</span>
-            <span className="font-mono text-[10px] font-bold text-indigo-800">Desktop · Tablet · Phone</span>
+        <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-4 space-y-2.5 text-xs">
+          <div className="flex items-center justify-between border-b border-blue-200/80 pb-2">
+            <span className="font-display font-bold text-[#1A3DA0]">Google Sites · Wireframe &amp; Breadcrumbs</span>
+            <span className="font-mono text-[10px] font-bold text-[#1A3DA0]">Desktop · Tablet · Phone</span>
           </div>
           <div className="rounded-lg border-2 border-slate-300 bg-white overflow-hidden">
-            <div className="flex items-center justify-between bg-indigo-900 px-3 py-1.5 text-[10px] text-white">
+            <div className="flex items-center justify-between bg-[#1A3DA0] px-3 py-1.5 text-[10px] text-white">
               <span className="font-bold">World Nature Hub</span>
-              <span className="flex gap-2 font-semibold text-indigo-200">
+              <span className="flex gap-2 font-semibold text-blue-200">
                 <span className="underline text-white">Home</span>
                 <span>Habitats ▾</span>
                 <span>Eco Tips</span>
               </span>
             </div>
             <div className="p-2.5 space-y-2">
-              <div className="text-[9px] font-mono text-indigo-700">Home &gt; Habitats &gt; Sea Turtles</div>
+              <div className="text-[9px] font-mono text-[#1A3DA0]">Home &gt; Habitats &gt; Sea Turtles</div>
               <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-7 rounded bg-slate-100 p-2 text-[10px] text-slate-700">
                   <strong className="text-slate-900 block">Heading (&lt;h1&gt;)</strong>
                   Original Y6 text + verified external link.
                 </div>
-                <div className="col-span-5 rounded border border-dashed border-indigo-300 bg-indigo-50/70 p-2 text-center text-[9px] font-bold text-indigo-900">
+                <div className="col-span-5 rounded border border-dashed border-blue-300 bg-[#EEF3FF]/70 p-2 text-center text-[9px] font-bold text-[#1A3DA0]">
                   CC Photo + Alt Text
                 </div>
               </div>
@@ -751,7 +751,7 @@ export function ComputingToolLightbox({
       >
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 sm:px-5 py-3">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-indigo-800">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-[#1A3DA0]">
               <span>{tool.yearGroups.join(' · ')}</span>
             </div>
             <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
@@ -798,8 +798,8 @@ export function ComputingToolLightbox({
                 {tool.beginnerOverview}
               </p>
 
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-xs sm:text-sm text-indigo-950">
-                <div className="flex items-center gap-1.5 font-bold text-indigo-900 mb-1">
+              <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-4 text-xs sm:text-sm text-[#1A3DA0]">
+                <div className="flex items-center gap-1.5 font-bold text-[#1A3DA0] mb-1">
                   <MousePointerClick className="h-4 w-4 shrink-0" />
                   <span>Where to Start</span>
                 </div>
@@ -818,7 +818,7 @@ export function ComputingToolLightbox({
                   key={c.badge}
                   className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs sm:text-sm"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-800 font-mono text-xs font-bold text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#2554D4] font-mono text-xs font-bold text-white">
                     {c.badge}
                   </span>
                   <div className="min-w-0">
@@ -836,7 +836,7 @@ export function ComputingToolLightbox({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-bold text-slate-900">{et.label}</span>
                   {et.shortcutOrSyntax && (
-                    <code className="rounded bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-800">
+                    <code className="rounded bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A3DA0]">
                       {et.shortcutOrSyntax}
                     </code>
                   )}
@@ -883,7 +883,7 @@ export function ComputingToolSpotlight({
       <section className="studio-card lesson-frame-vermilion p-6 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="space-y-1 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-indigo-800">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1A3DA0]">
               <Wrench className="h-4 w-4 shrink-0" />
               <span>Interactive Software Visual Guide · {tool.shortName}</span>
             </div>
@@ -944,9 +944,9 @@ export function ComputingToolSpotlight({
           <div className="lg:col-span-5 flex flex-col justify-between gap-3">
             <p className="text-sm leading-relaxed text-slate-700">{tool.beginnerOverview}</p>
 
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-xs sm:text-sm text-indigo-950">
+            <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-4 py-3 text-xs sm:text-sm text-[#1A3DA0]">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <strong className="font-semibold text-indigo-900">How to Get Started:</strong>
+                <strong className="font-semibold text-[#1A3DA0]">How to Get Started:</strong>
                 <SpeechButton
                   text={`${tool.name}. ${tool.beginnerOverview} ${tool.whereToStart}`}
                   label={`Read ${tool.shortName} overview aloud`}
@@ -971,7 +971,7 @@ export function ComputingToolSpotlight({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-bold text-slate-900">{et.label}</span>
                   {et.shortcutOrSyntax && (
-                    <code className="rounded bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-800">
+                    <code className="rounded bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A3DA0]">
                       {et.shortcutOrSyntax}
                     </code>
                   )}
@@ -1111,7 +1111,7 @@ export function ComputingToolsFullAtlas({
     <div className="space-y-6">
       <section className="studio-card p-6 space-y-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-bold text-indigo-800">
+          <div className="inline-flex items-center gap-2 text-xs font-bold text-[#1A3DA0]">
             <Layers className="h-4 w-4" />
             <span>
               {isPupilScoped
@@ -1230,14 +1230,14 @@ export function ComputingToolsFullAtlas({
               <article
                 key={tool.id}
                 className={`studio-card p-5 sm:p-6 space-y-5 ${
-                  isCurrentTool ? 'border-2 border-indigo-400 ring-2 ring-indigo-100' : ''
+                  isCurrentTool ? 'border-2 border-blue-400 ring-2 ring-blue-100' : ''
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       {isCurrentTool && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border-2 border-indigo-800 bg-indigo-800 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        <span className="inline-flex items-center gap-1 rounded-lg border-2 border-[#1A3DA0] bg-[#2554D4] px-2.5 py-0.5 text-[11px] font-bold text-white">
                           This Lesson’s Tool
                         </span>
                       )}
@@ -1286,8 +1286,8 @@ export function ComputingToolsFullAtlas({
                 </div>
                 <div className="lg:col-span-5 flex flex-col justify-between gap-3">
                   <p className="text-sm leading-relaxed text-slate-700">{tool.beginnerOverview}</p>
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-950">
-                    <strong className="font-semibold text-indigo-900">Where to Start: </strong>
+                  <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-3.5 py-2.5 text-xs text-[#1A3DA0]">
+                    <strong className="font-semibold text-[#1A3DA0]">Where to Start: </strong>
                     {tool.whereToStart}
                   </div>
                   {teacherMode && (
@@ -1304,7 +1304,7 @@ export function ComputingToolsFullAtlas({
                   <div key={i} className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs">
                     <p className="font-bold text-slate-900">{et.label}</p>
                     {et.shortcutOrSyntax && (
-                      <code className="mt-0.5 inline-block rounded bg-white border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-indigo-800">
+                      <code className="mt-0.5 inline-block rounded bg-white border border-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1A3DA0]">
                         {et.shortcutOrSyntax}
                       </code>
                     )}
@@ -1340,10 +1340,10 @@ export function TeacherToolBoardCard({ lesson, unit }: { lesson: Lesson; unit: U
 
   return (
     <>
-      <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-4 space-y-3">
+      <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/60 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-sky-950">
-            <Presentation className="h-4 w-4 text-sky-700" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
+            <Presentation className="h-4 w-4 text-[#1A3DA0]" />
             <span>Whiteboard Tool Guide · {tool.shortName}</span>
           </div>
           <div className="flex items-center gap-2">
@@ -1351,7 +1351,7 @@ export function TeacherToolBoardCard({ lesson, unit }: { lesson: Lesson; unit: U
               href={tool.primaryUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-800 hover:underline whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1A3DA0] hover:underline whitespace-nowrap"
             >
               Open Tool
               <ExternalLink className="h-3 w-3" />
@@ -1359,7 +1359,7 @@ export function TeacherToolBoardCard({ lesson, unit }: { lesson: Lesson; unit: U
             <button
               type="button"
               onClick={() => setShowModal(true)}
-              className="inline-flex items-center gap-1 rounded-lg bg-indigo-800 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-900 whitespace-nowrap"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#2554D4] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#1A3DA0] whitespace-nowrap"
             >
               <Maximize2 className="h-3 w-3" />
               Project Guide

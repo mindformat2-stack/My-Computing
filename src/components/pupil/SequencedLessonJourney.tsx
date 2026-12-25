@@ -693,7 +693,7 @@ export function SequencedLessonJourney({
                     className="studio-btn-secondary min-h-[44px] px-4 text-xs sm:text-sm"
                   >
                     <BookOpen className="h-4 w-4 text-[#2554D4]" />
-                    <span>Practice Key Words</span>
+                    <span>Practise Key Words</span>
                   </button>
                 )}
                 {onOpenGallery && (

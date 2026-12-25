@@ -278,15 +278,15 @@ export function ProjectorLessonResourcesPanel({
               onClick={() => goToStep(step.id)}
               className={`flex flex-col items-start rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
                 isCurrent
-                  ? 'border-indigo-900 bg-indigo-900 text-white shadow-xs'
+                  ? 'border-[#1A3DA0] bg-[#1A3DA0] text-white shadow-xs'
                   : isCompleted
                     ? 'border-emerald-300 bg-emerald-50/70 text-emerald-950 hover:border-emerald-500'
-                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-indigo-400 hover:bg-indigo-50/50'
+                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-[#EEF3FF]/50'
               }`}
             >
               <div className="flex w-full items-center justify-between gap-2 text-[11px] font-mono font-bold">
                 <span>STEP 0{step.number}</span>
-                <span className={isCurrent ? 'text-indigo-200' : 'text-slate-500'}>
+                <span className={isCurrent ? 'text-blue-200' : 'text-slate-500'}>
                   {step.duration}
                 </span>
               </div>
@@ -350,15 +350,15 @@ export function ProjectorLessonResourcesPanel({
 
           {/* Current Lesson Key Words Only */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl border-2 border-indigo-900 bg-indigo-50/40 p-5 space-y-3">
+            <div className="rounded-2xl border-2 border-[#1A3DA0] bg-[#EEF3FF]/40 p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-indigo-800" />
+                  <BookOpen className="h-4 w-4 text-[#1A3DA0]" />
                   <h4 className="font-display text-base font-extrabold text-slate-950">
                     Lesson {activeLesson.lessonNumber} Key Words
                   </h4>
                 </div>
-                <span className="font-mono text-xs font-bold text-indigo-800 tabular-nums">
+                <span className="font-mono text-xs font-bold text-[#1A3DA0] tabular-nums">
                   {lessonKeyWords.length} terms
                 </span>
               </div>
@@ -366,9 +366,9 @@ export function ProjectorLessonResourcesPanel({
                 {lessonKeyWords.map((item) => (
                   <div
                     key={item.term}
-                    className="rounded-xl border border-indigo-200 bg-white px-4 py-3"
+                    className="rounded-xl border border-blue-200 bg-white px-4 py-3"
                   >
-                    <div className="font-display text-lg font-extrabold text-indigo-950">
+                    <div className="font-display text-lg font-extrabold text-[#1A3DA0]">
                       {item.term}
                     </div>
                     <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
@@ -406,8 +406,8 @@ export function ProjectorLessonResourcesPanel({
         <div className="space-y-5">
           {/* Teacher Live Demo Script & Misconception Watch */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-7 rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+            <div className="lg:col-span-7 rounded-2xl border border-blue-200 bg-[#EEF3FF]/40 p-5 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A3DA0]">
                 <Compass className="h-4 w-4" />
                 Live Teacher Demonstration (I Do)
               </div>
@@ -416,7 +416,7 @@ export function ProjectorLessonResourcesPanel({
                   `Model ${activeLesson.title} step by step on the board using ${activeUnit.softwareTool ?? 'the class tool'}, narrating each click and checking pupil predictions.`}
               </p>
               {splitLines(plan.data.mainActivity).length > 0 && (
-                <div className="pt-2 border-t border-indigo-200/70 space-y-1.5 text-xs text-slate-700">
+                <div className="pt-2 border-t border-blue-200/70 space-y-1.5 text-xs text-slate-700">
                   {splitLines(plan.data.mainActivity)
                     .slice(0, 3)
                     .map((line, i) => (
@@ -438,7 +438,7 @@ export function ProjectorLessonResourcesPanel({
                       key={idx}
                       className="rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-xs space-y-1"
                     >
-                      <p className="font-bold text-rose-800">Watch for: {m.misconception}</p>
+                      <p className="font-bold text-[#B2361F]">Watch for: {m.misconception}</p>
                       <p className="text-slate-700">
                         <strong className="text-emerald-800">Quick Fix:</strong> {m.quickFix}
                       </p>
@@ -567,7 +567,7 @@ export function ProjectorLessonResourcesPanel({
                           className={`flex w-full items-start gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors ${
                             done
                               ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                              : 'border-slate-200 bg-slate-50/60 text-slate-900 hover:border-indigo-400'
+                              : 'border-slate-200 bg-slate-50/60 text-slate-900 hover:border-blue-400'
                           }`}
                         >
                           {done ? (
@@ -611,7 +611,7 @@ export function ProjectorLessonResourcesPanel({
                               <div className="font-display text-sm font-extrabold text-slate-900">
                                 {card.title}
                               </div>
-                              <p className="text-[11px] font-semibold text-indigo-800">
+                              <p className="text-[11px] font-semibold text-[#1A3DA0]">
                                 {card.targetAudience}
                               </p>
                             </div>
@@ -621,7 +621,7 @@ export function ProjectorLessonResourcesPanel({
                               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors ${
                                 sent
                                   ? 'bg-emerald-600 text-white'
-                                  : 'bg-indigo-800 text-white hover:bg-indigo-900'
+                                  : 'bg-[#2554D4] text-white hover:bg-[#1A3DA0]'
                               }`}
                             >
                               {sent ? (
@@ -653,12 +653,12 @@ export function ProjectorLessonResourcesPanel({
 
               {/* Quick Rescue Troubleshooting */}
               {(activeLesson.homePack?.quickRescue ?? []).length > 0 && (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-rose-900">
+                <div className="rounded-2xl border border-red-200 bg-[#FFF1EE]/50 p-4 space-y-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#B2361F]">
                     Quick Rescue — If Pupils Get Stuck
                   </div>
                   {activeLesson.homePack!.quickRescue.map((item, idx) => (
-                    <div key={idx} className="rounded-lg bg-white p-2.5 text-xs border border-rose-100">
+                    <div key={idx} className="rounded-lg bg-white p-2.5 text-xs border border-red-100">
                       <p className="font-bold text-slate-900">{item.problem}</p>
                       <p className="mt-0.5 text-slate-600">Fix: {item.fix}</p>
                     </div>
@@ -675,9 +675,9 @@ export function ProjectorLessonResourcesPanel({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-4">
             {/* Plenary Discussion Prompt */}
-            <div className="rounded-2xl border-2 border-indigo-900 bg-indigo-50/50 p-5 space-y-3">
+            <div className="rounded-2xl border-2 border-[#1A3DA0] bg-[#EEF3FF]/50 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-indigo-900">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A3DA0]">
                   <Sparkles className="h-4 w-4 text-amber-600" />
                   Whole-Class Plenary Discussion
                 </div>

@@ -41,7 +41,7 @@ const ACCENT_STYLES: Record<
     headerBg: 'bg-gradient-to-r from-[#1B3FA8] via-[#2554D4] to-[#1D4ED8]',
     border: 'border-[#2554D4]',
     dockBorder: 'border-[#2554D4]',
-    badge: 'bg-white/15 text-sky-100 border-white/30',
+    badge: 'bg-white/15 text-blue-100 border-white/30',
   },
   green: {
     headerBg: 'bg-gradient-to-r from-[#065F46] via-[#0F8B6D] to-[#047857]',
@@ -59,7 +59,7 @@ const ACCENT_STYLES: Record<
     headerBg: 'bg-gradient-to-r from-[#991B1B] via-[#E04E32] to-[#B91C1C]',
     border: 'border-[#E04E32]',
     dockBorder: 'border-[#E04E32]',
-    badge: 'bg-white/15 text-rose-100 border-white/30',
+    badge: 'bg-white/15 text-red-100 border-white/30',
   },
 };
 
@@ -178,7 +178,7 @@ export function GameChildWindow({
           <button
             type="button"
             onClick={handleClose}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-red-200 bg-[#FFF1EE] text-[#B2361F] hover:bg-[#E04E32] hover:text-white transition-colors"
             title="Close game window"
             aria-label="Close game window"
           >
@@ -283,7 +283,7 @@ export function GameChildWindow({
               <button
                 type="button"
                 onClick={handleClose}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/40 bg-rose-600/90 px-2.5 text-xs font-extrabold text-white hover:bg-rose-500 transition-colors"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/40 bg-[#E04E32]/90 px-2.5 text-xs font-extrabold text-white hover:bg-[#FFF1EE]0 transition-colors"
                 title="Close game window"
                 aria-label="Close game window"
               >

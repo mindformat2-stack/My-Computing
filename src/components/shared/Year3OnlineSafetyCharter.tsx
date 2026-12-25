@@ -136,7 +136,7 @@ export function Year3OnlineSafetyCharter({
   return (
     <section className="studio-card lesson-frame-emerald overflow-hidden bg-white">
       {/* Banner Header with Bespoke Digital Citizenship Illustration */}
-      <div className={`relative overflow-hidden ${compact ? 'min-h-[130px]' : 'min-h-[175px]'} flex items-end bg-teal-950`}>
+      <div className={`relative overflow-hidden ${compact ? 'min-h-[130px]' : 'min-h-[175px]'} flex items-end bg-[#063B2E]`}>
         {!imgFailed ? (
           <img
             src={SAFETY_POSTER_SRC}
@@ -146,7 +146,7 @@ export function Year3OnlineSafetyCharter({
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-teal-900 via-sky-900 to-indigo-950" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#0B6650] via-[#1A3DA0] to-[#0D1A3B]" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-slate-950/10" />
 
@@ -172,9 +172,9 @@ export function Year3OnlineSafetyCharter({
       </div>
 
       {/* Progress Summary Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-teal-50/60 px-5 py-3 text-xs">
-        <div className="flex items-center gap-2 font-bold text-teal-950 tabular-nums">
-          <ShieldCheck className="h-4 w-4 text-teal-700" />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#ECFBF6]/60 px-5 py-3 text-xs">
+        <div className="flex items-center gap-2 font-bold text-[#0B6650] tabular-nums">
+          <ShieldCheck className="h-4 w-4 text-[#0B6650]" />
           <span>
             {allComplete
               ? 'Year 3 Safe Digital Explorer Pledge Complete! (4 / 4 Correct)'
@@ -185,7 +185,7 @@ export function Year3OnlineSafetyCharter({
           <button
             type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1 font-semibold text-teal-800 hover:underline"
+            className="inline-flex items-center gap-1 font-semibold text-[#0B6650] hover:underline"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Practise Again
@@ -208,7 +208,7 @@ export function Year3OnlineSafetyCharter({
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-teal-900">
+                <span className="font-bold text-[#0B6650]">
                   {idx + 1}. {sc.pillar}
                 </span>
                 {isCorrect && (
@@ -226,7 +226,7 @@ export function Year3OnlineSafetyCharter({
                   const chosen = picked === optIdx;
                   const rightChoice = optIdx === sc.correctIndex;
                   let cls =
-                    'border-slate-300 bg-white text-slate-800 hover:border-teal-600 hover:bg-teal-50/50';
+                    'border-slate-300 bg-white text-slate-800 hover:border-[#0F8B6D] hover:bg-[#ECFBF6]/50';
                   if (chosen && rightChoice) {
                     cls = 'border-emerald-600 bg-emerald-50 text-emerald-950 font-semibold';
                   } else if (chosen && !rightChoice) {

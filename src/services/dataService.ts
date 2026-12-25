@@ -169,6 +169,13 @@ export const DEFAULT_TEACHER_CONTROLS: Omit<TeacherPlatformControls, 'classOverr
   allowAbilityTierSwitch: true,
   lockedAbilityTier: 'auto',
   maxPupilResources: null,
+  guidedStepPacing: 'self-paced',
+  requireStepOrder: true,
+  showArabicSupportDefault: false,
+  quietModeEnabled: false,
+  progressiveGameUnlock: true,
+  preventCodeSharing: true,
+  deviceLockMode: 'auto',
 };
 
 export const DEFAULT_UNIT_BIRD_SCARCITY: UnitBirdScarcityConfig = {
@@ -5695,6 +5702,10 @@ class AfLDataService {
   ): Omit<TeacherPlatformControls, 'classOverrides'> {
     const schedule = this.load().settings.schedule;
     const saved = schedule.teacherControls;
+    const unifiedQuietMode =
+      saved?.quietModeEnabled !== undefined
+        ? Boolean(saved.quietModeEnabled)
+        : Boolean(schedule.mutePupilAudio);
     const base: Omit<TeacherPlatformControls, 'classOverrides'> = {
       ...DEFAULT_TEACHER_CONTROLS,
       ...(saved
@@ -5711,8 +5722,18 @@ class AfLDataService {
             allowAbilityTierSwitch: saved.allowAbilityTierSwitch,
             lockedAbilityTier: saved.lockedAbilityTier,
             maxPupilResources: saved.maxPupilResources ?? null,
+            guidedStepPacing: saved.guidedStepPacing ?? DEFAULT_TEACHER_CONTROLS.guidedStepPacing,
+            requireStepOrder: saved.requireStepOrder ?? DEFAULT_TEACHER_CONTROLS.requireStepOrder,
+            showArabicSupportDefault:
+              saved.showArabicSupportDefault ?? DEFAULT_TEACHER_CONTROLS.showArabicSupportDefault,
+            quietModeEnabled: unifiedQuietMode,
+            progressiveGameUnlock:
+              saved.progressiveGameUnlock ?? DEFAULT_TEACHER_CONTROLS.progressiveGameUnlock,
+            preventCodeSharing:
+              saved.preventCodeSharing ?? DEFAULT_TEACHER_CONTROLS.preventCodeSharing,
+            deviceLockMode: saved.deviceLockMode ?? DEFAULT_TEACHER_CONTROLS.deviceLockMode,
           }
-        : {}),
+        : { quietModeEnabled: unifiedQuietMode }),
     };
     // Backwards compatibility with legacy top-level toggles
     if (saved === undefined && schedule.allowBirdTrading === false) {
@@ -5778,9 +5799,15 @@ class AfLDataService {
       detail: changedSummary,
     };
 
+    const nextMutePupilAudio =
+      !className && patch.quietModeEnabled !== undefined
+        ? patch.quietModeEnabled
+        : db.settings.schedule.mutePupilAudio;
+
     this.persistSchedule({
       ...db.settings.schedule,
       teacherControls: nextControls,
+      mutePupilAudio: nextMutePupilAudio,
       allowBirdTrading: !className && patch.allowBirdTrading !== undefined
         ? patch.allowBirdTrading
         : db.settings.schedule.allowBirdTrading,
@@ -5792,6 +5819,19 @@ class AfLDataService {
         180
       ),
     });
+
+    if (
+      typeof window !== 'undefined' &&
+      !className &&
+      (patch.preventCodeSharing !== undefined || patch.deviceLockMode !== undefined)
+    ) {
+      void apiClient
+        .syncSessionPolicy({
+          enforceAntiSharing: nextControls.preventCodeSharing !== false,
+          deviceLockMode: nextControls.deviceLockMode ?? 'auto',
+        })
+        .catch(() => null);
+    }
   }
 
   public clearClassControlOverride(className: string): void {
@@ -6930,9 +6970,17 @@ class AfLDataService {
 
   public setTeacherSilentLab(muted: boolean): void {
     const db = this.load();
+    const prevControls: TeacherPlatformControls = {
+      ...DEFAULT_TEACHER_CONTROLS,
+      ...(db.settings.schedule.teacherControls ?? {}),
+    };
     this.persistSchedule({
       ...db.settings.schedule,
       mutePupilAudio: muted,
+      teacherControls: {
+        ...prevControls,
+        quietModeEnabled: muted,
+      },
     });
   }
 

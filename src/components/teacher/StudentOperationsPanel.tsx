@@ -498,15 +498,15 @@ export function StudentOperationsPanel({
 
             {/* Single Reallocation Bar */}
             {transferTargetStudent && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3">
-                <div className="text-xs font-bold text-indigo-950">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-300 bg-[#EEF3FF] px-4 py-3">
+                <div className="text-xs font-bold text-[#1A3DA0]">
                   Reallocating <span className="font-extrabold">{transferTargetStudent.displayName}</span> (currently {transferTargetStudent.className})
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <PrismSelect
                     value={singleTargetYear}
                     onChange={(e) => setSingleTargetYear(e.target.value as YearGroup)}
-                    className="rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold"
+                    className="rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-bold"
                   >
                     {YEARS.map((y) => (
                       <option key={y} value={y}>
@@ -519,7 +519,7 @@ export function StudentOperationsPanel({
                     value={singleTargetClass}
                     onChange={(e) => setSingleTargetClass(e.target.value.toUpperCase())}
                     placeholder="New class (e.g. 4D)"
-                    className="w-32 rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs font-bold uppercase"
+                    className="w-32 rounded-lg border border-blue-300 bg-white px-2.5 py-1.5 text-xs font-bold uppercase"
                   />
                   <button
                     type="button"
@@ -659,7 +659,7 @@ export function StudentOperationsPanel({
                             setConfirmDeleteCode(null);
                             flash(`Permanently removed ${student.displayName}.`);
                           }}
-                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-600 bg-rose-600 px-3 text-[11px] font-bold text-white"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E04E32] bg-[#E04E32] px-3 text-[11px] font-bold text-white"
                         >
                           Confirm Delete
                         </button>
@@ -668,7 +668,7 @@ export function StudentOperationsPanel({
                           type="button"
                           onClick={() => setConfirmDeleteCode(student.code)}
                           aria-label={`Remove ${student.displayName}`}
-                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-[11px] font-bold text-rose-700"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2.5 text-[11px] font-bold text-[#B2361F]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Remove</span>
@@ -796,7 +796,7 @@ export function StudentOperationsPanel({
                                   setConfirmDeleteCode(null);
                                   flash(`Permanently removed ${student.displayName}.`);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg border border-rose-600 bg-rose-600 px-2 py-1 text-[11px] font-bold text-white"
+                                className="inline-flex items-center gap-1 rounded-lg border border-[#E04E32] bg-[#E04E32] px-2 py-1 text-[11px] font-bold text-white"
                               >
                                 Confirm Delete
                               </button>
@@ -805,7 +805,7 @@ export function StudentOperationsPanel({
                                 type="button"
                                 onClick={() => setConfirmDeleteCode(student.code)}
                                 aria-label={`Remove ${student.displayName}`}
-                                className="inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 p-1 text-rose-700 hover:bg-rose-100"
+                                className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-[#FFF1EE] p-1 text-[#B2361F] hover:bg-[#FFE1DA]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -985,7 +985,7 @@ export function StudentOperationsPanel({
             />
 
             {csvParsed.errors.length > 0 && (
-              <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 space-y-1">
+              <div className="rounded-xl border border-red-300 bg-[#FFF1EE] p-3 text-xs text-[#B2361F] space-y-1">
                 <p className="font-extrabold">Please fix these CSV validation errors before applying:</p>
                 <ul className="list-disc pl-4 space-y-0.5">
                   {csvParsed.errors.slice(0, 8).map((err) => (

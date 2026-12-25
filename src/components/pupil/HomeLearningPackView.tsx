@@ -267,7 +267,7 @@ export function HomeLearningPackView({
                       <>
                         <span className="text-slate-300">·</span>
                         <span className="inline-flex items-center gap-1 text-slate-700">
-                          <Laptop className="h-3.5 w-3.5 text-indigo-700" />
+                          <Laptop className="h-3.5 w-3.5 text-[#1A3DA0]" />
                           {unit.softwareTool}
                         </span>
                       </>
@@ -365,7 +365,7 @@ export function HomeLearningPackView({
                           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold transition-colors ${
                             done
                               ? 'border-emerald-600 bg-emerald-500 text-white'
-                              : 'border-indigo-300 bg-indigo-100 text-indigo-950'
+                              : 'border-blue-300 bg-[#DCE6FF] text-[#1A3DA0]'
                           }`}
                         >
                           {done ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
@@ -463,7 +463,7 @@ export function HomeLearningPackView({
           <section className="studio-card lesson-frame-emerald p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
                   <Lightbulb className="h-4 w-4 text-amber-500" />
                   <span>Section 3 · Example to Follow</span>
                 </div>
@@ -498,7 +498,7 @@ export function HomeLearningPackView({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
                     <Home className="h-4 w-4" />
                     <span>Your Practical Task · {unit.yearGroup}</span>
                   </div>
@@ -730,7 +730,7 @@ export function HomeLearningPackView({
               <section className="studio-card lesson-frame-emerald p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-800">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
                       <Lightbulb className="h-4 w-4 text-amber-500" />
                       <span>Worked Example to Follow</span>
                     </div>
@@ -809,10 +809,10 @@ export function HomeLearningPackView({
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-indigo-600 hover:bg-indigo-50/60 transition-colors"
+                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-[#2554D4] hover:bg-[#EEF3FF]/60 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-800">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-[#1A3DA0]">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
@@ -825,7 +825,7 @@ export function HomeLearningPackView({
                             </p>
                           </div>
                         </div>
-                        <ExternalLink className="h-4 w-4 text-indigo-700 shrink-0 mt-1" />
+                        <ExternalLink className="h-4 w-4 text-[#1A3DA0] shrink-0 mt-1" />
                       </a>
                     );
                   })}
@@ -901,10 +901,10 @@ export function HomeLearningPackView({
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-indigo-600 hover:bg-indigo-50/60 transition-colors"
+                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-[#2554D4] hover:bg-[#EEF3FF]/60 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-800">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-[#1A3DA0]">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
@@ -917,7 +917,7 @@ export function HomeLearningPackView({
                             </p>
                           </div>
                         </div>
-                        <ExternalLink className="h-4 w-4 text-indigo-700 shrink-0 mt-1" />
+                        <ExternalLink className="h-4 w-4 text-[#1A3DA0] shrink-0 mt-1" />
                       </a>
                     );
                   })}

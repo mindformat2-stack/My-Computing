@@ -216,20 +216,20 @@ export function MagicalEggWidget({
                 <div className="text-[10px] font-bold text-amber-800">Coins</div>
               </div>
             </div>
-            <div className="flex items-center gap-2 rounded-2xl border-2 border-sky-400 bg-gradient-to-b from-sky-50 to-sky-100/90 px-4 py-2 shadow-xs">
-              <Gem className="h-5 w-5 text-sky-600 shrink-0" />
+            <div className="flex items-center gap-2 rounded-2xl border-2 border-blue-400 bg-gradient-to-b from-[#EEF3FF] to-[#DCE6FF]/90 px-4 py-2 shadow-xs">
+              <Gem className="h-5 w-5 text-[#2554D4] shrink-0" />
               <div>
-                <div className="font-mono text-lg font-extrabold leading-none text-sky-950">
+                <div className="font-mono text-lg font-extrabold leading-none text-[#1A3DA0]">
                   {gamification.gems}
                 </div>
-                <div className="text-[10px] font-bold text-sky-800">Gems</div>
+                <div className="text-[10px] font-bold text-[#1A3DA0]">Gems</div>
               </div>
             </div>
           </div>
         </div>
 
         {/* AAA 3D Incubation Chamber Stage */}
-        <div className="aaa-stage-chamber relative mt-5 overflow-hidden rounded-2xl border-2 border-indigo-400/35 p-5 sm:p-6 text-white">
+        <div className="aaa-stage-chamber relative mt-5 overflow-hidden rounded-2xl border-2 border-blue-400/35 p-5 sm:p-6 text-white">
           <CinematicVfxCanvas
             mode={sparkBurstNonce > 0 ? 'crack' : 'ambient'}
             colors={stageVfxColors}
@@ -461,7 +461,7 @@ export function MagicalEggWidget({
                   if (isCorrect) {
                     btnClass = 'border-emerald-600 bg-emerald-600 text-white shadow-sm';
                   } else if (isChosen) {
-                    btnClass = 'border-rose-600 bg-rose-600 text-white';
+                    btnClass = 'border-[#E04E32] bg-[#E04E32] text-white';
                   } else {
                     btnClass = 'border-slate-200 bg-slate-50 text-slate-400';
                   }

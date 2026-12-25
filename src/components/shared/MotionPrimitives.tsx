@@ -36,12 +36,10 @@ export function StageReveal({
  * Trigger by incrementing `triggerKey` (> 0).
  */
 const BURST_COLORS = [
-  '#f59e0b', // amber-500
-  '#6366f1', // indigo-500
-  '#10b981', // emerald-500
-  '#ec4899', // pink-500
-  '#0ea5e9', // sky-500
-  '#8b5cf6', // violet-500
+  '#2554D4', // Cobalt Signal — Systems & Networks
+  '#E04E32', // Vermilion Spark — Creating Media
+  '#0F8B6D', // Emerald Logic — Programming
+  '#D98A16', // Marigold Data — Data & Information
 ];
 
 export function CelebrationBurst({
@@ -118,7 +116,7 @@ export function CelebrationBurst({
 export function SpotlightCard({
   children,
   className = '',
-  glowColor = 'rgba(99, 102, 241, 0.14)',
+  glowColor = 'rgba(37, 84, 212, 0.14)',
 }: {
   children: ReactNode;
   className?: string;
@@ -162,19 +160,19 @@ export function SpotlightCard({
 export function AmbientAuroraGlow({ variant = 'indigo' }: { variant?: 'indigo' | 'warm' | 'emerald' }) {
   const palette = {
     indigo: {
-      a: 'bg-indigo-500/25',
-      b: 'bg-sky-400/20',
-      c: 'bg-amber-400/15',
+      a: 'bg-[#2554D4]/22',
+      b: 'bg-[#0F8B6D]/18',
+      c: 'bg-[#D98A16]/16',
     },
     warm: {
-      a: 'bg-amber-400/25',
-      b: 'bg-indigo-500/20',
-      c: 'bg-rose-400/15',
+      a: 'bg-[#D98A16]/24',
+      b: 'bg-[#E04E32]/18',
+      c: 'bg-[#2554D4]/14',
     },
     emerald: {
-      a: 'bg-emerald-400/25',
-      b: 'bg-teal-400/20',
-      c: 'bg-indigo-400/20',
+      a: 'bg-[#0F8B6D]/24',
+      b: 'bg-[#2554D4]/18',
+      c: 'bg-[#D98A16]/15',
     },
   }[variant];
 

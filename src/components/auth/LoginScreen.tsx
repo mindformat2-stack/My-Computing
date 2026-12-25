@@ -18,12 +18,12 @@ import {
 import { getEffectiveDeviceLockMinutes } from '../../utils/schoolTimetableEngine';
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
 import { AudioControlPill } from '../shared/AudioControlPill';
+import { HOUSE_COLOR_ORDER, HOUSE_COLORS } from '../../utils/houseStyleColors';
 import {
   EducatorAttribution,
   LogicPrismLogo,
   SCHOOL_INFO,
   SchoolBrandMark,
-  STRAND_PALETTE,
 } from '../shared/SchoolBrandMark';
 
 interface LoginScreenProps {
@@ -91,7 +91,11 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       .unlockPupilDevice({ deviceId, code: deviceBlockInfo?.attemptedCode, pin: trimmed })
       .catch(() => null);
 
-    if (serverRes?.ok || validLocal) {
+    // Only allow offline local PIN fallback if server was genuinely unreachable (serverRes === null).
+    // Never bypass explicit server 401/429 rejections or lockouts.
+    const unlocked = serverRes ? serverRes.ok : validLocal;
+
+    if (unlocked) {
       clearDeviceLockByTeacher();
       setDeviceBlockInfo(null);
       setLoginError(null);
@@ -262,6 +266,13 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
             lastLoginAt: new Date().toISOString(),
           };
       dataService.recordStaffLogin(staffAccount);
+      const tc = dataService.getSnapshot().settings.schedule.teacherControls;
+      void apiClient
+        .syncSessionPolicy({
+          enforceAntiSharing: tc?.preventCodeSharing !== false,
+          deviceLockMode: tc?.deviceLockMode ?? 'auto',
+        })
+        .catch(() => null);
 
       setPasswordInput('');
       setShowPassword(false);
@@ -337,37 +348,22 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
           (serverRole === 'super_admin' || serverRole === 'admin'
             ? staffAccounts.find((s) => s.isPrimarySuperAdmin)
             : undefined);
+        const tc = snap.settings.schedule.teacherControls;
+        void apiClient
+          .syncSessionPolicy({
+            enforceAntiSharing: tc?.preventCodeSharing !== false,
+            deviceLockMode: tc?.deviceLockMode ?? 'auto',
+          })
+          .catch(() => null);
         onTeacherLogin(serverRole, matchedProfile);
         return;
       }
       if (result.status === 401 || result.status === 429) {
-        if (staffByQuickPin) {
-          setPinError(null);
-          setPinInput('');
-          setShowPin(false);
-          setShowTeacherModal(false);
-          onTeacherLogin(staffByQuickPin.role, staffByQuickPin);
-          return;
-        }
-        if (
-          result.status === 401 &&
-          trimmedPin === expectedPin &&
-          expectedPin !== '2361' &&
-          expectedPin !== '2468' &&
-          expectedPin !== '7890'
-        ) {
-          setPinError(null);
-          setPinInput('');
-          setShowPin(false);
-          setShowTeacherModal(false);
-          onTeacherLogin(selectedRole === 'admin' ? 'super_admin' : selectedRole);
-          return;
-        }
         setPinError(result.error || 'Incorrect Teacher PIN. Please try again.');
         return;
       }
     } catch {
-      // Offline / static fallback
+      // Offline / static fallback only when server is unreachable
     } finally {
       setVerifyingPin(false);
     }
@@ -606,7 +602,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                               Unlock PC
                             </button>
                             {unlockPinStatus && (
-                              <p className="w-full text-[11px] font-bold text-rose-700">
+                              <p className="w-full text-[11px] font-bold text-[#B2361F]">
                                 {unlockPinStatus}
                               </p>
                             )}
@@ -650,21 +646,26 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
           </div>
 
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {Object.values(STRAND_PALETTE).map((strand) => (
-              <div
-                key={strand.name}
-                className="flex flex-col items-center justify-center rounded-xl border border-[#111827]/10 bg-white/90 px-3 py-3.5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] backdrop-blur-xs"
-              >
-                <span
-                  className="mb-2 h-2.5 w-8 rounded-full"
-                  style={{ backgroundColor: strand.hex }}
-                  aria-hidden="true"
-                />
-                <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827] leading-snug">
-                  {strand.name}
-                </span>
-              </div>
-            ))}
+            {HOUSE_COLOR_ORDER.map((key) => {
+              const spec = HOUSE_COLORS[key];
+              return (
+                <div
+                  key={spec.key}
+                  className={`${spec.houseCardClass} flex flex-col items-center justify-center px-3 py-3.5 text-center`}
+                >
+                  <span
+                    className={`mb-2 h-1.5 w-10 rounded-full ${spec.solidBgClass}`}
+                    aria-hidden="true"
+                  />
+                  <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827] leading-snug">
+                    {spec.strandLabel}
+                  </span>
+                  <span className={`mt-1 font-mono text-[10px] font-bold uppercase tracking-wider ${spec.deepTextClass}`}>
+                    {spec.signalName}
+                  </span>
+                </div>
+              );
+            })}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -672,27 +673,31 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
               {
                 title: 'Weekly Lesson Packs',
                 detail: 'Aligned directly to your class lesson plan.',
-                accent: '#2554D4',
+                textClass: 'text-[#1A3DA0]',
+                borderClass: 'border-[#2554D4]/30',
+                barClass: 'bg-[#2554D4]',
               },
               {
                 title: 'Teacher-Only Messaging',
                 detail: 'Safe 1-to-1 guidance with zero peer chat.',
-                accent: '#0F8B6D',
+                textClass: 'text-[#0B6650]',
+                borderClass: 'border-[#0F8B6D]/30',
+                barClass: 'bg-[#0F8B6D]',
               },
               {
                 title: '10-Min Auto-Lock',
                 detail: 'Protects pupil sessions on shared lab PCs.',
-                accent: '#D98A16',
+                textClass: 'text-[#9A5D0A]',
+                borderClass: 'border-[#D98A16]/35',
+                barClass: 'bg-[#D98A16]',
               },
             ].map((item) => (
               <div
                 key={item.title}
-                className="flex flex-col items-center rounded-xl border border-[#111827]/10 bg-white/85 px-4 py-3 text-center backdrop-blur-xs"
+                className={`flex flex-col items-center rounded-xl border ${item.borderClass} bg-white/88 px-4 py-3 text-center backdrop-blur-xs`}
               >
-                <span
-                  className="font-display text-xs font-extrabold"
-                  style={{ color: item.accent }}
-                >
+                <span className={`mb-1.5 h-1 w-8 rounded-full ${item.barClass}`} aria-hidden="true" />
+                <span className={`font-display text-xs font-extrabold ${item.textClass}`}>
                   {item.title}
                 </span>
                 <span className="mt-0.5 text-[11.5px] text-[#475467] leading-snug">

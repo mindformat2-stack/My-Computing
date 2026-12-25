@@ -174,7 +174,7 @@ export function ShortTermPlanningSheet({
           {generated.isEdited && (
             <>
               <span className="text-slate-300" aria-hidden="true">·</span>
-              <span className="font-semibold text-indigo-800">Teacher Edited</span>
+              <span className="font-semibold text-[#1A3DA0]">Teacher Edited</span>
             </>
           )}
         </div>
@@ -327,7 +327,7 @@ export function ShortTermPlanningSheet({
             <p className="mt-0.5 text-[11px] italic text-slate-700">
               “An international community of learners striving for excellence and celebrating success”
             </p>
-            <p className="mt-1.5 font-display text-base font-extrabold text-indigo-950">
+            <p className="mt-1.5 font-display text-base font-extrabold text-[#1A3DA0]">
               Short Term Planning
             </p>
           </div>
@@ -351,7 +351,7 @@ export function ShortTermPlanningSheet({
               <p className="mt-0.5 text-[11px] italic text-slate-700">
                 “An international community of learners striving for excellence and celebrating success”
               </p>
-              <p className="mt-1.5 font-display text-lg font-extrabold text-indigo-950">
+              <p className="mt-1.5 font-display text-lg font-extrabold text-[#1A3DA0]">
                 Short Term Planning
               </p>
             </div>
@@ -379,7 +379,7 @@ export function ShortTermPlanningSheet({
                   type="text"
                   value={draft.subject}
                   onChange={(e) => handleFieldChange('subject', e.target.value)}
-                  className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                  className="mt-1 w-full rounded border border-blue-300 bg-white px-2 py-1 text-xs text-slate-900"
                 />
               ) : (
                 <span className="text-slate-900">{activeData.subject}</span>
@@ -406,7 +406,7 @@ export function ShortTermPlanningSheet({
                   type="text"
                   value={draft.topic}
                   onChange={(e) => handleFieldChange('topic', e.target.value)}
-                  className="w-full rounded border border-indigo-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900"
+                  className="w-full rounded border border-blue-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900"
                 />
               ) : (
                 <span className="font-semibold text-slate-900">{activeData.topic}</span>
@@ -421,7 +421,7 @@ export function ShortTermPlanningSheet({
                     type="text"
                     value={draft.newtonValue}
                     onChange={(e) => handleFieldChange('newtonValue', e.target.value)}
-                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                    className="mt-1 w-full rounded border border-blue-300 bg-white px-2 py-1 text-xs text-slate-900"
                   />
                 ) : (
                   <span className="text-slate-900">{activeData.newtonValue}</span>
@@ -434,7 +434,7 @@ export function ShortTermPlanningSheet({
                     type="text"
                     value={draft.britishValue}
                     onChange={(e) => handleFieldChange('britishValue', e.target.value)}
-                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                    className="mt-1 w-full rounded border border-blue-300 bg-white px-2 py-1 text-xs text-slate-900"
                   />
                 ) : (
                   <span className="text-slate-900">{activeData.britishValue}</span>
@@ -447,7 +447,7 @@ export function ShortTermPlanningSheet({
                     type="text"
                     value={draft.qatarIdentityValue}
                     onChange={(e) => handleFieldChange('qatarIdentityValue', e.target.value)}
-                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                    className="mt-1 w-full rounded border border-blue-300 bg-white px-2 py-1 text-xs text-slate-900"
                   />
                 ) : (
                   <span className="text-slate-900">{activeData.qatarIdentityValue}</span>
@@ -460,7 +460,7 @@ export function ShortTermPlanningSheet({
                     type="text"
                     value={draft.characterEducationFocus}
                     onChange={(e) => handleFieldChange('characterEducationFocus', e.target.value)}
-                    className="mt-1 w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs text-slate-900"
+                    className="mt-1 w-full rounded border border-blue-300 bg-white px-2 py-1 text-xs text-slate-900"
                   />
                 ) : (
                   <span className="text-slate-900">{activeData.characterEducationFocus}</span>
@@ -476,7 +476,7 @@ export function ShortTermPlanningSheet({
             <span>
               8-Column Official Planning Grid — scroll horizontally on smaller screens or print A4 Landscape
             </span>
-            <span className="font-semibold text-indigo-800">
+            <span className="font-semibold text-[#1A3DA0]">
               {teacherProfile.displayName} · {unit.softwareTool || 'Computing Lab'}
             </span>
           </div>
@@ -506,7 +506,7 @@ export function ShortTermPlanningSheet({
                           rows={10}
                           value={draft[col.key]}
                           onChange={(e) => handleFieldChange(col.key, e.target.value)}
-                          className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs leading-relaxed text-slate-900 focus:border-indigo-700 focus:bg-white focus:outline-none"
+                          className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs leading-relaxed text-slate-900 focus:border-[#1A3DA0] focus:bg-white focus:outline-none"
                         />
                       ) : (
                         <div className="whitespace-pre-line">{activeData[col.key]}</div>
@@ -532,7 +532,7 @@ export function ShortTermPlanningSheet({
                   rows={3}
                   value={draft.keyVocabulary}
                   onChange={(e) => handleFieldChange('keyVocabulary', e.target.value)}
-                  className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                  className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
                 />
               ) : (
                 <div className="whitespace-pre-line">{activeData.keyVocabulary}</div>
@@ -551,7 +551,7 @@ export function ShortTermPlanningSheet({
                   rows={5}
                   value={draft.resources}
                   onChange={(e) => handleFieldChange('resources', e.target.value)}
-                  className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                  className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
                 />
               ) : (
                 <div className="whitespace-pre-line">{activeData.resources}</div>
@@ -559,8 +559,8 @@ export function ShortTermPlanningSheet({
 
               {onLaunchResource && generated.resourceInventory.length > 0 && (
                 <div className="border-t border-slate-200 pt-2.5 no-print">
-                  <p className="mb-1.5 text-[11px] font-bold text-indigo-900 flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-700" />
+                  <p className="mb-1.5 text-[11px] font-bold text-[#1A3DA0] flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-[#1A3DA0]" />
                     Launch This Week’s Generated Resources Directly:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -571,7 +571,7 @@ export function ShortTermPlanningSheet({
                           href={res.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-900 hover:bg-indigo-100 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#1A3DA0] hover:bg-[#DCE6FF] transition-colors"
                         >
                           <span>{res.label}</span>
                           <ExternalLink className="h-3 w-3" />
@@ -581,7 +581,7 @@ export function ShortTermPlanningSheet({
                           key={res.id}
                           type="button"
                           onClick={() => onLaunchResource(res.actionType, res.url)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-indigo-500 hover:bg-indigo-50 hover:text-indigo-950 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] transition-colors"
                         >
                           <span>{res.label}</span>
                         </button>
@@ -604,7 +604,7 @@ export function ShortTermPlanningSheet({
                   rows={4}
                   value={draft.evaluationNotes}
                   onChange={(e) => handleFieldChange('evaluationNotes', e.target.value)}
-                  className="w-full rounded-md border border-indigo-300 bg-indigo-50/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                  className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
                 />
               ) : (
                 <div className="whitespace-pre-line">{activeData.evaluationNotes}</div>

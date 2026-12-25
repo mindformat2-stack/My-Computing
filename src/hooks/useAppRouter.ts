@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
+import { apiClient } from '../services/apiClient';
 import { dataService } from '../services/dataService';
 import type { StaffAccount, Student, TeacherRole } from '../types/afl';
 import { sanitiseLoginCode } from '../utils/aflHelpers';
+import {
+  checkDeviceLockForCode,
+  getOrCreateDeviceId,
+  recordDeviceLock,
+  setStoredPupilSessionToken,
+} from '../utils/pupilSessionGuard';
+import { getEffectiveDeviceLockMinutes } from '../utils/schoolTimetableEngine';
 
 export type AppRoute =
   | { kind: 'login' }
@@ -80,8 +88,13 @@ function normaliseTeacherRole(raw?: string): TeacherRole {
   return 'admin';
 }
 
-function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } {
-  // 1. Check QR quick-login query parameter (?code=<CODE>) and scrub immediately
+function resolveInitialRoute(): {
+  route: AppRoute;
+  lockMessage: string | null;
+  pendingQrCode: string | null;
+} {
+  // 1. Check QR quick-login query parameter (?code=<CODE>) and scrub immediately.
+  //    Defer actual sign-in to the effect so anti-sharing device locks & server verification always run.
   try {
     const params = new URLSearchParams(window.location.search);
     const rawQrCode = params.get('code');
@@ -93,19 +106,15 @@ function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } 
 
       const cleaned = sanitiseLoginCode(rawQrCode);
       if (cleaned) {
-        const matched = dataService.authenticatePupil(cleaned);
-        if (matched) {
-          const qrRoute: AppRoute = { kind: 'pupil', studentCode: matched.code };
-          saveActiveSession(qrRoute);
-          return { route: qrRoute, lockMessage: null };
-        }
-        clearSavedSession();
-        return {
-          route: { kind: 'login' },
-          lockMessage:
-            'That QR code did not match an active pupil account. Please ask your Computing teacher for your current card.',
-        };
+        return { route: { kind: 'login' }, lockMessage: null, pendingQrCode: cleaned };
       }
+      clearSavedSession();
+      return {
+        route: { kind: 'login' },
+        lockMessage:
+          'That QR code did not match an active pupil account. Please ask your Computing teacher for your current card.',
+        pendingQrCode: null,
+      };
     }
   } catch {
     // Ignore URL parsing issues
@@ -133,7 +142,7 @@ function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } 
             staffAccount: saved.staffAccount,
           };
           saveActiveSession(restored);
-          return { route: restored, lockMessage: null };
+          return { route: restored, lockMessage: null, pendingQrCode: null };
         }
         if (saved.kind === 'pupil' && typeof saved.studentCode === 'string') {
           const activePupil = snapshot.students.find(
@@ -148,7 +157,7 @@ function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } 
               returnStaffAccount: saved.returnStaffAccount,
             };
             saveActiveSession(restored);
-            return { route: restored, lockMessage: null };
+            return { route: restored, lockMessage: null, pendingQrCode: null };
           }
         }
       }
@@ -158,7 +167,7 @@ function resolveInitialRoute(): { route: AppRoute; lockMessage: string | null } 
     clearSavedSession();
   }
 
-  return { route: { kind: 'login' }, lockMessage: null };
+  return { route: { kind: 'login' }, lockMessage: null, pendingQrCode: null };
 }
 
 /**
@@ -169,6 +178,84 @@ export function useAppRouter() {
   const [initial] = useState(() => resolveInitialRoute());
   const [route, setRoute] = useState<AppRoute>(initial.route);
   const [lockMessage, setLockMessage] = useState<string | null>(initial.lockMessage);
+
+  // Verify any ?code= QR quick-login through local device-lock + server anti-sharing guard
+  useEffect(() => {
+    const qrCode = initial.pendingQrCode;
+    if (!qrCode) return;
+    let cancelled = false;
+    void (async () => {
+      const snap = dataService.getSnapshot();
+      const globalControls = snap.settings.schedule.teacherControls;
+      const enforceAntiSharing = globalControls?.preventCodeSharing !== false;
+      const { minutes: lockMinutes, isRamadan } = getEffectiveDeviceLockMinutes(
+        snap.settings.schedule.schoolBellSchedule,
+        globalControls?.deviceLockMode ?? 'auto'
+      );
+
+      const localLock = checkDeviceLockForCode(qrCode, enforceAntiSharing, lockMinutes);
+      if (!localLock.allowed) {
+        if (!cancelled) {
+          clearSavedSession();
+          setLockMessage(
+            localLock.message ||
+              'Code sharing is disabled. This device is locked to another student for this lesson.'
+          );
+          setRoute({ kind: 'login' });
+        }
+        return;
+      }
+
+      const deviceId = getOrCreateDeviceId();
+      const serverRes = await apiClient
+        .verifyPupilCode({ code: qrCode, deviceId })
+        .catch(() => null);
+      if (cancelled) return;
+
+      if (serverRes && !serverRes.ok && serverRes.status === 409) {
+        clearSavedSession();
+        setLockMessage(
+          serverRes.data?.error ||
+            serverRes.error ||
+            'This device or student code is already in use. Ask your teacher to unlock it.'
+        );
+        setRoute({ kind: 'login' });
+        return;
+      }
+
+      let matched = dataService.authenticatePupil(qrCode);
+      if (serverRes?.ok && serverRes.data?.student) {
+        matched = dataService.upsertAuthenticatedPupil(serverRes.data.student);
+        if (serverRes.data.sessionToken) {
+          setStoredPupilSessionToken(serverRes.data.sessionToken);
+        }
+      }
+      if (!matched) {
+        clearSavedSession();
+        setLockMessage(
+          'That QR code did not match an active pupil account. Please ask your Computing teacher for your current card.'
+        );
+        setRoute({ kind: 'login' });
+        return;
+      }
+
+      if (enforceAntiSharing && lockMinutes > 0) {
+        recordDeviceLock({
+          code: matched.code,
+          lockMinutes,
+          isRamadan,
+          serverLockedUntil: serverRes?.ok ? serverRes.data?.lockedUntil : undefined,
+        });
+      }
+      const qrRoute: AppRoute = { kind: 'pupil', studentCode: matched.code };
+      saveActiveSession(qrRoute);
+      setLockMessage(null);
+      setRoute(qrRoute);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.pendingQrCode]);
 
   useEffect(() => {
     saveActiveSession(route);
@@ -224,6 +311,8 @@ export function useAppRouter() {
 
   const logout = useCallback((reason?: string) => {
     clearSavedSession();
+    setStoredPupilSessionToken(null);
+    void apiClient.logoutStaffSession().catch(() => null);
     setLockMessage(reason ?? null);
     setRoute({ kind: 'login' });
   }, []);

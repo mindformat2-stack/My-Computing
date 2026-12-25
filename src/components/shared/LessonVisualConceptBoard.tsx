@@ -74,25 +74,25 @@ const STRAND_POSTERS: Record<
     src: strandSystemsNetworksImg,
     alt: 'School computer network diagram showing laptops, Wi-Fi access point, switch, server, and internet globe',
     subtitle: 'How digital devices, networks, and the World Wide Web move information safely',
-    gradient: 'from-slate-900 via-indigo-950 to-sky-900',
+    gradient: 'from-slate-900 via-[#0D1A3B] to-[#1A3DA0]',
   },
   'Creating Media': {
     src: strandCreatingMediaImg,
     alt: 'Creative digital media studio showing 3D CAD blocks, audio waveform monitor, and desktop publishing layout',
     subtitle: 'Designing clear, purposeful animations, documents, audio, vector art, and 3D models',
-    gradient: 'from-slate-900 via-violet-950 to-teal-900',
+    gradient: 'from-slate-900 via-[#0D1A3B] to-[#0B6650]',
   },
   Programming: {
     src: strandProgrammingLogicImg,
     alt: 'Programming workbench showing interlocking visual blocks, micro:bit LED board, and polygon path',
     subtitle: 'Building, testing, and debugging Sequence, Repetition, Selection, and Variables',
-    gradient: 'from-slate-900 via-indigo-950 to-emerald-900',
+    gradient: 'from-slate-900 via-[#0D1A3B] to-emerald-900',
   },
   'Data & Information': {
     src: strandDataInformationImg,
     alt: 'Data studio showing spreadsheet bar and pie charts, branching decision tree, and classroom sensor probes',
     subtitle: 'Organising, querying, logging, and visualising accurate data to answer real questions',
-    gradient: 'from-slate-900 via-sky-950 to-emerald-900',
+    gradient: 'from-slate-900 via-[#0D1A3B] to-emerald-900',
   },
 };
 
@@ -307,8 +307,8 @@ export function LessonVisualConceptBoard({
             <span className="font-bold text-slate-900">Curriculum Focus: </span>
             {ncObj}
           </div>
-          <div className="flex items-start gap-2 text-teal-900 leading-relaxed">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-teal-700 mt-0.5" />
+          <div className="flex items-start gap-2 text-[#0B6650] leading-relaxed">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-[#0B6650] mt-0.5" />
             <span>{safetyNote}</span>
           </div>
         </div>
@@ -400,7 +400,7 @@ function InteractiveSystemsLab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-          <Network className="h-4 w-4 text-indigo-700" />
+          <Network className="h-4 w-4 text-[#1A3DA0]" />
           <span>
             {isIpo
               ? 'Interactive Input → Process → Output Simulator'
@@ -440,7 +440,7 @@ function InteractiveSystemsLab({
               onClick={() => setActiveHop(idx)}
               className={`relative rounded-xl border p-3.5 text-left transition-colors ${
                 isCurrent
-                  ? 'border-indigo-700 bg-indigo-50 ring-2 ring-indigo-200 shadow-sm'
+                  ? 'border-[#1A3DA0] bg-[#EEF3FF] ring-2 ring-blue-200 shadow-sm'
                   : isPassed
                     ? 'border-emerald-300 bg-emerald-50/60'
                     : 'border-slate-200 bg-slate-50 hover:border-slate-300'
@@ -450,20 +450,20 @@ function InteractiveSystemsLab({
                 <motion.div
                   layoutId={`sys-active-bar-${lesson.id}`}
                   transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                  className="absolute inset-x-3 top-0 h-1 rounded-b-full bg-gradient-to-r from-indigo-600 via-sky-500 to-emerald-500"
+                  className="absolute inset-x-3 top-0 h-1 rounded-b-full bg-gradient-to-r from-[#2554D4] via-[#EEF3FF]0 to-emerald-500"
                 />
               )}
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-xs font-bold text-slate-900">{hop.label}</span>
                 {isCurrent ? (
-                  <span className="font-mono text-[10px] font-bold text-indigo-800">ACTIVE</span>
+                  <span className="font-mono text-[10px] font-bold text-[#1A3DA0]">ACTIVE</span>
                 ) : isPassed ? (
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                 ) : (
                   <ArrowRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                 )}
               </div>
-              <p className="mt-1.5 font-mono text-[11px] font-semibold text-indigo-800">
+              <p className="mt-1.5 font-mono text-[11px] font-semibold text-[#1A3DA0]">
                 {hop.packet}
               </p>
             </motion.button>
@@ -480,7 +480,7 @@ function InteractiveSystemsLab({
           transition={{ duration: 0.18 }}
           className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs sm:text-sm text-slate-800 leading-relaxed"
         >
-          <strong className="text-indigo-950">{hops[activeHop].label}: </strong>
+          <strong className="text-[#1A3DA0]">{hops[activeHop].label}: </strong>
           {hops[activeHop].detail}
         </motion.div>
       </AnimatePresence>
@@ -560,7 +560,7 @@ function InteractiveProgrammingLab({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Cpu className="h-4 w-4 text-indigo-700" />
+            <Cpu className="h-4 w-4 text-[#1A3DA0]" />
             <span>Interactive Logo Polygon Explorer (360° ÷ Sides = Turn Angle)</span>
           </div>
           <span className="font-mono text-xs font-bold text-emerald-700 tabular-nums">
@@ -593,7 +593,7 @@ function InteractiveProgrammingLab({
             <div>
               <label htmlFor="logo-sides-slider" className="flex justify-between text-xs font-semibold text-slate-700">
                 <span>Number of Sides (Repeat Count)</span>
-                <span className="font-mono font-bold text-indigo-900 tabular-nums">{sides} sides</span>
+                <span className="font-mono font-bold text-[#1A3DA0] tabular-nums">{sides} sides</span>
               </label>
               <input
                 id="logo-sides-slider"
@@ -602,7 +602,7 @@ function InteractiveProgrammingLab({
                 max={10}
                 value={sides}
                 onChange={(e) => setSides(Number(e.target.value))}
-                className="mt-1.5 w-full accent-indigo-700"
+                className="mt-1.5 w-full accent-[#1A3DA0]"
               />
             </div>
 
@@ -623,7 +623,7 @@ function InteractiveProgrammingLab({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Cpu className="h-4 w-4 text-indigo-700" />
+            <Cpu className="h-4 w-4 text-[#1A3DA0]" />
             <span>Interactive Selection (IF / THEN / ELSE) Branch Tester</span>
           </div>
           <div className="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5">
@@ -707,7 +707,7 @@ function InteractiveProgrammingLab({
         <CelebrationBurst triggerKey={score >= 10 ? score : 0} particleCount={16} />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Cpu className="h-4 w-4 text-indigo-700" />
+            <Cpu className="h-4 w-4 text-[#1A3DA0]" />
             <span>Interactive Variable Memory Box (Score vs Persistent HighScore)</span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -739,8 +739,8 @@ function InteractiveProgrammingLab({
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 tabular-nums">
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5">
-            <p className="text-xs font-semibold text-indigo-900">Score (resets to 0)</p>
+          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-3.5">
+            <p className="text-xs font-semibold text-[#1A3DA0]">Score (resets to 0)</p>
             <motion.p
               key={`score-${score}`}
               initial={{ scale: 1.25, color: '#4f46e5' }}
@@ -787,7 +787,7 @@ function InteractiveProgrammingLab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-          <Cpu className="h-4 w-4 text-indigo-700" />
+          <Cpu className="h-4 w-4 text-[#1A3DA0]" />
           <span>Interactive Code Execution Stepper (Top-to-Bottom Sequence)</span>
         </div>
         <button
@@ -811,8 +811,8 @@ function InteractiveProgrammingLab({
               onClick={() => setSeqStep(idx)}
               className={`w-full rounded-lg border px-3 py-2 text-left font-mono text-xs font-semibold transition-colors ${
                 idx === seqStep
-                  ? 'border-indigo-700 bg-indigo-700 text-white shadow-sm'
-                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-indigo-400'
+                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-sm'
+                  : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400'
               }`}
             >
               {idx + 1}. {st.block}
@@ -826,9 +826,9 @@ function InteractiveProgrammingLab({
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -6 }}
             transition={{ duration: 0.18 }}
-            className="sm:col-span-6 flex flex-col justify-center rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 space-y-1.5"
+            className="sm:col-span-6 flex flex-col justify-center rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-4 space-y-1.5"
           >
-            <p className="text-xs font-bold text-indigo-900">
+            <p className="text-xs font-bold text-[#1A3DA0]">
               Stage Output at Step {seqStep + 1}
             </p>
             <p className="text-sm leading-relaxed text-slate-800">{seqSteps[seqStep].state}</p>
@@ -882,7 +882,7 @@ function InteractiveDataLab({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Database className="h-4 w-4 text-indigo-700" />
+            <Database className="h-4 w-4 text-[#1A3DA0]" />
             <span>Interactive Spreadsheet &quot;What-If&quot; Formula Model</span>
           </div>
           <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums">
@@ -893,7 +893,7 @@ function InteractiveDataLab({
         <div>
           <label htmlFor="sheet-guests-slider" className="flex justify-between text-xs font-semibold text-slate-700">
             <span>Guest Count (Cell C2)</span>
-            <span className="font-mono font-bold text-indigo-900 tabular-nums">{guests} pupils</span>
+            <span className="font-mono font-bold text-[#1A3DA0] tabular-nums">{guests} pupils</span>
           </label>
           <input
             id="sheet-guests-slider"
@@ -902,7 +902,7 @@ function InteractiveDataLab({
             max={40}
             value={guests}
             onChange={(e) => setGuests(Number(e.target.value))}
-            className="mt-1.5 w-full accent-indigo-700"
+            className="mt-1.5 w-full accent-[#1A3DA0]"
           />
         </div>
 
@@ -915,7 +915,7 @@ function InteractiveDataLab({
             className={`rounded-xl border p-3 ${
               remaining >= 0
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                : 'border-rose-300 bg-rose-50 text-rose-950'
+                : 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
             }`}
           >
             <p className="font-semibold">Remaining (`=F2-D5`)</p>
@@ -923,9 +923,9 @@ function InteractiveDataLab({
               {remaining >= 0 ? `+${remaining} Credits (Within Budget)` : `${remaining} Credits (Over!)`}
             </p>
           </div>
-          <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
-            <p className="text-indigo-900 font-semibold">Cost Per Pupil (`=D5/C2`)</p>
-            <p className="mt-1 font-mono text-lg font-extrabold text-indigo-950">{perPupil} Credits</p>
+          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/60 p-3">
+            <p className="text-[#1A3DA0] font-semibold">Cost Per Pupil (`=D5/C2`)</p>
+            <p className="mt-1 font-mono text-lg font-extrabold text-[#1A3DA0]">{perPupil} Credits</p>
           </div>
         </div>
       </div>
@@ -938,14 +938,14 @@ function InteractiveDataLab({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Sliders className="h-4 w-4 text-indigo-700" />
+            <Sliders className="h-4 w-4 text-[#1A3DA0]" />
             <span>
               {unit.yearGroup === 'Year 4'
                 ? 'Interactive Classroom Data-Logger Sensor Explorer'
                 : 'Interactive Database Numeric Filter Explorer'}
             </span>
           </div>
-          <span className="font-mono text-xs font-bold text-indigo-900 tabular-nums">
+          <span className="font-mono text-xs font-bold text-[#1A3DA0] tabular-nums">
             Reading: {lightLux} lux
           </span>
         </div>
@@ -962,14 +962,14 @@ function InteractiveDataLab({
             max={100}
             value={lightLux}
             onChange={(e) => setLightLux(Number(e.target.value))}
-            className="mt-1.5 w-full accent-indigo-700"
+            className="mt-1.5 w-full accent-[#1A3DA0]"
           />
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
           <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200">
             <div
-              className={`h-full transition-all ${isBright ? 'bg-amber-500' : 'bg-indigo-700'}`}
+              className={`h-full transition-all ${isBright ? 'bg-amber-500' : 'bg-[#2554D4]'}`}
               style={{ width: `${lightLux}%` }}
             />
           </div>
@@ -989,7 +989,7 @@ function InteractiveDataLab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-          <Database className="h-4 w-4 text-indigo-700" />
+          <Database className="h-4 w-4 text-[#1A3DA0]" />
           <span>Interactive Yes / No Branching Database Tree</span>
         </div>
         {hasWings !== null && (
@@ -1004,8 +1004,8 @@ function InteractiveDataLab({
         )}
       </div>
 
-      <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 text-center space-y-3">
-        <p className="font-display text-sm font-bold text-indigo-950">
+      <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-4 text-center space-y-3">
+        <p className="font-display text-sm font-bold text-[#1A3DA0]">
           Root Question: &quot;Does the animal have wings?&quot;
         </p>
         <div className="flex items-center justify-center gap-3">
@@ -1092,7 +1092,7 @@ function InteractiveMediaLab({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Layers className="h-4 w-4 text-indigo-700" />
+            <Layers className="h-4 w-4 text-[#1A3DA0]" />
             <span>Interactive 3D CAD Lab: Solid + Hole + Group</span>
           </div>
           <button
@@ -1108,7 +1108,7 @@ function InteractiveMediaLab({
           <div className="sm:col-span-5 flex justify-center">
             <svg
               viewBox="0 0 180 110"
-              className="h-28 w-full max-w-[200px] rounded-xl border border-slate-200 bg-sky-50/70"
+              className="h-28 w-full max-w-[200px] rounded-xl border border-slate-200 bg-[#EEF3FF]/70"
               role="img"
               aria-label="3D CAD Solid and Hole demonstration"
             >
@@ -1153,7 +1153,7 @@ function InteractiveMediaLab({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-            <Palette className="h-4 w-4 text-indigo-700" />
+            <Palette className="h-4 w-4 text-[#1A3DA0]" />
             <span>Interactive Layering &amp; Composition Inspector</span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -1162,7 +1162,7 @@ function InteractiveMediaLab({
               onClick={() => setTopLayer('front')}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
                 topLayer === 'front'
-                  ? 'bg-indigo-800 text-white'
+                  ? 'bg-[#2554D4] text-white'
                   : 'border border-slate-300 bg-white text-slate-700'
               }`}
             >
@@ -1174,7 +1174,7 @@ function InteractiveMediaLab({
               onClick={() => setTopLayer('back')}
               className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold ${
                 topLayer === 'back'
-                  ? 'bg-indigo-800 text-white'
+                  ? 'bg-[#2554D4] text-white'
                   : 'border border-slate-300 bg-white text-slate-700'
               }`}
             >
@@ -1226,10 +1226,10 @@ function InteractiveMediaLab({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-          <Palette className="h-4 w-4 text-indigo-700" />
+          <Palette className="h-4 w-4 text-[#1A3DA0]" />
           <span>Interactive Stop-Frame Onion-Skin Scrubber</span>
         </div>
-        <span className="font-mono text-xs font-bold text-indigo-900 tabular-nums">
+        <span className="font-mono text-xs font-bold text-[#1A3DA0] tabular-nums">
           Frame {frame} / 5
         </span>
       </div>
@@ -1260,7 +1260,7 @@ function InteractiveMediaLab({
             max={5}
             value={frame}
             onChange={(e) => setFrame(Number(e.target.value))}
-            className="w-full accent-indigo-700"
+            className="w-full accent-[#1A3DA0]"
           />
           <p className="text-xs text-slate-600">
             Tiny, consistent movements between frames make your animation glide smoothly.

@@ -57,7 +57,7 @@ export function ProfileAvatar({
   const fallbackBg =
     presetMeta && presetMeta.kind === 'monogram'
       ? presetMeta.accentClass
-      : 'bg-indigo-800 text-white';
+      : 'bg-[#2554D4] text-white';
 
   const sizeCls = SIZE_CLASSES[size];
 

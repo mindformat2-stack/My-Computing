@@ -40,7 +40,7 @@ const SPINE_STYLES: Record<
     glowOpen: 'shadow-[0_14px_38px_rgba(217,138,22,0.12)]',
   },
   vermilion: {
-    spineOpen: 'bg-gradient-to-b from-[#E04E32] via-[#FB7185] to-[#E04E32] shadow-[0_0_12px_rgba(224,78,50,0.5)]',
+    spineOpen: 'bg-gradient-to-b from-[#E04E32] via-[#F07A62] to-[#E04E32] shadow-[0_0_12px_rgba(224,78,50,0.5)]',
     spineClosed: 'bg-[#E04E32]/30',
     orbOpen: 'border-[#E04E32]/50 bg-[#E04E32] text-white shadow-[0_0_14px_rgba(224,78,50,0.35)]',
     orbBarOpen: 'bg-white',

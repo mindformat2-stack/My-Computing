@@ -158,7 +158,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
             <Flame className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-indigo-800">
+            <div className="text-xs font-semibold text-[#1A3DA0]">
               Step 3 · Optional Fluency Bonus (Does not change your lesson score)
             </div>
             <h3 className="font-display text-base font-bold text-slate-900">
@@ -171,7 +171,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
           <div className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 px-3.5 py-1.5 text-xs tabular-nums">
             <span className="text-slate-500">
               Personal Best:{' '}
-              <strong className="font-mono text-indigo-800">{personalBest.bestSprintScore} pts</strong>
+              <strong className="font-mono text-[#1A3DA0]">{personalBest.bestSprintScore} pts</strong>
             </span>
             <span className="text-slate-300">·</span>
             <span className="text-slate-500">
@@ -215,7 +215,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                       key={entry.id}
                       className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-xs ${
                         entry.studentCode === student.code
-                          ? 'bg-indigo-50 border border-indigo-200 font-semibold text-indigo-950'
+                          ? 'bg-[#EEF3FF] border border-blue-200 font-semibold text-[#1A3DA0]'
                           : 'bg-white border border-slate-200/80 text-slate-700'
                       }`}
                     >
@@ -240,7 +240,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-900 px-4 py-3 text-white tabular-nums">
               <div className="flex items-center gap-2 font-mono text-lg font-bold">
-                <Timer className={`h-5 w-5 ${timeLeft <= 10 ? 'text-rose-400 animate-pulse' : 'text-amber-300'}`} />
+                <Timer className={`h-5 w-5 ${timeLeft <= 10 ? 'text-red-400 animate-pulse' : 'text-amber-300'}`} />
                 <span>{timeLeft}s</span>
               </div>
               <div className="flex items-center gap-5 text-xs">
@@ -262,7 +262,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                 flash === 'correct'
                   ? 'border-emerald-400 bg-emerald-50'
                   : flash === 'wrong'
-                    ? 'border-rose-300 bg-rose-50'
+                    ? 'border-red-300 bg-[#FFF1EE]'
                     : 'border-slate-200 bg-white'
               }`}
             >
@@ -277,7 +277,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                   key={`${activeItem.id}-${idx}`}
                   type="button"
                   onClick={() => handleAnswer(idx)}
-                  className="rounded-xl border-2 border-slate-400 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-900 shadow-xs hover:border-indigo-800 hover:bg-indigo-50 active:scale-[0.98] transition-all"
+                  className="rounded-xl border-2 border-slate-400 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-900 shadow-xs hover:border-[#1A3DA0] hover:bg-[#EEF3FF] active:scale-[0.98] transition-all"
                 >
                   {opt}
                 </button>

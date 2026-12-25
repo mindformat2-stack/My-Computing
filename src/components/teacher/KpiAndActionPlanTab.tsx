@@ -415,7 +415,7 @@ export function KpiAndActionPlanTab({
                         ? 'bg-emerald-100 text-emerald-900'
                         : k.status === 'on-track'
                           ? 'bg-blue-100 text-[#1E3A8A]'
-                          : 'bg-rose-100 text-rose-900'
+                          : 'bg-[#FFE1DA] text-[#B2361F]'
                     }`}
                   >
                     {k.status === 'exceeding'
@@ -598,7 +598,7 @@ export function KpiAndActionPlanTab({
                           row.trajectory === 'improving'
                             ? 'bg-emerald-100 text-emerald-900'
                             : row.trajectory === 'needs-support'
-                              ? 'bg-rose-100 text-rose-900'
+                              ? 'bg-[#FFE1DA] text-[#B2361F]'
                               : 'bg-blue-50 text-[#1E3A8A]'
                         }`}
                       >
@@ -905,7 +905,7 @@ export function KpiAndActionPlanTab({
                           type="button"
                           onClick={() => dataService.deleteActionPlan(plan.id)}
                           aria-label="Delete action plan"
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-[#FFF1EE] hover:text-[#E04E32]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

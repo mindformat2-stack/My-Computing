@@ -511,12 +511,12 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
         <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong className="text-slate-900">{activeUnit?.title}</strong> ·{' '}
-            <strong className="text-indigo-900">25 Marks Practical</strong> (15 practical + 10 checks, or override 0–25)
+            <strong className="text-[#1A3DA0]">25 Marks Practical</strong> (15 practical + 10 checks, or override 0–25)
           </span>
           <span className="text-slate-500">
             Moderation: <strong className="text-amber-800">E</strong> Emerging ·{' '}
             <strong className="text-emerald-800">S</strong> Secure ·{' '}
-            <strong className="text-indigo-900">M</strong> Mastery
+            <strong className="text-[#1A3DA0]">M</strong> Mastery
           </span>
         </div>
 
@@ -566,7 +566,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     <span className="mx-0.5 text-slate-300">/</span>
                     <span className="text-amber-700">{row.unitMetrics.ragCounts.amber}A</span>
                     <span className="mx-0.5 text-slate-300">/</span>
-                    <span className="text-rose-700">{row.unitMetrics.ragCounts.red}R</span>
+                    <span className="text-[#B2361F]">{row.unitMetrics.ragCounts.red}R</span>
                   </td>
 
                   {unitLessons.map((l) => {
@@ -581,7 +581,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                           <span className="inline-flex items-center gap-0.5 font-semibold text-slate-800">
                             {cell.score.bestScorePct}%
                             {cell.score.exceedingComplete && (
-                              <Diamond className="h-2.5 w-2.5 text-sky-600" />
+                              <Diamond className="h-2.5 w-2.5 text-[#2554D4]" />
                             )}
                           </span>
                         ) : (
@@ -597,7 +597,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                       {row.unitMetrics.exceedingCount > 0 && (
                         <span
                           title={`${row.unitMetrics.exceedingCount} Exceeding Diamonds`}
-                          className="inline-flex items-center text-[10px] text-sky-700"
+                          className="inline-flex items-center text-[10px] text-[#1A3DA0]"
                         >
                           <Diamond className="h-3 w-3" />
                           {row.unitMetrics.exceedingCount}
@@ -606,7 +606,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     </div>
                   </td>
 
-                  <td className="px-2 py-2 text-center font-mono text-xs font-semibold text-indigo-900 whitespace-nowrap">
+                  <td className="px-2 py-2 text-center font-mono text-xs font-semibold text-[#1A3DA0] whitespace-nowrap">
                     {selectedTerm !== 'All Terms' ? (
                       <div className="inline-flex items-center gap-1">
                         <input
@@ -636,9 +636,9 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                               );
                             }
                           }}
-                          className={`w-12 rounded-lg border px-1.5 py-1 text-center font-mono text-xs font-bold tabular-nums focus:border-indigo-700 focus:outline-none ${
+                          className={`w-12 rounded-lg border px-1.5 py-1 text-center font-mono text-xs font-bold tabular-nums focus:border-[#1A3DA0] focus:outline-none ${
                             row.termMarkInfo.isOverride
-                              ? 'border-indigo-500 bg-indigo-50 text-indigo-950'
+                              ? 'border-blue-500 bg-[#EEF3FF] text-[#1A3DA0]'
                               : 'border-slate-300 bg-white text-slate-900'
                           }`}
                         />
@@ -674,7 +674,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         [
                           { id: 'emerging', short: 'E', label: 'Emerging', activeCls: 'bg-amber-600 text-white' },
                           { id: 'secure', short: 'S', label: 'Secure', activeCls: 'bg-emerald-700 text-white' },
-                          { id: 'mastery', short: 'M', label: 'Mastery', activeCls: 'bg-indigo-800 text-white' },
+                          { id: 'mastery', short: 'M', label: 'Mastery', activeCls: 'bg-[#2554D4] text-white' },
                         ] as Array<{ id: PracticalRubricLevel; short: string; label: string; activeCls: string }>
                       ).map((lvl) => {
                         const isSelected = row.teacherNote?.practicalLevel === lvl.id;
@@ -735,7 +735,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                 Columns: <code className="font-mono text-slate-700">FirstName, LastName, Class, YearGroup, Code (optional)</code>.
               </p>
             </div>
-            <UserPlus className="h-5 w-5 text-indigo-900 shrink-0" />
+            <UserPlus className="h-5 w-5 text-[#1A3DA0] shrink-0" />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -743,7 +743,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
               <button
                 type="button"
                 onClick={handleDownloadPupilTemplate}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-[#EEF3FF] px-3 py-1.5 text-xs font-semibold text-[#1A3DA0] hover:bg-[#DCE6FF] transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download CSV Template
@@ -761,7 +761,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   'FirstName,LastName,Class,YearGroup,Code\nHannah,Wilson,3B,Year 3,\nKieran,Davies,4C,Year 4,\nLayla,Ahmed,5G,Year 5,\nYoussef,Kamil,6S,Year 6,W09999'
                 )
               }
-              className="text-xs font-semibold text-indigo-900 hover:underline"
+              className="text-xs font-semibold text-[#1A3DA0] hover:underline"
             >
               Load Sample Rows
             </button>
@@ -776,7 +776,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
             placeholder={'FirstName,LastName,Class,YearGroup,Code\nAmelia,Jones,3B,Year 3,W04100\nLeo,Patel,4C,Year 4,'}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-indigo-900 focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-[#1A3DA0] focus:bg-white focus:outline-none"
           />
 
           {/* SIMS 7 Smart Roster Diff Preview */}
@@ -815,8 +815,8 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
 
             if (dataLines.length === 0) return null;
             return (
-              <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs space-y-1.5">
-                <div className="font-extrabold text-indigo-950">
+              <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-3 text-xs space-y-1.5">
+                <div className="font-extrabold text-[#1A3DA0]">
                   SIMS 7 Smart Roster Diff Preview ({dataLines.length} CSV row{dataLines.length === 1 ? '' : 's'})
                 </div>
                 <div className="flex flex-wrap gap-2 font-mono text-[11px] font-bold">
@@ -862,7 +862,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[11px] text-slate-800"
                       >
                         <span>{st.displayName}</span>
-                        <strong className="font-mono text-indigo-800">{st.code}</strong>
+                        <strong className="font-mono text-[#1A3DA0]">{st.code}</strong>
                       </span>
                     ))}
                     {csvStatus.addedStudents.length > 8 && (
@@ -904,7 +904,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
               <button
                 type="button"
                 onClick={handleExportRosterCodesCsv}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-indigo-900 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#1A3DA0] hover:underline"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export Codes CSV
@@ -912,7 +912,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
               <button
                 type="button"
                 onClick={() => setShowPrintCards(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-900 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A3DA0] hover:underline"
               >
                 <Printer className="h-3.5 w-3.5" />
                 A4 Cut-Out Cards
@@ -929,7 +929,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   className="flex items-center justify-between gap-2 sm:gap-3 px-4 sm:px-5 py-2.5 text-sm"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono text-xs sm:text-sm font-bold text-indigo-900 tabular-nums shrink-0">
+                    <span className="font-mono text-xs sm:text-sm font-bold text-[#1A3DA0] tabular-nums shrink-0">
                       {pupil.code}
                     </span>
                     <span
@@ -1114,7 +1114,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         {pupil.className} · {pupil.yearGroup}
                       </div>
                     </div>
-                    <div className="print-code-box rounded-lg border border-slate-300 bg-slate-50 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-indigo-800">
+                    <div className="print-code-box rounded-lg border border-slate-300 bg-slate-50 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-[#1A3DA0]">
                       {pupil.code}
                     </div>
                     <div className="mt-2 text-[9px] text-slate-400">
@@ -1142,7 +1142,7 @@ function TrendBadge({ trend }: { trend: TrendDirection }) {
   }
   if (trend === 'dipping') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B2361F]">
         <TrendingDown className="h-3.5 w-3.5" />
         Dipping
       </span>
