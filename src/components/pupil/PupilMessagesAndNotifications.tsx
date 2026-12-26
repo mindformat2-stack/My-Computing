@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { AppNotification, Lesson, Student } from '../../types/afl';
@@ -88,14 +89,7 @@ export function PupilTeacherMessageModal({
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }, [db.settings.schedule.directMessages, student.code]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useEscapeKey(open, onClose);
 
   useEffect(() => {
     if (!open) return;
@@ -285,15 +279,7 @@ export function PupilNotificationsModal({
 }: PupilNotificationsModalProps) {
   const db = useAfLDatabase();
   useLockBodyScroll(open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  useEscapeKey(open, onClose);
 
   const notifications = useMemo(
     () => getStudentScopedNotifications(db.settings.schedule.notifications, student),

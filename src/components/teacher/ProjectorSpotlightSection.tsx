@@ -442,7 +442,7 @@ export function ProjectorSpotlightSection({
                 timerEnded
                   ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300'
                   : timerUrgent
-                    ? 'border-red-400 bg-[#FFF1EE]0/20 text-red-200 animate-pulse'
+                    ? 'border-red-400 bg-[#E04E32]/20 text-red-200 animate-pulse'
                     : timer.isRunning
                       ? 'border-amber-400 bg-amber-400/15 text-amber-300'
                       : 'border-slate-700 bg-slate-900 text-white'
@@ -477,7 +477,7 @@ export function ProjectorSpotlightSection({
               type="button"
               onClick={timer.endTimer}
               disabled={timerEnded}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04E32] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#FFF1EE]0 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04E32] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#E04E32] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
               title="End the current timer immediately"
             >
               <Square className="h-3.5 w-3.5 fill-current" />
@@ -560,7 +560,7 @@ export function ProjectorSpotlightSection({
               timerEnded
                 ? 'bg-emerald-400'
                 : timerUrgent
-                  ? 'bg-[#FFF1EE]0'
+                  ? 'bg-[#E04E32]'
                   : 'bg-gradient-to-r from-amber-400 via-emerald-400 to-blue-400'
             }`}
             style={{ width: `${Math.round(timer.progressRatio * 100)}%` }}

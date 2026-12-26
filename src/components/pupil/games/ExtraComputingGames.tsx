@@ -198,7 +198,7 @@ const MAZE_LEVELS: MazeLevel[] = [
     name: 'Stage 3 · West Bay Challenge',
     shortName: '3. West Bay',
     difficultyLabel: 'Stage 3 · Hard',
-    badgeClass: 'border-red-300 bg-[#FFF1EE]0/25 text-red-100',
+    badgeClass: 'border-red-300 bg-[#E04E32]/25 text-red-100',
     theme: 'quantum',
     start: { x: 0, y: 0, dir: 1 },
     goal: { x: 5, y: 5 },
@@ -546,7 +546,7 @@ export function AlgorithmMazeRunnerGame({
                     });
                   }
                 }}
-                className="rounded-lg border border-blue-300/40 bg-[#EEF3FF]0/20 px-2 py-1 text-[11px] font-extrabold text-blue-100 hover:bg-[#EEF3FF]0/35 disabled:opacity-45"
+                className="rounded-lg border border-blue-300/40 bg-[#2554D4]/20 px-2 py-1 text-[11px] font-extrabold text-blue-100 hover:bg-[#2554D4]/35 disabled:opacity-45"
               >
                 {step.label}
               </button>
@@ -617,7 +617,7 @@ export function AlgorithmMazeRunnerGame({
                           : isGoal
                             ? 'border-emerald-300/90 bg-emerald-950/60 shadow-[inset_0_0_14px_rgba(52,211,153,0.45)]'
                             : isVisited
-                              ? 'border-blue-300/65 bg-[#EEF3FF]0/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.35)]'
+                              ? 'border-blue-300/65 bg-[#2554D4]/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.35)]'
                               : 'border-amber-100/25 bg-amber-950/35'
                       }`}
                     >
@@ -1081,7 +1081,7 @@ export function PhishOrSafeGame({
         <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-red-300/60 bg-[#FFF1EE]0/25 px-2 py-0.5 text-[10px] font-extrabold text-red-100">
+              <span className="rounded-lg border border-red-300/60 bg-[#E04E32]/25 px-2 py-0.5 text-[10px] font-extrabold text-red-100">
                 {card.wave}
               </span>
               <span className="text-[11px] font-bold text-amber-200">
@@ -1216,7 +1216,7 @@ export function PhishOrSafeGame({
                   <div
                     className={`h-full rounded-full transition-all duration-100 ${
                       packetPos > 70
-                        ? 'bg-gradient-to-r from-amber-400 to-[#FFF1EE]0'
+                        ? 'bg-gradient-to-r from-amber-400 to-[#E04E32]'
                         : 'bg-gradient-to-r from-emerald-400 to-blue-400'
                     }`}
                     style={{ width: `${Math.min(100, packetPos)}%` }}

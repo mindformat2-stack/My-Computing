@@ -1,8 +1,11 @@
 import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   Award,
+  Building2,
   CheckCircle2,
   Download,
+  GraduationCap,
+  Layers,
   Printer,
   Send,
   Sparkles,
@@ -11,7 +14,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { TeacherAwardKind, YearGroup } from '../../types/afl';
 import {
@@ -20,8 +23,13 @@ import {
   TEACHER_AWARD_PRESETS,
 } from '../../utils/awardsAndLabHelpers';
 import { exportHouseStyleCertificatesPdf } from '../../utils/houseStyleCertificatePdf';
+import { buildHouseStyleCertificateHtml } from '../../utils/ipProtection';
+import {
+  buildAnnualProgressCertificatePayload,
+  computeLongitudinalKpiReport,
+} from '../../utils/longitudinalAnalyticsEngine';
 import { magicSoundFx } from '../../utils/magicSoundFx';
-import { printDomElement } from '../../utils/printHelper';
+import { printHtmlDocument } from '../../utils/printHelper';
 import { BadgeEmblem } from '../shared/BadgeEmblem';
 import {
   type CertificateSpec,
@@ -31,8 +39,21 @@ import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { PrismSelect } from '../shared/PrismSelect';
 
 type StudioSubTab = 'award' | 'leaderboard' | 'certificates';
-type CertMode = 'single' | 'bulk-stars' | 'bulk-top5';
-type CertTheme = 'star-award' | 'rank-level' | 'badge-honour' | 'unit-graduate';
+type CertMode =
+  | 'single'
+  | 'bulk-class'
+  | 'bulk-year'
+  | 'bulk-school'
+  | 'bulk-stars'
+  | 'bulk-top5';
+type CertTheme =
+  | 'annual-progress'
+  | 'star-award'
+  | 'rank-level'
+  | 'badge-honour'
+  | 'unit-graduate'
+  | 'custom-formal';
+type BulkEligibilityFilter = 'all' | 'assessed' | 'expected-plus';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
@@ -53,12 +74,15 @@ export function AwardsCertificatesTab() {
 
   // Certificate studio state
   const [certMode, setCertMode] = useState<CertMode>('single');
-  const [certTheme, setCertTheme] = useState<CertTheme>('star-award');
+  const [certTheme, setCertTheme] = useState<CertTheme>('annual-progress');
+  const [certEligibility, setCertEligibility] = useState<BulkEligibilityFilter>('all');
   const [certPupilCode, setCertPupilCode] = useState<string>('');
   const [certUnitId, setCertUnitId] = useState<string>('');
   const [certBadgeId, setCertBadgeId] = useState<string>('growth-hero');
+  const [certCustomTitle, setCertCustomTitle] = useState<string>('Computing Excellence Award');
   const [certCustomCitation, setCertCustomCitation] = useState<string>('');
-  const certStackRef = useRef<HTMLDivElement | null>(null);
+  const [isExportingBulk, setIsExportingBulk] = useState<boolean>(false);
+  const [showAllPreview, setShowAllPreview] = useState<boolean>(false);
 
   const classesInYear = useMemo(() => {
     const set = new Set<string>();
@@ -171,37 +195,137 @@ export function AwardsCertificatesTab() {
     setSubTab('certificates');
   };
 
-  // Build printable certificates list (1 for single, multiple for bulk)
+  const allSchoolPupils = useMemo(
+    () =>
+      getVisibleSchoolStudents(db.students).sort(
+        (a, b) =>
+          a.yearGroup.localeCompare(b.yearGroup, undefined, { numeric: true }) ||
+          a.className.localeCompare(b.className, undefined, { numeric: true }) ||
+          a.displayName.localeCompare(b.displayName)
+      ),
+    [db.students]
+  );
+
+  const yearPupils = useMemo(
+    () => allSchoolPupils.filter((s) => s.yearGroup === selectedYear),
+    [allSchoolPupils, selectedYear]
+  );
+
+  // Longitudinal trajectories for Annual Progress certificates & attainment eligibility filters
+  const trajectoryByCode = useMemo(() => {
+    if (
+      subTab !== 'certificates' ||
+      (certTheme !== 'annual-progress' && certEligibility === 'all')
+    ) {
+      return new Map<string, ReturnType<typeof computeLongitudinalKpiReport>['trajectories'][number]>();
+    }
+    const yearFilter = certMode === 'bulk-school' ? 'All KS2' : selectedYear;
+    const report = computeLongitudinalKpiReport({
+      db,
+      scope: 'year',
+      yearFilter,
+      termFilter: 'Term 1',
+    });
+    return new Map(report.trajectories.map((row) => [row.student.code, row]));
+  }, [db, subTab, certTheme, certEligibility, certMode, selectedYear]);
+
+  // Build printable certificates list (1 for single, or bulk for Class / Year Group / Whole School)
   const certificatesToRender = useMemo<CertificateSpec[]>(() => {
     const selectedUnit = yearUnits.find((u) => u.id === certUnitId);
+    const activeTeacher = SCHOOL_INFO.teacherName;
 
-    const buildForProfile = (profile: (typeof classProfiles)[number]): CertificateSpec => {
+    const buildForStudent = (student: (typeof allSchoolPupils)[number]): CertificateSpec => {
+      if (certTheme === 'annual-progress') {
+        const traj = trajectoryByCode.get(student.code);
+        if (traj) {
+          const payload = buildAnnualProgressCertificatePayload(traj, activeTeacher, formattedDate);
+          return {
+            ...payload,
+            citation: certCustomCitation.trim() || payload.citation,
+          };
+        }
+        return {
+          recipientName: student.displayName,
+          className: student.className,
+          yearGroup: student.yearGroup,
+          categoryLabel: 'Annual Computing Progress Certificate',
+          awardTitle: 'Annual Key Stage 2 Computing Commendation',
+          citation:
+            certCustomCitation.trim() ||
+            'In recognition of enthusiastic participation, responsible digital citizenship, and Computing learning throughout the 2026–2027 Academic Year.',
+          dateLabel: formattedDate,
+          signedBy: activeTeacher,
+          roleTitle: 'KS2 Computing Specialist',
+          attainmentBand: 'Unassessed',
+          certificateRef: `NIS-KS2-${student.className}-2026`,
+          progressMetrics: [
+            { label: 'Term 1 (/25)', value: '—' },
+            { label: 'Term 2 (/25)', value: '—' },
+            { label: 'Term 3 (/25)', value: '—' },
+            { label: 'Year Average', value: '—', accent: 'cobalt' },
+            { label: 'Quiz Mastery', value: '—', accent: 'emerald' },
+          ],
+        };
+      }
+
+      if (certTheme === 'custom-formal') {
+        return {
+          recipientName: student.displayName,
+          className: student.className,
+          yearGroup: student.yearGroup,
+          categoryLabel: 'Certificate of Achievement',
+          awardTitle: certCustomTitle.trim() || 'Computing Excellence Award',
+          citation:
+            certCustomCitation.trim() ||
+            'For outstanding commitment, creative digital problem-solving, and exemplary conduct in Key Stage 2 Computing.',
+          dateLabel: formattedDate,
+          signedBy: activeTeacher,
+          roleTitle: 'KS2 Computing Specialist',
+          certificateRef: `NIS-KS2-${student.className}-2026`,
+        };
+      }
+
+      const profile =
+        classProfiles.find((p) => p.student.code === student.code) ??
+        computePupilAwardsProfile(db, student);
+
       if (certTheme === 'rank-level') {
         return {
           recipientName: profile.student.displayName,
           className: profile.student.className,
           yearGroup: profile.student.yearGroup,
-          categoryLabel: 'Computing Rank Promotion',
+          categoryLabel: 'Certificate of Achievement',
           awardTitle: `Level ${profile.rank.level}: ${profile.rank.title}`,
           citation:
             certCustomCitation.trim() ||
-            `${profile.rank.motto} Earned through consistent effort, lesson mini-games, and confident Computing mastery.`,
+            `${profile.rank.motto} Earned through consistent effort, lesson challenges, and confident Computing mastery.`,
           dateLabel: formattedDate,
+          signedBy: activeTeacher,
+          roleTitle: 'KS2 Computing Specialist',
           metaLine: `${profile.xp} XP · ${profile.unlockedBadgeCount} of ${profile.badges.length} Badges Unlocked`,
+          certificateRef: `NIS-KS2-${profile.student.className}-2026`,
         };
       }
       if (certTheme === 'unit-graduate') {
+        const pupilUnit =
+          selectedUnit && selectedUnit.yearGroup === profile.student.yearGroup
+            ? selectedUnit
+            : db.units.find((u) => !u.isArchived && u.yearGroup === profile.student.yearGroup) ??
+              selectedUnit;
         return {
           recipientName: profile.student.displayName,
           className: profile.student.className,
           yearGroup: profile.student.yearGroup,
-          categoryLabel: 'Computing Unit Mastery',
-          awardTitle: `${selectedUnit?.title ?? 'Computing Unit'} Graduate`,
+          categoryLabel: 'Certificate of Unit Mastery',
+          awardTitle: `${pupilUnit?.title ?? 'Computing Unit'} Graduate`,
           citation:
             certCustomCitation.trim() ||
-            `For demonstrating secure understanding, practical digital creativity, and proud perseverance throughout ${selectedUnit?.title ?? 'this Computing unit'}.`,
+            `For demonstrating secure understanding, practical digital creativity, and proud perseverance throughout ${pupilUnit?.title ?? 'this Computing unit'}.`,
           dateLabel: formattedDate,
-          metaLine: `${selectedUnit?.term ?? '2026–2027'} · ${selectedUnit?.strand ?? 'Computing Curriculum'}`,
+          signedBy: activeTeacher,
+          roleTitle: 'KS2 Computing Specialist',
+          metaLine: `${pupilUnit?.term ?? '2026–2027'} · ${pupilUnit?.strand ?? 'Computing Curriculum'}`,
+          certificateRef: `NIS-KS2-${profile.student.className}-2026`,
         };
       }
       if (certTheme === 'badge-honour') {
@@ -213,11 +337,14 @@ export function AwardsCertificatesTab() {
           recipientName: profile.student.displayName,
           className: profile.student.className,
           yearGroup: profile.student.yearGroup,
-          categoryLabel: `Computing ${badge.category} Badge`,
-          awardTitle: `${badge.title} Badge`,
+          categoryLabel: 'Certificate of Computing Distinction',
+          awardTitle: `${badge.title} Honour`,
           citation: certCustomCitation.trim() || badge.description,
           dateLabel: formattedDate,
+          signedBy: activeTeacher,
+          roleTitle: 'KS2 Computing Specialist',
           metaLine: `Rank: Level ${profile.rank.level} ${profile.rank.title} · ${profile.xp} XP`,
+          certificateRef: `NIS-KS2-${profile.student.className}-2026`,
         };
       }
       // star-award
@@ -226,40 +353,130 @@ export function AwardsCertificatesTab() {
         recipientName: profile.student.displayName,
         className: profile.student.className,
         yearGroup: profile.student.yearGroup,
-        categoryLabel: 'Teacher Commendation',
+        categoryLabel: 'Certificate of Commendation',
         awardTitle: latestStar?.title ?? 'Computing Star of the Week',
         citation:
           certCustomCitation.trim() ||
           latestStar?.citation ||
-          'For outstanding enthusiasm, kindness in the 25-PC Computing Lab, and brilliant progress this week.',
+          'For outstanding enthusiasm, kindness in the Computing Lab, and impressive progress this week.',
         dateLabel: formattedDate,
+        signedBy: activeTeacher,
+        roleTitle: 'KS2 Computing Specialist',
         metaLine: `Rank: Level ${profile.rank.level} ${profile.rank.title} · ${profile.unlockedBadgeCount} Badges`,
+        certificateRef: `NIS-KS2-${profile.student.className}-2026`,
       };
     };
 
-    if (certMode === 'bulk-stars') {
-      const starredCodes = Array.from(new Set(classTeacherAwards.map((a) => a.studentCode)));
-      const matching = classProfiles.filter((p) => starredCodes.includes(p.student.code));
-      return (matching.length > 0 ? matching : classProfiles.slice(0, 3)).map(buildForProfile);
-    }
-    if (certMode === 'bulk-top5') {
-      return classProfiles.slice(0, 5).map(buildForProfile);
+    let targetStudents: typeof allSchoolPupils = [];
+    if (certMode === 'bulk-school') {
+      targetStudents = allSchoolPupils;
+    } else if (certMode === 'bulk-year') {
+      targetStudents = yearPupils;
+    } else if (certMode === 'bulk-class') {
+      targetStudents = classPupils;
+    } else if (certMode === 'bulk-stars') {
+      const starredCodes = new Set(classTeacherAwards.map((a) => a.studentCode));
+      const matching = classPupils.filter((p) => starredCodes.has(p.code));
+      targetStudents = matching.length > 0 ? matching : classPupils.slice(0, 3);
+    } else if (certMode === 'bulk-top5') {
+      targetStudents = classProfiles.slice(0, 5).map((p) => p.student);
+    } else {
+      const single = classPupils.find((p) => p.code === certPupilCode) ?? classPupils[0];
+      targetStudents = single ? [single] : [];
     }
 
-    const single = classProfiles.find((p) => p.student.code === certPupilCode) ?? classProfiles[0];
-    return single ? [buildForProfile(single)] : [];
+    if (certMode !== 'single' && certEligibility !== 'all') {
+      targetStudents = targetStudents.filter((st) => {
+        const traj = trajectoryByCode.get(st.code);
+        if (!traj || traj.overallMark === null) return false;
+        if (certEligibility === 'expected-plus') return traj.overallMark >= 15;
+        return true;
+      });
+    }
+
+    return targetStudents.map(buildForStudent);
   }, [
+    db,
     certMode,
     certTheme,
+    certEligibility,
     certPupilCode,
     certUnitId,
     certBadgeId,
+    certCustomTitle,
     certCustomCitation,
+    allSchoolPupils,
+    yearPupils,
+    classPupils,
     classProfiles,
     classTeacherAwards,
+    trajectoryByCode,
     yearUnits,
     formattedDate,
   ]);
+
+  const certScopeLabel = useMemo(() => {
+    if (certMode === 'bulk-school') return 'Whole School (All KS2)';
+    if (certMode === 'bulk-year') return `${selectedYear} (All Classes)`;
+    if (certMode === 'bulk-class') return `Class ${selectedClass} (All Pupils)`;
+    if (certMode === 'bulk-stars') return `Class ${selectedClass} Star Recipients`;
+    if (certMode === 'bulk-top5') return `Class ${selectedClass} Top 5 Leaders`;
+    const pupil = classPupils.find((p) => p.code === certPupilCode) ?? classPupils[0];
+    return pupil ? pupil.displayName : `Class ${selectedClass}`;
+  }, [certMode, selectedYear, selectedClass, classPupils, certPupilCode]);
+
+  const certBaseFilename = useMemo(() => {
+    const scopeSlug =
+      certMode === 'bulk-school'
+        ? 'Whole-School-KS2'
+        : certMode === 'bulk-year'
+          ? selectedYear.replace(/\s+/g, '-')
+          : certMode === 'single'
+            ? (certificatesToRender[0]?.recipientName || selectedClass)
+            : `Class-${selectedClass}`;
+    return `NIS-West-Bay-${certTheme}-${scopeSlug}-Certificates`;
+  }, [certMode, certTheme, selectedYear, selectedClass, certificatesToRender]);
+
+  const handleDownloadBulkPdf = async () => {
+    if (certificatesToRender.length === 0 || isExportingBulk) return;
+    setIsExportingBulk(true);
+    try {
+      await exportHouseStyleCertificatesPdf(certificatesToRender, certBaseFilename);
+    } finally {
+      setIsExportingBulk(false);
+    }
+  };
+
+  const handlePrintCertificates = () => {
+    if (certificatesToRender.length === 0) return;
+    const htmlPages = certificatesToRender
+      .map((spec, idx) => {
+        const cardHtml = buildHouseStyleCertificateHtml({
+          recipientName: spec.recipientName,
+          className: spec.className,
+          yearGroup: spec.yearGroup,
+          categoryLabel: spec.categoryLabel,
+          awardTitle: spec.awardTitle,
+          citation: spec.citation,
+          dateLabel: spec.dateLabel,
+          signedBy: spec.signedBy || SCHOOL_INFO.teacherName,
+          roleTitle: spec.roleTitle,
+          metaLine: spec.metaLine,
+          attainmentBand: spec.attainmentBand,
+          certificateRef: spec.certificateRef,
+          progressMetrics: spec.progressMetrics,
+        });
+        return `<div style="${idx > 0 ? 'page-break-before:always;break-before:page;' : ''}">${cardHtml}</div>`;
+      })
+      .join('\n');
+
+    printHtmlDocument({
+      title: `${certScopeLabel} — Formal Computing Certificates`,
+      bodyHtml: htmlPages,
+      landscape: true,
+      showWatermark: false,
+    });
+  };
 
   const classStats = useMemo(() => {
     const totalBadges = classProfiles.reduce((acc, p) => acc + p.unlockedBadgeCount, 0);
@@ -688,41 +905,35 @@ export function AwardsCertificatesTab() {
       {subTab === 'certificates' && (
         <div className="space-y-6">
           {/* Controls Panel (Hidden on Print) */}
-          <section className="studio-card p-5 space-y-4 no-print">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="studio-card p-5 space-y-5 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
                 <h2 className="font-display text-lg font-extrabold text-slate-900">
-                  NIS West Bay Certificate Designer &amp; Bulk Printer
+                  Formal NIS West Bay Certificate Studio &amp; Bulk Generator
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Print a single certificate or a bulk class set — formatted cleanly for A4 printing or Save as PDF.
+                  Generate high-formatted A4 landscape formal certificates for a single pupil, an entire class, a full year group, or the whole KS2 school in one click.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    void exportHouseStyleCertificatesPdf(
-                      certificatesToRender,
-                      `MyComputing-${selectedClass}-Certificates`
-                    );
-                  }}
-                  className="studio-btn-primary"
+                  disabled={certificatesToRender.length === 0 || isExportingBulk}
+                  onClick={() => void handleDownloadBulkPdf()}
+                  className="studio-btn-primary disabled:opacity-50"
                 >
                   <Download className="h-4 w-4" />
                   <span>
-                    Download PDF ({certificatesToRender.length})
+                    {isExportingBulk
+                      ? `Generating ${certificatesToRender.length} Pages…`
+                      : `Download Formal PDF (${certificatesToRender.length})`}
                   </span>
                 </button>
                 <button
                   type="button"
-                  onClick={() =>
-                    printDomElement(certStackRef.current, {
-                      title: `Class ${selectedClass} — Computing Certificates`,
-                      landscape: true,
-                    })
-                  }
-                  className="studio-btn-secondary"
+                  disabled={certificatesToRender.length === 0}
+                  onClick={handlePrintCertificates}
+                  className="studio-btn-secondary disabled:opacity-50"
                 >
                   <Printer className="h-4 w-4" />
                   <span>
@@ -733,58 +944,110 @@ export function AwardsCertificatesTab() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {/* Recipient Scope */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Who to Print For
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* Recipient Bulk Scope (Whole School / Year Group / Class / Single) */}
+              <div className="lg:col-span-4 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  1. Recipient Scope (Single or Bulk)
                 </label>
-                <div className="flex flex-col gap-1.5">
+                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
                   {(
                     [
-                      ['single', 'Single Pupil Certificate'],
-                      ['bulk-stars', `Bulk: Class ${selectedClass} Star Recipients`],
-                      ['bulk-top5', `Bulk: Top 5 Rank Leaders in ${selectedClass}`],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setCertMode(id)}
-                      className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-colors ${
-                        certMode === id
-                          ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0]'
-                          : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        {id === 'single' ? (
-                          <Sparkles className="h-3.5 w-3.5" />
-                        ) : (
-                          <Users className="h-3.5 w-3.5" />
-                        )}
-                        {label}
-                      </span>
-                    </button>
-                  ))}
+                      {
+                        id: 'single' as const,
+                        label: 'Single Pupil Certificate',
+                        count: 1,
+                        icon: Sparkles,
+                      },
+                      {
+                        id: 'bulk-class' as const,
+                        label: `Entire Class (${selectedClass})`,
+                        count: classPupils.length,
+                        icon: Users,
+                      },
+                      {
+                        id: 'bulk-year' as const,
+                        label: `Entire Year Group (${selectedYear})`,
+                        count: yearPupils.length,
+                        icon: Layers,
+                      },
+                      {
+                        id: 'bulk-school' as const,
+                        label: 'Whole School (All KS2: Years 3–6)',
+                        count: allSchoolPupils.length,
+                        icon: Building2,
+                      },
+                      {
+                        id: 'bulk-stars' as const,
+                        label: `Class ${selectedClass} Star Recipients`,
+                        count: Math.max(
+                          new Set(classTeacherAwards.map((a) => a.studentCode)).size,
+                          Math.min(3, classPupils.length)
+                        ),
+                        icon: Star,
+                      },
+                      {
+                        id: 'bulk-top5' as const,
+                        label: `Top 5 Rank Leaders (${selectedClass})`,
+                        count: Math.min(5, classProfiles.length),
+                        icon: Trophy,
+                      },
+                    ]
+                  ).map((item) => {
+                    const Icon = item.icon;
+                    const active = certMode === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setCertMode(item.id);
+                          setShowAllPreview(false);
+                        }}
+                        className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-colors ${
+                          active
+                            ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0]'
+                            : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5 min-w-0">
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums ${
+                            active
+                              ? 'bg-[#2554D4] text-white'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
-              {/* Certificate Theme & Selection */}
-              <div className="space-y-3">
+              {/* Certificate Format & Filter Options */}
+              <div className="lg:col-span-4 space-y-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Certificate Type
+                    2. Certificate Format
                   </label>
                   <PrismSelect
                     value={certTheme}
                     onChange={(e) => setCertTheme(e.target.value as CertTheme)}
                     className="studio-input w-full text-xs font-bold"
                   >
+                    <option value="annual-progress">
+                      Annual Computing Progress Certificate (T1–T3 Marks)
+                    </option>
                     <option value="star-award">Teacher Star Award / Star of the Week</option>
                     <option value="rank-level">Computing Rank Level-Up (Lv 1–10)</option>
                     <option value="badge-honour">Specific Achievement Badge</option>
                     <option value="unit-graduate">Unit Mastery Graduate</option>
+                    <option value="custom-formal">Custom Formal Award (Whole-School / Assembly)</option>
                   </PrismSelect>
                 </div>
 
@@ -801,6 +1064,25 @@ export function AwardsCertificatesTab() {
                           {p.displayName}
                         </option>
                       ))}
+                    </PrismSelect>
+                  </div>
+                )}
+
+                {certMode !== 'single' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Bulk Eligibility Filter
+                    </label>
+                    <PrismSelect
+                      value={certEligibility}
+                      onChange={(e) => setCertEligibility(e.target.value as BulkEligibilityFilter)}
+                      className="studio-input w-full text-xs font-bold"
+                    >
+                      <option value="all">All Active Pupils in Scope</option>
+                      <option value="assessed">Assessed Pupils Only (With Recorded Marks)</option>
+                      <option value="expected-plus">
+                        Expected Standard &amp; Greater Depth Only (15+/25)
+                      </option>
                     </PrismSelect>
                   </div>
                 )}
@@ -838,33 +1120,90 @@ export function AwardsCertificatesTab() {
                     </PrismSelect>
                   </div>
                 )}
+
+                {certTheme === 'custom-formal' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Custom Formal Award Title
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={80}
+                      value={certCustomTitle}
+                      onChange={(e) => setCertCustomTitle(e.target.value)}
+                      placeholder="e.g., Safer Internet Day Ambassador"
+                      className="studio-input w-full text-xs font-bold"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Optional Custom Citation */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Optional Custom Citation (leave blank for smart default)
+              <div className="lg:col-span-4 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  3. Custom Citation (optional — leave blank for smart default)
                 </label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   maxLength={240}
-                  placeholder="e.g., For creating an imaginative Scratch game and helping neighbours debug their loops!"
+                  placeholder="e.g., For demonstrating outstanding digital citizenship, creativity, and perseverance in Key Stage 2 Computing."
                   value={certCustomCitation}
                   onChange={(e) => setCertCustomCitation(e.target.value)}
                   className="studio-input w-full text-xs"
                 />
+                <div className="rounded-xl border border-amber-300/80 bg-[#FFF8EB] px-3 py-2 text-[11px] font-semibold text-[#9A5D0A]">
+                  <span className="inline-flex items-center gap-1.5 font-extrabold">
+                    <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+                    Ready to export: {certificatesToRender.length} A4 landscape{' '}
+                    {certificatesToRender.length === 1 ? 'page' : 'pages'} ({certScopeLabel})
+                  </span>
+                </div>
               </div>
             </div>
           </section>
 
-          {/* Printable Certificate Stack */}
-          <div ref={certStackRef} className="space-y-6">
-            {certificatesToRender.map((spec, idx) => (
-              <div key={`${spec.recipientName}-${idx}`} className="print-cert-break">
-                <PrintableCertificateCard spec={spec} />
+          {/* Bulk Preview Summary Bar when generating > 3 certificates */}
+          {certificatesToRender.length > 3 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#2554D4]/40 bg-[#EEF3FF] px-4 py-3 text-xs text-[#1A3DA0] no-print">
+              <div className="space-y-0.5">
+                <p className="font-extrabold">
+                  Bulk Pack Ready: {certificatesToRender.length} Formal Certificates ({certScopeLabel})
+                </p>
+                <p className="text-[11px] text-slate-700">
+                  Showing {showAllPreview ? certificatesToRender.length : 3} sample{' '}
+                  {showAllPreview ? 'certificates' : 'previews'} below to keep your browser fast — clicking{' '}
+                  <strong>Download Formal PDF ({certificatesToRender.length})</strong> exports every single pupil on their own formal A4 landscape page.
+                </p>
               </div>
-            ))}
-          </div>
+              {certificatesToRender.length <= 35 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPreview((v) => !v)}
+                  className="studio-btn-secondary text-xs px-3 py-1.5"
+                >
+                  {showAllPreview ? 'Show First 3 Only' : `Preview All ${certificatesToRender.length}`}
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Printable Certificate Stack (Sampled for large whole-school batches) */}
+          {certificatesToRender.length === 0 ? (
+            <div className="studio-card p-8 text-center text-sm text-slate-600 no-print">
+              No pupils matched the selected scope and eligibility filter. Switch the eligibility filter to{' '}
+              <strong>All Active Pupils in Scope</strong> to include everyone.
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {(showAllPreview ? certificatesToRender : certificatesToRender.slice(0, 3)).map(
+                (spec, idx) => (
+                  <div key={`${spec.recipientName}-${spec.className}-${idx}`} className="print-cert-break">
+                    <PrintableCertificateCard spec={spec} />
+                  </div>
+                )
+              )}
+            </div>
+          )}
 
           {/* Badge Showcase Key (Hidden on Print) */}
           {classProfiles[0] && (

@@ -55,6 +55,7 @@ export default defineConfig(() => {
     ],
     build: {
       sourcemap: false,
+      chunkSizeWarningLimit: 750,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -65,6 +66,13 @@ export default defineConfig(() => {
               if (id.includes('motion')) return 'vendor-motion';
               if (id.includes('lucide-react')) return 'vendor-icons';
               if (id.includes('react')) return 'vendor-react';
+            }
+            if (id.includes('/src/data/curriculum')) return 'data-curriculum';
+            if (
+              id.includes('/src/data/scratchVisualLibrary') ||
+              id.includes('/src/data/ks2ToolsLibrary')
+            ) {
+              return 'data-visual-libraries';
             }
             return undefined;
           },
@@ -81,6 +89,7 @@ export default defineConfig(() => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
+      ws: process.env.DISABLE_HMR === 'true' ? false : undefined,
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },

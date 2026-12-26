@@ -1,8 +1,11 @@
-import { ArrowRight, Eye, EyeOff, KeyRound, Lock, Mail, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Home, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
-import { type FormEvent, useEffect, useState } from 'react';
-import { sendTeacherPasswordReset, signInTeacherWithEmailPassword } from '../../firebase';
-import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import { type FormEvent, useCallback, useState } from 'react';
+import {
+  resendTeacherVerificationEmail,
+  sendTeacherPasswordReset,
+  signInTeacherWithEmailPassword,
+} from '../../firebase';
 import { apiClient } from '../../services/apiClient';
 import { dataService } from '../../services/dataService';
 import type { StaffAccount, Student, TeacherRole } from '../../types/afl';
@@ -15,9 +18,12 @@ import {
   recordDeviceLock,
   setStoredPupilSessionToken,
 } from '../../utils/pupilSessionGuard';
+import { resolveStudentFromFamilyCode } from '../../utils/schoolIntelligenceEngine';
 import { getEffectiveDeviceLockMinutes } from '../../utils/schoolTimetableEngine';
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
 import { AudioControlPill } from '../shared/AudioControlPill';
+import { ModalDialog } from '../shared/ModalDialog';
+import { PWAInstallButton } from '../shared/PWAInstallButton';
 import { HOUSE_COLOR_ORDER, HOUSE_COLORS } from '../../utils/houseStyleColors';
 import {
   EducatorAttribution,
@@ -28,19 +34,31 @@ import {
 
 interface LoginScreenProps {
   onPupilLogin: (student: Student) => void;
+  onParentLogin?: (student: Student) => void;
   onTeacherLogin: (role: TeacherRole, staffAccount?: StaffAccount) => void;
   lockMessage?: string | null;
 }
 
-export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: LoginScreenProps) {
+export function LoginScreen({
+  onPupilLogin,
+  onParentLogin,
+  onTeacherLogin,
+  lockMessage,
+}: LoginScreenProps) {
   const [codeInput, setCodeInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
+  const [showFamilyModal, setShowFamilyModal] = useState(false);
+  const [familyCodeInput, setFamilyCodeInput] = useState('');
+  const [familyError, setFamilyError] = useState<string | null>(null);
+  const [verifyingFamily, setVerifyingFamily] = useState(false);
   const [staffAuthTab, setStaffAuthTab] = useState<'email' | 'pin'>('email');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [needsEmailVerification, setNeedsEmailVerification] = useState(false);
+  const [resendingVerification, setResendingVerification] = useState(false);
   const [selectedRole, setSelectedRole] = useState<TeacherRole>('admin');
   const [pinInput, setPinInput] = useState('');
   const [showPin, setShowPin] = useState(false);
@@ -56,20 +74,52 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
   const [unlockPinInput, setUnlockPinInput] = useState('');
   const [unlockPinStatus, setUnlockPinStatus] = useState<string | null>(null);
 
-  useLockBodyScroll(showTeacherModal);
+  const closeTeacherModal = useCallback(() => {
+    setShowTeacherModal(false);
+    setShowPin(false);
+    setShowPassword(false);
+  }, []);
 
-  useEffect(() => {
-    if (!showTeacherModal) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowTeacherModal(false);
-        setShowPin(false);
-        setShowPassword(false);
+  const closeFamilyModal = useCallback(() => {
+    setShowFamilyModal(false);
+  }, []);
+
+  const handleFamilySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = sanitiseLoginCode(familyCodeInput);
+    if (!cleaned) {
+      setFamilyError(
+        'Please enter your child’s Computing code (e.g. FAM-3B01 or their pupil code).'
+      );
+      return;
+    }
+
+    const snap = dataService.getSnapshot();
+    let matched = resolveStudentFromFamilyCode(cleaned, snap.students);
+
+    if (!matched) {
+      setVerifyingFamily(true);
+      setFamilyError(null);
+      try {
+        const res = await apiClient.verifyFamilyCode(cleaned).catch(() => null);
+        if (res?.ok && res.data?.student) {
+          matched = dataService.upsertAuthenticatedPupil(res.data.student);
+        }
+      } finally {
+        setVerifyingFamily(false);
       }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showTeacherModal]);
+    }
+
+    if (!matched) {
+      setFamilyError(
+        'Code not recognised. Enter your child’s Computing code (e.g. FAM-3B01 or their pupil code).'
+      );
+      return;
+    }
+    setFamilyError(null);
+    setShowFamilyModal(false);
+    onParentLogin?.(matched);
+  };
 
   const handleTeacherUnlockDevice = async (e: FormEvent) => {
     e.preventDefault();
@@ -222,6 +272,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
     setVerifyingPin(true);
     setPinError(null);
     setResetMessage(null);
+    setNeedsEmailVerification(false);
     try {
       const { user, idToken } = await signInTeacherWithEmailPassword(cleanedEmail, passwordInput);
       const matchedStaff = dataService.findStaffByEmail(cleanedEmail);
@@ -239,15 +290,29 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         .exchangeFirebaseSession({ idToken, role: resolvedRole })
         .catch(() => null);
 
-      if (sessionRes && !sessionRes.ok && sessionRes.status === 403) {
+      if (!sessionRes) {
         setPinError(
-          sessionRes.error || 'This teacher account has been deactivated by the school Admin.'
+          'Could not reach the school server to verify your staff session. Please check your connection and try again.'
         );
         return;
       }
 
+      if (!sessionRes.ok) {
+        const errText =
+          sessionRes.error || 'Could not verify your teacher account with the school server.';
+        if (sessionRes.data?.needsVerification || errText.toLowerCase().includes('verify')) {
+          setNeedsEmailVerification(true);
+        }
+        setPinError(errText);
+        return;
+      }
+
+      if (sessionRes.data?.schoolWorkspaceId) {
+        dataService.setSchoolWorkspaceUid(sessionRes.data.schoolWorkspaceId);
+      }
+
       const authoritativeRole: TeacherRole =
-        sessionRes?.ok && sessionRes.data?.role ? sessionRes.data.role : resolvedRole;
+        sessionRes.data?.role ? sessionRes.data.role : resolvedRole;
 
       const staffAccount: StaffAccount = matchedStaff
         ? { ...matchedStaff, role: authoritativeRole }
@@ -276,6 +341,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
 
       setPasswordInput('');
       setShowPassword(false);
+      setNeedsEmailVerification(false);
       setShowTeacherModal(false);
       onTeacherLogin(authoritativeRole, staffAccount);
     } catch (err) {
@@ -289,6 +355,30 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       }
     } finally {
       setVerifyingPin(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const cleanedEmail = emailInput.trim().toLowerCase();
+    if (!cleanedEmail || !passwordInput) {
+      setPinError('Enter your staff email and password above to resend the verification email.');
+      return;
+    }
+    setResendingVerification(true);
+    try {
+      const res = await resendTeacherVerificationEmail(cleanedEmail, passwordInput);
+      if (res.alreadyVerified) {
+        setNeedsEmailVerification(false);
+        setPinError(null);
+        setResetMessage('Your email is already verified! Click Sign In as Teacher to continue.');
+      } else {
+        setPinError(null);
+        setResetMessage(`Verification email sent to ${cleanedEmail}. Open the link in your inbox, then sign in.`);
+      }
+    } catch {
+      setPinError('Could not resend verification email right now. Please wait a minute and try again.');
+    } finally {
+      setResendingVerification(false);
     }
   };
 
@@ -328,9 +418,14 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
           : snap.settings.schedule.sltPin || '7890';
 
     setVerifyingPin(true);
+    let serverReached = false;
     try {
       const result = await apiClient.verifyTeacherPin(trimmedPin, selectedRole);
+      serverReached = true;
       if (result.ok && result.data?.ok) {
+        if (result.data.schoolWorkspaceId) {
+          dataService.setSchoolWorkspaceUid(result.data.schoolWorkspaceId);
+        }
         setPinError(null);
         setPinInput('');
         setShowPin(false);
@@ -358,15 +453,17 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         onTeacherLogin(serverRole, matchedProfile);
         return;
       }
-      if (result.status === 401 || result.status === 429) {
-        setPinError(result.error || 'Incorrect Teacher PIN. Please try again.');
-        return;
-      }
+      // Server responded with an explicit rejection or error — never fall back to local PIN
+      setPinError(result.error || 'Incorrect Teacher PIN. Please try again.');
+      return;
     } catch {
-      // Offline / static fallback only when server is unreachable
+      // Genuine network failure / offline mode — allow local cache fallback below
+      serverReached = false;
     } finally {
       setVerifyingPin(false);
     }
+
+    if (serverReached) return;
 
     if (staffByQuickPin) {
       setPinError(null);
@@ -390,13 +487,34 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
 
   return (
     <div className="min-h-screen atelier-canvas flex flex-col text-[#111827]">
+      <a href="#login-main-content" className="skip-to-content">
+        Skip to sign in
+      </a>
       {/* Single-Line Swiss-Bauhaus Daylight Header */}
       <header className="studio-header">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
           <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <div className="hidden sm:inline-flex">
+              <PWAInstallButton compact />
+            </div>
             <AudioControlPill compact />
+            {onParentLogin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFamilyError(null);
+                  setFamilyCodeInput('');
+                  setShowFamilyModal(true);
+                }}
+                className="studio-btn-secondary min-h-[44px] text-xs px-3 py-2 whitespace-nowrap shrink-0"
+              >
+                <Home className="h-4 w-4 text-[#0F8B6D] shrink-0" />
+                <span className="hidden sm:inline">Family View</span>
+                <span className="sm:hidden">Family</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -405,9 +523,9 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 setShowPin(false);
                 setShowTeacherModal(true);
               }}
-              className="studio-btn-secondary min-h-[44px] sm:min-h-0 text-xs px-3 sm:px-4 py-2 whitespace-nowrap shrink-0"
+              className="studio-btn-secondary min-h-[44px] text-xs px-3 sm:px-4 py-2 whitespace-nowrap shrink-0"
             >
-              <Lock className="h-3.5 w-3.5 text-[#475467] shrink-0" />
+              <Lock className="h-4 w-4 text-[#475467] shrink-0" />
               <span className="hidden sm:inline">Teacher Login</span>
               <span className="sm:hidden">Teacher</span>
             </button>
@@ -416,7 +534,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
       </header>
 
       {/* Main Daylight Atelier Workspace */}
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-8">
+      <main id="login-main-content" className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 sm:px-6 pt-4 sm:pt-6 pb-8 space-y-8">
         {/* Top Row: Pupil Sign In Hero */}
         <div className="grid w-full grid-cols-1 items-center gap-6 lg:gap-10 lg:grid-cols-12">
           {/* Editorial Intro (Compact & Centred on Mobile, Left-Aligned on Desktop) */}
@@ -473,7 +591,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 <span className="bg-[#0F8B6D]" />
                 <span className="bg-[#D98A16]" />
               </div>
-              <div className="relative h-36 sm:h-40 w-full overflow-hidden border-b border-[#111827]/12 bg-[#F7F6F2]">
+              <div className="relative h-24 sm:h-36 w-full overflow-hidden border-b border-[#111827]/12 bg-[#F7F6F2]">
                 <img
                   src={HOUSE_STYLE_VISUALS.heroAtelier}
                   alt="MyComputing Daylight Atelier hardware and curriculum studio"
@@ -481,8 +599,8 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#111827]/60 via-[#111827]/15 to-transparent" />
                 {/* Official Newton International School West Bay Transparent Crest Overlay */}
-                <div className="absolute inset-x-3.5 sm:inset-x-5 bottom-3 flex items-center gap-3">
-                  <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center bg-transparent">
+                <div className="absolute inset-x-3 sm:inset-x-5 bottom-2.5 flex items-center gap-2.5 sm:gap-3">
+                  <div className="flex h-12 w-12 sm:h-15 sm:w-15 shrink-0 items-center justify-center bg-transparent">
                     <img
                       src={SCHOOL_INFO.schoolCrestUrl}
                       alt={`${SCHOOL_INFO.schoolName} official school logo`}
@@ -490,7 +608,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                       draggable={false}
                     />
                   </div>
-                  <div className="min-w-0 rounded-xl border border-white/70 bg-white/92 px-3 py-1.5 shadow-sm backdrop-blur-xs">
+                  <div className="min-w-0 rounded-xl border border-white/70 bg-white/95 px-3 py-1.5 shadow-sm">
                     <div className="grid grid-cols-4 gap-1 w-20 mb-1" aria-hidden="true">
                       <span className="h-[2.5px] rounded-full bg-[#2554D4]" />
                       <span className="h-[2.5px] rounded-full bg-[#E04E32]" />
@@ -500,7 +618,7 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                     <p className="font-display text-xs sm:text-sm font-extrabold text-[#111827] leading-tight break-words">
                       {SCHOOL_INFO.schoolName}
                     </p>
-                    <p className="font-mono text-[10px] sm:text-[11px] font-bold text-[#2554D4] leading-tight mt-0.5">
+                    <p className="font-mono text-xs font-bold text-[#2554D4] leading-tight mt-0.5">
                       {SCHOOL_INFO.platformName} · {SCHOOL_INFO.tagline}
                     </p>
                   </div>
@@ -535,21 +653,24 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                   </label>
                   <input
                     id="pupil-code-input"
+                    name="pupil-code"
                     type="text"
+                    inputMode="text"
+                    enterKeyHint="go"
                     autoComplete="off"
+                    autoCorrect="off"
                     autoCapitalize="characters"
                     spellCheck={false}
                     placeholder="ENTER CODE"
                     value={codeInput}
                     onChange={(e) => {
-                      const sanitised = sanitiseLoginCode(e.target.value);
-                      setCodeInput(sanitised);
+                      setCodeInput(e.target.value);
                       if (loginError) setLoginError(null);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold tracking-[0.12em] sm:tracking-[0.22em] text-[#111827] placeholder:text-[#6B7280] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-[#111827] placeholder:text-[#6B7280] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-[#475467]">
-                    <span>Spaces are removed automatically and letters capitalise as you type.</span>
+                    <span>Spaces and letter case are tidied automatically when you sign in.</span>
                     <span className="font-semibold text-[#111827]">
                       Forgot your code? Ask your Computing teacher in class.
                     </span>
@@ -589,10 +710,12 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                             <input
                               type="password"
                               inputMode="numeric"
+                              autoComplete="off"
+                              enterKeyHint="done"
                               value={unlockPinInput}
                               onChange={(e) => setUnlockPinInput(e.target.value)}
                               placeholder="Teacher PIN"
-                              className="min-w-[120px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-mono text-[#111827]"
+                              className="min-w-[120px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-base sm:text-xs font-mono text-[#111827]"
                             />
                             <button
                               type="button"
@@ -717,44 +840,18 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
         </div>
       </footer>
 
-      {/* Teacher PIN Modal */}
-      {showTeacherModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/50 p-2 sm:p-4 backdrop-blur-xs"
-          onClick={() => {
-            setShowTeacherModal(false);
-            setShowPin(false);
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Teacher Panel Sign In"
-        >
-          <div
-            className="studio-card w-full max-w-md p-5 sm:p-6 max-h-[92dvh] overflow-y-auto overscroll-contain"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <LogicPrismLogo size="xs" />
-                <h2 className="font-display text-base sm:text-lg font-bold text-[#111827] truncate">
-                  Teacher Panel Sign In
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowTeacherModal(false);
-                  setShowPin(false);
-                }}
-                aria-label="Close teacher login"
-                className="studio-btn-secondary p-1.5 shrink-0"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="mt-3">
-              <EducatorAttribution compact />
-            </div>
+      {/* Teacher Panel Sign In Accessible Dialog */}
+      <ModalDialog
+        open={showTeacherModal}
+        onClose={closeTeacherModal}
+        title="Teacher Panel Sign In"
+        maxWidthClass="max-w-md"
+        headerAccent={<LogicPrismLogo size="xs" />}
+        bodyClassName="px-5 pb-5 pt-4 sm:px-6 sm:pb-6"
+      >
+        <div>
+          <EducatorAttribution compact />
+        </div>
 
             {/* Primary Email+Password Tab vs Quick Lab PIN Tab */}
             <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-[#F7F6F2] p-1 border border-slate-200">
@@ -801,15 +898,17 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                   <input
                     id="staff-email-input"
                     type="email"
-                    autoFocus
                     autoComplete="email"
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    enterKeyHint="next"
                     placeholder="teacher@newtonschools.sch.qa"
                     value={emailInput}
                     onChange={(e) => {
                       setEmailInput(e.target.value);
                       if (pinError) setPinError(null);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-3.5 py-2.5 text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                    className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-3.5 py-2.5 text-base sm:text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
                   />
                 </div>
 
@@ -831,13 +930,14 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                       id="staff-password-input"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
+                      enterKeyHint="go"
                       placeholder="Enter your password"
                       value={passwordInput}
                       onChange={(e) => {
                         setPasswordInput(e.target.value);
                         if (pinError) setPinError(null);
                       }}
-                      className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] pl-3.5 pr-11 py-2.5 text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                      className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] pl-3.5 pr-11 py-2.5 text-base sm:text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
                     />
                     <button
                       type="button"
@@ -859,9 +959,19 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 {pinError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16]"
+                    className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16] space-y-2"
                   >
-                    {pinError}
+                    <p>{pinError}</p>
+                    {needsEmailVerification && (
+                      <button
+                        type="button"
+                        disabled={resendingVerification}
+                        onClick={() => void handleResendVerification()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#9A2C16]/30 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#9A2C16] hover:bg-[#FFF5F3]"
+                      >
+                        {resendingVerification ? 'Sending verification link…' : 'Resend Verification Email'}
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -928,7 +1038,8 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                       id="teacher-pin-input"
                       type={showPin ? 'text' : 'password'}
                       inputMode="numeric"
-                      autoFocus
+                      autoComplete="one-time-code"
+                      enterKeyHint="go"
                       placeholder="••••"
                       value={pinInput}
                       onChange={(e) => {
@@ -974,9 +1085,71 @@ export function LoginScreen({ onPupilLogin, onTeacherLogin, lockMessage }: Login
                 </div>
               </form>
             )}
+      </ModalDialog>
+
+      {/* Bilingual Family Read-Only Access Modal */}
+      <ModalDialog
+        open={showFamilyModal}
+        onClose={closeFamilyModal}
+        title="Family Progress View · عرض ولي الأمر"
+        subtitle="Enter your child's pupil code or FAM- code for read-only progress and certificates."
+        maxWidthClass="max-w-md"
+        headerAccent={
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F8B6D]/12 text-[#0F8B6D]">
+            <Home className="h-5 w-5" />
           </div>
-        </div>
-      )}
+        }
+      >
+        <form onSubmit={(e) => void handleFamilySubmit(e)} className="space-y-4">
+          <div>
+            <label htmlFor="family-code-input" className="block text-xs font-bold text-[#111827]">
+              Family Code (e.g. FAM-3B01)
+            </label>
+            <input
+              id="family-code-input"
+              name="family-code"
+              type="text"
+              inputMode="text"
+              enterKeyHint="go"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={familyCodeInput}
+              onChange={(e) => {
+                setFamilyCodeInput(e.target.value);
+                if (familyError) setFamilyError(null);
+              }}
+              placeholder="FAM-XXXX"
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-[#F7F6F2] px-4 py-3 text-center font-mono text-xl font-bold uppercase tracking-widest text-[#111827] focus:border-[#0F8B6D] focus:bg-white focus:outline-none"
+            />
+          </div>
+          {familyError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16]"
+            >
+              {familyError}
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={closeFamilyModal}
+              className="studio-btn-secondary"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={verifyingFamily}
+              className="rounded-xl bg-[#0F8B6D] px-4 py-2 text-sm font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-60"
+            >
+              {verifyingFamily ? 'Opening…' : 'Open Family View'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 }

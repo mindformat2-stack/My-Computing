@@ -276,29 +276,29 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'crumble-selection':
       return (
-        <div className="rounded-xl border border-emerald-200 bg-[#ECFBF6]/50 p-4 space-y-3 text-xs">
-          <div className="flex items-center justify-between border-b border-emerald-200/80 pb-2">
+        <div className="rounded-xl border border-emerald-200 bg-[#ECFBF6]/50 p-3.5 sm:p-4 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-emerald-200/80 pb-2">
             <span className="font-display font-bold text-[#0B6650]">Crumble Circuit + Selection Flow</span>
             <span className="font-mono text-[10px] font-bold text-[#0B6650]">Input → Process → Output</span>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-center items-center">
-            <div className="rounded-lg border border-blue-300 bg-white p-2.5">
-              <div className="text-[10px] font-bold text-[#1A3DA0] uppercase">Input</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center items-stretch">
+            <div className="rounded-lg border border-blue-300 bg-white p-2.5 min-w-0">
+              <div className="text-[10px] font-bold text-[#1A3DA0] uppercase tracking-wide">Input</div>
               <div className="mt-1 font-semibold text-slate-900">Push Switch</div>
               <div className="font-mono text-[10px] text-slate-500">Pad A = HI / LO</div>
             </div>
-            <div className="rounded-lg border-2 border-emerald-400 bg-[#D5F5EB]/70 p-2.5">
-              <div className="text-[10px] font-bold text-[#0B6650] uppercase">Controller</div>
+            <div className="rounded-lg border-2 border-emerald-400 bg-[#D5F5EB]/70 p-2.5 min-w-0">
+              <div className="text-[10px] font-bold text-[#0B6650] uppercase tracking-wide">Controller</div>
               <div className="mt-1 font-extrabold text-slate-900">Crumble</div>
               <div className="font-mono text-[10px] text-[#0B6650]">if A is HI then…</div>
             </div>
-            <div className="rounded-lg border border-emerald-300 bg-white p-2.5">
-              <div className="text-[10px] font-bold text-emerald-700 uppercase">Outputs</div>
+            <div className="rounded-lg border border-emerald-300 bg-white p-2.5 min-w-0">
+              <div className="text-[10px] font-bold text-emerald-700 uppercase tracking-wide">Outputs</div>
               <div className="mt-1 font-semibold text-slate-900">Sparkle + Motor</div>
               <div className="font-mono text-[10px] text-slate-500">Pad D &amp; Motor 1</div>
             </div>
           </div>
-          <div className="rounded-lg bg-slate-900 px-3 py-2 font-mono text-[11px] text-amber-300">
+          <div className="rounded-lg bg-slate-900 px-3 py-2 font-mono text-[11px] text-amber-300 break-words">
             do forever → <span className="text-blue-300">if A is HI then</span>{' '}
             <span className="text-emerald-300">set sparkle 0 to green + motor 1 75%</span>
           </div>
@@ -447,7 +447,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
             <div className="col-span-6 flex flex-col items-center justify-center rounded-lg border-2 border-blue-300 bg-[#DCE6FF]/60 p-3 text-center">
               <span className="text-[10px] font-bold text-slate-900">▲ Black Lift Cone</span>
               <div className="mt-1 flex items-end gap-2">
-                <div className="h-12 w-14 rounded-md bg-[#FFF8EB]0/90 border-2 border-[#9A5D0A] flex items-center justify-center text-[10px] font-bold text-white">
+                <div className="h-12 w-14 rounded-md bg-[#D98A16] border-2 border-[#9A5D0A] flex items-center justify-center text-[10px] font-bold text-white">
                   Solid
                 </div>
                 <span className="font-extrabold text-slate-700">+</span>
@@ -489,7 +489,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                   return (
                     <span
                       key={i}
-                      className={`h-2 w-2 rounded-xs ${lit ? 'bg-[#FFF1EE]0' : 'bg-slate-700'}`}
+                      className={`h-2 w-2 rounded-xs ${lit ? 'bg-[#E04E32]' : 'bg-slate-700'}`}
                     />
                   );
                 })}
@@ -553,7 +553,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
                 F4
               </div>
               <span className="text-red-400 font-bold">→</span>
-              <div className="h-9 w-9 rounded-full border-2 border-[#B2361F] bg-[#FFF1EE]0 flex items-center justify-center text-[10px] font-bold text-white shadow-xs">
+              <div className="h-9 w-9 rounded-full border-2 border-[#B2361F] bg-[#E04E32] flex items-center justify-center text-[10px] font-bold text-white shadow-xs">
                 F5
               </div>
             </div>
@@ -650,28 +650,40 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
 
     case 'video-editor':
       return (
-        <div className="rounded-xl border border-blue-200 bg-blue-50/50 p-4 space-y-2.5 text-xs">
-          <div className="flex items-center justify-between border-b border-blue-200/80 pb-2">
-            <span className="font-display font-bold text-blue-950">Clipchamp / iMovie · 16:9 Timeline</span>
-            <span className="font-mono text-[10px] font-bold text-blue-800">Press S = Split · Export MP4</span>
+        <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/60 p-3.5 sm:p-4 space-y-2.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 border-b border-red-200/80 pb-2">
+            <span className="font-display font-bold text-[#B2361F]">Clipchamp / iMovie · 16:9 Timeline</span>
+            <span className="font-mono text-[10px] font-bold text-[#B2361F]">Press S = Split · Export MP4</span>
           </div>
-          <div className="space-y-1.5 font-mono text-[10px]">
-            <div className="flex items-center gap-1.5">
-              <span className="w-16 shrink-0 font-bold text-slate-600">Titles</span>
-              <div className="w-24 rounded border border-blue-400 bg-[#DCE6FF] px-2 py-1 font-bold text-[#1A3DA0]">Opening Title</div>
-              <div className="flex-1" />
-              <div className="w-20 rounded border border-blue-400 bg-[#DCE6FF] px-2 py-1 font-bold text-[#1A3DA0]">Credits</div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-16 shrink-0 font-bold text-slate-600">Video</span>
-              <div className="flex-1 rounded border-2 border-blue-500 bg-blue-600 px-2 py-1 text-white font-bold">1. Mid-Shot</div>
-              <div className="flex-1 rounded border-2 border-blue-500 bg-[#2554D4] px-2 py-1 text-white font-bold">2. Close-Up</div>
-              <div className="flex-1 rounded border-2 border-blue-500 bg-[#2554D4] px-2 py-1 text-white font-bold">3. Summary</div>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="w-16 shrink-0 font-bold text-slate-600">Music</span>
-              <div className="flex-1 rounded border border-emerald-400 bg-emerald-100 px-2 py-1 font-semibold text-emerald-950">
-                Royalty-Free Track · Volume 12% · Fade Out
+          <div className="overflow-x-auto pb-1">
+            <div className="min-w-[290px] space-y-1.5 font-mono text-[10px]">
+              <div className="flex items-center gap-1.5">
+                <span className="w-12 sm:w-16 shrink-0 font-bold text-slate-700">Titles</span>
+                <div className="rounded border border-amber-400 bg-[#FFF8EB] px-2 py-1 font-bold text-[#9A5D0A] whitespace-nowrap">
+                  Opening Title
+                </div>
+                <div className="flex-1" />
+                <div className="rounded border border-amber-400 bg-[#FFF8EB] px-2 py-1 font-bold text-[#9A5D0A] whitespace-nowrap">
+                  Credits
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-12 sm:w-16 shrink-0 font-bold text-slate-700">Video</span>
+                <div className="flex-1 rounded border-2 border-[#B2361F] bg-[#E04E32] px-2 py-1 text-white font-bold text-center">
+                  1. Mid-Shot
+                </div>
+                <div className="flex-1 rounded border-2 border-[#B2361F] bg-[#B2361F] px-2 py-1 text-white font-bold text-center">
+                  2. Close-Up
+                </div>
+                <div className="flex-1 rounded border-2 border-[#B2361F] bg-[#E04E32] px-2 py-1 text-white font-bold text-center">
+                  3. Summary
+                </div>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-12 sm:w-16 shrink-0 font-bold text-slate-700">Music</span>
+                <div className="flex-1 rounded border border-emerald-400 bg-emerald-100 px-2 py-1 font-semibold text-emerald-950">
+                  Royalty-Free Track · Volume 12% · Fade Out
+                </div>
               </div>
             </div>
           </div>
@@ -759,7 +771,7 @@ export function ComputingToolLightbox({
             </h2>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-1.5 max-w-full">
             <SpeechButton
               text={`${tool.name}. ${tool.beginnerOverview} How to start: ${tool.whereToStart}`}
               label={`Read ${tool.shortName} guide aloud`}
@@ -771,16 +783,16 @@ export function ComputingToolLightbox({
               href={tool.primaryUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="studio-btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
+              className="studio-btn-primary text-xs px-3 py-1.5 max-w-full whitespace-normal text-left leading-snug"
             >
-              {tool.primaryUrlLabel}
-              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{tool.primaryUrlLabel}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             </a>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close tool guide"
-              className="studio-btn-secondary p-1.5"
+              className="studio-btn-secondary p-1.5 shrink-0"
             >
               <X className="h-4 w-4" />
             </button>
@@ -893,15 +905,15 @@ export function ComputingToolSpotlight({
             <p className="text-sm leading-relaxed text-slate-600">{tool.tagline}</p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 no-print shrink-0">
+          <div className="flex flex-wrap items-center gap-2 no-print max-w-full">
             <a
               href={tool.primaryUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="studio-btn-primary text-xs px-3.5 py-2 whitespace-nowrap"
+              className="studio-btn-primary text-xs px-3.5 py-2 max-w-full whitespace-normal text-left leading-snug"
             >
-              {tool.primaryUrlLabel}
-              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{tool.primaryUrlLabel}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             </a>
             <ToolCopyButton url={tool.primaryUrl} label="Copy Link" />
             {tool.secondaryUrl && tool.secondaryUrlLabel && (
@@ -909,10 +921,10 @@ export function ComputingToolSpotlight({
                 href={tool.secondaryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="studio-btn-secondary text-xs px-3 py-2 whitespace-nowrap"
+                className="studio-btn-secondary text-xs px-3 py-2 max-w-full whitespace-normal text-left leading-snug"
               >
-                {tool.secondaryUrlLabel}
-                <ExternalLink className="h-3.5 w-3.5" />
+                <span>{tool.secondaryUrlLabel}</span>
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               </a>
             )}
             <button
@@ -920,7 +932,7 @@ export function ComputingToolSpotlight({
               onClick={() => setShowModal(true)}
               className="studio-btn-secondary text-xs px-3 py-2 whitespace-nowrap"
             >
-              <Maximize2 className="h-3.5 w-3.5" />
+              <Maximize2 className="h-3.5 w-3.5 shrink-0" />
               Zoom Guide
             </button>
             {onOpenAllTools && (
@@ -1254,31 +1266,31 @@ export function ComputingToolsFullAtlas({
                     <p className="text-xs text-slate-600">{tool.tagline}</p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 max-w-full">
                     <SpeechButton
                       text={`${tool.name}. ${tool.beginnerOverview}`}
-                    label={`Read ${tool.shortName} overview aloud`}
-                  />
-                  <ToolCopyButton url={tool.primaryUrl} label="Copy Link" compact />
-                  <a
-                    href={tool.primaryUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="studio-btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
-                  >
-                    {tool.primaryUrlLabel}
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => setModalTool(tool)}
-                    className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
-                  >
-                    <Maximize2 className="h-3.5 w-3.5" />
-                    {teacherMode ? 'Project Full Screen' : 'Zoom Guide'}
-                  </button>
+                      label={`Read ${tool.shortName} overview aloud`}
+                    />
+                    <ToolCopyButton url={tool.primaryUrl} label="Copy Link" compact />
+                    <a
+                      href={tool.primaryUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="studio-btn-primary text-xs px-3 py-1.5 max-w-full whitespace-normal text-left leading-snug"
+                    >
+                      <span>{tool.primaryUrlLabel}</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setModalTool(tool)}
+                      className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+                      {teacherMode ? 'Project Full Screen' : 'Zoom Guide'}
+                    </button>
+                  </div>
                 </div>
-              </div>
 
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
                 <div className="lg:col-span-7 flex flex-col justify-center">

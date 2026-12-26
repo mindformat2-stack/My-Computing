@@ -19,7 +19,10 @@ export async function postApiJson<TResponse, TBody = Record<string, unknown>>(
 ): Promise<ApiResult<TResponse>> {
   const resp = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    },
     credentials: 'same-origin',
     body: JSON.stringify(body),
     signal: options?.signal,
@@ -45,6 +48,7 @@ export const apiClient = {
       role?: TeacherRole;
       staffId?: string;
       email?: string;
+      schoolWorkspaceId?: string | null;
       error?: string;
     }>(
       '/api/auth/verify-pin',
@@ -56,6 +60,7 @@ export const apiClient = {
     adminPin?: string;
     coverPin?: string;
     sltPin?: string;
+    primarySchoolUid?: string;
     staffDirectory?: Array<{
       id: string;
       email: string;
@@ -65,14 +70,42 @@ export const apiClient = {
       isPrimarySuperAdmin?: boolean;
     }>;
   }) {
-    return postApiJson<{ ok: boolean; error?: string }>('/api/auth/sync-pins', params);
+    return postApiJson<{ ok: boolean; schoolWorkspaceId?: string | null; error?: string }>(
+      '/api/auth/sync-pins',
+      params
+    );
   },
 
   exchangeFirebaseSession(params: { idToken: string; role: TeacherRole }) {
-    return postApiJson<{ ok: boolean; role?: TeacherRole; email?: string; uid?: string; error?: string }>(
-      '/api/auth/firebase-session',
-      params
-    );
+    return postApiJson<{
+      ok: boolean;
+      role?: TeacherRole;
+      email?: string;
+      uid?: string;
+      schoolWorkspaceId?: string | null;
+      needsVerification?: boolean;
+      error?: string;
+    }>('/api/auth/firebase-session', params);
+  },
+
+  async fetchStaffWorkspace(): Promise<
+    ApiResult<{ ok: boolean; role: TeacherRole; email: string | null; schoolWorkspaceId: string | null }>
+  > {
+    const resp = await fetch('/api/staff/workspace', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      role: TeacherRole;
+      email: string | null;
+      schoolWorkspaceId: string | null;
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
   },
 
   logoutStaffSession() {
@@ -112,6 +145,14 @@ export const apiClient = {
     return postApiJson<{ ok: boolean; count: number; error?: string }>('/api/staff/roster', {
       students,
     });
+  },
+
+  verifyFamilyCode(code: string) {
+    return postApiJson<{
+      ok: boolean;
+      student?: Student;
+      error?: string;
+    }>('/api/parent/verify-code', { code });
   },
 
   verifyPupilCode(params: string | {
@@ -197,11 +238,36 @@ export const apiClient = {
     mimeType: string;
     content: string;
     encoding?: 'utf8' | 'base64';
+    visibleToPupils?: boolean;
   }) {
-    return postApiJson<{ ok: boolean; driveFileId?: string; webViewLink?: string; error?: string }>(
-      '/api/drive/upload-school',
-      params
-    );
+    return postApiJson<{
+      ok: boolean;
+      driveFileId?: string;
+      webViewLink?: string;
+      proxyUrl?: string;
+      visibleToPupils?: boolean;
+      error?: string;
+    }>('/api/drive/upload-school', params);
+  },
+
+  async updateDriveResourceVisibility(
+    driveFileId: string,
+    visibleToPupils: boolean
+  ): Promise<ApiResult<{ ok: boolean; error?: string }>> {
+    const resp = await fetch(`/api/drive/proxy/${encodeURIComponent(driveFileId)}/visibility`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({ visibleToPupils }),
+    });
+    const payload = (await resp.json().catch(() => ({}))) as { ok: boolean; error?: string };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
   },
 
   uploadPupilWorkFile(params: {
@@ -211,6 +277,7 @@ export const apiClient = {
     fileName: string;
     mimeType: string;
     contentBase64: string;
+    sessionToken?: string;
   }) {
     return postApiJson<{
       ok: boolean;
@@ -221,6 +288,58 @@ export const apiClient = {
       sizeBytes?: number;
       error?: string;
     }>('/api/pupil/upload-work', params);
+  },
+
+  uploadServerResourceFile(params: {
+    fileName: string;
+    mimeType: string;
+    contentBase64: string;
+    visibleToPupils?: boolean;
+  }) {
+    return postApiJson<{
+      ok: boolean;
+      serverFileId?: string;
+      url?: string;
+      fileName?: string;
+      mimeType?: string;
+      sizeBytes?: number;
+      visibleToPupils?: boolean;
+      durable?: boolean;
+      error?: string;
+    }>('/api/resources/upload', params);
+  },
+
+  async updateServerResourceVisibility(
+    serverFileId: string,
+    visibleToPupils: boolean
+  ): Promise<ApiResult<{ ok: boolean; error?: string }>> {
+    const resp = await fetch(`/api/resources/files/${encodeURIComponent(serverFileId)}/visibility`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      credentials: 'same-origin',
+      body: JSON.stringify({ visibleToPupils }),
+    });
+    const payload = (await resp.json().catch(() => ({}))) as { ok: boolean; error?: string };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
+  },
+
+  async deleteServerResourceFile(serverFileId: string): Promise<ApiResult<{ ok: boolean; error?: string }>> {
+    const resp = await fetch(`/api/resources/files/${encodeURIComponent(serverFileId)}`, {
+      method: 'DELETE',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as { ok: boolean; error?: string };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
   },
 
   generateSmartReply(params: {
@@ -236,5 +355,74 @@ export const apiClient = {
       '/api/ai/smart-reply',
       params
     );
+  },
+
+  broadcastClassroomSignal(params: {
+    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'clear';
+    className?: string;
+    pushedAt?: string;
+    expiresAt?: string;
+    allowAtHome?: boolean;
+  }) {
+    return postApiJson<{ ok: boolean; deliveredTo?: number; error?: string }>(
+      '/api/classroom/signal',
+      params
+    );
+  },
+
+  broadcastSilentHand(params: {
+    studentCode: string;
+    studentName: string;
+    className: string;
+    lessonId: string;
+    needsHelp: boolean;
+  }) {
+    return postApiJson<{ ok: boolean; deliveredTo?: number; error?: string }>(
+      '/api/classroom/silent-hand',
+      params
+    );
+  },
+
+  broadcastExitPollVote(params: { studentCode: string; optionIndex: number }) {
+    return postApiJson<{ ok: boolean; deliveredTo?: number; error?: string }>(
+      '/api/classroom/poll-vote',
+      params
+    );
+  },
+
+  controlLiveQuizArena(params: {
+    action: 'start' | 'launch-question' | 'reveal' | 'next' | 'podium' | 'end';
+    title?: string;
+    targetScope?: string;
+    hostName?: string;
+    questions?: Array<{
+      id: string;
+      prompt: string;
+      options: string[];
+      correctIndex: number;
+      explanation?: string;
+    }>;
+  }) {
+    return postApiJson<{ ok: boolean; arena?: import('../types/afl').LiveQuizArenaState | null; error?: string }>(
+      '/api/classroom/quiz-arena',
+      params
+    );
+  },
+
+  submitLiveQuizAnswer(params: {
+    arenaId: string;
+    questionIndex: number;
+    studentCode: string;
+    studentName: string;
+    className: string;
+    optionIndex: number;
+  }) {
+    return postApiJson<{
+      ok: boolean;
+      accepted?: boolean;
+      alreadyAnswered?: boolean;
+      arena?: import('../types/afl').LiveQuizArenaState;
+      error?: string;
+    }>('/api/classroom/quiz-answer', params);
   },
 };

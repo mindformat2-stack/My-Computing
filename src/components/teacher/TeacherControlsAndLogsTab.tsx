@@ -46,6 +46,11 @@ import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { DslSafeguardingPanel } from './DslSafeguardingPanel';
 import { PupilActivityLogsPanel } from './PupilActivityLogsPanel';
 import { StaffAndGovernancePanel } from './StaffAndGovernancePanel';
+import { RecycleBinPanel } from './RecycleBinPanel';
+import { ESafetyCompliancePanel } from './ESafetyCompliancePanel';
+import { UkcisConnectedWorldPanel } from './UkcisConnectedWorldPanel';
+import { AcademicRolloverWizardPanel } from './AcademicRolloverWizardPanel';
+import { SchoolBackupRestorePanel } from './SchoolBackupRestorePanel';
 import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -146,9 +151,12 @@ function formatLogTime(iso: string): string {
   }
 }
 
+export type ControlPanelSection = 'controls' | 'safety' | 'staff-logs' | 'rollover';
+
 interface TeacherControlsAndLogsTabProps {
   actorName?: string;
   isAdmin?: boolean;
+  initialSection?: ControlPanelSection;
   onNavigateTab?: (tabId: string) => void;
   onOpenBrandStudio?: () => void;
   onOpenSettings?: () => void;
@@ -158,12 +166,24 @@ interface TeacherControlsAndLogsTabProps {
 export function TeacherControlsAndLogsTab({
   actorName = 'Admin',
   isAdmin = true,
+  initialSection = 'controls',
   onNavigateTab,
   onOpenBrandStudio,
   onOpenSettings,
   onOpenPupilCodes,
 }: TeacherControlsAndLogsTabProps = {}) {
   const db = useAfLDatabase();
+  const [activeSection, setActiveSection] = useState<ControlPanelSection>(initialSection);
+
+  useEffect(() => {
+    setActiveSection(initialSection);
+  }, [initialSection]);
+
+  const openSafeguardingCount = useMemo(
+    () => (db.settings.schedule.safeguardingAlerts ?? []).filter((l) => !l.reviewedByDslAt).length,
+    [db.settings.schedule.safeguardingAlerts]
+  );
+
   const teacherProfile = useMemo(
     () => sanitiseTeacherProfile(db.settings.teacherProfile),
     [db.settings.teacherProfile]
@@ -499,8 +519,68 @@ export function TeacherControlsAndLogsTab({
           </div>
         )}
 
-        {/* Universal Edit-Everything Platform Customiser */}
-        {isAdmin && (
+        {/* 4-Way Segmented Control Panel Navigation (Eliminates Long-Scroll Fatigue) */}
+        <nav
+          aria-label="Control Panel sections"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-200"
+        >
+          {(
+            [
+              {
+                id: 'controls' as const,
+                label: 'Classroom Controls',
+                count: activeForcedClassEntries.length + activeForcedYearEntries.length,
+                badgeCls: 'bg-[#2554D4] text-white',
+              },
+              {
+                id: 'safety' as const,
+                label: 'Safety & UKCIS',
+                count: openSafeguardingCount,
+                badgeCls: 'bg-[#E04E32] text-white',
+              },
+              {
+                id: 'staff-logs' as const,
+                label: 'Staff & Logs',
+                count: activityLogs.length,
+                badgeCls: 'bg-slate-200 text-slate-800',
+              },
+              {
+                id: 'rollover' as const,
+                label: 'Rollover & Backup',
+                count: 0,
+                badgeCls: 'bg-slate-200 text-slate-800',
+              },
+            ] as const
+          ).map((sec) => {
+            const active = activeSection === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setActiveSection(sec.id)}
+                className={`min-h-[44px] flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
+                  active
+                    ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
+                    : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:bg-white hover:border-[#2554D4]/40'
+                }`}
+              >
+                <span className="truncate">{sec.label}</span>
+                {sec.count > 0 && (
+                  <span
+                    className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md px-1.5 font-mono text-xs font-extrabold ${
+                      active ? 'bg-white/20 text-white' : sec.badgeCls
+                    }`}
+                  >
+                    {sec.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Universal Edit-Everything Platform Customiser (Classroom Controls view) */}
+        {activeSection === 'controls' && isAdmin && (
           <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -713,8 +793,11 @@ export function TeacherControlsAndLogsTab({
         )}
       </section>
 
-      {/* WAVE A & D: SILENT LAB AUDIO CONTROL + WEEKLY BOSS QUEST + DSL SAFEGUARDING LOG */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* SECTION GROUP 1: CLASSROOM CONTROLS */}
+      {activeSection === 'controls' && (
+        <div className="space-y-6">
+          {/* WAVE A & D: SILENT LAB AUDIO CONTROL + WEEKLY BOSS QUEST */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border-2 border-slate-200 bg-white p-4 flex flex-col justify-between gap-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
@@ -826,14 +909,6 @@ export function TeacherControlsAndLogsTab({
           )}
         </section>
       </div>
-
-      {/* SECTION 2A: MULTI-TEACHER STAFF & ADMIN GOVERNANCE (ADMIN ONLY) */}
-      <StaffAndGovernancePanel actorName={actorName} isAdmin={isAdmin} />
-
-      {/* SECTION 2B: AFTER-SCHOOL HOME MODE, E-SAFETY & SAVED PUPIL ACTIVITY LOGS */}
-      <PupilActivityLogsPanel actorName={actorName} isAdmin={isAdmin} />
-
-      <DslSafeguardingPanel />
 
       {/* SECTION 1: FORCE LESSON TO STUDENTS */}
       <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
@@ -1507,9 +1582,28 @@ export function TeacherControlsAndLogsTab({
           </div>
         </div>
       </section>
+        </div>
+      )}
 
-      {/* SECTION 4: LIVE PLATFORM ACTIVITY LOG */}
-      <section className="house-card-red bg-white p-5 sm:p-6 space-y-4">
+      {/* SECTION GROUP 2: SAFETY & UKCIS */}
+      {activeSection === 'safety' && (
+        <div className="space-y-6">
+          <DslSafeguardingPanel />
+          <ESafetyCompliancePanel />
+          <UkcisConnectedWorldPanel
+            teacherName={db.settings.teacherProfile?.displayName || 'Computing Lead'}
+          />
+        </div>
+      )}
+
+      {/* SECTION GROUP 3: STAFF & ACTIVITY LOGS */}
+      {activeSection === 'staff-logs' && (
+        <div className="space-y-6">
+          <StaffAndGovernancePanel actorName={actorName} isAdmin={isAdmin} />
+          <PupilActivityLogsPanel actorName={actorName} isAdmin={isAdmin} />
+
+          {/* SECTION 4: LIVE PLATFORM ACTIVITY LOG */}
+          <section className="house-card-red bg-white p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
             <Activity className="h-5 w-5 text-[#E04E32]" />
@@ -1657,6 +1751,19 @@ export function TeacherControlsAndLogsTab({
           </div>
         )}
       </section>
+        </div>
+      )}
+
+      {/* SECTION GROUP 4: ROLLOVER, BACKUP & RECOVERY */}
+      {activeSection === 'rollover' && (
+        <div className="space-y-6">
+          <AcademicRolloverWizardPanel
+            actorName={db.settings.teacherProfile?.displayName || 'Computing Lead'}
+          />
+          <SchoolBackupRestorePanel />
+          <RecycleBinPanel />
+        </div>
+      )}
     </div>
   );
 }

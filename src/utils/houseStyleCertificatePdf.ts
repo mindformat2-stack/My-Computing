@@ -1,5 +1,12 @@
 import { jsPDF } from 'jspdf';
 import { HOUSE_STYLE_CRESTS, HOUSE_STYLE_LOGOS } from '../data/houseStyleAssets';
+import { IP_COPYRIGHT } from './ipProtection';
+
+export interface CertificateProgressMetric {
+  label: string;
+  value: string;
+  accent?: 'cobalt' | 'emerald' | 'marigold' | 'vermilion';
+}
 
 export interface HouseStyleCertificatePayload {
   recipientName: string;
@@ -11,19 +18,31 @@ export interface HouseStyleCertificatePayload {
   dateLabel: string;
   schoolName?: string;
   signedBy?: string;
+  roleTitle?: string;
   metaLine?: string;
+  /** Optional formal attainment band pill (e.g., "Expected Standard", "Greater Depth") */
+  attainmentBand?: string;
+  /** Optional structured honours metrics strip (e.g., Term 1, Term 2, Term 3, Year Avg, Quiz Mastery) */
+  progressMetrics?: CertificateProgressMetric[];
+  /** Optional formal reference identifier printed in the top-right register */
+  certificateRef?: string;
 }
 
 interface LoadedBrandImages {
   emblemPng: string | null;
-  crestJpg: string | null;
+  crestPng: string | null;
 }
 
 const STRAND_RGB = {
   cobalt: [37, 84, 212] as const,
+  cobaltDeep: [26, 61, 160] as const,
   vermilion: [224, 78, 50] as const,
   emerald: [15, 139, 109] as const,
+  emeraldDeep: [11, 102, 80] as const,
   marigold: [217, 138, 22] as const,
+  marigoldDeep: [154, 93, 10] as const,
+  ink: [17, 24, 39] as const,
+  slate: [71, 84, 103] as const,
 };
 
 let cachedImages: LoadedBrandImages | null = null;
@@ -68,8 +87,8 @@ export async function preloadCertificateAssets(): Promise<LoadedBrandImages> {
     inflightLoad = Promise.all([
       fetchImageAsDataUrl(HOUSE_STYLE_LOGOS.emblem),
       fetchImageAsDataUrl(HOUSE_STYLE_CRESTS.nisWestBay),
-    ]).then(([emblemPng, crestJpg]) => {
-      cachedImages = { emblemPng, crestJpg };
+    ]).then(([emblemPng, crestPng]) => {
+      cachedImages = { emblemPng, crestPng };
       return cachedImages;
     });
   }
@@ -77,12 +96,17 @@ export async function preloadCertificateAssets(): Promise<LoadedBrandImages> {
 }
 
 export function getCachedCertificateAssets(): LoadedBrandImages {
-  return cachedImages ?? { emblemPng: null, crestJpg: null };
+  return cachedImages ?? { emblemPng: null, crestPng: null };
 }
 
-// Warm the image cache quietly in browser environments
 if (typeof window !== 'undefined') {
   void preloadCertificateAssets();
+}
+
+function getImageFormat(dataUrl: string): 'PNG' | 'JPEG' {
+  return dataUrl.startsWith('data:image/jpeg') || dataUrl.startsWith('data:image/jpg')
+    ? 'JPEG'
+    : 'PNG';
 }
 
 function drawFourStrandBar(
@@ -91,7 +115,7 @@ function drawFourStrandBar(
   y: number,
   width: number,
   height: number,
-  gap = 1.2
+  gap = 1.0
 ): void {
   const colors = [
     STRAND_RGB.cobalt,
@@ -102,14 +126,99 @@ function drawFourStrandBar(
   const segW = (width - gap * 3) / 4;
   colors.forEach((rgb, idx) => {
     doc.setFillColor(rgb[0], rgb[1], rgb[2]);
-    doc.roundedRect(x + idx * (segW + gap), y, segW, height, height / 2, height / 2, 'F');
+    doc.rect(x + idx * (segW + gap), y, segW, height, 'F');
   });
 }
 
+function drawFormalCornerOrnament(
+  doc: jsPDF,
+  cx: number,
+  cy: number,
+  dirX: 1 | -1,
+  dirY: 1 | -1,
+  rgb: readonly [number, number, number]
+): void {
+  const outerLen = 9.5;
+  const innerLen = 5.2;
+  doc.setDrawColor(rgb[0], rgb[1], rgb[2]);
+  doc.setLineWidth(1.05);
+  doc.line(cx, cy, cx + dirX * outerLen, cy);
+  doc.line(cx, cy, cx, cy + dirY * outerLen);
+
+  doc.setDrawColor(...STRAND_RGB.marigold);
+  doc.setLineWidth(0.4);
+  doc.line(cx + dirX * 2.2, cy + dirY * 2.2, cx + dirX * (2.2 + innerLen), cy + dirY * 2.2);
+  doc.line(cx + dirX * 2.2, cy + dirY * 2.2, cx + dirX * 2.2, cy + dirY * (2.2 + innerLen));
+
+  doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+  doc.circle(cx + dirX * 1.1, cy + dirY * 1.1, 0.75, 'F');
+}
+
+function drawGoldEmbossedSeal(doc: jsPDF, cx: number, cy: number, radius = 12.2): void {
+  // Subtle parchment halo
+  doc.setFillColor(255, 248, 235);
+  doc.setDrawColor(...STRAND_RGB.marigold);
+  doc.setLineWidth(0.85);
+  doc.circle(cx, cy, radius, 'FD');
+
+  // Inner engraved gold double ring
+  doc.setDrawColor(...STRAND_RGB.marigoldDeep);
+  doc.setLineWidth(0.3);
+  doc.circle(cx, cy, radius - 1.7, 'S');
+
+  // Inner Cobalt academic medallion ring
+  doc.setDrawColor(...STRAND_RGB.cobaltDeep);
+  doc.setLineWidth(0.35);
+  doc.circle(cx, cy, radius - 3.3, 'S');
+
+  // Four tiny cardinal accent dots on seal perimeter
+  const dotR = radius - 0.85;
+  const cardinalColors = [
+    STRAND_RGB.cobalt,
+    STRAND_RGB.vermilion,
+    STRAND_RGB.emerald,
+    STRAND_RGB.marigoldDeep,
+  ];
+  [
+    [0, -dotR],
+    [dotR, 0],
+    [0, dotR],
+    [-dotR, 0],
+  ].forEach(([dx, dy], idx) => {
+    const c = cardinalColors[idx];
+    doc.setFillColor(c[0], c[1], c[2]);
+    doc.circle(cx + dx, cy + dy, 0.55, 'F');
+  });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.5);
+  doc.setTextColor(...STRAND_RGB.marigoldDeep);
+  doc.text('OFFICIAL SEAL', cx, cy - 4.3, { align: 'center' });
+
+  doc.setFont('times', 'bold');
+  doc.setFontSize(7.4);
+  doc.setTextColor(...STRAND_RGB.cobaltDeep);
+  doc.text('NIS WEST BAY', cx, cy - 0.2, { align: 'center' });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(5.3);
+  doc.setTextColor(...STRAND_RGB.emeraldDeep);
+  doc.text('KS2 COMPUTING', cx, cy + 3.4, { align: 'center' });
+
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(5.2);
+  doc.setTextColor(...STRAND_RGB.marigoldDeep);
+  doc.text('2026-2027', cx, cy + 6.4, { align: 'center' });
+}
+
 /**
- * Renders a single landscape A4 page matching the MyComputing Daylight Atelier
- * house style (Four-Strand crown bar, Logic Prism logo, NIS West Bay crest,
- * four-colour corner brackets, strand spectrum strip, and italic serif teacher plate).
+ * Renders a high-formatted, formal British international school A4 landscape
+ * certificate featuring:
+ * - Warm archival mat + crisp ivory/white formal diploma border
+ * - Outer deep Cobalt Navy frame + 4-strand crown bar + double Marigold Gold inner frame
+ * - Centred official NIS West Bay crest, formal serif typography, and recipient presentation plate
+ * - Optional structured honours table (Term 1–3, Year Average, Quiz Mastery) for Annual Progress Certificates
+ * - Ceremonial 3-column footer with italic serif signature, embossed gold department seal, and date plate
  */
 export function drawHouseStyleCertificatePage(
   doc: jsPDF,
@@ -118,313 +227,455 @@ export function drawHouseStyleCertificatePage(
 ): void {
   const pageW = doc.internal.pageSize.getWidth(); // 297mm
   const pageH = doc.internal.pageSize.getHeight(); // 210mm
+  const centerX = pageW / 2;
   const schoolName = cleanCertText(spec.schoolName || 'Newton International School West Bay');
   const signedBy = cleanCertText(spec.signedBy || 'Mr. Mohammed Omar');
+  const roleTitle = cleanCertText(spec.roleTitle || 'KS2 Computing Specialist');
 
-  // 1. Warm Drafting Paper Outer Mat (#F7F6F2)
+  // 1. Warm Archival Paper Outer Mat (#F7F6F2)
   doc.setFillColor(247, 246, 242);
   doc.rect(0, 0, pageW, pageH, 'F');
 
-  // Subtle architectural drafting ticks along outer mat
-  doc.setDrawColor(218, 215, 206);
-  doc.setLineWidth(0.15);
-  for (let gx = 12; gx < pageW; gx += 12) {
-    doc.line(gx, 0, gx, 4);
-    doc.line(gx, pageH - 4, gx, pageH);
-  }
-
-  // 2. Pure White Main Certificate Sheet
-  const cardX = 10;
-  const cardY = 9;
-  const cardW = pageW - 20;
-  const cardH = pageH - 18;
+  // 2. Pure White Formal Diploma Sheet with Deep Cobalt Navy Outer Frame
+  const sheetX = 9;
+  const sheetY = 8.5;
+  const sheetW = pageW - 18;
+  const sheetH = pageH - 17;
   doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(17, 24, 39);
-  doc.setLineWidth(0.65);
-  doc.roundedRect(cardX, cardY, cardW, cardH, 4.5, 4.5, 'FD');
+  doc.setDrawColor(...STRAND_RGB.cobaltDeep);
+  doc.setLineWidth(1.35);
+  doc.rect(sheetX, sheetY, sheetW, sheetH, 'FD');
 
-  // 3. Full-Width Four-Strand Crown Bar along Top Edge of Sheet
-  const barH = 3.8;
-  const segW = cardW / 4;
-  const topColors = [
-    STRAND_RGB.cobalt,
-    STRAND_RGB.vermilion,
-    STRAND_RGB.emerald,
-    STRAND_RGB.marigold,
-  ];
-  topColors.forEach((rgb, idx) => {
-    doc.setFillColor(rgb[0], rgb[1], rgb[2]);
-    doc.rect(cardX + idx * segW, cardY, segW, barH, 'F');
-  });
-
-  // 4. Inner Swiss-Bauhaus Academic Frame + 4 Strand Corner Brackets
-  const inX = cardX + 6;
-  const inY = cardY + 9;
-  const inW = cardW - 12;
-  const inH = cardH - 15;
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineWidth(0.35);
-  doc.roundedRect(inX, inY, inW, inH, 3, 3, 'S');
-
-  const cornerLen = 7.5;
-  doc.setLineWidth(1.3);
-  // Top-left (Cobalt)
-  doc.setDrawColor(...STRAND_RGB.cobalt);
-  doc.line(inX + 2.5, inY + 2.5, inX + 2.5 + cornerLen, inY + 2.5);
-  doc.line(inX + 2.5, inY + 2.5, inX + 2.5, inY + 2.5 + cornerLen);
-  // Top-right (Vermilion)
-  doc.setDrawColor(...STRAND_RGB.vermilion);
-  doc.line(inX + inW - 2.5 - cornerLen, inY + 2.5, inX + inW - 2.5, inY + 2.5);
-  doc.line(inX + inW - 2.5, inY + 2.5, inX + inW - 2.5, inY + 2.5 + cornerLen);
-  // Bottom-left (Emerald)
-  doc.setDrawColor(...STRAND_RGB.emerald);
-  doc.line(inX + 2.5, inY + inH - 2.5, inX + 2.5 + cornerLen, inY + inH - 2.5);
-  doc.line(inX + 2.5, inY + inH - 2.5 - cornerLen, inX + 2.5, inY + inH - 2.5);
-  // Bottom-right (Marigold)
-  doc.setDrawColor(...STRAND_RGB.marigold);
-  doc.line(inX + inW - 2.5 - cornerLen, inY + inH - 2.5, inX + inW - 2.5, inY + inH - 2.5);
-  doc.line(inX + inW - 2.5, inY + inH - 2.5 - cornerLen, inX + inW - 2.5, inY + inH - 2.5);
-
-  // 5. Institutional Header Row (Logic Prism Emblem + Single-Line School Name + Category)
-  const headY = inY + 7;
-  const contentLeft = inX + 10;
-  const contentRight = inX + inW - 10;
-
-  let textStartX = contentLeft;
-  if (assets.emblemPng) {
-    try {
-      doc.addImage(assets.emblemPng, 'PNG', contentLeft, headY - 1, 16, 16);
-      textStartX = contentLeft + 19.5;
-    } catch {
-      // Fallback vector four-strand square emblem
-      drawFourStrandBar(doc, contentLeft, headY + 2, 14, 10, 0.8);
-      textStartX = contentLeft + 17.5;
+  // Top Full-Width 4-Strand House-Style Crown Ribbon (flush inside outer frame)
+  const crownH = 3.2;
+  const segW = (sheetW - 1.4) / 4;
+  [STRAND_RGB.cobalt, STRAND_RGB.vermilion, STRAND_RGB.emerald, STRAND_RGB.marigold].forEach(
+    (rgb, idx) => {
+      doc.setFillColor(rgb[0], rgb[1], rgb[2]);
+      doc.rect(sheetX + 0.7 + idx * segW, sheetY + 0.7, segW, crownH, 'F');
     }
-  } else {
-    drawFourStrandBar(doc, contentLeft, headY + 2, 14, 10, 0.8);
-    textStartX = contentLeft + 17.5;
-  }
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
-  doc.setTextColor(17, 24, 39);
-  doc.text('MyComputing', textStartX, headY + 5.5);
-
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(8.2);
-  doc.setTextColor(71, 84, 103);
-  doc.text('Think | Code | Create', textStartX + 35, headY + 5.3);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.8);
-  doc.setTextColor(17, 24, 39);
-  doc.text(schoolName, textStartX, headY + 12.2);
-
-  // Right-aligned category & class metadata
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(...STRAND_RGB.cobalt);
-  doc.text(cleanCertText(spec.categoryLabel).toUpperCase(), contentRight, headY + 5.5, {
-    align: 'right',
-  });
-
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(8.8);
-  doc.setTextColor(71, 84, 103);
-  doc.text(
-    cleanCertText(`${spec.yearGroup} | Class ${spec.className}`),
-    contentRight,
-    headY + 11.8,
-    { align: 'right' }
   );
 
-  // Header divider hairline
-  const dividerY = headY + 18.5;
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.4);
-  doc.line(contentLeft, dividerY, contentRight, dividerY);
+  // 3. Double Formal Marigold Gold & Slate Inner Border Frame
+  const inX = sheetX + 5.5;
+  const inY = sheetY + 7.2;
+  const inW = sheetW - 11;
+  const inH = sheetH - 12.7;
 
-  // 6. Main Certificate Body (Left Typographic Hierarchy + Right Official Crest Seal)
-  const sealBoxW = 48;
-  const sealBoxX = contentRight - sealBoxW;
-  const sealBoxY = dividerY + 8;
-  const sealBoxH = 66;
-  const bodyMaxW = sealBoxX - contentLeft - 10;
-
-  // Eyebrow kicker
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(8.5);
-  doc.setTextColor(71, 84, 103);
-  doc.text('CERTIFICATE OF COMPUTING ACHIEVEMENT', contentLeft, dividerY + 11);
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.5);
-  doc.setTextColor(71, 84, 103);
-  doc.text('This certificate is proudly presented to', contentLeft, dividerY + 19.5);
-
-  // Oversized Recipient Name (auto-sized so long names never collide with seal)
-  const cleanRecipient = cleanCertText(spec.recipientName);
-  const nameSize = cleanRecipient.length > 26 ? 22 : cleanRecipient.length > 19 ? 25 : 29;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(nameSize);
-  doc.setTextColor(17, 24, 39);
-  doc.text(cleanRecipient, contentLeft, dividerY + 32.5);
-
-  // Award Title Plate (top thick Cobalt bar + bottom hairline)
-  const titlePlateY = dividerY + 38.5;
-  doc.setDrawColor(...STRAND_RGB.cobalt);
-  doc.setLineWidth(1.0);
-  doc.line(contentLeft, titlePlateY, contentLeft + Math.min(bodyMaxW, 155), titlePlateY);
-
-  const cleanAwardTitle = cleanCertText(spec.awardTitle);
-  const awardFontSize = cleanAwardTitle.length > 36 ? 13.5 : 16;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(awardFontSize);
-  doc.setTextColor(...STRAND_RGB.cobalt);
-  doc.text(cleanAwardTitle, contentLeft, titlePlateY + 8.5);
-
-  doc.setDrawColor(203, 213, 225);
-  doc.setLineWidth(0.35);
-  doc.line(contentLeft, titlePlateY + 12, contentLeft + Math.min(bodyMaxW, 155), titlePlateY + 12);
-
-  // Citation Box on Warm Drafting Paper (#F7F6F2)
-  const citeY = titlePlateY + 17;
-  const citeH = 31;
-  doc.setFillColor(247, 246, 242);
-  doc.setDrawColor(214, 219, 226);
-  doc.setLineWidth(0.35);
-  doc.roundedRect(contentLeft, citeY, bodyMaxW, citeH, 2.5, 2.5, 'FD');
-
-  // Left vertical strand stripe on citation card
-  doc.setFillColor(...STRAND_RGB.emerald);
-  doc.roundedRect(contentLeft, citeY, 2.2, citeH, 1, 1, 'F');
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.2);
-  doc.setTextColor(30, 41, 59);
-  const wrappedCite = doc.splitTextToSize(cleanCertText(spec.citation), bodyMaxW - 11) as string[];
-  doc.text(wrappedCite.slice(0, 3), contentLeft + 6.5, citeY + 8.5);
-
-  if (spec.metaLine) {
-    doc.setFont('courier', 'bold');
-    doc.setFontSize(8.2);
-    doc.setTextColor(71, 84, 103);
-    doc.text(cleanCertText(spec.metaLine), contentLeft + 6.5, citeY + citeH - 4.5);
-  }
-
-  // Right Official School Crest Medallion Box
-  doc.setFillColor(247, 246, 242);
   doc.setDrawColor(...STRAND_RGB.marigold);
-  doc.setLineWidth(0.6);
-  doc.roundedRect(sealBoxX, sealBoxY, sealBoxW, sealBoxH, 3.5, 3.5, 'FD');
+  doc.setLineWidth(0.55);
+  doc.rect(inX, inY, inW, inH, 'S');
 
-  // Inner white medallion for crisp crest presentation
-  doc.setFillColor(255, 255, 255);
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(sealBoxX + 4, sealBoxY + 4, sealBoxW - 8, 42, 2.5, 2.5, 'FD');
+  doc.setDrawColor(214, 219, 226);
+  doc.setLineWidth(0.22);
+  doc.rect(inX + 2.2, inY + 2.2, inW - 4.4, inH - 4.4, 'S');
 
-  if (assets.crestJpg) {
+  // 4. Four-Strand Formal Corner Ornaments
+  drawFormalCornerOrnament(doc, inX + 1.1, inY + 1.1, 1, 1, STRAND_RGB.cobalt);
+  drawFormalCornerOrnament(doc, inX + inW - 1.1, inY + 1.1, -1, 1, STRAND_RGB.vermilion);
+  drawFormalCornerOrnament(doc, inX + 1.1, inY + inH - 1.1, 1, -1, STRAND_RGB.emerald);
+  drawFormalCornerOrnament(doc, inX + inW - 1.1, inY + inH - 1.1, -1, -1, STRAND_RGB.marigold);
+
+  // Subtle whisper-faint centred watermark crest text (never obscures foreground ink)
+  doc.setFont('times', 'bold');
+  doc.setFontSize(46);
+  doc.setTextColor(246, 247, 250);
+  doc.text('NIS WEST BAY', centerX, pageH / 2 + 6, { align: 'center' });
+
+  const contentLeft = inX + 12;
+  const contentRight = inX + inW - 12;
+  const contentW = contentRight - contentLeft;
+
+  // 5. Top Institutional Register (Left: MyComputing Emblem | Centre: NIS Crest | Right: Class & Academic Year)
+  const topY = inY + 6.5;
+
+  // Top-left MyComputing emblem & department label
+  let leftTextX = contentLeft;
+  if (assets.emblemPng) {
     try {
-      doc.addImage(assets.crestJpg, 'JPEG', sealBoxX + 8, sealBoxY + 7, 32, 36);
+      doc.addImage(assets.emblemPng, getImageFormat(assets.emblemPng), contentLeft, topY, 12.5, 12.5);
+      leftTextX = contentLeft + 14.5;
     } catch {
-      doc.setFont('helvetica', 'bold');
-      doc.setFontSize(10);
-      doc.setTextColor(...STRAND_RGB.marigold);
-      doc.text('NIS WEST BAY', sealBoxX + sealBoxW / 2, sealBoxY + 26, { align: 'center' });
+      drawFourStrandBar(doc, contentLeft, topY + 2, 11, 7, 0.7);
+      leftTextX = contentLeft + 13.5;
     }
   } else {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
-    doc.setTextColor(...STRAND_RGB.marigold);
-    doc.text('NIS WEST BAY', sealBoxX + sealBoxW / 2, sealBoxY + 26, { align: 'center' });
+    drawFourStrandBar(doc, contentLeft, topY + 2, 11, 7, 0.7);
+    leftTextX = contentLeft + 13.5;
   }
-
-  drawFourStrandBar(doc, sealBoxX + 9, sealBoxY + 50.5, sealBoxW - 18, 1.8, 1.0);
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(7.2);
-  doc.setTextColor(71, 84, 103);
-  doc.text('OFFICIAL SCHOOL SEAL', sealBoxX + sealBoxW / 2, sealBoxY + 58.5, { align: 'center' });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.8);
-  doc.setTextColor(17, 24, 39);
-  doc.text('N.I.S. WEST BAY', sealBoxX + sealBoxW / 2, sealBoxY + 63, { align: 'center' });
-
-  // 7. Four-Strand Mini Spectrum Graphic Strip
-  const stripY = citeY + citeH + 6.5;
-  const stripGap = 3.5;
-  const stripW = (contentRight - contentLeft - stripGap * 3) / 4;
-  const strandMeta = [
-    { label: 'Systems & Networks', rgb: STRAND_RGB.cobalt },
-    { label: 'Creating Media', rgb: STRAND_RGB.vermilion },
-    { label: 'Programming', rgb: STRAND_RGB.emerald },
-    { label: 'Data & Information', rgb: STRAND_RGB.marigold },
-  ];
-  strandMeta.forEach((s, idx) => {
-    const sx = contentLeft + idx * (stripW + stripGap);
-    doc.setFillColor(247, 246, 242);
-    doc.setDrawColor(226, 232, 240);
-    doc.setLineWidth(0.25);
-    doc.roundedRect(sx, stripY, stripW, 8.5, 1.5, 1.5, 'FD');
-    doc.setFillColor(s.rgb[0], s.rgb[1], s.rgb[2]);
-    doc.roundedRect(sx + 2.2, stripY + 2.6, 3.2, 3.2, 0.7, 0.7, 'F');
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
-    doc.setTextColor(51, 65, 85);
-    doc.text(s.label, sx + 7.2, stripY + 5.6);
-  });
-
-  // 8. Institutional Footer Signature Plate (matching house-style certificate template)
-  const footerLineY = inY + inH - 25.5;
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.4);
-  doc.line(contentLeft, footerLineY, contentRight, footerLineY);
-
-  // Left: Slim Four-Strand Bar + Italic Serif Educator Name + Computing Teacher
-  drawFourStrandBar(doc, contentLeft, footerLineY + 4.2, 38, 1.6, 1.0);
-  doc.setFont('times', 'bolditalic');
-  doc.setFontSize(16.5);
-  doc.setTextColor(17, 24, 39);
-  doc.text(signedBy, contentLeft, footerLineY + 13.5);
-
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(8.2);
-  doc.setTextColor(71, 84, 103);
-  doc.text('Computing Teacher', contentLeft, footerLineY + 18.8);
-
-  // Centre: Single-Line School Attribution
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.setTextColor(17, 24, 39);
-  doc.text(schoolName, pageW / 2, footerLineY + 11.5, { align: 'center' });
-  doc.setFont('courier', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(71, 84, 103);
-  doc.text('mycomputing.ai.studio | Academic Year 2026-2027', pageW / 2, footerLineY + 17.5, {
-    align: 'center',
-  });
-
-  // Right: Date Awarded Plate
+  doc.setTextColor(...STRAND_RGB.ink);
+  doc.text('MyComputing', leftTextX, topY + 5.2);
   doc.setFont('courier', 'bold');
-  doc.setFontSize(9.8);
-  doc.setTextColor(17, 24, 39);
-  doc.text(cleanCertText(spec.dateLabel), contentRight, footerLineY + 10.5, { align: 'right' });
+  doc.setFontSize(6.8);
+  doc.setTextColor(...STRAND_RGB.slate);
+  doc.text('THINK | CODE | CREATE', leftTextX, topY + 9.6);
 
-  doc.setDrawColor(148, 163, 184);
+  // Top-right Formal Cohort & Reference Plate
+  const cohortText = cleanCertText(
+    spec.className ? `${spec.yearGroup} | Class ${spec.className}` : spec.yearGroup
+  );
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(...STRAND_RGB.cobaltDeep);
+  doc.text(cohortText.toUpperCase(), contentRight, topY + 5.2, { align: 'right' });
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...STRAND_RGB.slate);
+  const refLine = cleanCertText(spec.certificateRef || 'Academic Year 2026-2027');
+  doc.text(refLine, contentRight, topY + 9.6, { align: 'right' });
+
+  // Centred Official NIS West Bay School Crest
+  const crestSize = 21;
+  if (assets.crestPng) {
+    try {
+      doc.addImage(
+        assets.crestPng,
+        getImageFormat(assets.crestPng),
+        centerX - crestSize / 2,
+        topY - 1.5,
+        crestSize,
+        crestSize
+      );
+    } catch {
+      doc.setFont('times', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(...STRAND_RGB.cobaltDeep);
+      doc.text('N.I.S. WEST BAY', centerX, topY + 10, { align: 'center' });
+    }
+  } else {
+    doc.setFont('times', 'bold');
+    doc.setFontSize(10);
+    doc.setTextColor(...STRAND_RGB.cobaltDeep);
+    doc.text('N.I.S. WEST BAY', centerX, topY + 10, { align: 'center' });
+  }
+
+  // Ornamental gold hairlines flanking the school crest
+  doc.setDrawColor(...STRAND_RGB.marigold);
   doc.setLineWidth(0.35);
-  doc.line(contentRight - 46, footerLineY + 13.2, contentRight, footerLineY + 13.2);
+  doc.line(centerX - 58, topY + 9, centerX - 15, topY + 9);
+  doc.line(centerX + 15, topY + 9, centerX + 58, topY + 9);
 
-  doc.setFont('helvetica', 'normal');
+  // 6. Formal Ceremonial School & Diploma Masthead
+  const schoolLineY = topY + 24.5;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.8);
+  doc.setTextColor(...STRAND_RGB.cobaltDeep);
+  doc.text(
+    cleanCertText(`${schoolName.toUpperCase()}  |  DOHA, QATAR`),
+    centerX,
+    schoolLineY,
+    { align: 'center' }
+  );
+
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(7.4);
+  doc.setTextColor(...STRAND_RGB.slate);
+  doc.text('KEY STAGE 2 COMPUTING DEPARTMENT', centerX, schoolLineY + 4.4, { align: 'center' });
+
+  // Main Formal Diploma Title
+  const cleanCategory = cleanCertText(spec.categoryLabel || 'Certificate of Achievement');
+  const formalHeading =
+    cleanCategory.toLowerCase().includes('certificate')
+      ? cleanCategory.toUpperCase()
+      : 'CERTIFICATE OF ACHIEVEMENT';
+  const headingSize = formalHeading.length > 34 ? 20 : 23.5;
+
+  const headingY = schoolLineY + 13.5;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(headingSize);
+  doc.setTextColor(...STRAND_RGB.ink);
+  doc.text(formalHeading, centerX, headingY, { align: 'center' });
+
+  // Ornamental gold rule + centred diamond beneath diploma heading
+  const ruleY = headingY + 3.8;
+  doc.setDrawColor(...STRAND_RGB.marigold);
+  doc.setLineWidth(0.5);
+  doc.line(centerX - 66, ruleY, centerX - 4, ruleY);
+  doc.line(centerX + 4, ruleY, centerX + 66, ruleY);
+  doc.setFillColor(...STRAND_RGB.cobaltDeep);
+  doc.circle(centerX, ruleY, 1.1, 'F');
+
+  // 7. Recipient Presentation Block
+  const presentY = ruleY + 8;
+  doc.setFont('times', 'italic');
+  doc.setFontSize(11.5);
+  doc.setTextColor(...STRAND_RGB.slate);
+  doc.text('This certificate is proudly presented to', centerX, presentY, { align: 'center' });
+
+  const cleanRecipient = cleanCertText(spec.recipientName);
+  const nameSize =
+    cleanRecipient.length > 30 ? 23 : cleanRecipient.length > 22 ? 27 : 31;
+  const nameY = presentY + 12.5;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(nameSize);
+  doc.setTextColor(...STRAND_RGB.cobaltDeep);
+  doc.text(cleanRecipient, centerX, nameY, { align: 'center' });
+
+  // Elegant gold rule beneath recipient name
+  const nameRuleW = Math.min(148, Math.max(78, cleanRecipient.length * 4.5));
+  doc.setDrawColor(...STRAND_RGB.marigold);
+  doc.setLineWidth(0.55);
+  doc.line(centerX - nameRuleW / 2, nameY + 2.8, centerX + nameRuleW / 2, nameY + 2.8);
+
+  // Cohort + Attainment Band subline
+  const subParts = [spec.yearGroup];
+  if (spec.className) subParts.push(`Class ${spec.className}`);
+  if (spec.attainmentBand && spec.attainmentBand.trim().length > 0) {
+    subParts.push(`Attainment Band: ${spec.attainmentBand.trim()}`);
+  }
+  const subLineY = nameY + 8.5;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.2);
+  doc.setTextColor(...STRAND_RGB.emeraldDeep);
+  doc.text(cleanCertText(subParts.join('  |  ')), centerX, subLineY, { align: 'center' });
+
+  // Award Title / Distinction Banner
+  const cleanAwardTitle = cleanCertText(spec.awardTitle);
+  const awardBoxY = subLineY + 3.8;
+  const awardTitleSize = cleanAwardTitle.length > 44 ? 12 : 13.8;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(awardTitleSize);
+  const awardTextW = doc.getTextWidth(cleanAwardTitle);
+  const plateW = Math.min(contentW - 14, Math.max(88, awardTextW + 18));
+  doc.setFillColor(238, 243, 255);
+  doc.setDrawColor(...STRAND_RGB.cobalt);
+  doc.setLineWidth(0.4);
+  doc.roundedRect(centerX - plateW / 2, awardBoxY, plateW, 9.2, 2, 2, 'FD');
+
+  doc.setTextColor(...STRAND_RGB.cobaltDeep);
+  doc.text(cleanAwardTitle, centerX, awardBoxY + 6.2, { align: 'center' });
+
+  // 8. Citation & Optional Formal Academic Metrics Strip
+  const hasMetrics = Array.isArray(spec.progressMetrics) && spec.progressMetrics.length > 0;
+  const citeStartY = awardBoxY + 14.5;
+
+  doc.setFont('times', 'normal');
+  doc.setFontSize(10.8);
+  doc.setTextColor(30, 41, 59);
+  const wrappedCite = doc.splitTextToSize(
+    cleanCertText(spec.citation),
+    Math.min(contentW - 24, 206)
+  ) as string[];
+  const visibleCiteLines = wrappedCite.slice(0, hasMetrics ? 2 : 3);
+  doc.text(visibleCiteLines, centerX, citeStartY, { align: 'center' });
+
+  const afterCiteY = citeStartY + visibleCiteLines.length * 4.9 + 2;
+
+  if (hasMetrics && spec.progressMetrics) {
+    // Formal Centred Honours Table (Term 1, Term 2, Term 3, Year Average, Quiz Mastery)
+    const metrics = spec.progressMetrics.slice(0, 6);
+    const tableW = Math.min(contentW - 8, 224);
+    const tableX = centerX - tableW / 2;
+    const colW = tableW / metrics.length;
+    const headerH = 6.6;
+    const valH = 9.2;
+    const tableY = afterCiteY + 0.5;
+
+    metrics.forEach((m, idx) => {
+      const x = tableX + idx * colW;
+      // Header cell
+      doc.setFillColor(238, 243, 255);
+      doc.setDrawColor(191, 207, 238);
+      doc.setLineWidth(0.3);
+      doc.rect(x, tableY, colW, headerH, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.6);
+      doc.setTextColor(...STRAND_RGB.cobaltDeep);
+      doc.text(cleanCertText(m.label), x + colW / 2, tableY + 4.5, { align: 'center' });
+
+      // Value cell
+      doc.setFillColor(255, 255, 255);
+      doc.setDrawColor(191, 207, 238);
+      doc.rect(x, tableY + headerH, colW, valH, 'FD');
+
+      const valColor =
+        m.accent === 'emerald'
+          ? STRAND_RGB.emeraldDeep
+          : m.accent === 'marigold'
+            ? STRAND_RGB.marigoldDeep
+            : m.accent === 'vermilion'
+              ? STRAND_RGB.vermilion
+              : m.accent === 'cobalt'
+                ? STRAND_RGB.cobaltDeep
+                : STRAND_RGB.ink;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(valColor[0], valColor[1], valColor[2]);
+      doc.text(cleanCertText(m.value), x + colW / 2, tableY + headerH + 6.2, { align: 'center' });
+    });
+  } else {
+    // Optional Meta Honours Line + Subtle Four-Strand Curriculum Strip
+    let stripY = afterCiteY + 1;
+    if (spec.metaLine) {
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(8.2);
+      doc.setTextColor(...STRAND_RGB.slate);
+      doc.text(cleanCertText(spec.metaLine), centerX, stripY + 2, { align: 'center' });
+      stripY += 6.2;
+    }
+
+    const stripW = Math.min(contentW - 14, 214);
+    const stripX = centerX - stripW / 2;
+    const gap = 3;
+    const itemW = (stripW - gap * 3) / 4;
+    const strandMeta = [
+      { label: 'Systems & Networks', rgb: STRAND_RGB.cobalt },
+      { label: 'Creating Media', rgb: STRAND_RGB.vermilion },
+      { label: 'Programming', rgb: STRAND_RGB.emerald },
+      { label: 'Data & Information', rgb: STRAND_RGB.marigold },
+    ];
+    strandMeta.forEach((s, idx) => {
+      const sx = stripX + idx * (itemW + gap);
+      doc.setFillColor(247, 246, 242);
+      doc.setDrawColor(220, 224, 232);
+      doc.setLineWidth(0.25);
+      doc.roundedRect(sx, stripY, itemW, 7.6, 1.4, 1.4, 'FD');
+      doc.setFillColor(s.rgb[0], s.rgb[1], s.rgb[2]);
+      doc.roundedRect(sx + 2.2, stripY + 2.3, 2.8, 2.8, 0.5, 0.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.1);
+      doc.setTextColor(51, 65, 85);
+      doc.text(s.label, sx + 6.6, stripY + 5.0);
+    });
+  }
+
+  // 9. Ceremonial 3-Column Formal Footer (Signature | Embossed Gold Seal | Date Awarded)
+  const footerTopY = inY + inH - 33.5;
+  doc.setDrawColor(214, 219, 226);
+  doc.setLineWidth(0.32);
+  doc.line(contentLeft, footerTopY, contentRight, footerTopY);
+
+  // Left: Formal Signature Plate
+  const sigCenterX = contentLeft + 44;
+  doc.setFont('times', 'bolditalic');
+  doc.setFontSize(17.5);
+  doc.setTextColor(...STRAND_RGB.ink);
+  doc.text(signedBy, sigCenterX, footerTopY + 11.2, { align: 'center' });
+
+  doc.setDrawColor(...STRAND_RGB.cobaltDeep);
+  doc.setLineWidth(0.38);
+  doc.line(sigCenterX - 36, footerTopY + 13.8, sigCenterX + 36, footerTopY + 13.8);
+
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
-  doc.setTextColor(71, 84, 103);
-  doc.text('Date Awarded', contentRight, footerLineY + 18.2, { align: 'right' });
+  doc.setTextColor(...STRAND_RGB.ink);
+  doc.text(signedBy, sigCenterX, footerTopY + 18.2, { align: 'center' });
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...STRAND_RGB.slate);
+  doc.text(roleTitle, sigCenterX, footerTopY + 22.0, { align: 'center' });
+
+  // Centre: Embossed Gold Official Department Seal
+  drawGoldEmbossedSeal(doc, centerX, footerTopY + 14.2, 11.8);
+
+  // Right: Formal Date & Academic Year Plate
+  const dateCenterX = contentRight - 44;
+  doc.setFont('times', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...STRAND_RGB.ink);
+  doc.text(cleanCertText(spec.dateLabel), dateCenterX, footerTopY + 11.2, { align: 'center' });
+
+  doc.setDrawColor(...STRAND_RGB.cobaltDeep);
+  doc.setLineWidth(0.38);
+  doc.line(dateCenterX - 36, footerTopY + 13.8, dateCenterX + 36, footerTopY + 13.8);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(...STRAND_RGB.ink);
+  doc.text('Date Awarded', dateCenterX, footerTopY + 18.2, { align: 'center' });
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...STRAND_RGB.slate);
+  doc.text('Academic Year 2026-2027', dateCenterX, footerTopY + 22.0, { align: 'center' });
+
+  // 10. Subtle Archival Copyright & Attribution Micro-Footer
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.6);
+  doc.setTextColor(120, 130, 145);
+  doc.text(
+    cleanCertText(`${schoolName} | mycomputing.ai.studio | ${IP_COPYRIGHT.shortNotice}`),
+    centerX,
+    inY + inH - 3.6,
+    { align: 'center' }
+  );
+}
+
+function showCertificatePdfToast(count: number, filename: string, blobUrl: string): void {
+  if (typeof document === 'undefined') return;
+  const existing = document.getElementById('mycomputing-cert-pdf-toast');
+  if (existing) existing.remove();
+
+  const toast = document.createElement('div');
+  toast.id = 'mycomputing-cert-pdf-toast';
+  toast.className = 'no-print';
+  toast.setAttribute('role', 'status');
+  toast.style.cssText = [
+    'position:fixed',
+    'left:50%',
+    'bottom:18px',
+    'transform:translateX(-50%)',
+    'z-index:99999',
+    'max-width:92vw',
+    'background:#ffffff',
+    'color:#111827',
+    'border:2px solid #1A3DA0',
+    'border-radius:14px',
+    'padding:10px 14px',
+    'box-shadow:0 12px 30px rgba(17,24,39,0.25)',
+    'display:flex',
+    'align-items:center',
+    'gap:10px',
+    'font-family:system-ui,-apple-system,sans-serif',
+    'font-size:12px',
+    'font-weight:700',
+  ].join(';');
+
+  const label = document.createElement('span');
+  label.textContent =
+    count === 1
+      ? 'Formal A4 certificate PDF downloaded.'
+      : `Bulk PDF ready (${count} formal A4 certificates).`;
+  toast.appendChild(label);
+
+  const link = document.createElement('a');
+  link.href = blobUrl;
+  link.download = filename;
+  link.textContent = 'Download Again';
+  link.style.cssText = [
+    'background:#2554D4',
+    'color:#ffffff',
+    'padding:5px 10px',
+    'border-radius:8px',
+    'text-decoration:none',
+    'font-weight:700',
+    'white-space:nowrap',
+  ].join(';');
+  toast.appendChild(link);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.textContent = '×';
+  closeBtn.setAttribute('aria-label', 'Dismiss notice');
+  closeBtn.style.cssText =
+    'background:transparent;border:none;color:#475467;font-size:18px;line-height:1;cursor:pointer;padding:0 2px;';
+  closeBtn.onclick = () => toast.remove();
+  toast.appendChild(closeBtn);
+
+  document.body.appendChild(toast);
+  window.setTimeout(() => toast.remove(), 9000);
 }
 
 export async function exportHouseStyleCertificatesPdf(
   specs: HouseStyleCertificatePayload[],
   baseFilename: string
-): Promise<void> {
-  if (specs.length === 0) return;
+): Promise<{ count: number; filename: string } | null> {
+  if (specs.length === 0) return null;
   const assets = await preloadCertificateAssets();
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
 
@@ -439,13 +690,18 @@ export async function exportHouseStyleCertificatesPdf(
     .replace(/^-+|-+$/g, '')
     .slice(0, 64);
   const filename = `${safe || 'mycomputing-certificate'}.pdf`;
-  const blob = doc.output('blob');
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+  if (typeof document !== 'undefined' && typeof URL !== 'undefined') {
+    const blob = doc.output('blob');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showCertificatePdfToast(specs.length, filename, url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  return { count: specs.length, filename };
 }

@@ -48,6 +48,7 @@ import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { BsoDeepDivePanel } from './BsoDeepDivePanel';
 import { YearGroupRagChart } from './YearGroupRagChart';
 import { PrismSelect } from '../shared/PrismSelect';
+import { ReportCommentsAndYearbookPanel } from './ReportCommentsAndYearbookPanel';
 
 type ReportViewMode = 'slt' | 'dossier' | 'bulk' | 'unit-term';
 
@@ -1290,7 +1291,12 @@ export function SltReportsTab() {
       )}
 
       {mode === 'unit-term' && <UnitAndTermReportsPanel />}
-      {mode === 'bulk' && <BulkClassReportCommentsPanel db={db} />}
+      {mode === 'bulk' && (
+        <div className="space-y-6">
+          <ReportCommentsAndYearbookPanel />
+          <BulkClassReportCommentsPanel db={db} />
+        </div>
+      )}
 
       {/* Friday Parent Digest Modal (Microsoft Outlook Rich Text + ClassDojo Plain Text) */}
       {showDigestModal && fridayDigest && selectedDigestUnit && (

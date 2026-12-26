@@ -34,7 +34,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       realToolName: 'BBC micro:bit v2 (MakeCode)',
       headerBg: 'bg-slate-900',
       headerText: 'text-white',
-      accentDot: 'bg-[#FFF1EE]0',
+      accentDot: 'bg-[#E04E32]',
       calloutBadge: 'Hardware PCB · 5×5 Red LEDs · Gold Pins 0, 1, 2, 3V, GND',
       diagramKind: 'microbit',
       labelledParts: [

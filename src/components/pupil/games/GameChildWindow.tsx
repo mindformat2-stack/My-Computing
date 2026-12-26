@@ -283,7 +283,7 @@ export function GameChildWindow({
               <button
                 type="button"
                 onClick={handleClose}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/40 bg-[#E04E32]/90 px-2.5 text-xs font-extrabold text-white hover:bg-[#FFF1EE]0 transition-colors"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/40 bg-[#E04E32]/90 px-2.5 text-xs font-extrabold text-white hover:bg-[#E04E32] transition-colors"
                 title="Close game window"
                 aria-label="Close game window"
               >

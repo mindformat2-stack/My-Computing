@@ -426,7 +426,7 @@ export function PacketDashGame({
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border border-blue-300/60 bg-[#EEF3FF]0/20 px-2 py-0.5 text-[10px] font-extrabold text-blue-100">
+                <span className="rounded-lg border border-blue-300/60 bg-[#2554D4]/20 px-2 py-0.5 text-[10px] font-extrabold text-blue-100">
                   Wave {wave} / {MAX_WAVES}
                 </span>
                 <span className="text-[11px] font-bold text-amber-200">

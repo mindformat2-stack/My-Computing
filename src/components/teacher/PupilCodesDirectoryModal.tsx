@@ -14,9 +14,11 @@ import {
   X,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { HOUSE_STYLE_CRESTS } from '../../data/houseStyleAssets';
 import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService } from '../../services/dataService';
 import type { Student, YearGroup } from '../../types/afl';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
@@ -49,14 +51,8 @@ export function PupilCodesDirectoryModal({
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [statusNote, setStatusNote] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  useLockBodyScroll(open);
+  useEscapeKey(open, onClose);
 
   const activeStudents = useMemo(() => students.filter((s) => s.active), [students]);
 

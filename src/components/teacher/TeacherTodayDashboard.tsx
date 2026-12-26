@@ -28,6 +28,8 @@ import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PushedFocusSignal, TeacherPlatformControls } from '../../types/afl';
 import { getLivePeriodStatus, isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 import { PrismSelect } from '../shared/PrismSelect';
+import { EarlyWarningRadarPanel } from './EarlyWarningRadarPanel';
+import { InterventionGroupBuilderPanel } from './InterventionGroupBuilderPanel';
 
 interface TeacherTodayDashboardProps {
   teacherId: string;
@@ -459,7 +461,7 @@ export function TeacherTodayDashboard({
       </section>
 
       {/* 2. Current / Next Lesson Card */}
-      <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-l-4 border-l-[#2554D4]">
+      <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-t-[3px] border-t-[#2554D4]">
         <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2554D4]">
             <Clock className="h-4 w-4 shrink-0" />
@@ -693,6 +695,19 @@ export function TeacherTodayDashboard({
           )}
         </section>
       </div>
+
+      {/* 4. Proactive Early-Warning & Intervention Radar */}
+      <EarlyWarningRadarPanel
+        selectedClass={selectedClass || undefined}
+        onOpenStudentProfile={onOpenStudentProfile}
+        onNavigateTab={onNavigateTab}
+      />
+
+      {/* 5. Auto-Grouped Live Lab Intervention & Seating Tables */}
+      <InterventionGroupBuilderPanel
+        initialClass={selectedClass || undefined}
+        onOpenStudentProfile={onOpenStudentProfile}
+      />
     </div>
   );
 }

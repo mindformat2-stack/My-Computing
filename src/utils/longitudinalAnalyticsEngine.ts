@@ -7,7 +7,12 @@ import type {
 } from '../types/afl';
 import { computePupilTermMarkOutOf25, getAttainmentBandFromMark25 } from './aflHelpers';
 import { normaliseStrand } from './awardsAndLabHelpers';
-import { buildHouseStyleFooterHtml, buildHouseStyleHeaderHtml } from './ipProtection';
+import type { HouseStyleCertificatePayload } from './houseStyleCertificatePdf';
+import {
+  buildHouseStyleCertificateHtml,
+  buildHouseStyleFooterHtml,
+  buildHouseStyleHeaderHtml,
+} from './ipProtection';
 import { escapePrintHtml } from './printHelper';
 
 export interface KpiMetricCard {
@@ -460,17 +465,38 @@ export function computeLongitudinalKpiReport(params: {
 
 export function buildPrintableKpiReportHtml(report: LongitudinalKpiReport, teacherName: string): string {
   const kpiCards = report.kpis
-    .map(
-      (k) => `
-      <div style="border:1px solid #CBD5E1;border-radius:8px;padding:10px;background:#F8FAFC;page-break-inside:avoid;">
+    .map((k) => {
+      const pdfStatus = k.status === 'focus' ? 'action-needed' : k.status;
+      const borderAccent =
+        k.status === 'exceeding'
+          ? '#0F8B6D'
+          : k.status === 'on-track'
+            ? '#2554D4'
+            : '#E04E32';
+      const valColor =
+        k.status === 'exceeding'
+          ? '#0B6650'
+          : k.status === 'on-track'
+            ? '#1A3DA0'
+            : '#B2361F';
+      const detailText = `Target: ${k.benchmark}${k.unitSuffix} · ${k.detail}`;
+      return `
+      <div
+        class="print-kpi-card"
+        data-kpi-label="${escapePrintHtml(k.label)}"
+        data-kpi-value="${escapePrintHtml(`${k.value}${k.unitSuffix}`)}"
+        data-kpi-detail="${escapePrintHtml(detailText)}"
+        data-kpi-status="${pdfStatus}"
+        style="border:1px solid #CBD5E1;border-left:4px solid ${borderAccent};border-radius:8px;padding:10px;background:#F8FAFC;page-break-inside:avoid;"
+      >
         <div style="font-size:10.5px;font-weight:800;color:#334155;">${escapePrintHtml(k.label)}</div>
-        <div style="font-size:21px;font-weight:900;color:${k.status === 'exceeding' ? '#065F46' : k.status === 'on-track' ? '#1E3A8A' : '#B91C1C'};margin:4px 0;">
+        <div style="font-size:21px;font-weight:900;color:${valColor};margin:4px 0;">
           ${k.value}${k.unitSuffix}
         </div>
-        <div style="font-size:9.5px;color:#64748B;">BSO/Ofsted Benchmark: ${k.benchmark}${k.unitSuffix} · ${escapePrintHtml(k.detail)}</div>
+        <div style="font-size:9.5px;color:#64748B;">${escapePrintHtml(detailText)}</div>
       </div>
-    `
-    )
+    `;
+    })
     .join('');
 
   const pillarRows = report.ncPillars
@@ -523,7 +549,7 @@ export function buildPrintableKpiReportHtml(report: LongitudinalKpiReport, teach
         metaRight: [`Scope: ${report.scope.toUpperCase()}`, `Cohort: ${report.pupilCount} pupils`],
       })}
 
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+      <div class="print-kpi-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
         ${kpiCards}
       </div>
 
@@ -664,59 +690,98 @@ export function buildPrintableActionPlanHtml(plans: ActionPlanItem[], teacherNam
 }
 
 /**
- * Extra #6: Whole-Year Printable Pupil Progress Journey Certificate
+ * Builds the structured formal A4 landscape Annual Computing Progress Certificate payload
+ * for any pupil trajectory row, ready for both PDF generation and HTML printing.
+ */
+export function buildAnnualProgressCertificatePayload(
+  row: StudentTrajectoryRow,
+  teacherName: string,
+  dateLabel?: string
+): HouseStyleCertificatePayload {
+  const band = getAttainmentBandFromMark25(row.overallMark);
+  const resolvedDate =
+    dateLabel ||
+    new Date().toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    });
+
+  const awardTitle =
+    band === 'Greater Depth'
+      ? 'Annual Computing Distinction · Greater Depth'
+      : band === 'Expected'
+        ? 'Annual Computing Achievement · Expected Standard'
+        : band === 'Working Towards'
+          ? 'Annual Computing Endeavour & Progress'
+          : 'Annual Key Stage 2 Computing Commendation';
+
+  const citation =
+    row.overallMark !== null
+      ? `In recognition of dedicated effort, digital creativity, and whole-year Computing progression across Key Stage 2 during the 2026–2027 Academic Year.`
+      : `In recognition of enthusiastic participation, responsible digital citizenship, and Computing learning throughout the 2026–2027 Academic Year.`;
+
+  return {
+    recipientName: row.student.displayName,
+    className: row.student.className,
+    yearGroup: row.student.yearGroup,
+    categoryLabel: 'Annual Computing Progress Certificate',
+    awardTitle,
+    citation,
+    dateLabel: resolvedDate,
+    signedBy: teacherName || 'Mr. Mohammed Omar',
+    roleTitle: 'KS2 Computing Specialist',
+    attainmentBand: band,
+    certificateRef: `NIS-KS2-${row.student.className}-2026`,
+    progressMetrics: [
+      {
+        label: 'Term 1 (/25)',
+        value: row.term1Mark !== null ? `${row.term1Mark}/25` : '—',
+      },
+      {
+        label: 'Term 2 (/25)',
+        value: row.term2Mark !== null ? `${row.term2Mark}/25` : '—',
+      },
+      {
+        label: 'Term 3 (/25)',
+        value: row.term3Mark !== null ? `${row.term3Mark}/25` : '—',
+      },
+      {
+        label: 'Year Average',
+        value: row.overallMark !== null ? `${row.overallMark}/25` : '—',
+        accent: 'cobalt',
+      },
+      {
+        label: 'Quiz Mastery',
+        value: row.quizAvgPct !== null ? `${row.quizAvgPct}%` : '—',
+        accent: 'emerald',
+      },
+    ],
+  };
+}
+
+/**
+ * Whole-Year Formal Printable Pupil Progress Journey Certificate (A4 Landscape).
+ * Delegates to buildHouseStyleCertificateHtml with data-cert-* attributes so both
+ * desktop print and mobile PDF render the identical formal certificate diploma.
  */
 export function buildWholeYearPupilCertificateHtml(
   row: StudentTrajectoryRow,
   teacherName: string
 ): string {
-  const band = getAttainmentBandFromMark25(row.overallMark);
-  return `
-    <div style="font-family:Inter,Georgia,serif;color:#111827;padding:24px;border:6px double #2554D4;border-radius:16px;background:#FDFCF8;">
-      <div style="text-align:center;border-bottom:2px solid #D98A16;padding-bottom:14px;margin-bottom:16px;">
-        <div style="font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2554D4;">
-          Newton International School West Bay · Doha, Qatar
-        </div>
-        <h1 style="margin:8px 0 4px;font-size:26px;color:#111827;">Annual Computing Progress Certificate</h1>
-        <p style="margin:0;font-size:13px;color:#475569;">Academic Year 2026–2027 · Key Stage 2 Computing</p>
-      </div>
-
-      <div style="text-align:center;margin:18px 0;">
-        <p style="font-size:13px;color:#475569;margin:0;">This celebrates the whole-year progress and achievement of</p>
-        <div style="font-size:28px;font-weight:900;color:#1E3A8A;margin:6px 0;">${escapePrintHtml(row.student.displayName)}</div>
-        <div style="font-size:13px;font-weight:700;color:#0B6650;">${escapePrintHtml(row.student.yearGroup)} · Class ${escapePrintHtml(row.student.className)} · Band: ${escapePrintHtml(band)}</div>
-      </div>
-
-      <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:13px;">
-        <thead>
-          <tr style="background:#EEF3FF;">
-            <th style="padding:8px;border:1px solid #CBD5E1;">Term 1 (/25)</th>
-            <th style="padding:8px;border:1px solid #CBD5E1;">Term 2 (/25)</th>
-            <th style="padding:8px;border:1px solid #CBD5E1;">Term 3 (/25)</th>
-            <th style="padding:8px;border:1px solid #CBD5E1;">Year Average</th>
-            <th style="padding:8px;border:1px solid #CBD5E1;">Quiz Mastery</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr style="text-align:center;font-weight:800;">
-            <td style="padding:10px;border:1px solid #CBD5E1;">${row.term1Mark !== null ? `${row.term1Mark}/25` : '—'}</td>
-            <td style="padding:10px;border:1px solid #CBD5E1;">${row.term2Mark !== null ? `${row.term2Mark}/25` : '—'}</td>
-            <td style="padding:10px;border:1px solid #CBD5E1;">${row.term3Mark !== null ? `${row.term3Mark}/25` : '—'}</td>
-            <td style="padding:10px;border:1px solid #CBD5E1;color:#1E3A8A;">${row.overallMark !== null ? `${row.overallMark}/25` : '—'}</td>
-            <td style="padding:10px;border:1px solid #CBD5E1;color:#0B6650;">${row.quizAvgPct !== null ? `${row.quizAvgPct}%` : '—'}</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div style="display:flex;justify-content:space-between;margin-top:28px;padding-top:14px;border-top:1px solid #CBD5E1;font-size:12px;">
-        <div>
-          <strong>${escapePrintHtml(teacherName)}</strong><br/>
-          KS2 Computing Specialist
-        </div>
-        <div style="text-align:right;">
-          <strong>Date Issued:</strong> ${new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}
-        </div>
-      </div>
-    </div>
-  `;
+  const payload = buildAnnualProgressCertificatePayload(row, teacherName);
+  return buildHouseStyleCertificateHtml({
+    recipientName: payload.recipientName,
+    className: payload.className,
+    yearGroup: payload.yearGroup,
+    categoryLabel: payload.categoryLabel,
+    awardTitle: payload.awardTitle,
+    citation: payload.citation,
+    dateLabel: payload.dateLabel,
+    signedBy: payload.signedBy || teacherName || 'Mr. Mohammed Omar',
+    roleTitle: payload.roleTitle,
+    attainmentBand: payload.attainmentBand,
+    certificateRef: payload.certificateRef,
+    progressMetrics: payload.progressMetrics,
+  });
 }

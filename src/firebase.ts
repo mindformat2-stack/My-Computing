@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -164,6 +165,35 @@ export async function sendTeacherPasswordReset(email: string): Promise<void> {
 }
 
 /**
+ * Re-sends a Firebase Auth verification email for a teacher who has not yet verified
+ * their email address, using an isolated secondary app so no current session is disrupted.
+ */
+export async function resendTeacherVerificationEmail(
+  email: string,
+  password: string
+): Promise<{ sent: boolean; alreadyVerified: boolean }> {
+  const secondaryName = `staff-verify-${Date.now()}`;
+  const secondaryApp = initializeApp(firebaseConfig, secondaryName);
+  const secondaryAuth = getAuth(secondaryApp);
+  try {
+    const cred = await signInWithEmailAndPassword(
+      secondaryAuth,
+      email.trim().toLowerCase(),
+      password
+    );
+    if (cred.user.emailVerified) {
+      await signOut(secondaryAuth);
+      return { sent: false, alreadyVerified: true };
+    }
+    await sendEmailVerification(cred.user);
+    await signOut(secondaryAuth);
+    return { sent: true, alreadyVerified: false };
+  } finally {
+    await deleteApp(secondaryApp).catch(() => {});
+  }
+}
+
+/**
  * Provisions a new Firebase Auth Email+Password account for an added teacher
  * using an isolated secondary Firebase App instance so the Super Admin stays signed in.
  */
@@ -171,7 +201,7 @@ export async function createStaffFirebaseAccount(params: {
   email: string;
   password: string;
   displayName: string;
-}): Promise<{ uid: string; email: string }> {
+}): Promise<{ uid: string; email: string; verificationSent: boolean }> {
   const secondaryName = `staff-provisioner-${Date.now()}`;
   const secondaryApp = initializeApp(firebaseConfig, secondaryName);
   const secondaryAuth = getAuth(secondaryApp);
@@ -184,10 +214,17 @@ export async function createStaffFirebaseAccount(params: {
     if (params.displayName.trim()) {
       await updateProfile(cred.user, { displayName: params.displayName.trim() });
     }
+    let verificationSent = false;
+    try {
+      await sendEmailVerification(cred.user);
+      verificationSent = true;
+    } catch {
+      verificationSent = false;
+    }
     const uid = cred.user.uid;
     const email = cred.user.email ?? params.email.trim().toLowerCase();
     await signOut(secondaryAuth);
-    return { uid, email };
+    return { uid, email, verificationSent };
   } finally {
     await deleteApp(secondaryApp).catch(() => {});
   }

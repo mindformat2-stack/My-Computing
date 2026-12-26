@@ -15,7 +15,7 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import {
   getLocalUnitBlueprintSvg,
   getUnitCurriculumIconId,
@@ -25,9 +25,14 @@ import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { printDomElement } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import { toSafeResourceHref } from '../../utils/urlSafety';
 import { ComputingToolSpotlight } from '../shared/ComputingToolStudio';
-import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
+
+const LessonVisualConceptBoard = lazy(() =>
+  import('../shared/LessonVisualConceptBoard').then((m) => ({ default: m.LessonVisualConceptBoard }))
+);
 import {
   ScratchCopyLinkButton,
   ScratchLessonSpotlight,
@@ -40,12 +45,7 @@ import { VisualCodePreview } from './VisualCodePreview';
 export type PackCategory = 'steps' | 'studio' | 'practice' | 'rescue';
 
 function isSafeHttpUrl(raw: string): boolean {
-  try {
-    const u = new URL(raw.trim());
-    return u.protocol === 'https:' || u.protocol === 'http:';
-  } catch {
-    return false;
-  }
+  return Boolean(toSafeResourceHref(raw));
 }
 
 interface HomeLearningPackViewProps {
@@ -414,12 +414,14 @@ export function HomeLearningPackView({
       {/* ======================== TAB 2: INTERACTIVE SIMULATOR & TOOLS ======================== */}
       {(sequencedMode === 'practical-lab' || (!sequencedMode && activeCategory === 'studio')) && (
         <div className="space-y-4">
-          <LessonVisualConceptBoard
-            key={`${unit.id}-${lesson.id}`}
-            lesson={lesson}
-            unit={unit}
-            student={student}
-          />
+          <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading visual lab…" />}>
+            <LessonVisualConceptBoard
+              key={`${unit.id}-${lesson.id}`}
+              lesson={lesson}
+              unit={unit}
+              student={student}
+            />
+          </Suspense>
 
           <ScratchLessonSpotlight
             key={`scratch-${unit.id}-${lesson.id}`}

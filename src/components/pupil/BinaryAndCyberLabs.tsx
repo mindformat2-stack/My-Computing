@@ -467,7 +467,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           <button
             type="button"
             onClick={handleClaimAmbassador}
-            className="studio-btn-primary text-xs px-4 py-2 animate-pulse"
+            className="studio-btn-primary min-h-[44px] text-xs px-4 py-2"
           >
             <Award className="h-4 w-4" />
             Claim Ambassador Badge!

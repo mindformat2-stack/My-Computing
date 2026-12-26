@@ -1,0 +1,637 @@
+import {
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Contrast,
+  Globe,
+  HeartHandshake,
+  Home,
+  LogOut,
+  Megaphone,
+  MessageCircleHeart,
+  Pin,
+  Printer,
+  ShieldCheck,
+  Sparkles,
+  Type,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type { Student } from '../../types/afl';
+import {
+  buildParentCertificateHtml,
+  getParentSafeAdjustments,
+} from '../../utils/ks2ExcellenceEngine';
+import { printHtmlDocument } from '../../utils/printHelper';
+import { buildParentFamilyCode } from '../../utils/schoolIntelligenceEngine';
+import { EducatorAttribution, SCHOOL_INFO, SchoolBrandMark } from '../shared/SchoolBrandMark';
+
+interface ParentPortalViewProps {
+  student: Student;
+  onExit: () => void;
+}
+
+const COPY = {
+  en: {
+    dir: 'ltr' as const,
+    badge: 'Read-Only Family Progress Portal',
+    signOut: 'Exit Family View',
+    thisWeek: 'What We Are Learning in Computing',
+    progressTitle: 'Computing Progress Snapshot',
+    greenLabel: 'Secure Objectives',
+    quizLabel: 'Check-In Average',
+    portfolioLabel: 'Portfolio Pieces',
+    awardsLabel: 'Earned Awards',
+    portfolioHeading: 'Recent Classwork & Portfolio Highlights',
+    noPortfolio: 'Practical project snapshots will appear here as soon as your child uploads work in class.',
+    feedbackHeading: 'Teacher Feedback (WWW / EBI)',
+    noFeedback: 'Teacher lesson feedback notes will appear here across the term.',
+    homeTipsHeading: '5-Minute Home Conversation & e-Safety Tips',
+    homeTips: [
+      'Ask your child to explain one new Computing word they used in class today.',
+      'Encourage them to describe how they spotted and fixed a mistake ("debugging").',
+      'Keep shared tablets and laptops in a family room and remind them never to share personal passwords.',
+    ],
+    receiptHeading: 'Termly Report Read Receipt',
+    receiptSub: 'Confirm that you have reviewed your child’s current Computing progress.',
+    parentNamePlaceholder: 'Parent / Guardian name (optional)',
+    parentNotePlaceholder: 'Optional short note for the Computing teacher…',
+    confirmBtn: 'Confirm Read Receipt',
+    confirmedBanner: 'Thank you — receipt recorded on',
+    familyCodeLabel: 'Family Code',
+    www: 'What Went Well',
+    ebi: 'Next Step',
+    noticesHeading: 'School & Computing Noticeboard',
+    pinnedLabel: 'Pinned',
+  },
+  ar: {
+    dir: 'rtl' as const,
+    badge: 'بوابة ولي الأمر لمتابعة التقدم (للقراءة فقط)',
+    signOut: 'خروج من عرض الأسرة',
+    thisWeek: 'ماذا نتعلم في مادة الحوسبة هذا الأسبوع',
+    progressTitle: 'ملخص التقدم في الحوسبة',
+    greenLabel: 'الأهداف المتقنة',
+    quizLabel: 'متوسط الاختبارات',
+    portfolioLabel: 'أعمال ملف الإنجاز',
+    awardsLabel: 'الأوسمة والجوائز',
+    portfolioHeading: 'أبرز أعمال الحصة وملف الإنجاز',
+    noPortfolio: 'ستظهر لقطات مشاريع الطالب هنا بمجرد رفع الأعمال خلال حصص المختبر.',
+    feedbackHeading: 'ملاحظات المعلم (نقاط القوة والخطوة القادمة)',
+    noFeedback: 'ستظهر ملاحظات المعلم الصفية هنا خلال الفصل الدراسي.',
+    homeTipsHeading: 'نصائح منزلية (٥ دقائق) والسلامة الرقمية',
+    homeTips: [
+      'اطلب من طفلك شرح مصطلح حوسبة جديد تعلمه في الحصة اليوم.',
+      'شجعه على وصف كيف اكتشف خطأً برمجياً وقام بإصلاحه (التصحيح).',
+      'استخدم الأجهزة في غرفة مشتركة وذكّره دائماً بعدم مشاركة كلمات المرور الشخصية.',
+    ],
+    receiptHeading: 'تأكيد الاطلاع على التقرير الفصلي',
+    receiptSub: 'يرجى تأكيد اطلاعكم على مستوى تقدم الطالب الحالي في مادة الحوسبة.',
+    parentNamePlaceholder: 'اسم ولي الأمر (اختياري)',
+    parentNotePlaceholder: 'ملاحظة قصيرة اختيارية لمعلم الحوسبة…',
+    confirmBtn: 'تأكيد الاطلاع',
+    confirmedBanner: 'شكراً لكم — تم تسجيل تأكيد الاطلاع بتاريخ',
+    familyCodeLabel: 'رمز الأسرة',
+    www: 'نقاط التميز',
+    ebi: 'الخطوة القادمة',
+    noticesHeading: 'لوحة إعلانات قسم الحوسبة',
+    pinnedLabel: 'مثبّت',
+  },
+};
+
+export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
+  const db = useAfLDatabase();
+  const [lang, setLang] = useState<'en' | 'ar'>('en');
+  const [parentName, setParentName] = useState('');
+  const [parentNote, setParentNote] = useState('');
+  const [justConfirmed, setJustConfirmed] = useState(false);
+  const [largeText, setLargeText] = useState(false);
+  const [highContrast, setHighContrast] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const t = COPY[lang];
+  const activeTerm = db.settings.schedule.activeTerm;
+  const familyCode = buildParentFamilyCode(student.code);
+
+  const classState = useMemo(
+    () => db.classStates.find((c) => c.className === student.className),
+    [db.classStates, student.className]
+  );
+  const activeUnit = useMemo(
+    () => db.units.find((u) => u.id === classState?.activeUnitId),
+    [db.units, classState]
+  );
+  const activeLesson = useMemo(
+    () => db.lessons.find((l) => l.id === classState?.activeLessonId),
+    [db.lessons, classState]
+  );
+
+  const stats = useMemo(() => {
+    const assessments = db.assessments.filter(
+      (a) => a.studentCode === student.code && !a.absent && a.currentRating
+    );
+    const greens = assessments.filter((a) => a.currentRating === 'green').length;
+    const greenPct = assessments.length > 0 ? Math.round((greens / assessments.length) * 100) : 0;
+
+    const scores = db.gameScores.filter((g) => g.studentCode === student.code);
+    const quizPct =
+      scores.length > 0
+        ? Math.round(scores.reduce((acc, g) => acc + g.bestScorePct, 0) / scores.length)
+        : 0;
+
+    const submissions = (db.settings.schedule.pupilSubmissions ?? [])
+      .filter((s) => s.studentCode === student.code)
+      .slice(0, 6);
+
+    const awards = (db.settings.schedule.teacherAwards ?? []).filter(
+      (a) => a.studentCode === student.code
+    );
+
+    const feedback = (db.settings.schedule.lessonFeedback ?? [])
+      .filter((f) => f.studentCode === student.code)
+      .slice(0, 4);
+
+    const existingReceipt = (db.settings.schedule.parentReceipts ?? []).find(
+      (r) => r.studentCode === student.code && r.term === activeTerm
+    );
+
+    const termMark = db.settings.schedule.termMarkOverrides?.[`${student.code}::${activeTerm}`];
+
+    const notices = (db.settings.schedule.parentNotices ?? [])
+      .filter(
+        (n) =>
+          n.audience === 'ALL' ||
+          n.audience === student.yearGroup ||
+          n.audience === student.className
+      )
+      .sort(
+        (a, b) =>
+          Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) ||
+          b.publishedAt.localeCompare(a.publishedAt)
+      )
+      .slice(0, 6);
+
+    const sendPassport = db.settings.schedule.sendPassports?.[student.code];
+    const safeAdjustments = getParentSafeAdjustments(sendPassport?.strategies);
+    const typingBestWpm = db.settings.schedule.typingProgress?.[student.code]?.bestWpm ?? 0;
+    const bebrasSolved =
+      db.settings.schedule.bebrasProgress?.[student.code]?.solvedPuzzleIds?.length ?? 0;
+    const esafetyLicensed = (db.settings.schedule.esafetyPledges ?? []).some(
+      (p) => p.studentCode === student.code
+    );
+
+    return {
+      greens,
+      greenPct,
+      quizPct,
+      submissions,
+      awards,
+      feedback,
+      existingReceipt,
+      termMark: typeof termMark === 'number' ? termMark : null,
+      notices,
+      safeAdjustments,
+      typingBestWpm,
+      bebrasSolved,
+      esafetyLicensed,
+    };
+  }, [db, student.code, student.yearGroup, student.className, activeTerm]);
+
+  const handleToggleReadAloud = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+    const summaryText =
+      lang === 'ar'
+        ? `تقرير الحوسبة للطالب ${student.displayName} في الصف ${student.className}. نسبة الأهداف المتقنة ${stats.greenPct} بالمئة، ومتوسط الاختبارات ${stats.quizPct} بالمئة.`
+        : `Computing progress summary for ${student.displayName} in class ${student.className}. Secure objectives: ${stats.greenPct} percent. Check-in average: ${stats.quizPct} percent. ${
+            activeUnit ? `Currently studying ${activeUnit.title}.` : ''
+          }`;
+    const utter = new SpeechSynthesisUtterance(summaryText);
+    utter.lang = lang === 'ar' ? 'ar-SA' : 'en-GB';
+    utter.onend = () => setIsSpeaking(false);
+    utter.onerror = () => setIsSpeaking(false);
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utter);
+    setIsSpeaking(true);
+  };
+
+  const handlePrintCertificate = () => {
+    printHtmlDocument({
+      title: `KS2 Computing Skill Passport — ${student.displayName}`,
+      subtitle: `${SCHOOL_INFO.schoolName} · Family Keepsake Certificate · ${activeTerm}`,
+      documentType: 'Family Achievement Certificate',
+      bodyHtml: buildParentCertificateHtml({
+        studentName: student.displayName,
+        className: student.className,
+        yearGroup: student.yearGroup,
+        masteryPct: stats.greenPct,
+        greenCount: stats.greens,
+        typingBestWpm: stats.typingBestWpm,
+        bebrasSolved: stats.bebrasSolved,
+        esafetyLicensed: stats.esafetyLicensed,
+      }),
+      landscape: true,
+    });
+  };
+
+  const handleConfirmReceipt = () => {
+    dataService.recordParentReadReceipt({
+      studentCode: student.code,
+      term: activeTerm,
+      parentName,
+      parentNote,
+      language: lang,
+    });
+    setJustConfirmed(true);
+    setParentNote('');
+  };
+
+  return (
+    <div
+      dir={t.dir}
+      lang={lang}
+      data-high-contrast={highContrast ? 'true' : undefined}
+      className={`min-h-screen flex flex-col ${
+        highContrast ? 'bg-white text-black' : 'atelier-canvas text-[#111827]'
+      } ${largeText ? 'parent-large-text' : ''}`}
+    >
+      <a href="#parent-main-content" className="skip-to-content">
+        Skip to progress summary
+      </a>
+
+      <header className="studio-header">
+        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+          <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLang((prev) => (prev === 'en' ? 'ar' : 'en'))}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#2554D4]/25 bg-white px-3.5 py-2 text-xs font-extrabold text-[#2554D4] hover:bg-[#EEF3FF]"
+            >
+              <Globe className="h-4 w-4" />
+              <span>{lang === 'en' ? 'العربية' : 'English'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExit}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">{t.signOut}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main
+        id="parent-main-content"
+        className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 py-6 space-y-5"
+      >
+        {/* Child Banner */}
+        <section className="studio-card overflow-hidden">
+          <div className="grid grid-cols-4 h-1.5 w-full" aria-hidden="true">
+            <span className="bg-[#2554D4]" />
+            <span className="bg-[#E04E32]" />
+            <span className="bg-[#0F8B6D]" />
+            <span className="bg-[#D98A16]" />
+          </div>
+          <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#2554D4]">
+                <Home className="h-3.5 w-3.5" />
+                <span>{t.badge}</span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-black text-[#111827]">
+                {student.displayName}
+              </h1>
+              <p className="text-sm font-semibold text-[#475467]">
+                {student.yearGroup} · {student.className} · {activeTerm} · {t.familyCodeLabel}:{' '}
+                <span className="font-mono font-bold text-[#1A3DA0]">{familyCode}</span>
+              </p>
+            </div>
+            <EducatorAttribution compact />
+          </div>
+          {/* Parent Accessibility & Printable Certificate Strip */}
+          <div className="border-t border-slate-200 bg-slate-50/75 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleToggleReadAloud}
+                className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition ${
+                  isSpeaking
+                    ? 'border-indigo-600 bg-indigo-600 text-white'
+                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                }`}
+              >
+                {isSpeaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                {isSpeaking
+                  ? lang === 'ar'
+                    ? 'إيقاف القراءة'
+                    : 'Stop Read-Aloud'
+                  : lang === 'ar'
+                  ? 'استمع للملخص'
+                  : 'Read Summary Aloud'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setLargeText((v) => !v)}
+                aria-pressed={largeText}
+                className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition ${
+                  largeText
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                }`}
+              >
+                <Type className="h-4 w-4" />
+                {lang === 'ar' ? 'تكبير الخط' : 'Larger Text'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setHighContrast((v) => !v)}
+                aria-pressed={highContrast}
+                className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition ${
+                  highContrast
+                    ? 'border-slate-900 bg-slate-900 text-white'
+                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+                }`}
+              >
+                <Contrast className="h-4 w-4" />
+                {lang === 'ar' ? 'تباين عالي' : 'High Contrast'}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handlePrintCertificate}
+              className="studio-btn-primary min-h-[44px] px-4 text-xs"
+            >
+              <Printer className="h-4 w-4" />
+              {lang === 'ar' ? 'طباعة شهادة المهارات' : 'Print Certificate & Skill Passport'}
+            </button>
+          </div>
+        </section>
+
+        {/* Opt-In Parent-Safe Classroom Support Summary (NEVER exposes private staff SEND notes) */}
+        {stats.safeAdjustments.length > 0 && (
+          <section className="studio-card p-5 space-y-2.5 border-indigo-200 bg-indigo-50/40">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-indigo-800">
+              <HeartHandshake className="h-4 w-4" />
+              <span>
+                {lang === 'ar'
+                  ? 'الدعم والتسهيلات الصفية المفعّلة في مختبر الحوسبة'
+                  : 'Active Classroom Learning Supports in Computing'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-600">
+              {lang === 'ar'
+                ? 'هذه التسهيلات الإيجابية مفعّلة لمساعدة طفلكم على التألق بثقة خلال حصص الحوسبة:'
+                : 'Our Computing department provides these helpful classroom adjustments so your child can learn comfortably and confidently:'}
+            </p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {stats.safeAdjustments.map((adj) => (
+                <li
+                  key={adj.key}
+                  className="rounded-xl border border-indigo-200/80 bg-white px-3 py-2 text-xs font-semibold text-slate-800 flex items-start gap-2"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-600 mt-0.5" />
+                  <span>{lang === 'ar' ? adj.ar : adj.en}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Key Progress KPIs */}
+        <section aria-label={t.progressTitle} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-2xl border border-[#0F8B6D]/25 bg-white p-4">
+            <p className="text-xs font-bold text-[#475467]">{t.greenLabel}</p>
+            <p className="mt-1 font-mono text-2xl font-black text-[#0B6650] tabular-nums">
+              {stats.greenPct}%
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#2554D4]/25 bg-white p-4">
+            <p className="text-xs font-bold text-[#475467]">{t.quizLabel}</p>
+            <p className="mt-1 font-mono text-2xl font-black text-[#1A3DA0] tabular-nums">
+              {stats.quizPct}%
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#D98A16]/30 bg-white p-4">
+            <p className="text-xs font-bold text-[#475467]">{t.portfolioLabel}</p>
+            <p className="mt-1 font-mono text-2xl font-black text-[#9A5D0A] tabular-nums">
+              {stats.submissions.length}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-[#E04E32]/25 bg-white p-4">
+            <p className="text-xs font-bold text-[#475467]">
+              {stats.termMark !== null ? `${activeTerm} (/25)` : t.awardsLabel}
+            </p>
+            <p className="mt-1 font-mono text-2xl font-black text-[#B2361F] tabular-nums">
+              {stats.termMark !== null ? `${stats.termMark}/25` : stats.awards.length}
+            </p>
+          </div>
+        </section>
+
+        {/* Bilingual School & Computing Noticeboard */}
+        {stats.notices.length > 0 && (
+          <section className="studio-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0B6650]">
+              <Megaphone className="h-4 w-4" />
+              <span>{t.noticesHeading}</span>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {stats.notices.map((notice) => {
+                const heading = lang === 'ar' && notice.titleAr ? notice.titleAr : notice.titleEn;
+                const body = lang === 'ar' && notice.bodyAr ? notice.bodyAr : notice.bodyEn;
+                return (
+                  <article
+                    key={notice.id}
+                    className="rounded-xl border border-slate-200 bg-[#F7F6F2]/75 p-3.5 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-extrabold text-slate-500">
+                      <span className="inline-flex items-center gap-1 text-[#2554D4]">
+                        {notice.pinned && <Pin className="h-3 w-3" />}
+                        {notice.pinned ? t.pinnedLabel : notice.publishedBy}
+                      </span>
+                      <span>{new Date(notice.publishedAt).toLocaleDateString()}</span>
+                    </div>
+                    <h3 className="text-sm font-extrabold text-[#111827]">{heading}</h3>
+                    <p className="text-xs leading-relaxed text-[#374151]">{body}</p>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* This Week in Computing */}
+        {activeUnit && (
+          <section className="studio-card p-5 space-y-2">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+              <BookOpen className="h-4 w-4" />
+              <span>{t.thisWeek}</span>
+            </div>
+            <h2 className="font-display text-lg font-extrabold text-[#111827]">
+              {activeUnit.title}
+              {activeLesson ? ` — Lesson ${activeLesson.lessonNumber}: ${activeLesson.title}` : ''}
+            </h2>
+            {activeLesson && activeLesson.objectives.length > 0 && (
+              <ul className="mt-2 space-y-1.5 text-sm text-[#475467]">
+                {activeLesson.objectives.map((obj) => (
+                  <li key={obj.id} className="flex items-start gap-2">
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#0F8B6D]" />
+                    <span>{obj.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* Portfolio Highlights */}
+          <section className="studio-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+              <Award className="h-4 w-4" />
+              <span>{t.portfolioHeading}</span>
+            </div>
+            {stats.submissions.length === 0 ? (
+              <p className="text-sm text-[#475467]">{t.noPortfolio}</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {stats.submissions.map((sub) => (
+                  <div
+                    key={sub.id}
+                    className="rounded-xl border border-slate-200 bg-[#F7F6F2]/70 p-3 space-y-2"
+                  >
+                    {sub.snapshotDataUrl && (
+                      <img
+                        src={sub.snapshotDataUrl}
+                        alt={sub.fileName || sub.toolName}
+                        className="h-28 w-full rounded-lg border border-slate-200 object-cover bg-white"
+                      />
+                    )}
+                    <p className="text-xs font-extrabold text-[#111827] truncate">
+                      {sub.fileName || sub.toolName}
+                    </p>
+                    {sub.reflection && (
+                      <p className="text-xs text-[#475467] line-clamp-2">“{sub.reflection}”</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Teacher Feedback */}
+          <section className="studio-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0B6650]">
+              <MessageCircleHeart className="h-4 w-4" />
+              <span>{t.feedbackHeading}</span>
+            </div>
+            {stats.feedback.length === 0 ? (
+              <p className="text-sm text-[#475467]">{t.noFeedback}</p>
+            ) : (
+              <div className="space-y-2.5">
+                {stats.feedback.map((fb) => (
+                  <div
+                    key={fb.id}
+                    className="rounded-xl border border-slate-200 bg-[#F7F6F2]/70 p-3 space-y-1.5 text-xs"
+                  >
+                    <p className="font-extrabold text-[#111827]">{fb.lessonTitle}</p>
+                    <p className="text-[#0B6650]">
+                      <strong>{t.www}:</strong> {fb.www}
+                    </p>
+                    <p className="text-[#1A3DA0]">
+                      <strong>{t.ebi}:</strong> {fb.ebi}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* 5-Minute Home Tips + Read Receipt */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <section className="studio-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A5D0A]">
+              <ShieldCheck className="h-4 w-4" />
+              <span>{t.homeTipsHeading}</span>
+            </div>
+            <ul className="space-y-2 text-sm text-[#374151]">
+              {t.homeTips.map((tip) => (
+                <li key={tip} className="rounded-xl border border-amber-200/70 bg-amber-50/50 px-3.5 py-2.5">
+                  {tip}
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="studio-card p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{t.receiptHeading}</span>
+            </div>
+            <p className="text-xs text-[#475467]">{t.receiptSub}</p>
+
+            {stats.existingReceipt || justConfirmed ? (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-900">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#0F8B6D]" />
+                  <span>
+                    {t.confirmedBanner}{' '}
+                    {new Date(
+                      stats.existingReceipt?.acknowledgedAt || new Date().toISOString()
+                    ).toLocaleDateString()}
+                  </span>
+                </div>
+                {stats.existingReceipt?.parentNote && (
+                  <p className="mt-2 text-xs font-medium text-emerald-800">
+                    “{stats.existingReceipt.parentNote}”
+                  </p>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <input
+                  type="text"
+                  value={parentName}
+                  onChange={(e) => setParentName(e.target.value)}
+                  placeholder={t.parentNamePlaceholder}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#2554D4] focus:outline-none"
+                />
+                <textarea
+                  rows={2}
+                  value={parentNote}
+                  onChange={(e) => setParentNote(e.target.value)}
+                  placeholder={t.parentNotePlaceholder}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#111827] focus:border-[#2554D4] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleConfirmReceipt}
+                  className="w-full rounded-xl bg-[#0F8B6D] px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#0B6650]"
+                >
+                  {t.confirmBtn}
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
+    </div>
+  );
+}

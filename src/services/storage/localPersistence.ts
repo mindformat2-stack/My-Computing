@@ -1,9 +1,19 @@
 import type { AfLDatabase } from '../../types/afl';
+import {
+  isIndexedDbAvailable,
+  readIndexedDbSnapshot,
+  writeIndexedDbSnapshot,
+} from './indexedDbMirror';
+
+const OFFLINE_QUEUE_KEY = 'mycomputing_offline_queue_count_v1';
+const LAST_WRITE_TS_KEY = 'mycomputing_local_write_ts_v1';
 
 /**
- * High-level browser persistence adapter for AfLDatabase.
- * Encapsulates debounced writes, beforeunload/pagehide synchronous flush,
- * and automatic QuotaExceededError pruning so domain logic stays storage-agnostic.
+ * Hybrid browser persistence adapter for AfLDatabase.
+ * - Uses synchronous localStorage for instant first-paint boot with useSyncExternalStore.
+ * - Mirrors every write asynchronously to IndexedDB (unlimited quota) so unpruned pupil
+ *   snapshots and offline changes survive localStorage 5 MB quota pressure.
+ * - Tracks pending offline mutations so OfflineStatusBanner can display accurate sync state.
  */
 export class LocalPersistenceAdapter {
   private readonly storageKey: string;
@@ -12,14 +22,56 @@ export class LocalPersistenceAdapter {
   private unloadFlushWired = false;
   private latestSnapshot: AfLDatabase | null = null;
   private quotaWarning: string | null = null;
+  private pendingOfflineCount = 0;
+  private offlineListeners = new Set<() => void>();
 
   constructor(storageKey: string, debounceMs = 300) {
     this.storageKey = storageKey;
     this.debounceMs = debounceMs;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        const stored = Number(localStorage.getItem(OFFLINE_QUEUE_KEY) || '0');
+        if (Number.isFinite(stored) && stored > 0) {
+          this.pendingOfflineCount = Math.floor(stored);
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+    }
   }
 
   public getQuotaWarning(): string | null {
     return this.quotaWarning;
+  }
+
+  public getPendingOfflineCount(): number {
+    return this.pendingOfflineCount;
+  }
+
+  public subscribeOfflineQueue(listener: () => void): () => void {
+    this.offlineListeners.add(listener);
+    return () => {
+      this.offlineListeners.delete(listener);
+    };
+  }
+
+  private setPendingOfflineCount(next: number): void {
+    const clamped = Math.max(0, Math.floor(next));
+    if (clamped === this.pendingOfflineCount) return;
+    this.pendingOfflineCount = clamped;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (clamped === 0) localStorage.removeItem(OFFLINE_QUEUE_KEY);
+        else localStorage.setItem(OFFLINE_QUEUE_KEY, String(clamped));
+      }
+    } catch {
+      // Non-fatal
+    }
+    this.offlineListeners.forEach((fn) => fn());
+  }
+
+  public clearOfflineQueue(): void {
+    this.setPendingOfflineCount(0);
   }
 
   public readRaw(): string | null {
@@ -33,14 +85,54 @@ export class LocalPersistenceAdapter {
 
   public writeImmediate(snapshot: AfLDatabase): AfLDatabase {
     this.latestSnapshot = snapshot;
+
+    // Mirror full unpruned snapshot asynchronously to IndexedDB when available
+    if (typeof window !== 'undefined' && isIndexedDbAvailable()) {
+      void writeIndexedDbSnapshot(this.storageKey, snapshot);
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      this.setPendingOfflineCount(this.pendingOfflineCount + 1);
+    }
+
     if (typeof localStorage === 'undefined') return snapshot;
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(snapshot));
+      localStorage.setItem(LAST_WRITE_TS_KEY, String(Date.now()));
       this.quotaWarning = null;
       return snapshot;
     } catch {
       return this.pruneAndRetry(snapshot);
     }
+  }
+
+  public hydrateFromIndexedDb(
+    currentSnapshot: () => AfLDatabase,
+    onHydrated: (snapshot: AfLDatabase) => void
+  ): void {
+    if (typeof window === 'undefined' || !isIndexedDbAvailable()) return;
+
+    void readIndexedDbSnapshot<AfLDatabase>(this.storageKey).then((record) => {
+      if (!record?.data || !Array.isArray(record.data.students)) return;
+
+      let localTs = 0;
+      try {
+        localTs = Number(localStorage.getItem(LAST_WRITE_TS_KEY) || '0') || 0;
+      } catch {
+        localTs = 0;
+      }
+
+      const current = currentSnapshot();
+      const idbHasMoreSnapshots =
+        (record.data.settings?.schedule?.pupilSubmissions ?? []).filter((s) => Boolean(s.snapshotDataUrl)).length >
+        (current.settings?.schedule?.pupilSubmissions ?? []).filter((s) => Boolean(s.snapshotDataUrl)).length;
+
+      // Hydrate when IndexedDB is newer than localStorage or holds unpruned snapshots lost to localStorage quota
+      if (record.updatedAt > localTs + 1500 || (idbHasMoreSnapshots && record.updatedAt >= localTs - 5000)) {
+        this.latestSnapshot = record.data;
+        onHydrated(record.data);
+      }
+    });
   }
 
   public scheduleWrite(snapshot: AfLDatabase, onPruned?: (pruned: AfLDatabase) => void): void {
@@ -103,12 +195,15 @@ export class LocalPersistenceAdapter {
       };
       this.latestSnapshot = pruned;
       localStorage.setItem(this.storageKey, JSON.stringify(pruned));
-      this.quotaWarning =
-        'Local browser storage was nearly full — older work snapshots were pruned safely. Use Settings → Download JSON Backup regularly.';
+      localStorage.setItem(LAST_WRITE_TS_KEY, String(Date.now()));
+      this.quotaWarning = isIndexedDbAvailable()
+        ? 'Local quick-cache was compacted — full evidence snapshots remain safely stored in IndexedDB.'
+        : 'Local browser storage was nearly full — older work snapshots were pruned safely. Use Settings → Download JSON Backup regularly.';
       return pruned;
     } catch {
-      this.quotaWarning =
-        'Browser storage quota reached. Changes stay active in memory — please export a JSON backup or connect Cloud Sync.';
+      this.quotaWarning = isIndexedDbAvailable()
+        ? 'Quick-cache quota reached — full state is safely backed up in IndexedDB.'
+        : 'Browser storage quota reached. Changes stay active in memory — please export a JSON backup or connect Cloud Sync.';
       return snapshot;
     }
   }

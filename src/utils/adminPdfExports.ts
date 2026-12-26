@@ -102,9 +102,10 @@ export function exportTermPupilSummaryPdf(data: PupilTermSummaryPdfData): void {
   doc.roundedRect(margin, y, contentW, 25, 2, 2, 'FD');
 
   let headerTextX = margin + 5;
-  if (assets.crestJpg) {
+  if (assets.crestPng) {
     try {
-      doc.addImage(assets.crestJpg, 'JPEG', margin + 4, y + 4.5, 16, 16);
+      const crestFmt = assets.crestPng.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG';
+      doc.addImage(assets.crestPng, crestFmt, margin + 4, y + 4.5, 16, 16);
       headerTextX = margin + 23;
     } catch {
       // Fall back gracefully

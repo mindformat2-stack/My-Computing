@@ -9,6 +9,7 @@ import {
   recordDeviceLock,
   setStoredPupilSessionToken,
 } from '../utils/pupilSessionGuard';
+import { resolveStudentFromFamilyCode } from '../utils/schoolIntelligenceEngine';
 import { getEffectiveDeviceLockMinutes } from '../utils/schoolTimetableEngine';
 
 export type AppRoute =
@@ -20,6 +21,7 @@ export type AppRoute =
       returnTeacherRole?: TeacherRole;
       returnStaffAccount?: StaffAccount;
     }
+  | { kind: 'parent'; studentCode: string }
   | { kind: 'teacher'; role: TeacherRole; staffAccount?: StaffAccount };
 
 const SESSION_STORAGE_KEY = 'mycomputing_session_v1';
@@ -51,7 +53,7 @@ function saveActiveSession(view: AppRoute): void {
   }
 }
 
-function syncUrlHash(route: AppRoute): void {
+function syncUrlHash(route: AppRoute, push = false): void {
   try {
     const currentHash = window.location.hash;
     const prefix =
@@ -59,7 +61,9 @@ function syncUrlHash(route: AppRoute): void {
         ? ''
         : route.kind === 'teacher'
           ? `#/teacher/${route.role}`
-          : `#/pupil/${route.studentCode}`;
+          : route.kind === 'parent'
+            ? `#/parent/${route.studentCode}`
+            : `#/pupil/${route.studentCode}`;
     if (
       prefix &&
       (currentHash === prefix || currentHash.startsWith(`${prefix}/`))
@@ -68,7 +72,11 @@ function syncUrlHash(route: AppRoute): void {
     }
     if (currentHash !== prefix) {
       const cleanBase = `${window.location.pathname}${window.location.search}`;
-      window.history.replaceState(null, '', `${cleanBase}${prefix}`);
+      if (push) {
+        window.history.pushState({ appRouteKind: route.kind }, '', `${cleanBase}${prefix}`);
+      } else {
+        window.history.replaceState({ appRouteKind: route.kind }, '', `${cleanBase}${prefix}`);
+      }
     }
   } catch {
     // Ignore history API errors in restricted frames
@@ -92,6 +100,7 @@ function resolveInitialRoute(): {
   route: AppRoute;
   lockMessage: string | null;
   pendingQrCode: string | null;
+  pendingFamilyCode: string | null;
 } {
   // 1. Check QR quick-login query parameter (?code=<CODE>) and scrub immediately.
   //    Defer actual sign-in to the effect so anti-sharing device locks & server verification always run.
@@ -106,7 +115,12 @@ function resolveInitialRoute(): {
 
       const cleaned = sanitiseLoginCode(rawQrCode);
       if (cleaned) {
-        return { route: { kind: 'login' }, lockMessage: null, pendingQrCode: cleaned };
+        return {
+          route: { kind: 'login' },
+          lockMessage: null,
+          pendingQrCode: cleaned,
+          pendingFamilyCode: null,
+        };
       }
       clearSavedSession();
       return {
@@ -114,10 +128,31 @@ function resolveInitialRoute(): {
         lockMessage:
           'That QR code did not match an active pupil account. Please ask your Computing teacher for your current card.',
         pendingQrCode: null,
+        pendingFamilyCode: null,
       };
     }
   } catch {
     // Ignore URL parsing issues
+  }
+
+  // 1b. Check printed Family QR invite hash (#/parent/<CODE> or #/parent/FAM-<CODE>)
+  try {
+    const rawHash = window.location.hash || '';
+    const parentMatch = /^#\/parent\/([^/?#]+)/i.exec(rawHash);
+    if (parentMatch?.[1]) {
+      const decoded = decodeURIComponent(parentMatch[1]);
+      const cleanedFamily = sanitiseLoginCode(decoded);
+      if (cleanedFamily) {
+        return {
+          route: { kind: 'login' },
+          lockMessage: null,
+          pendingQrCode: null,
+          pendingFamilyCode: cleanedFamily,
+        };
+      }
+    }
+  } catch {
+    // Ignore malformed hash encoding
   }
 
   // 2. Restore short-lived session on F5 reload if still within inactivity window
@@ -142,7 +177,12 @@ function resolveInitialRoute(): {
             staffAccount: saved.staffAccount,
           };
           saveActiveSession(restored);
-          return { route: restored, lockMessage: null, pendingQrCode: null };
+          return {
+            route: restored,
+            lockMessage: null,
+            pendingQrCode: null,
+            pendingFamilyCode: null,
+          };
         }
         if (saved.kind === 'pupil' && typeof saved.studentCode === 'string') {
           const activePupil = snapshot.students.find(
@@ -157,7 +197,27 @@ function resolveInitialRoute(): {
               returnStaffAccount: saved.returnStaffAccount,
             };
             saveActiveSession(restored);
-            return { route: restored, lockMessage: null, pendingQrCode: null };
+            return {
+              route: restored,
+              lockMessage: null,
+              pendingQrCode: null,
+              pendingFamilyCode: null,
+            };
+          }
+        }
+        if (saved.kind === 'parent' && typeof saved.studentCode === 'string') {
+          const activePupil = snapshot.students.find(
+            (s) => s.code === saved.studentCode && s.active
+          );
+          if (activePupil) {
+            const restored: AppRoute = { kind: 'parent', studentCode: activePupil.code };
+            saveActiveSession(restored);
+            return {
+              route: restored,
+              lockMessage: null,
+              pendingQrCode: null,
+              pendingFamilyCode: null,
+            };
           }
         }
       }
@@ -167,7 +227,12 @@ function resolveInitialRoute(): {
     clearSavedSession();
   }
 
-  return { route: { kind: 'login' }, lockMessage: null, pendingQrCode: null };
+  return {
+    route: { kind: 'login' },
+    lockMessage: null,
+    pendingQrCode: null,
+    pendingFamilyCode: null,
+  };
 }
 
 /**
@@ -257,9 +322,43 @@ export function useAppRouter() {
     };
   }, [initial.pendingQrCode]);
 
+  // Verify any #/parent/<CODE> QR invite link locally or via server read-only lookup
+  useEffect(() => {
+    const familyCode = initial.pendingFamilyCode;
+    if (!familyCode) return;
+    let cancelled = false;
+    void (async () => {
+      const snap = dataService.getSnapshot();
+      let matched = resolveStudentFromFamilyCode(familyCode, snap.students);
+      if (!matched) {
+        const res = await apiClient.verifyFamilyCode(familyCode).catch(() => null);
+        if (cancelled) return;
+        if (res?.ok && res.data?.student) {
+          matched = dataService.upsertAuthenticatedPupil(res.data.student);
+        }
+      }
+      if (cancelled) return;
+      if (!matched) {
+        clearSavedSession();
+        setLockMessage(
+          'That Family View link did not match an active pupil account. Please check your child’s family invite card.'
+        );
+        setRoute({ kind: 'login' });
+        return;
+      }
+      const parentRoute: AppRoute = { kind: 'parent', studentCode: matched.code };
+      saveActiveSession(parentRoute);
+      setLockMessage(null);
+      setRoute(parentRoute);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.pendingFamilyCode]);
+
   useEffect(() => {
     saveActiveSession(route);
-    syncUrlHash(route);
+    syncUrlHash(route, route.kind === 'pupil' && Boolean(route.returnToTeacher));
     if (route.kind === 'login') return;
 
     let lastWrite = Date.now();
@@ -272,14 +371,36 @@ export function useAppRouter() {
     };
     const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
     events.forEach((evt) => window.addEventListener(evt, touchSession, { passive: true }));
+
+    // Reconcile browser Back/Forward when returning from Teacher → Pupil Preview
+    const handleHistoryChange = () => {
+      const hash = window.location.hash || '';
+      if (route.kind === 'pupil' && route.returnToTeacher && hash.startsWith('#/teacher/')) {
+        setRoute({
+          kind: 'teacher',
+          role: route.returnTeacherRole ?? 'admin',
+          staffAccount: route.returnStaffAccount,
+        });
+      }
+    };
+    window.addEventListener('popstate', handleHistoryChange);
+    window.addEventListener('hashchange', handleHistoryChange);
+
     return () => {
       events.forEach((evt) => window.removeEventListener(evt, touchSession));
+      window.removeEventListener('popstate', handleHistoryChange);
+      window.removeEventListener('hashchange', handleHistoryChange);
     };
   }, [route]);
 
   const loginPupil = useCallback((student: Student) => {
     setLockMessage(null);
     setRoute({ kind: 'pupil', studentCode: student.code });
+  }, []);
+
+  const loginParent = useCallback((student: Student) => {
+    setLockMessage(null);
+    setRoute({ kind: 'parent', studentCode: student.code });
   }, []);
 
   const loginTeacher = useCallback((role: TeacherRole, staffAccount?: StaffAccount) => {
@@ -321,6 +442,7 @@ export function useAppRouter() {
     route,
     lockMessage,
     loginPupil,
+    loginParent,
     loginTeacher,
     previewPupilFromTeacher,
     returnToTeacher,

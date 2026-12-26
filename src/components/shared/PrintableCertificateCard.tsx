@@ -1,8 +1,8 @@
 import { Award } from 'lucide-react';
 import { useState } from 'react';
+import type { CertificateProgressMetric } from '../../utils/houseStyleCertificatePdf';
+import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import {
-  EducatorAttribution,
-  FourStrandBar,
   LogicPrismLogo,
   SCHOOL_INFO,
   STRAND_PALETTE,
@@ -12,12 +12,16 @@ export interface CertificateSpec {
   recipientName: string;
   className: string;
   yearGroup: string;
-  categoryLabel: string; // e.g., "Computing Excellence Award"
+  categoryLabel: string; // e.g., "Certificate of Achievement" or "Annual Computing Progress Certificate"
   awardTitle: string; // e.g., "Computing Star of the Week" or "Level 5: Logic Builder"
   citation: string;
   dateLabel: string;
   signedBy?: string;
+  roleTitle?: string;
   metaLine?: string; // e.g., "650 XP · 7 Badges Unlocked"
+  attainmentBand?: string;
+  progressMetrics?: CertificateProgressMetric[];
+  certificateRef?: string;
 }
 
 interface PrintableCertificateCardProps {
@@ -31,6 +35,14 @@ export function PrintableCertificateCard({
 }: PrintableCertificateCardProps) {
   const [sealFailed, setSealFailed] = useState(false);
 
+  const formalHeading = spec.categoryLabel.toLowerCase().includes('certificate')
+    ? spec.categoryLabel
+    : 'Certificate of Achievement';
+
+  const hasMetrics = Array.isArray(spec.progressMetrics) && spec.progressMetrics.length > 0;
+  const signerName = spec.signedBy || SCHOOL_INFO.teacherName;
+  const signerRole = spec.roleTitle || 'KS2 Computing Specialist';
+
   return (
     <article
       data-cert-recipient={spec.recipientName}
@@ -40,168 +52,264 @@ export function PrintableCertificateCard({
       data-cert-title={spec.awardTitle}
       data-cert-citation={spec.citation}
       data-cert-date={spec.dateLabel}
-      data-cert-signed-by={spec.signedBy || SCHOOL_INFO.teacherName}
+      data-cert-signed-by={signerName}
+      data-cert-role={signerRole}
       data-cert-meta={spec.metaLine || ''}
-      className={`print-certificate-page relative overflow-hidden rounded-2xl border-2 border-[#111827]/20 bg-[#F7F6F2] text-[#111827] shadow-sm ${
+      data-cert-band={spec.attainmentBand || ''}
+      data-cert-ref={spec.certificateRef || ''}
+      data-cert-metrics={hasMetrics ? JSON.stringify(spec.progressMetrics) : ''}
+      className={`print-certificate-page relative overflow-hidden rounded-2xl border-2 border-[#1A3DA0]/25 bg-[#F7F6F2] text-[#111827] shadow-sm ${
         compactPreview ? 'p-3 sm:p-4' : 'p-4 sm:p-6'
       }`}
     >
-      {/* Pure White Main Certificate Sheet */}
-      <div className="relative overflow-hidden rounded-xl border-2 border-[#111827]/85 bg-white shadow-xs">
-        {/* Full-Width Four-Strand Crown Bar */}
-        <div className="grid grid-cols-4 h-2.5 w-full" aria-hidden="true">
+      {/* Pure White Formal Diploma Sheet with Deep Cobalt Navy Outer Frame */}
+      <div className="relative overflow-hidden rounded-lg border-[3px] border-[#1A3DA0] bg-white shadow-xs">
+        {/* Full-Width Four-Strand Crown Ribbon */}
+        <div className="grid grid-cols-4 h-2 w-full" aria-hidden="true">
           <span className="bg-[#2554D4]" />
           <span className="bg-[#E04E32]" />
           <span className="bg-[#0F8B6D]" />
           <span className="bg-[#D98A16]" />
         </div>
 
-        {/* Inner Swiss-Bauhaus Academic Frame */}
-        <div className={compactPreview ? 'p-4 sm:p-6' : 'p-5 sm:p-8'}>
-          <div className="relative rounded-xl border border-[#111827]/15 bg-white p-5 sm:p-7">
-            {/* 4 Thick House-Style Geometric Corner Brackets */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-2 left-2 h-5 w-5 border-t-[3px] border-l-[3px] border-[#2554D4]"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-2 right-2 h-5 w-5 border-t-[3px] border-r-[3px] border-[#E04E32]"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-2 left-2 h-5 w-5 border-b-[3px] border-l-[3px] border-[#0F8B6D]"
-            />
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute right-2 bottom-2 h-5 w-5 border-r-[3px] border-b-[3px] border-[#D98A16]"
-            />
+        {/* Double Formal Gold Inner Border Frame */}
+        <div className={compactPreview ? 'p-3 sm:p-5' : 'p-4 sm:p-6'}>
+          <div className="relative border-2 border-[#D98A16]/85 p-1.5">
+            <div className="relative border border-slate-300/80 bg-white px-5 py-6 sm:px-9 sm:py-7">
+              {/* Four-Strand Formal Corner Ornaments */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1.5 left-1.5 h-5 w-5 border-t-[3px] border-l-[3px] border-[#2554D4]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1.5 right-1.5 h-5 w-5 border-t-[3px] border-r-[3px] border-[#E04E32]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-1.5 left-1.5 h-5 w-5 border-b-[3px] border-l-[3px] border-[#0F8B6D]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-1.5 bottom-1.5 h-5 w-5 border-r-[3px] border-b-[3px] border-[#D98A16]"
+              />
 
-            {/* Header Row: Logic Prism + School Brand + Award Category */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#111827]/12 pb-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <LogicPrismLogo size="md" />
-                <div className="min-w-0">
-                  <div className="flex items-baseline gap-2 flex-wrap">
-                    <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#111827]">
+              {/* Top Register: MyComputing Emblem | Centred Official Crest | Cohort & Year */}
+              <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-3">
+                <div className="flex items-center justify-center gap-2.5 sm:justify-start min-w-0">
+                  <LogicPrismLogo size="sm" />
+                  <div className="min-w-0 text-left">
+                    <span className="block font-display text-sm font-extrabold tracking-tight text-[#111827]">
                       {SCHOOL_INFO.platformName}
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-[#475467]">
-                      {SCHOOL_INFO.tagline}
+                    <span className="block font-mono text-[9.5px] font-bold tracking-wider text-[#475467] uppercase">
+                      Think · Code · Create
                     </span>
                   </div>
-                  <p className="mt-0.5 text-xs sm:text-[13px] font-bold text-[#111827] break-words">
-                    {SCHOOL_INFO.schoolName}
+                </div>
+
+                {/* Centred Official School Crest */}
+                <div className="flex items-center justify-center gap-3">
+                  <span className="hidden h-px flex-1 bg-[#D98A16]/70 sm:block" aria-hidden="true" />
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center">
+                    {!sealFailed ? (
+                      <img
+                        src={SCHOOL_INFO.schoolCrestUrl}
+                        alt="Newton International School West Bay Official Crest"
+                        onError={() => setSealFailed(true)}
+                        className="h-full w-full object-contain drop-shadow-[0_2px_4px_rgba(17,24,39,0.12)]"
+                      />
+                    ) : (
+                      <Award className="h-10 w-10 text-[#D98A16]" />
+                    )}
+                  </div>
+                  <span className="hidden h-px flex-1 bg-[#D98A16]/70 sm:block" aria-hidden="true" />
+                </div>
+
+                <div className="text-center sm:text-right">
+                  <p className="font-mono text-[11px] font-bold tracking-wider text-[#1A3DA0] uppercase tabular-nums">
+                    {spec.yearGroup}
+                    {spec.className ? ` · Class ${spec.className}` : ''}
+                  </p>
+                  <p className="mt-0.5 font-mono text-[10px] font-medium text-[#475467]">
+                    {spec.certificateRef || 'Academic Year 2026–2027'}
                   </p>
                 </div>
               </div>
 
-              <div className="text-right">
-                <p className="font-mono text-[11px] font-bold tracking-wider text-[#2554D4] uppercase">
-                  {spec.categoryLabel}
+              {/* Ceremonial School & Diploma Masthead */}
+              <div className="mt-3 text-center">
+                <p className="text-[11px] font-extrabold tracking-[0.16em] text-[#1A3DA0] uppercase">
+                  {SCHOOL_INFO.schoolName} · Doha, Qatar
                 </p>
-                <p className="mt-0.5 font-mono text-xs font-medium text-[#475467] tabular-nums">
-                  {spec.yearGroup} · Class {spec.className}
+                <p className="mt-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[#475467] uppercase">
+                  Key Stage 2 Computing Department
                 </p>
+                <h2
+                  className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-wide text-[#111827] uppercase"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  {formalHeading}
+                </h2>
+                <div className="mx-auto mt-2 flex max-w-xs items-center justify-center gap-2" aria-hidden="true">
+                  <span className="h-[1.5px] flex-1 bg-[#D98A16]" />
+                  <span className="h-2 w-2 rotate-45 bg-[#1A3DA0]" />
+                  <span className="h-[1.5px] flex-1 bg-[#D98A16]" />
+                </div>
               </div>
-            </div>
 
-            {/* Main Body + Official Crest Medallion */}
-            <div className="mt-6 grid grid-cols-1 items-center gap-6 sm:grid-cols-[1fr_auto]">
-              <div className="space-y-3 text-center sm:text-left min-w-0">
-                <p className="font-mono text-[11px] font-bold tracking-[0.14em] text-[#475467] uppercase">
-                  Certificate of Computing Achievement
-                </p>
-                <p className="text-sm font-medium text-[#475467]">
+              {/* Recipient Presentation Block */}
+              <div className="mt-4 text-center space-y-2.5">
+                <p
+                  className="text-base italic text-[#475467]"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
                   This certificate is proudly presented to
                 </p>
-                <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#111827] leading-tight">
-                  {spec.recipientName}
-                </h2>
-                <div className="inline-block border-t-[3px] border-b border-t-[#2554D4] border-b-[#111827]/20 py-2">
-                  <p className="font-display text-lg sm:text-xl font-extrabold text-[#2554D4]">
-                    {spec.awardTitle}
-                  </p>
+
+                <div className="inline-block max-w-full border-b-2 border-[#D98A16] px-4 pb-1">
+                  <h3
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1A3DA0] leading-tight break-words"
+                    style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                  >
+                    {spec.recipientName}
+                  </h3>
                 </div>
 
-                {/* Warm Drafting Paper Citation Box */}
-                <div className="rounded-xl border border-[#111827]/12 border-l-4 border-l-[#0F8B6D] bg-[#F7F6F2] px-4 py-3 text-left space-y-1.5">
-                  <p className="text-sm leading-relaxed text-[#111827]">{spec.citation}</p>
+                <p className="text-xs font-extrabold tracking-wide text-[#0B6650]">
+                  {spec.yearGroup}
+                  {spec.className ? ` · Class ${spec.className}` : ''}
+                  {spec.attainmentBand ? ` · Attainment Band: ${spec.attainmentBand}` : ''}
+                </p>
+
+                <div className="pt-1">
+                  <span className="inline-block rounded-lg border border-[#2554D4]/50 bg-[#EEF3FF] px-4 py-1.5 font-display text-sm sm:text-base font-extrabold text-[#1A3DA0]">
+                    {spec.awardTitle}
+                  </span>
+                </div>
+
+                <p
+                  className="mx-auto max-w-2xl text-sm sm:text-[15px] leading-relaxed text-slate-800"
+                  style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                >
+                  {spec.citation}
+                </p>
+              </div>
+
+              {/* Structured Honours Summary Table (Annual Progress) OR Four-Strand Curriculum Strip */}
+              {hasMetrics && spec.progressMetrics ? (
+                <div className="mx-auto mt-5 max-w-2xl overflow-hidden rounded-lg border border-blue-200">
+                  <div
+                    className="grid divide-x divide-blue-200 text-center"
+                    style={{
+                      gridTemplateColumns: `repeat(${Math.min(6, spec.progressMetrics.length)}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {spec.progressMetrics.slice(0, 6).map((m) => {
+                      const valCls =
+                        m.accent === 'emerald'
+                          ? 'text-[#0B6650]'
+                          : m.accent === 'marigold'
+                            ? 'text-[#9A5D0A]'
+                            : m.accent === 'vermilion'
+                              ? 'text-[#B2361F]'
+                              : m.accent === 'cobalt'
+                                ? 'text-[#1A3DA0]'
+                                : 'text-[#111827]';
+                      return (
+                        <div key={m.label} className="min-w-0">
+                          <div className="bg-[#EEF3FF] px-2 py-1.5 text-[10px] font-extrabold text-[#1A3DA0] border-b border-blue-200 truncate">
+                            {m.label}
+                          </div>
+                          <div className={`bg-white px-2 py-2 font-mono text-sm font-black tabular-nums ${valCls}`}>
+                            {m.value}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 space-y-2.5">
                   {spec.metaLine && (
-                    <p className="font-mono text-[11px] font-semibold text-[#475467] tabular-nums">
+                    <p className="text-center font-mono text-[11px] font-bold text-[#475467] tabular-nums">
                       {spec.metaLine}
                     </p>
                   )}
+                  <div className="mx-auto grid max-w-2xl grid-cols-2 gap-2 sm:grid-cols-4">
+                    {Object.values(STRAND_PALETTE).map((strand) => (
+                      <div
+                        key={strand.name}
+                        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-[#F7F6F2] px-2.5 py-1.5 min-w-0"
+                      >
+                        <span
+                          className="h-2.5 w-2.5 rounded-[3px] shrink-0"
+                          style={{ backgroundColor: strand.hex }}
+                          aria-hidden="true"
+                        />
+                        <span className="text-[10px] font-bold text-[#111827] truncate">
+                          {strand.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              {/* Official NIS West Bay Transparent Crest Medallion */}
-              <div className="mx-auto flex flex-col items-center justify-center rounded-2xl border-2 border-[#D98A16]/70 bg-[#F7F6F2] p-3.5 sm:mx-0 w-40 shrink-0">
-                <div className="flex h-28 w-28 items-center justify-center bg-transparent p-1">
-                  {!sealFailed ? (
-                    <img
-                      src={SCHOOL_INFO.schoolCrestUrl}
-                      alt="Newton International School West Bay Official Crest"
-                      onError={() => setSealFailed(true)}
-                      className="h-full w-full object-contain drop-shadow-[0_2px_4px_rgba(17,24,39,0.12)]"
-                    />
-                  ) : (
-                    <div className="flex flex-col items-center justify-center text-[#111827]">
-                      <Award className="h-10 w-10 text-[#D98A16]" />
-                      <span className="mt-1 font-mono text-[10px] font-bold uppercase">NIS Crest</span>
+              {/* Ceremonial 3-Column Footer: Signature | Embossed Gold Seal | Date */}
+              <div className="mt-6 grid grid-cols-1 items-center gap-5 border-t border-slate-200 pt-5 sm:grid-cols-3">
+                <div className="text-center">
+                  <p
+                    className="text-2xl font-bold italic text-[#111827] leading-none"
+                    style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                  >
+                    {signerName}
+                  </p>
+                  <div className="mx-auto mt-1.5 h-px w-40 bg-[#1A3DA0]/70" />
+                  <p className="mt-1.5 text-xs font-extrabold text-[#111827]">{signerName}</p>
+                  <p className="font-mono text-[10px] text-[#475467]">{signerRole}</p>
+                </div>
+
+                {/* Official Gold Embossed Department Seal */}
+                <div className="flex justify-center">
+                  <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full border-[3px] border-[#D98A16] bg-[#FFF8EB] p-1 text-center shadow-xs">
+                    <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-[#1A3DA0]/70 px-1.5">
+                      <span className="font-mono text-[7px] font-bold uppercase tracking-wider text-[#9A5D0A]">
+                        Official Seal
+                      </span>
+                      <span
+                        className="mt-0.5 text-[10px] font-bold text-[#1A3DA0] leading-tight"
+                        style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                      >
+                        NIS WEST BAY
+                      </span>
+                      <span className="text-[7px] font-extrabold text-[#0B6650] uppercase tracking-wide">
+                        KS2 Computing
+                      </span>
+                      <span className="font-mono text-[7px] font-bold text-[#9A5D0A]">
+                        2026–2027
+                      </span>
                     </div>
-                  )}
+                  </div>
                 </div>
-                <FourStrandBar className="mt-2.5 w-24" heightClass="h-[2.5px]" />
-                <span className="mt-1.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-[#475467]">
-                  Official School Seal
-                </span>
-              </div>
-            </div>
 
-            {/* Four-Strand Mini Spectrum Graphic Strip */}
-            <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {Object.values(STRAND_PALETTE).map((strand) => (
-                <div
-                  key={strand.name}
-                  className="flex items-center gap-2 rounded-lg border border-[#111827]/10 bg-[#F7F6F2] px-2.5 py-1.5 min-w-0"
-                >
-                  <span
-                    className="h-2.5 w-2.5 rounded-[3px] shrink-0"
-                    style={{ backgroundColor: strand.hex }}
-                    aria-hidden="true"
-                  />
-                  <span className="text-[10.5px] font-bold text-[#111827] truncate">
-                    {strand.name}
-                  </span>
+                <div className="text-center">
+                  <p
+                    className="text-lg font-bold text-[#111827] leading-none tabular-nums"
+                    style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
+                  >
+                    {spec.dateLabel}
+                  </p>
+                  <div className="mx-auto mt-2 h-px w-40 bg-[#1A3DA0]/70" />
+                  <p className="mt-1.5 text-xs font-extrabold text-[#111827]">Date Awarded</p>
+                  <p className="font-mono text-[10px] text-[#475467]">Academic Year 2026–2027</p>
                 </div>
-              ))}
-            </div>
-
-            {/* Institutional Footer Signature Row */}
-            <div className="mt-6 grid grid-cols-2 items-end gap-4 border-t border-[#111827]/12 pt-4 text-xs sm:grid-cols-3">
-              <div>
-                <EducatorAttribution
-                  compact
-                  teacherName={spec.signedBy || SCHOOL_INFO.teacherName}
-                  roleTitle={SCHOOL_INFO.teacherRole}
-                />
               </div>
 
-              <div className="hidden text-center sm:block">
-                <p className="font-bold text-[#111827] break-words">
-                  {SCHOOL_INFO.schoolName}
-                </p>
-                <p className="mt-0.5 font-mono text-[10.5px] text-[#475467]">
-                  mycomputing.ai.studio · Academic Year 2026–2027
-                </p>
-              </div>
-
-              <div className="text-right">
-                <p className="font-mono font-bold text-[#111827] tabular-nums">{spec.dateLabel}</p>
-                <div className="mt-1 ml-auto h-px w-32 bg-[#111827]/25" />
-                <p className="mt-1 text-[#475467]">Date Awarded</p>
-              </div>
+              {/* Archival Micro-Footer */}
+              <p className="mt-4 text-center text-[9.5px] font-medium text-slate-500">
+                {SCHOOL_INFO.schoolName} · mycomputing.ai.studio · {IP_COPYRIGHT.shortNotice}
+              </p>
             </div>
           </div>
         </div>

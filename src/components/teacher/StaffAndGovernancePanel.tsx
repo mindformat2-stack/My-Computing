@@ -158,7 +158,9 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           displayName: cleanName,
         });
         provisionedUid = created.uid;
-        authStatusNote = ' Firebase Email + Password login created immediately!';
+        authStatusNote = created.verificationSent
+          ? ' Firebase login created & verification email sent — ask the teacher to verify their inbox before signing in.'
+          : ' Firebase Email + Password login created (ask the teacher to verify their email via the Sign In panel).';
       } catch (err) {
         const m = err instanceof Error ? err.message : '';
         if (m.includes('email-already-in-use')) {

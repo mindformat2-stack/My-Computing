@@ -39,6 +39,7 @@ import {
 import { printHtmlDocument } from '../../utils/printHelper';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { PrismSelect } from '../shared/PrismSelect';
+import { OnlineExamPublisherPanel } from './OnlineExamPublisherPanel';
 
 interface ExamGeneratorTabProps {
   teacherName: string;
@@ -826,6 +827,9 @@ export function ExamGeneratorTab({
           </div>
         )}
       </section>
+
+      {/* In-App Auto-Graded Online Exams & Baseline Progress Delta */}
+      <OnlineExamPublisherPanel teacherName={teacherName} />
     </div>
   );
 }

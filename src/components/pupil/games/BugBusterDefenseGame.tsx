@@ -183,7 +183,7 @@ const CYBER_FLY_TYPES: Record<CyberFlyTier, CyberFlyConfig> = {
     imgFilter: 'hue-rotate(-18deg) saturate(2.2) contrast(1.15)',
     wingColor: '#FB7185',
     boltColor: '#F43F5E',
-    hpBarClass: 'from-[#FFF1EE]0 via-amber-400 to-amber-300',
+    hpBarClass: 'from-[#E04E32] via-amber-400 to-amber-300',
     badgeClass: 'bg-[#E04E32] text-white',
     attackStyleLabel: 'Overload Beam (-34 HP) · -3 Core Breach!',
   },
@@ -212,13 +212,13 @@ function getWaveStageInfo(wave: number): {
     return {
       label: 'Wave 3 · Hard',
       tier: 'core',
-      badgeClass: 'border-blue-300 bg-[#EEF3FF]0/20 text-blue-200',
+      badgeClass: 'border-blue-300 bg-[#2554D4]/30 text-blue-100',
     };
   }
   return {
     label: `Wave ${wave} · Expert`,
     tier: 'stretch',
-    badgeClass: 'border-red-400 bg-[#FFF1EE]0/25 text-red-100',
+    badgeClass: 'border-red-400 bg-[#E04E32]/30 text-red-100',
   };
 }
 
@@ -900,8 +900,8 @@ export function BugBusterDefenseGame({
           {/* Turret Build Selector + Energy Recharge */}
           <div className="lg:col-span-8 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/60 bg-amber-500/15 px-3 py-2 font-mono text-xs font-black text-amber-200">
-                <Zap className="h-4 w-4 text-amber-300" />
+              <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#D98A16] bg-slate-900 px-3 py-2 font-mono text-xs font-black text-amber-300 shadow-xs">
+                <Zap className="h-4 w-4 text-[#D98A16]" />
                 {energy} Energy
               </span>
 
@@ -910,8 +910,8 @@ export function BugBusterDefenseGame({
                 onClick={() => setSelectedKind('laser')}
                 className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-all ${
                   selectedKind === 'laser'
-                    ? 'border-emerald-400 bg-emerald-500/25 text-white shadow-[0_0_16px_rgba(56,189,248,0.4)]'
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-500/60'
+                    ? 'border-[#0F8B6D] bg-[#0B6650] text-white shadow-[0_0_16px_rgba(15,139,109,0.45)]'
+                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-emerald-400'
                 }`}
               >
                 <Crosshair className="h-3.5 w-3.5 text-emerald-300" />
@@ -923,11 +923,11 @@ export function BugBusterDefenseGame({
                 onClick={() => setSelectedKind('firewall')}
                 className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-all ${
                   selectedKind === 'firewall'
-                    ? 'border-emerald-400 bg-emerald-500/25 text-white shadow-[0_0_16px_rgba(52,211,153,0.4)]'
-                    : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-emerald-500/60'
+                    ? 'border-[#2554D4] bg-[#1A3DA0] text-white shadow-[0_0_16px_rgba(37,84,212,0.45)]'
+                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-blue-400'
                 }`}
               >
-                <Shield className="h-3.5 w-3.5 text-emerald-300" />
+                <Shield className="h-3.5 w-3.5 text-blue-300" />
                 Shield Piercer (35⚡)
               </button>
             </div>
@@ -937,10 +937,10 @@ export function BugBusterDefenseGame({
                 type="button"
                 disabled={!running || gameOver || empCooldown > 0}
                 onClick={triggerEmpWave}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-emerald-400/70 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-100 hover:bg-emerald-500/35 disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#2554D4] bg-[#1A3DA0] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#2554D4] disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-300 disabled:opacity-80"
                 title="Fire EMP Wave (Spacebar) to stun & push back all bugs"
               >
-                <Zap className="h-3.5 w-3.5 text-emerald-300" />
+                <Zap className="h-3.5 w-3.5 text-amber-300" />
                 <span>{empCooldown > 0 ? `EMP (${empCooldown}s)` : 'EMP Pulse (Space)'}</span>
               </button>
               <button
@@ -1078,10 +1078,10 @@ export function BugBusterDefenseGame({
                         className={`group absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-20 w-16 sm:w-20 flex-col items-center justify-center rounded-2xl border-2 transition-all ${
                           tower
                             ? tower.hitFlash
-                              ? 'border-red-400 bg-[#FFF1EE]0/35 shadow-[0_0_22px_rgba(244,63,94,0.85)] scale-95'
+                              ? 'border-red-400 bg-[#E04E32]/35 shadow-[0_0_22px_rgba(224,78,50,0.85)] scale-95'
                               : tower.kind === 'firewall'
-                                ? 'border-emerald-400 bg-emerald-950/80 shadow-[0_0_16px_rgba(52,211,153,0.45)]'
-                                : 'border-emerald-400 bg-blue-950/80 shadow-[0_0_16px_rgba(56,189,248,0.45)]'
+                                ? 'border-emerald-400 bg-emerald-950/80 shadow-[0_0_16px_rgba(15,139,109,0.45)]'
+                                : 'border-emerald-400 bg-blue-950/80 shadow-[0_0_16px_rgba(37,84,212,0.45)]'
                             : 'border-dashed border-emerald-400/35 bg-slate-900/45 hover:border-emerald-300 hover:bg-emerald-500/15'
                         }`}
                       >
@@ -1102,7 +1102,7 @@ export function BugBusterDefenseGame({
                               <div
                                 className={`h-full rounded-full transition-all ${
                                   hpPct <= 35
-                                    ? 'bg-[#FFF1EE]0'
+                                    ? 'bg-[#E04E32]'
                                     : hpPct <= 65
                                       ? 'bg-amber-400'
                                       : 'bg-emerald-400'
@@ -1228,7 +1228,7 @@ export function BugBusterDefenseGame({
           {gameOver && (
             <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#4A1208]/88 p-4 backdrop-blur-sm">
               <div className="max-w-md w-full rounded-3xl border-[3px] border-red-500 bg-slate-950/95 p-6 text-center space-y-4 shadow-[0_0_60px_rgba(244,63,94,0.6)]">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF1EE]0/20 border-2 border-red-400 text-red-400">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E04E32]/20 border-2 border-red-400 text-red-400">
                   <AlertTriangle className="h-8 w-8" />
                 </div>
                 <div>

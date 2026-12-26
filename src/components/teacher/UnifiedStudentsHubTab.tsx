@@ -2,6 +2,7 @@ import {
   Activity,
   ArrowRightLeft,
   Award,
+  BookOpen,
   KeyRound,
   LayoutGrid,
   MessageSquareHeart,
@@ -38,20 +39,48 @@ const PupilActivityLogsPanel = lazy(() =>
 const TeacherAdminHubTab = lazy(() =>
   import('./TeacherAdminHubTab').then((m) => ({ default: m.TeacherAdminHubTab }))
 );
+const HomeworkTrackerPanel = lazy(() =>
+  import('./HomeworkTrackerPanel').then((m) => ({ default: m.HomeworkTrackerPanel }))
+);
+const InterventionGroupBuilderPanel = lazy(() =>
+  import('./InterventionGroupBuilderPanel').then((m) => ({
+    default: m.InterventionGroupBuilderPanel,
+  }))
+);
+
+const SendPassportManagerPanel = lazy(() =>
+  import('./SendPassportManagerPanel').then((m) => ({
+    default: m.SendPassportManagerPanel,
+  }))
+);
+const CoverTeacherPackPanel = lazy(() =>
+  import('./CoverTeacherPackPanel').then((m) => ({
+    default: m.CoverTeacherPackPanel,
+  }))
+);
+const Ks2TransitionPassportPanel = lazy(() =>
+  import('./Ks2TransitionPassportPanel').then((m) => ({
+    default: m.Ks2TransitionPassportPanel,
+  }))
+);
 
 export type StudentsHubSubTab =
   | 'roster'
   | 'manage'
+  | 'send'
+  | 'transition'
+  | 'homework'
   | 'codes'
   | 'seating'
   | 'behaviour'
   | 'stars'
   | 'logs';
 
-type StudentsMainGroup = 'class-list' | 'codes-seating' | 'behaviour-stars' | 'logs';
+type StudentsMainGroup = 'class-list' | 'homework' | 'codes-seating' | 'behaviour-stars' | 'logs';
 
 function mapSubTabToGroup(tab: StudentsHubSubTab): StudentsMainGroup {
-  if (tab === 'roster' || tab === 'manage') return 'class-list';
+  if (tab === 'roster' || tab === 'manage' || tab === 'send' || tab === 'transition') return 'class-list';
+  if (tab === 'homework') return 'homework';
   if (tab === 'codes' || tab === 'seating') return 'codes-seating';
   if (tab === 'behaviour' || tab === 'stars') return 'behaviour-stars';
   return 'logs';
@@ -73,6 +102,7 @@ const MAIN_GROUPS: Array<{
   icon: typeof Users;
 }> = [
   { id: 'class-list', defaultSub: 'roster', label: 'Class List', icon: Users },
+  { id: 'homework', defaultSub: 'homework', label: 'Homework', icon: BookOpen },
   { id: 'codes-seating', defaultSub: 'codes', label: 'Codes & Seating', icon: KeyRound },
   { id: 'behaviour-stars', defaultSub: 'behaviour', label: 'Behaviour & Stars', icon: MessageSquareHeart },
   { id: 'logs', defaultSub: 'logs', label: 'Activity Logs', icon: Activity },
@@ -267,6 +297,30 @@ export function UnifiedStudentsHubTab({
             >
               <ArrowRightLeft className="h-3.5 w-3.5" />
               <span>Add, Move &amp; Promote</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('send')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'send'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <UserCheck className="h-3.5 w-3.5" />
+              <span>SEND / EAL Passports ({Object.keys(db.settings.schedule.sendPassports ?? {}).length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('transition')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+                subTab === 'transition'
+                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+            >
+              <BookOpen className="h-3.5 w-3.5" />
+              <span>Year 6 → 7 Passports</span>
             </button>
           </div>
         )}
@@ -512,7 +566,16 @@ export function UnifiedStudentsHubTab({
           </section>
         )}
 
-        {subTab === 'seating' && <LabSeatingPlanPanel />}
+        {subTab === 'send' && <SendPassportManagerPanel actorName={actorName} />}
+        {subTab === 'transition' && <Ks2TransitionPassportPanel actorName={actorName} />}
+        {subTab === 'homework' && <HomeworkTrackerPanel teacherName={actorName} />}
+        {subTab === 'seating' && (
+          <div className="space-y-5">
+            <CoverTeacherPackPanel />
+            <InterventionGroupBuilderPanel onOpenStudentProfile={onOpenStudentProfile} />
+            <LabSeatingPlanPanel />
+          </div>
+        )}
         {subTab === 'behaviour' && <BehaviourAndFeedbackHub />}
         {subTab === 'stars' && <TeacherAdminHubTab />}
         {subTab === 'logs' && (

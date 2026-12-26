@@ -23,6 +23,7 @@ import {
   BEHAVIOUR_LEVEL_META,
   suggestLessonFeedback,
 } from '../../utils/smartAutomationEngine';
+import { toSafeResourceHref } from '../../utils/urlSafety';
 import type { ClassroomTimerController } from './LuxuryClassroomTimer';
 
 interface LiveLabCockpitPanelProps {
@@ -438,9 +439,9 @@ export function MarkingGalleryAndGroupsPanel({
                           ? ` (${(sub.fileSizeBytes / 1024).toFixed(0)} KB)`
                           : ''}
                       </span>
-                      {sub.fileDriveUrl && (
+                      {toSafeResourceHref(sub.fileDriveUrl) && (
                         <a
-                          href={sub.fileDriveUrl}
+                          href={toSafeResourceHref(sub.fileDriveUrl)!}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="rounded-lg bg-[#2554D4] px-2.5 py-1 font-extrabold text-white hover:bg-[#1A3DA0] shrink-0"

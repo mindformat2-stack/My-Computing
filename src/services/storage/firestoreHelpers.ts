@@ -60,6 +60,33 @@ export function sanitiseScheduleForCloudDoc(schedule: ScheduleSettings): Record<
     arcadeHouseClaimsByDay: _ac,
     pupilActivityLogs: _pal,
     agentActionLogs: _aal,
+    homeworkAssignments: _hwa,
+    publishedOnlineExams: _poe,
+    onlineExamAttempts: _oea,
+    parentReceipts: _pr,
+    showcaseItems: _sci,
+    longitudinalSnapshots: _lsn,
+    recycleBin: _rb,
+    catchUpCompletions: _cuc,
+    parentNotices: _pn,
+    esafetyPledges: _ep,
+    qaRecords: _qar,
+    voiceNotes: _vn,
+    sendPassports: _spass,
+    typingProgress: _tprog,
+    itHelpdeskTickets: _itt,
+    labAssetInventory: _lai,
+    rolloverHistory: _roh,
+    governorBriefings: _gbf,
+    showcaseCritiques: _scr,
+    ukcisRecords: _ukc,
+    staffCpdLogs: _cpd,
+    edtechGovernanceRegister: _edt,
+    digitalLeaders: _dgl,
+    bebrasProgress: _beb,
+    crossCurricularMaps: _ccm,
+    coverPin: _cp,
+    sltPin: _sp,
     ...lightweightSchedule
   } = schedule;
   return deepStripUndefinedValue(lightweightSchedule) as Record<string, unknown>;
@@ -83,6 +110,60 @@ export function mergeByKey<T>(
     const k = getKey(item);
     if (k) merged.set(k, item);
   }
+  const values = Array.from(merged.values());
+  return typeof maxItems === 'number' ? values.slice(0, maxItems) : values;
+}
+
+/**
+ * Tombstone-aware cloud reconciliation:
+ * - Filters out items explicitly deleted locally (tombstonedKeys) so stale snapshots never resurrect them.
+ * - When the cloud snapshot is complete (not capped by query limit), removes items that were previously
+ *   observed in the cloud (previouslyKnownCloudKeys) if they are no longer present in the cloud snapshot,
+ *   while preserving unsynced offline-only local items.
+ */
+export function reconcileCloudList<T>(params: {
+  localItems: readonly T[];
+  cloudItems: readonly T[];
+  getKey: (item: T) => string;
+  tombstonedKeys?: ReadonlySet<string>;
+  previouslyKnownCloudKeys?: ReadonlySet<string>;
+  snapshotComplete?: boolean;
+  maxItems?: number;
+}): T[] {
+  const {
+    localItems,
+    cloudItems,
+    getKey,
+    tombstonedKeys,
+    previouslyKnownCloudKeys,
+    snapshotComplete = false,
+    maxItems,
+  } = params;
+
+  const cloudKeysNow = new Set<string>();
+  const merged = new Map<string, T>();
+
+  for (const item of cloudItems) {
+    const k = getKey(item);
+    if (!k) continue;
+    cloudKeysNow.add(k);
+    if (tombstonedKeys?.has(k)) continue;
+    merged.set(k, item);
+  }
+
+  for (const item of localItems) {
+    const k = getKey(item);
+    if (!k) continue;
+    if (tombstonedKeys?.has(k)) continue;
+    if (merged.has(k)) continue;
+    // If the cloud snapshot returned the full collection and this item used to exist in cloud
+    // but is now missing from cloud, another device deleted it — do not resurrect it.
+    if (snapshotComplete && previouslyKnownCloudKeys?.has(k) && !cloudKeysNow.has(k)) {
+      continue;
+    }
+    merged.set(k, item);
+  }
+
   const values = Array.from(merged.values());
   return typeof maxItems === 'number' ? values.slice(0, maxItems) : values;
 }
@@ -179,6 +260,38 @@ export function mergeScheduleFromCloud(
       cloudSchedule.arcadeHouseClaimsByDay ?? localSchedule.arcadeHouseClaimsByDay ?? {},
     pupilActivityLogs: cloudSchedule.pupilActivityLogs ?? localSchedule.pupilActivityLogs ?? [],
     agentActionLogs: cloudSchedule.agentActionLogs ?? localSchedule.agentActionLogs ?? [],
+    homeworkAssignments:
+      cloudSchedule.homeworkAssignments ?? localSchedule.homeworkAssignments ?? [],
+    publishedOnlineExams:
+      cloudSchedule.publishedOnlineExams ?? localSchedule.publishedOnlineExams ?? [],
+    onlineExamAttempts:
+      cloudSchedule.onlineExamAttempts ?? localSchedule.onlineExamAttempts ?? [],
+    parentReceipts: cloudSchedule.parentReceipts ?? localSchedule.parentReceipts ?? [],
+    showcaseItems: cloudSchedule.showcaseItems ?? localSchedule.showcaseItems ?? [],
+    longitudinalSnapshots:
+      cloudSchedule.longitudinalSnapshots ?? localSchedule.longitudinalSnapshots ?? [],
+    recycleBin: cloudSchedule.recycleBin ?? localSchedule.recycleBin ?? [],
+    catchUpCompletions:
+      cloudSchedule.catchUpCompletions ?? localSchedule.catchUpCompletions ?? [],
+    parentNotices: cloudSchedule.parentNotices ?? localSchedule.parentNotices ?? [],
+    esafetyPledges: cloudSchedule.esafetyPledges ?? localSchedule.esafetyPledges ?? [],
+    qaRecords: cloudSchedule.qaRecords ?? localSchedule.qaRecords ?? [],
+    voiceNotes: cloudSchedule.voiceNotes ?? localSchedule.voiceNotes ?? [],
+    sendPassports: cloudSchedule.sendPassports ?? localSchedule.sendPassports ?? {},
+    typingProgress: cloudSchedule.typingProgress ?? localSchedule.typingProgress ?? {},
+    itHelpdeskTickets: cloudSchedule.itHelpdeskTickets ?? localSchedule.itHelpdeskTickets ?? [],
+    labAssetInventory: cloudSchedule.labAssetInventory ?? localSchedule.labAssetInventory ?? [],
+    rolloverHistory: cloudSchedule.rolloverHistory ?? localSchedule.rolloverHistory ?? [],
+    governorBriefings: cloudSchedule.governorBriefings ?? localSchedule.governorBriefings ?? [],
+    showcaseCritiques: cloudSchedule.showcaseCritiques ?? localSchedule.showcaseCritiques ?? [],
+    ukcisRecords: cloudSchedule.ukcisRecords ?? localSchedule.ukcisRecords ?? [],
+    staffCpdLogs: cloudSchedule.staffCpdLogs ?? localSchedule.staffCpdLogs ?? [],
+    edtechGovernanceRegister:
+      cloudSchedule.edtechGovernanceRegister ?? localSchedule.edtechGovernanceRegister ?? [],
+    digitalLeaders: cloudSchedule.digitalLeaders ?? localSchedule.digitalLeaders ?? [],
+    bebrasProgress: cloudSchedule.bebrasProgress ?? localSchedule.bebrasProgress ?? {},
+    crossCurricularMaps:
+      cloudSchedule.crossCurricularMaps ?? localSchedule.crossCurricularMaps ?? {},
     // Non-destructive merge for pupil-triggered schedule maps/lists
     adaptiveRagPacks: mergeAdaptiveRagPacks(
       localSchedule.adaptiveRagPacks ?? [],

@@ -1,6 +1,6 @@
-import { Lock } from 'lucide-react';
+import { Brain, Keyboard, Lock, Puzzle, Table2 } from 'lucide-react';
 import { lazy } from 'react';
-import type { Lesson, Unit, YearGroup } from '../../types/afl';
+import type { Lesson, Student, Unit, YearGroup } from '../../types/afl';
 
 const ComputingToolsFullAtlas = lazy(() =>
   import('../shared/ComputingToolStudio').then((m) => ({ default: m.ComputingToolsFullAtlas }))
@@ -8,21 +8,43 @@ const ComputingToolsFullAtlas = lazy(() =>
 const ScratchFullExplorer = lazy(() =>
   import('../shared/ScratchVisualStudio').then((m) => ({ default: m.ScratchFullExplorer }))
 );
+const Ks2TypingLabTutor = lazy(() =>
+  import('./Ks2TypingLabTutor').then((m) => ({ default: m.Ks2TypingLabTutor }))
+);
+const Ks2AiTrainerLab = lazy(() =>
+  import('./Ks2AiTrainerLab').then((m) => ({ default: m.Ks2AiTrainerLab }))
+);
+const Ks2BebrasAndUnpluggedHub = lazy(() =>
+  import('./Ks2BebrasAndUnpluggedHub').then((m) => ({ default: m.Ks2BebrasAndUnpluggedHub }))
+);
+const Ks2DataAndSpreadsheetLab = lazy(() =>
+  import('./Ks2DataAndSpreadsheetLab').then((m) => ({ default: m.Ks2DataAndSpreadsheetLab }))
+);
+
+export type PupilToolsSubTab =
+  | 'scratch'
+  | 'ks2-tools'
+  | 'typing'
+  | 'ai-trainer'
+  | 'bebras'
+  | 'data-lab';
 
 interface PupilToolsHubViewProps {
   yearGroup: YearGroup;
+  student?: Student | null;
   activeLesson: Lesson | null;
   activeUnit: Unit | null;
-  toolsSubTab: 'scratch' | 'ks2-tools';
+  toolsSubTab: PupilToolsSubTab;
   pupilYearToolCount: number;
   maxResources?: number | null;
   allowWordWallAndTools: boolean;
-  onChangeSubTab: (sub: 'scratch' | 'ks2-tools') => void;
+  onChangeSubTab: (sub: PupilToolsSubTab) => void;
   onBackToLesson: () => void;
 }
 
 export function PupilToolsHubView({
   yearGroup,
+  student = null,
   activeLesson,
   activeUnit,
   toolsSubTab,
@@ -82,6 +104,54 @@ export function PupilToolsHubView({
           >
             My {yearGroup} Software Tools ({pupilYearToolCount})
           </button>
+          <button
+            type="button"
+            onClick={() => onChangeSubTab('typing')}
+            className={
+              toolsSubTab === 'typing'
+                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+            }
+          >
+            <Keyboard className="h-4 w-4" />
+            Touch-Typing Lab
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeSubTab('ai-trainer')}
+            className={
+              toolsSubTab === 'ai-trainer'
+                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+            }
+          >
+            <Brain className="h-4 w-4" />
+            AI Trainer Lab
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeSubTab('bebras')}
+            className={
+              toolsSubTab === 'bebras'
+                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+            }
+          >
+            <Puzzle className="h-4 w-4" />
+            Bebras CT &amp; Unplugged
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeSubTab('data-lab')}
+            className={
+              toolsSubTab === 'data-lab'
+                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
+                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
+            }
+          >
+            <Table2 className="h-4 w-4" />
+            Spreadsheets &amp; Data
+          </button>
         </div>
         <span className="px-2 text-xs font-semibold text-[#1A3DA0]">
           Showing only tools &amp; guides for {yearGroup}
@@ -95,6 +165,14 @@ export function PupilToolsHubView({
           activeLesson={activeLesson}
           activeUnit={activeUnit}
         />
+      ) : toolsSubTab === 'typing' ? (
+        <Ks2TypingLabTutor student={student} yearGroup={yearGroup} />
+      ) : toolsSubTab === 'ai-trainer' ? (
+        <Ks2AiTrainerLab student={student ?? undefined} />
+      ) : toolsSubTab === 'bebras' ? (
+        <Ks2BebrasAndUnpluggedHub student={student ?? undefined} />
+      ) : toolsSubTab === 'data-lab' ? (
+        <Ks2DataAndSpreadsheetLab student={student ?? undefined} />
       ) : (
         <ComputingToolsFullAtlas
           yearGroup={yearGroup}

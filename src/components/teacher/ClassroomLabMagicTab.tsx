@@ -17,6 +17,8 @@ import {
   Users,
   Volume2,
   VolumeX,
+  Wrench,
+  Zap,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
@@ -29,7 +31,10 @@ import { magicSoundFx } from '../../utils/magicSoundFx';
 import { printDomElement } from '../../utils/printHelper';
 import labBannerImg from '../../assets/images/classroom_lab_magic_banner_1796905038237.jpg';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { ItHelpdeskAndAssetsPanel } from './ItHelpdeskAndAssetsPanel';
+import { DigitalLeadersHubPanel } from './DigitalLeadersHubPanel';
 import { LabSeatingPlanPanel } from './LabSeatingPlanPanel';
+import { LiveQuizArenaPanel } from './LiveQuizArenaPanel';
 import {
   type ClassroomTimerController,
   LuxuryClassroomTimerPanel,
@@ -38,7 +43,13 @@ import {
 } from './LuxuryClassroomTimer';
 import { PrismSelect } from '../shared/PrismSelect';
 
-type LabSubTab = 'seating' | 'magic-hat' | 'celebration';
+type LabSubTab =
+  | 'seating'
+  | 'magic-hat'
+  | 'celebration'
+  | 'live-quiz'
+  | 'it-helpdesk'
+  | 'digital-leaders';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const LAB_BANNER_SRC = labBannerImg;
@@ -324,6 +335,38 @@ export function ClassroomLabMagicTab({
             >
               <Trophy className="h-4 w-4" />
               <span>3. Celebration Wall</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('live-quiz')}
+              className={subTab === 'live-quiz' ? 'studio-tab-active' : 'studio-tab-inactive'}
+            >
+              <Zap className="h-4 w-4" />
+              <span>4. Live Quiz Arena</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('it-helpdesk')}
+              className={subTab === 'it-helpdesk' ? 'studio-tab-active' : 'studio-tab-inactive'}
+            >
+              <Wrench className="h-4 w-4" />
+              <span>
+                5. IT Helpdesk &amp; Assets (
+                {(db.settings.schedule.itHelpdeskTickets ?? []).filter((t) => t.status !== 'resolved').length}
+                )
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSubTab('digital-leaders')}
+              className={subTab === 'digital-leaders' ? 'studio-tab-active' : 'studio-tab-inactive'}
+            >
+              <Award className="h-4 w-4" />
+              <span>
+                6. Digital Leaders (
+                {(db.settings.schedule.digitalLeaders ?? []).filter((d) => d.kind === 'leader' && d.active !== false).length}
+                )
+              </span>
             </button>
           </div>
 
@@ -822,6 +865,25 @@ export function ClassroomLabMagicTab({
             </div>
           </div>
         </section>
+      )}
+
+      {subTab === 'live-quiz' && (
+        <LiveQuizArenaPanel
+          defaultYearGroup={selectedYear}
+          defaultClassName={selectedClass}
+        />
+      )}
+
+      {subTab === 'it-helpdesk' && (
+        <ItHelpdeskAndAssetsPanel
+          actorName={db.settings.teacherProfile?.displayName || SCHOOL_INFO.teacherName}
+        />
+      )}
+
+      {subTab === 'digital-leaders' && (
+        <DigitalLeadersHubPanel
+          actorName={db.settings.teacherProfile?.displayName || SCHOOL_INFO.teacherName}
+        />
       )}
     </div>
   );

@@ -450,7 +450,7 @@ function InteractiveSystemsLab({
                 <motion.div
                   layoutId={`sys-active-bar-${lesson.id}`}
                   transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                  className="absolute inset-x-3 top-0 h-1 rounded-b-full bg-gradient-to-r from-[#2554D4] via-[#EEF3FF]0 to-emerald-500"
+                  className="absolute inset-x-3 top-0 h-1 rounded-b-full bg-gradient-to-r from-[#2554D4] via-[#2554D4] to-emerald-500"
                 />
               )}
               <div className="flex items-center justify-between gap-2">

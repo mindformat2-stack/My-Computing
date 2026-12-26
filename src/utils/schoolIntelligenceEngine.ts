@@ -1,0 +1,383 @@
+import type {
+  AfLDatabase,
+  Student,
+  TermId,
+  YearGroup,
+} from '../types/afl';
+
+// ============================================================================
+// 1. PARENT FAMILY ACCESS CODES (ZERO-FRICTION READ-ONLY FAMILY LINKING)
+// ============================================================================
+
+export function buildParentFamilyCode(studentCode: string): string {
+  const clean = studentCode.trim().toUpperCase().replace(/^FAM-/, '');
+  return `FAM-${clean}`;
+}
+
+export function resolveStudentFromFamilyCode(
+  rawInput: string,
+  students: readonly Student[]
+): Student | null {
+  const cleaned = rawInput
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '')
+    .replace(/^FAM-?/, '');
+  if (!cleaned) return null;
+  return students.find((s) => s.active && s.code.toUpperCase() === cleaned) ?? null;
+}
+
+// ============================================================================
+// 2. BULK TERMLY REPORT COMMENT GENERATOR (BRITISH CURRICULUM / SIMS READY)
+// ============================================================================
+
+export type ReportCommentTone = 'warm-encouraging' | 'formal-british' | 'concise-sims';
+
+export interface GeneratedPupilReportComment {
+  studentCode: string;
+  studentName: string;
+  className: string;
+  yearGroup: YearGroup;
+  attainmentBand: 'Greater Depth' | 'Expected' | 'Working Towards' | 'Unassessed';
+  greenPct: number;
+  quizAvgPct: number | null;
+  termMarkOutOf25: number | null;
+  comment: string;
+  targetNextStep: string;
+}
+
+export function generateTermReportCommentForPupil(
+  db: AfLDatabase,
+  student: Student,
+  term: TermId,
+  tone: ReportCommentTone = 'formal-british'
+): GeneratedPupilReportComment {
+  const firstName = student.firstName || student.displayName.split(' ')[0] || 'This pupil';
+  const termUnits = db.units.filter((u) => u.yearGroup === student.yearGroup && u.term === term);
+  const termUnitIds = new Set(termUnits.map((u) => u.id));
+  const unitTitles = termUnits.map((u) => u.title).slice(0, 2);
+  const unitSummary =
+    unitTitles.length === 2
+      ? `${unitTitles[0]} and ${unitTitles[1]}`
+      : unitTitles[0] || `${student.yearGroup} Computing`;
+
+  const assessments = db.assessments.filter(
+    (a) => a.studentCode === student.code && !a.absent && termUnitIds.has(a.unitId) && a.currentRating
+  );
+  const greens = assessments.filter((a) => a.currentRating === 'green').length;
+  const greenPct = assessments.length > 0 ? Math.round((greens / assessments.length) * 100) : 0;
+
+  const termLessonIds = new Set(
+    db.lessons.filter((l) => termUnitIds.has(l.unitId)).map((l) => l.id)
+  );
+  const scores = db.gameScores.filter(
+    (g) => g.studentCode === student.code && termLessonIds.has(g.lessonId)
+  );
+  const quizAvgPct =
+    scores.length > 0
+      ? Math.round(scores.reduce((sum, s) => sum + s.bestScorePct, 0) / scores.length)
+      : null;
+
+  const termMarkOutOf25 =
+    typeof db.settings.schedule.termMarkOverrides?.[`${student.code}::${term}`] === 'number'
+      ? db.settings.schedule.termMarkOverrides[`${student.code}::${term}`]
+      : null;
+
+  const submissionsCount = (db.settings.schedule.pupilSubmissions ?? []).filter(
+    (s) => s.studentCode === student.code && termUnitIds.has(s.unitId)
+  ).length;
+
+  const latestFeedback = (db.settings.schedule.lessonFeedback ?? []).find(
+    (f) => f.studentCode === student.code && termUnitIds.has(f.unitId)
+  );
+
+  let attainmentBand: GeneratedPupilReportComment['attainmentBand'] = 'Unassessed';
+  if (termMarkOutOf25 !== null) {
+    attainmentBand =
+      termMarkOutOf25 >= 21
+        ? 'Greater Depth'
+        : termMarkOutOf25 >= 15
+          ? 'Expected'
+          : 'Working Towards';
+  } else if (assessments.length > 0) {
+    attainmentBand =
+      greenPct >= 80 ? 'Greater Depth' : greenPct >= 55 ? 'Expected' : 'Working Towards';
+  }
+
+  const targetNextStep =
+    latestFeedback?.ebi ||
+    (attainmentBand === 'Greater Depth'
+      ? 'Continue extending algorithmic solutions with efficient loops and clear technical explanations.'
+      : attainmentBand === 'Expected'
+        ? 'Build fluency by independently testing and debugging each step using key Computing vocabulary.'
+        : 'Use the lesson step cards and visual walkthroughs to practise core concepts steadily each week.');
+
+  const evidenceClause =
+    submissionsCount > 0
+      ? ` ${firstName} submitted ${submissionsCount} practical Computing ${submissionsCount === 1 ? 'project' : 'projects'} to their digital portfolio.`
+      : '';
+  const quizClause =
+    quizAvgPct !== null ? ` Retrieval check-ins averaged ${quizAvgPct}%.` : '';
+
+  let comment = '';
+  if (tone === 'concise-sims') {
+    const bandLabel =
+      attainmentBand === 'Greater Depth'
+        ? 'working at Greater Depth'
+        : attainmentBand === 'Expected'
+          ? 'working securely at the Expected standard'
+          : attainmentBand === 'Working Towards'
+            ? 'making steady progress towards the Expected standard'
+            : 'engaging well in weekly lab sessions';
+    comment = `In ${term} Computing (${unitSummary}), ${firstName} is ${bandLabel} (${greenPct}% Green objectives).${quizClause} Next step: ${targetNextStep}`;
+  } else if (tone === 'warm-encouraging') {
+    const opening =
+      attainmentBand === 'Greater Depth'
+        ? `${firstName} has had an outstanding ${term} in Computing, demonstrating Greater Depth mastery across ${unitSummary}.`
+        : attainmentBand === 'Expected'
+          ? `${firstName} has worked with great enthusiasm during ${term}, securely meeting the Expected standard in ${unitSummary}.`
+          : `${firstName} has shown positive effort during ${term} Computing lessons on ${unitSummary} and is steadily building confidence.`;
+    comment = `${opening}${evidenceClause}${quizClause} Moving forward, ${firstName} will benefit from this next step: ${targetNextStep}`;
+  } else {
+    const opening =
+      attainmentBand === 'Greater Depth'
+        ? `Throughout ${term}, ${firstName} has achieved Greater Depth in Key Stage 2 Computing across ${unitSummary}, consistently applying logical reasoning and debugging independently (${greenPct}% secure objectives).`
+        : attainmentBand === 'Expected'
+          ? `During ${term}, ${firstName} has achieved the Expected standard in Computing across ${unitSummary}, demonstrating reliable practical skills and safe digital habits (${greenPct}% secure objectives).`
+          : `During ${term}, ${firstName} has been working towards the Expected standard in ${unitSummary} and responds positively to structured scaffolding in the lab.`;
+    comment = `${opening}${evidenceClause}${quizClause} Target for next term: ${targetNextStep}`;
+  }
+
+  return {
+    studentCode: student.code,
+    studentName: student.displayName,
+    className: student.className,
+    yearGroup: student.yearGroup,
+    attainmentBand,
+    greenPct,
+    quizAvgPct,
+    termMarkOutOf25,
+    comment,
+    targetNextStep,
+  };
+}
+
+export function buildSimsReportCommentsCsv(rows: readonly GeneratedPupilReportComment[]): string {
+  const esc = (v: string | number | null) => {
+    const s = v === null || v === undefined ? '' : String(v);
+    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+  const header = [
+    'Student Code',
+    'Student Name',
+    'Class',
+    'Year Group',
+    'Attainment Band',
+    'Term Mark (/25)',
+    'Green Objectives (%)',
+    'Quiz Avg (%)',
+    'Report Comment',
+    'Next Step Target',
+  ];
+  return [
+    header.map(esc).join(','),
+    ...rows.map((r) =>
+      [
+        r.studentCode,
+        r.studentName,
+        r.className,
+        r.yearGroup,
+        r.attainmentBand,
+        r.termMarkOutOf25,
+        r.greenPct,
+        r.quizAvgPct,
+        r.comment,
+        r.targetNextStep,
+      ]
+        .map(esc)
+        .join(',')
+    ),
+  ].join('\n');
+}
+
+// ============================================================================
+// 3. PROACTIVE EARLY-WARNING & INTERVENTION RADAR
+// ============================================================================
+
+export type RadarSeverity = 'high' | 'medium' | 'info';
+export type RadarCategory = 'attainment' | 'attendance' | 'homework' | 'hardware';
+
+export interface EarlyWarningSignal {
+  id: string;
+  severity: RadarSeverity;
+  category: RadarCategory;
+  title: string;
+  detail: string;
+  className?: string;
+  studentCode?: string;
+  recommendedAction: string;
+}
+
+export function computeEarlyWarningRadar(
+  db: AfLDatabase,
+  filterClassName?: string
+): EarlyWarningSignal[] {
+  const alerts: EarlyWarningSignal[] = [];
+  const activeStudents = db.students.filter(
+    (s) => s.active && (!filterClassName || s.className === filterClassName)
+  );
+
+  for (const student of activeStudents) {
+    // 1. Consecutive low quiz scores (<50% on 2+ lessons)
+    const scores = db.gameScores
+      .filter((g) => g.studentCode === student.code)
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+    if (scores.length >= 2 && scores[0].bestScorePct < 50 && scores[1].bestScorePct < 50) {
+      alerts.push({
+        id: `low-streak-${student.code}`,
+        severity: 'high',
+        category: 'attainment',
+        title: `${student.displayName} (${student.className}) — 2 Low Quiz Scores in a Row`,
+        detail: `Recent scores: ${scores[1].bestScorePct}% and ${scores[0].bestScorePct}%.`,
+        className: student.className,
+        studentCode: student.code,
+        recommendedAction: 'Assign a Guided Support Help Pack and check in during the first 5 minutes.',
+      });
+    }
+
+    // 2. Zero Green ratings across 3+ assessed objectives
+    const studentAssessments = db.assessments.filter(
+      (a) => a.studentCode === student.code && !a.absent && a.currentRating
+    );
+    const hasAnyGreen = studentAssessments.some((a) => a.currentRating === 'green');
+    if (studentAssessments.length >= 3 && !hasAnyGreen) {
+      alerts.push({
+        id: `no-green-${student.code}`,
+        severity: 'medium',
+        category: 'attainment',
+        title: `${student.displayName} (${student.className}) — Zero Green Objectives Yet`,
+        detail: `${studentAssessments.length} objectives assessed, all currently Red or Amber.`,
+        className: student.className,
+        studentCode: student.code,
+        recommendedAction: 'Pair with a Verified Green Lab Mentor and review key vocabulary.',
+      });
+    }
+
+    // 3. Unresolved absentee catch-up lessons
+    const completedSet = new Set(
+      (db.settings.schedule.catchUpCompletions ?? [])
+        .filter((c) => c.studentCode === student.code)
+        .map((c) => c.lessonId)
+    );
+    const missedLessons = new Set(
+      db.assessments
+        .filter((a) => a.studentCode === student.code && a.absent && !completedSet.has(a.lessonId))
+        .map((a) => a.lessonId)
+    );
+    if (missedLessons.size > 0) {
+      alerts.push({
+        id: `catchup-${student.code}`,
+        severity: 'info',
+        category: 'attendance',
+        title: `${student.displayName} (${student.className}) — ${missedLessons.size} Pending Catch-Up ${missedLessons.size === 1 ? 'Lesson' : 'Lessons'}`,
+        detail: 'Marked absent previously; automatic Catch-Up Mission is queued on their portal.',
+        className: student.className,
+        studentCode: student.code,
+        recommendedAction: 'Verify the 5-minute Catch-Up Mission completes at the start of next lab.',
+      });
+    }
+  }
+
+  // 4. Overdue homework cluster per class
+  const nowMs = Date.now();
+  for (const hw of db.settings.schedule.homeworkAssignments ?? []) {
+    if (filterClassName && hw.className !== filterClassName) continue;
+    if (Date.parse(hw.dueAt) < nowMs) {
+      const classPupils = db.students.filter((s) => s.active && s.className === hw.className);
+      const missingCount = classPupils.filter((s) => !hw.submissions[s.code]).length;
+      if (classPupils.length > 0 && missingCount >= Math.max(3, Math.ceil(classPupils.length * 0.3))) {
+        alerts.push({
+          id: `hw-overdue-${hw.id}`,
+          severity: 'medium',
+          category: 'homework',
+          title: `Class ${hw.className} — ${missingCount} Missing "${hw.title}"`,
+          detail: `Due ${new Date(hw.dueAt).toLocaleDateString()} · ${classPupils.length - missingCount}/${classPupils.length} submitted.`,
+          className: hw.className,
+          recommendedAction: 'Send a class notice reminder or allow 10 minutes of catch-up time.',
+        });
+      }
+    }
+  }
+
+  // 5. Lab PC active hardware faults
+  const activeFaults = Object.values(db.settings.schedule.labPcFaults ?? {}).filter(Boolean);
+  if (activeFaults.length > 0) {
+    alerts.push({
+      id: `lab-faults-active`,
+      severity: activeFaults.length >= 3 ? 'high' : 'medium',
+      category: 'hardware',
+      title: `Computer Lab — ${activeFaults.length} Active PC ${activeFaults.length === 1 ? 'Fault' : 'Faults'} Open`,
+      detail: `Affected stations: ${activeFaults.map((f) => `PC #${f.pcNumber}`).join(', ')}.`,
+      recommendedAction: 'Check Computer Lab fault log and re-seat affected pupils before the next lesson.',
+    });
+  }
+
+  const order: Record<RadarSeverity, number> = { high: 0, medium: 1, info: 2 };
+  return alerts.sort((a, b) => order[a.severity] - order[b.severity]).slice(0, 30);
+}
+
+// ============================================================================
+// 4. BASELINE -> END-OF-UNIT PROGRESS DELTA CALCULATOR
+// ============================================================================
+
+export interface UnitProgressDeltaRow {
+  studentCode: string;
+  studentName: string;
+  className: string;
+  unitId: string;
+  baselinePct: number | null;
+  endOfUnitPct: number | null;
+  deltaPct: number | null;
+  termMarkOutOf25: number | null;
+}
+
+export function computeBaselineToEndOfUnitDeltas(
+  db: AfLDatabase,
+  unitId: string,
+  className?: string
+): UnitProgressDeltaRow[] {
+  const attempts = (db.settings.schedule.onlineExamAttempts ?? []).filter(
+    (a) => a.unitId === unitId && (!className || a.className === className)
+  );
+  const byStudent = new Map<string, UnitProgressDeltaRow>();
+
+  for (const att of attempts) {
+    const existing = byStudent.get(att.studentCode) ?? {
+      studentCode: att.studentCode,
+      studentName: att.studentName,
+      className: att.className,
+      unitId,
+      baselinePct: null,
+      endOfUnitPct: null,
+      deltaPct: null,
+      termMarkOutOf25: null,
+    };
+    if (att.examKind === 'baseline') {
+      existing.baselinePct =
+        existing.baselinePct === null ? att.scorePct : Math.max(existing.baselinePct, att.scorePct);
+    } else {
+      existing.endOfUnitPct =
+        existing.endOfUnitPct === null
+          ? att.scorePct
+          : Math.max(existing.endOfUnitPct, att.scorePct);
+      existing.termMarkOutOf25 = Math.max(existing.termMarkOutOf25 ?? 0, att.termMarkOutOf25);
+    }
+    if (existing.baselinePct !== null && existing.endOfUnitPct !== null) {
+      existing.deltaPct = existing.endOfUnitPct - existing.baselinePct;
+    }
+    byStudent.set(att.studentCode, existing);
+  }
+
+  return Array.from(byStudent.values()).sort((a, b) => a.studentName.localeCompare(b.studentName));
+}

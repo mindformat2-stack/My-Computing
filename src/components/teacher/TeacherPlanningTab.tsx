@@ -25,7 +25,7 @@ import {
   Unlock,
   Users,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   formatShortQatarDate,
   getEffectiveReferenceDate,
@@ -52,17 +52,28 @@ import { sortUnitsForTerm } from '../../utils/classroomGovernance';
 import { generateShortTermPlan } from '../../utils/shortTermPlanGenerator';
 import { HomeLearningPackView } from '../pupil/HomeLearningPackView';
 import { TeacherToolBoardCard } from '../shared/ComputingToolStudio';
-import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
-import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import { TeacherScratchBoardStrip } from '../shared/ScratchVisualStudio';
 import { LessonPlanAndExitTicketView } from './LessonPlanAndExitTicketView';
+import { LongTermPlanSection } from './LongTermPlanSection';
+import { MediumTermPlanSection } from './MediumTermPlanSection';
 import {
   type ResourceQuickActionType,
   ShortTermPlanningSheet,
 } from './ShortTermPlanningSheet';
 import { PrismSelect } from '../shared/PrismSelect';
 
+const LessonPresentationDeck = lazy(() =>
+  import('../shared/LessonPresentationDeck').then((m) => ({ default: m.LessonPresentationDeck }))
+);
+const LessonVisualConceptBoard = lazy(() =>
+  import('../shared/LessonVisualConceptBoard').then((m) => ({
+    default: m.LessonVisualConceptBoard,
+  }))
+);
+
 export type PlanningSubView = 'stp' | 'activities' | 'slides' | 'tickets';
+export type PlanningTier = 'ltp' | 'mtp' | 'stp';
 
 export interface PlanningJumpTarget {
   yearGroup: YearGroup;
@@ -126,7 +137,8 @@ export function TeacherPlanningTab({
   const db = useAfLDatabase();
   const schedule = db.settings.schedule;
 
-  // Start on the active calendar/teacher term while giving full unrestricted access to ALL 3 terms & ALL 4 years
+  const [planTier, setPlanTier] = useState<PlanningTier>('ltp');
+  const [mtpUnitId, setMtpUnitId] = useState<string | null>(null);
   const [selectedYear, setSelectedYear] = useState<YearGroup>('Year 3');
   const [selectedTerm, setSelectedTerm] = useState<TermId>(
     () => getEffectiveTermContext(schedule).currentTerm
@@ -158,6 +170,7 @@ export function TeacherPlanningTab({
   // Apply external jumpTarget (e.g. from Resources Library)
   useEffect(() => {
     if (!jumpTarget) return;
+    setPlanTier('stp');
     setSelectedYear(jumpTarget.yearGroup);
     setSelectedTerm(jumpTarget.term);
     setSelectedLessonId(jumpTarget.lessonId);
@@ -452,16 +465,57 @@ export function TeacherPlanningTab({
     <div className="space-y-5">
       {/* Top Executive Header: Year + All Terms + Teaching Weeks Release Mode */}
       <section className="studio-card overflow-hidden p-4 sm:p-5 space-y-4">
+        <nav
+          aria-label="Planning hierarchy breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-500"
+        >
+          <button
+            type="button"
+            onClick={() => setPlanTier('ltp')}
+            className={`rounded-md px-1.5 py-0.5 transition-colors ${
+              planTier === 'ltp'
+                ? 'bg-[#EEF3FF] text-[#1A3DA0]'
+                : 'hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            Long Term Plan (Whole Year)
+          </button>
+          <span aria-hidden="true" className="text-slate-300">/</span>
+          <button
+            type="button"
+            onClick={() => setPlanTier('mtp')}
+            className={`rounded-md px-1.5 py-0.5 transition-colors ${
+              planTier === 'mtp'
+                ? 'bg-[#EEF3FF] text-[#1A3DA0]'
+                : 'hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            {selectedYear} · {selectedTerm} (MTP)
+          </button>
+          {planTier === 'stp' && (
+            <>
+              <span aria-hidden="true" className="text-slate-300">/</span>
+              <span className="rounded-md bg-[#EEF3FF] px-1.5 py-0.5 text-[#1A3DA0]">
+                Short Term Plan{selectedLesson ? ` · L${selectedLesson.lessonNumber}` : ''}
+              </span>
+            </>
+          )}
+        </nav>
+
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-wider text-[#1A3DA0] break-words">
-              Teacher Planning &amp; Teaching Weeks Control · Full Year Overview
+              Curriculum Planning Suite · Long Term, Medium Term &amp; Short Term Plans
             </p>
             <h1 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
-              NIS West Bay Short Term Planning ({selectedYear} · {selectedTerm})
+              {planTier === 'ltp'
+                ? 'NIS West Bay Whole-Year Long Term Plan (Years 3–6)'
+                : planTier === 'mtp'
+                  ? `NIS West Bay Medium Term Plans (${selectedYear} · ${selectedTerm})`
+                  : `NIS West Bay Short Term Planning (${selectedYear} · ${selectedTerm})`}
             </h1>
             <p className="mt-1 text-xs text-slate-600">
-              Full teacher control across all 3 terms, 4 year groups, 36 teaching weeks, and 144 lessons. Every week’s generated resources are mapped straight into the official school template.
+              Upload, edit, print, and sync whole-year Long Term Plans, unit Medium Term Plans, and weekly Short Term Plans. Any uploaded resource automatically flows across plans, Projector Mode, Resources Library, and Pupil Portal.
             </p>
           </div>
 
@@ -481,8 +535,66 @@ export function TeacherPlanningTab({
           </div>
         </div>
 
-        {/* Year Group + Term Selector Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-3 items-center pt-1 border-t border-slate-200">
+        {/* 3-Tier Planning Mode Switcher: LTP · MTP · STP */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 border-t border-slate-200">
+          {(
+            [
+              {
+                id: 'ltp',
+                title: 'Long Term Plan (LTP)',
+                subtitle: 'Whole Year · Years 3–6 Matrix',
+                icon: CalendarDays,
+              },
+              {
+                id: 'mtp',
+                title: 'Medium Term Plan (MTP)',
+                subtitle: 'Term Units · NC & Progression',
+                icon: Layers,
+              },
+              {
+                id: 'stp',
+                title: 'Short Term Plan (STP)',
+                subtitle: 'Weekly Lessons & Live Schedule',
+                icon: ClipboardList,
+              },
+            ] as const
+          ).map((tier) => {
+            const Icon = tier.icon;
+            const active = planTier === tier.id;
+            return (
+              <button
+                key={tier.id}
+                type="button"
+                onClick={() => setPlanTier(tier.id)}
+                className={`flex items-center gap-3 rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
+                  active
+                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
+                    : 'border-slate-200 bg-slate-50/80 text-slate-800 hover:border-blue-400 hover:bg-[#EEF3FF]/60'
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-[#2554D4]'}`}
+                />
+                <div className="min-w-0">
+                  <div className="font-display text-xs sm:text-sm font-extrabold leading-tight truncate">
+                    {tier.title}
+                  </div>
+                  <div
+                    className={`text-[11px] truncate ${
+                      active ? 'text-blue-100' : 'text-slate-500'
+                    }`}
+                  >
+                    {tier.subtitle}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Year Group + Term Selector Row (shown for MTP & STP) */}
+        {planTier !== 'ltp' && (
+          <div className="grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-3 items-center pt-1 border-t border-slate-200">
           {/* Year Groups */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-bold text-slate-500 mr-1">Year:</span>
@@ -523,136 +635,139 @@ export function TeacherPlanningTab({
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Pupil Week Release Control Bar (Calendar Auto vs Manual Cap) */}
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 whitespace-nowrap shrink-0">
-              <CalendarDays className="h-4 w-4 text-[#1A3DA0] shrink-0" />
-              Pupil Release Control
-            </span>
-            <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-300 bg-white p-1 w-full sm:w-auto sm:min-w-[280px]">
-              <button
-                type="button"
-                onClick={() => dataService.updateScheduleSettings({ unlockMode: 'calendar-auto' })}
-                className={`h-8 w-full rounded-md px-2.5 text-xs font-bold transition-colors whitespace-nowrap truncate ${
-                  schedule.unlockMode === 'calendar-auto'
-                    ? 'bg-[#2554D4] text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                Auto Calendar
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  dataService.updateScheduleSettings({
-                    unlockMode: 'manual',
-                    activeTerm: selectedTerm,
-                  })
-                }
-                className={`h-8 w-full rounded-md px-2.5 text-xs font-bold transition-colors whitespace-nowrap truncate ${
-                  schedule.unlockMode === 'manual'
-                    ? 'bg-[#2554D4] text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                Manual Control
-              </button>
-            </div>
           </div>
+        )}
 
-          {schedule.unlockMode === 'calendar-auto' ? (
-            <div className="space-y-2.5 text-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium whitespace-nowrap">
-                  <Clock className="h-3.5 w-3.5 text-[#1A3DA0] shrink-0" />
-                  <span>
-                    Active Date: <strong>{formatShortQatarDate(refDate.isoDate)}</strong>
-                    {refDate.isSimulated ? ' (Preview)' : ` (${refDate.localTimeLabel})`}
+        {/* Pupil Week Release Control Bar (shown for STP) */}
+        {planTier === 'stp' && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-bold text-slate-900 whitespace-nowrap shrink-0">
+                <CalendarDays className="h-4 w-4 text-[#1A3DA0] shrink-0" />
+                Pupil Release Control
+              </span>
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-slate-300 bg-white p-1 w-full sm:w-auto sm:min-w-[280px]">
+                <button
+                  type="button"
+                  onClick={() => dataService.updateScheduleSettings({ unlockMode: 'calendar-auto' })}
+                  className={`h-8 w-full rounded-md px-2.5 text-xs font-bold transition-colors whitespace-nowrap truncate ${
+                    schedule.unlockMode === 'calendar-auto'
+                      ? 'bg-[#2554D4] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Auto Calendar
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    dataService.updateScheduleSettings({
+                      unlockMode: 'manual',
+                      activeTerm: selectedTerm,
+                    })
+                  }
+                  className={`h-8 w-full rounded-md px-2.5 text-xs font-bold transition-colors whitespace-nowrap truncate ${
+                    schedule.unlockMode === 'manual'
+                      ? 'bg-[#2554D4] text-white shadow-xs'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  Manual Control
+                </button>
+              </div>
+            </div>
+
+            {schedule.unlockMode === 'calendar-auto' ? (
+              <div className="space-y-2.5 text-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-slate-700 font-medium whitespace-nowrap">
+                    <Clock className="h-3.5 w-3.5 text-[#1A3DA0] shrink-0" />
+                    <span>
+                      Active Date: <strong>{formatShortQatarDate(refDate.isoDate)}</strong>
+                      {refDate.isSimulated ? ' (Preview)' : ` (${refDate.localTimeLabel})`}
+                    </span>
                   </span>
-                </span>
-                <div className={`grid gap-2 w-full sm:w-auto ${schedule.simulatedDate ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                  <input
-                    type="date"
-                    value={schedule.simulatedDate ?? refDate.isoDate}
-                    onChange={(e) =>
-                      dataService.updateScheduleSettings({
-                        simulatedDate: e.target.value || null,
-                      })
-                    }
-                    aria-label="Simulate calendar date"
-                    className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800"
-                  />
-                  {schedule.simulatedDate && (
+                  <div className={`grid gap-2 w-full sm:w-auto ${schedule.simulatedDate ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    <input
+                      type="date"
+                      value={schedule.simulatedDate ?? refDate.isoDate}
+                      onChange={(e) =>
+                        dataService.updateScheduleSettings({
+                          simulatedDate: e.target.value || null,
+                        })
+                      }
+                      aria-label="Simulate calendar date"
+                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-800"
+                    />
+                    {schedule.simulatedDate && (
+                      <button
+                        type="button"
+                        onClick={() => dataService.updateScheduleSettings({ simulatedDate: null })}
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+                      >
+                        Use Live Clock
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 w-full">
+                  {CALENDAR_PRESETS.map((preset) => (
                     <button
+                      key={preset.iso}
                       type="button"
-                      onClick={() => dataService.updateScheduleSettings({ simulatedDate: null })}
-                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+                      onClick={() =>
+                        dataService.updateScheduleSettings({ simulatedDate: preset.iso })
+                      }
+                      className={`h-8 w-full rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap truncate ${
+                        schedule.simulatedDate === preset.iso
+                          ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                          : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
+                      }`}
                     >
-                      Use Live Clock
+                      {preset.label}
                     </button>
-                  )}
+                  ))}
                 </div>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 w-full">
-                {CALENDAR_PRESETS.map((preset) => (
-                  <button
-                    key={preset.iso}
-                    type="button"
-                    onClick={() =>
-                      dataService.updateScheduleSettings({ simulatedDate: preset.iso })
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs items-center">
+                <label className="flex items-center justify-between sm:justify-start gap-2 font-semibold text-slate-800">
+                  <span className="whitespace-nowrap">Pupils’ Active Term:</span>
+                  <PrismSelect
+                    value={schedule.activeTerm}
+                    onChange={(e) =>
+                      dataService.updateScheduleSettings({ activeTerm: e.target.value as TermId })
                     }
-                    className={`h-8 w-full rounded-lg border px-2 text-[11px] font-semibold transition-colors whitespace-nowrap truncate ${
-                      schedule.simulatedDate === preset.iso
-                        ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
-                    }`}
+                    className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900"
                   >
-                    {preset.label}
-                  </button>
-                ))}
+                    <option value="Term 1">Term 1</option>
+                    <option value="Term 2">Term 2</option>
+                    <option value="Term 3">Term 3</option>
+                  </PrismSelect>
+                </label>
+                <label className="flex items-center justify-between sm:justify-end gap-2 font-semibold text-slate-800">
+                  <span className="whitespace-nowrap">
+                    Unlocked: <strong className="text-[#1A3DA0] tabular-nums">Wk {manualWeekCap}</strong> / 12
+                  </span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={12}
+                    value={manualWeekCap}
+                    onChange={(e) =>
+                      dataService.setManualUnlockedWeek(
+                        selectedYear,
+                        selectedTerm,
+                        Number(e.target.value)
+                      )
+                    }
+                    className="w-28 accent-[#1A3DA0]"
+                  />
+                </label>
               </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs items-center">
-              <label className="flex items-center justify-between sm:justify-start gap-2 font-semibold text-slate-800">
-                <span className="whitespace-nowrap">Pupils’ Active Term:</span>
-                <PrismSelect
-                  value={schedule.activeTerm}
-                  onChange={(e) =>
-                    dataService.updateScheduleSettings({ activeTerm: e.target.value as TermId })
-                  }
-                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-900"
-                >
-                  <option value="Term 1">Term 1</option>
-                  <option value="Term 2">Term 2</option>
-                  <option value="Term 3">Term 3</option>
-                </PrismSelect>
-              </label>
-              <label className="flex items-center justify-between sm:justify-end gap-2 font-semibold text-slate-800">
-                <span className="whitespace-nowrap">
-                  Unlocked: <strong className="text-[#1A3DA0] tabular-nums">Wk {manualWeekCap}</strong> / 12
-                </span>
-                <input
-                  type="range"
-                  min={1}
-                  max={12}
-                  value={manualWeekCap}
-                  onChange={(e) =>
-                    dataService.setManualUnlockedWeek(
-                      selectedYear,
-                      selectedTerm,
-                      Number(e.target.value)
-                    )
-                  }
-                  className="w-28 accent-[#1A3DA0]"
-                />
-              </label>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </section>
 
       {actionToast && (
@@ -662,7 +777,46 @@ export function TeacherPlanningTab({
         </div>
       )}
 
-      {/* Main Split Workspace: Left 12-Week Control Column + Right Official Short Term Plan & Activity Workspace */}
+      {/* TIER 1: WHOLE-YEAR LONG TERM PLAN */}
+      {planTier === 'ltp' && (
+        <LongTermPlanSection
+          onOpenUnitMtp={(yg, term, unitId) => {
+            setSelectedYear(yg);
+            setSelectedTerm(term);
+            setMtpUnitId(unitId);
+            setPlanTier('mtp');
+          }}
+          onOpenUnitStp={(yg, term, unitId) => {
+            setSelectedYear(yg);
+            setSelectedTerm(term);
+            const firstLesson = db.lessons
+              .filter((l) => l.unitId === unitId)
+              .sort((a, b) => a.lessonNumber - b.lessonNumber)[0];
+            if (firstLesson) setSelectedLessonId(firstLesson.id);
+            setSubView('stp');
+            setPlanTier('stp');
+          }}
+        />
+      )}
+
+      {/* TIER 2: MEDIUM TERM PLANS */}
+      {planTier === 'mtp' && (
+        <MediumTermPlanSection
+          selectedYear={selectedYear}
+          selectedTerm={selectedTerm}
+          initialUnitId={mtpUnitId}
+          onOpenLessonStp={(yg, term, lessonId) => {
+            setSelectedYear(yg);
+            setSelectedTerm(term);
+            setSelectedLessonId(lessonId);
+            setSubView('stp');
+            setPlanTier('stp');
+          }}
+        />
+      )}
+
+      {/* TIER 3: 12-WEEK SHORT TERM PLAN WORKSPACE */}
+      {planTier === 'stp' && (
       <div className="grid grid-cols-1 xl:grid-cols-[330px_1fr] gap-5 items-start">
         {/* LEFT COLUMN: 12-Week Interactive Schedule & Lesson Order Controls */}
         <aside className="studio-card p-4 space-y-3 xl:sticky xl:top-24">
@@ -1277,12 +1431,16 @@ export function TeacherPlanningTab({
               {/* SUB-VIEW 3: INTERACTIVE PRESENTATION SLIDES & VISUAL CONCEPT BOARD */}
               {subView === 'slides' && (
                 <div className="space-y-5">
-                  <LessonPresentationDeck
-                    lesson={selectedLesson}
-                    unit={selectedUnit}
-                    weekLabel={`${selectedSlot.week.label} · ${selectedSlot.week.dateRangeLabel}`}
-                  />
-                  <LessonVisualConceptBoard lesson={selectedLesson} unit={selectedUnit} />
+                  <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading lesson slides…" />}>
+                    <LessonPresentationDeck
+                      lesson={selectedLesson}
+                      unit={selectedUnit}
+                      weekLabel={`${selectedSlot.week.label} · ${selectedSlot.week.dateRangeLabel}`}
+                    />
+                  </Suspense>
+                  <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading visual lab…" />}>
+                    <LessonVisualConceptBoard lesson={selectedLesson} unit={selectedUnit} />
+                  </Suspense>
                   {isScratchUnit(selectedUnit) ? (
                     <TeacherScratchBoardStrip lesson={selectedLesson} unit={selectedUnit} />
                   ) : (
@@ -1338,6 +1496,7 @@ export function TeacherPlanningTab({
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

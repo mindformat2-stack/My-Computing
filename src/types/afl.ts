@@ -830,7 +830,7 @@ export interface SafeguardingAlert {
   studentCode: string;
   studentName: string;
   className: string;
-  source: 'message' | 'reflection' | 'ai-coach' | 'submission' | 'bug-journal';
+  source: 'message' | 'reflection' | 'ai-coach' | 'submission' | 'bug-journal' | 'pupil-worry';
   severity: Exclude<SafeguardingSeverity, 'none'>;
   reasons: string[];
   redactedExcerpt: string;
@@ -1140,10 +1140,49 @@ export interface ActionPlanItem {
   updatedAt: string;
 }
 
+export type PlanLevel = 'ltp' | 'mtp' | 'stp' | 'resource';
+
+export interface LongTermPlanUnitOverride {
+  unitId: string;
+  overview?: string;
+  keyObjectives?: string;
+  assessmentFocus?: string;
+  crossCurricular?: string;
+  weeksAllocated?: number;
+  updatedAt?: string;
+}
+
+export interface LongTermPlanConfig {
+  academicYearLabel: string;
+  curriculumIntent: string;
+  implementationSummary: string;
+  impactSummary: string;
+  termFocusNotes: Record<TermId, string>;
+  unitOverrides: Record<string, LongTermPlanUnitOverride>;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface MediumTermPlanOverride {
+  unitId: string;
+  unitOverview?: string;
+  ncObjectives?: string;
+  priorLearning?: string;
+  nextSteps?: string;
+  assessmentCriteria?: string;
+  differentiationStrategy?: string;
+  crossCurricularLinks?: string;
+  keyResourcesNote?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
 export interface DriveSavedFileRecord {
   id: string;
   fileName: string;
   category:
+    | 'ltp'
+    | 'mtp'
     | 'exam'
     | 'kpi'
     | 'action-plan'
@@ -1164,16 +1203,33 @@ export interface SchoolExtraResourceLink {
   id: string;
   title: string;
   url: string;
-  category: 'slides' | 'worksheet' | 'video' | 'interactive' | 'extension' | 'other';
-  scope: 'school' | 'unit' | 'lesson';
+  category:
+    | 'slides'
+    | 'worksheet'
+    | 'video'
+    | 'audio'
+    | 'image'
+    | 'code'
+    | 'document'
+    | 'interactive'
+    | 'extension'
+    | 'plan'
+    | 'other';
+  planLevel?: PlanLevel;
+  scope: 'school' | 'year' | 'term' | 'unit' | 'lesson';
   yearGroup?: YearGroup | 'All KS2';
+  term?: TermId | 'All Terms';
   unitId?: string;
   lessonId?: string;
   note?: string;
   uploadedFileName?: string;
   uploadedMimeType?: string;
   uploadedSizeBytes?: number;
+  storageBackend?: 'drive' | 'server' | 'link';
   driveFileId?: string;
+  serverFileId?: string;
+  extractedSummary?: string;
+  integrateIntoPlans?: boolean;
   visibleToPupils: boolean;
   createdBy: string;
   createdAt: string;
@@ -1188,6 +1244,497 @@ export interface ClassHandoverNote {
   updatedAt: string;
 }
 
+export interface HomeworkSubmissionRecord {
+  studentCode: string;
+  studentName: string;
+  submittedAt: string;
+  note?: string;
+  attachmentUrl?: string;
+  snapshotDataUrl?: string;
+  status: 'submitted' | 'late' | 'verified';
+  teacherFeedback?: string;
+}
+
+export interface HomeworkAssignment {
+  id: string;
+  title: string;
+  instructions: string;
+  className: string;
+  yearGroup: YearGroup;
+  unitId?: string;
+  lessonId?: string;
+  dueAt: string; // ISO datetime string
+  createdAt: string;
+  createdBy: string;
+  submissions: Record<string, HomeworkSubmissionRecord>; // key: studentCode
+}
+
+export interface OnlineExamQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation?: string;
+  pillar?: 'CS' | 'IT' | 'DL';
+}
+
+export interface OnlineExamConfig {
+  id: string;
+  title: string;
+  examKind: 'baseline' | 'end-of-unit';
+  yearGroup: YearGroup;
+  className?: string; // undefined = all classes in yearGroup
+  term: TermId;
+  unitId: string;
+  timeLimitMinutes: number;
+  questions: OnlineExamQuestion[];
+  publishedAt: string;
+  publishedBy: string;
+  active: boolean;
+}
+
+export interface OnlineExamAttempt {
+  id: string;
+  examId: string;
+  examTitle: string;
+  examKind: 'baseline' | 'end-of-unit';
+  studentCode: string;
+  studentName: string;
+  className: string;
+  yearGroup: YearGroup;
+  unitId: string;
+  term: TermId;
+  score: number;
+  maxScore: number;
+  scorePct: number;
+  termMarkOutOf25: number;
+  answers: Record<string, number>;
+  startedAt: string;
+  submittedAt: string;
+}
+
+export interface ParentReadReceipt {
+  id: string;
+  studentCode: string;
+  term: TermId;
+  acknowledgedAt: string;
+  parentName?: string;
+  parentNote?: string;
+  language: 'en' | 'ar';
+}
+
+export type ShowcaseStampId =
+  | 'clever-loop'
+  | 'clear-design'
+  | 'great-debugging'
+  | 'creative-spark';
+
+export interface ClassShowcaseItem {
+  id: string;
+  submissionId?: string;
+  studentCode: string;
+  displayLabel: string; // Either first name or "Anonymous Star Coder"
+  anonymous: boolean;
+  className: string;
+  yearGroup: YearGroup;
+  unitId: string;
+  lessonId: string;
+  title: string;
+  toolName: string;
+  reflection: string;
+  snapshotDataUrl?: string;
+  publishedAt: string;
+  publishedBy: string;
+  stamps: Record<ShowcaseStampId, string[]>; // array of studentCodes who tapped each stamp
+}
+
+export interface LongitudinalCohortMetrics {
+  yearGroup: YearGroup;
+  pupilCount: number;
+  expectedPlusPct: number;
+  greaterDepthPct: number;
+  csGreenPct: number;
+  itGreenPct: number;
+  dlGreenPct: number;
+  meanQuizPct: number;
+}
+
+export interface LongitudinalPupilRecord {
+  academicYear: string;
+  yearGroup: YearGroup;
+  className: string;
+  expectedBand: 'Working Towards' | 'Expected' | 'Greater Depth' | 'Unassessed';
+  greenPct: number;
+  quizPct: number;
+  termAverageOutOf25: number | null;
+}
+
+export interface LongitudinalYearSnapshot {
+  academicYear: string; // e.g. '2026-2027'
+  capturedAt: string;
+  cohorts: LongitudinalCohortMetrics[];
+  pupilHistory: Record<string, LongitudinalPupilRecord>; // key: studentCode
+}
+
+export type RecycleBinItemType = 'lesson' | 'resource' | 'student' | 'homework' | 'showcase';
+
+export interface RecycleBinEntry {
+  id: string;
+  itemType: RecycleBinItemType;
+  label: string;
+  subtitle?: string;
+  deletedAt: string;
+  expiresAt: string; // deletedAt + 30 days
+  deletedBy: string;
+  payload: unknown;
+}
+
+export interface CatchUpCompletion {
+  key: string; // `${studentCode}::${lessonId}`
+  studentCode: string;
+  lessonId: string;
+  completedAt: string;
+}
+
+export interface ParentNotice {
+  id: string;
+  titleEn: string;
+  titleAr?: string;
+  bodyEn: string;
+  bodyAr?: string;
+  audience: 'ALL' | YearGroup | string; // 'ALL', 'Year 3'..'Year 6', or className e.g. '4E'
+  category: 'announcement' | 'assessment' | 'esafety' | 'celebration';
+  pinned?: boolean;
+  publishedAt: string;
+  publishedBy: string;
+}
+
+export interface ESafetyPledgeRecord {
+  id: string; // `${studentCode}_${academicYear}`
+  studentCode: string;
+  studentName: string;
+  className: string;
+  yearGroup: YearGroup;
+  academicYear: string;
+  signedName: string;
+  quizScore: number;
+  quizTotal: number;
+  signedAt: string;
+}
+
+export type SubjectLeaderQaType = 'learning-walk' | 'work-scrutiny' | 'pupil-voice';
+
+export interface SubjectLeaderQaRecord {
+  id: string;
+  qaType: SubjectLeaderQaType;
+  date: string; // YYYY-MM-DD
+  yearGroup: YearGroup;
+  className: string;
+  strand: 'CS' | 'IT' | 'DL' | 'All';
+  observerName: string;
+  focusTitle: string;
+  strengths: string;
+  developmentArea: string;
+  pupilQuote?: string;
+  rating: 'Exemplary' | 'Strong' | 'Developing' | 'Priority Support';
+  followUpStatus: 'open' | 'in-action-plan' | 'resolved';
+  linkedActionPlanId?: string;
+  createdAt: string;
+}
+
+export interface VoiceNoteEntry {
+  id: string;
+  studentCode: string;
+  className: string;
+  lessonId?: string;
+  authorRole: 'teacher' | 'pupil';
+  authorName: string;
+  label: string;
+  mimeType: string;
+  durationSec: number;
+  audioDataUrl: string; // Strict <= 320 KB data:audio/...;base64,...
+  createdAt: string;
+}
+
+export interface LiveQuizArenaQuestion {
+  id: string;
+  prompt: string;
+  options: string[];
+  correctIndex: number;
+  explanation?: string;
+}
+
+export type LiveQuizArenaPhase = 'lobby' | 'question' | 'reveal' | 'podium';
+
+export interface LiveQuizArenaLeaderboardEntry {
+  studentCode: string;
+  studentName: string;
+  className: string;
+  score: number;
+  correctCount: number;
+}
+
+export interface LiveQuizArenaState {
+  arenaId: string;
+  title: string;
+  targetScope: string; // 'ALL', YearGroup, or className
+  hostName: string;
+  phase: LiveQuizArenaPhase;
+  questionIndex: number;
+  totalQuestions: number;
+  currentQuestion: {
+    id: string;
+    prompt: string;
+    options: string[];
+    correctIndex?: number; // Only exposed during 'reveal' or 'podium'
+    explanation?: string;
+  } | null;
+  optionCounts: number[];
+  answeredCount: number;
+  answeredStudentCodes: string[];
+  leaderboard: LiveQuizArenaLeaderboardEntry[];
+  startedAt: string;
+  updatedAt: string;
+}
+
+export type SendSupportCategory =
+  | 'SEND Support'
+  | 'EHCP'
+  | 'EAL Stage A-B'
+  | 'EAL Stage C-E'
+  | 'Visual / Hearing'
+  | 'Motor / Physical'
+  | 'More Able Extension';
+
+export type SendStrategyKey =
+  | 'dyslexia-overlay'
+  | 'front-row-seat'
+  | 'bilingual-vocab'
+  | 'chunked-steps'
+  | 'extra-time'
+  | 'ta-checkin'
+  | 'larger-font'
+  | 'quiet-headphones'
+  | 'pair-buddy';
+
+export interface SendProvisionPassport {
+  studentCode: string;
+  category: SendSupportCategory;
+  strategies: SendStrategyKey[];
+  preferredPcRow?: 'front' | 'any' | 'quiet-corner';
+  readingOverlay?: 'none' | 'cream' | 'soft-blue' | 'soft-mint';
+  keyAdjustmentNote: string;
+  reviewedAt: string;
+  updatedBy: string;
+}
+
+export type TypingTierId = 'y3-homerow' | 'y4-vocab' | 'y5-sentences' | 'y6-python';
+
+export interface PupilTypingProgress {
+  studentCode: string;
+  bestWpm: number;
+  bestAccuracyPct: number;
+  totalSessions: number;
+  completedDrillIds: string[];
+  bestByTier: Partial<
+    Record<TypingTierId, { wpm: number; accuracyPct: number; completedAt: string }>
+  >;
+  updatedAt: string;
+}
+
+export type ItTicketStatus = 'open' | 'in-progress' | 'resolved';
+export type ItTicketPriority = 'low' | 'medium' | 'urgent';
+export type LabAssetCategory =
+  | 'Lab PC'
+  | 'Headset'
+  | 'micro:bit'
+  | 'Tablet / iPad'
+  | 'Projector / Board'
+  | 'Network / Wi-Fi';
+
+export interface ItHelpdeskTicket {
+  id: string;
+  assetTag: string;
+  pcNumber?: number;
+  category: LabAssetCategory;
+  issue: string;
+  priority: ItTicketPriority;
+  status: ItTicketStatus;
+  reportedBy: string;
+  reportedAt: string;
+  notes?: string;
+  resolutionNote?: string;
+  resolvedAt?: string;
+}
+
+export type LabAssetCondition = 'operational' | 'faulty' | 'in-repair' | 'retired';
+
+export interface LabAssetItem {
+  id: string;
+  assetTag: string;
+  name: string;
+  category: LabAssetCategory;
+  quantity: number;
+  location: string;
+  condition: LabAssetCondition;
+  lastCheckedAt: string;
+  notes?: string;
+}
+
+export interface RolloverAuditRecord {
+  id: string;
+  fromAcademicYear: string;
+  toAcademicYear: string;
+  executedAt: string;
+  executedBy: string;
+  archivedYear6Count: number;
+  promotedCount: number;
+  classesMapped: Record<string, string>;
+  resetESafetyLicenses: boolean;
+  clearedSeatingPlans: boolean;
+  resetActiveTermToTerm1: boolean;
+  resetShowcaseWall: boolean;
+}
+
+export interface GovernorBriefingRecord {
+  id: string;
+  academicYear: string;
+  term: TermId;
+  principalCommentary: string;
+  subjectLeaderCommentary: string;
+  preparedBy: string;
+  updatedAt: string;
+}
+
+export interface ShowcasePeerCritique {
+  id: string;
+  showcaseItemId: string;
+  fromStudentCode: string;
+  fromFirstName: string;
+  fromClassName: string;
+  star1StemId: string;
+  star2StemId: string;
+  wishStemId?: string;
+  createdAt: string;
+}
+
+export type UkcisStrandId =
+  | 'self-image'
+  | 'online-relationships'
+  | 'online-reputation'
+  | 'online-bullying'
+  | 'managing-info'
+  | 'health-wellbeing'
+  | 'privacy-security'
+  | 'copyright-ownership';
+
+export type UkcisCoverageStatus = 'not-started' | 'planned' | 'taught' | 'evidenced';
+
+export interface UkcisStrandRecord {
+  id: string; // `${yearGroup}::${strandId}`
+  yearGroup: YearGroup;
+  strandId: UkcisStrandId;
+  status: UkcisCoverageStatus;
+  baselineConfidencePct?: number; // 0..100 class check-in before teaching
+  endpointConfidencePct?: number; // 0..100 class check-in after teaching
+  linkedUnitTitle?: string;
+  evidenceNote?: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
+export type StaffConfidenceArea =
+  | 'programming'
+  | 'physical-computing'
+  | 'online-safety'
+  | 'data-handling'
+  | 'ai-literacy';
+
+export interface StaffCpdRecord {
+  id: string;
+  kind: 'cpd' | 'confidence';
+  staffName: string;
+  roleLabel?: string;
+  // CPD fields (when kind === 'cpd')
+  courseTitle?: string;
+  provider?: string;
+  completedDate?: string;
+  hours?: number;
+  category?: StaffConfidenceArea | 'leadership-inspection';
+  impactNote?: string;
+  // Confidence audit fields (when kind === 'confidence')
+  ratings?: Partial<Record<StaffConfidenceArea, 1 | 2 | 3 | 4 | 5>>;
+  supportRequest?: string;
+  updatedAt: string;
+}
+
+export type EdTechApprovalStatus = 'approved' | 'trial' | 'restricted' | 'review-due';
+
+export interface EdTechGovernanceEntry {
+  id: string;
+  toolName: string;
+  vendor: string;
+  category: 'coding' | 'productivity' | 'ai-tool' | 'assessment' | 'hardware' | 'safeguarding';
+  status: EdTechApprovalStatus;
+  ageRating: string;
+  dataProcessingNote: string;
+  gdprDpiaCompleted: boolean;
+  aiUsesPupilData: boolean;
+  nextReviewDate: string;
+  approvedBy: string;
+  updatedAt: string;
+}
+
+export interface DigitalLeaderRecord {
+  id: string;
+  kind: 'leader' | 'mission';
+  // Leader appointment fields
+  studentCode?: string;
+  studentName?: string;
+  className?: string;
+  yearGroup?: YearGroup;
+  roleTitle?: string;
+  appointedAt?: string;
+  appointedBy?: string;
+  active?: boolean;
+  // Weekly mission fields
+  missionTitle?: string;
+  missionDescription?: string;
+  assignedClassName?: string;
+  assignedStudentCode?: string;
+  pointsReward?: number;
+  status?: 'open' | 'completed';
+  completedAt?: string;
+  createdAt: string;
+}
+
+export interface PupilBebrasProgress {
+  studentCode: string;
+  solvedPuzzleIds: string[];
+  attemptsByPuzzleId: Record<string, number>;
+  aiMissionsCompleted: string[];
+  aiBiasDetectiveEarned?: boolean;
+  spreadsheetChallengesCompleted: string[];
+  databaseQuestsCompleted: string[];
+  updatedAt: string;
+}
+
+export type CrossCurricularSubjectId =
+  | 'maths'
+  | 'science'
+  | 'english'
+  | 'rshe'
+  | 'art-dt'
+  | 'humanities';
+
+export interface UnitCrossCurricularMap {
+  unitId: string;
+  subjects: CrossCurricularSubjectId[];
+  linkSummary: string;
+  updatedBy: string;
+  updatedAt: string;
+}
+
 export interface ScheduleSettings {
   activeTerm: TermId;
   unlockMode: 'calendar-auto' | 'manual';
@@ -1198,6 +1745,8 @@ export interface ScheduleSettings {
   teacherAwards?: TeacherAward[]; // Persisted Teacher Custom Star Awards & Shout-Outs
   labSeatingPlans?: Record<string, string[]>; // key: className -> 25-PC array of studentCode | ''
   labPcFaults?: Record<string, LabPcFault>; // key: String(pcNumber 1..25) -> active IT hardware fault
+  longTermPlan?: LongTermPlanConfig; // Whole-year KS2 Long Term Plan configuration & per-unit notes
+  mediumTermPlans?: Record<string, MediumTermPlanOverride>; // key: unitId -> teacher-edited Medium Term Plan fields
   shortTermPlans?: Record<string, ShortTermPlanOverride>; // key: lessonId -> teacher-edited NIS Short Term Plan fields
   termMarkOverrides?: Record<string, number>; // key: `${studentCode}::${term}` -> teacher-moderated practical term mark (0..25, no written exams)
   directMessages?: DirectMessage[]; // Private 1-to-1 Student <-> Teacher messages only (never peer-to-peer)
@@ -1256,6 +1805,31 @@ export interface ScheduleSettings {
   homeModeSettings?: HomeModeSettings; // Automatic After-School Home Mode & E-Safety enforcement settings
   pupilActivityLogs?: PupilActivityLogEntry[]; // Saved pupil activity logs across School & Home modes (bounded <= 400)
   agentActionLogs?: AgentActionLogEntry[]; // Audited history of Teacher AI Assistant & Maintenance Agent runs (bounded <= 150)
+  homeworkAssignments?: HomeworkAssignment[]; // Formal Homework & Assignment tracker with due dates
+  publishedOnlineExams?: OnlineExamConfig[]; // Live auto-graded online Baseline & End-of-Unit assessments
+  onlineExamAttempts?: OnlineExamAttempt[]; // Pupil online exam submissions feeding term gradebook & progress delta
+  parentReceipts?: ParentReadReceipt[]; // Bilingual Parent Portal report read receipts & family notes
+  showcaseItems?: ClassShowcaseItem[]; // Teacher-moderated safe Class Star Showcase Wall items
+  longitudinalSnapshots?: LongitudinalYearSnapshot[]; // Multi-year Year 3 -> Year 6 longitudinal cohort archives
+  recycleBin?: RecycleBinEntry[]; // 30-day soft-delete recovery bin for lessons, resources, pupils & tasks
+  catchUpCompletions?: CatchUpCompletion[]; // Completed absentee catch-up missions
+  parentNotices?: ParentNotice[]; // Bilingual English + Arabic school & computing notices for parents
+  esafetyPledges?: ESafetyPledgeRecord[]; // Annual KS2 E-Safety Pledge & Computing Lab Licenses
+  qaRecords?: SubjectLeaderQaRecord[]; // Subject Leader Quality Assurance (Learning Walks, Work Scrutinies, Pupil Voice)
+  voiceNotes?: VoiceNoteEntry[]; // Short 15-second teacher feedback & pupil audio reflections (<=320KB each)
+  sendPassports?: Record<string, SendProvisionPassport>; // Staff-only SEND/EAL provision passports (never exposed to pupils/parents)
+  typingProgress?: Record<string, PupilTypingProgress>; // KS2 Touch-Typing Lab Tutor personal bests per pupil
+  itHelpdeskTickets?: ItHelpdeskTicket[]; // Computing Lab IT Helpdesk tickets (Open -> In Progress -> Resolved)
+  labAssetInventory?: LabAssetItem[]; // Full Computing Lab hardware & peripheral asset register
+  rolloverHistory?: RolloverAuditRecord[]; // Audited End-of-Year Cohort Rollover records
+  governorBriefings?: GovernorBriefingRecord[]; // Termly Governors / Principal Executive Briefing drafts
+  showcaseCritiques?: ShowcasePeerCritique[]; // Guided zero-free-text "Two Stars & a Wish" KS2 peer critiques
+  ukcisRecords?: UkcisStrandRecord[]; // UKCIS Education for a Connected World 8-strand tracker & check-ins
+  staffCpdLogs?: StaffCpdRecord[]; // Staff Computing CPD Log & Staff Confidence Audit entries
+  edtechGovernanceRegister?: EdTechGovernanceEntry[]; // Approved EdTech & AI tools GDPR/risk register
+  digitalLeaders?: DigitalLeaderRecord[]; // Appointed Pupil Digital Leaders & weekly school missions
+  bebrasProgress?: Record<string, PupilBebrasProgress>; // Per-pupil Bebras CT, AI Trainer & Data Lab completions
+  crossCurricularMaps?: Record<string, UnitCrossCurricularMap>; // Cross-curricular subject mappings per computing unit
 }
 
 export interface AssignedAid {

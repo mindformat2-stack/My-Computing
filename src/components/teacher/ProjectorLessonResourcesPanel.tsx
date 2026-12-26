@@ -22,21 +22,31 @@ import {
   Target,
   Wrench,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { getComputingToolForLesson } from '../../data/ks2ToolsLibrary';
 import { getScratchGuideForLesson, isScratchUnit } from '../../data/scratchVisualLibrary';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { Lesson, TeachingAidCard, Unit } from '../../types/afl';
+import type { Lesson, TeachingAidCard, TermId, Unit } from '../../types/afl';
 import { getGameTypeLabel, getLessonKeyWords } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+import { getIntegratedResourcesForContext } from '../../utils/planningEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import {
   buildShortTermPlanPageHtml,
   generateShortTermPlan,
 } from '../../utils/shortTermPlanGenerator';
-import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
-import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
+import { toSafeResourceHref } from '../../utils/urlSafety';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
+
+const LessonPresentationDeck = lazy(() =>
+  import('../shared/LessonPresentationDeck').then((m) => ({ default: m.LessonPresentationDeck }))
+);
+const LessonVisualConceptBoard = lazy(() =>
+  import('../shared/LessonVisualConceptBoard').then((m) => ({
+    default: m.LessonVisualConceptBoard,
+  }))
+);
 
 type TeachingStepId = 'starter' | 'slides' | 'demo-lab' | 'practice' | 'plenary';
 
@@ -136,6 +146,17 @@ export function ProjectorLessonResourcesPanel({
         db,
       }),
     [activeLesson, activeUnit, db]
+  );
+
+  const integratedResources = useMemo(
+    () =>
+      getIntegratedResourcesForContext(db, {
+        yearGroup: activeUnit.yearGroup,
+        term: activeUnit.term as TermId,
+        unitId: activeUnit.id,
+        lessonId: activeLesson.id,
+      }),
+    [db, activeUnit.yearGroup, activeUnit.term, activeUnit.id, activeLesson.id]
   );
 
   const lessonKeyWords = useMemo(
@@ -397,7 +418,9 @@ export function ProjectorLessonResourcesPanel({
             </span>
             <span>Use Fullscreen inside the deck for distraction-free board display.</span>
           </div>
-          <LessonPresentationDeck lesson={activeLesson} unit={activeUnit} />
+          <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading lesson slides…" />}>
+            <LessonPresentationDeck lesson={activeLesson} unit={activeUnit} />
+          </Suspense>
         </div>
       )}
 
@@ -452,11 +475,13 @@ export function ProjectorLessonResourcesPanel({
           </div>
 
           {/* Embedded Live Interactive Visual Concept Board & Simulator */}
-          <LessonVisualConceptBoard
-            unit={activeUnit}
-            lesson={activeLesson}
-            showWordWall={false}
-          />
+          <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading visual lab…" />}>
+            <LessonVisualConceptBoard
+              unit={activeUnit}
+              lesson={activeLesson}
+              showWordWall={false}
+            />
+          </Suspense>
 
           {/* Scratch Blocks or Software Tool Quick Callouts */}
           {scratchGuide?.isScratchLesson && scratchGuide.visuals.length > 0 && (
@@ -794,23 +819,58 @@ export function ProjectorLessonResourcesPanel({
                 </div>
               )}
 
+              {integratedResources.length > 0 && (
+                <div className="space-y-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B6650]">
+                    Uploaded Lesson &amp; Unit Resources ({integratedResources.length})
+                  </div>
+                  {integratedResources.map((res) => {
+                    const safeHref = toSafeResourceHref(res.url);
+                    if (!safeHref) return null;
+                    return (
+                      <a
+                        key={res.id}
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#ECFBF6]/60 px-3.5 py-2.5 text-xs font-bold text-slate-900 hover:border-[#0F8B6D] hover:text-[#0B6650] transition-colors"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate">{res.title}</div>
+                          <div className="text-[10px] font-semibold text-slate-600">
+                            {res.planLevel ? `${res.planLevel.toUpperCase()} · ` : ''}
+                            {res.category}
+                            {res.uploadedFileName ? ` · ${res.uploadedFileName}` : ''}
+                          </div>
+                        </div>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+
               {(activeLesson.homePack?.externalResources ?? []).length > 0 && (
                 <div className="space-y-2">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     Attached Teacher Links
                   </div>
-                  {activeLesson.homePack!.externalResources!.map((res) => (
-                    <a
-                      key={res.id}
-                      href={isSafeHttpUrl(res.url) ? res.url : '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900 hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
-                    >
-                      <span className="truncate">{res.title}</span>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                    </a>
-                  ))}
+                  {activeLesson.homePack!.externalResources!.map((res) => {
+                    const safeHref = toSafeResourceHref(res.url);
+                    if (!safeHref) return null;
+                    return (
+                      <a
+                        key={res.id}
+                        href={safeHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900 hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
+                      >
+                        <span className="truncate">{res.title}</span>
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                      </a>
+                    );
+                  })}
                 </div>
               )}
             </div>

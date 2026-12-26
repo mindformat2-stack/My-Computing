@@ -4,6 +4,8 @@ import {
   Check,
   CheckCircle2,
   ClipboardCheck,
+  Download,
+  FileText,
   Plus,
   Printer,
   Sparkles,
@@ -11,10 +13,12 @@ import {
   Trash2,
   TrendingUp,
 } from 'lucide-react';
-import { type FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { ActionPlanEvaluation, ActionPlanItem, TermId, YearGroup } from '../../types/afl';
+import { exportHouseStyleCertificatesPdf } from '../../utils/houseStyleCertificatePdf';
 import {
+  buildAnnualProgressCertificatePayload,
   buildPrintableActionPlanHtml,
   buildPrintableKpiReportHtml,
   buildWholeYearPupilCertificateHtml,
@@ -23,11 +27,21 @@ import {
 import { printHtmlDocument } from '../../utils/printHelper';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { PrismSelect } from '../shared/PrismSelect';
+import { LongitudinalProgressionPanel } from './LongitudinalProgressionPanel';
+import { DfeCoverageMatrixPanel } from './DfeCoverageMatrixPanel';
+import { CrossCurricularIntentPanel } from './CrossCurricularIntentPanel';
+import { StaffCpdAndEdTechGovernancePanel } from './StaffCpdAndEdTechGovernancePanel';
+import { SubjectLeaderQaHubPanel } from './SubjectLeaderQaHubPanel';
+import { GovernorsExecutiveBriefingPanel } from './GovernorsExecutiveBriefingPanel';
+import { AttendanceCorrelationPanel } from './AttendanceCorrelationPanel';
+
+export type KpiPanelView = 'kpis' | 'action-plan' | 'qa-dfe' | 'governors-attendance';
 
 interface KpiAndActionPlanTabProps {
   teacherName: string;
   isAdmin: boolean;
   assignedClasses?: string[];
+  initialView?: KpiPanelView;
 }
 
 const YEAR_OPTIONS: Array<YearGroup | 'All KS2'> = ['All KS2', 'Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -37,14 +51,20 @@ export function KpiAndActionPlanTab({
   teacherName,
   isAdmin,
   assignedClasses = [],
+  initialView = 'kpis',
 }: KpiAndActionPlanTabProps) {
   const db = useAfLDatabase();
   const actionPlans = db.settings.schedule.actionPlans ?? [];
 
-  const [view, setView] = useState<'kpis' | 'action-plan'>('kpis');
+  const [view, setView] = useState<KpiPanelView>(initialView);
+  const [qaSubView, setQaSubView] = useState<'curriculum' | 'cpd-qa'>('curriculum');
   const [scope, setScope] = useState<'unit' | 'term' | 'year'>('year');
   const [yearFilter, setYearFilter] = useState<YearGroup | 'All KS2'>('All KS2');
   const [termFilter, setTermFilter] = useState<TermId>(db.settings.schedule.activeTerm);
+
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
 
   const scopeUnits = useMemo(
     () =>
@@ -224,10 +244,10 @@ export function KpiAndActionPlanTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+            <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#0B6650]">
               <TrendingUp className="h-3.5 w-3.5" />
               Longitudinal Analytics · Real-Data KPIs · Action Plan
-            </span>
+            </p>
             <h2 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
               Unit, Term &amp; Whole-Year Progress, Printable KPIs &amp; Department Action Plan
             </h2>
@@ -260,6 +280,30 @@ export function KpiAndActionPlanTab({
             >
               <Target className="h-3.5 w-3.5" />
               Action Plan ({actionPlans.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('qa-dfe')}
+              className={
+                view === 'qa-dfe'
+                  ? 'studio-tab-active text-xs px-3.5 py-2'
+                  : 'studio-tab-inactive text-xs px-3.5 py-2'
+              }
+            >
+              <ClipboardCheck className="h-3.5 w-3.5" />
+              DfE Audit &amp; QA Hub ({(db.settings.schedule.qaRecords ?? []).length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('governors-attendance')}
+              className={
+                view === 'governors-attendance'
+                  ? 'studio-tab-active text-xs px-3.5 py-2'
+                  : 'studio-tab-inactive text-xs px-3.5 py-2'
+              }
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Governors PDF &amp; Attendance
             </button>
           </div>
         </div>
@@ -338,7 +382,8 @@ export function KpiAndActionPlanTab({
                   type="button"
                   onClick={() =>
                     printHtmlDocument({
-                      title: `KPI Report — ${scope} (${yearFilter})`,
+                      title: `KPI Report — ${report.scopeLabel} (${yearFilter})`,
+                      subtitle: `Prepared by ${teacherName} · Cohort: ${report.pupilCount} pupils · DfE KS2 & BSO Standards`,
                       bodyHtml: buildPrintableKpiReportHtml(report, teacherName),
                     })
                   }
@@ -399,23 +444,23 @@ export function KpiAndActionPlanTab({
             {report.kpis.map((k) => (
               <div
                 key={k.key}
-                className={`studio-card p-4 space-y-1.5 border-l-4 ${
+                className={`studio-card p-4 space-y-1.5 border-t-[3px] ${
                   k.status === 'exceeding'
-                    ? 'border-l-[#0F8B6D]'
+                    ? 'border-t-[#0F8B6D]'
                     : k.status === 'on-track'
-                      ? 'border-l-[#2554D4]'
-                      : 'border-l-[#E04E32]'
+                      ? 'border-t-[#2554D4]'
+                      : 'border-t-[#E04E32]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-extrabold text-slate-600">{k.label}</span>
+                  <span className="text-xs font-extrabold text-slate-700">{k.label}</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                    className={`rounded-md px-2 py-0.5 text-xs font-bold ${
                       k.status === 'exceeding'
-                        ? 'bg-emerald-100 text-emerald-900'
+                        ? 'bg-emerald-50 text-emerald-900'
                         : k.status === 'on-track'
-                          ? 'bg-blue-100 text-[#1E3A8A]'
-                          : 'bg-[#FFE1DA] text-[#B2361F]'
+                          ? 'bg-blue-50 text-[#1E3A8A]'
+                          : 'bg-[#FFF1EE] text-[#B2361F]'
                     }`}
                   >
                     {k.status === 'exceeding'
@@ -425,11 +470,11 @@ export function KpiAndActionPlanTab({
                         : 'Action Needed'}
                   </span>
                 </div>
-                <div className="font-display text-2xl font-black text-[#111827]">
+                <div className="font-display text-2xl font-black text-[#111827] tabular-nums">
                   {k.value}
                   <span className="text-sm font-bold text-slate-500">{k.unitSuffix}</span>
                 </div>
-                <div className="text-[11px] text-slate-600">
+                <div className="text-xs text-slate-600">
                   Target: <strong>{k.benchmark}{k.unitSuffix}</strong> · {k.detail}
                 </div>
               </div>
@@ -541,13 +586,44 @@ export function KpiAndActionPlanTab({
 
           {/* Student Longitudinal Progress Table (Unit / Term 1 -> Term 2 -> Term 3 -> Whole Year) */}
           <section className="studio-card p-5 space-y-3 overflow-x-auto">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#111827]">
-                Student Longitudinal Progress Tracker ({report.trajectories.length} Pupils)
-              </h3>
-              <span className="text-xs text-slate-500">
-                Tracks Term 1 → Term 2 → Term 3 marks (/25), progress delta &amp; printable Annual Certificates
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-extrabold text-[#111827]">
+                  Student Longitudinal Progress Tracker ({report.trajectories.length} Pupils)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Tracks Term 1 → Term 2 → Term 3 marks (/25), progress delta &amp; formal A4 landscape Annual Certificates
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={report.trajectories.length === 0}
+                onClick={() => {
+                  const sortedRows = [...report.trajectories].sort(
+                    (a, b) =>
+                      a.student.yearGroup.localeCompare(b.student.yearGroup, undefined, {
+                        numeric: true,
+                      }) ||
+                      a.student.className.localeCompare(b.student.className, undefined, {
+                        numeric: true,
+                      }) ||
+                      a.student.displayName.localeCompare(b.student.displayName)
+                  );
+                  const payloads = sortedRows.map((row) =>
+                    buildAnnualProgressCertificatePayload(row, teacherName)
+                  );
+                  void exportHouseStyleCertificatesPdf(
+                    payloads,
+                    `NIS-West-Bay-Annual-Certificates-${yearFilter.replace(/\s+/g, '-')}`
+                  );
+                }}
+                className="studio-btn-accent text-xs px-3.5 py-2 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>
+                  Bulk Annual Certificates ({yearFilter} · {report.trajectories.length})
+                </span>
+              </button>
             </div>
             <table className="w-full min-w-[760px] border-collapse text-xs">
               <thead>
@@ -612,9 +688,11 @@ export function KpiAndActionPlanTab({
                           printHtmlDocument({
                             title: `Annual Certificate — ${row.student.displayName}`,
                             bodyHtml: buildWholeYearPupilCertificateHtml(row, teacherName),
+                            landscape: true,
+                            showWatermark: false,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-950 hover:bg-amber-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-400 bg-[#FFF8EB] px-2.5 py-1 text-[10px] font-bold text-[#9A5D0A] hover:bg-amber-100"
                       >
                         <Award className="h-3 w-3" />
                         Certificate
@@ -625,6 +703,9 @@ export function KpiAndActionPlanTab({
               </tbody>
             </table>
           </section>
+
+          {/* Multi-Year Longitudinal Tracking (Year 3 -> Year 6 Cohort Progression & Archives) */}
+          <LongitudinalProgressionPanel teacherName={teacherName} />
         </>
       )}
 
@@ -1096,6 +1177,57 @@ export function KpiAndActionPlanTab({
               })
             )}
           </div>
+        </div>
+      )}
+
+      {view === 'qa-dfe' && (
+        <div className="space-y-5">
+          <div className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setQaSubView('curriculum')}
+              className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+                qaSubView === 'curriculum'
+                  ? 'bg-[#2554D4] text-white'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              DfE Coverage &amp; Cross-Curricular Intent
+            </button>
+            <button
+              type="button"
+              onClick={() => setQaSubView('cpd-qa')}
+              className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+                qaSubView === 'cpd-qa'
+                  ? 'bg-[#2554D4] text-white'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              Staff CPD, EdTech Governance &amp; QA Hub
+            </button>
+          </div>
+
+          {qaSubView === 'curriculum' ? (
+            <div className="space-y-6">
+              <DfeCoverageMatrixPanel />
+              <CrossCurricularIntentPanel teacherName={teacherName} />
+            </div>
+          ) : (
+            <div className="space-y-6">
+              <StaffCpdAndEdTechGovernancePanel teacherName={teacherName} />
+              <SubjectLeaderQaHubPanel
+                teacherName={teacherName}
+                onJumpToActionPlan={() => setView('action-plan')}
+              />
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === 'governors-attendance' && (
+        <div className="space-y-6">
+          <GovernorsExecutiveBriefingPanel teacherName={teacherName} />
+          <AttendanceCorrelationPanel />
         </div>
       )}
     </div>

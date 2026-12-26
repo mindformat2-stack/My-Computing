@@ -1,5 +1,6 @@
 import { connectPersonalGoogleDrive } from '../firebase';
 import type { DriveSavedFileRecord } from '../types/afl';
+import { getStoredPupilSessionToken } from '../utils/pupilSessionGuard';
 import { apiClient } from './apiClient';
 import { dataService } from './dataService';
 
@@ -13,6 +14,8 @@ export const DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID = '1c8nEj25Mvg7fQNYR2Y-GAdgvV
 export const DEDICATED_GOOGLE_DRIVE_ROOT_URL = `https://drive.google.com/drive/folders/${DEDICATED_GOOGLE_DRIVE_ROOT_FOLDER_ID}`;
 
 export const CATEGORY_SUBFOLDER: Record<DriveFileCategory, string> = {
+  ltp: '00 - Long Term Plans (LTP)',
+  mtp: '00B - Medium Term Plans (MTP)',
   'lesson-plan': '01 - Lesson Plans (STP)',
   exam: '02 - Exams & Mark Schemes',
   kpi: '03 - KPI Reports (Unit, Term, Year)',
@@ -292,24 +295,99 @@ export const SAFE_STUDENT_UPLOAD_EXTENSIONS = [
 export const SAFE_TEACHER_UPLOAD_EXTENSIONS = [
   '.pdf',
   '.pptx',
+  '.ppt',
+  '.odp',
   '.docx',
+  '.doc',
+  '.odt',
+  '.rtf',
   '.xlsx',
+  '.xls',
+  '.ods',
+  '.csv',
+  '.txt',
+  '.md',
+  '.json',
+  '.xml',
   '.png',
   '.jpg',
   '.jpeg',
+  '.webp',
+  '.gif',
+  '.mp3',
+  '.wav',
+  '.m4a',
+  '.ogg',
+  '.mp4',
+  '.webm',
+  '.mov',
   '.sb3',
   '.hex',
-  '.txt',
-  '.csv',
+  '.py',
+  '.css',
+  '.zip',
+] as const;
+
+export const BLOCKED_UPLOAD_EXTENSIONS = [
+  '.exe',
+  '.bat',
+  '.cmd',
+  '.sh',
+  '.msi',
+  '.dll',
+  '.com',
+  '.vbs',
+  '.ps1',
+  '.app',
+  '.jar',
+  '.scr',
+  '.pif',
+  '.reg',
+  '.php',
+  '.phtml',
+  '.html',
+  '.htm',
+  '.js',
+  '.mjs',
+  '.cjs',
+  '.svg',
 ] as const;
 
 export const MAX_STUDENT_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
-export const MAX_TEACHER_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
+export const MAX_TEACHER_UPLOAD_BYTES = 15 * 1024 * 1024; // 15 MB
 
 export interface UploadValidationResult {
   valid: boolean;
   extension: string;
   error?: string;
+}
+
+export function inferResourceCategoryFromFileName(
+  fileName: string,
+  planLevel?: 'ltp' | 'mtp' | 'stp' | 'resource'
+):
+  | 'slides'
+  | 'worksheet'
+  | 'video'
+  | 'audio'
+  | 'image'
+  | 'code'
+  | 'document'
+  | 'interactive'
+  | 'extension'
+  | 'plan'
+  | 'other' {
+  if (planLevel === 'ltp' || planLevel === 'mtp' || planLevel === 'stp') return 'plan';
+  const dotIdx = fileName.lastIndexOf('.');
+  const ext = dotIdx >= 0 ? fileName.slice(dotIdx).toLowerCase() : '';
+  if (['.pptx', '.ppt', '.odp'].includes(ext)) return 'slides';
+  if (['.mp4', '.webm', '.mov'].includes(ext)) return 'video';
+  if (['.mp3', '.wav', '.m4a', '.ogg'].includes(ext)) return 'audio';
+  if (['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].includes(ext)) return 'image';
+  if (['.sb3', '.hex', '.py', '.json', '.xml', '.css', '.html', '.htm', '.zip'].includes(ext)) return 'code';
+  if (['.xlsx', '.xls', '.ods', '.csv'].includes(ext)) return 'worksheet';
+  if (['.pdf', '.docx', '.doc', '.odt', '.rtf', '.txt', '.md'].includes(ext)) return 'document';
+  return 'other';
 }
 
 export function validateUploadFile(
@@ -319,18 +397,35 @@ export function validateUploadFile(
   const safeName = (file.name || '').trim();
   const dotIdx = safeName.lastIndexOf('.');
   const extension = dotIdx >= 0 ? safeName.slice(dotIdx).toLowerCase() : '';
-  const allowlist: readonly string[] =
-    role === 'student' ? SAFE_STUDENT_UPLOAD_EXTENSIONS : SAFE_TEACHER_UPLOAD_EXTENSIONS;
   const maxBytes = role === 'student' ? MAX_STUDENT_UPLOAD_BYTES : MAX_TEACHER_UPLOAD_BYTES;
-  const maxMb = role === 'student' ? 5 : 8;
+  const maxMb = role === 'student' ? 5 : 15;
 
-  if (!extension || !allowlist.includes(extension)) {
-    return {
-      valid: false,
-      extension,
-      error: `File type "${extension || 'unknown'}" is not allowed. Allowed types: ${allowlist.join(', ')}.`,
-    };
+  if (role === 'student') {
+    const allowlist: readonly string[] = SAFE_STUDENT_UPLOAD_EXTENSIONS;
+    if (!extension || !allowlist.includes(extension)) {
+      return {
+        valid: false,
+        extension,
+        error: `File type "${extension || 'unknown'}" is not allowed. Allowed types: ${allowlist.join(', ')}.`,
+      };
+    }
+  } else {
+    if (!extension || !/^\.[a-z0-9]{1,8}$/.test(extension)) {
+      return {
+        valid: false,
+        extension,
+        error: 'Please choose a file with a valid file extension.',
+      };
+    }
+    if ((BLOCKED_UPLOAD_EXTENSIONS as readonly string[]).includes(extension)) {
+      return {
+        valid: false,
+        extension,
+        error: `Executable file type "${extension}" is blocked for school safety.`,
+      };
+    }
   }
+
   if (file.size <= 0) {
     return {
       valid: false,
@@ -365,13 +460,19 @@ export async function uploadTeacherResourceFileToDrive(params: {
   file: File;
   savedBy: string;
   subfolder?: string;
+  planLevel?: 'ltp' | 'mtp' | 'stp' | 'resource';
+  visibleToPupils?: boolean;
 }): Promise<{
   ok: boolean;
+  storageBackend?: 'drive' | 'server';
   driveFileId?: string;
+  serverFileId?: string;
   webViewLink?: string;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
+  extractedSummary?: string;
+  rawTextContent?: string;
   error?: string;
 }> {
   const check = validateUploadFile(params.file, 'teacher');
@@ -384,43 +485,106 @@ export async function uploadTeacherResourceFileToDrive(params: {
       error: check.error,
     };
   }
+
+  // Extract readable text snippet for text-based formats (.txt, .md, .csv, .json) for plan parsing & search
+  let rawTextContent: string | undefined;
+  let extractedSummary: string | undefined;
+  if (['.txt', '.md', '.csv', '.json'].includes(check.extension) && params.file.size <= 512 * 1024) {
+    try {
+      rawTextContent = await params.file.text();
+      extractedSummary = rawTextContent.replace(/\s+/g, ' ').trim().slice(0, 360) || undefined;
+    } catch {
+      // Non-fatal
+    }
+  }
+
   const base64 = await fileToBase64(params.file);
   const mimeType = params.file.type || 'application/octet-stream';
   const folderId = getEffectiveSchoolDriveFolderId();
-  const subfolder = params.subfolder || '01 - Lesson Plans (STP)';
-  const resp = await apiClient.uploadToSchoolDrive({
+  const isPupilShared = params.visibleToPupils === true;
+  const subfolder =
+    params.subfolder ||
+    (params.planLevel === 'ltp'
+      ? CATEGORY_SUBFOLDER.ltp
+      : params.planLevel === 'mtp'
+        ? CATEGORY_SUBFOLDER.mtp
+        : params.planLevel === 'stp'
+          ? CATEGORY_SUBFOLDER['lesson-plan']
+          : isPupilShared
+            ? '09 - Pupil Shared Resources'
+            : '09 - Staff Resources');
+
+  const driveCategory: DriveFileCategory =
+    params.planLevel === 'ltp'
+      ? 'ltp'
+      : params.planLevel === 'mtp'
+        ? 'mtp'
+        : 'lesson-plan';
+
+  // 1. Try Central School Google Drive first
+  const driveResp = await apiClient.uploadToSchoolDrive({
     folderId,
     subfolder,
     fileName: params.file.name,
     mimeType,
     content: base64,
     encoding: 'base64',
+    visibleToPupils: isPupilShared,
   });
-  if (!resp.ok || !resp.data?.ok || !resp.data.webViewLink) {
+  if (driveResp.ok && driveResp.data?.ok && (driveResp.data.proxyUrl || driveResp.data.webViewLink)) {
+    const resolvedLink = driveResp.data.proxyUrl || driveResp.data.webViewLink!;
+    dataService.recordDriveSavedFile({
+      id: `drv_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+      fileName: params.file.name,
+      category: driveCategory,
+      driveTarget: 'school',
+      schoolDriveLink: driveResp.data.webViewLink || resolvedLink,
+      savedAt: new Date().toISOString(),
+      savedBy: params.savedBy,
+    });
     return {
-      ok: false,
+      ok: true,
+      storageBackend: 'drive',
+      driveFileId: driveResp.data.driveFileId,
+      webViewLink: resolvedLink,
       fileName: params.file.name,
       mimeType,
       sizeBytes: params.file.size,
-      error: resp.error || resp.data?.error || 'Could not upload file to Google Drive.',
+      extractedSummary,
+      rawTextContent,
     };
   }
-  dataService.recordDriveSavedFile({
-    id: `drv_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+
+  // 2. Seamless fallback to MyComputing integrated durable server file storage
+  const serverResp = await apiClient.uploadServerResourceFile({
     fileName: params.file.name,
-    category: 'lesson-plan',
-    driveTarget: 'school',
-    schoolDriveLink: resp.data.webViewLink,
-    savedAt: new Date().toISOString(),
-    savedBy: params.savedBy,
+    mimeType,
+    contentBase64: base64,
+    visibleToPupils: isPupilShared,
   });
+  if (serverResp.ok && serverResp.data?.ok && serverResp.data.url) {
+    return {
+      ok: true,
+      storageBackend: 'server',
+      serverFileId: serverResp.data.serverFileId,
+      webViewLink: serverResp.data.url,
+      fileName: serverResp.data.fileName || params.file.name,
+      mimeType: serverResp.data.mimeType || mimeType,
+      sizeBytes: serverResp.data.sizeBytes ?? params.file.size,
+      extractedSummary,
+      rawTextContent,
+    };
+  }
+
   return {
-    ok: true,
-    driveFileId: resp.data.driveFileId,
-    webViewLink: resp.data.webViewLink,
+    ok: false,
     fileName: params.file.name,
     mimeType,
     sizeBytes: params.file.size,
+    error:
+      serverResp.error ||
+      driveResp.error ||
+      'Could not upload file right now. Please sign in as a teacher and try again.',
   };
 }
 
@@ -458,6 +622,7 @@ export async function uploadPupilWorkFileToDrive(params: {
     fileName: params.file.name,
     mimeType,
     contentBase64: base64,
+    sessionToken: getStoredPupilSessionToken() || undefined,
   });
   if (!resp.ok || !resp.data?.ok) {
     return {

@@ -8,6 +8,7 @@ import type {
   Lesson,
   ShortTermPlanData,
   ShortTermPlanOverride,
+  TermId,
   Unit,
 } from '../types/afl';
 import {
@@ -15,6 +16,7 @@ import {
   getOnlineSafetyThread,
   normaliseStrand,
 } from './awardsAndLabHelpers';
+import { getIntegratedResourcesForContext } from './planningEngine';
 import { escapePrintHtml } from './printHelper';
 import { getActiveLessonDurationMinutes } from './schoolTimetableEngine';
 
@@ -367,17 +369,24 @@ export function generateShortTermPlan(params: {
     });
   });
 
-  // Include matching teacher-managed Extra Resource Links (Unit / Year / Whole KS2)
-  const extraSchoolLinks = (db?.settings.schedule.schoolExtraResourceLinks ?? []).filter(
-    (xl) =>
-      (xl.scope === 'unit' && xl.unitId === unit.id) ||
-      (xl.scope === 'school' && (xl.yearGroup === 'All KS2' || xl.yearGroup === unit.yearGroup))
-  );
+  // Include all matching integrated resources across Lesson (STP), Unit (MTP), Term, Year, and Whole School (LTP)
+  const extraSchoolLinks = getIntegratedResourcesForContext(db, {
+    yearGroup: unit.yearGroup,
+    term: unit.term as TermId,
+    unitId: unit.id,
+    lessonId: lesson.id,
+  });
   extraSchoolLinks.forEach((xl) => {
+    const scopeTag =
+      xl.planLevel && xl.planLevel !== 'resource'
+        ? `${xl.planLevel.toUpperCase()} Resource`
+        : xl.uploadedFileName
+          ? 'Uploaded Resource'
+          : 'Resource Link';
     resourceInventory.push({
       id: `school_ext_${xl.id}`,
-      label: `Extra Resource Link: ${xl.title}`,
-      detail: xl.note || xl.category,
+      label: `${scopeTag}: ${xl.title}`,
+      detail: xl.note || xl.uploadedFileName || xl.category,
       actionType: 'external',
       url: xl.url,
     });

@@ -9,18 +9,22 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { PrismCollapseBody, PrismExpandOrb } from '../shared/PrismExpandable';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student, VirtualPushedActivity } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import {
   InteractiveVisualAidsDeck,
   type VisualAidId,
 } from '../shared/InteractiveVisualAidsDeck';
-import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
 import { LiveInkWhiteboard } from '../shared/LiveInkWhiteboard';
+
+const LessonVisualConceptBoard = lazy(() =>
+  import('../shared/LessonVisualConceptBoard').then((m) => ({ default: m.LessonVisualConceptBoard }))
+);
 
 function isSafeHttpUrl(raw?: string): boolean {
   if (!raw) return false;
@@ -103,15 +107,15 @@ export function PupilVirtualClassroomBar({
           <div className="mx-auto max-w-6xl px-3 sm:px-5 py-3 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
-                  <Sparkles className="h-3 w-3 animate-pulse" />
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">
+                  <Sparkles className="h-3.5 w-3.5" />
                   Live House Plenary Race · Q{plenaryRace!.currentQuestionIdx + 1}/{plenaryRace!.questions.length}
                 </span>
                 <span className="font-display text-sm font-extrabold text-[#111827]">
                   {plenaryRace!.title}
                 </span>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-black">
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs font-black">
                 <span className="rounded-md bg-[#FFE600] px-2 py-0.5 text-[#0A1138]">
                   BELL: {plenaryRace!.houseScores?.Bell ?? 0}
                 </span>
@@ -184,8 +188,8 @@ export function PupilVirtualClassroomBar({
         {/* Compact Top Strip: Live Badge + Session Title + Teams Link + Ready/Hint Pulse */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
-              <Radio className="h-3 w-3 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-2.5 py-0.5 font-mono text-xs font-extrabold text-white">
+              <Radio className="h-3.5 w-3.5" />
               Live Virtual Class
             </span>
             <span className="font-display text-sm font-extrabold text-[#111827] truncate">
@@ -393,12 +397,14 @@ export function PupilVirtualClassroomBar({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <LessonVisualConceptBoard
-              unit={pushedUnit}
-              lesson={pushedLesson}
-              compact
-              showWordWall={false}
-            />
+            <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading visual lab…" />}>
+              <LessonVisualConceptBoard
+                unit={pushedUnit}
+                lesson={pushedLesson}
+                compact
+                showWordWall={false}
+              />
+            </Suspense>
           </div>
         )}
       </div>

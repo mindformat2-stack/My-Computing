@@ -1,24 +1,33 @@
 import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   Bell,
+  BookOpen,
   Clock,
   Command,
   Eye,
   LayoutGrid,
   Search,
   Settings,
+  Shield,
   User,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { Student } from '../../types/afl';
+import type { Student, TermId, YearGroup } from '../../types/afl';
 import { Dialog } from '../ui/Dialog';
+import type { ControlPanelSection } from './TeacherControlsAndLogsTab';
+import type { KpiPanelView } from './KpiAndActionPlanTab';
 
 export interface CommandPaletteAction {
   id: string;
-  group: 'Jump to Workspace' | 'Instant Lab Controls' | 'Jump to Pupil Profile';
+  group:
+    | 'Jump to Workspace'
+    | 'Instant Lab Controls'
+    | 'Governance & Compliance'
+    | 'Curriculum Units'
+    | 'Jump to Pupil Profile';
   label: string;
   hint?: string;
   onRun: () => void;
@@ -33,11 +42,14 @@ interface TeacherCommandPaletteProps {
   onStartFiveMinTimer: () => void;
   onToggleProjector: () => void;
   onOpenSettings?: () => void;
+  onOpenControlsSection?: (section: ControlPanelSection) => void;
+  onOpenKpiView?: (view: KpiPanelView) => void;
+  onJumpToUnit?: (params: { yearGroup: YearGroup; term: TermId; lessonId: string }) => void;
 }
 
 /**
  * ⌘K / Ctrl+K Spotlight Command Palette for Teachers.
- * Jump to any tab, active pupil profile, timer, Silent Lab Mode, or Eyes Front banner in 2 keystrokes.
+ * Jump to any tab, Control Panel section, KPI view, curriculum unit, pupil profile, or lab control in 2 keystrokes.
  */
 export function TeacherCommandPalette({
   open,
@@ -48,14 +60,19 @@ export function TeacherCommandPalette({
   onStartFiveMinTimer,
   onToggleProjector,
   onOpenSettings,
+  onOpenControlsSection,
+  onOpenKpiView,
+  onJumpToUnit,
 }: TeacherCommandPaletteProps) {
   const db = useAfLDatabase();
   const [query, setQuery] = useState('');
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (open) {
       setQuery('');
+      setSelectedIndex(0);
       window.setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
@@ -128,7 +145,88 @@ export function TeacherCommandPalette({
       });
     }
 
-    // 2. Tabs
+    // 2. Governance, Safeguarding & Deep Section Jumps
+    if (onOpenControlsSection) {
+      items.push(
+        {
+          id: 'gov-ukcis',
+          group: 'Governance & Compliance',
+          label: 'UKCIS Connected World 8-Strand & E-Safety Pledges',
+          hint: 'Safety & UKCIS',
+          onRun: () => {
+            onOpenControlsSection('safety');
+            onClose();
+          },
+        },
+        {
+          id: 'gov-dsl',
+          group: 'Governance & Compliance',
+          label: 'DSL Safeguarding Queue & Pupil Digital Worries',
+          hint: 'Safeguarding',
+          onRun: () => {
+            onOpenControlsSection('safety');
+            onClose();
+          },
+        },
+        {
+          id: 'gov-rollover',
+          group: 'Governance & Compliance',
+          label: 'End-of-Year Academic Cohort Rollover Wizard',
+          hint: 'Rollover',
+          onRun: () => {
+            onOpenControlsSection('rollover');
+            onClose();
+          },
+        },
+        {
+          id: 'gov-backup',
+          group: 'Governance & Compliance',
+          label: 'Full-School Backup, Restore & 30-Day Recycle Bin',
+          hint: 'Backup',
+          onRun: () => {
+            onOpenControlsSection('rollover');
+            onClose();
+          },
+        },
+        {
+          id: 'gov-logs',
+          group: 'Governance & Compliance',
+          label: 'Staff Permissions & Live Platform Activity Logs',
+          hint: 'Audit Logs',
+          onRun: () => {
+            onOpenControlsSection('staff-logs');
+            onClose();
+          },
+        }
+      );
+    }
+
+    if (onOpenKpiView) {
+      items.push(
+        {
+          id: 'gov-governors',
+          group: 'Governance & Compliance',
+          label: 'Governors Executive Briefing PDF & Attendance Correlation',
+          hint: 'Governors',
+          onRun: () => {
+            onOpenKpiView('governors-attendance');
+            onClose();
+          },
+        },
+        {
+          id: 'gov-dfe-cpd',
+          group: 'Governance & Compliance',
+          label: 'DfE Coverage Matrix, Cross-Curricular Intent & Staff CPD',
+          hint: 'QA & CPD',
+          onRun: () => {
+            onOpenKpiView('qa-dfe');
+            onClose();
+          },
+        }
+      );
+    }
+
+    // 3. Tabs
     for (const tab of tabs) {
       items.push({
         id: `tab-${tab.id}`,
@@ -142,7 +240,34 @@ export function TeacherCommandPalette({
       });
     }
 
-    // 3. Active Pupils
+    // 4. Curriculum Units
+    if (onJumpToUnit) {
+      for (const unit of db.units.filter((u) => !u.isArchived)) {
+        const unitLessons = db.lessons
+          .filter((l) => l.unitId === unit.id)
+          .sort((a, b) => a.lessonNumber - b.lessonNumber);
+        const firstLesson = unitLessons[0];
+        if (!firstLesson) continue;
+        const termId: TermId =
+          unit.term === 'Term 2' || unit.term === 'Term 3' ? unit.term : 'Term 1';
+        items.push({
+          id: `unit-${unit.id}`,
+          group: 'Curriculum Units',
+          label: `${unit.yearGroup} · ${unit.title}`,
+          hint: `${termId} · ${unitLessons.length} lessons`,
+          onRun: () => {
+            onJumpToUnit({
+              yearGroup: unit.yearGroup,
+              term: termId,
+              lessonId: firstLesson.id,
+            });
+            onClose();
+          },
+        });
+      }
+    }
+
+    // 5. Active Pupils
     const activeStudents: Student[] = getVisibleSchoolStudents(db.students);
     for (const st of activeStudents) {
       items.push({
@@ -159,10 +284,15 @@ export function TeacherCommandPalette({
 
     return items;
   }, [
+    db.lessons,
     db.settings.schedule.mutePupilAudio,
     db.students,
+    db.units,
     tabs,
     onClose,
+    onJumpToUnit,
+    onOpenControlsSection,
+    onOpenKpiView,
     onOpenPupilProfile,
     onOpenSettings,
     onSelectTab,
@@ -183,12 +313,14 @@ export function TeacherCommandPalette({
       .slice(0, 16);
   }, [actions, query]);
 
+  const safeSelectedIndex = Math.min(selectedIndex, Math.max(0, filtered.length - 1));
+
   return (
     <Dialog
       open={open}
       onClose={onClose}
       title="Teacher Command Palette"
-      subtitle="Type a pupil name, class, tab, or lab command (⌘K / Ctrl+K)"
+      subtitle="Search pupils, units, UKCIS, DSL, Rollover, Governors PDF, or lab commands (⌘K)"
       size="md"
       bodyClassName="p-4 space-y-3"
     >
@@ -198,47 +330,66 @@ export function TeacherCommandPalette({
           ref={inputRef}
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setSelectedIndex(0);
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && filtered[0]) {
+            if (e.key === 'ArrowDown' && filtered.length > 0) {
               e.preventDefault();
-              filtered[0].onRun();
+              setSelectedIndex((prev) => (prev + 1) % filtered.length);
+            } else if (e.key === 'ArrowUp' && filtered.length > 0) {
+              e.preventDefault();
+              setSelectedIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
+            } else if (e.key === 'Enter' && filtered[safeSelectedIndex]) {
+              e.preventDefault();
+              filtered[safeSelectedIndex].onRun();
             }
           }}
-          placeholder="Search pupils (e.g. S301, Nadia), Heatmap, Silent Lab, Timer…"
+          placeholder="Search pupils, units, UKCIS, Rollover, Governors, Silent Lab…"
           className="studio-input w-full pl-10 bg-white text-sm"
         />
       </div>
 
       {filtered.length === 0 ? (
         <p className="py-6 text-center text-xs font-semibold text-slate-500">
-          No matching commands or pupils for “{query}”.
+          No matching commands, units, or pupils for “{query}”.
         </p>
       ) : (
         <div className="space-y-1.5 max-h-80 overflow-y-auto">
-          {filtered.map((item) => {
+          {filtered.map((item, idx) => {
+            const isSelected = idx === safeSelectedIndex;
             const Icon =
               item.group === 'Jump to Pupil Profile'
                 ? User
-                : item.id === 'ctrl-silent-lab'
-                  ? db.settings.schedule.mutePupilAudio
-                    ? Volume2
-                    : VolumeX
-                  : item.id === 'ctrl-timer-5'
-                    ? Clock
-                    : item.id === 'ctrl-projector'
-                      ? Eye
-                      : item.id === 'ctrl-settings'
-                        ? Settings
-                        : item.id.startsWith('ctrl-')
-                          ? Bell
-                          : LayoutGrid;
+                : item.group === 'Curriculum Units'
+                  ? BookOpen
+                  : item.group === 'Governance & Compliance'
+                    ? Shield
+                    : item.id === 'ctrl-silent-lab'
+                      ? db.settings.schedule.mutePupilAudio
+                        ? Volume2
+                        : VolumeX
+                      : item.id === 'ctrl-timer-5'
+                        ? Clock
+                        : item.id === 'ctrl-projector'
+                          ? Eye
+                          : item.id === 'ctrl-settings'
+                            ? Settings
+                            : item.id.startsWith('ctrl-')
+                              ? Bell
+                              : LayoutGrid;
             return (
               <button
                 key={item.id}
                 type="button"
+                onMouseEnter={() => setSelectedIndex(idx)}
                 onClick={item.onRun}
-                className="flex w-full min-h-[44px] items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F7F6F2] px-3 py-2 text-left hover:border-[#2554D4] hover:bg-[#EEF3FF] transition-colors"
+                className={`flex w-full min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  isSelected
+                    ? 'border-[#2554D4] bg-[#EEF3FF]'
+                    : 'border-slate-200 bg-[#F7F6F2] hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
                   <Icon className="h-4 w-4 shrink-0 text-[#2554D4]" />
@@ -247,7 +398,7 @@ export function TeacherCommandPalette({
                   </span>
                 </span>
                 {item.hint && (
-                  <span className="shrink-0 rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-500">
+                  <span className="shrink-0 rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">
                     {item.hint}
                   </span>
                 )}
@@ -257,9 +408,10 @@ export function TeacherCommandPalette({
         </div>
       )}
 
-      <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-[11px] text-slate-500">
+      <div className="flex items-center justify-between border-t border-slate-200 pt-2 text-xs text-slate-500">
         <span className="inline-flex items-center gap-1">
-          <Command className="h-3 w-3" /> Press <kbd className="rounded bg-slate-100 px-1 font-mono">Enter</kbd> to run top result
+          <Command className="h-3.5 w-3.5" /> Use <kbd className="rounded bg-slate-100 px-1 font-mono">↑↓</kbd> &amp;{' '}
+          <kbd className="rounded bg-slate-100 px-1 font-mono">Enter</kbd>
         </span>
         <span>
           <kbd className="rounded bg-slate-100 px-1 font-mono">Esc</kbd> to close

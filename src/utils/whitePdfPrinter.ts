@@ -170,7 +170,7 @@ function showWhitePdfToast(filename: string, blobUrl: string): void {
     'max-width:92vw',
     'background:#ffffff',
     'color:#0f172a',
-    'border:2px solid #312e81',
+    'border:2px solid #1A3DA0',
     'border-radius:14px',
     'padding:10px 14px',
     'box-shadow:0 12px 30px rgba(15,23,42,0.28)',
@@ -191,7 +191,7 @@ function showWhitePdfToast(filename: string, blobUrl: string): void {
   link.download = filename;
   link.textContent = 'Download Again';
   link.style.cssText = [
-    'background:#312e81',
+    'background:#2554D4',
     'color:#ffffff',
     'padding:5px 10px',
     'border-radius:8px',
@@ -254,8 +254,9 @@ class WhitePaperPdfWriter {
     if (this.showWatermark) {
       this.doc.saveGraphicsState();
       this.doc.setFont('helvetica', 'bold');
-      this.doc.setFontSize(26);
-      this.doc.setTextColor(232, 238, 248);
+      this.doc.setFontSize(24);
+      // Whisper-subtle archival tint so watermark never obscures KPI cards or tables
+      this.doc.setTextColor(242, 245, 250);
       this.doc.text(HOUSE_STYLE_TOKENS.watermarkLabel, this.pageW / 2, this.pageH / 2 + 8, {
         align: 'center',
         angle: 28,
@@ -294,9 +295,13 @@ class WhitePaperPdfWriter {
     let textStartX = this.marginX;
 
     // Official NIS West Bay School Crest (when preloaded in browser cache)
-    if (assets.crestJpg) {
+    if (assets.crestPng) {
       try {
-        this.doc.addImage(assets.crestJpg, 'JPEG', this.marginX, headerTop, 11.5, 11.5);
+        const fmt =
+          assets.crestPng.startsWith('data:image/jpeg') || assets.crestPng.startsWith('data:image/jpg')
+            ? 'JPEG'
+            : 'PNG';
+        this.doc.addImage(assets.crestPng, fmt, this.marginX, headerTop, 11.5, 11.5);
         textStartX = this.marginX + 14;
       } catch {
         // Continue gracefully if image encoding unavailable
@@ -850,17 +855,138 @@ class WhitePaperPdfWriter {
     }
   }
 
+  drawKpiCardGrid(gridEl: HTMLElement): void {
+    const cards = Array.from(gridEl.querySelectorAll<HTMLElement>('.print-kpi-card'));
+    if (cards.length === 0) return;
+
+    const cols = this.pageW > 240 ? 4 : 2;
+    const gap = 3.5;
+    const cardW = (this.contentW - gap * (cols - 1)) / cols;
+
+    for (let i = 0; i < cards.length; i += cols) {
+      const rowCards = cards.slice(i, i + cols);
+      const parsedRow = rowCards.map((card) => {
+        const label = cleanPdfText(
+          card.getAttribute('data-kpi-label') ||
+            card.children[0]?.textContent ||
+            'Metric'
+        );
+        const value = cleanPdfText(
+          card.getAttribute('data-kpi-value') ||
+            card.children[1]?.textContent ||
+            '—'
+        );
+        const detail = cleanPdfText(
+          card.getAttribute('data-kpi-detail') ||
+            card.children[2]?.textContent ||
+            ''
+        );
+        const status = (card.getAttribute('data-kpi-status') || 'on-track').toLowerCase();
+        this.doc.setFont('helvetica', 'normal');
+        this.doc.setFontSize(7.4);
+        const detailLines = detail
+          ? (this.doc.splitTextToSize(detail, cardW - 7.5) as string[]).slice(0, 3)
+          : [];
+        return { label, value, detailLines, status };
+      });
+
+      const maxDetailLines = Math.max(1, ...parsedRow.map((r) => r.detailLines.length));
+      const cardH = Math.max(22, 16.5 + maxDetailLines * 3.2);
+      this.ensureSpace(cardH + gap);
+
+      parsedRow.forEach((item, colIdx) => {
+        const x = this.marginX + colIdx * (cardW + gap);
+        const y = this.y;
+
+        const accentRgb: readonly [number, number, number] =
+          item.status === 'exceeding'
+            ? [15, 139, 109]
+            : item.status === 'action-needed'
+              ? [224, 78, 50]
+              : [37, 84, 212];
+        const valRgb: readonly [number, number, number] =
+          item.status === 'exceeding'
+            ? [11, 102, 80]
+            : item.status === 'action-needed'
+              ? [178, 54, 31]
+              : [26, 61, 160];
+        const statusLabel =
+          item.status === 'exceeding'
+            ? 'TARGET MET'
+            : item.status === 'action-needed'
+              ? 'ACTION NEEDED'
+              : 'ON TRACK';
+
+        // Crisp bordered card box
+        this.doc.setFillColor(249, 250, 252);
+        this.doc.setDrawColor(203, 213, 225);
+        this.doc.setLineWidth(0.3);
+        this.doc.roundedRect(x, y, cardW, cardH, 2, 2, 'FD');
+
+        // Left House-Style semantic status accent bar
+        this.doc.setFillColor(accentRgb[0], accentRgb[1], accentRgb[2]);
+        this.doc.rect(x, y + 0.6, 1.8, cardH - 1.2, 'F');
+
+        // KPI Label
+        this.doc.setFont('helvetica', 'bold');
+        this.doc.setFontSize(8);
+        this.doc.setTextColor(51, 65, 85);
+        const labelLines = this.doc.splitTextToSize(item.label, cardW - 26) as string[];
+        this.doc.text(labelLines[0] || item.label, x + 4.2, y + 5.2);
+
+        // Status tag (top right)
+        this.doc.setFont('helvetica', 'bold');
+        this.doc.setFontSize(6.2);
+        this.doc.setTextColor(valRgb[0], valRgb[1], valRgb[2]);
+        this.doc.text(statusLabel, x + cardW - 3, y + 5.0, { align: 'right' });
+
+        // Primary Large Metric Value
+        this.doc.setFont('helvetica', 'bold');
+        this.doc.setFontSize(14.5);
+        this.doc.setTextColor(valRgb[0], valRgb[1], valRgb[2]);
+        this.doc.text(item.value, x + 4.2, y + 12.2);
+
+        // Benchmark & Detail text
+        if (item.detailLines.length > 0) {
+          this.doc.setFont('helvetica', 'normal');
+          this.doc.setFontSize(7.4);
+          this.doc.setTextColor(71, 85, 105);
+          this.doc.text(item.detailLines, x + 4.2, y + 16.4);
+        }
+      });
+
+      this.y += cardH + gap;
+    }
+    this.y += 2;
+  }
+
   extractCertificateSpec(certEl: HTMLElement): HouseStyleCertificatePayload {
     const recipient = certEl.getAttribute('data-cert-recipient')?.trim();
     const awardTitle = certEl.getAttribute('data-cert-title')?.trim();
     if (recipient && awardTitle) {
+      let progressMetrics: HouseStyleCertificatePayload['progressMetrics'];
+      const rawMetrics = certEl.getAttribute('data-cert-metrics')?.trim();
+      if (rawMetrics) {
+        try {
+          const parsed = JSON.parse(rawMetrics);
+          if (Array.isArray(parsed)) {
+            progressMetrics = parsed.filter(
+              (m): m is { label: string; value: string; accent?: 'cobalt' | 'emerald' | 'marigold' | 'vermilion' } =>
+                Boolean(m && typeof m.label === 'string' && typeof m.value === 'string')
+            );
+          }
+        } catch {
+          // Ignore malformed metrics attribute
+        }
+      }
+
       return {
         recipientName: recipient,
         className: certEl.getAttribute('data-cert-class')?.trim() || '',
         yearGroup: certEl.getAttribute('data-cert-year')?.trim() || 'KS2',
         categoryLabel:
           certEl.getAttribute('data-cert-category')?.trim() ||
-          'Computing Excellence Award',
+          'Certificate of Achievement',
         awardTitle,
         citation: certEl.getAttribute('data-cert-citation')?.trim() || '',
         dateLabel:
@@ -871,7 +997,11 @@ class WhitePaperPdfWriter {
             year: 'numeric',
           }),
         signedBy: certEl.getAttribute('data-cert-signed-by')?.trim() || 'Mr. Mohammed Omar',
+        roleTitle: certEl.getAttribute('data-cert-role')?.trim() || 'KS2 Computing Specialist',
         metaLine: certEl.getAttribute('data-cert-meta')?.trim() || undefined,
+        attainmentBand: certEl.getAttribute('data-cert-band')?.trim() || undefined,
+        certificateRef: certEl.getAttribute('data-cert-ref')?.trim() || undefined,
+        progressMetrics,
       };
     }
 
@@ -883,7 +1013,7 @@ class WhitePaperPdfWriter {
       recipientName: uniqueLines[2] || uniqueLines[1] || 'Computing Pupil',
       className: '',
       yearGroup: 'MyComputing',
-      categoryLabel: uniqueLines[0] || 'Computing Excellence Award',
+      categoryLabel: uniqueLines[0] || 'Certificate of Achievement',
       awardTitle: uniqueLines[3] || uniqueLines[1] || 'Certificate of Achievement',
       citation: uniqueLines.slice(4).join(' '),
       dateLabel: new Date().toLocaleDateString('en-GB', {
@@ -892,6 +1022,7 @@ class WhitePaperPdfWriter {
         year: 'numeric',
       }),
       signedBy: 'Mr. Mohammed Omar',
+      roleTitle: 'KS2 Computing Specialist',
     };
   }
 
@@ -906,16 +1037,26 @@ class WhitePaperPdfWriter {
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT' || tag === 'SVG') return;
 
     const cls = typeof node.className === 'string' ? node.className : '';
-    if (cls.includes('no-print')) return;
+    if (cls.includes('no-print') || cls.includes('hs-doc-watermark')) return;
 
     // Specialised layout handlers
-    if (cls.includes('print-code-grid')) {
-      this.drawCodeCardGrid(node);
+    if (cls.includes('print-certificate-page')) {
+      this.drawCertificate(node, this.y <= this.marginTop + 10);
       return;
     }
 
-    if (cls.includes('print-certificate-page')) {
-      this.drawCertificate(node, this.y <= this.marginTop + 10);
+    // Skip HTML-only House-Style headers & footers since WhitePaperPdfWriter draws crisp vector ones
+    if (cls.includes('hs-doc-header') || cls.includes('hs-doc-footer')) {
+      return;
+    }
+
+    if (cls.includes('print-kpi-grid')) {
+      this.drawKpiCardGrid(node);
+      return;
+    }
+
+    if (cls.includes('print-code-grid')) {
+      this.drawCodeCardGrid(node);
       return;
     }
 

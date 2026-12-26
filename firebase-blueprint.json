@@ -8,8 +8,8 @@
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "schoolName": { "type": "string", "minLength": 1, "maxLength": 160 },
         "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "teacherPin": { "type": "string", "minLength": 4, "maxLength": 6 },
-        "schedule": { "type": "object", "description": "Weekly unlock state, term lesson ordering, teacherControls (including guidedStepPacing, requireStepOrder, showArabicSupportDefault, quietModeEnabled, progressiveGameUnlock, preventCodeSharing, deviceLockMode), plenaryRace (with targetScope, targetYearGroup, targetClassName, questionTimeLimitSec), pushedFocusSignal, homeModeSettings, and uiLayoutSettings." },
+        "teacherPin": { "type": "string", "minLength": 4, "maxLength": 16, "description": "Sentinel 'server-managed' (or legacy 4-8 digit PIN); real PIN hashes are stored exclusively in serverPrivate/schoolAuthState." },
+        "schedule": { "type": "object", "description": "Weekly unlock state, term lesson ordering, longTermPlan (whole-year KS2 curriculum overview & unit overrides), mediumTermPlans (unit MTP overrides), shortTermPlans (lesson STP overrides), schoolExtraResourceLinks (universal uploaded files & web links across school/year/term/unit/lesson scopes), teacherControls, plenaryRace, pushedFocusSignal, homeModeSettings, and uiLayoutSettings." },
         "teacherProfile": { "type": "object", "description": "Teacher portrait thumbnail and basic classroom details (name, role, email, lab room, office hours, bio, pupil welcome message)." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -210,6 +210,18 @@
       },
       "required": ["id", "email", "displayName", "role", "active"]
     },
+    "SchoolExtendedDoc": {
+      "title": "SchoolExtendedDoc",
+      "description": "Keyed school operational extended document covering timetables, notices, E-Safety pledges, QA records, voice notes, staff-only SEND/EAL passports, typing progress, IT helpdesk tickets, lab asset inventory, rollover history, governors briefings, and guided peer critiques.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "docKey": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "payload": { "type": "object", "description": "Structured map or list payload scoped to docKey." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "docKey", "payload"]
+    },
     "ServerPrivateDoc": {
       "title": "ServerPrivateDoc",
       "description": "Server-only private operational state (PIN hashes, active staff snapshots, anti-sharing policy, and pupil device locks) inaccessible to client SDKs.",
@@ -264,9 +276,25 @@
       "schema": { "$ref": "#/entities/StaffMember" },
       "description": "Multi-teacher staff registry controlling verified colleague access."
     },
+    "/schools/{schoolId}/schoolExtendedDocs/{docKey}": {
+      "schema": { "$ref": "#/entities/SchoolExtendedDoc" },
+      "description": "Keyed school operational extended documents (SEND passports, typing tutor, IT helpdesk, lab assets, rollover history, governors briefings, guided peer critiques, QA, notices, E-Safety)."
+    },
     "/serverPrivate/{docId}": {
       "schema": { "$ref": "#/entities/ServerPrivateDoc" },
       "description": "Server-only private collection (all client read/write explicitly denied)."
+    },
+    "/serverPrivateResourceMeta/{docId}": {
+      "schema": { "$ref": "#/entities/ServerPrivateDoc" },
+      "description": "Server-only metadata for durable teacher-uploaded resource files and visibility controls (client access denied)."
+    },
+    "/serverPrivateResourceChunks/{docId}": {
+      "schema": { "$ref": "#/entities/ServerPrivateDoc" },
+      "description": "Server-only base64 chunks backing durable teacher-uploaded resources across Cloud Run restarts (client access denied)."
+    },
+    "/serverPrivateDriveMeta/{docId}": {
+      "schema": { "$ref": "#/entities/ServerPrivateDoc" },
+      "description": "Server-only Drive file visibility metadata for authenticated Drive proxy downloads (client access denied)."
     }
   }
 }

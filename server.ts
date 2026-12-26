@@ -3,6 +3,7 @@ import compression from 'compression';
 import crypto from 'crypto';
 import express, { type Request, type Response } from 'express';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
@@ -94,9 +95,14 @@ const RATE_WINDOW_MS = 60_000;
 const RATE_MAX_REQ = 180;
 const TTS_RATE_MAX_REQ = 35;
 
-const SESSION_SIGNING_SECRET =
+const ENV_SESSION_SECRET_SET = Boolean((process.env.SESSION_SECRET || '').trim());
+let activeSessionSigningSecret =
   (process.env.SESSION_SECRET || '').trim() ||
   crypto.randomBytes(32).toString('hex');
+
+function getSessionSigningSecret(): string {
+  return activeSessionSigningSecret;
+}
 
 type ServerStaffRole = 'super_admin' | 'admin' | 'teacher' | 'cover' | 'slt';
 
@@ -113,7 +119,22 @@ function signStaffToken(
     })
   ).toString('base64url');
   const sig = crypto
-    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .createHmac('sha256', getSessionSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function signPupilToken(code: string, deviceId?: string): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      code,
+      deviceId: deviceId || undefined,
+      exp: Date.now() + 8 * 60 * 60 * 1000,
+    })
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSigningSecret())
     .update(payload)
     .digest('base64url');
   return `${payload}.${sig}`;
@@ -132,23 +153,36 @@ function buildStaffSessionCookie(req: Request, value: string, maxAgeSec: number)
   return `mycomputing_staff_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
 }
 
-function verifyStaffSessionCookie(
-  req: Request
-): { role: ServerStaffRole; uid?: string; email?: string } | null {
+function buildPupilSessionCookie(req: Request, value: string, maxAgeSec: number): string {
+  if (isHttpsRequest(req)) {
+    return `mycomputing_pupil_session=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
+  }
+  return `mycomputing_pupil_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
+}
+
+function readCookieValue(req: Request, cookieName: string): string | null {
   const cookieHeader = req.headers.cookie;
   if (!cookieHeader) return null;
+  const prefix = `${cookieName}=`;
   const match = cookieHeader
     .split(';')
     .map((c) => c.trim())
-    .find((c) => c.startsWith('mycomputing_staff_session='));
+    .find((c) => c.startsWith(prefix));
   if (!match) return null;
-  const token = match.slice('mycomputing_staff_session='.length);
+  return match.slice(prefix.length);
+}
+
+function verifyStaffSessionCookie(
+  req: Request
+): { role: ServerStaffRole; uid?: string; email?: string } | null {
+  const token = readCookieValue(req, 'mycomputing_staff_session');
+  if (!token) return null;
   const dotIdx = token.indexOf('.');
   if (dotIdx <= 0) return null;
   const payload = token.slice(0, dotIdx);
   const sig = token.slice(dotIdx + 1);
   const expectedSig = crypto
-    .createHmac('sha256', SESSION_SIGNING_SECRET)
+    .createHmac('sha256', getSessionSigningSecret())
     .update(payload)
     .digest('base64url');
   if (!timingSafePinEqual(sig, expectedSig)) return null;
@@ -173,6 +207,76 @@ function verifyStaffSessionCookie(
   } catch {
     return null;
   }
+}
+
+function verifyPupilSessionCookie(
+  req: Request
+): { code: string; deviceId?: string } | null {
+  const token = readCookieValue(req, 'mycomputing_pupil_session');
+  if (!token) return null;
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+  const payload = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  const expectedSig = crypto
+    .createHmac('sha256', getSessionSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  if (!timingSafePinEqual(sig, expectedSig)) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      code?: string;
+      deviceId?: string;
+      exp?: number;
+    };
+    if (typeof decoded.exp !== 'number' || decoded.exp < Date.now()) return null;
+    if (typeof decoded.code === 'string' && /^[A-Z0-9_-]{3,24}$/.test(decoded.code)) {
+      return { code: decoded.code, deviceId: decoded.deviceId };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function requireAuthenticatedAppSession(
+  req: Request,
+  res: Response
+): { kind: 'staff'; role: ServerStaffRole; email?: string } | { kind: 'pupil'; code: string } | null {
+  const staff = verifyStaffSessionCookie(req);
+  if (staff) return { kind: 'staff', role: staff.role, email: staff.email };
+  const pupil = verifyPupilSessionCookie(req);
+  if (pupil) return { kind: 'pupil', code: pupil.code };
+  res.status(401).json({
+    ok: false,
+    error: 'Please sign in as a pupil or teacher to use this feature.',
+  });
+  return null;
+}
+
+function isTrustedSameOriginRequest(req: Request): boolean {
+  const originHeader = req.headers.origin;
+  const hostHeader = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  if (originHeader) {
+    try {
+      const originHost = new URL(originHeader).host.toLowerCase();
+      if (originHost === hostHeader) return true;
+      if (!IS_PROD && (originHost.startsWith('localhost:') || originHost.startsWith('127.0.0.1:'))) {
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+  const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (fetchSite === 'cross-site' && req.headers['x-requested-with'] !== 'XMLHttpRequest') {
+    return false;
+  }
+  return true;
 }
 
 function timingSafePinEqual(a: string, b: string): boolean {
@@ -390,9 +494,13 @@ async function startServer() {
 
   const standardJsonParser = express.json({ limit: '250kb' });
   const staffRosterJsonParser = express.json({ limit: '2mb' });
-  const driveUploadJsonParser = express.json({ limit: '12mb' });
+  const driveUploadJsonParser = express.json({ limit: '22mb' });
   app.use((req, res, next) => {
-    if (req.path === '/api/drive/upload-school' || req.path === '/api/pupil/upload-work') {
+    if (
+      req.path === '/api/drive/upload-school' ||
+      req.path === '/api/pupil/upload-work' ||
+      req.path === '/api/resources/upload'
+    ) {
       driveUploadJsonParser(req, res, next);
       return;
     }
@@ -401,6 +509,17 @@ async function startServer() {
       return;
     }
     standardJsonParser(req, res, next);
+  });
+
+  // Enforce same-origin check on state-changing API requests to block cross-site request forgery
+  app.use('/api', (req, res, next) => {
+    if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE') {
+      if (!isTrustedSameOriginRequest(req)) {
+        res.status(403).json({ ok: false, error: 'Cross-origin request blocked.' });
+        return;
+      }
+    }
+    next();
   });
 
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -414,8 +533,419 @@ async function startServer() {
   });
 
   app.post('/api/auth/logout', (req: Request, res: Response) => {
-    res.setHeader('Set-Cookie', buildStaffSessionCookie(req, '', 0));
+    res.setHeader('Set-Cookie', [
+      buildStaffSessionCookie(req, '', 0),
+      buildPupilSessionCookie(req, '', 0),
+    ]);
     res.status(200).json({ ok: true });
+  });
+
+  // =========================================================================
+  // 0a. LIVE CLASSROOM SIGNALS (SERVER-SENT EVENTS FOR INSTANT LAB SYNC)
+  // =========================================================================
+  interface ClassroomSignalEventPayload {
+    mode: 'eyes-front' | 'quiet-coding' | 'save-logoff' | 'clear';
+    className?: string;
+    pushedAt: string;
+    expiresAt?: string;
+    allowAtHome?: boolean;
+  }
+
+  const classroomSseClients = new Set<Response>();
+  let latestClassroomSignal: ClassroomSignalEventPayload | null = null;
+
+  const broadcastSseEvent = (eventName: string, payload: unknown) => {
+    const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of Array.from(classroomSseClients)) {
+      try {
+        client.write(serialized);
+      } catch {
+        classroomSseClients.delete(client);
+      }
+    }
+  };
+
+  const broadcastSseClassroomSignal = (payload: ClassroomSignalEventPayload) => {
+    broadcastSseEvent('classroom-signal', payload);
+  };
+
+  app.get('/api/classroom/events', (req: Request, res: Response) => {
+    if (!requireAuthenticatedAppSession(req, res)) return;
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    classroomSseClients.add(res);
+    res.write(': connected\n\n');
+
+    // Replay latest active (non-expired) signal so freshly opened lab PCs sync immediately
+    if (latestClassroomSignal && latestClassroomSignal.mode !== 'clear') {
+      const expTs = latestClassroomSignal.expiresAt
+        ? Date.parse(latestClassroomSignal.expiresAt)
+        : NaN;
+      if (!Number.isFinite(expTs) || expTs > Date.now()) {
+        res.write(`event: classroom-signal\ndata: ${JSON.stringify(latestClassroomSignal)}\n\n`);
+      }
+    }
+
+    // Replay active Live Quiz Arena so newly opened lab PCs join mid-session seamlessly
+    if (activeQuizArena) {
+      res.write(
+        `event: live-quiz-arena\ndata: ${JSON.stringify(buildPublicQuizArenaSnapshot(activeQuizArena))}\n\n`
+      );
+    }
+
+    const heartbeat = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(heartbeat);
+        classroomSseClients.delete(res);
+      }
+    }, 25_000);
+    heartbeat.unref();
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      classroomSseClients.delete(res);
+    });
+  });
+
+  app.post('/api/classroom/signal', (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff session required to broadcast classroom signals.' });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawMode = String(body.mode ?? '').trim();
+    if (
+      rawMode !== 'eyes-front' &&
+      rawMode !== 'quiet-coding' &&
+      rawMode !== 'save-logoff' &&
+      rawMode !== 'clear'
+    ) {
+      res.status(400).json({ ok: false, error: 'Invalid classroom signal mode.' });
+      return;
+    }
+
+    const className =
+      typeof body.className === 'string' && body.className.trim()
+        ? body.className.trim().slice(0, 24)
+        : undefined;
+    const expiresAt =
+      typeof body.expiresAt === 'string' && body.expiresAt.trim()
+        ? body.expiresAt.trim().slice(0, 40)
+        : undefined;
+    const pushedAt =
+      typeof body.pushedAt === 'string' && body.pushedAt.trim()
+        ? body.pushedAt.trim().slice(0, 40)
+        : new Date().toISOString();
+
+    const payload: ClassroomSignalEventPayload = {
+      mode: rawMode,
+      ...(className ? { className } : {}),
+      pushedAt,
+      ...(expiresAt ? { expiresAt } : {}),
+      allowAtHome: Boolean(body.allowAtHome),
+    };
+
+    latestClassroomSignal = rawMode === 'clear' ? null : payload;
+    broadcastSseClassroomSignal(payload);
+
+    res.status(200).json({
+      ok: true,
+      deliveredTo: classroomSseClients.size,
+      signal: payload,
+    });
+  });
+
+  app.post('/api/classroom/silent-hand', (req: Request, res: Response) => {
+    if (!requireAuthenticatedAppSession(req, res)) return;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const studentCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const studentName = String(body.studentName ?? studentCode).trim().slice(0, 80);
+    const className = String(body.className ?? '').trim().slice(0, 24);
+    const lessonId = String(body.lessonId ?? '').trim().slice(0, 64);
+    if (!studentCode) {
+      res.status(400).json({ ok: false, error: 'studentCode is required.' });
+      return;
+    }
+    const payload = {
+      studentCode,
+      studentName,
+      className,
+      lessonId,
+      needsHelp: Boolean(body.needsHelp),
+      at: new Date().toISOString(),
+    };
+    broadcastSseEvent('silent-hand', payload);
+    res.status(200).json({ ok: true, deliveredTo: classroomSseClients.size });
+  });
+
+  app.post('/api/classroom/poll-vote', (req: Request, res: Response) => {
+    if (!requireAuthenticatedAppSession(req, res)) return;
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const studentCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const optionIndex = Number(body.optionIndex);
+    if (!studentCode || !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex > 10) {
+      res.status(400).json({ ok: false, error: 'Valid studentCode and optionIndex are required.' });
+      return;
+    }
+    const payload = {
+      studentCode,
+      optionIndex,
+      at: new Date().toISOString(),
+    };
+    broadcastSseEvent('exit-poll-vote', payload);
+    res.status(200).json({ ok: true, deliveredTo: classroomSseClients.size });
+  });
+
+  // -------------------------------------------------------------------------
+  // SYNCED WHOLE-CLASS LIVE QUIZ ARENA (SERVER-AUTHORITATIVE SSE STATE)
+  // -------------------------------------------------------------------------
+  interface ServerQuizArenaQuestion {
+    id: string;
+    prompt: string;
+    options: string[];
+    correctIndex: number;
+    explanation?: string;
+  }
+
+  interface ServerQuizArenaParticipant {
+    studentCode: string;
+    studentName: string;
+    className: string;
+    score: number;
+    correctCount: number;
+  }
+
+  interface ServerQuizArenaInternal {
+    arenaId: string;
+    title: string;
+    targetScope: string;
+    hostName: string;
+    phase: 'lobby' | 'question' | 'reveal' | 'podium';
+    questionIndex: number;
+    questions: ServerQuizArenaQuestion[];
+    questionStartedAtMs: number;
+    answersByQuestion: Record<number, Record<string, number>>; // qIdx -> studentCode -> optionIndex
+    participants: Map<string, ServerQuizArenaParticipant>;
+    startedAt: string;
+    updatedAt: string;
+  }
+
+  let activeQuizArena: ServerQuizArenaInternal | null = null;
+
+  const buildPublicQuizArenaSnapshot = (arena: ServerQuizArenaInternal) => {
+    const q = arena.questions[arena.questionIndex] ?? null;
+    const answersForQ = arena.answersByQuestion[arena.questionIndex] ?? {};
+    const optionCounts = q ? q.options.map(() => 0) : [];
+    const answeredStudentCodes = Object.keys(answersForQ);
+    for (const optIdx of Object.values(answersForQ)) {
+      if (optIdx >= 0 && optIdx < optionCounts.length) {
+        optionCounts[optIdx] += 1;
+      }
+    }
+    const leaderboard = Array.from(arena.participants.values())
+      .sort((a, b) => b.score - a.score || b.correctCount - a.correctCount || a.studentName.localeCompare(b.studentName))
+      .slice(0, 8);
+
+    const exposeAnswer = arena.phase === 'reveal' || arena.phase === 'podium';
+    return {
+      arenaId: arena.arenaId,
+      title: arena.title,
+      targetScope: arena.targetScope,
+      hostName: arena.hostName,
+      phase: arena.phase,
+      questionIndex: arena.questionIndex,
+      totalQuestions: arena.questions.length,
+      currentQuestion: q
+        ? {
+            id: q.id,
+            prompt: q.prompt,
+            options: q.options,
+            ...(exposeAnswer ? { correctIndex: q.correctIndex, explanation: q.explanation } : {}),
+          }
+        : null,
+      optionCounts,
+      answeredCount: answeredStudentCodes.length,
+      answeredStudentCodes,
+      leaderboard,
+      startedAt: arena.startedAt,
+      updatedAt: arena.updatedAt,
+    };
+  };
+
+  app.post('/api/classroom/quiz-arena', (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff session required to host a Live Quiz Arena.' });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const action = String(body.action ?? '').trim();
+
+    if (action === 'end') {
+      activeQuizArena = null;
+      broadcastSseEvent('live-quiz-arena', { ended: true });
+      res.status(200).json({ ok: true, arena: null });
+      return;
+    }
+
+    if (action === 'start') {
+      const title = String(body.title ?? 'KS2 Live Computing Quiz').trim().slice(0, 120);
+      const targetScope = String(body.targetScope ?? 'ALL').trim().slice(0, 32) || 'ALL';
+      const hostName = String(body.hostName ?? 'Teacher').trim().slice(0, 60) || 'Teacher';
+      const rawQuestions = Array.isArray(body.questions) ? body.questions : [];
+      const sanitizedQuestions: ServerQuizArenaQuestion[] = rawQuestions
+        .slice(0, 20)
+        .map((q, idx) => {
+          const item = (q ?? {}) as Record<string, unknown>;
+          const options = Array.isArray(item.options)
+            ? item.options.slice(0, 4).map((o) => String(o ?? '').trim().slice(0, 160)).filter(Boolean)
+            : [];
+          const correctIndex = Number(item.correctIndex);
+          return {
+            id: String(item.id ?? `q_${idx}`).slice(0, 48),
+            prompt: String(item.prompt ?? '').trim().slice(0, 280),
+            options,
+            correctIndex:
+              Number.isInteger(correctIndex) && correctIndex >= 0 && correctIndex < options.length
+                ? correctIndex
+                : 0,
+            explanation: item.explanation ? String(item.explanation).trim().slice(0, 260) : undefined,
+          };
+        })
+        .filter((q) => q.prompt.length > 0 && q.options.length >= 2);
+
+      if (sanitizedQuestions.length === 0) {
+        res.status(400).json({ ok: false, error: 'At least one valid question is required to start the arena.' });
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      activeQuizArena = {
+        arenaId: `arena_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        targetScope,
+        hostName,
+        phase: 'lobby',
+        questionIndex: 0,
+        questions: sanitizedQuestions,
+        questionStartedAtMs: Date.now(),
+        answersByQuestion: {},
+        participants: new Map(),
+        startedAt: nowIso,
+        updatedAt: nowIso,
+      };
+      const snapshot = buildPublicQuizArenaSnapshot(activeQuizArena);
+      broadcastSseEvent('live-quiz-arena', snapshot);
+      res.status(200).json({ ok: true, arena: snapshot });
+      return;
+    }
+
+    if (!activeQuizArena) {
+      res.status(404).json({ ok: false, error: 'No active Live Quiz Arena session.' });
+      return;
+    }
+
+    if (action === 'launch-question') {
+      activeQuizArena.phase = 'question';
+      activeQuizArena.questionStartedAtMs = Date.now();
+      activeQuizArena.updatedAt = new Date().toISOString();
+    } else if (action === 'reveal') {
+      activeQuizArena.phase = 'reveal';
+      activeQuizArena.updatedAt = new Date().toISOString();
+    } else if (action === 'next') {
+      if (activeQuizArena.questionIndex + 1 < activeQuizArena.questions.length) {
+        activeQuizArena.questionIndex += 1;
+        activeQuizArena.phase = 'question';
+        activeQuizArena.questionStartedAtMs = Date.now();
+      } else {
+        activeQuizArena.phase = 'podium';
+      }
+      activeQuizArena.updatedAt = new Date().toISOString();
+    } else if (action === 'podium') {
+      activeQuizArena.phase = 'podium';
+      activeQuizArena.updatedAt = new Date().toISOString();
+    } else {
+      res.status(400).json({ ok: false, error: 'Unsupported Live Quiz Arena action.' });
+      return;
+    }
+
+    const snapshot = buildPublicQuizArenaSnapshot(activeQuizArena);
+    broadcastSseEvent('live-quiz-arena', snapshot);
+    res.status(200).json({ ok: true, arena: snapshot });
+  });
+
+  app.post('/api/classroom/quiz-answer', (req: Request, res: Response) => {
+    if (!requireAuthenticatedAppSession(req, res)) return;
+    if (!activeQuizArena) {
+      res.status(404).json({ ok: false, error: 'No active Live Quiz Arena.' });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const arenaId = String(body.arenaId ?? '').trim();
+    const questionIndex = Number(body.questionIndex);
+    const studentCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const studentName = String(body.studentName ?? studentCode).trim().slice(0, 80);
+    const className = String(body.className ?? '').trim().slice(0, 24);
+    const optionIndex = Number(body.optionIndex);
+
+    if (
+      arenaId !== activeQuizArena.arenaId ||
+      activeQuizArena.phase !== 'question' ||
+      questionIndex !== activeQuizArena.questionIndex ||
+      !studentCode
+    ) {
+      res.status(400).json({ ok: false, error: 'Question is not currently accepting answers.' });
+      return;
+    }
+
+    const currentQ = activeQuizArena.questions[questionIndex];
+    if (!currentQ || !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= currentQ.options.length) {
+      res.status(400).json({ ok: false, error: 'Invalid option selection.' });
+      return;
+    }
+
+    if (!activeQuizArena.answersByQuestion[questionIndex]) {
+      activeQuizArena.answersByQuestion[questionIndex] = {};
+    }
+    const existing = activeQuizArena.answersByQuestion[questionIndex][studentCode];
+    if (existing !== undefined) {
+      res.status(200).json({ ok: true, alreadyAnswered: true, arena: buildPublicQuizArenaSnapshot(activeQuizArena) });
+      return;
+    }
+
+    activeQuizArena.answersByQuestion[questionIndex][studentCode] = optionIndex;
+
+    const participant = activeQuizArena.participants.get(studentCode) ?? {
+      studentCode,
+      studentName,
+      className,
+      score: 0,
+      correctCount: 0,
+    };
+
+    const isCorrect = optionIndex === currentQ.correctIndex;
+    if (isCorrect) {
+      const elapsedSec = Math.max(0, (Date.now() - activeQuizArena.questionStartedAtMs) / 1000);
+      const speedBonus = Math.max(0, Math.round(50 - elapsedSec * 2));
+      participant.score += 100 + speedBonus;
+      participant.correctCount += 1;
+    }
+    activeQuizArena.participants.set(studentCode, participant);
+    activeQuizArena.updatedAt = new Date().toISOString();
+
+    const snapshot = buildPublicQuizArenaSnapshot(activeQuizArena);
+    broadcastSseEvent('live-quiz-arena', snapshot);
+    res.status(200).json({ ok: true, accepted: true, arena: snapshot });
   });
 
   // =========================================================================
@@ -448,6 +978,7 @@ async function startServer() {
     adminHash?: string;
     coverHash?: string;
     sltHash?: string;
+    primarySchoolUid?: string;
     staffDirectory: Array<{
       id: string;
       email: string;
@@ -497,7 +1028,9 @@ async function startServer() {
     return timingSafePinEqual(enteredPin.trim(), fallbackPins[role]);
   }
 
+  const PRIVATE_STATE_TTL_MS = 45_000;
   let privateStateHydratePromise: Promise<void> | null = null;
+  let lastPrivateHydrateAtMs = 0;
 
   app.post('/api/auth/sync-pins', async (req: Request, res: Response) => {
     const staff = verifyStaffSessionCookie(req);
@@ -510,6 +1043,7 @@ async function startServer() {
       adminPin?: string;
       coverPin?: string;
       sltPin?: string;
+      primarySchoolUid?: string;
       staffDirectory?: Array<{
         id?: string;
         email?: string;
@@ -523,6 +1057,18 @@ async function startServer() {
     if (isPin(body.adminPin)) runtimePins.adminHash = hashPinForStorage(body.adminPin);
     if (isPin(body.coverPin)) runtimePins.coverHash = hashPinForStorage(body.coverPin);
     if (isPin(body.sltPin)) runtimePins.sltHash = hashPinForStorage(body.sltPin);
+    if (
+      typeof body.primarySchoolUid === 'string' &&
+      /^[a-zA-Z0-9_-]{4,128}$/.test(body.primarySchoolUid.trim())
+    ) {
+      runtimePins.primarySchoolUid = body.primarySchoolUid.trim();
+    } else if (
+      !runtimePins.primarySchoolUid &&
+      staff.email?.toLowerCase() === 'mind.format2@gmail.com' &&
+      staff.uid
+    ) {
+      runtimePins.primarySchoolUid = staff.uid;
+    }
     if (Array.isArray(body.staffDirectory)) {
       const prevByEmail = new Map(runtimePins.staffDirectory.map((s) => [s.email, s]));
       runtimePins.staffDirectory = body.staffDirectory
@@ -553,7 +1099,7 @@ async function startServer() {
         });
     }
     void persistAuthStateBestEffort();
-    res.status(200).json({ ok: true });
+    res.status(200).json({ ok: true, schoolWorkspaceId: runtimePins.primarySchoolUid || null });
   });
 
   app.post('/api/staff/session-policy', async (req: Request, res: Response) => {
@@ -613,7 +1159,11 @@ async function startServer() {
       const grantedRole: ServerStaffRole = role === 'admin' ? 'super_admin' : role;
       const token = signStaffToken(grantedRole);
       res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
-      res.status(200).json({ ok: true, role: grantedRole });
+      res.status(200).json({
+        ok: true,
+        role: grantedRole,
+        schoolWorkspaceId: runtimePins.primarySchoolUid || null,
+      });
       return;
     }
 
@@ -633,6 +1183,7 @@ async function startServer() {
         role: matchedStaff.role,
         staffId: matchedStaff.id,
         email: matchedStaff.email,
+        schoolWorkspaceId: runtimePins.primarySchoolUid || null,
       });
       return;
     }
@@ -733,11 +1284,16 @@ async function startServer() {
         return;
       }
       if (user.emailVerified === false) {
-        res.status(403).json({ ok: false, error: 'Please verify your Google account email before signing in.' });
+        res.status(403).json({
+          ok: false,
+          needsVerification: true,
+          error: 'Please verify your email address before signing in. Check your inbox for the verification link.',
+        });
         return;
       }
 
       const cleanedEmail = user.email.trim().toLowerCase();
+      const isPrimarySuperAdmin = cleanedEmail === 'mind.format2@gmail.com';
       const matchedDirectoryEntry = runtimePins.staffDirectory.find(
         (s) => s.email === cleanedEmail
       );
@@ -749,20 +1305,55 @@ async function startServer() {
         return;
       }
 
-      // Resolve role strictly server-side from verified directory (never trust role from request body)
-      const normalisedRole: ServerStaffRole =
-        cleanedEmail === 'mind.format2@gmail.com'
-          ? 'super_admin'
-          : matchedDirectoryEntry
-            ? matchedDirectoryEntry.role
-            : 'teacher';
+      // Strict allowlist: only the primary Super Admin or an active registered staff colleague may sign in
+      if (!isPrimarySuperAdmin && !matchedDirectoryEntry) {
+        res.status(403).json({
+          ok: false,
+          error:
+            'This account is not authorised for this school workspace. Ask your Computing Lead to add your email in Settings → Staff & Governance.',
+        });
+        return;
+      }
+
+      if (isPrimarySuperAdmin && runtimePins.primarySchoolUid !== user.localId) {
+        runtimePins.primarySchoolUid = user.localId;
+        void persistAuthStateBestEffort();
+      }
+
+      const normalisedRole: ServerStaffRole = isPrimarySuperAdmin
+        ? 'super_admin'
+        : matchedDirectoryEntry!.role;
+      const schoolWorkspaceId =
+        runtimePins.primarySchoolUid || (isPrimarySuperAdmin ? user.localId : null);
 
       const token = signStaffToken(normalisedRole, { uid: user.localId, email: user.email });
       res.setHeader('Set-Cookie', buildStaffSessionCookie(req, token, 28800));
-      res.status(200).json({ ok: true, role: normalisedRole, uid: user.localId, email: user.email });
+      res.status(200).json({
+        ok: true,
+        role: normalisedRole,
+        uid: user.localId,
+        email: user.email,
+        schoolWorkspaceId,
+      });
     } catch {
       res.status(502).json({ ok: false, error: 'Unable to verify Firebase session right now.' });
     }
+  });
+
+  app.get('/api/staff/workspace', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    await ensureServerPrivateHydrated();
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    res.status(200).json({
+      ok: true,
+      role: staff.role,
+      email: staff.email || null,
+      schoolWorkspaceId: runtimePins.primarySchoolUid || null,
+    });
   });
 
   // =========================================================================
@@ -1045,8 +1636,10 @@ async function startServer() {
         adminHash: runtimePins.adminHash,
         coverHash: runtimePins.coverHash,
         sltHash: runtimePins.sltHash,
+        primarySchoolUid: runtimePins.primarySchoolUid,
         staffDirectory: runtimePins.staffDirectory,
         sessionPolicy: runtimeSessionPolicy,
+        ...(!ENV_SESSION_SECRET_SET ? { sessionSigningSecret: activeSessionSigningSecret } : {}),
       };
       await fetch(FIRESTORE_AUTH_STATE_DOC_URL, {
         method: 'PATCH',
@@ -1097,119 +1690,158 @@ async function startServer() {
     }
   }
 
-  async function ensureServerPrivateHydrated(): Promise<void> {
+  async function ensureServerPrivateHydrated(force = false): Promise<void> {
+    const now = Date.now();
+    if (!force && lastPrivateHydrateAtMs > 0 && now - lastPrivateHydrateAtMs < PRIVATE_STATE_TTL_MS) {
+      return;
+    }
     if (privateStateHydratePromise) return privateStateHydratePromise;
     privateStateHydratePromise = (async () => {
-      const token = await getGcpFirestoreToken();
-      if (!token) return;
-      const headers = {
-        Authorization: `Bearer ${token}`,
-        'x-goog-user-project': FIRESTORE_PROJECT_ID,
-      };
-      // 1. Hydrate PIN hashes, staff directory & anti-sharing policy
       try {
-        const resp = await fetch(FIRESTORE_AUTH_STATE_DOC_URL, {
-          method: 'GET',
-          headers,
-          signal: AbortSignal.timeout(3500),
-        });
-        if (resp.ok) {
-          const docJson = (await resp.json()) as {
-            fields?: { authStateJson?: { stringValue?: string } };
-          };
-          const raw = docJson.fields?.authStateJson?.stringValue;
-          if (raw) {
-            const parsed = JSON.parse(raw) as {
-              adminHash?: string;
-              coverHash?: string;
-              sltHash?: string;
-              staffDirectory?: typeof runtimePins.staffDirectory;
-              sessionPolicy?: { enforceAntiSharing?: boolean; deviceLockMode?: DeviceLockMode };
+        const token = await getGcpFirestoreToken();
+        if (!token) return;
+        const headers = {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+        };
+        let persistedSecretBack = false;
+        // 1. Hydrate PIN hashes, staff directory, primarySchoolUid, signing secret & anti-sharing policy
+        try {
+          const resp = await fetch(FIRESTORE_AUTH_STATE_DOC_URL, {
+            method: 'GET',
+            headers,
+            signal: AbortSignal.timeout(3500),
+          });
+          if (resp.ok) {
+            const docJson = (await resp.json()) as {
+              fields?: { authStateJson?: { stringValue?: string } };
             };
-            if (!runtimePins.adminHash && typeof parsed.adminHash === 'string') {
-              runtimePins.adminHash = parsed.adminHash;
-            }
-            if (!runtimePins.coverHash && typeof parsed.coverHash === 'string') {
-              runtimePins.coverHash = parsed.coverHash;
-            }
-            if (!runtimePins.sltHash && typeof parsed.sltHash === 'string') {
-              runtimePins.sltHash = parsed.sltHash;
-            }
-            if (runtimePins.staffDirectory.length === 0 && Array.isArray(parsed.staffDirectory)) {
-              runtimePins.staffDirectory = parsed.staffDirectory.slice(0, 120);
-            }
-            if (parsed.sessionPolicy) {
-              if (typeof parsed.sessionPolicy.enforceAntiSharing === 'boolean') {
-                runtimeSessionPolicy.enforceAntiSharing = parsed.sessionPolicy.enforceAntiSharing;
+            const raw = docJson.fields?.authStateJson?.stringValue;
+            if (raw) {
+              const parsed = JSON.parse(raw) as {
+                adminHash?: string;
+                coverHash?: string;
+                sltHash?: string;
+                primarySchoolUid?: string;
+                sessionSigningSecret?: string;
+                staffDirectory?: typeof runtimePins.staffDirectory;
+                sessionPolicy?: { enforceAntiSharing?: boolean; deviceLockMode?: DeviceLockMode };
+              };
+              if (typeof parsed.adminHash === 'string' && parsed.adminHash) {
+                runtimePins.adminHash = parsed.adminHash;
+              }
+              if (typeof parsed.coverHash === 'string' && parsed.coverHash) {
+                runtimePins.coverHash = parsed.coverHash;
+              }
+              if (typeof parsed.sltHash === 'string' && parsed.sltHash) {
+                runtimePins.sltHash = parsed.sltHash;
               }
               if (
-                parsed.sessionPolicy.deviceLockMode === 'auto' ||
-                parsed.sessionPolicy.deviceLockMode === '30' ||
-                parsed.sessionPolicy.deviceLockMode === '45' ||
-                parsed.sessionPolicy.deviceLockMode === '60' ||
-                parsed.sessionPolicy.deviceLockMode === 'until_unlock' ||
-                parsed.sessionPolicy.deviceLockMode === 'off'
+                typeof parsed.primarySchoolUid === 'string' &&
+                /^[a-zA-Z0-9_-]{4,128}$/.test(parsed.primarySchoolUid)
               ) {
-                runtimeSessionPolicy.deviceLockMode = parsed.sessionPolicy.deviceLockMode;
+                runtimePins.primarySchoolUid = parsed.primarySchoolUid;
               }
-            }
-          }
-        }
-      } catch {
-        // Non-fatal on local dev
-      }
-
-      // 2. Hydrate active pupil device locks & recent blocked attempts
-      try {
-        const resp = await fetch(FIRESTORE_SESSIONS_DOC_URL, {
-          method: 'GET',
-          headers,
-          signal: AbortSignal.timeout(3500),
-        });
-        if (resp.ok) {
-          const docJson = (await resp.json()) as {
-            fields?: {
-              sessionsJson?: { stringValue?: string };
-              blockedJson?: { stringValue?: string };
-            };
-          };
-          const now = Date.now();
-          const sessionsRaw = docJson.fields?.sessionsJson?.stringValue;
-          if (sessionsRaw) {
-            const list = JSON.parse(sessionsRaw) as ServerPupilDeviceSession[];
-            if (Array.isArray(list)) {
-              for (const s of list) {
+              if (
+                !ENV_SESSION_SECRET_SET &&
+                typeof parsed.sessionSigningSecret === 'string' &&
+                parsed.sessionSigningSecret.length >= 32
+              ) {
+                activeSessionSigningSecret = parsed.sessionSigningSecret;
+                persistedSecretBack = true;
+              }
+              if (Array.isArray(parsed.staffDirectory)) {
+                runtimePins.staffDirectory = parsed.staffDirectory.slice(0, 120);
+              }
+              if (parsed.sessionPolicy) {
+                if (typeof parsed.sessionPolicy.enforceAntiSharing === 'boolean') {
+                  runtimeSessionPolicy.enforceAntiSharing = parsed.sessionPolicy.enforceAntiSharing;
+                }
                 if (
-                  s &&
-                  typeof s.deviceId === 'string' &&
-                  typeof s.code === 'string' &&
-                  typeof s.sessionToken === 'string' &&
-                  typeof s.lockedUntil === 'number' &&
-                  s.lockedUntil > now &&
-                  !pupilDeviceSessions.has(s.deviceId)
+                  parsed.sessionPolicy.deviceLockMode === 'auto' ||
+                  parsed.sessionPolicy.deviceLockMode === '30' ||
+                  parsed.sessionPolicy.deviceLockMode === '45' ||
+                  parsed.sessionPolicy.deviceLockMode === '60' ||
+                  parsed.sessionPolicy.deviceLockMode === 'until_unlock' ||
+                  parsed.sessionPolicy.deviceLockMode === 'off'
                 ) {
-                  pupilDeviceSessions.set(s.deviceId, s);
+                  runtimeSessionPolicy.deviceLockMode = parsed.sessionPolicy.deviceLockMode;
                 }
               }
             }
           }
-          const blockedRaw = docJson.fields?.blockedJson?.stringValue;
-          if (blockedRaw && pupilBlockedAttempts.length === 0) {
-            const list = JSON.parse(blockedRaw) as Array<{ at: string; reason: string; codeHash: string }>;
-            if (Array.isArray(list)) {
-              pupilBlockedAttempts.push(...list.slice(0, 50));
+          // If running on Cloud Run without SESSION_SECRET env var and none saved yet, persist our generated secret
+          if (!ENV_SESSION_SECRET_SET && !persistedSecretBack && lastPrivateHydrateAtMs === 0) {
+            void persistAuthStateBestEffort();
+          }
+        } catch {
+          // Non-fatal on local dev
+        }
+
+        // 2. Hydrate active pupil device locks & recent blocked attempts
+        try {
+          const resp = await fetch(FIRESTORE_SESSIONS_DOC_URL, {
+            method: 'GET',
+            headers,
+            signal: AbortSignal.timeout(3500),
+          });
+          if (resp.ok) {
+            const docJson = (await resp.json()) as {
+              fields?: {
+                sessionsJson?: { stringValue?: string };
+                blockedJson?: { stringValue?: string };
+              };
+            };
+            const nowMs = Date.now();
+            const sessionsRaw = docJson.fields?.sessionsJson?.stringValue;
+            if (sessionsRaw) {
+              const list = JSON.parse(sessionsRaw) as ServerPupilDeviceSession[];
+              if (Array.isArray(list)) {
+                const freshMap = new Map<string, ServerPupilDeviceSession>();
+                for (const s of list) {
+                  if (
+                    s &&
+                    typeof s.deviceId === 'string' &&
+                    typeof s.code === 'string' &&
+                    typeof s.sessionToken === 'string' &&
+                    typeof s.lockedUntil === 'number' &&
+                    s.lockedUntil > nowMs
+                  ) {
+                    const localExisting = pupilDeviceSessions.get(s.deviceId);
+                    if (localExisting && localExisting.lastSeenAt > s.lastSeenAt) {
+                      freshMap.set(s.deviceId, localExisting);
+                    } else {
+                      freshMap.set(s.deviceId, s);
+                    }
+                  }
+                }
+                pupilDeviceSessions.clear();
+                for (const [k, v] of freshMap.entries()) {
+                  pupilDeviceSessions.set(k, v);
+                }
+              }
+            }
+            const blockedRaw = docJson.fields?.blockedJson?.stringValue;
+            if (blockedRaw && pupilBlockedAttempts.length === 0) {
+              const list = JSON.parse(blockedRaw) as Array<{ at: string; reason: string; codeHash: string }>;
+              if (Array.isArray(list)) {
+                pupilBlockedAttempts.push(...list.slice(0, 50));
+              }
             }
           }
+        } catch {
+          // Non-fatal on local dev
         }
-      } catch {
-        // Non-fatal on local dev
+        lastPrivateHydrateAtMs = Date.now();
+      } finally {
+        privateStateHydratePromise = null;
       }
     })();
     return privateStateHydratePromise;
   }
 
   // Kick off background hydration on server boot
-  void ensureServerPrivateHydrated();
+  void ensureServerPrivateHydrated(true);
 
   app.post('/api/pupil/verify-code', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -1281,10 +1913,38 @@ async function startServer() {
         lastSeenAt: now,
       });
       void persistPupilSessionsBestEffort();
+      res.setHeader(
+        'Set-Cookie',
+        buildPupilSessionCookie(req, signPupilToken(clean, deviceId), 28800)
+      );
       res.status(200).json({ ok: true, student: matched, sessionToken, lockedUntil });
       return;
     }
 
+    res.setHeader(
+      'Set-Cookie',
+      buildPupilSessionCookie(req, signPupilToken(clean, deviceId || undefined), 28800)
+    );
+    res.status(200).json({ ok: true, student: matched });
+  });
+
+  app.post('/api/parent/verify-code', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!checkRateLimit(req, res)) return;
+    await ensureServerPrivateHydrated();
+    const body = (req.body ?? {}) as { code?: unknown };
+    const raw = typeof body.code === 'string' ? body.code.replace(/\s+/g, '').toUpperCase() : '';
+    const clean = raw.replace(/^FAM-/, '');
+    if (!/^[A-Z0-9_-]{3,24}$/.test(clean)) {
+      res.status(400).json({ ok: false, error: 'Please enter a valid family or pupil code.' });
+      return;
+    }
+    const roster = await getMergedServerRosterAsync();
+    const matched = roster.find((s) => s.active && s.code.toUpperCase() === clean);
+    if (!matched) {
+      res.status(404).json({ ok: false, error: 'Family or pupil code not found.' });
+      return;
+    }
     res.status(200).json({ ok: true, student: matched });
   });
 
@@ -1295,12 +1955,13 @@ async function startServer() {
     const cleanCode = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
     const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : '';
     const sessionToken = typeof body.sessionToken === 'string' ? body.sessionToken.trim() : '';
-    if (!runtimeSessionPolicy.enforceAntiSharing) {
+    const lockMinutes = resolveServerLockMinutes(runtimeSessionPolicy.deviceLockMode);
+    if (!runtimeSessionPolicy.enforceAntiSharing || lockMinutes === 0) {
       res.status(200).json({ ok: true, valid: true });
       return;
     }
-    if (!cleanCode || !deviceId) {
-      res.status(200).json({ ok: true, valid: true });
+    if (!cleanCode || !deviceId || !sessionToken) {
+      res.status(200).json({ ok: true, valid: false });
       return;
     }
     const existing = pupilDeviceSessions.get(deviceId);
@@ -1308,7 +1969,7 @@ async function startServer() {
       res.status(200).json({ ok: true, valid: false });
       return;
     }
-    if (existing.code !== cleanCode || (sessionToken && existing.sessionToken !== sessionToken)) {
+    if (existing.code !== cleanCode || !timingSafePinEqual(existing.sessionToken, sessionToken)) {
       res.status(200).json({ ok: true, valid: false });
       return;
     }
@@ -1551,6 +2212,79 @@ async function startServer() {
     };
   }
 
+  const FIRESTORE_DRIVE_META_BASE = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivateDriveMeta`;
+  const driveMetaCache = new Map<
+    string,
+    { visibleToPupils: boolean; fileName: string; mimeType: string; uploadedBy?: string }
+  >();
+
+  async function saveDriveFileMeta(
+    driveFileId: string,
+    meta: { visibleToPupils: boolean; fileName: string; mimeType: string; uploadedBy?: string }
+  ): Promise<void> {
+    driveMetaCache.set(driveFileId, meta);
+    const token = await getGcpFirestoreToken();
+    if (!token) return;
+    try {
+      await fetch(`${FIRESTORE_DRIVE_META_BASE}/${encodeURIComponent(driveFileId)}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            visibleToPupils: { booleanValue: Boolean(meta.visibleToPupils) },
+            fileName: { stringValue: sanitizeDriveFileName(meta.fileName) },
+            mimeType: { stringValue: meta.mimeType.slice(0, 120) },
+            uploadedBy: { stringValue: (meta.uploadedBy || '').slice(0, 120) },
+            updatedAt: { stringValue: new Date().toISOString() },
+          },
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  async function readDriveFileMeta(
+    driveFileId: string
+  ): Promise<{ visibleToPupils: boolean; fileName: string; mimeType: string } | null> {
+    const cached = driveMetaCache.get(driveFileId);
+    if (cached) return cached;
+    const token = await getGcpFirestoreToken();
+    if (!token) return null;
+    try {
+      const resp = await fetch(`${FIRESTORE_DRIVE_META_BASE}/${encodeURIComponent(driveFileId)}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+        },
+        signal: AbortSignal.timeout(3500),
+      });
+      if (!resp.ok) return null;
+      const doc = (await resp.json()) as {
+        fields?: {
+          visibleToPupils?: { booleanValue?: boolean };
+          fileName?: { stringValue?: string };
+          mimeType?: { stringValue?: string };
+        };
+      };
+      const meta = {
+        visibleToPupils: Boolean(doc.fields?.visibleToPupils?.booleanValue),
+        fileName: doc.fields?.fileName?.stringValue || 'resource',
+        mimeType: doc.fields?.mimeType?.stringValue || 'application/octet-stream',
+      };
+      driveMetaCache.set(driveFileId, meta);
+      return meta;
+    } catch {
+      return null;
+    }
+  }
+
   app.post('/api/drive/upload-school', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
     const staff = verifyStaffSessionCookie(req);
@@ -1558,13 +2292,14 @@ async function startServer() {
       res.status(401).json({ ok: false, error: 'Staff sign-in required to save to School Google Drive.' });
       return;
     }
-    const { folderId, subfolder, fileName, mimeType, content, encoding } = (req.body ?? {}) as {
+    const { folderId, subfolder, fileName, mimeType, content, encoding, visibleToPupils } = (req.body ?? {}) as {
       folderId?: string;
       subfolder?: string;
       fileName?: string;
       mimeType?: string;
       content?: string;
       encoding?: 'utf8' | 'base64';
+      visibleToPupils?: boolean;
     };
     const safeFolderId = (
       folderId ||
@@ -1578,8 +2313,8 @@ async function startServer() {
       });
       return;
     }
-    if (!fileName || typeof content !== 'string' || content.length > 11_000_000) {
-      res.status(400).json({ ok: false, error: 'Invalid file payload or file exceeds 8 MB limit.' });
+    if (!fileName || typeof content !== 'string' || content.length > 21_000_000) {
+      res.status(400).json({ ok: false, error: 'Invalid file payload or file exceeds 15 MB limit.' });
       return;
     }
 
@@ -1594,24 +2329,35 @@ async function startServer() {
     }
 
     try {
-      const targetParentId = await ensureSchoolDriveSubfolder(accessToken, safeFolderId, subfolder);
+      const resolvedSubfolder =
+        subfolder || (visibleToPupils === true ? '09 - Pupil Shared Resources' : '09 - Staff Resources');
+      const targetParentId = await ensureSchoolDriveSubfolder(accessToken, safeFolderId, resolvedSubfolder);
       const fileBuffer =
         encoding === 'base64' ? Buffer.from(content, 'base64') : Buffer.from(content, 'utf8');
+      const resolvedMime = mimeType || 'text/html; charset=utf-8';
       const result = await uploadBufferToSchoolDrive({
         accessToken,
         parentFolderId: targetParentId,
         fileName,
-        mimeType: mimeType || 'text/html; charset=utf-8',
+        mimeType: resolvedMime,
         fileBuffer,
       });
       if (!result.ok) {
         res.status(502).json({ ok: false, error: result.error });
         return;
       }
+      await saveDriveFileMeta(result.driveFileId, {
+        visibleToPupils: visibleToPupils === true,
+        fileName: sanitizeDriveFileName(fileName),
+        mimeType: resolvedMime,
+        uploadedBy: staff.email || staff.role,
+      });
       res.status(200).json({
         ok: true,
         driveFileId: result.driveFileId,
         webViewLink: result.webViewLink,
+        proxyUrl: `/api/drive/proxy/${encodeURIComponent(result.driveFileId)}`,
+        visibleToPupils: visibleToPupils === true,
       });
     } catch (err) {
       res.status(502).json({
@@ -1621,15 +2367,611 @@ async function startServer() {
     }
   });
 
+  app.patch('/api/drive/proxy/:driveFileId/visibility', async (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher')) {
+      res.status(401).json({ ok: false, error: 'Teacher or Admin sign-in required.' });
+      return;
+    }
+    const driveFileId = String(req.params.driveFileId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{8,120}$/.test(driveFileId)) {
+      res.status(400).json({ ok: false, error: 'Invalid Drive file identifier.' });
+      return;
+    }
+    const visibleToPupils = (req.body as { visibleToPupils?: unknown })?.visibleToPupils === true;
+    const existing = (await readDriveFileMeta(driveFileId)) || {
+      visibleToPupils: false,
+      fileName: 'resource',
+      mimeType: 'application/octet-stream',
+    };
+    await saveDriveFileMeta(driveFileId, {
+      ...existing,
+      visibleToPupils,
+      uploadedBy: staff.email || staff.role,
+    });
+    res.status(200).json({ ok: true, driveFileId, visibleToPupils });
+  });
+
+  app.get('/api/drive/proxy/:driveFileId', async (req: Request, res: Response) => {
+    const driveFileId = String(req.params.driveFileId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{8,120}$/.test(driveFileId)) {
+      res.status(400).json({ ok: false, error: 'Invalid Drive file identifier.' });
+      return;
+    }
+    const meta = await readDriveFileMeta(driveFileId);
+    const staff = verifyStaffSessionCookie(req);
+    const pupil = verifyPupilSessionCookie(req);
+    if (!meta || !meta.visibleToPupils) {
+      if (!staff) {
+        res.status(403).json({ ok: false, error: 'Staff sign-in required to access this Drive file.' });
+        return;
+      }
+    } else if (!staff && !pupil) {
+      res.status(401).json({ ok: false, error: 'Please sign in to view this school resource.' });
+      return;
+    }
+
+    const accessToken = await getGcpAccessToken();
+    if (!accessToken) {
+      res.status(503).json({ ok: false, error: 'Drive proxy is only active on Cloud Run.' });
+      return;
+    }
+
+    try {
+      const driveResp = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(driveFileId)}?alt=media&supportsAllDrives=true`,
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(15_000),
+        }
+      );
+      if (!driveResp.ok) {
+        res.status(driveResp.status === 404 ? 404 : 502).json({
+          ok: false,
+          error: 'Could not retrieve file from School Google Drive.',
+        });
+        return;
+      }
+      const arrBuf = await driveResp.arrayBuffer();
+      const buf = Buffer.from(arrBuf);
+      const safeName = sanitizeDriveFileName(meta?.fileName || 'resource');
+      const dotIdx = safeName.lastIndexOf('.');
+      const ext = dotIdx >= 0 ? safeName.slice(dotIdx).toLowerCase() : '';
+      const forceDownload = FORCE_DOWNLOAD_EXTS.has(ext) || !SAFE_INLINE_PREVIEW_MIME[ext];
+      const resolvedMime = FORCE_DOWNLOAD_EXTS.has(ext)
+        ? 'application/octet-stream'
+        : SAFE_INLINE_PREVIEW_MIME[ext] || meta?.mimeType || 'application/octet-stream';
+      const safeDispositionName = safeName.replace(/["\\\r\n]/g, '_');
+
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      res.setHeader('Content-Type', resolvedMime);
+      res.setHeader(
+        'Content-Disposition',
+        `${forceDownload ? 'attachment' : 'inline'}; filename="${safeDispositionName}"`
+      );
+      res.status(200).send(buf);
+    } catch {
+      res.status(502).json({ ok: false, error: 'Failed to stream file from School Google Drive.' });
+    }
+  });
+
+  // =========================================================================
+  // 0D. UNIVERSAL INTEGRATED RESOURCE FILE STORE (LTP / MTP / STP / RESOURCES)
+  //     Secure staff-only uploads (up to 15 MB) with strict path confinement,
+  //     durable Firestore chunk persistence across restarts, visibility checks,
+  //     executable blocking, and sandboxed CSP headers on retrieval.
+  // =========================================================================
+  const RESOURCE_UPLOADS_DIR = path.resolve(process.cwd(), 'data', 'uploads');
+  const MAX_TEACHER_RESOURCE_BYTES = 15 * 1024 * 1024;
+  const FIRESTORE_RESOURCE_META_BASE = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivateResourceMeta`;
+  const FIRESTORE_RESOURCE_CHUNKS_BASE = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivateResourceChunks`;
+  const RESOURCE_CHUNK_BASE64_LEN = 600_000;
+  const BLOCKED_UPLOAD_EXTS = new Set([
+    '.exe',
+    '.bat',
+    '.cmd',
+    '.sh',
+    '.msi',
+    '.dll',
+    '.com',
+    '.vbs',
+    '.ps1',
+    '.app',
+    '.jar',
+    '.scr',
+    '.pif',
+    '.reg',
+    '.php',
+    '.phtml',
+    '.html',
+    '.htm',
+    '.js',
+    '.mjs',
+    '.cjs',
+    '.svg',
+  ]);
+  const SAFE_INLINE_PREVIEW_MIME: Record<string, string> = {
+    '.pdf': 'application/pdf',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.m4a': 'audio/mp4',
+    '.ogg': 'audio/ogg',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.txt': 'text/plain; charset=utf-8',
+    '.csv': 'text/csv; charset=utf-8',
+    '.md': 'text/plain; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+  };
+  const FORCE_DOWNLOAD_EXTS = new Set(['.html', '.htm', '.svg', '.xml', '.js', '.mjs', '.cjs']);
+  const RESOURCE_FILE_ID_RE = /^res_[0-9]+_[a-f0-9]{8,16}\.[a-z0-9]{1,8}$/;
+
+  interface StoredResourceMeta {
+    originalName: string;
+    mimeType: string;
+    sizeBytes: number;
+    visibleToPupils: boolean;
+    chunkCount?: number;
+    uploadedBy?: string;
+    uploadedAt?: string;
+  }
+
+  function resolveConfinedUploadPath(fileId: string): string | null {
+    if (!RESOURCE_FILE_ID_RE.test(fileId)) return null;
+    const candidate = path.resolve(RESOURCE_UPLOADS_DIR, fileId);
+    if (!candidate.startsWith(RESOURCE_UPLOADS_DIR + path.sep)) return null;
+    return candidate;
+  }
+
+  function resourceDocId(fileId: string): string {
+    return fileId.replace(/[^a-zA-Z0-9_-]/g, '_');
+  }
+
+  async function persistResourceToFirestore(
+    fileId: string,
+    meta: StoredResourceMeta,
+    cleanBase64: string
+  ): Promise<boolean> {
+    const token = await getGcpFirestoreToken();
+    if (!token) return false;
+    const docKey = resourceDocId(fileId);
+    const chunks: string[] = [];
+    for (let offset = 0; offset < cleanBase64.length; offset += RESOURCE_CHUNK_BASE64_LEN) {
+      chunks.push(cleanBase64.slice(offset, offset + RESOURCE_CHUNK_BASE64_LEN));
+    }
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'x-goog-user-project': FIRESTORE_PROJECT_ID,
+      'Content-Type': 'application/json',
+    };
+    try {
+      for (let i = 0; i < chunks.length; i += 4) {
+        const batch = chunks.slice(i, i + 4);
+        const results = await Promise.all(
+          batch.map((chunkStr, idx) =>
+            fetch(`${FIRESTORE_RESOURCE_CHUNKS_BASE}/${encodeURIComponent(`${docKey}__c_${i + idx}`)}`, {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify({
+                fields: {
+                  fileId: { stringValue: fileId },
+                  idx: { integerValue: String(i + idx) },
+                  data: { stringValue: chunkStr },
+                },
+              }),
+              signal: AbortSignal.timeout(8000),
+            })
+          )
+        );
+        if (results.some((r) => !r.ok)) return false;
+      }
+
+      const metaResp = await fetch(`${FIRESTORE_RESOURCE_META_BASE}/${encodeURIComponent(docKey)}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          fields: {
+            fileId: { stringValue: fileId },
+            originalName: { stringValue: meta.originalName },
+            mimeType: { stringValue: meta.mimeType },
+            sizeBytes: { integerValue: String(meta.sizeBytes) },
+            visibleToPupils: { booleanValue: Boolean(meta.visibleToPupils) },
+            chunkCount: { integerValue: String(chunks.length) },
+            uploadedBy: { stringValue: meta.uploadedBy || '' },
+            uploadedAt: { stringValue: meta.uploadedAt || new Date().toISOString() },
+          },
+        }),
+        signal: AbortSignal.timeout(5000),
+      });
+      return metaResp.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function readResourceMetaFromFirestore(fileId: string): Promise<StoredResourceMeta | null> {
+    const token = await getGcpFirestoreToken();
+    if (!token) return null;
+    const docKey = resourceDocId(fileId);
+    try {
+      const resp = await fetch(`${FIRESTORE_RESOURCE_META_BASE}/${encodeURIComponent(docKey)}`, {
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+        },
+        signal: AbortSignal.timeout(4000),
+      });
+      if (!resp.ok) return null;
+      const doc = (await resp.json()) as {
+        fields?: {
+          originalName?: { stringValue?: string };
+          mimeType?: { stringValue?: string };
+          sizeBytes?: { integerValue?: string };
+          visibleToPupils?: { booleanValue?: boolean };
+          chunkCount?: { integerValue?: string };
+          uploadedBy?: { stringValue?: string };
+          uploadedAt?: { stringValue?: string };
+        };
+      };
+      return {
+        originalName: doc.fields?.originalName?.stringValue || fileId,
+        mimeType: doc.fields?.mimeType?.stringValue || 'application/octet-stream',
+        sizeBytes: Number(doc.fields?.sizeBytes?.integerValue || '0'),
+        visibleToPupils: Boolean(doc.fields?.visibleToPupils?.booleanValue),
+        chunkCount: Number(doc.fields?.chunkCount?.integerValue || '0'),
+        uploadedBy: doc.fields?.uploadedBy?.stringValue,
+        uploadedAt: doc.fields?.uploadedAt?.stringValue,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async function hydrateResourceToDisk(
+    fileId: string,
+    targetPath: string,
+    meta: StoredResourceMeta
+  ): Promise<boolean> {
+    const chunkCount = meta.chunkCount || 0;
+    if (chunkCount <= 0 || chunkCount > 45) return false;
+    const token = await getGcpFirestoreToken();
+    if (!token) return false;
+    const docKey = resourceDocId(fileId);
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'x-goog-user-project': FIRESTORE_PROJECT_ID,
+    };
+    try {
+      const parts: string[] = new Array(chunkCount);
+      for (let i = 0; i < chunkCount; i += 4) {
+        const indices = Array.from({ length: Math.min(4, chunkCount - i) }, (_, k) => i + k);
+        const docs = await Promise.all(
+          indices.map(async (idx) => {
+            const r = await fetch(
+              `${FIRESTORE_RESOURCE_CHUNKS_BASE}/${encodeURIComponent(`${docKey}__c_${idx}`)}`,
+              { method: 'GET', headers, signal: AbortSignal.timeout(6000) }
+            );
+            if (!r.ok) return null;
+            const json = (await r.json()) as { fields?: { data?: { stringValue?: string } } };
+            return json.fields?.data?.stringValue ?? null;
+          })
+        );
+        for (let k = 0; k < indices.length; k++) {
+          if (typeof docs[k] !== 'string') return false;
+          parts[indices[k]] = docs[k]!;
+        }
+      }
+      const buffer = Buffer.from(parts.join(''), 'base64');
+      fs.mkdirSync(RESOURCE_UPLOADS_DIR, { recursive: true });
+      fs.writeFileSync(targetPath, buffer);
+      fs.writeFileSync(`${targetPath}.meta.json`, JSON.stringify(meta), 'utf8');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function deleteResourceFromFirestore(fileId: string, knownChunkCount?: number): Promise<void> {
+    const token = await getGcpFirestoreToken();
+    if (!token) return;
+    const docKey = resourceDocId(fileId);
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      'x-goog-user-project': FIRESTORE_PROJECT_ID,
+    };
+    try {
+      let chunkCount = knownChunkCount;
+      if (chunkCount === undefined) {
+        const remoteMeta = await readResourceMetaFromFirestore(fileId);
+        chunkCount = remoteMeta?.chunkCount ?? 0;
+      }
+      await fetch(`${FIRESTORE_RESOURCE_META_BASE}/${encodeURIComponent(docKey)}`, {
+        method: 'DELETE',
+        headers,
+        signal: AbortSignal.timeout(4000),
+      }).catch(() => {});
+      for (let i = 0; i < Math.min(chunkCount, 45); i += 4) {
+        const indices = Array.from({ length: Math.min(4, chunkCount - i) }, (_, k) => i + k);
+        await Promise.all(
+          indices.map((idx) =>
+            fetch(`${FIRESTORE_RESOURCE_CHUNKS_BASE}/${encodeURIComponent(`${docKey}__c_${idx}`)}`, {
+              method: 'DELETE',
+              headers,
+              signal: AbortSignal.timeout(4000),
+            }).catch(() => {})
+          )
+        );
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  app.post('/api/resources/upload', async (req: Request, res: Response) => {
+    if (!checkRateLimit(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher')) {
+      res.status(401).json({ ok: false, error: 'Teacher or Admin sign-in required to upload resources.' });
+      return;
+    }
+    const { fileName, mimeType, contentBase64, visibleToPupils } = (req.body ?? {}) as {
+      fileName?: string;
+      mimeType?: string;
+      contentBase64?: string;
+      visibleToPupils?: boolean;
+    };
+    if (!fileName || typeof fileName !== 'string' || typeof contentBase64 !== 'string' || contentBase64.length === 0) {
+      res.status(400).json({ ok: false, error: 'Missing file name or file data.' });
+      return;
+    }
+    if (contentBase64.length > 21_000_000) {
+      res.status(400).json({ ok: false, error: 'File exceeds the 15 MB upload limit.' });
+      return;
+    }
+    const safeOriginalName = sanitizeDriveFileName(fileName);
+    const dotIdx = safeOriginalName.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? safeOriginalName.slice(dotIdx).toLowerCase() : '';
+    if (!ext || !/^\.[a-z0-9]{1,8}$/.test(ext) || BLOCKED_UPLOAD_EXTS.has(ext)) {
+      res.status(400).json({
+        ok: false,
+        error: `File extension "${ext || 'none'}" is not permitted for safety reasons.`,
+      });
+      return;
+    }
+
+    const fileBuffer = Buffer.from(contentBase64, 'base64');
+    if (fileBuffer.byteLength === 0 || fileBuffer.byteLength > MAX_TEACHER_RESOURCE_BYTES) {
+      res.status(400).json({ ok: false, error: 'File must be between 1 byte and 15 MB.' });
+      return;
+    }
+
+    try {
+      fs.mkdirSync(RESOURCE_UPLOADS_DIR, { recursive: true });
+      const serverFileId = `res_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${ext}`;
+      const targetPath = resolveConfinedUploadPath(serverFileId);
+      if (!targetPath) {
+        res.status(400).json({ ok: false, error: 'Invalid upload file identifier.' });
+        return;
+      }
+      const metaPath = `${targetPath}.meta.json`;
+      if (!metaPath.startsWith(RESOURCE_UPLOADS_DIR + path.sep)) {
+        res.status(400).json({ ok: false, error: 'Invalid upload metadata path.' });
+        return;
+      }
+      const safeMime = (mimeType || SAFE_INLINE_PREVIEW_MIME[ext] || 'application/octet-stream')
+        .replace(/[\r\n]/g, '')
+        .slice(0, 120);
+      const cleanBase64 = fileBuffer.toString('base64');
+      const chunkCount = Math.ceil(cleanBase64.length / RESOURCE_CHUNK_BASE64_LEN);
+      const meta: StoredResourceMeta = {
+        originalName: safeOriginalName,
+        mimeType: safeMime,
+        sizeBytes: fileBuffer.byteLength,
+        visibleToPupils: visibleToPupils === true,
+        chunkCount,
+        uploadedBy: staff.email || staff.role,
+        uploadedAt: new Date().toISOString(),
+      };
+      fs.writeFileSync(targetPath, fileBuffer);
+      fs.writeFileSync(metaPath, JSON.stringify(meta), 'utf8');
+      const durable = await persistResourceToFirestore(serverFileId, meta, cleanBase64);
+      res.status(200).json({
+        ok: true,
+        serverFileId,
+        url: `/api/resources/files/${encodeURIComponent(serverFileId)}`,
+        fileName: safeOriginalName,
+        mimeType: safeMime,
+        sizeBytes: fileBuffer.byteLength,
+        visibleToPupils: meta.visibleToPupils,
+        durable,
+      });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not save uploaded resource file right now.' });
+    }
+  });
+
+  app.patch('/api/resources/files/:fileId/visibility', async (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher')) {
+      res.status(401).json({ ok: false, error: 'Teacher or Admin sign-in required.' });
+      return;
+    }
+    const fileId = String(req.params.fileId || '');
+    const targetPath = resolveConfinedUploadPath(fileId);
+    if (!targetPath) {
+      res.status(400).json({ ok: false, error: 'Invalid resource file identifier.' });
+      return;
+    }
+    const visibleToPupils = (req.body as { visibleToPupils?: unknown })?.visibleToPupils === true;
+    const metaPath = `${targetPath}.meta.json`;
+    let meta: StoredResourceMeta | null = null;
+    if (metaPath.startsWith(RESOURCE_UPLOADS_DIR + path.sep) && fs.existsSync(metaPath)) {
+      try {
+        meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as StoredResourceMeta;
+      } catch {
+        meta = null;
+      }
+    }
+    if (!meta) {
+      meta = await readResourceMetaFromFirestore(fileId);
+    }
+    if (!meta) {
+      res.status(404).json({ ok: false, error: 'Uploaded resource file not found.' });
+      return;
+    }
+    const updatedMeta: StoredResourceMeta = { ...meta, visibleToPupils };
+    try {
+      if (fs.existsSync(RESOURCE_UPLOADS_DIR)) {
+        fs.writeFileSync(metaPath, JSON.stringify(updatedMeta), 'utf8');
+      }
+    } catch {
+      // Local disk write best-effort
+    }
+    const token = await getGcpFirestoreToken();
+    if (token) {
+      const docKey = resourceDocId(fileId);
+      await fetch(
+        `${FIRESTORE_RESOURCE_META_BASE}/${encodeURIComponent(docKey)}?updateMask.fieldPaths=visibleToPupils`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'x-goog-user-project': FIRESTORE_PROJECT_ID,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            fields: {
+              visibleToPupils: { booleanValue: visibleToPupils },
+            },
+          }),
+          signal: AbortSignal.timeout(4000),
+        }
+      ).catch(() => {});
+    }
+    res.status(200).json({ ok: true, fileId, visibleToPupils });
+  });
+
+  app.get('/api/resources/files/:fileId', async (req: Request, res: Response) => {
+    const fileId = String(req.params.fileId || '');
+    const targetPath = resolveConfinedUploadPath(fileId);
+    if (!targetPath) {
+      res.status(404).json({ ok: false, error: 'Uploaded resource file not found.' });
+      return;
+    }
+    const metaPath = `${targetPath}.meta.json`;
+    let meta: StoredResourceMeta | null = null;
+    if (metaPath.startsWith(RESOURCE_UPLOADS_DIR + path.sep) && fs.existsSync(metaPath)) {
+      try {
+        meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as StoredResourceMeta;
+      } catch {
+        meta = null;
+      }
+    }
+    if (!meta) {
+      meta = await readResourceMetaFromFirestore(fileId);
+    }
+
+    // Enforce server-side visibility access control before touching file bytes
+    const staff = verifyStaffSessionCookie(req);
+    const pupil = verifyPupilSessionCookie(req);
+    const isPupilVisible = meta?.visibleToPupils === true;
+    if (!isPupilVisible) {
+      if (!staff) {
+        res.status(403).json({
+          ok: false,
+          error: 'Staff sign-in required to view this private teacher resource.',
+        });
+        return;
+      }
+    } else if (!staff && !pupil) {
+      res.status(401).json({
+        ok: false,
+        error: 'Please sign in as a pupil or teacher to view this resource.',
+      });
+      return;
+    }
+
+    // Hydrate from Firestore chunk backup if ephemeral local container disk was recycled
+    if (!fs.existsSync(targetPath)) {
+      if (!meta || !(await hydrateResourceToDisk(fileId, targetPath, meta))) {
+        res.status(404).json({ ok: false, error: 'Uploaded resource file not found.' });
+        return;
+      }
+    }
+
+    const dotIdx = fileId.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? fileId.slice(dotIdx).toLowerCase() : '';
+    const originalName = meta?.originalName ? sanitizeDriveFileName(meta.originalName) : fileId;
+    const storedMime = meta?.mimeType || 'application/octet-stream';
+
+    const forceDownload = FORCE_DOWNLOAD_EXTS.has(ext) || !SAFE_INLINE_PREVIEW_MIME[ext];
+    const resolvedMime = FORCE_DOWNLOAD_EXTS.has(ext)
+      ? 'application/octet-stream'
+      : SAFE_INLINE_PREVIEW_MIME[ext] || storedMime || 'application/octet-stream';
+    const safeDispositionName = originalName.replace(/["\\\r\n]/g, '_');
+
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+    res.setHeader('Content-Type', resolvedMime);
+    res.setHeader(
+      'Content-Disposition',
+      `${forceDownload ? 'attachment' : 'inline'}; filename="${safeDispositionName}"`
+    );
+    res.sendFile(targetPath);
+  });
+
+  app.delete('/api/resources/files/:fileId', async (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff || (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher')) {
+      res.status(401).json({ ok: false, error: 'Teacher or Admin sign-in required to remove files.' });
+      return;
+    }
+    const fileId = String(req.params.fileId || '');
+    const targetPath = resolveConfinedUploadPath(fileId);
+    if (!targetPath) {
+      res.status(400).json({ ok: false, error: 'Invalid resource file identifier.' });
+      return;
+    }
+    try {
+      let chunkCount: number | undefined;
+      const metaPath = `${targetPath}.meta.json`;
+      if (metaPath.startsWith(RESOURCE_UPLOADS_DIR + path.sep) && fs.existsSync(metaPath)) {
+        try {
+          const localMeta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as StoredResourceMeta;
+          chunkCount = localMeta.chunkCount;
+        } catch {
+          // ignore
+        }
+        fs.unlinkSync(metaPath);
+      }
+      if (fs.existsSync(targetPath)) fs.unlinkSync(targetPath);
+      await deleteResourceFromFirestore(fileId, chunkCount);
+      res.status(200).json({ ok: true });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Could not delete resource file.' });
+    }
+  });
+
   app.post('/api/pupil/upload-work', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-    const { studentCode, className, lessonId, fileName, mimeType, contentBase64 } = (req.body ?? {}) as {
+    await ensureServerPrivateHydrated();
+    const { studentCode, className, lessonId, fileName, mimeType, contentBase64, sessionToken } = (req.body ?? {}) as {
       studentCode?: string;
       className?: string;
       lessonId?: string;
       fileName?: string;
       mimeType?: string;
       contentBase64?: string;
+      sessionToken?: string;
     };
 
     const safeCode = (studentCode || '').trim().toUpperCase();
@@ -1637,6 +2979,24 @@ async function startServer() {
       res.status(400).json({ ok: false, error: 'Invalid student code.' });
       return;
     }
+
+    // Require an authenticated pupil session matching this student code (or a teacher in preview mode)
+    const staff = verifyStaffSessionCookie(req);
+    const pupilCookie = verifyPupilSessionCookie(req);
+    const trimmedSessionToken = typeof sessionToken === 'string' ? sessionToken.trim() : '';
+    const hasActiveTokenMatch =
+      Boolean(trimmedSessionToken) &&
+      Array.from(pupilDeviceSessions.values()).some(
+        (s) => s.code === safeCode && timingSafePinEqual(s.sessionToken, trimmedSessionToken)
+      );
+    if (!staff && pupilCookie?.code !== safeCode && !hasActiveTokenMatch) {
+      res.status(401).json({
+        ok: false,
+        error: 'Please sign in with your student code before submitting work.',
+      });
+      return;
+    }
+
     const roster = await getMergedServerRosterAsync();
     const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
     if (!matchedStudent) {
@@ -1724,6 +3084,7 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/lesson-slides', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res)) return;
     const input = parseBody(LessonSlidesRequestSchema, req, res);
     if (!input) return;
     const {
@@ -1845,6 +3206,7 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/word-quest', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res)) return;
     const input = parseBody(WordQuestRequestSchema, req, res);
     if (!input) return;
     const { yearGroup, unitTitle, wordWall: terms, forceRefresh: forceNewQuest } = input;
@@ -1940,6 +3302,7 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/study-coach', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res)) return;
     const input = parseBody(StudyCoachRequestSchema, req, res);
     if (!input) return;
     const {
@@ -2046,6 +3409,7 @@ async function startServer() {
   // =========================================================================
   app.post('/api/ai/tts', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, true)) return;
+    if (!requireAuthenticatedAppSession(req, res)) return;
     const input = parseBody(TtsRequestSchema, req, res);
     if (!input) return;
     const { text, voice: voiceName, style } = input;
@@ -2214,14 +3578,16 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
   let viteReadyPromise: Promise<ViteMiddlewareHandle> | null = null;
 
   if (!IS_PROD) {
+    const hmrEnabled = process.env.DISABLE_HMR !== 'true';
     viteReadyPromise = import('vite')
       .then(({ createServer: createViteServer }) =>
         createViteServer({
           server: {
             middlewareMode: true,
             allowedHosts: true,
-            hmr: process.env.DISABLE_HMR !== 'true',
-            watch: process.env.DISABLE_HMR === 'true' ? null : undefined,
+            hmr: hmrEnabled,
+            ws: hmrEnabled ? undefined : false,
+            watch: hmrEnabled ? undefined : null,
           },
           appType: 'spa',
         })
@@ -2275,7 +3641,26 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
+  const server = http.createServer(app);
+  let listenAttempts = 0;
+  const maxListenAttempts = 10;
+
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE' && listenAttempts < maxListenAttempts) {
+      listenAttempts += 1;
+      console.warn(
+        `Port ${PORT} still in use; retrying bind (${listenAttempts}/${maxListenAttempts})...`
+      );
+      setTimeout(() => {
+        server.listen(PORT, '0.0.0.0');
+      }, 250);
+      return;
+    }
+    console.error(`Server failed to bind port ${PORT}:`, err);
+    process.exit(1);
+  });
+
+  server.listen(PORT, '0.0.0.0', () => {
     console.log(
       `MyComputing server (${IS_PROD ? 'production' : 'development'}) running on http://0.0.0.0:${PORT}`
     );
@@ -2293,14 +3678,20 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
     if (shuttingDown) return;
     shuttingDown = true;
     console.log(`Received ${signal}; shutting down cleanly...`);
-    const forceExitMs = IS_PROD ? 5_000 : 1_500;
+    const forceExitMs = IS_PROD ? 5_000 : 500;
     setTimeout(() => process.exit(0), forceExitMs).unref();
     if (typeof server.closeAllConnections === 'function') {
       server.closeAllConnections();
     }
-    const closeVite = viteInstance ? viteInstance.close().catch(() => {}) : Promise.resolve();
     server.close(() => {
-      void closeVite.finally(() => process.exit(0));
+      if (!viteInstance) {
+        process.exit(0);
+        return;
+      }
+      void viteInstance
+        .close()
+        .catch(() => {})
+        .finally(() => process.exit(0));
     });
   };
   process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));

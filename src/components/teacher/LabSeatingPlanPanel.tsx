@@ -23,7 +23,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { RagRating, Student, YearGroup } from '../../types/afl';
 import { OBSERVATION_CHIPS } from '../../utils/phase4ClassroomEngine';
-import { printDomElement } from '../../utils/printHelper';
+import { printDomElement, printHtmlDocument } from '../../utils/printHelper';
+import {
+  buildCoverTeacherPackHtml,
+  getSendShortBadge,
+  SEND_STRATEGY_CATALOG,
+} from '../../utils/finalEightFeaturesEngine';
 import { EducatorAttribution, FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { PrismSelect } from '../shared/PrismSelect';
 
@@ -67,6 +72,7 @@ export function LabSeatingPlanPanel({
   const [selectedClass, setSelectedClass] = useState<string>(initialClassName ?? '');
   const [viewMode, setViewMode] = useState<'map' | 'roster'>('map');
   const [showAfLOverlay, setShowAfLOverlay] = useState<boolean>(true);
+  const [showSendFlags, setShowSendFlags] = useState<boolean>(false);
   const [swapSourcePc, setSwapSourcePc] = useState<number | null>(null);
   const [faultPickerPc, setFaultPickerPc] = useState<number | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -393,6 +399,16 @@ export function LabSeatingPlanPanel({
     });
   };
 
+  const handlePrintCoverPack = () => {
+    if (!selectedClass) return;
+    printHtmlDocument({
+      title: `Class ${selectedClass} — Supply & Cover Teacher Emergency Pack`,
+      documentType: 'Supply / Cover Emergency Lesson Pack',
+      bodyHtml: buildCoverTeacherPackHtml(db, selectedClass),
+      landscape: false,
+    });
+  };
+
   const totalClassesWithPlan = useMemo(
     () => allClasses.filter((c) => c.assignedCount > 0).length,
     [allClasses]
@@ -510,7 +526,7 @@ export function LabSeatingPlanPanel({
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 w-full lg:w-auto">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2 w-full lg:w-auto">
               <button
                 type="button"
                 onClick={() => setShowAfLOverlay((prev) => !prev)}
@@ -522,6 +538,18 @@ export function LabSeatingPlanPanel({
               >
                 <Activity className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">Live AfL: {showAfLOverlay ? 'ON' : 'OFF'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowSendFlags((prev) => !prev)}
+                title="Staff-only SEND/EAL provision cues — keep OFF when projecting to whiteboard"
+                className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                  showSendFlags
+                    ? 'border-amber-500 bg-amber-50 text-amber-950'
+                    : 'border-[#111827]/15 bg-[#F7F6F2] text-[#475467] hover:bg-white'
+                }`}
+              >
+                <span className="truncate">SEND Cues: {showSendFlags ? 'ON' : 'HIDDEN'}</span>
               </button>
               <button
                 type="button"
@@ -549,6 +577,15 @@ export function LabSeatingPlanPanel({
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">Clear Plan</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintCoverPack}
+                className="studio-btn-secondary h-9 w-full px-2.5 text-xs whitespace-nowrap"
+                title="1-Click Supply / Cover Teacher Emergency Lesson Pack"
+              >
+                <Printer className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                <span className="truncate">Cover Pack</span>
               </button>
               <button
                 type="button"
@@ -639,7 +676,7 @@ export function LabSeatingPlanPanel({
                   Live AfL Desk Overlay:
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#FFF1EE]0" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#E04E32]" />
                   Red / Silent Hand
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -873,19 +910,41 @@ export function LabSeatingPlanPanel({
                                   <p className="font-mono text-[10px] font-semibold text-[#475467] truncate">
                                     {pupil.code}
                                   </p>
-                                  {liveStatus?.worstRag && (
-                                    <span
-                                      className={`no-print rounded px-1.5 py-0.2 text-[9px] font-extrabold uppercase ${
-                                        liveStatus.worstRag === 'red'
-                                          ? 'bg-[#FFE1DA] text-[#B2361F]'
-                                          : liveStatus.worstRag === 'amber'
-                                            ? 'bg-amber-100 text-amber-900'
-                                            : 'bg-emerald-100 text-emerald-800'
-                                      }`}
-                                    >
-                                      {liveStatus.worstRag}
-                                    </span>
-                                  )}
+                                  <div className="flex items-center gap-1">
+                                    {showSendFlags &&
+                                      db.settings.schedule.sendPassports?.[pupil.code] && (() => {
+                                        const pass = db.settings.schedule.sendPassports![pupil.code];
+                                        const badge = getSendShortBadge(pass.category);
+                                        const tip = `${pass.category}: ${pass.strategies
+                                          .map(
+                                            (k) =>
+                                              SEND_STRATEGY_CATALOG.find((c) => c.key === k)
+                                                ?.label ?? k
+                                          )
+                                          .join(', ')}${pass.keyAdjustmentNote ? ` — ${pass.keyAdjustmentNote}` : ''}`;
+                                        return (
+                                          <span
+                                            title={tip}
+                                            className="no-print rounded border border-amber-300 bg-amber-100 px-1 py-0.2 font-mono text-[9px] font-extrabold text-amber-950"
+                                          >
+                                            {badge}
+                                          </span>
+                                        );
+                                      })()}
+                                    {liveStatus?.worstRag && (
+                                      <span
+                                        className={`no-print rounded px-1.5 py-0.2 text-[9px] font-extrabold uppercase ${
+                                          liveStatus.worstRag === 'red'
+                                            ? 'bg-[#FFE1DA] text-[#B2361F]'
+                                            : liveStatus.worstRag === 'amber'
+                                              ? 'bg-amber-100 text-amber-900'
+                                              : 'bg-emerald-100 text-emerald-800'
+                                        }`}
+                                      >
+                                        {liveStatus.worstRag}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </>
                             ) : (

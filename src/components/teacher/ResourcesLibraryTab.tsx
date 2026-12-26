@@ -23,7 +23,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   getEffectiveTermContext,
   getTeachingWeeksForTerm,
@@ -42,13 +42,13 @@ import type {
 } from '../../types/afl';
 import { normaliseStrand } from '../../utils/awardsAndLabHelpers';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
+import { toSafeResourceHref } from '../../utils/urlSafety';
 import { HomeLearningPackView } from '../pupil/HomeLearningPackView';
 import {
   ComputingToolsFullAtlas,
   TeacherToolBoardCard,
 } from '../shared/ComputingToolStudio';
-import { LessonPresentationDeck } from '../shared/LessonPresentationDeck';
-import { LessonVisualConceptBoard } from '../shared/LessonVisualConceptBoard';
+import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import {
   ScratchFullExplorer,
   TeacherScratchBoardStrip,
@@ -59,6 +59,15 @@ import { LessonPlanAndExitTicketView } from './LessonPlanAndExitTicketView';
 import { TeacherAnswerKeysPanel } from './TeacherAnswerKeysPanel';
 import type { PlanningSubView } from './TeacherPlanningTab';
 import { PrismSelect } from '../shared/PrismSelect';
+
+const LessonPresentationDeck = lazy(() =>
+  import('../shared/LessonPresentationDeck').then((m) => ({ default: m.LessonPresentationDeck }))
+);
+const LessonVisualConceptBoard = lazy(() =>
+  import('../shared/LessonVisualConceptBoard').then((m) => ({
+    default: m.LessonVisualConceptBoard,
+  }))
+);
 
 export interface ResourcesLibraryFilterPreset {
   yearGroup?: YearGroup;
@@ -1199,15 +1208,17 @@ export function ResourcesLibraryTab({
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="studio-btn-secondary px-2.5 py-1 text-[11px]"
-                      >
-                        Open
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
+                      {toSafeResourceHref(link.url) && (
+                        <a
+                          href={toSafeResourceHref(link.url)!}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="studio-btn-secondary px-2.5 py-1 text-[11px]"
+                        >
+                          Open
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => {
@@ -1281,19 +1292,23 @@ export function ResourcesLibraryTab({
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3.5 sm:p-5 space-y-5">
               {previewModal.kind === 'slides' && (
-                <LessonPresentationDeck
-                  lesson={previewModal.lesson}
-                  unit={previewModal.unit}
-                  weekLabel={`${previewModal.weekLabel} · ${previewModal.dateRangeLabel}`}
-                />
+                <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading lesson slides…" />}>
+                  <LessonPresentationDeck
+                    lesson={previewModal.lesson}
+                    unit={previewModal.unit}
+                    weekLabel={`${previewModal.weekLabel} · ${previewModal.dateRangeLabel}`}
+                  />
+                </Suspense>
               )}
 
               {previewModal.kind === 'visual-board' && (
                 <div className="space-y-5">
-                  <LessonVisualConceptBoard
-                    lesson={previewModal.lesson}
-                    unit={previewModal.unit}
-                  />
+                  <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading visual lab…" />}>
+                    <LessonVisualConceptBoard
+                      lesson={previewModal.lesson}
+                      unit={previewModal.unit}
+                    />
+                  </Suspense>
                   {isScratchUnit(previewModal.unit) ? (
                     <TeacherScratchBoardStrip
                       lesson={previewModal.lesson}

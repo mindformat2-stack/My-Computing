@@ -45,8 +45,17 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Server-only private operational state (PIN hashes, device locks, policy)
+    // Server-only private operational state (PIN hashes, device locks, policy, durable uploads)
     match /serverPrivate/{docId} {
+      allow read, write: if false;
+    }
+    match /serverPrivateResourceMeta/{docId} {
+      allow read, write: if false;
+    }
+    match /serverPrivateResourceChunks/{docId} {
+      allow read, write: if false;
+    }
+    match /serverPrivateDriveMeta/{docId} {
       allow read, write: if false;
     }
 
@@ -487,9 +496,32 @@ service cloud.firestore {
         && (!('quickRailOpen' in ul) || ul.quickRailOpen is bool);
     }
 
+    function isValidLongTermPlan(ltp) {
+      return ltp is map
+        && ltp.size() <= 8
+        && ltp.keys().hasOnly([
+          'academicYearLabel',
+          'curriculumIntent',
+          'implementationSummary',
+          'impactSummary',
+          'termFocusNotes',
+          'unitOverrides',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && (!('academicYearLabel' in ltp) || (ltp.academicYearLabel is string && ltp.academicYearLabel.size() <= 80))
+        && (!('curriculumIntent' in ltp) || (ltp.curriculumIntent is string && ltp.curriculumIntent.size() <= 2000))
+        && (!('implementationSummary' in ltp) || (ltp.implementationSummary is string && ltp.implementationSummary.size() <= 2000))
+        && (!('impactSummary' in ltp) || (ltp.impactSummary is string && ltp.impactSummary.size() <= 2000))
+        && (!('termFocusNotes' in ltp) || (ltp.termFocusNotes is map && ltp.termFocusNotes.size() <= 4 && ltp.termFocusNotes.keys().hasOnly(['Term 1', 'Term 2', 'Term 3'])))
+        && (!('unitOverrides' in ltp) || (ltp.unitOverrides is map && ltp.unitOverrides.size() <= 60))
+        && (!('updatedAt' in ltp) || (ltp.updatedAt is string && ltp.updatedAt.size() <= 40))
+        && (!('updatedBy' in ltp) || (ltp.updatedBy is string && ltp.updatedBy.size() <= 120));
+    }
+
     function isValidSchedule(sc) {
       return sc is map
-        && sc.size() <= 60
+        && sc.size() <= 64
         && sc.keys().hasOnly([
           'activeTerm',
           'unlockMode',
@@ -500,6 +532,8 @@ service cloud.firestore {
           'teacherAwards',
           'labSeatingPlans',
           'labPcFaults',
+          'longTermPlan',
+          'mediumTermPlans',
           'shortTermPlans',
           'termMarkOverrides',
           'directMessages',
@@ -559,6 +593,8 @@ service cloud.firestore {
         && (!('teacherAwards' in sc) || (sc.teacherAwards is list && sc.teacherAwards.size() <= 300))
         && (!('labSeatingPlans' in sc) || (sc.labSeatingPlans is map && sc.labSeatingPlans.size() <= 40))
         && (!('labPcFaults' in sc) || (sc.labPcFaults is map && sc.labPcFaults.size() <= 30))
+        && (!('longTermPlan' in sc) || sc.longTermPlan == null || isValidLongTermPlan(sc.longTermPlan))
+        && (!('mediumTermPlans' in sc) || sc.mediumTermPlans == null || (sc.mediumTermPlans is map && sc.mediumTermPlans.size() <= 60))
         && (!('shortTermPlans' in sc) || (sc.shortTermPlans is map && sc.shortTermPlans.size() <= 200))
         && (!('termMarkOverrides' in sc) || (sc.termMarkOverrides is map && sc.termMarkOverrides.size() <= 2000))
         && (!('directMessages' in sc) || (sc.directMessages is list && sc.directMessages.size() <= 400))
@@ -582,8 +618,8 @@ service cloud.firestore {
         && (!('virtualClassroom' in sc) || sc.virtualClassroom == null || isValidVirtualClassroom(sc.virtualClassroom))
         && (!('plenaryRace' in sc) || sc.plenaryRace == null || isValidPlenaryRace(sc.plenaryRace))
         && (!('customQuestionsByLesson' in sc) || (sc.customQuestionsByLesson is map && sc.customQuestionsByLesson.size() <= 200))
-        && (!('coverPin' in sc) || (sc.coverPin is string && sc.coverPin.matches('^[0-9]{4,6}$')))
-        && (!('sltPin' in sc) || (sc.sltPin is string && sc.sltPin.matches('^[0-9]{4,6}$')))
+        && (!('coverPin' in sc) || (sc.coverPin is string && sc.coverPin.matches('^[0-9]{4,8}$')))
+        && (!('sltPin' in sc) || (sc.sltPin is string && sc.sltPin.matches('^[0-9]{4,8}$')))
         && (!('autoReplyToMessages' in sc) || sc.autoReplyToMessages is bool)
         && (!('autoRagAdaptivePacks' in sc) || sc.autoRagAdaptivePacks is bool)
         && (!('behaviourRecords' in sc) || (sc.behaviourRecords is list && sc.behaviourRecords.size() <= 300))
@@ -708,7 +744,7 @@ service cloud.firestore {
         && data.ownerUid == schoolId
         && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 160
         && data.teacherName is string && data.teacherName.size() >= 1 && data.teacherName.size() <= 120
-        && data.teacherPin is string && data.teacherPin.matches('^[0-9]{4,6}$')
+        && data.teacherPin is string && (data.teacherPin == 'server-managed' || data.teacherPin.matches('^[0-9]{4,8}$'))
         && (!('schedule' in data) || isValidSchedule(data.schedule))
         && (!('teacherProfile' in data) || isValidTeacherProfile(data.teacherProfile))
         && data.createdAt is timestamp
@@ -1442,18 +1478,109 @@ service cloud.firestore {
         allow delete: if isSchoolAdmin(schoolId) && isValidStudentCode(studentCode);
       }
 
-      // 21. Extended School Operational Docs (timetables, daily arcade claims, activity & agent logs)
+      // 21. Extended School Operational Docs (timetables, daily arcade claims, activity, homework, exams, showcase, longitudinal, recycle bin, notices, e-safety, QA, voice notes, SEND passports, typing, IT helpdesk/assets, rollover, governors, peer critiques, UKCIS, CPD/EdTech governance, Digital Leaders, Bebras/AI/Data progress & cross-curricular maps)
       match /schoolExtendedDocs/{docKey} {
-        allow get: if docKey in ['teacherTimetables', 'arcadeHouseClaimsByDay', 'pupilActivityLogs', 'agentActionLogs']
+        allow get: if docKey in [
+            'teacherTimetables',
+            'arcadeHouseClaimsByDay',
+            'pupilActivityLogs',
+            'agentActionLogs',
+            'homeworkAssignments',
+            'publishedOnlineExams',
+            'onlineExamAttempts',
+            'parentReceipts',
+            'showcaseItems',
+            'longitudinalSnapshots',
+            'recycleBin',
+            'catchUpCompletions',
+            'parentNotices',
+            'esafetyPledges',
+            'qaRecords',
+            'voiceNotes',
+            'sendPassports',
+            'typingProgress',
+            'itHelpdeskTickets',
+            'labAssetInventory',
+            'rolloverHistory',
+            'governorBriefings',
+            'showcaseCritiques',
+            'ukcisRecords',
+            'staffCpdLogs',
+            'edtechGovernanceRegister',
+            'digitalLeaders',
+            'bebrasProgress',
+            'crossCurricularMaps'
+          ]
           && isSchoolOwner(schoolId);
         allow list: if canListSchoolSubcollection(schoolId);
         allow create, update: if isSchoolOwner(schoolId)
-          && docKey in ['teacherTimetables', 'arcadeHouseClaimsByDay', 'pupilActivityLogs', 'agentActionLogs']
+          && docKey in [
+            'teacherTimetables',
+            'arcadeHouseClaimsByDay',
+            'pupilActivityLogs',
+            'agentActionLogs',
+            'homeworkAssignments',
+            'publishedOnlineExams',
+            'onlineExamAttempts',
+            'parentReceipts',
+            'showcaseItems',
+            'longitudinalSnapshots',
+            'recycleBin',
+            'catchUpCompletions',
+            'parentNotices',
+            'esafetyPledges',
+            'qaRecords',
+            'voiceNotes',
+            'sendPassports',
+            'typingProgress',
+            'itHelpdeskTickets',
+            'labAssetInventory',
+            'rolloverHistory',
+            'governorBriefings',
+            'showcaseCritiques',
+            'ukcisRecords',
+            'staffCpdLogs',
+            'edtechGovernanceRegister',
+            'digitalLeaders',
+            'bebrasProgress',
+            'crossCurricularMaps'
+          ]
+          && (!(docKey in ['rolloverHistory', 'governorBriefings']) || isSchoolAdmin(schoolId))
           && incoming().keys().hasAll(['docKey', 'payload', 'ownerUid'])
           && incoming().docKey == docKey
           && incoming().ownerUid == schoolId;
         allow delete: if isSchoolAdmin(schoolId)
-          && docKey in ['teacherTimetables', 'arcadeHouseClaimsByDay', 'pupilActivityLogs', 'agentActionLogs'];
+          && docKey in [
+            'teacherTimetables',
+            'arcadeHouseClaimsByDay',
+            'pupilActivityLogs',
+            'agentActionLogs',
+            'homeworkAssignments',
+            'publishedOnlineExams',
+            'onlineExamAttempts',
+            'parentReceipts',
+            'showcaseItems',
+            'longitudinalSnapshots',
+            'recycleBin',
+            'catchUpCompletions',
+            'parentNotices',
+            'esafetyPledges',
+            'qaRecords',
+            'voiceNotes',
+            'sendPassports',
+            'typingProgress',
+            'itHelpdeskTickets',
+            'labAssetInventory',
+            'rolloverHistory',
+            'governorBriefings',
+            'showcaseCritiques',
+            'ukcisRecords',
+            'staffCpdLogs',
+            'edtechGovernanceRegister',
+            'digitalLeaders',
+            'bebrasProgress',
+            'crossCurricularMaps'
+          ];
       }
     }
   }

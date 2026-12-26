@@ -6,6 +6,7 @@ import {
   getDoc,
   limit,
   onSnapshot,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -68,7 +69,10 @@ import type {
   ImportUnitBundle,
   Lesson,
   LessonResourceLink,
+  LongTermPlanConfig,
+  LongTermPlanUnitOverride,
   MagicalBird,
+  MediumTermPlanOverride,
   NotificationKind,
   PlatformActivityCategory,
   PlatformActivityLogEntry,
@@ -99,6 +103,35 @@ import type {
   AcademicCalendarOverride,
   ActionPlanEvaluation,
   ActionPlanItem,
+  CatchUpCompletion,
+  ClassShowcaseItem,
+  HomeworkAssignment,
+  HomeworkSubmissionRecord,
+  LongitudinalCohortMetrics,
+  LongitudinalPupilRecord,
+  LongitudinalYearSnapshot,
+  OnlineExamAttempt,
+  OnlineExamConfig,
+  ParentReadReceipt,
+  ParentNotice,
+  ESafetyPledgeRecord,
+  SubjectLeaderQaRecord,
+  SubjectLeaderQaType,
+  VoiceNoteEntry,
+  SendProvisionPassport,
+  PupilTypingProgress,
+  TypingTierId,
+  ItHelpdeskTicket,
+  ItTicketPriority,
+  ItTicketStatus,
+  LabAssetCategory,
+  LabAssetItem,
+  RolloverAuditRecord,
+  GovernorBriefingRecord,
+  ShowcasePeerCritique,
+  RecycleBinEntry,
+  RecycleBinItemType,
+  ShowcaseStampId,
   AgentActionLogEntry,
   ClassHandoverNote,
   ClassOutOfHoursOverride,
@@ -113,12 +146,18 @@ import type {
   SavedExamPaper,
   SchoolBellSchedule,
   SchoolExtraResourceLink,
+  DigitalLeaderRecord,
+  EdTechGovernanceEntry,
+  PupilBebrasProgress,
   StaffAccount,
+  StaffCpdRecord,
   StarterWarmupRecord,
   TeacherRole,
   TeacherTimetable,
   UiLayoutSettings,
+  UkcisStrandRecord,
   UnitBirdScarcityConfig,
+  UnitCrossCurricularMap,
   UploadedSchoolTemplate,
   WeeklyBossQuest,
   YearGroup,
@@ -193,11 +232,17 @@ import {
   mergeByKey,
   mergePupilGamification,
   mergeScheduleFromCloud,
+  reconcileCloudList,
   sanitiseScheduleForCloudDoc,
   stripUndefined,
   toFirestoreId,
 } from './storage/firestoreHelpers';
 import { LocalPersistenceAdapter } from './storage/localPersistence';
+
+const SHARED_WORKSPACE_UID_KEY = 'mc_school_workspace_uid_v1';
+const DELETED_TOMBSTONES_KEY = 'mc_deleted_tombstones_v1';
+const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const CLOUD_REDACTED_PIN = 'server-managed';
 
 /**
  * Hybrid Local-First + Firebase Firestore Sync Repository Layer.
@@ -211,7 +256,13 @@ class AfLDataService {
   private listeners = new Set<Listener>();
   private syncListeners = new Set<Listener>();
   private cloudUnsubs: Unsubscribe[] = [];
+  private adminCloudUnsubs: Unsubscribe[] = [];
+  private adminListenersRequested = false;
   private currentUser: User | null = null;
+  private sharedSchoolWorkspaceUid: string | null = null;
+  private knownCloudDocPaths = new Set<string>();
+  private cloudKnownKeysByCollection = new Map<string, Set<string>>();
+  private deletedTombstones: Record<string, number> = {};
   private scheduleCloudFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private scheduleCloudWriteInFlight = 0;
   private syncStatus: CloudSyncStatus = {
@@ -224,9 +275,51 @@ class AfLDataService {
 
   constructor() {
     if (typeof window !== 'undefined') {
+      try {
+        const storedWs = localStorage.getItem(SHARED_WORKSPACE_UID_KEY);
+        if (storedWs && /^[a-zA-Z0-9_-]{4,128}$/.test(storedWs)) {
+          this.sharedSchoolWorkspaceUid = storedWs;
+        }
+        const rawTombs = localStorage.getItem(DELETED_TOMBSTONES_KEY);
+        if (rawTombs) {
+          const parsed = JSON.parse(rawTombs) as Record<string, number>;
+          const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+          for (const [k, ts] of Object.entries(parsed)) {
+            if (typeof ts === 'number' && ts > cutoff) {
+              this.deletedTombstones[k] = ts;
+            }
+          }
+        }
+      } catch {
+        // Ignore storage access issues
+      }
+
+      // Hydrate unpruned snapshots from IndexedDB asynchronously after initial sync boot
+      this.persistence.hydrateFromIndexedDb(
+        () => this.load(),
+        (hydrated) => {
+          this.cache = hydrated;
+          this.listeners.forEach((listener) => listener());
+        }
+      );
+
+      // Automatically clear offline queue badge once connectivity resumes and cloud flushes
+      window.addEventListener('online', () => {
+        if (this.isCloudActive()) {
+          void this.syncLocalSnapshotToCloud().then(() => {
+            this.persistence.clearOfflineQueue();
+          });
+        } else {
+          this.persistence.clearOfflineQueue();
+        }
+      });
+
       onAuthStateChanged(auth, (user) => {
         this.currentUser = user;
         if (user && user.emailVerified) {
+          if (user.email?.trim().toLowerCase() === 'mind.format2@gmail.com') {
+            this.setSchoolWorkspaceUid(user.uid, false);
+          }
           this.attachCloudListeners(user);
         } else {
           this.detachCloudListeners();
@@ -240,6 +333,48 @@ class AfLDataService {
         }
       });
     }
+  }
+
+  public setSchoolWorkspaceUid(uid: string | null, rebindIfActive = true): void {
+    const cleaned = uid && /^[a-zA-Z0-9_-]{4,128}$/.test(uid.trim()) ? uid.trim() : null;
+    if (cleaned === this.sharedSchoolWorkspaceUid) return;
+    this.sharedSchoolWorkspaceUid = cleaned;
+    try {
+      if (typeof window !== 'undefined') {
+        if (cleaned) localStorage.setItem(SHARED_WORKSPACE_UID_KEY, cleaned);
+        else localStorage.removeItem(SHARED_WORKSPACE_UID_KEY);
+      }
+    } catch {
+      // Non-fatal
+    }
+    if (rebindIfActive && this.currentUser && this.currentUser.emailVerified) {
+      this.attachCloudListeners(this.currentUser);
+    }
+  }
+
+  private recordDeletionTombstone(subName: string, rawId: string): void {
+    const now = Date.now();
+    this.deletedTombstones[`${subName}::${rawId}`] = now;
+    this.deletedTombstones[`${subName}::${toFirestoreId(rawId)}`] = now;
+    try {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem(DELETED_TOMBSTONES_KEY, JSON.stringify(this.deletedTombstones));
+      }
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  private getTombstoneKeysFor(subName: string): Set<string> {
+    const prefix = `${subName}::`;
+    const cutoff = Date.now() - TOMBSTONE_TTL_MS;
+    const set = new Set<string>();
+    for (const [key, ts] of Object.entries(this.deletedTombstones)) {
+      if (key.startsWith(prefix) && ts > cutoff) {
+        set.add(key.slice(prefix.length));
+      }
+    }
+    return set;
   }
 
   private setSyncStatus(next: Partial<CloudSyncStatus>) {
@@ -263,7 +398,7 @@ class AfLDataService {
   }
 
   private schoolUid(): string | null {
-    return this.currentUser?.uid ?? null;
+    return this.sharedSchoolWorkspaceUid || this.currentUser?.uid || null;
   }
 
   private detachCloudListeners() {
@@ -273,168 +408,23 @@ class AfLDataService {
     }
     this.cloudUnsubs.forEach((unsub) => unsub());
     this.cloudUnsubs = [];
+    this.adminCloudUnsubs.forEach((unsub) => unsub());
+    this.adminCloudUnsubs = [];
+    this.knownCloudDocPaths.clear();
+    this.cloudKnownKeysByCollection.clear();
   }
 
-  private attachCloudListeners(user: User) {
-    this.detachCloudListeners();
-    const uid = user.uid;
-    this.setSyncStatus({
-      connected: true,
-      syncing: true,
-      userEmail: user.email,
-      error: null,
-    });
+  public enableAdminCloudListeners(): void {
+    this.adminListenersRequested = true;
+    if (this.currentUser && this.currentUser.emailVerified && this.adminCloudUnsubs.length === 0) {
+      const uid = this.schoolUid();
+      if (uid) this.attachAdminEnterpriseListeners(uid);
+    }
+  }
 
-    void this.ensureSchoolWorkspaceDoc(uid);
-
-    const bindCollection = <T>(
-      subName: string,
-      key: keyof Pick<
-        AfLDatabase,
-        | 'students'
-        | 'units'
-        | 'lessons'
-        | 'classStates'
-        | 'assessments'
-        | 'gameScores'
-        | 'sprintScores'
-        | 'teacherNotes'
-        | 'assignedAids'
-      >
-    ) => {
-      const path = `schools/${uid}/${subName}`;
-      const q = query(
-        collection(firestoreDb, path),
-        where('ownerUid', '==', uid),
-        limit(1000)
-      );
-      const getItemId = (item: unknown): string => {
-        const obj = item as Record<string, unknown>;
-        if (key === 'students') return String(obj.code ?? '');
-        if (key === 'classStates') return String(obj.className ?? '');
-        return String(obj.id ?? '');
-      };
-      const unsub = onSnapshot(
-        q,
-        (snap) => {
-          if (snap.empty) {
-            this.setSyncStatus({ syncing: false });
-            return;
-          }
-          const items = snap.docs.map((d) => {
-            const raw = d.data() as Record<string, unknown>;
-            const { ownerUid: _o, createdAt: _c, updatedAt: rawUpd, ...rest } = raw;
-            const isoUpdated =
-              rawUpd && typeof (rawUpd as { toDate?: () => Date }).toDate === 'function'
-                ? (rawUpd as { toDate: () => Date }).toDate().toISOString()
-                : new Date().toISOString();
-            if (
-              key === 'students' ||
-              key === 'units' ||
-              key === 'lessons' ||
-              key === 'classStates' ||
-              key === 'assignedAids'
-            ) {
-              return rest as T;
-            }
-            return { ...rest, updatedAt: isoUpdated } as T;
-          });
-
-          // Non-destructive merge-by-id: never wipe local records outside the 1000-doc cloud window
-          const current = this.load();
-          const merged = mergeByKey(current[key] as T[], items, getItemId);
-          const nextDb: AfLDatabase = { ...current, [key]: merged };
-          this.saveLocalOnly(nextDb);
-          this.setSyncStatus({
-            connected: true,
-            syncing: false,
-            lastSyncedAt: new Date().toISOString(),
-            error: null,
-          });
-        },
-        (error) => {
-          this.setSyncStatus({
-            syncing: false,
-            error: 'Cloud listener paused — continuing with local cache.',
-          });
-          try {
-            handleFirestoreError(error, OperationType.LIST, path);
-          } catch {
-            // Keep classroom UI running smoothly on local cache
-          }
-        }
-      );
-      this.cloudUnsubs.push(unsub);
-    };
-
-    const bindScheduleSubcollection = <T extends { id: string }>(
-      subName:
-        | 'pupilSubmissions'
-        | 'behaviourRecords'
-        | 'lessonFeedback'
-        | 'labObservations'
-        | 'bugJournalEntries'
-        | 'safeguardingAlerts',
-      maxLocalCap: number,
-      scheduleKey:
-        | 'pupilSubmissions'
-        | 'behaviourRecords'
-        | 'lessonFeedback'
-        | 'labObservations'
-        | 'bugJournalEntries'
-        | 'safeguardingAlerts' = subName
-    ) => {
-      const path = `schools/${uid}/${subName}`;
-      const q = query(
-        collection(firestoreDb, path),
-        where('ownerUid', '==', uid),
-        limit(500)
-      );
-      const unsub = onSnapshot(
-        q,
-        (snap) => {
-          if (snap.empty) return;
-          const incomingItems = snap.docs.map((d) => {
-            const raw = d.data() as Record<string, unknown>;
-            const { ownerUid: _o, createdAt: _c, updatedAt: _u, feedbackCreatedAt, alertCreatedAt, ...rest } = raw;
-            if (subName === 'lessonFeedback' && typeof feedbackCreatedAt === 'string') {
-              return { ...rest, createdAt: feedbackCreatedAt } as unknown as T;
-            }
-            if (subName === 'safeguardingAlerts' && typeof alertCreatedAt === 'string') {
-              return { ...rest, createdAt: alertCreatedAt } as unknown as T;
-            }
-            return rest as unknown as T;
-          });
-          const current = this.load();
-          const localList = (current.settings.schedule[scheduleKey] as unknown as T[] | undefined) ?? [];
-          const mergedList = mergeByKey(localList, incomingItems, (item) => item?.id ?? '', maxLocalCap);
-          this.saveLocalOnly({
-            ...current,
-            settings: {
-              ...current.settings,
-              schedule: {
-                ...current.settings.schedule,
-                [scheduleKey]: mergedList,
-              },
-            },
-          });
-          this.setSyncStatus({
-            connected: true,
-            syncing: false,
-            lastSyncedAt: new Date().toISOString(),
-            error: null,
-          });
-        },
-        (error) => {
-          try {
-            handleFirestoreError(error, OperationType.LIST, path);
-          } catch {
-            // Keep classroom UI running smoothly on local cache
-          }
-        }
-      );
-      this.cloudUnsubs.push(unsub);
-    };
+  private attachAdminEnterpriseListeners(uid: string): void {
+    this.adminCloudUnsubs.forEach((unsub) => unsub());
+    this.adminCloudUnsubs = [];
 
     const bindEnterpriseSubcollection = <T extends { id: string }>(
       subName: 'staffMembers' | 'exams' | 'actionPlans' | 'driveFiles',
@@ -442,12 +432,13 @@ class AfLDataService {
       maxLocalCap: number
     ) => {
       const path = `schools/${uid}/${subName}`;
-      const q = query(collection(firestoreDb, path), limit(250));
+      const queryLimit = 250;
+      const q = query(collection(firestoreDb, path), limit(queryLimit));
       const unsub = onSnapshot(
         q,
         (snap) => {
-          if (snap.empty) return;
           const incomingItems = snap.docs.map((d) => {
+            this.knownCloudDocPaths.add(`${path}/${d.id}`);
             const raw = d.data() as Record<string, unknown>;
             const { ownerUid: _o, createdAt: rawCreated, updatedAt: rawUpd, recordCreatedAt, ...rest } = raw;
             const createdIso =
@@ -468,9 +459,272 @@ class AfLDataService {
               ...(updatedIso && scheduleKey === 'actionPlans' ? { updatedAt: updatedIso } : {}),
             } as unknown as T;
           });
+          const getKey = (item: T) => item?.id ?? '';
+          const prevKnown = this.cloudKnownKeysByCollection.get(subName) ?? new Set<string>();
           const current = this.load();
           const localList = (current.settings.schedule[scheduleKey] as unknown as T[] | undefined) ?? [];
-          const mergedList = mergeByKey(localList, incomingItems, (item) => item?.id ?? '', maxLocalCap);
+          const mergedList = reconcileCloudList({
+            localItems: localList,
+            cloudItems: incomingItems,
+            getKey,
+            tombstonedKeys: this.getTombstoneKeysFor(subName),
+            previouslyKnownCloudKeys: prevKnown,
+            snapshotComplete: snap.size < queryLimit,
+            maxItems: maxLocalCap,
+          });
+          this.cloudKnownKeysByCollection.set(
+            subName,
+            new Set(incomingItems.map(getKey).filter(Boolean))
+          );
+          this.saveLocalOnly({
+            ...current,
+            settings: {
+              ...current.settings,
+              schedule: {
+                ...current.settings.schedule,
+                [scheduleKey]: mergedList,
+              },
+            },
+          });
+          this.setSyncStatus({
+            connected: true,
+            syncing: false,
+            lastSyncedAt: new Date().toISOString(),
+            error: null,
+          });
+        },
+        (error) => {
+          try {
+            handleFirestoreError(error, OperationType.LIST, path);
+          } catch {
+            // Keep classroom UI running smoothly on local cache
+          }
+        }
+      );
+      this.adminCloudUnsubs.push(unsub);
+    };
+
+    const sgPath = `schools/${uid}/safeguardingAlerts`;
+    const sgLimit = 250;
+    const unsubSg = onSnapshot(
+      query(collection(firestoreDb, sgPath), where('ownerUid', '==', uid), limit(sgLimit)),
+      (snap) => {
+        const incomingItems = snap.docs.map((d) => {
+          this.knownCloudDocPaths.add(`${sgPath}/${d.id}`);
+          const raw = d.data() as Record<string, unknown>;
+          const { ownerUid: _o, createdAt: _c, updatedAt: _u, alertCreatedAt, ...rest } = raw;
+          return (
+            typeof alertCreatedAt === 'string' ? { ...rest, createdAt: alertCreatedAt } : rest
+          ) as unknown as SafeguardingAlert;
+        });
+        const getKey = (item: SafeguardingAlert) => item?.id ?? '';
+        const prevKnown = this.cloudKnownKeysByCollection.get('safeguardingAlerts') ?? new Set<string>();
+        const current = this.load();
+        const localList = current.settings.schedule.safeguardingAlerts ?? [];
+        const mergedList = reconcileCloudList({
+          localItems: localList,
+          cloudItems: incomingItems,
+          getKey,
+          tombstonedKeys: this.getTombstoneKeysFor('safeguardingAlerts'),
+          previouslyKnownCloudKeys: prevKnown,
+          snapshotComplete: snap.size < sgLimit,
+          maxItems: 150,
+        });
+        this.cloudKnownKeysByCollection.set(
+          'safeguardingAlerts',
+          new Set(incomingItems.map(getKey).filter(Boolean))
+        );
+        this.saveLocalOnly({
+          ...current,
+          settings: {
+            ...current.settings,
+            schedule: { ...current.settings.schedule, safeguardingAlerts: mergedList },
+          },
+        });
+      },
+      (error) => {
+        try {
+          handleFirestoreError(error, OperationType.LIST, sgPath);
+        } catch {
+          // Graceful local fallback
+        }
+      }
+    );
+    this.adminCloudUnsubs.push(unsubSg);
+
+    bindEnterpriseSubcollection<StaffAccount>('staffMembers', 'staffAccounts', 120);
+    bindEnterpriseSubcollection<SavedExamPaper>('exams', 'savedExams', 80);
+    bindEnterpriseSubcollection<ActionPlanItem>('actionPlans', 'actionPlans', 60);
+    bindEnterpriseSubcollection<DriveSavedFileRecord>('driveFiles', 'driveSavedFiles', 120);
+  }
+
+  private attachCloudListeners(user: User) {
+    this.detachCloudListeners();
+    const uid = this.schoolUid() || user.uid;
+    const isPrimaryWorkspaceOwner =
+      uid === user.uid || user.email?.trim().toLowerCase() === 'mind.format2@gmail.com';
+    this.setSyncStatus({
+      connected: true,
+      syncing: true,
+      userEmail: user.email,
+      error: null,
+    });
+
+    if (isPrimaryWorkspaceOwner) {
+      void this.ensureSchoolWorkspaceDoc(uid);
+    }
+
+    const bindCollection = <T>(
+      subName: string,
+      key: keyof Pick<
+        AfLDatabase,
+        | 'students'
+        | 'units'
+        | 'lessons'
+        | 'classStates'
+        | 'assessments'
+        | 'gameScores'
+        | 'sprintScores'
+        | 'teacherNotes'
+        | 'assignedAids'
+      >,
+      options?: { queryLimit?: number; orderByUpdatedDesc?: boolean }
+    ) => {
+      const path = `schools/${uid}/${subName}`;
+      const queryLimit = options?.queryLimit ?? 1000;
+      const getItemId = (item: unknown): string => {
+        const obj = item as Record<string, unknown>;
+        if (key === 'students') return String(obj.code ?? '');
+        if (key === 'classStates') return String(obj.className ?? '');
+        return String(obj.id ?? '');
+      };
+
+      const attachQuery = (useOrderedQuery: boolean) => {
+        const q = useOrderedQuery
+          ? query(collection(firestoreDb, path), orderBy('updatedAt', 'desc'), limit(queryLimit))
+          : query(collection(firestoreDb, path), where('ownerUid', '==', uid), limit(queryLimit));
+
+        const unsub = onSnapshot(
+          q,
+          (snap) => {
+            const items = snap.docs.map((d) => {
+              this.knownCloudDocPaths.add(`${path}/${d.id}`);
+              const raw = d.data() as Record<string, unknown>;
+              const { ownerUid: _o, createdAt: _c, updatedAt: rawUpd, ...rest } = raw;
+              const isoUpdated =
+                rawUpd && typeof (rawUpd as { toDate?: () => Date }).toDate === 'function'
+                  ? (rawUpd as { toDate: () => Date }).toDate().toISOString()
+                  : new Date().toISOString();
+              if (
+                key === 'students' ||
+                key === 'units' ||
+                key === 'lessons' ||
+                key === 'classStates' ||
+                key === 'assignedAids'
+              ) {
+                return rest as T;
+              }
+              return { ...rest, updatedAt: isoUpdated } as T;
+            });
+
+            const prevKnown = this.cloudKnownKeysByCollection.get(subName) ?? new Set<string>();
+            const current = this.load();
+            const merged = reconcileCloudList({
+              localItems: current[key] as T[],
+              cloudItems: items,
+              getKey: getItemId,
+              tombstonedKeys: this.getTombstoneKeysFor(subName),
+              previouslyKnownCloudKeys: prevKnown,
+              snapshotComplete: snap.size < queryLimit,
+            });
+            this.cloudKnownKeysByCollection.set(
+              subName,
+              new Set(items.map(getItemId).filter(Boolean))
+            );
+            const nextDb: AfLDatabase = { ...current, [key]: merged };
+            this.saveLocalOnly(nextDb);
+            this.setSyncStatus({
+              connected: true,
+              syncing: false,
+              lastSyncedAt: new Date().toISOString(),
+              error: null,
+            });
+          },
+          (error) => {
+            if (useOrderedQuery) {
+              // Automatically fall back to ownerUid-filtered query if workspace doc or permission requires it
+              unsub();
+              attachQuery(false);
+              return;
+            }
+            this.setSyncStatus({
+              syncing: false,
+              error: 'Cloud listener paused — continuing with local cache.',
+            });
+            try {
+              handleFirestoreError(error, OperationType.LIST, path);
+            } catch {
+              // Keep classroom UI running smoothly on local cache
+            }
+          }
+        );
+        this.cloudUnsubs.push(unsub);
+      };
+
+      attachQuery(Boolean(options?.orderByUpdatedDesc));
+    };
+
+    const bindScheduleSubcollection = <T extends { id: string }>(
+      subName:
+        | 'pupilSubmissions'
+        | 'behaviourRecords'
+        | 'lessonFeedback'
+        | 'labObservations'
+        | 'bugJournalEntries',
+      maxLocalCap: number,
+      scheduleKey:
+        | 'pupilSubmissions'
+        | 'behaviourRecords'
+        | 'lessonFeedback'
+        | 'labObservations'
+        | 'bugJournalEntries' = subName
+    ) => {
+      const path = `schools/${uid}/${subName}`;
+      const queryLimit = 500;
+      const q = query(
+        collection(firestoreDb, path),
+        where('ownerUid', '==', uid),
+        limit(queryLimit)
+      );
+      const unsub = onSnapshot(
+        q,
+        (snap) => {
+          const incomingItems = snap.docs.map((d) => {
+            this.knownCloudDocPaths.add(`${path}/${d.id}`);
+            const raw = d.data() as Record<string, unknown>;
+            const { ownerUid: _o, createdAt: _c, updatedAt: _u, feedbackCreatedAt, ...rest } = raw;
+            if (subName === 'lessonFeedback' && typeof feedbackCreatedAt === 'string') {
+              return { ...rest, createdAt: feedbackCreatedAt } as unknown as T;
+            }
+            return rest as unknown as T;
+          });
+          const getKey = (item: T) => item?.id ?? '';
+          const prevKnown = this.cloudKnownKeysByCollection.get(subName) ?? new Set<string>();
+          const current = this.load();
+          const localList = (current.settings.schedule[scheduleKey] as unknown as T[] | undefined) ?? [];
+          const mergedList = reconcileCloudList({
+            localItems: localList,
+            cloudItems: incomingItems,
+            getKey,
+            tombstonedKeys: this.getTombstoneKeysFor(subName),
+            previouslyKnownCloudKeys: prevKnown,
+            snapshotComplete: snap.size < queryLimit,
+            maxItems: maxLocalCap,
+          });
+          this.cloudKnownKeysByCollection.set(
+            subName,
+            new Set(incomingItems.map(getKey).filter(Boolean))
+          );
           this.saveLocalOnly({
             ...current,
             settings: {
@@ -499,15 +753,21 @@ class AfLDataService {
       this.cloudUnsubs.push(unsub);
     };
 
-    bindCollection<Student>('students', 'students');
-    bindCollection<Unit>('units', 'units');
-    bindCollection<Lesson>('lessons', 'lessons');
-    bindCollection<ClassState>('classStates', 'classStates');
-    bindCollection<Assessment>('assessments', 'assessments');
-    bindCollection<GameScore>('gameScores', 'gameScores');
-    bindCollection<SprintScore>('sprintScores', 'sprintScores');
-    bindCollection<TeacherNote>('teacherNotes', 'teacherNotes');
-    bindCollection<AssignedAid>('assignedAids', 'assignedAids');
+    bindCollection<Student>('students', 'students', { queryLimit: 1000 });
+    bindCollection<Unit>('units', 'units', { queryLimit: 300 });
+    bindCollection<Lesson>('lessons', 'lessons', { queryLimit: 500 });
+    bindCollection<ClassState>('classStates', 'classStates', { queryLimit: 100 });
+    bindCollection<Assessment>('assessments', 'assessments', {
+      queryLimit: 2000,
+      orderByUpdatedDesc: true,
+    });
+    bindCollection<GameScore>('gameScores', 'gameScores', {
+      queryLimit: 2000,
+      orderByUpdatedDesc: true,
+    });
+    bindCollection<SprintScore>('sprintScores', 'sprintScores', { queryLimit: 1000 });
+    bindCollection<TeacherNote>('teacherNotes', 'teacherNotes', { queryLimit: 1000 });
+    bindCollection<AssignedAid>('assignedAids', 'assignedAids', { queryLimit: 500 });
 
     // Dedicated subcollections (keeps root schools/{uid} far below 1 MiB limit)
     bindScheduleSubcollection<PupilWorkSubmission>('pupilSubmissions', 250);
@@ -515,12 +775,11 @@ class AfLDataService {
     bindScheduleSubcollection<LessonFeedbackEntry>('lessonFeedback', 300);
     bindScheduleSubcollection<LabObservationEntry>('labObservations', 300);
     bindScheduleSubcollection<BugJournalEntry>('bugJournalEntries', 300);
-    bindScheduleSubcollection<SafeguardingAlert>('safeguardingAlerts', 150);
 
-    bindEnterpriseSubcollection<StaffAccount>('staffMembers', 'staffAccounts', 120);
-    bindEnterpriseSubcollection<SavedExamPaper>('exams', 'savedExams', 80);
-    bindEnterpriseSubcollection<ActionPlanItem>('actionPlans', 'actionPlans', 60);
-    bindEnterpriseSubcollection<DriveSavedFileRecord>('driveFiles', 'driveSavedFiles', 120);
+    // Admin/enterprise subcollections attach lazily once TeacherCommandCentre mounts
+    if (this.adminListenersRequested) {
+      this.attachAdminEnterpriseListeners(uid);
+    }
 
     // Per-pupil gamification subcollection (offloaded from root schools/{uid} to prevent 1 MiB overflow)
     const gamifPath = `schools/${uid}/pupilGamification`;
@@ -568,10 +827,10 @@ class AfLDataService {
     );
     this.cloudUnsubs.push(unsubGamif);
 
-    // Keyed operational extended docs (timetables, daily arcade claims, pupil activity & agent logs)
+    // Keyed operational extended docs (timetables, daily arcade claims, activity, homework, exams, showcase, longitudinal, recycle bin, SEND, typing, IT helpdesk/assets, rollover, governors & peer critiques)
     const extPath = `schools/${uid}/schoolExtendedDocs`;
     const unsubExt = onSnapshot(
-      query(collection(firestoreDb, extPath), where('ownerUid', '==', uid), limit(10)),
+      query(collection(firestoreDb, extPath), where('ownerUid', '==', uid), limit(40)),
       (snap) => {
         if (snap.empty) return;
         const current = this.load();
@@ -609,6 +868,212 @@ class AfLDataService {
               (item) => item?.id ?? '',
               150
             );
+            changed = true;
+          } else if (key === 'homeworkAssignments' && Array.isArray(raw.payload)) {
+            nextSchedule.homeworkAssignments = mergeByKey(
+              nextSchedule.homeworkAssignments ?? [],
+              raw.payload as HomeworkAssignment[],
+              (item) => item?.id ?? '',
+              120
+            );
+            changed = true;
+          } else if (key === 'publishedOnlineExams' && Array.isArray(raw.payload)) {
+            nextSchedule.publishedOnlineExams = mergeByKey(
+              nextSchedule.publishedOnlineExams ?? [],
+              raw.payload as OnlineExamConfig[],
+              (item) => item?.id ?? '',
+              80
+            );
+            changed = true;
+          } else if (key === 'onlineExamAttempts' && Array.isArray(raw.payload)) {
+            nextSchedule.onlineExamAttempts = mergeByKey(
+              nextSchedule.onlineExamAttempts ?? [],
+              raw.payload as OnlineExamAttempt[],
+              (item) => item?.id ?? '',
+              600
+            );
+            changed = true;
+          } else if (key === 'parentReceipts' && Array.isArray(raw.payload)) {
+            nextSchedule.parentReceipts = mergeByKey(
+              nextSchedule.parentReceipts ?? [],
+              raw.payload as ParentReadReceipt[],
+              (item) => item?.id ?? '',
+              600
+            );
+            changed = true;
+          } else if (key === 'showcaseItems' && Array.isArray(raw.payload)) {
+            nextSchedule.showcaseItems = mergeByKey(
+              nextSchedule.showcaseItems ?? [],
+              raw.payload as ClassShowcaseItem[],
+              (item) => item?.id ?? '',
+              120
+            );
+            changed = true;
+          } else if (key === 'longitudinalSnapshots' && Array.isArray(raw.payload)) {
+            nextSchedule.longitudinalSnapshots = mergeByKey(
+              nextSchedule.longitudinalSnapshots ?? [],
+              raw.payload as LongitudinalYearSnapshot[],
+              (item) => item?.academicYear ?? '',
+              12
+            );
+            changed = true;
+          } else if (key === 'recycleBin' && Array.isArray(raw.payload)) {
+            nextSchedule.recycleBin = mergeByKey(
+              nextSchedule.recycleBin ?? [],
+              raw.payload as RecycleBinEntry[],
+              (item) => item?.id ?? '',
+              120
+            );
+            changed = true;
+          } else if (key === 'catchUpCompletions' && Array.isArray(raw.payload)) {
+            nextSchedule.catchUpCompletions = mergeByKey(
+              nextSchedule.catchUpCompletions ?? [],
+              raw.payload as CatchUpCompletion[],
+              (item) => item?.key ?? '',
+              500
+            );
+            changed = true;
+          } else if (key === 'parentNotices' && Array.isArray(raw.payload)) {
+            nextSchedule.parentNotices = mergeByKey(
+              nextSchedule.parentNotices ?? [],
+              raw.payload as ParentNotice[],
+              (item) => item?.id ?? '',
+              60
+            );
+            changed = true;
+          } else if (key === 'esafetyPledges' && Array.isArray(raw.payload)) {
+            nextSchedule.esafetyPledges = mergeByKey(
+              nextSchedule.esafetyPledges ?? [],
+              raw.payload as ESafetyPledgeRecord[],
+              (item) => item?.id ?? '',
+              800
+            );
+            changed = true;
+          } else if (key === 'qaRecords' && Array.isArray(raw.payload)) {
+            nextSchedule.qaRecords = mergeByKey(
+              nextSchedule.qaRecords ?? [],
+              raw.payload as SubjectLeaderQaRecord[],
+              (item) => item?.id ?? '',
+              160
+            );
+            changed = true;
+          } else if (key === 'voiceNotes' && Array.isArray(raw.payload)) {
+            nextSchedule.voiceNotes = mergeByKey(
+              nextSchedule.voiceNotes ?? [],
+              raw.payload as VoiceNoteEntry[],
+              (item) => item?.id ?? '',
+              40
+            );
+            changed = true;
+          } else if (key === 'sendPassports' && raw.payload && typeof raw.payload === 'object') {
+            nextSchedule.sendPassports = {
+              ...(nextSchedule.sendPassports ?? {}),
+              ...(raw.payload as Record<string, SendProvisionPassport>),
+            };
+            changed = true;
+          } else if (key === 'typingProgress' && raw.payload && typeof raw.payload === 'object') {
+            const incoming = raw.payload as Record<string, PupilTypingProgress>;
+            const mergedTyping: Record<string, PupilTypingProgress> = {
+              ...(nextSchedule.typingProgress ?? {}),
+            };
+            for (const [code, rec] of Object.entries(incoming)) {
+              const prev = mergedTyping[code];
+              if (!prev || (rec.updatedAt ?? '') >= (prev.updatedAt ?? '')) {
+                mergedTyping[code] = rec;
+              }
+            }
+            nextSchedule.typingProgress = mergedTyping;
+            changed = true;
+          } else if (key === 'itHelpdeskTickets' && Array.isArray(raw.payload)) {
+            nextSchedule.itHelpdeskTickets = mergeByKey(
+              nextSchedule.itHelpdeskTickets ?? [],
+              raw.payload as ItHelpdeskTicket[],
+              (item) => item?.id ?? '',
+              250
+            );
+            changed = true;
+          } else if (key === 'labAssetInventory' && Array.isArray(raw.payload)) {
+            nextSchedule.labAssetInventory = mergeByKey(
+              nextSchedule.labAssetInventory ?? [],
+              raw.payload as LabAssetItem[],
+              (item) => item?.id ?? '',
+              200
+            );
+            changed = true;
+          } else if (key === 'rolloverHistory' && Array.isArray(raw.payload)) {
+            nextSchedule.rolloverHistory = mergeByKey(
+              nextSchedule.rolloverHistory ?? [],
+              raw.payload as RolloverAuditRecord[],
+              (item) => item?.id ?? '',
+              30
+            );
+            changed = true;
+          } else if (key === 'governorBriefings' && Array.isArray(raw.payload)) {
+            nextSchedule.governorBriefings = mergeByKey(
+              nextSchedule.governorBriefings ?? [],
+              raw.payload as GovernorBriefingRecord[],
+              (item) => item?.id ?? '',
+              30
+            );
+            changed = true;
+          } else if (key === 'showcaseCritiques' && Array.isArray(raw.payload)) {
+            nextSchedule.showcaseCritiques = mergeByKey(
+              nextSchedule.showcaseCritiques ?? [],
+              raw.payload as ShowcasePeerCritique[],
+              (item) => item?.id ?? '',
+              400
+            );
+            changed = true;
+          } else if (key === 'ukcisRecords' && Array.isArray(raw.payload)) {
+            nextSchedule.ukcisRecords = mergeByKey(
+              nextSchedule.ukcisRecords ?? [],
+              raw.payload as UkcisStrandRecord[],
+              (item) => item?.id ?? '',
+              80
+            );
+            changed = true;
+          } else if (key === 'staffCpdLogs' && Array.isArray(raw.payload)) {
+            nextSchedule.staffCpdLogs = mergeByKey(
+              nextSchedule.staffCpdLogs ?? [],
+              raw.payload as StaffCpdRecord[],
+              (item) => item?.id ?? '',
+              250
+            );
+            changed = true;
+          } else if (key === 'edtechGovernanceRegister' && Array.isArray(raw.payload)) {
+            nextSchedule.edtechGovernanceRegister = mergeByKey(
+              nextSchedule.edtechGovernanceRegister ?? [],
+              raw.payload as EdTechGovernanceEntry[],
+              (item) => item?.id ?? '',
+              120
+            );
+            changed = true;
+          } else if (key === 'digitalLeaders' && Array.isArray(raw.payload)) {
+            nextSchedule.digitalLeaders = mergeByKey(
+              nextSchedule.digitalLeaders ?? [],
+              raw.payload as DigitalLeaderRecord[],
+              (item) => item?.id ?? '',
+              200
+            );
+            changed = true;
+          } else if (key === 'bebrasProgress' && raw.payload && typeof raw.payload === 'object') {
+            const incoming = raw.payload as Record<string, PupilBebrasProgress>;
+            const mergedBebras: Record<string, PupilBebrasProgress> = {
+              ...(nextSchedule.bebrasProgress ?? {}),
+            };
+            for (const [code, rec] of Object.entries(incoming)) {
+              const prev = mergedBebras[code];
+              if (!prev || (rec.updatedAt ?? '') >= (prev.updatedAt ?? '')) {
+                mergedBebras[code] = rec;
+              }
+            }
+            nextSchedule.bebrasProgress = mergedBebras;
+            changed = true;
+          } else if (key === 'crossCurricularMaps' && raw.payload && typeof raw.payload === 'object') {
+            nextSchedule.crossCurricularMaps = {
+              ...(nextSchedule.crossCurricularMaps ?? {}),
+              ...(raw.payload as Record<string, UnitCrossCurricularMap>),
+            };
             changed = true;
           }
         });
@@ -648,7 +1113,11 @@ class AfLDataService {
           const current = this.load();
           let changed = false;
           const nextSettings = { ...current.settings };
-          if (data.teacherPin && data.teacherPin !== current.settings.teacherPin) {
+          if (
+            data.teacherPin &&
+            data.teacherPin !== CLOUD_REDACTED_PIN &&
+            data.teacherPin !== current.settings.teacherPin
+          ) {
             nextSettings.teacherPin = data.teacherPin;
             changed = true;
           }
@@ -702,7 +1171,7 @@ class AfLDataService {
           ownerUid: uid,
           schoolName: tp.schoolName || 'Newton International School West Bay',
           teacherName: tp.displayName || 'Mr. Mohammed Omar',
-          teacherPin: local.settings.teacherPin || '2361',
+          teacherPin: CLOUD_REDACTED_PIN,
           schedule: this.sanitiseScheduleForCloudDoc(local.settings.schedule),
           teacherProfile: deepStripUndefinedValue(tp),
           createdAt: serverTimestamp(),
@@ -731,6 +1200,20 @@ class AfLDataService {
     const path = `schools/${uid}/${subName}/${docId}`;
     const ref = doc(firestoreDb, `schools/${uid}/${subName}`, docId);
     try {
+      if (this.knownCloudDocPaths.has(path)) {
+        try {
+          await updateDoc(ref, {
+            ...stripUndefined(updateFields),
+            updatedAt: serverTimestamp(),
+          });
+          this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+          return;
+        } catch (updateErr) {
+          const code = (updateErr as { code?: string })?.code ?? '';
+          if (code !== 'not-found') throw updateErr;
+          this.knownCloudDocPaths.delete(path);
+        }
+      }
       const snap = await getDoc(ref);
       if (snap.exists()) {
         await updateDoc(ref, {
@@ -745,6 +1228,7 @@ class AfLDataService {
           updatedAt: serverTimestamp(),
         });
       }
+      this.knownCloudDocPaths.add(path);
       this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
     } catch (error) {
       this.setSyncStatus({ error: 'Last cloud sync write failed; saved locally.' });
@@ -757,11 +1241,13 @@ class AfLDataService {
   }
 
   private async removeDoc(subName: string, rawId: string): Promise<void> {
+    this.recordDeletionTombstone(subName, rawId);
     if (!this.isCloudActive()) return;
     const uid = this.schoolUid();
     if (!uid) return;
     const docId = toFirestoreId(rawId);
     const path = `schools/${uid}/${subName}/${docId}`;
+    this.knownCloudDocPaths.delete(path);
     try {
       await deleteDoc(doc(firestoreDb, `schools/${uid}/${subName}`, docId));
       this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
@@ -775,7 +1261,36 @@ class AfLDataService {
   }
 
   private syncExtendedScheduleDoc(
-    docKey: 'teacherTimetables' | 'arcadeHouseClaimsByDay' | 'pupilActivityLogs' | 'agentActionLogs',
+    docKey:
+      | 'teacherTimetables'
+      | 'arcadeHouseClaimsByDay'
+      | 'pupilActivityLogs'
+      | 'agentActionLogs'
+      | 'homeworkAssignments'
+      | 'publishedOnlineExams'
+      | 'onlineExamAttempts'
+      | 'parentReceipts'
+      | 'showcaseItems'
+      | 'longitudinalSnapshots'
+      | 'recycleBin'
+      | 'catchUpCompletions'
+      | 'parentNotices'
+      | 'esafetyPledges'
+      | 'qaRecords'
+      | 'voiceNotes'
+      | 'sendPassports'
+      | 'typingProgress'
+      | 'itHelpdeskTickets'
+      | 'labAssetInventory'
+      | 'rolloverHistory'
+      | 'governorBriefings'
+      | 'showcaseCritiques'
+      | 'ukcisRecords'
+      | 'staffCpdLogs'
+      | 'edtechGovernanceRegister'
+      | 'digitalLeaders'
+      | 'bebrasProgress'
+      | 'crossCurricularMaps',
     payload: unknown
   ): void {
     void this.upsertDoc(
@@ -792,7 +1307,31 @@ class AfLDataService {
       if (!user.emailVerified) {
         return { ok: false, message: 'Please use a verified Google account for Cloud Sync.' };
       }
-      await this.ensureSchoolWorkspaceDoc(user.uid);
+      const idToken = await user.getIdToken();
+      const cleanedEmail = (user.email || '').trim().toLowerCase();
+      const matchedStaff = this.findStaffByEmail(cleanedEmail);
+      const roleHint: TeacherRole =
+        cleanedEmail === 'mind.format2@gmail.com'
+          ? 'super_admin'
+          : matchedStaff?.role ?? 'teacher';
+      const sessionRes = await apiClient
+        .exchangeFirebaseSession({ idToken, role: roleHint })
+        .catch(() => null);
+      if (sessionRes && !sessionRes.ok) {
+        await signOutTeacherGoogle().catch(() => {});
+        return {
+          ok: false,
+          message:
+            sessionRes.error || 'This Google account is not authorised for this school workspace.',
+        };
+      }
+      const workspaceUid =
+        sessionRes?.data?.schoolWorkspaceId ||
+        (cleanedEmail === 'mind.format2@gmail.com' ? user.uid : this.schoolUid() || user.uid);
+      this.setSchoolWorkspaceUid(workspaceUid, true);
+      if (workspaceUid === user.uid || cleanedEmail === 'mind.format2@gmail.com') {
+        await this.ensureSchoolWorkspaceDoc(workspaceUid);
+      }
       return {
         ok: true,
         message: `Connected to Firebase Cloud Sync as ${user.email}.`,
@@ -822,7 +1361,7 @@ class AfLDataService {
       await updateDoc(doc(firestoreDb, 'schools', uid), {
         schoolName: tp.schoolName,
         teacherName: tp.displayName,
-        teacherPin: db.settings.teacherPin,
+        teacherPin: CLOUD_REDACTED_PIN,
         schedule: this.sanitiseScheduleForCloudDoc(db.settings.schedule),
         teacherProfile: deepStripUndefinedValue(tp),
         updatedAt: serverTimestamp(),
@@ -1130,6 +1669,94 @@ class AfLDataService {
         updateFields: { docKey: 'agentActionLogs', payload: db.settings.schedule.agentActionLogs },
       });
     }
+    if (db.settings.schedule.sendPassports && Object.keys(db.settings.schedule.sendPassports).length > 0) {
+      entries.push({
+        subName: 'schoolExtendedDocs',
+        rawId: 'sendPassports',
+        fullPayload: { docKey: 'sendPassports', payload: db.settings.schedule.sendPassports },
+        updateFields: { docKey: 'sendPassports', payload: db.settings.schedule.sendPassports },
+      });
+    }
+    if (db.settings.schedule.typingProgress && Object.keys(db.settings.schedule.typingProgress).length > 0) {
+      entries.push({
+        subName: 'schoolExtendedDocs',
+        rawId: 'typingProgress',
+        fullPayload: { docKey: 'typingProgress', payload: db.settings.schedule.typingProgress },
+        updateFields: { docKey: 'typingProgress', payload: db.settings.schedule.typingProgress },
+      });
+    }
+    if (db.settings.schedule.bebrasProgress && Object.keys(db.settings.schedule.bebrasProgress).length > 0) {
+      entries.push({
+        subName: 'schoolExtendedDocs',
+        rawId: 'bebrasProgress',
+        fullPayload: { docKey: 'bebrasProgress', payload: db.settings.schedule.bebrasProgress },
+        updateFields: { docKey: 'bebrasProgress', payload: db.settings.schedule.bebrasProgress },
+      });
+    }
+    if (db.settings.schedule.crossCurricularMaps && Object.keys(db.settings.schedule.crossCurricularMaps).length > 0) {
+      entries.push({
+        subName: 'schoolExtendedDocs',
+        rawId: 'crossCurricularMaps',
+        fullPayload: { docKey: 'crossCurricularMaps', payload: db.settings.schedule.crossCurricularMaps },
+        updateFields: { docKey: 'crossCurricularMaps', payload: db.settings.schedule.crossCurricularMaps },
+      });
+    }
+    const extraExtendedListKeys: Array<
+      | 'homeworkAssignments'
+      | 'publishedOnlineExams'
+      | 'onlineExamAttempts'
+      | 'parentReceipts'
+      | 'showcaseItems'
+      | 'longitudinalSnapshots'
+      | 'recycleBin'
+      | 'catchUpCompletions'
+      | 'parentNotices'
+      | 'esafetyPledges'
+      | 'qaRecords'
+      | 'voiceNotes'
+      | 'itHelpdeskTickets'
+      | 'labAssetInventory'
+      | 'rolloverHistory'
+      | 'governorBriefings'
+      | 'showcaseCritiques'
+      | 'ukcisRecords'
+      | 'staffCpdLogs'
+      | 'edtechGovernanceRegister'
+      | 'digitalLeaders'
+    > = [
+      'homeworkAssignments',
+      'publishedOnlineExams',
+      'onlineExamAttempts',
+      'parentReceipts',
+      'showcaseItems',
+      'longitudinalSnapshots',
+      'recycleBin',
+      'catchUpCompletions',
+      'parentNotices',
+      'esafetyPledges',
+      'qaRecords',
+      'voiceNotes',
+      'itHelpdeskTickets',
+      'labAssetInventory',
+      'rolloverHistory',
+      'governorBriefings',
+      'showcaseCritiques',
+      'ukcisRecords',
+      'staffCpdLogs',
+      'edtechGovernanceRegister',
+      'digitalLeaders',
+    ];
+    for (const extKey of extraExtendedListKeys) {
+      const list = db.settings.schedule[extKey];
+      if (Array.isArray(list) && list.length > 0) {
+        entries.push({
+          subName: 'schoolExtendedDocs',
+          rawId: extKey,
+          fullPayload: { docKey: extKey, payload: list },
+          updateFields: { docKey: extKey, payload: list },
+        });
+      }
+    }
 
     // Commit in bounded chunks of <= 400 operations using Firestore writeBatch (with graceful per-doc fallback)
     const BATCH_LIMIT = 400;
@@ -1299,6 +1926,18 @@ class AfLDataService {
     return this.persistence.getQuotaWarning();
   }
 
+  public getPendingOfflineCount(): number {
+    return this.persistence.getPendingOfflineCount();
+  }
+
+  public subscribeOfflineQueue(listener: () => void): () => void {
+    return this.persistence.subscribeOfflineQueue(listener);
+  }
+
+  public clearOfflineQueue(): void {
+    this.persistence.clearOfflineQueue();
+  }
+
   public flushPendingLocalSave(): void {
     this.persistence.flush();
   }
@@ -1410,7 +2049,7 @@ class AfLDataService {
     const uid = this.schoolUid();
     if (this.isCloudActive() && uid) {
       void updateDoc(doc(firestoreDb, 'schools', uid), {
-        teacherPin: cleaned,
+        teacherPin: CLOUD_REDACTED_PIN,
         updatedAt: serverTimestamp(),
       })
         .then(() => {
@@ -1444,6 +2083,7 @@ class AfLDataService {
         adminPin: db.settings.teacherPin,
         coverPin: db.settings.schedule.coverPin,
         sltPin: db.settings.schedule.sltPin,
+        primarySchoolUid: this.schoolUid() || undefined,
         staffDirectory,
       })
       .catch(() => {
@@ -1559,6 +2199,17 @@ class AfLDataService {
       classroomFocusLight:
         params.mode === 'eyes-front' || params.mode === 'save-logoff' ? 'red' : 'amber',
     });
+    if (typeof window !== 'undefined') {
+      void apiClient
+        .broadcastClassroomSignal({
+          mode: signal.mode,
+          className: signal.className,
+          pushedAt: signal.pushedAt,
+          expiresAt: signal.expiresAt,
+          allowAtHome: signal.allowAtHome,
+        })
+        .catch(() => null);
+    }
     return signal;
   }
 
@@ -1567,6 +2218,14 @@ class AfLDataService {
       pushedFocusSignal: null,
       classroomFocusLight: 'green',
     });
+    if (typeof window !== 'undefined') {
+      void apiClient
+        .broadcastClassroomSignal({
+          mode: 'clear',
+          pushedAt: new Date().toISOString(),
+        })
+        .catch(() => null);
+    }
   }
 
   public updateVirtualClassroom(
@@ -1805,6 +2464,8 @@ class AfLDataService {
   }
 
   public runEndOfYearRollover(): { promoted: number; archivedY6: number } {
+    // Capture a multi-year longitudinal snapshot BEFORE promoting cohorts
+    this.captureLongitudinalSnapshot();
     const db = this.load();
     let promoted = 0;
     let archivedY6 = 0;
@@ -1969,6 +2630,90 @@ class AfLDataService {
     this.persistSchedule({
       ...db.settings.schedule,
       shortTermPlans: existing,
+    });
+  }
+
+  public saveLongTermPlan(config: LongTermPlanConfig, updatedBy?: string): void {
+    const db = this.load();
+    const next: LongTermPlanConfig = {
+      ...config,
+      updatedAt: new Date().toISOString(),
+      updatedBy: updatedBy ?? config.updatedBy ?? 'Teacher',
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      longTermPlan: next,
+    });
+  }
+
+  public saveLongTermPlanUnitOverride(
+    unitId: string,
+    patch: Partial<LongTermPlanUnitOverride>,
+    baseConfig: LongTermPlanConfig,
+    updatedBy?: string
+  ): void {
+    const db = this.load();
+    const current = db.settings.schedule.longTermPlan ?? baseConfig;
+    const prevUnit = current.unitOverrides?.[unitId];
+    const nextUnit: LongTermPlanUnitOverride = {
+      ...(prevUnit ?? { unitId }),
+      ...patch,
+      unitId,
+      updatedAt: new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      longTermPlan: {
+        ...current,
+        unitOverrides: {
+          ...(current.unitOverrides ?? {}),
+          [unitId]: nextUnit,
+        },
+        updatedAt: new Date().toISOString(),
+        updatedBy: updatedBy ?? current.updatedBy ?? 'Teacher',
+      },
+    });
+  }
+
+  public resetLongTermPlan(): void {
+    const db = this.load();
+    const nextSchedule = { ...db.settings.schedule };
+    delete nextSchedule.longTermPlan;
+    this.persistSchedule(nextSchedule);
+  }
+
+  public saveMediumTermPlanOverride(
+    unitId: string,
+    patch: Partial<MediumTermPlanOverride>,
+    updatedBy?: string
+  ): void {
+    const db = this.load();
+    const existing = db.settings.schedule.mediumTermPlans ?? {};
+    const prev = existing[unitId] ?? { unitId };
+    const merged: MediumTermPlanOverride = {
+      ...prev,
+      ...patch,
+      unitId,
+      updatedAt: new Date().toISOString(),
+      updatedBy: updatedBy ?? patch.updatedBy ?? prev.updatedBy ?? 'Teacher',
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      mediumTermPlans: {
+        ...existing,
+        [unitId]: merged,
+      },
+    });
+  }
+
+  public resetMediumTermPlanOverride(unitId: string): void {
+    const db = this.load();
+    const existing = { ...(db.settings.schedule.mediumTermPlans ?? {}) };
+    if (!(unitId in existing)) return;
+    delete existing[unitId];
+    this.persistSchedule({
+      ...db.settings.schedule,
+      mediumTermPlans: existing,
     });
   }
 
@@ -2747,6 +3492,15 @@ class AfLDataService {
       if (needsHelp) {
         const student = db.students.find((s) => s.code === studentCode);
         const lesson = db.lessons.find((l) => l.id === a.lessonId);
+        void apiClient
+          .broadcastSilentHand({
+            studentCode,
+            studentName: student?.displayName ?? studentCode,
+            className: a.className,
+            lessonId: a.lessonId,
+            needsHelp: true,
+          })
+          .catch(() => {});
         this.pushNotification({
           audience: 'teacher',
           kind: 'silent-hand',
@@ -3378,9 +4132,20 @@ class AfLDataService {
 
   public deleteLesson(lessonId: string): void {
     const db = this.load();
+    const target = db.lessons.find((l) => l.id === lessonId);
+    if (target) {
+      this.moveToRecycleBin({
+        itemType: 'lesson',
+        label: `L${target.lessonNumber}: ${target.title}`,
+        subtitle: `Unit ${target.unitId}`,
+        deletedBy: db.settings.teacherProfile?.displayName || 'Teacher',
+        payload: target,
+      });
+    }
+    const fresh = this.load();
     this.saveLocalOnly({
-      ...db,
-      lessons: db.lessons.filter((l) => l.id !== lessonId),
+      ...fresh,
+      lessons: fresh.lessons.filter((l) => l.id !== lessonId),
     });
     void this.removeDoc('lessons', lessonId);
   }
@@ -4518,6 +5283,7 @@ class AfLDataService {
       gems: 0,
       xpBonus: 15,
     });
+    void apiClient.broadcastExitPollVote({ studentCode, optionIndex }).catch(() => {});
   }
 
   public adjustExitPollManualCount(optionIndex: number, delta: number): void {
@@ -7579,11 +8345,23 @@ class AfLDataService {
 
   public removeSchoolExtraResourceLink(linkId: string): void {
     const db = this.load();
-    const next = (db.settings.schedule.schoolExtraResourceLinks ?? []).filter(
+    const existing = db.settings.schedule.schoolExtraResourceLinks ?? [];
+    const target = existing.find((item) => item.id === linkId);
+    if (target) {
+      this.moveToRecycleBin({
+        itemType: 'resource',
+        label: target.title,
+        subtitle: `${target.yearGroup ?? 'Whole School'} · ${target.category}`,
+        deletedBy: db.settings.teacherProfile?.displayName || 'Teacher',
+        payload: target,
+      });
+    }
+    const fresh = this.load();
+    const next = (fresh.settings.schedule.schoolExtraResourceLinks ?? []).filter(
       (item) => item.id !== linkId
     );
     this.persistSchedule({
-      ...db.settings.schedule,
+      ...fresh.settings.schedule,
       schoolExtraResourceLinks: next,
     });
   }
@@ -7750,24 +8528,1496 @@ class AfLDataService {
     this.syncExtendedScheduleDoc('agentActionLogs', next);
     return record;
   }
+
+  // ===================== 1. HOMEWORK & ASSIGNMENT TRACKER =====================
+
+  public createHomeworkAssignment(params: {
+    title: string;
+    instructions: string;
+    className: string;
+    yearGroup: YearGroup;
+    unitId?: string;
+    lessonId?: string;
+    dueAt: string;
+    createdBy?: string;
+  }): HomeworkAssignment {
+    const db = this.load();
+    const hw: HomeworkAssignment = {
+      id: `hw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: params.title.trim().slice(0, 120) || 'Weekly Computing Homework',
+      instructions: params.instructions.trim().slice(0, 600),
+      className: params.className,
+      yearGroup: params.yearGroup,
+      ...(params.unitId ? { unitId: params.unitId } : {}),
+      ...(params.lessonId ? { lessonId: params.lessonId } : {}),
+      dueAt: params.dueAt,
+      createdAt: new Date().toISOString(),
+      createdBy: params.createdBy || db.settings.teacherProfile?.displayName || 'Mr. Mohammed Omar',
+      submissions: {},
+    };
+    const next = [hw, ...(db.settings.schedule.homeworkAssignments ?? [])].slice(0, 120);
+    this.persistSchedule({ ...db.settings.schedule, homeworkAssignments: next });
+    this.syncExtendedScheduleDoc('homeworkAssignments', next);
+    return hw;
+  }
+
+  public deleteHomeworkAssignment(homeworkId: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.homeworkAssignments ?? [];
+    const target = existing.find((h) => h.id === homeworkId);
+    if (target) {
+      this.moveToRecycleBin({
+        itemType: 'homework',
+        label: target.title,
+        subtitle: `Class ${target.className} · Due ${new Date(target.dueAt).toLocaleDateString()}`,
+        deletedBy: db.settings.teacherProfile?.displayName || 'Teacher',
+        payload: target,
+      });
+    }
+    const fresh = this.load();
+    const next = (fresh.settings.schedule.homeworkAssignments ?? []).filter(
+      (h) => h.id !== homeworkId
+    );
+    this.persistSchedule({ ...fresh.settings.schedule, homeworkAssignments: next });
+    this.syncExtendedScheduleDoc('homeworkAssignments', next);
+  }
+
+  public submitPupilHomework(params: {
+    homeworkId: string;
+    student: Student;
+    note?: string;
+    attachmentUrl?: string;
+    snapshotDataUrl?: string;
+  }): HomeworkSubmissionRecord | null {
+    const db = this.load();
+    const list = db.settings.schedule.homeworkAssignments ?? [];
+    const target = list.find((h) => h.id === params.homeworkId);
+    if (!target) return null;
+
+    const nowIso = new Date().toISOString();
+    const isLate = Date.parse(nowIso) > Date.parse(target.dueAt);
+    const record: HomeworkSubmissionRecord = {
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      submittedAt: nowIso,
+      ...(params.note?.trim() ? { note: params.note.trim().slice(0, 400) } : {}),
+      ...(params.attachmentUrl?.trim() ? { attachmentUrl: params.attachmentUrl.trim().slice(0, 500) } : {}),
+      ...(params.snapshotDataUrl ? { snapshotDataUrl: params.snapshotDataUrl } : {}),
+      status: isLate ? 'late' : 'submitted',
+    };
+
+    const next = list.map((h) =>
+      h.id === params.homeworkId
+        ? { ...h, submissions: { ...h.submissions, [params.student.code]: record } }
+        : h
+    );
+    this.persistSchedule({ ...db.settings.schedule, homeworkAssignments: next });
+    this.syncExtendedScheduleDoc('homeworkAssignments', next);
+    return record;
+  }
+
+  public verifyHomeworkSubmission(
+    homeworkId: string,
+    studentCode: string,
+    teacherFeedback?: string
+  ): void {
+    const db = this.load();
+    const next = (db.settings.schedule.homeworkAssignments ?? []).map((h) => {
+      if (h.id !== homeworkId) return h;
+      const existing = h.submissions[studentCode];
+      if (!existing) return h;
+      return {
+        ...h,
+        submissions: {
+          ...h.submissions,
+          [studentCode]: {
+            ...existing,
+            status: 'verified' as const,
+            ...(teacherFeedback?.trim()
+              ? { teacherFeedback: teacherFeedback.trim().slice(0, 300) }
+              : {}),
+          },
+        },
+      };
+    });
+    this.persistSchedule({ ...db.settings.schedule, homeworkAssignments: next });
+    this.syncExtendedScheduleDoc('homeworkAssignments', next);
+  }
+
+  // ===================== 2. IN-APP ONLINE EXAM & BASELINE RUNNER =====================
+
+  public publishOnlineExam(config: Omit<OnlineExamConfig, 'id' | 'publishedAt'>): OnlineExamConfig {
+    const db = this.load();
+    const created: OnlineExamConfig = {
+      ...config,
+      id: `oexam_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      publishedAt: new Date().toISOString(),
+    };
+    const next = [created, ...(db.settings.schedule.publishedOnlineExams ?? [])].slice(0, 80);
+    this.persistSchedule({ ...db.settings.schedule, publishedOnlineExams: next });
+    this.syncExtendedScheduleDoc('publishedOnlineExams', next);
+    return created;
+  }
+
+  public toggleOnlineExamActive(examId: string, active: boolean): void {
+    const db = this.load();
+    const next = (db.settings.schedule.publishedOnlineExams ?? []).map((ex) =>
+      ex.id === examId ? { ...ex, active } : ex
+    );
+    this.persistSchedule({ ...db.settings.schedule, publishedOnlineExams: next });
+    this.syncExtendedScheduleDoc('publishedOnlineExams', next);
+  }
+
+  public recordOnlineExamAttempt(params: {
+    exam: OnlineExamConfig;
+    student: Student;
+    answers: Record<string, number>;
+    startedAt: string;
+  }): OnlineExamAttempt {
+    const db = this.load();
+    const maxScore = Math.max(1, params.exam.questions.length);
+    let score = 0;
+    for (const q of params.exam.questions) {
+      if (params.answers[q.id] === q.correctIndex) {
+        score += 1;
+      }
+    }
+    const scorePct = Math.round((score / maxScore) * 100);
+    const termMarkOutOf25 = Math.round((scorePct / 100) * 25);
+    const attempt: OnlineExamAttempt = {
+      id: `oatt_${params.exam.id}_${params.student.code}_${Date.now()}`,
+      examId: params.exam.id,
+      examTitle: params.exam.title,
+      examKind: params.exam.examKind,
+      studentCode: params.student.code,
+      studentName: params.student.displayName,
+      className: params.student.className,
+      yearGroup: params.student.yearGroup,
+      unitId: params.exam.unitId,
+      term: params.exam.term,
+      score,
+      maxScore,
+      scorePct,
+      termMarkOutOf25,
+      answers: params.answers,
+      startedAt: params.startedAt,
+      submittedAt: new Date().toISOString(),
+    };
+
+    const nextAttempts = [attempt, ...(db.settings.schedule.onlineExamAttempts ?? [])].slice(0, 600);
+    const nextOverrides = { ...(db.settings.schedule.termMarkOverrides ?? {}) };
+    // Auto-feed End-of-Unit exam score directly into the 25-mark term gradebook
+    if (params.exam.examKind === 'end-of-unit') {
+      const overrideKey = `${params.student.code}::${params.exam.term}`;
+      nextOverrides[overrideKey] = Math.max(nextOverrides[overrideKey] ?? 0, termMarkOutOf25);
+    }
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      onlineExamAttempts: nextAttempts,
+      termMarkOverrides: nextOverrides,
+    });
+    this.syncExtendedScheduleDoc('onlineExamAttempts', nextAttempts);
+    return attempt;
+  }
+
+  // ===================== 3. BILINGUAL PARENT PORTAL RECEIPTS =====================
+
+  public recordParentReadReceipt(params: {
+    studentCode: string;
+    term: TermId;
+    parentName?: string;
+    parentNote?: string;
+    language: 'en' | 'ar';
+  }): ParentReadReceipt {
+    const db = this.load();
+    const receipt: ParentReadReceipt = {
+      id: `pr_${params.studentCode}_${params.term}`,
+      studentCode: params.studentCode,
+      term: params.term,
+      acknowledgedAt: new Date().toISOString(),
+      ...(params.parentName?.trim() ? { parentName: params.parentName.trim().slice(0, 80) } : {}),
+      ...(params.parentNote?.trim() ? { parentNote: params.parentNote.trim().slice(0, 400) } : {}),
+      language: params.language,
+    };
+    const existing = (db.settings.schedule.parentReceipts ?? []).filter(
+      (r) => r.id !== receipt.id
+    );
+    const next = [receipt, ...existing].slice(0, 600);
+    this.persistSchedule({ ...db.settings.schedule, parentReceipts: next });
+    this.syncExtendedScheduleDoc('parentReceipts', next);
+    return receipt;
+  }
+
+  // ===================== 4. MODERATED CLASS STAR SHOWCASE WALL =====================
+
+  public publishToClassShowcase(params: {
+    submission?: PupilWorkSubmission;
+    studentCode: string;
+    studentFirstName: string;
+    anonymous: boolean;
+    className: string;
+    yearGroup: YearGroup;
+    unitId: string;
+    lessonId: string;
+    title: string;
+    toolName: string;
+    reflection: string;
+    snapshotDataUrl?: string;
+    publishedBy?: string;
+  }): ClassShowcaseItem {
+    const db = this.load();
+    const item: ClassShowcaseItem = {
+      id: `show_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      ...(params.submission ? { submissionId: params.submission.id } : {}),
+      studentCode: params.studentCode,
+      displayLabel: params.anonymous ? 'Anonymous Star Coder' : params.studentFirstName,
+      anonymous: params.anonymous,
+      className: params.className,
+      yearGroup: params.yearGroup,
+      unitId: params.unitId,
+      lessonId: params.lessonId,
+      title: params.title.trim().slice(0, 120) || 'Star Computing Work',
+      toolName: params.toolName.trim().slice(0, 60) || 'Computing Lab',
+      reflection: params.reflection.trim().slice(0, 280),
+      ...(params.snapshotDataUrl ? { snapshotDataUrl: params.snapshotDataUrl } : {}),
+      publishedAt: new Date().toISOString(),
+      publishedBy: params.publishedBy || db.settings.teacherProfile?.displayName || 'Teacher',
+      stamps: {
+        'clever-loop': [],
+        'clear-design': [],
+        'great-debugging': [],
+        'creative-spark': [],
+      },
+    };
+    const next = [item, ...(db.settings.schedule.showcaseItems ?? [])].slice(0, 120);
+    this.persistSchedule({ ...db.settings.schedule, showcaseItems: next });
+    this.syncExtendedScheduleDoc('showcaseItems', next);
+    return item;
+  }
+
+  public removeFromClassShowcase(itemId: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.showcaseItems ?? [];
+    const target = existing.find((i) => i.id === itemId);
+    if (target) {
+      this.moveToRecycleBin({
+        itemType: 'showcase',
+        label: target.title,
+        subtitle: `Class ${target.className} Showcase`,
+        deletedBy: db.settings.teacherProfile?.displayName || 'Teacher',
+        payload: target,
+      });
+    }
+    const fresh = this.load();
+    const next = (fresh.settings.schedule.showcaseItems ?? []).filter((i) => i.id !== itemId);
+    this.persistSchedule({ ...fresh.settings.schedule, showcaseItems: next });
+    this.syncExtendedScheduleDoc('showcaseItems', next);
+  }
+
+  public toggleShowcaseStamp(itemId: string, stampId: ShowcaseStampId, studentCode: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.showcaseItems ?? []).map((item) => {
+      if (item.id !== itemId) return item;
+      const currentList = item.stamps[stampId] ?? [];
+      const hasStamped = currentList.includes(studentCode);
+      const updatedList = hasStamped
+        ? currentList.filter((c) => c !== studentCode)
+        : [...currentList, studentCode];
+      return {
+        ...item,
+        stamps: {
+          ...item.stamps,
+          [stampId]: updatedList,
+        },
+      };
+    });
+    this.persistSchedule({ ...db.settings.schedule, showcaseItems: next });
+    this.syncExtendedScheduleDoc('showcaseItems', next);
+  }
+
+  // ===================== 5. MULTI-YEAR LONGITUDINAL ARCHIVE =====================
+
+  public captureLongitudinalSnapshot(academicYearLabel = '2026–2027'): LongitudinalYearSnapshot {
+    const db = this.load();
+    const activeStudents = db.students.filter(
+      (s) => s.active && !SAMPLE_KS2_STUDENTS.some((smp) => smp.code === s.code)
+    );
+    const pool = activeStudents.length > 0 ? activeStudents : db.students.filter((s) => s.active);
+    const unitPillarById = new Map<string, 'CS' | 'IT' | 'DL'>();
+    for (const u of db.units) {
+      const s = (u.strand ?? '').toLowerCase();
+      if (s.includes('programming') || s.includes('algorithm')) unitPillarById.set(u.id, 'CS');
+      else if (s.includes('safety') || s.includes('network') || s.includes('system'))
+        unitPillarById.set(u.id, 'DL');
+      else unitPillarById.set(u.id, 'IT');
+    }
+
+    const years: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
+    const pupilHistory: Record<string, LongitudinalPupilRecord> = {};
+
+    const cohorts: LongitudinalCohortMetrics[] = years.map((yr) => {
+      const yrStudents = pool.filter((s) => s.yearGroup === yr);
+      const codes = new Set(yrStudents.map((s) => s.code));
+      const yrAssessments = db.assessments.filter((a) => codes.has(a.studentCode) && !a.absent);
+      const yrScores = db.gameScores.filter((g) => codes.has(g.studentCode));
+
+      let expectedPlus = 0;
+      let greaterDepth = 0;
+      for (const st of yrStudents) {
+        const stAss = yrAssessments.filter((a) => a.studentCode === st.code && a.currentRating);
+        const greens = stAss.filter((a) => a.currentRating === 'green').length;
+        const greenPct = stAss.length > 0 ? Math.round((greens / stAss.length) * 100) : 0;
+        const stScores = yrScores.filter((g) => g.studentCode === st.code);
+        const quizPct =
+          stScores.length > 0
+            ? Math.round(stScores.reduce((acc, g) => acc + g.bestScorePct, 0) / stScores.length)
+            : 0;
+        const t1 = db.settings.schedule.termMarkOverrides?.[`${st.code}::Term 1`];
+        const t2 = db.settings.schedule.termMarkOverrides?.[`${st.code}::Term 2`];
+        const t3 = db.settings.schedule.termMarkOverrides?.[`${st.code}::Term 3`];
+        const marks = [t1, t2, t3].filter((m): m is number => typeof m === 'number');
+        const avgMark = marks.length > 0 ? Math.round((marks.reduce((a, b) => a + b, 0) / marks.length) * 10) / 10 : null;
+
+        let band: LongitudinalPupilRecord['expectedBand'] = 'Unassessed';
+        if (avgMark !== null) {
+          band = avgMark >= 21 ? 'Greater Depth' : avgMark >= 15 ? 'Expected' : 'Working Towards';
+        } else if (stAss.length > 0) {
+          band = greenPct >= 80 ? 'Greater Depth' : greenPct >= 55 ? 'Expected' : 'Working Towards';
+        }
+        if (band === 'Expected' || band === 'Greater Depth') expectedPlus += 1;
+        if (band === 'Greater Depth') greaterDepth += 1;
+
+        pupilHistory[st.code] = {
+          academicYear: academicYearLabel,
+          yearGroup: yr,
+          className: st.className,
+          expectedBand: band,
+          greenPct,
+          quizPct,
+          termAverageOutOf25: avgMark,
+        };
+      }
+
+      const pillarGreenPct = (pillar: 'CS' | 'IT' | 'DL') => {
+        const filtered = yrAssessments.filter(
+          (a) => a.currentRating && unitPillarById.get(a.unitId) === pillar
+        );
+        if (filtered.length === 0) return 0;
+        return Math.round(
+          (filtered.filter((a) => a.currentRating === 'green').length / filtered.length) * 100
+        );
+      };
+
+      return {
+        yearGroup: yr,
+        pupilCount: yrStudents.length,
+        expectedPlusPct: yrStudents.length > 0 ? Math.round((expectedPlus / yrStudents.length) * 100) : 0,
+        greaterDepthPct: yrStudents.length > 0 ? Math.round((greaterDepth / yrStudents.length) * 100) : 0,
+        csGreenPct: pillarGreenPct('CS'),
+        itGreenPct: pillarGreenPct('IT'),
+        dlGreenPct: pillarGreenPct('DL'),
+        meanQuizPct:
+          yrScores.length > 0
+            ? Math.round(yrScores.reduce((acc, g) => acc + g.bestScorePct, 0) / yrScores.length)
+            : 0,
+      };
+    });
+
+    const snapshot: LongitudinalYearSnapshot = {
+      academicYear: academicYearLabel,
+      capturedAt: new Date().toISOString(),
+      cohorts,
+      pupilHistory,
+    };
+
+    const remaining = (db.settings.schedule.longitudinalSnapshots ?? []).filter(
+      (s) => s.academicYear !== academicYearLabel
+    );
+    const next = [snapshot, ...remaining].slice(0, 12);
+    this.persistSchedule({ ...db.settings.schedule, longitudinalSnapshots: next });
+    this.syncExtendedScheduleDoc('longitudinalSnapshots', next);
+    return snapshot;
+  }
+
+  // ===================== 6. ABSENTEE CATCH-UP QUEUE =====================
+
+  public markCatchUpCompleted(studentCode: string, lessonId: string): void {
+    const db = this.load();
+    const key = `${studentCode}::${lessonId}`;
+    const existing = db.settings.schedule.catchUpCompletions ?? [];
+    if (existing.some((c) => c.key === key)) return;
+    const entry: CatchUpCompletion = {
+      key,
+      studentCode,
+      lessonId,
+      completedAt: new Date().toISOString(),
+    };
+    const next = [entry, ...existing].slice(0, 500);
+    // Also clear the absent flag on the pupil's lesson assessments so attainment updates immediately
+    const nextAssessments = db.assessments.map((a) =>
+      a.studentCode === studentCode && a.lessonId === lessonId ? { ...a, absent: false } : a
+    );
+    this.saveLocalOnly({
+      ...db,
+      assessments: nextAssessments,
+      settings: {
+        ...db.settings,
+        schedule: {
+          ...db.settings.schedule,
+          catchUpCompletions: next,
+        },
+      },
+    });
+    this.syncExtendedScheduleDoc('catchUpCompletions', next);
+  }
+
+  // ===================== 7. 30-DAY RECYCLE BIN & UNDO SAFETY NET =====================
+
+  public moveToRecycleBin(params: {
+    itemType: RecycleBinItemType;
+    label: string;
+    subtitle?: string;
+    deletedBy?: string;
+    payload: unknown;
+  }): RecycleBinEntry {
+    const db = this.load();
+    const now = Date.now();
+    const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+    const entry: RecycleBinEntry = {
+      id: `bin_${now}_${Math.random().toString(36).slice(2, 6)}`,
+      itemType: params.itemType,
+      label: params.label.trim().slice(0, 120),
+      ...(params.subtitle ? { subtitle: params.subtitle.trim().slice(0, 120) } : {}),
+      deletedAt: new Date(now).toISOString(),
+      expiresAt: new Date(now + thirtyDaysMs).toISOString(),
+      deletedBy: params.deletedBy || db.settings.teacherProfile?.displayName || 'Teacher',
+      payload: params.payload,
+    };
+    const activeExisting = (db.settings.schedule.recycleBin ?? []).filter(
+      (item) => Date.parse(item.expiresAt) > now
+    );
+    const next = [entry, ...activeExisting].slice(0, 120);
+    this.persistSchedule({ ...db.settings.schedule, recycleBin: next });
+    this.syncExtendedScheduleDoc('recycleBin', next);
+    return entry;
+  }
+
+  public restoreFromRecycleBin(entryId: string): { ok: boolean; message: string } {
+    const db = this.load();
+    const bin = db.settings.schedule.recycleBin ?? [];
+    const target = bin.find((item) => item.id === entryId);
+    if (!target) return { ok: false, message: 'Item was not found in the 30-day recovery bin.' };
+
+    const remainingBin = bin.filter((item) => item.id !== entryId);
+    let nextDb: AfLDatabase = {
+      ...db,
+      settings: {
+        ...db.settings,
+        schedule: {
+          ...db.settings.schedule,
+          recycleBin: remainingBin,
+        },
+      },
+    };
+
+    if (target.itemType === 'lesson' && target.payload && typeof target.payload === 'object') {
+      const lesson = target.payload as Lesson;
+      if (!nextDb.lessons.some((l) => l.id === lesson.id)) {
+        nextDb = { ...nextDb, lessons: [...nextDb.lessons, lesson] };
+      }
+    } else if (target.itemType === 'resource' && target.payload && typeof target.payload === 'object') {
+      const resLink = target.payload as SchoolExtraResourceLink;
+      const existingLinks = nextDb.settings.schedule.schoolExtraResourceLinks ?? [];
+      if (!existingLinks.some((l) => l.id === resLink.id)) {
+        nextDb.settings.schedule.schoolExtraResourceLinks = [resLink, ...existingLinks];
+      }
+    } else if (target.itemType === 'homework' && target.payload && typeof target.payload === 'object') {
+      const hw = target.payload as HomeworkAssignment;
+      const existingHw = nextDb.settings.schedule.homeworkAssignments ?? [];
+      if (!existingHw.some((h) => h.id === hw.id)) {
+        nextDb.settings.schedule.homeworkAssignments = [hw, ...existingHw];
+        this.syncExtendedScheduleDoc('homeworkAssignments', nextDb.settings.schedule.homeworkAssignments);
+      }
+    } else if (target.itemType === 'showcase' && target.payload && typeof target.payload === 'object') {
+      const sc = target.payload as ClassShowcaseItem;
+      const existingSc = nextDb.settings.schedule.showcaseItems ?? [];
+      if (!existingSc.some((s) => s.id === sc.id)) {
+        nextDb.settings.schedule.showcaseItems = [sc, ...existingSc];
+        this.syncExtendedScheduleDoc('showcaseItems', nextDb.settings.schedule.showcaseItems);
+      }
+    } else if (target.itemType === 'student' && target.payload && typeof target.payload === 'object') {
+      const student = target.payload as Student;
+      nextDb = {
+        ...nextDb,
+        students: nextDb.students.map((s) =>
+          s.code === student.code ? { ...s, active: true } : s
+        ),
+      };
+    }
+
+    this.saveLocalOnly(nextDb);
+    this.syncExtendedScheduleDoc('recycleBin', remainingBin);
+    return { ok: true, message: `Restored "${target.label}" successfully.` };
+  }
+
+  public purgeRecycleBinItem(entryId: string): void {
+    const db = this.load();
+    const bin = db.settings.schedule.recycleBin ?? [];
+    const target = bin.find((item) => item.id === entryId);
+    if (target?.itemType === 'resource' && target.payload && typeof target.payload === 'object') {
+      const resLink = target.payload as SchoolExtraResourceLink;
+      if (resLink.serverFileId) {
+        void apiClient.deleteServerResourceFile(resLink.serverFileId).catch(() => null);
+      }
+    }
+    const next = bin.filter((item) => item.id !== entryId);
+    this.persistSchedule({ ...db.settings.schedule, recycleBin: next });
+    this.syncExtendedScheduleDoc('recycleBin', next);
+  }
+
+  // ==================== BILINGUAL PARENT NOTICEBOARD ====================
+
+  public createParentNotice(input: {
+    titleEn: string;
+    titleAr?: string;
+    bodyEn: string;
+    bodyAr?: string;
+    audience: string;
+    category: ParentNotice['category'];
+    pinned?: boolean;
+    publishedBy: string;
+  }): ParentNotice {
+    const db = this.load();
+    const notice: ParentNotice = {
+      id: `pnotice_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      titleEn: input.titleEn.trim(),
+      titleAr: input.titleAr?.trim() || undefined,
+      bodyEn: input.bodyEn.trim(),
+      bodyAr: input.bodyAr?.trim() || undefined,
+      audience: input.audience || 'ALL',
+      category: input.category,
+      pinned: Boolean(input.pinned),
+      publishedAt: new Date().toISOString(),
+      publishedBy: input.publishedBy.trim() || 'Computing Department',
+    };
+    const next = [notice, ...(db.settings.schedule.parentNotices ?? [])].slice(0, 60);
+    this.persistSchedule({ ...db.settings.schedule, parentNotices: next });
+    this.syncExtendedScheduleDoc('parentNotices', next);
+    return notice;
+  }
+
+  public deleteParentNotice(noticeId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.parentNotices ?? []).filter((n) => n.id !== noticeId);
+    this.persistSchedule({ ...db.settings.schedule, parentNotices: next });
+    this.syncExtendedScheduleDoc('parentNotices', next);
+  }
+
+  // ==================== INTERACTIVE KS2 E-SAFETY PLEDGE & LAB LICENSE ====================
+
+  public signESafetyPledge(input: {
+    studentCode: string;
+    studentName: string;
+    className: string;
+    yearGroup: YearGroup;
+    academicYear: string;
+    signedName: string;
+    quizScore: number;
+    quizTotal: number;
+  }): ESafetyPledgeRecord {
+    const db = this.load();
+    const id = `${input.studentCode}_${input.academicYear}`;
+    const record: ESafetyPledgeRecord = {
+      id,
+      studentCode: input.studentCode,
+      studentName: input.studentName,
+      className: input.className,
+      yearGroup: input.yearGroup,
+      academicYear: input.academicYear,
+      signedName: input.signedName.trim() || input.studentName,
+      quizScore: Math.max(0, Math.min(input.quizTotal, input.quizScore)),
+      quizTotal: Math.max(1, input.quizTotal),
+      signedAt: new Date().toISOString(),
+    };
+    const existing = db.settings.schedule.esafetyPledges ?? [];
+    const next = [record, ...existing.filter((r) => r.id !== id)].slice(0, 800);
+    this.persistSchedule({ ...db.settings.schedule, esafetyPledges: next });
+    this.syncExtendedScheduleDoc('esafetyPledges', next);
+    return record;
+  }
+
+  // ==================== SUBJECT LEADER QUALITY ASSURANCE (QA) HUB ====================
+
+  public addSubjectLeaderQaRecord(input: {
+    qaType: SubjectLeaderQaType;
+    date: string;
+    yearGroup: YearGroup;
+    className: string;
+    strand: SubjectLeaderQaRecord['strand'];
+    observerName: string;
+    focusTitle: string;
+    strengths: string;
+    developmentArea: string;
+    pupilQuote?: string;
+    rating: SubjectLeaderQaRecord['rating'];
+  }): SubjectLeaderQaRecord {
+    const db = this.load();
+    const record: SubjectLeaderQaRecord = {
+      id: `qa_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      qaType: input.qaType,
+      date: input.date || new Date().toISOString().slice(0, 10),
+      yearGroup: input.yearGroup,
+      className: input.className,
+      strand: input.strand,
+      observerName: input.observerName.trim() || 'Computing Lead',
+      focusTitle: input.focusTitle.trim(),
+      strengths: input.strengths.trim(),
+      developmentArea: input.developmentArea.trim(),
+      pupilQuote: input.pupilQuote?.trim() || undefined,
+      rating: input.rating,
+      followUpStatus: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    const next = [record, ...(db.settings.schedule.qaRecords ?? [])].slice(0, 160);
+    this.persistSchedule({ ...db.settings.schedule, qaRecords: next });
+    this.syncExtendedScheduleDoc('qaRecords', next);
+    return record;
+  }
+
+  public updateSubjectLeaderQaStatus(
+    qaId: string,
+    followUpStatus: SubjectLeaderQaRecord['followUpStatus'],
+    linkedActionPlanId?: string
+  ): void {
+    const db = this.load();
+    const next = (db.settings.schedule.qaRecords ?? []).map((rec) =>
+      rec.id === qaId
+        ? {
+            ...rec,
+            followUpStatus,
+            ...(linkedActionPlanId ? { linkedActionPlanId } : {}),
+          }
+        : rec
+    );
+    this.persistSchedule({ ...db.settings.schedule, qaRecords: next });
+    this.syncExtendedScheduleDoc('qaRecords', next);
+  }
+
+  public deleteSubjectLeaderQaRecord(qaId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.qaRecords ?? []).filter((r) => r.id !== qaId);
+    this.persistSchedule({ ...db.settings.schedule, qaRecords: next });
+    this.syncExtendedScheduleDoc('qaRecords', next);
+  }
+
+  // ==================== 15-SECOND VOICE FEEDBACK & PUPIL AUDIO REFLECTIONS ====================
+
+  public saveVoiceNote(input: {
+    studentCode: string;
+    className: string;
+    lessonId?: string;
+    authorRole: 'teacher' | 'pupil';
+    authorName: string;
+    label: string;
+    mimeType: string;
+    durationSec: number;
+    audioDataUrl: string;
+  }): { ok: boolean; note?: VoiceNoteEntry; error?: string } {
+    const allowedPrefixes = ['data:audio/webm', 'data:audio/mp4', 'data:audio/ogg', 'data:audio/mpeg', 'data:audio/wav'];
+    if (!allowedPrefixes.some((p) => input.audioDataUrl.startsWith(p))) {
+      return { ok: false, error: 'Unsupported audio clip format.' };
+    }
+    // Keep total encoded clip strictly bounded <= 320 KB so Firestore extended doc stays well under 1 MiB
+    if (input.audioDataUrl.length > 320_000) {
+      return { ok: false, error: 'Voice clip exceeds 15-second / 320 KB limit. Please record a shorter clip.' };
+    }
+    const db = this.load();
+    const note: VoiceNoteEntry = {
+      id: `vnote_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      studentCode: input.studentCode,
+      className: input.className,
+      lessonId: input.lessonId,
+      authorRole: input.authorRole,
+      authorName: input.authorName.trim() || (input.authorRole === 'teacher' ? 'Teacher' : 'Pupil'),
+      label: input.label.trim() || (input.authorRole === 'teacher' ? 'Teacher Voice Praise' : 'Pupil Reflection'),
+      mimeType: input.mimeType || 'audio/webm',
+      durationSec: Math.max(1, Math.min(20, Math.round(input.durationSec))),
+      audioDataUrl: input.audioDataUrl,
+      createdAt: new Date().toISOString(),
+    };
+    // Keep most recent 20 voice notes so doc payload stays compact (< 650 KB max)
+    const next = [note, ...(db.settings.schedule.voiceNotes ?? [])].slice(0, 20);
+    this.persistSchedule({ ...db.settings.schedule, voiceNotes: next });
+    this.syncExtendedScheduleDoc('voiceNotes', next);
+    return { ok: true, note };
+  }
+
+  public deleteVoiceNote(noteId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.voiceNotes ?? []).filter((n) => n.id !== noteId);
+    this.persistSchedule({ ...db.settings.schedule, voiceNotes: next });
+    this.syncExtendedScheduleDoc('voiceNotes', next);
+  }
+
+  // ==================== 1-CLICK LOCAL FULL-SCHOOL BACKUP & RESTORE ====================
+
+  public exportFullSchoolBackupJson(): string {
+    const db = this.load();
+    const payload = {
+      schemaVersion: 2,
+      exportedAt: new Date().toISOString(),
+      schoolName: db.settings.teacherProfile?.schoolName || 'Newton International School West Bay',
+      database: db,
+    };
+    return JSON.stringify(payload, null, 2);
+  }
+
+  public importFullSchoolBackupJson(rawJson: string): { ok: boolean; message: string } {
+    try {
+      const parsed = JSON.parse(rawJson) as Record<string, unknown>;
+      const candidate =
+        parsed && typeof parsed === 'object' && 'database' in parsed && parsed.database && typeof parsed.database === 'object'
+          ? (parsed.database as Partial<AfLDatabase>)
+          : (parsed as Partial<AfLDatabase>);
+
+      if (
+        !candidate ||
+        !Array.isArray(candidate.students) ||
+        !Array.isArray(candidate.units) ||
+        !Array.isArray(candidate.lessons) ||
+        !Array.isArray(candidate.assessments) ||
+        !candidate.settings ||
+        typeof candidate.settings !== 'object'
+      ) {
+        return {
+          ok: false,
+          message: 'Invalid school backup file: missing required students, units, lessons, assessments, or settings.',
+        };
+      }
+
+      const current = this.load();
+      const restored: AfLDatabase = {
+        ...current,
+        ...candidate,
+        settings: {
+          ...current.settings,
+          ...candidate.settings,
+          schedule: {
+            ...current.settings.schedule,
+            ...(candidate.settings.schedule ?? {}),
+          },
+        },
+      };
+      this.saveLocalOnly(restored);
+      // Push restored workspace up to Firestore if cloud sync is connected
+      void this.synchroniseWebsiteNow('Backup Restore').catch(() => {});
+      return {
+        ok: true,
+        message: `Restored ${restored.students.length} pupils, ${restored.units.length} units, ${restored.lessons.length} lessons, and ${restored.assessments.length} assessments.`,
+      };
+    } catch {
+      return { ok: false, message: 'Could not parse JSON backup file. Please verify the file is intact.' };
+    }
+  }
+
+  // ==================== SEND / EAL PROVISION PASSPORTS (STAFF-ONLY) ====================
+
+  public upsertSendPassport(passport: SendProvisionPassport): void {
+    const db = this.load();
+    const nextMap: Record<string, SendProvisionPassport> = {
+      ...(db.settings.schedule.sendPassports ?? {}),
+      [passport.studentCode]: {
+        ...passport,
+        keyAdjustmentNote: passport.keyAdjustmentNote.trim().slice(0, 320),
+        reviewedAt: passport.reviewedAt || new Date().toISOString(),
+      },
+    };
+    const isEal =
+      passport.category === 'EAL Stage A-B' || passport.category === 'EAL Stage C-E';
+    const isExt = passport.category === 'More Able Extension';
+    const nextStudents = db.students.map((s) =>
+      s.code === passport.studentCode
+        ? {
+            ...s,
+            supportFlags: {
+              ...(s.supportFlags ?? {}),
+              send: !isEal && !isExt,
+              eal: isEal,
+              greaterDepth: isExt || Boolean(s.supportFlags?.greaterDepth),
+            },
+          }
+        : s
+    );
+    this.saveLocalOnly({
+      ...db,
+      students: nextStudents,
+      settings: {
+        ...db.settings,
+        schedule: { ...db.settings.schedule, sendPassports: nextMap },
+      },
+    });
+    this.syncExtendedScheduleDoc('sendPassports', nextMap);
+  }
+
+  public deleteSendPassport(studentCode: string): void {
+    const db = this.load();
+    const nextMap = { ...(db.settings.schedule.sendPassports ?? {}) };
+    delete nextMap[studentCode];
+    this.persistSchedule({ ...db.settings.schedule, sendPassports: nextMap });
+    this.syncExtendedScheduleDoc('sendPassports', nextMap);
+  }
+
+  // ==================== KS2 TOUCH-TYPING LAB TUTOR ====================
+
+  public recordTypingSession(input: {
+    studentCode: string;
+    drillId: string;
+    tier: TypingTierId;
+    wpm: number;
+    accuracyPct: number;
+  }): PupilTypingProgress {
+    const db = this.load();
+    const prev = db.settings.schedule.typingProgress?.[input.studentCode];
+    const now = new Date().toISOString();
+    const safeWpm = Math.max(0, Math.min(200, Math.round(input.wpm)));
+    const safeAcc = Math.max(0, Math.min(100, Math.round(input.accuracyPct)));
+    const prevTier = prev?.bestByTier?.[input.tier];
+    const nextDrills = Array.from(
+      new Set([...(prev?.completedDrillIds ?? []), input.drillId])
+    ).slice(0, 40);
+    const updated: PupilTypingProgress = {
+      studentCode: input.studentCode,
+      bestWpm: Math.max(prev?.bestWpm ?? 0, safeWpm),
+      bestAccuracyPct: Math.max(prev?.bestAccuracyPct ?? 0, safeAcc),
+      totalSessions: (prev?.totalSessions ?? 0) + 1,
+      completedDrillIds: nextDrills,
+      bestByTier: {
+        ...(prev?.bestByTier ?? {}),
+        [input.tier]:
+          !prevTier || safeWpm >= prevTier.wpm
+            ? { wpm: safeWpm, accuracyPct: safeAcc, completedAt: now }
+            : prevTier,
+      },
+      updatedAt: now,
+    };
+    const nextMap = {
+      ...(db.settings.schedule.typingProgress ?? {}),
+      [input.studentCode]: updated,
+    };
+    this.persistSchedule({ ...db.settings.schedule, typingProgress: nextMap });
+    this.syncExtendedScheduleDoc('typingProgress', nextMap);
+    return updated;
+  }
+
+  // ==================== IT HELPDESK & LAB ASSET INVENTORY ====================
+
+  public createItHelpdeskTicket(input: {
+    assetTag: string;
+    pcNumber?: number;
+    category: LabAssetCategory;
+    issue: string;
+    priority: ItTicketPriority;
+    reportedBy: string;
+    notes?: string;
+  }): ItHelpdeskTicket {
+    const db = this.load();
+    const now = new Date().toISOString();
+    const ticket: ItHelpdeskTicket = {
+      id: `it_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      assetTag: input.assetTag.trim() || (input.pcNumber ? `PC-${String(input.pcNumber).padStart(2, '0')}` : 'LAB-ASSET'),
+      pcNumber: input.pcNumber,
+      category: input.category,
+      issue: input.issue.trim().slice(0, 160),
+      priority: input.priority,
+      status: 'open',
+      reportedBy: input.reportedBy.trim() || 'Teacher',
+      reportedAt: now,
+      notes: input.notes?.trim().slice(0, 300) || undefined,
+    };
+    const nextTickets = [ticket, ...(db.settings.schedule.itHelpdeskTickets ?? [])].slice(0, 250);
+    const nextFaults = { ...(db.settings.schedule.labPcFaults ?? {}) };
+    if (ticket.pcNumber && ticket.pcNumber >= 1 && ticket.pcNumber <= 25) {
+      nextFaults[String(ticket.pcNumber)] = {
+        pcNumber: ticket.pcNumber,
+        issue: ticket.issue,
+        reportedAt: now,
+        notes: ticket.notes,
+      };
+    }
+    const nextAssets = (db.settings.schedule.labAssetInventory ?? []).map((a) =>
+      a.assetTag.toLowerCase() === ticket.assetTag.toLowerCase()
+        ? { ...a, condition: 'faulty' as const, lastCheckedAt: now.slice(0, 10) }
+        : a
+    );
+    this.persistSchedule({
+      ...db.settings.schedule,
+      itHelpdeskTickets: nextTickets,
+      labPcFaults: nextFaults,
+      ...(nextAssets.length > 0 ? { labAssetInventory: nextAssets } : {}),
+    });
+    this.syncExtendedScheduleDoc('itHelpdeskTickets', nextTickets);
+    if (nextAssets.length > 0) {
+      this.syncExtendedScheduleDoc('labAssetInventory', nextAssets);
+    }
+    return ticket;
+  }
+
+  public updateItHelpdeskTicketStatus(
+    ticketId: string,
+    status: ItTicketStatus,
+    resolutionNote?: string
+  ): void {
+    const db = this.load();
+    const now = new Date().toISOString();
+    let affectedPc: number | undefined;
+    let affectedTag: string | undefined;
+    const nextTickets = (db.settings.schedule.itHelpdeskTickets ?? []).map((t) => {
+      if (t.id !== ticketId) return t;
+      affectedPc = t.pcNumber;
+      affectedTag = t.assetTag;
+      return {
+        ...t,
+        status,
+        ...(resolutionNote !== undefined ? { resolutionNote: resolutionNote.trim().slice(0, 280) } : {}),
+        ...(status === 'resolved' ? { resolvedAt: now } : { resolvedAt: undefined }),
+      };
+    });
+    const nextFaults = { ...(db.settings.schedule.labPcFaults ?? {}) };
+    if (affectedPc && status === 'resolved') {
+      const stillOpenForPc = nextTickets.some(
+        (t) => t.pcNumber === affectedPc && t.status !== 'resolved'
+      );
+      if (!stillOpenForPc) {
+        delete nextFaults[String(affectedPc)];
+      }
+    }
+    const nextAssets = (db.settings.schedule.labAssetInventory ?? []).map((a) => {
+      if (!affectedTag || a.assetTag.toLowerCase() !== affectedTag.toLowerCase()) return a;
+      const newCondition =
+        status === 'resolved'
+          ? ('operational' as const)
+          : status === 'in-progress'
+            ? ('in-repair' as const)
+            : ('faulty' as const);
+      return { ...a, condition: newCondition, lastCheckedAt: now.slice(0, 10) };
+    });
+    this.persistSchedule({
+      ...db.settings.schedule,
+      itHelpdeskTickets: nextTickets,
+      labPcFaults: nextFaults,
+      ...(nextAssets.length > 0 ? { labAssetInventory: nextAssets } : {}),
+    });
+    this.syncExtendedScheduleDoc('itHelpdeskTickets', nextTickets);
+    if (nextAssets.length > 0) {
+      this.syncExtendedScheduleDoc('labAssetInventory', nextAssets);
+    }
+  }
+
+  public deleteItHelpdeskTicket(ticketId: string): void {
+    const db = this.load();
+    const nextTickets = (db.settings.schedule.itHelpdeskTickets ?? []).filter(
+      (t) => t.id !== ticketId
+    );
+    this.persistSchedule({ ...db.settings.schedule, itHelpdeskTickets: nextTickets });
+    this.syncExtendedScheduleDoc('itHelpdeskTickets', nextTickets);
+  }
+
+  public saveLabAssetInventory(items: LabAssetItem[]): void {
+    const db = this.load();
+    const bounded = items.slice(0, 200);
+    this.persistSchedule({ ...db.settings.schedule, labAssetInventory: bounded });
+    this.syncExtendedScheduleDoc('labAssetInventory', bounded);
+  }
+
+  // ==================== GUIDED END-OF-YEAR COHORT ROLLOVER ====================
+
+  public executeAcademicYearRollover(input: {
+    fromAcademicYear: string;
+    toAcademicYear: string;
+    executedBy: string;
+    classMappings: Record<string, string>; // sourceClass -> targetClass | 'ARCHIVE'
+    newYear3Classes: string[];
+    resetESafetyLicenses: boolean;
+    clearedSeatingPlans: boolean;
+    resetActiveTermToTerm1: boolean;
+    resetShowcaseWall: boolean;
+  }): RolloverAuditRecord {
+    const db = this.load();
+    // 1. Capture pre-rollover longitudinal snapshot so Year 3->6 history is permanently preserved
+    try {
+      this.captureLongitudinalSnapshot(input.fromAcademicYear);
+    } catch {
+      // Non-fatal if snapshot already captured
+    }
+    const freshDb = this.load();
+    let archivedYear6Count = 0;
+    let promotedCount = 0;
+
+    const nextYearFor = (yg: Student['yearGroup']): Student['yearGroup'] | null => {
+      if (yg === 'Year 3') return 'Year 4';
+      if (yg === 'Year 4') return 'Year 5';
+      if (yg === 'Year 5') return 'Year 6';
+      return null;
+    };
+
+    const nextStudents = freshDb.students.map((s) => {
+      if (!s.active) return s;
+      const targetClass = input.classMappings[s.className];
+      const nextYg = nextYearFor(s.yearGroup);
+      if (!nextYg || targetClass === 'ARCHIVE') {
+        archivedYear6Count += 1;
+        return { ...s, active: false };
+      }
+      promotedCount += 1;
+      return {
+        ...s,
+        yearGroup: nextYg,
+        className: (targetClass && targetClass.trim()) || s.className,
+      };
+    });
+
+    // Rebuild classStates for promoted classes + clean Year 3 intake classes
+    const targetTerm: TermId = input.resetActiveTermToTerm1
+      ? 'Term 1'
+      : freshDb.settings.schedule.activeTerm;
+    const findFirstUnitAndLesson = (yg: Student['yearGroup']) => {
+      const unit =
+        freshDb.units.find((u) => !u.isArchived && u.yearGroup === yg && u.term === targetTerm) ??
+        freshDb.units.find((u) => !u.isArchived && u.yearGroup === yg);
+      const lesson = unit
+        ? freshDb.lessons
+            .filter((l) => l.unitId === unit.id)
+            .sort((a, b) => a.lessonNumber - b.lessonNumber)[0]
+        : undefined;
+      return {
+        activeUnitId: unit?.id ?? '',
+        activeLessonId: lesson?.id ?? '',
+      };
+    };
+
+    const classYearMap = new Map<string, Student['yearGroup']>();
+    for (const s of nextStudents) {
+      if (s.active) classYearMap.set(s.className, s.yearGroup);
+    }
+    for (const y3Cls of input.newYear3Classes) {
+      const trimmed = y3Cls.trim();
+      if (trimmed && !classYearMap.has(trimmed)) {
+        classYearMap.set(trimmed, 'Year 3');
+      }
+    }
+
+    const nextClassStates: ClassState[] = Array.from(classYearMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+      .map(([className, yearGroup]) => ({
+        className,
+        yearGroup,
+        ...findFirstUnitAndLesson(yearGroup),
+      }));
+
+    const audit: RolloverAuditRecord = {
+      id: `rollover_${Date.now()}`,
+      fromAcademicYear: input.fromAcademicYear,
+      toAcademicYear: input.toAcademicYear,
+      executedAt: new Date().toISOString(),
+      executedBy: input.executedBy.trim() || 'Admin',
+      archivedYear6Count,
+      promotedCount,
+      classesMapped: input.classMappings,
+      resetESafetyLicenses: input.resetESafetyLicenses,
+      clearedSeatingPlans: input.clearedSeatingPlans,
+      resetActiveTermToTerm1: input.resetActiveTermToTerm1,
+      resetShowcaseWall: input.resetShowcaseWall,
+    };
+
+    const nextRolloverHistory = [
+      audit,
+      ...(freshDb.settings.schedule.rolloverHistory ?? []),
+    ].slice(0, 30);
+
+    const nextSchedule: ScheduleSettings = {
+      ...freshDb.settings.schedule,
+      activeTerm: targetTerm,
+      ...(input.clearedSeatingPlans ? { labSeatingPlans: {} } : {}),
+      ...(input.resetESafetyLicenses ? { esafetyPledges: [] } : {}),
+      ...(input.resetShowcaseWall ? { showcaseItems: [], showcaseCritiques: [] } : {}),
+      longTermPlan: freshDb.settings.schedule.longTermPlan
+        ? {
+            ...freshDb.settings.schedule.longTermPlan,
+            academicYearLabel: input.toAcademicYear,
+          }
+        : undefined,
+      rolloverHistory: nextRolloverHistory,
+    };
+
+    this.saveLocalOnly({
+      ...freshDb,
+      students: nextStudents,
+      classStates: nextClassStates,
+      settings: {
+        ...freshDb.settings,
+        schedule: nextSchedule,
+      },
+    });
+    this.syncExtendedScheduleDoc('rolloverHistory', nextRolloverHistory);
+    if (input.resetESafetyLicenses) {
+      this.syncExtendedScheduleDoc('esafetyPledges', []);
+    }
+    if (input.resetShowcaseWall) {
+      this.syncExtendedScheduleDoc('showcaseItems', []);
+      this.syncExtendedScheduleDoc('showcaseCritiques', []);
+    }
+    void this.synchroniseWebsiteNow(`Academic Rollover ${input.toAcademicYear}`).catch(() => {});
+    return audit;
+  }
+
+  // ==================== GOVERNORS / PRINCIPAL BRIEFING DRAFTS ====================
+
+  public saveGovernorBriefing(record: GovernorBriefingRecord): void {
+    const db = this.load();
+    const existing = db.settings.schedule.governorBriefings ?? [];
+    const next = [record, ...existing.filter((b) => b.id !== record.id)].slice(0, 30);
+    this.persistSchedule({ ...db.settings.schedule, governorBriefings: next });
+    this.syncExtendedScheduleDoc('governorBriefings', next);
+  }
+
+  // ==================== GUIDED ZERO-FREE-TEXT SHOWCASE PEER CRITIQUES ====================
+
+  public addShowcasePeerCritique(input: {
+    showcaseItemId: string;
+    fromStudentCode: string;
+    fromFirstName: string;
+    fromClassName: string;
+    star1StemId: string;
+    star2StemId: string;
+    wishStemId?: string;
+  }): { ok: boolean; error?: string; critique?: ShowcasePeerCritique } {
+    const VALID_STARS = new Set([
+      'star-clear-sequence',
+      'star-smart-loop',
+      'star-great-debugging',
+      'star-creative-design',
+      'star-accurate-vocab',
+      'star-helpful-testing',
+    ]);
+    const VALID_WISHES = new Set([
+      'wish-add-comment',
+      'wish-try-stretch',
+      'wish-use-repeat',
+      'wish-check-contrast',
+      'wish-add-sound-motion',
+    ]);
+    if (!VALID_STARS.has(input.star1StemId) || !VALID_STARS.has(input.star2StemId)) {
+      return { ok: false, error: 'Please select two valid KS2 Star stems.' };
+    }
+    if (input.star1StemId === input.star2StemId) {
+      return { ok: false, error: 'Please choose two different Star stems.' };
+    }
+    if (input.wishStemId && !VALID_WISHES.has(input.wishStemId)) {
+      return { ok: false, error: 'Invalid Wish stem selected.' };
+    }
+    const db = this.load();
+    const existing = db.settings.schedule.showcaseCritiques ?? [];
+    const alreadySubmitted = existing.some(
+      (c) =>
+        c.showcaseItemId === input.showcaseItemId &&
+        c.fromStudentCode === input.fromStudentCode
+    );
+    if (alreadySubmitted) {
+      return { ok: false, error: 'You have already shared Two Stars & a Wish on this project!' };
+    }
+    const critique: ShowcasePeerCritique = {
+      id: `crit_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      showcaseItemId: input.showcaseItemId,
+      fromStudentCode: input.fromStudentCode,
+      fromFirstName: input.fromFirstName.trim().slice(0, 40) || 'Classmate',
+      fromClassName: input.fromClassName,
+      star1StemId: input.star1StemId,
+      star2StemId: input.star2StemId,
+      wishStemId: input.wishStemId || undefined,
+      createdAt: new Date().toISOString(),
+    };
+    const next = [critique, ...existing].slice(0, 400);
+    this.persistSchedule({ ...db.settings.schedule, showcaseCritiques: next });
+    this.syncExtendedScheduleDoc('showcaseCritiques', next);
+    return { ok: true, critique };
+  }
+
+  public deleteShowcasePeerCritique(critiqueId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.showcaseCritiques ?? []).filter(
+      (c) => c.id !== critiqueId
+    );
+    this.persistSchedule({ ...db.settings.schedule, showcaseCritiques: next });
+    this.syncExtendedScheduleDoc('showcaseCritiques', next);
+  }
+
+  // ==================== PUPIL "REPORT A DIGITAL WORRY" (DIRECT TO DSL) ====================
+
+  public submitPupilDigitalWorry(input: {
+    studentCode: string;
+    studentName: string;
+    className: string;
+    categoryLabel: string;
+    optionalNote?: string;
+  }): SafeguardingAlert {
+    const cleanNote = (input.optionalNote ?? '').trim().slice(0, 320);
+    const excerpt = cleanNote
+      ? `${input.categoryLabel} — Pupil note: "${cleanNote}"`
+      : `${input.categoryLabel} (reported via Pupil Digital Worry button)`;
+    return this.recordSafeguardingAlert({
+      studentCode: input.studentCode,
+      studentName: input.studentName,
+      className: input.className,
+      source: 'pupil-worry',
+      severity: 'tier2_dsl_urgent',
+      reasons: ['Pupil-initiated Digital Worry report', input.categoryLabel],
+      redactedExcerpt: excerpt,
+    });
+  }
+
+  // ==================== UKCIS EDUCATION FOR A CONNECTED WORLD ====================
+
+  public saveUkcisStrandRecord(record: UkcisStrandRecord): void {
+    const db = this.load();
+    const existing = db.settings.schedule.ukcisRecords ?? [];
+    const next = [record, ...existing.filter((r) => r.id !== record.id)].slice(0, 80);
+    this.persistSchedule({ ...db.settings.schedule, ukcisRecords: next });
+    this.syncExtendedScheduleDoc('ukcisRecords', next);
+  }
+
+  // ==================== STAFF CPD & CONFIDENCE AUDIT ====================
+
+  public saveStaffCpdRecord(record: StaffCpdRecord): void {
+    const db = this.load();
+    const existing = db.settings.schedule.staffCpdLogs ?? [];
+    const next = [record, ...existing.filter((r) => r.id !== record.id)].slice(0, 250);
+    this.persistSchedule({ ...db.settings.schedule, staffCpdLogs: next });
+    this.syncExtendedScheduleDoc('staffCpdLogs', next);
+  }
+
+  public deleteStaffCpdRecord(recordId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.staffCpdLogs ?? []).filter((r) => r.id !== recordId);
+    this.persistSchedule({ ...db.settings.schedule, staffCpdLogs: next });
+    this.syncExtendedScheduleDoc('staffCpdLogs', next);
+  }
+
+  // ==================== APPROVED EDTECH & AI GOVERNANCE REGISTER ====================
+
+  public saveEdTechGovernanceEntry(entry: EdTechGovernanceEntry): void {
+    const db = this.load();
+    const existing = db.settings.schedule.edtechGovernanceRegister ?? [];
+    const next = [entry, ...existing.filter((e) => e.id !== entry.id)].slice(0, 120);
+    this.persistSchedule({ ...db.settings.schedule, edtechGovernanceRegister: next });
+    this.syncExtendedScheduleDoc('edtechGovernanceRegister', next);
+  }
+
+  public deleteEdTechGovernanceEntry(entryId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.edtechGovernanceRegister ?? []).filter(
+      (e) => e.id !== entryId
+    );
+    this.persistSchedule({ ...db.settings.schedule, edtechGovernanceRegister: next });
+    this.syncExtendedScheduleDoc('edtechGovernanceRegister', next);
+  }
+
+  // ==================== PUPIL DIGITAL LEADERS & MISSIONS ====================
+
+  public appointDigitalLeader(input: {
+    studentCode: string;
+    studentName: string;
+    className: string;
+    yearGroup: YearGroup;
+    roleTitle: string;
+    appointedBy: string;
+  }): DigitalLeaderRecord {
+    const db = this.load();
+    const existing = db.settings.schedule.digitalLeaders ?? [];
+    const id = `dl_${input.studentCode}`;
+    const record: DigitalLeaderRecord = {
+      id,
+      kind: 'leader',
+      studentCode: input.studentCode,
+      studentName: input.studentName,
+      className: input.className,
+      yearGroup: input.yearGroup,
+      roleTitle: input.roleTitle.trim().slice(0, 60) || 'Digital Leader',
+      appointedAt: new Date().toISOString(),
+      appointedBy: input.appointedBy,
+      active: true,
+      createdAt: new Date().toISOString(),
+    };
+    const next = [record, ...existing.filter((r) => r.id !== id)].slice(0, 200);
+    this.persistSchedule({ ...db.settings.schedule, digitalLeaders: next });
+    this.syncExtendedScheduleDoc('digitalLeaders', next);
+    return record;
+  }
+
+  public removeDigitalLeaderRecord(recordId: string): void {
+    const db = this.load();
+    const next = (db.settings.schedule.digitalLeaders ?? []).filter((r) => r.id !== recordId);
+    this.persistSchedule({ ...db.settings.schedule, digitalLeaders: next });
+    this.syncExtendedScheduleDoc('digitalLeaders', next);
+  }
+
+  public createDigitalLeaderMission(input: {
+    missionTitle: string;
+    missionDescription: string;
+    assignedClassName?: string;
+    assignedStudentCode?: string;
+    pointsReward?: number;
+  }): DigitalLeaderRecord {
+    const db = this.load();
+    const existing = db.settings.schedule.digitalLeaders ?? [];
+    const record: DigitalLeaderRecord = {
+      id: `dlm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: 'mission',
+      missionTitle: input.missionTitle.trim().slice(0, 90),
+      missionDescription: input.missionDescription.trim().slice(0, 240),
+      assignedClassName: input.assignedClassName || undefined,
+      assignedStudentCode: input.assignedStudentCode || undefined,
+      pointsReward: Math.max(5, Math.min(50, Number(input.pointsReward) || 15)),
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    };
+    const next = [record, ...existing].slice(0, 200);
+    this.persistSchedule({ ...db.settings.schedule, digitalLeaders: next });
+    this.syncExtendedScheduleDoc('digitalLeaders', next);
+    return record;
+  }
+
+  public toggleDigitalLeaderMissionStatus(missionId: string): void {
+    const db = this.load();
+    const existing = db.settings.schedule.digitalLeaders ?? [];
+    const next = existing.map((item) => {
+      if (item.id !== missionId || item.kind !== 'mission') return item;
+      const completing = item.status !== 'completed';
+      return {
+        ...item,
+        status: completing ? ('completed' as const) : ('open' as const),
+        completedAt: completing ? new Date().toISOString() : undefined,
+      };
+    });
+    this.persistSchedule({ ...db.settings.schedule, digitalLeaders: next });
+    this.syncExtendedScheduleDoc('digitalLeaders', next);
+  }
+
+  // ==================== BEBRAS CT, AI TRAINER & DATA LAB PROGRESS ====================
+
+  private ensureBebrasProgress(
+    db: AfLDatabase,
+    studentCode: string
+  ): PupilBebrasProgress {
+    const existing = db.settings.schedule.bebrasProgress?.[studentCode];
+    if (existing) {
+      return {
+        studentCode,
+        solvedPuzzleIds: [...(existing.solvedPuzzleIds ?? [])],
+        attemptsByPuzzleId: { ...(existing.attemptsByPuzzleId ?? {}) },
+        aiMissionsCompleted: [...(existing.aiMissionsCompleted ?? [])],
+        aiBiasDetectiveEarned: Boolean(existing.aiBiasDetectiveEarned),
+        spreadsheetChallengesCompleted: [...(existing.spreadsheetChallengesCompleted ?? [])],
+        databaseQuestsCompleted: [...(existing.databaseQuestsCompleted ?? [])],
+        updatedAt: existing.updatedAt,
+      };
+    }
+    return {
+      studentCode,
+      solvedPuzzleIds: [],
+      attemptsByPuzzleId: {},
+      aiMissionsCompleted: [],
+      aiBiasDetectiveEarned: false,
+      spreadsheetChallengesCompleted: [],
+      databaseQuestsCompleted: [],
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  public recordPupilBebrasAttempt(
+    studentCode: string,
+    puzzleId: string,
+    solved: boolean
+  ): PupilBebrasProgress {
+    const db = this.load();
+    const current = this.ensureBebrasProgress(db, studentCode);
+    current.attemptsByPuzzleId[puzzleId] = (current.attemptsByPuzzleId[puzzleId] ?? 0) + 1;
+    if (solved && !current.solvedPuzzleIds.includes(puzzleId)) {
+      current.solvedPuzzleIds.push(puzzleId);
+    }
+    current.updatedAt = new Date().toISOString();
+    const nextMap = { ...(db.settings.schedule.bebrasProgress ?? {}), [studentCode]: current };
+    this.persistSchedule({ ...db.settings.schedule, bebrasProgress: nextMap });
+    this.syncExtendedScheduleDoc('bebrasProgress', nextMap);
+    return current;
+  }
+
+  public recordPupilAiLabMilestone(
+    studentCode: string,
+    missionId: string,
+    biasDetectiveEarned?: boolean
+  ): PupilBebrasProgress {
+    const db = this.load();
+    const current = this.ensureBebrasProgress(db, studentCode);
+    if (missionId && !current.aiMissionsCompleted.includes(missionId)) {
+      current.aiMissionsCompleted.push(missionId);
+    }
+    if (biasDetectiveEarned) {
+      current.aiBiasDetectiveEarned = true;
+    }
+    current.updatedAt = new Date().toISOString();
+    const nextMap = { ...(db.settings.schedule.bebrasProgress ?? {}), [studentCode]: current };
+    this.persistSchedule({ ...db.settings.schedule, bebrasProgress: nextMap });
+    this.syncExtendedScheduleDoc('bebrasProgress', nextMap);
+    return current;
+  }
+
+  public recordPupilDataLabMilestone(
+    studentCode: string,
+    kind: 'spreadsheet' | 'database',
+    challengeId: string
+  ): PupilBebrasProgress {
+    const db = this.load();
+    const current = this.ensureBebrasProgress(db, studentCode);
+    if (kind === 'spreadsheet') {
+      if (!current.spreadsheetChallengesCompleted.includes(challengeId)) {
+        current.spreadsheetChallengesCompleted.push(challengeId);
+      }
+    } else if (!current.databaseQuestsCompleted.includes(challengeId)) {
+      current.databaseQuestsCompleted.push(challengeId);
+    }
+    current.updatedAt = new Date().toISOString();
+    const nextMap = { ...(db.settings.schedule.bebrasProgress ?? {}), [studentCode]: current };
+    this.persistSchedule({ ...db.settings.schedule, bebrasProgress: nextMap });
+    this.syncExtendedScheduleDoc('bebrasProgress', nextMap);
+    return current;
+  }
+
+  // ==================== CROSS-CURRICULAR COMPUTING MAPS ====================
+
+  public saveUnitCrossCurricularMap(entry: UnitCrossCurricularMap): void {
+    const db = this.load();
+    const nextMap = {
+      ...(db.settings.schedule.crossCurricularMaps ?? {}),
+      [entry.unitId]: entry,
+    };
+    this.persistSchedule({ ...db.settings.schedule, crossCurricularMaps: nextMap });
+    this.syncExtendedScheduleDoc('crossCurricularMaps', nextMap);
+  }
 }
 
 export const dataService = new AfLDataService();
 
+const subscribeAfLStore = (listener: () => void) => dataService.subscribe(listener);
+const getAfLSnapshot = () => dataService.getSnapshot();
+
 export function useAfLDatabase(): AfLDatabase {
-  return useSyncExternalStore(
-    (listener) => dataService.subscribe(listener),
-    () => dataService.getSnapshot(),
-    () => dataService.getSnapshot()
-  );
+  return useSyncExternalStore(subscribeAfLStore, getAfLSnapshot, getAfLSnapshot);
 }
 
 export function useAfLSelector<T>(selector: (db: AfLDatabase) => T): T {
-  return useSyncExternalStore(
-    (listener) => dataService.subscribe(listener),
-    () => selector(dataService.getSnapshot()),
-    () => selector(dataService.getSnapshot())
-  );
+  const getSlice = () => selector(dataService.getSnapshot());
+  return useSyncExternalStore(subscribeAfLStore, getSlice, getSlice);
 }
 
 export function useCloudSyncStatus(): CloudSyncStatus {

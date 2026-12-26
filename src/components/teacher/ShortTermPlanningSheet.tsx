@@ -8,18 +8,27 @@ import {
   RotateCcw,
   Save,
   Sparkles,
+  Upload,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { AcademicCalendarWeek, Lesson, ShortTermPlanData, Unit } from '../../types/afl';
+import type {
+  AcademicCalendarWeek,
+  Lesson,
+  ShortTermPlanData,
+  TermId,
+  Unit,
+} from '../../types/afl';
 import {
   buildHouseStyleFooterHtml,
   buildHouseStyleHeaderHtml,
   buildHouseStyleWatermarkHtml,
 } from '../../utils/ipProtection';
+import type { ParsedPlanImportResult } from '../../utils/planningEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import { toSafeResourceHref } from '../../utils/urlSafety';
 import {
   buildShortTermPlanPageHtml,
   buildTermShortTermPlansPackHtml,
@@ -28,6 +37,7 @@ import {
 } from '../../utils/shortTermPlanGenerator';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import { UniversalResourceUploader } from './UniversalResourceUploader';
 
 export type ResourceQuickActionType =
   | 'slides'
@@ -83,6 +93,7 @@ export function ShortTermPlanningSheet({
   );
 
   const [isEditing, setIsEditing] = useState(false);
+  const [showUploader, setShowUploader] = useState(false);
   const [draft, setDraft] = useState<ShortTermPlanData>(generated.data);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -107,6 +118,13 @@ export function ShortTermPlanningSheet({
     setIsEditing(false);
     setSavedNotice('Restored automatically generated plan from lesson resources.');
     window.setTimeout(() => setSavedNotice(null), 2600);
+  };
+
+  const handleApplyParsedStp = (parsed: ParsedPlanImportResult) => {
+    if (!parsed.stpPatch) return;
+    dataService.saveShortTermPlanOverride(lesson.id, parsed.stpPatch);
+    setSavedNotice(parsed.summary);
+    window.setTimeout(() => setSavedNotice(null), 3200);
   };
 
   const handlePrintWeek = () => {
@@ -267,6 +285,15 @@ export function ShortTermPlanningSheet({
             </button>
           )}
 
+          <button
+            type="button"
+            onClick={() => setShowUploader((v) => !v)}
+            className="studio-btn-secondary text-xs px-3 py-1.5"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            {showUploader ? 'Hide Uploader' : 'Upload STP / Resource'}
+          </button>
+
           <a
             href={OFFICIAL_TEMPLATE_PDF_URL}
             target="_blank"
@@ -279,6 +306,25 @@ export function ShortTermPlanningSheet({
           </a>
         </div>
       </div>
+
+      {showUploader && (
+        <div className="no-print">
+          <UniversalResourceUploader
+            teacherName={teacherProfile.displayName}
+            defaultPlanLevel="stp"
+            defaultScope="lesson"
+            defaultYearGroup={unit.yearGroup}
+            defaultTerm={unit.term as TermId}
+            defaultUnitId={unit.id}
+            defaultLessonId={lesson.id}
+            defaultVisibleToPupils={false}
+            compact
+            heading={`Upload Short Term Plan or Lesson Resource (Lesson ${lesson.lessonNumber}: ${lesson.title})`}
+            subtitle="Attach slides, worksheets, videos, Scratch/micro:bit files, or import a CSV/JSON/TXT lesson plan directly into this STP."
+            onApplyParsedPlan={handleApplyParsedStp}
+          />
+        </div>
+      )}
 
       {savedNotice && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900 no-print">
@@ -564,11 +610,12 @@ export function ShortTermPlanningSheet({
                     Launch This Week’s Generated Resources Directly:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
-                    {generated.resourceInventory.map((res) =>
-                      res.actionType === 'external' && res.url ? (
+                    {generated.resourceInventory.map((res) => {
+                      const safeHref = res.actionType === 'external' ? toSafeResourceHref(res.url) : null;
+                      return res.actionType === 'external' && safeHref ? (
                         <a
                           key={res.id}
-                          href={res.url}
+                          href={safeHref}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#1A3DA0] hover:bg-[#DCE6FF] transition-colors"
@@ -585,8 +632,8 @@ export function ShortTermPlanningSheet({
                         >
                           <span>{res.label}</span>
                         </button>
-                      )
-                    )}
+                      );
+                    })}
                   </div>
                 </div>
               )}

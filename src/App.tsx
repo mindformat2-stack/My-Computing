@@ -9,6 +9,7 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
 import { StageReveal } from './components/shared/MotionPrimitives';
+import { OfflineStatusBanner } from './components/shared/OfflineStatusBanner';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
 import { useAppRouter } from './hooks/useAppRouter';
 import { usePlatformSoundEffects } from './hooks/usePlatformSoundEffects';
@@ -17,6 +18,9 @@ import { useActivePupil } from './services/domain';
 
 const PupilPortal = lazy(() =>
   import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }))
+);
+const ParentPortalView = lazy(() =>
+  import('./components/parent/ParentPortalView').then((m) => ({ default: m.ParentPortalView }))
 );
 const TeacherCommandCentre = lazy(() =>
   import('./components/teacher/TeacherCommandCentre').then((m) => ({
@@ -38,18 +42,26 @@ export default function App() {
     route,
     lockMessage,
     loginPupil,
+    loginParent,
     loginTeacher,
     previewPupilFromTeacher,
     returnToTeacher,
     logout,
   } = useAppRouter();
 
-  const activePupil = useActivePupil(route.kind === 'pupil' ? route.studentCode : null);
+  const activePupil = useActivePupil(
+    route.kind === 'pupil' || route.kind === 'parent' ? route.studentCode : null
+  );
 
   const preferReducedMotion = Boolean(activePupil?.profile?.accessibility?.reducedMotion);
   const preferHighContrast = Boolean(activePupil?.profile?.accessibility?.highContrast);
 
-  const stageKey = route.kind === 'pupil' ? `pupil-${route.studentCode}` : route.kind;
+  const stageKey =
+    route.kind === 'pupil'
+      ? `pupil-${route.studentCode}`
+      : route.kind === 'parent'
+        ? `parent-${route.studentCode}`
+        : route.kind;
 
   useScrollToTop([stageKey]);
   usePlatformSoundEffects();
@@ -66,6 +78,14 @@ export default function App() {
               previewPupilFromTeacher(student, route.role, route.staffAccount)
             }
           />
+        </Suspense>
+      );
+    }
+
+    if (route.kind === 'parent' && activePupil) {
+      return (
+        <Suspense fallback={LOADING_FALLBACK}>
+          <ParentPortalView student={activePupil} onExit={() => logout()} />
         </Suspense>
       );
     }
@@ -95,6 +115,7 @@ export default function App() {
       <LoginScreen
         lockMessage={lockMessage}
         onPupilLogin={loginPupil}
+        onParentLogin={loginParent}
         onTeacherLogin={loginTeacher}
       />
     );
@@ -111,6 +132,7 @@ export default function App() {
             reducedMotion={preferReducedMotion}
             highContrast={preferHighContrast}
           />
+          <OfflineStatusBanner />
           <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
         </div>
       </ErrorBoundary>

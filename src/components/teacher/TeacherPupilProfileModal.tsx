@@ -51,6 +51,7 @@ import {
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { PrismSelect } from '../shared/PrismSelect';
+import { printPupilComputingYearbook } from '../../utils/yearbookPdfEngine';
 
 type ProfileTabId = 'overview' | 'lessons' | 'communicate' | 'report';
 
@@ -1887,6 +1888,14 @@ export function TeacherPupilProfileModal({
                           Copy Comment
                         </>
                       )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => printPupilComputingYearbook(db, student)}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Yearbook PDF
                     </button>
                     <button
                       type="button"

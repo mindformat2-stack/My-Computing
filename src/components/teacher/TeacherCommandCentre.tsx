@@ -20,9 +20,11 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { useTeacherClassroomLiveAlerts } from '../../hooks/useLiveClassroomStream';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { useScrollToTop } from '../../hooks/useScrollToTop';
-import { dataService, useAfLDatabase, useCloudSyncStatus } from '../../services/dataService';
+import { apiClient } from '../../services/apiClient';
+import { dataService, useAfLDatabase } from '../../services/dataService';
 import {
   useUnreadTeacherInboxCount,
   useUnreadTeacherNoticesCount,
@@ -40,6 +42,8 @@ import {
   SchoolBrandMark,
 } from '../shared/SchoolBrandMark';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
+import { PWAInstallButton } from '../shared/PWAInstallButton';
+import type { KpiPanelView } from './KpiAndActionPlanTab';
 import { LiveLessonCountdownBar } from './LiveLessonCountdownBar';
 import {
   LuxuryClassroomTimerPanel,
@@ -49,6 +53,7 @@ import {
 import type { ResourcesLibraryFilterPreset } from './ResourcesLibraryTab';
 import { TeacherAutoLockBadge } from './TeacherAutoLockBadge';
 import { TeacherCommandPalette } from './TeacherCommandPalette';
+import type { ControlPanelSection } from './TeacherControlsAndLogsTab';
 import {
   TeacherMessagesModal,
   TeacherNotificationsModal,
@@ -284,7 +289,6 @@ export function TeacherCommandCentre({
   onPreviewPupil,
 }: TeacherCommandCentreProps) {
   const db = useAfLDatabase();
-  const cloudSync = useCloudSyncStatus();
   const isAdmin = isAdminRole(role);
   const allowedTabsForRole = useMemo<Set<TeacherTab>>(() => getAllowedTabsForRole(role), [role]);
   const [activeTab, setActiveTabState] = useState<TeacherTab>(() => {
@@ -293,15 +297,28 @@ export function TeacherCommandCentre({
     if (fromHash && allowed.has(fromHash)) return fromHash;
     return getDefaultTabForRole(role);
   });
+  const [controlsSection, setControlsSection] = useState<ControlPanelSection>('controls');
+  const [kpiView, setKpiView] = useState<KpiPanelView>('kpis');
   const isPoppingHistoryRef = useRef(false);
   const [quickActionToast, setQuickActionToast] = useState<string | null>(null);
   const [quickSyncBusy, setQuickSyncBusy] = useState(false);
   const [quickBackupBusy, setQuickBackupBusy] = useState(false);
 
-  // Keep server-side PIN & staff directory warm across restarts when an Admin opens the dashboard
+  // Enable admin/enterprise Firestore subcollection listeners lazily once staff dashboard mounts,
+  // hydrate the shared school workspace ID for colleagues, and keep server PIN hashes warm.
   useEffect(() => {
-    if (!isAdmin) return;
-    dataService.syncPinsToServer();
+    dataService.enableAdminCloudListeners();
+    void apiClient
+      .fetchStaffWorkspace()
+      .then((res) => {
+        if (res.ok && res.data?.schoolWorkspaceId) {
+          dataService.setSchoolWorkspaceUid(res.data.schoolWorkspaceId);
+        }
+      })
+      .catch(() => null);
+    if (isAdmin) {
+      dataService.syncPinsToServer();
+    }
   }, [isAdmin]);
 
   // Automatically hydrate the authenticated private school roster (483 KS2 pupils) on mount
@@ -323,6 +340,19 @@ export function TeacherCommandCentre({
     setQuickActionToast(msg);
     window.setTimeout(() => setQuickActionToast(null), 3800);
   }, []);
+
+  const handleLiveSilentHand = useCallback(
+    (alert: { studentName: string; className: string }) => {
+      flashQuickToast(
+        `Silent Hand Raised: ${alert.studentName}${alert.className ? ` (${alert.className})` : ''} needs help!`
+      );
+    },
+    [flashQuickToast]
+  );
+
+  useTeacherClassroomLiveAlerts(true, {
+    onSilentHand: handleLiveSilentHand,
+  });
 
   const setActiveTab = useCallback(
     (next: TeacherTab) => {
@@ -780,6 +810,8 @@ export function TeacherCommandCentre({
           <span>{projectorMode ? 'Exit Projector' : 'Projector Mode'}</span>
         </button>
 
+        <PWAInstallButton compact={compact} className="w-full" />
+
         <button
           type="button"
           onClick={() => onExit()}
@@ -795,6 +827,9 @@ export function TeacherCommandCentre({
 
   return (
     <div className="min-h-screen atelier-canvas flex text-[#111827] overflow-x-hidden">
+      <a href="#teacher-main-content" className="skip-to-content">
+        Skip to main content
+      </a>
       {/* Desktop Collapsible Left Sidebar */}
       {!projectorMode && (
         <aside
@@ -847,18 +882,9 @@ export function TeacherCommandCentre({
                 </div>
               ) : (
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
-                    <span>{currentTabMeta.group}</span>
-                    <span
-                      className={`hidden sm:inline-flex items-center rounded px-1.5 py-0.2 font-mono text-[9.5px] ${
-                        cloudSync.connected
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                          : 'bg-slate-100 text-slate-600 border border-slate-200'
-                      }`}
-                    >
-                      {cloudSync.connected ? '● Synced' : '● Local'}
-                    </span>
-                  </div>
+                  <p className="text-xs font-bold text-[#2554D4] leading-tight">
+                    {currentTabMeta.group}
+                  </p>
                   <h1 className="font-display text-sm sm:text-base font-black text-[#111827] truncate leading-tight">
                     {currentTabMeta.title}
                   </h1>
@@ -866,7 +892,7 @@ export function TeacherCommandCentre({
               )}
             </div>
 
-            {/* Right: Clean Labelled Header Actions (Compact icon buttons on mobile) */}
+            {/* Right: Clean Labelled Header Actions (44px WCAG touch targets) */}
             <div className="flex shrink-0 items-center gap-1.5">
               {!projectorMode && (
                 <>
@@ -876,11 +902,11 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowCommandPalette(true);
                     }}
-                    className="studio-btn-secondary min-h-[38px] min-w-[38px] sm:min-h-[40px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
+                    className="studio-btn-secondary min-h-[44px] min-w-[44px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
                     title="Quick Search (⌘K)"
                     aria-label="Search students, lessons, and settings"
                   >
-                    <Search className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                    <Search className="h-4 w-4 shrink-0 text-[#2554D4]" />
                     <span className="hidden md:inline">Search</span>
                   </button>
 
@@ -895,14 +921,14 @@ export function TeacherCommandCentre({
                         setShowNotificationsModal(true);
                       }
                     }}
-                    className="relative studio-btn-secondary min-h-[38px] min-w-[38px] sm:min-h-[40px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
+                    className="relative studio-btn-secondary min-h-[44px] min-w-[44px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
                     title="Messages & Notices"
                     aria-label="Open Inbox"
                   >
-                    <Inbox className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                    <Inbox className="h-4 w-4 shrink-0 text-[#2554D4]" />
                     <span className="hidden md:inline">Inbox</span>
                     {combinedUnreadInbox > 0 && (
-                      <span className="inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full bg-[#E04E32] px-1 font-mono text-[10px] font-extrabold text-white">
+                      <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-[#E04E32] px-1 font-mono text-xs font-extrabold text-white">
                         {combinedUnreadInbox}
                       </span>
                     )}
@@ -914,10 +940,10 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowTimerModal(true);
                     }}
-                    className="studio-btn-secondary min-h-[38px] min-w-[38px] sm:min-h-[40px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
+                    className="studio-btn-secondary min-h-[44px] min-w-[44px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
                     title="Classroom Timer"
                   >
-                    <Timer className="h-3.5 w-3.5 shrink-0 text-[#111827]" />
+                    <Timer className="h-4 w-4 shrink-0 text-[#111827]" />
                     <span className="hidden md:inline font-mono tabular-nums">
                       {classroomTimer.isRunning ? classroomTimer.formattedClock : 'Timer'}
                     </span>
@@ -938,15 +964,15 @@ export function TeacherCommandCentre({
               <button
                 type="button"
                 onClick={handleToggleProjector}
-                className={`${projectorMode ? 'inline-flex' : 'hidden sm:inline-flex'} min-h-[40px] px-3 text-xs whitespace-nowrap ${
+                className={`${projectorMode ? 'inline-flex' : 'hidden sm:inline-flex'} min-h-[44px] px-3 text-xs whitespace-nowrap ${
                   projectorMode ? 'studio-btn-primary' : 'studio-btn-secondary'
                 }`}
                 title={projectorMode ? 'Exit Projector Mode' : 'Open Projector Mode'}
               >
                 {projectorMode ? (
-                  <EyeOff className="h-3.5 w-3.5 shrink-0" />
+                  <EyeOff className="h-4 w-4 shrink-0" />
                 ) : (
-                  <Monitor className="h-3.5 w-3.5 shrink-0" />
+                  <Monitor className="h-4 w-4 shrink-0" />
                 )}
                 <span className="hidden md:inline">
                   {projectorMode ? 'Exit Board' : 'Projector'}
@@ -966,7 +992,7 @@ export function TeacherCommandCentre({
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`min-h-[34px] rounded-lg px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                         active
                           ? 'bg-[#2554D4] text-white shadow-2xs'
                           : 'text-slate-700 hover:bg-white hover:text-[#111827]'
@@ -981,7 +1007,7 @@ export function TeacherCommandCentre({
                     <button
                       type="button"
                       onClick={openSettingsModal}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#2554D4]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#2554D4]"
                     >
                       <Settings className="h-3.5 w-3.5 text-[#2554D4]" />
                       <span>Staff, Calendar &amp; PINs</span>
@@ -992,7 +1018,7 @@ export function TeacherCommandCentre({
                         closeAllModals();
                         setShowBrandStudio(true);
                       }}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#0F8B6D]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#0F8B6D]"
                     >
                       <Palette className="h-3.5 w-3.5 text-[#0F8B6D]" />
                       <span>House Style</span>
@@ -1003,7 +1029,7 @@ export function TeacherCommandCentre({
                         closeAllModals();
                         setShowAgentDrawer(true);
                       }}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
                     >
                       <Bot className="h-3.5 w-3.5 text-[#2554D4]" />
                       <span>Assistant</span>
@@ -1016,7 +1042,7 @@ export function TeacherCommandCentre({
         </header>
 
         {/* Full-Width Main Workspace */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 pb-24 sm:px-6 lg:py-5 lg:pb-6 min-w-0">
+        <main id="teacher-main-content" className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 pb-24 sm:px-6 lg:py-5 lg:pb-6 min-w-0">
           {quickActionToast && (
             <div
               role="status"
@@ -1154,6 +1180,7 @@ export function TeacherCommandCentre({
                 <TeacherControlsAndLogsTab
                   actorName={activeTeacherName}
                   isAdmin={isAdmin}
+                  initialSection={controlsSection}
                   onNavigateTab={(tabId) => {
                     if (ALL_TEACHER_TABS.includes(tabId as TeacherTab)) {
                       setActiveTab(tabId as TeacherTab);
@@ -1177,6 +1204,7 @@ export function TeacherCommandCentre({
                   teacherName={activeTeacherName}
                   isAdmin={isAdmin}
                   assignedClasses={assignedClasses}
+                  initialView={kpiView}
                 />
               )}
               {activeTab === 'slt' && <SltReportsTab />}
@@ -1302,6 +1330,30 @@ export function TeacherCommandCentre({
         }}
         onToggleProjector={handleToggleProjector}
         onOpenSettings={isAdmin ? openSettingsModal : undefined}
+        onOpenControlsSection={
+          allowedTabsForRole.has('controls')
+            ? (section) => {
+                setControlsSection(section);
+                setActiveTab('controls');
+              }
+            : undefined
+        }
+        onOpenKpiView={
+          allowedTabsForRole.has('kpis-action')
+            ? (view) => {
+                setKpiView(view);
+                setActiveTab('kpis-action');
+              }
+            : undefined
+        }
+        onJumpToUnit={
+          allowedTabsForRole.has('planning')
+            ? (params) => {
+                setPlanningJump({ ...params, nonce: Date.now() });
+                setActiveTab('planning');
+              }
+            : undefined
+        }
       />
 
       {/* Staff Assistant Chat & Autonomous Maintenance Agents Drawer */}
@@ -1320,7 +1372,7 @@ export function TeacherCommandCentre({
       {!projectorMode && (
         <nav
           aria-label="Mobile teacher navigation"
-          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(15,23,42,0.06)] no-print"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)] no-print"
         >
           <div className="grid grid-cols-5">
             {(
@@ -1364,7 +1416,7 @@ export function TeacherCommandCentre({
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold transition-colors ${
+                    className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-extrabold transition-colors ${
                       item.match ? 'text-[#2554D4]' : 'text-slate-600 hover:text-[#111827]'
                     }`}
                   >
@@ -1377,7 +1429,7 @@ export function TeacherCommandCentre({
                     </span>
                     <span className="leading-none">{item.label}</span>
                     {'badge' in item && item.badge > 0 && (
-                      <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#E04E32] px-1 font-mono text-[9px] font-extrabold text-white">
+                      <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-md bg-[#E04E32] px-1 font-mono text-xs font-extrabold text-white">
                         {item.badge}
                       </span>
                     )}
@@ -1388,7 +1440,7 @@ export function TeacherCommandCentre({
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[10px] font-extrabold text-slate-600 hover:text-[#111827]"
+              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-extrabold text-slate-600 hover:text-[#111827]"
               aria-label="Open full teacher menu"
             >
               <span className="inline-flex h-7 w-10 items-center justify-center rounded-xl">

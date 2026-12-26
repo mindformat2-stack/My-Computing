@@ -46,6 +46,7 @@ import {
   LiveLabCockpitPanel,
   MarkingGalleryAndGroupsPanel,
 } from './LiveLabCockpitAndMarking';
+import { SpeedMarkingWorkbench } from './SpeedMarkingWorkbench';
 import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: Array<'All Years' | YearGroup> = [
@@ -81,7 +82,9 @@ export function HeatmapTab({
   const [anonymiseReflections, setAnonymiseReflections] = useState(false);
   const [sentAidCode, setSentAidCode] = useState<string | null>(null);
   const [sortByPriority, setSortByPriority] = useState(true);
-  const [teacherViewMode, setTeacherViewMode] = useState<'grid' | 'cockpit' | 'marking'>('grid');
+  const [teacherViewMode, setTeacherViewMode] = useState<
+    'grid' | 'speed-mark' | 'cockpit' | 'marking'
+  >('grid');
   const [projectorTool, setProjectorTool] = useState<
     'resources' | 'spotlight' | 'steps-vocab' | 'poll' | 'houses'
   >('resources');
@@ -420,7 +423,7 @@ export function HeatmapTab({
                 {
                   id: 'red',
                   label: 'Eyes on Board',
-                  dot: 'bg-[#FFF1EE]0',
+                  dot: 'bg-[#E04E32]',
                   active: 'bg-[#E04E32] text-white shadow-xs',
                 },
               ] as const
@@ -503,7 +506,7 @@ export function HeatmapTab({
         <div className="rounded-2xl border border-red-300 bg-[#FFF1EE] p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FFF1EE]0 text-white animate-pulse shadow-xs">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E04E32] text-white shadow-xs">
                 <Hand className="h-4 w-4" />
               </div>
               <div>
@@ -523,7 +526,7 @@ export function HeatmapTab({
                 key={item.studentCode}
                 className="flex items-center gap-3 rounded-xl border border-red-200 bg-white px-3.5 py-2 shadow-xs"
               >
-                <span className="h-2.5 w-2.5 rounded-full bg-[#FFF1EE]0 animate-pulse shrink-0" />
+                <span className="h-2.5 w-2.5 rounded-full bg-[#E04E32] shrink-0" />
                 <div className="text-sm">
                   <button
                     type="button"
@@ -821,6 +824,7 @@ export function HeatmapTab({
               {(
                 [
                   { id: 'grid' as const, label: 'AfL Heatmap Grid' },
+                  { id: 'speed-mark' as const, label: 'Speed-Marking Workbench' },
                   { id: 'cockpit' as const, label: '1-Screen Lab Cockpit' },
                   {
                     id: 'marking' as const,
@@ -853,6 +857,16 @@ export function HeatmapTab({
               {selectedClass} · {classAggregates.presentCount} present · {classAggregates.overallGreenPct}% Green
             </span>
           </div>
+
+          {teacherViewMode === 'speed-mark' && (
+            <SpeedMarkingWorkbench
+              selectedClass={selectedClass}
+              activeUnit={activeUnit}
+              activeLesson={activeLesson}
+              classPupils={displayedPupils}
+              onOpenStudentProfile={onOpenStudentProfile}
+            />
+          )}
 
           {teacherViewMode === 'cockpit' && (
             <LiveLabCockpitPanel
@@ -972,7 +986,7 @@ export function HeatmapTab({
                             <button
                               type="button"
                               onClick={() => onOpenStudentProfile?.(pupil.code, activeLesson.id)}
-                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#FFF1EE]0 text-white animate-pulse shrink-0 hover:bg-[#E04E32]"
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#E04E32] text-white animate-pulse shrink-0 hover:bg-[#E04E32]"
                               title="Silent Hand raised — click to open pupil profile"
                             >
                               <Hand className="h-3 w-3" />
@@ -1590,7 +1604,7 @@ function HeatmapRagCell({
   }
 
   const map = {
-    red: { cls: 'bg-[#FFF1EE]0 text-white', symbol: '?', title: 'Red — Needs help' },
+    red: { cls: 'bg-[#E04E32] text-white', symbol: '?', title: 'Red — Needs help' },
     amber: { cls: 'bg-amber-400 text-slate-950', symbol: '~', title: 'Amber — Getting there' },
     green: { cls: 'bg-emerald-500 text-white', symbol: '✓', title: 'Green — Got it' },
   }[rating];
