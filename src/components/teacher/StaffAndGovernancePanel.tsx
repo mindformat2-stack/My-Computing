@@ -9,7 +9,6 @@ import {
   FolderCog,
   Moon,
   Plus,
-  RefreshCw,
   RotateCcw,
   Shield,
   ShieldCheck,
@@ -71,7 +70,6 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [backingUp, setBackingUp] = useState(false);
-  const [syncingNow, setSyncingNow] = useState(false);
 
   // School Drive Config State (pre-linked to dedicated MyComputing Official Archive)
   const [folderIdInput, setFolderIdInput] = useState(
@@ -564,7 +562,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B6650]">
               <FolderCog className="h-4 w-4" />
-              Dedicated Google Drive Archive, Backup &amp; Synchronisation
+              Dedicated Google Drive Archive &amp; Backup
             </div>
             <a
               href={DEDICATED_GOOGLE_DRIVE_ROOT_URL}
@@ -597,24 +595,6 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
             >
               <CloudUpload className="h-3.5 w-3.5" />
               {backingUp ? 'Backing Up to Drive…' : 'Backup Whole Website to Google Drive'}
-            </button>
-
-            <button
-              type="button"
-              disabled={syncingNow}
-              onClick={async () => {
-                setSyncingNow(true);
-                try {
-                  const res = await dataService.synchroniseWebsiteNow(actorName);
-                  flashNotice(res.message);
-                } finally {
-                  setSyncingNow(false);
-                }
-              }}
-              className="studio-btn-primary text-xs px-3.5 py-2 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
-              {syncingNow ? 'Synchronising…' : 'Synchronise Website'}
             </button>
           </div>
 

@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
         'Something went wrong while updating your Computing session. Your local progress remains safely saved.';
       if (this.state.message.includes('Missing or insufficient permissions')) {
         friendlyDetail =
-          'Cloud sync permission check paused. Sign in with your verified teacher Google account in Teacher Settings or continue using local classroom mode.';
+          'Your teacher session needs a quick refresh. Please reload or sign in again with your verified school Google account.';
       }
 
       return (

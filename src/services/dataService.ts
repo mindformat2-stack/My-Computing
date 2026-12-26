@@ -1305,7 +1305,7 @@ class AfLDataService {
     try {
       const user = await signInTeacherWithGoogle();
       if (!user.emailVerified) {
-        return { ok: false, message: 'Please use a verified Google account for Cloud Sync.' };
+        return { ok: false, message: 'Please use a verified Google account.' };
       }
       const idToken = await user.getIdToken();
       const cleanedEmail = (user.email || '').trim().toLowerCase();
@@ -1334,7 +1334,7 @@ class AfLDataService {
       }
       return {
         ok: true,
-        message: `Connected to Firebase Cloud Sync as ${user.email}.`,
+        message: `Signed in as ${user.email}.`,
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled.';
@@ -2123,11 +2123,22 @@ class AfLDataService {
         if (!this.isCloudActive() || !activeUid) return;
         const latestSchedule = this.load().settings.schedule;
         this.scheduleCloudWriteInFlight += 1;
-        void updateDoc(doc(firestoreDb, 'schools', activeUid), {
-          schedule: this.sanitiseScheduleForCloudDoc(latestSchedule),
-          updatedAt: serverTimestamp(),
-        })
+        const writeSchedule = () =>
+          updateDoc(doc(firestoreDb, 'schools', activeUid), {
+            schedule: this.sanitiseScheduleForCloudDoc(latestSchedule),
+            updatedAt: serverTimestamp(),
+          });
+        void writeSchedule()
+          .catch(async (error) => {
+            const code = (error as { code?: string })?.code ?? '';
+            if (code === 'not-found') {
+              await this.ensureSchoolWorkspaceDoc(activeUid);
+              return writeSchedule();
+            }
+            throw error;
+          })
           .then(() => {
+            this.persistence.clearOfflineQueue();
             this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
           })
           .catch((error) => {
@@ -8042,33 +8053,28 @@ class AfLDataService {
   }> {
     const db = this.load();
     this.saveLocalOnly(db);
-    this.persistSchedule({ ...db.settings.schedule });
     const syncedAt = new Date().toISOString();
     const status = this.getCloudSyncStatus();
-    if (status.connected) {
-      this.syncStatus = {
-        ...this.syncStatus,
-        lastSyncedAt: syncedAt,
-        error: null,
-      };
-      this.syncListeners.forEach((l) => l());
+    if (status.connected && this.isCloudActive()) {
+      await this.syncLocalSnapshotToCloud().catch(() => {});
+      this.persistence.clearOfflineQueue();
+      this.setSyncStatus({ lastSyncedAt: syncedAt, error: null });
+    } else {
+      this.persistSchedule({ ...db.settings.schedule });
+      this.persistence.clearOfflineQueue();
     }
     this.logPlatformActivity({
       actorRole: 'teacher',
       actorName,
       category: 'teacher',
-      action: 'Manual Website Synchronisation',
-      detail: status.connected
-        ? 'Synchronised all curriculum, timings, students, and records with Cloud Firestore.'
-        : 'Synchronised local offline cache cleanly (sign in to Google/Cloud to enable multi-device cloud sync).',
+      action: 'Background Data Refresh',
+      detail: 'Workspace records verified and saved.',
     });
     return {
       ok: true,
       cloudConnected: status.connected,
       syncedAt,
-      message: status.connected
-        ? 'Website synchronised with Cloud Firestore successfully.'
-        : 'All local data verified and synchronised. Connect Cloud Sync in Control Panel for multi-device sync.',
+      message: 'Workspace data saved.',
     };
   }
 

@@ -241,7 +241,7 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
   controls: {
     group: 'Settings',
     title: 'Control Panel',
-    subtitle: 'Website controls, Google Drive backups, sync, and safety settings',
+    subtitle: 'Website controls, Google Drive backups, and safety settings',
   },
   profile: {
     group: 'Account',

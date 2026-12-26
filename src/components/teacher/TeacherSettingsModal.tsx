@@ -1,7 +1,5 @@
 import {
   Clock,
-  Cloud,
-  CloudOff,
   Download,
   Eye,
   EyeOff,
@@ -9,6 +7,7 @@ import {
   RotateCcw,
   ShieldCheck,
   Upload,
+  UserCheck,
 } from 'lucide-react';
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from 'react';
 import { dataService, useCloudSyncStatus } from '../../services/dataService';
@@ -102,7 +101,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
     window.setTimeout(() => setPinSavedMsg(null), 3000);
   };
 
-  const handleConnectCloud = async () => {
+  const handleConnectAccount = async () => {
     setCloudBusy(true);
     setCloudMsg(null);
     const res = await dataService.connectGoogleCloudSync();
@@ -110,21 +109,13 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
     setCloudMsg({ ok: res.ok, text: res.message });
   };
 
-  const handleSyncToCloud = async () => {
-    setCloudBusy(true);
-    setCloudMsg(null);
-    const res = await dataService.syncLocalSnapshotToCloud();
-    setCloudBusy(false);
-    setCloudMsg({ ok: res.ok, text: res.message });
-  };
-
-  const handleDisconnectCloud = async () => {
+  const handleDisconnectAccount = async () => {
     setCloudBusy(true);
     await dataService.disconnectGoogleCloudSync();
     setCloudBusy(false);
     setCloudMsg({
       ok: true,
-      text: 'Signed out of Firebase Cloud Sync. Local-first cache remains active.',
+      text: 'Signed out of Google account.',
     });
   };
 
@@ -174,82 +165,46 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
     <Dialog
       open={open}
       onClose={onClose}
-      title="Settings, Cloud Sync & Backup"
+      title="Teacher Settings & Backup"
       subtitle={`${SCHOOL_INFO.teacherName} · ${SCHOOL_INFO.shortSchoolName}`}
       ariaLabel="Teacher Settings"
       size="lg"
     >
-      {/* 1. Firebase Cloud Sync */}
+      {/* 1. Teacher Google Account */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-            {cloudSync.connected ? (
-              <Cloud className="h-4 w-4 text-emerald-600" />
-            ) : (
-              <CloudOff className="h-4 w-4 text-slate-500" />
-            )}
-            <span>Firebase Cross-Device Cloud Sync</span>
-          </div>
-          <span
-            className={`rounded-lg px-2 py-0.5 text-[11px] font-semibold ${
-              cloudSync.connected
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                : 'bg-slate-100 text-slate-600 border border-slate-200'
-            }`}
-          >
-            {cloudSync.connected ? 'Connected' : 'Local-First Mode'}
-          </span>
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <UserCheck className="h-4 w-4 text-[#2554D4]" />
+          <span>Teacher Google Account</span>
         </div>
 
         <p className="text-xs leading-relaxed text-slate-500">
-          Your classroom data saves instantly to this browser for zero-latency lab lessons. Connect
-          your verified Google account to sync all classes, assessments, and SLT reports live across
-          devices via Firebase Firestore.
+          Sign in with your verified school Google account to access your teacher workspace across
+          classroom devices.
         </p>
 
         {cloudSync.connected ? (
-          <div className="studio-panel p-4 space-y-3">
+          <div className="studio-panel p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="text-xs text-slate-700">
               Signed in as <strong className="text-slate-900">{cloudSync.userEmail}</strong>
-              {cloudSync.lastSyncedAt && (
-                <span className="ml-2 text-slate-500">
-                  · Last synced{' '}
-                  {new Date(cloudSync.lastSyncedAt).toLocaleTimeString('en-GB', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
-                </span>
-              )}
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                disabled={cloudBusy}
-                onClick={handleSyncToCloud}
-                className="studio-btn-primary text-xs px-3.5 py-2"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${cloudBusy ? 'animate-spin' : ''}`} />
-                Sync Local Snapshot to Cloud
-              </button>
-              <button
-                type="button"
-                disabled={cloudBusy}
-                onClick={handleDisconnectCloud}
-                className="studio-btn-secondary text-xs px-3.5 py-2"
-              >
-                Sign Out of Cloud
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={cloudBusy}
+              onClick={handleDisconnectAccount}
+              className="studio-btn-secondary text-xs px-3.5 py-2"
+            >
+              Sign Out
+            </button>
           </div>
         ) : (
           <button
             type="button"
             disabled={cloudBusy}
-            onClick={handleConnectCloud}
+            onClick={handleConnectAccount}
             className="studio-btn-primary text-xs px-4 py-2.5"
           >
-            <Cloud className="h-3.5 w-3.5" />
-            {cloudBusy ? 'Connecting…' : 'Sign In with Google to Enable Cloud Sync'}
+            <UserCheck className="h-3.5 w-3.5" />
+            {cloudBusy ? 'Signing in…' : 'Sign In with Google'}
           </button>
         )}
 

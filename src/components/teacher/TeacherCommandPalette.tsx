@@ -136,7 +136,7 @@ export function TeacherCommandPalette({
       items.push({
         id: 'ctrl-settings',
         group: 'Instant Lab Controls',
-        label: 'Open Settings, Cloud Sync, PINs & Backup',
+        label: 'Open Settings, PINs & Backup',
         hint: 'Admin',
         onRun: () => {
           onClose();

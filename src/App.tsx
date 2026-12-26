@@ -9,7 +9,6 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
 import { StageReveal } from './components/shared/MotionPrimitives';
-import { OfflineStatusBanner } from './components/shared/OfflineStatusBanner';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
 import { useAppRouter } from './hooks/useAppRouter';
 import { usePlatformSoundEffects } from './hooks/usePlatformSoundEffects';
@@ -132,7 +131,6 @@ export default function App() {
             reducedMotion={preferReducedMotion}
             highContrast={preferHighContrast}
           />
-          <OfflineStatusBanner />
           <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
         </div>
       </ErrorBoundary>

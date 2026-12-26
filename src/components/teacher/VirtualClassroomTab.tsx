@@ -347,11 +347,6 @@ export function VirtualClassroomTab() {
                   <Radio className={`h-3.5 w-3.5 ${session?.active ? 'animate-pulse' : ''}`} />
                   {session?.active ? 'Virtual Classroom LIVE' : 'Virtual Classroom Offline'}
                 </span>
-                {session?.active && (
-                  <span className="text-xs font-bold text-[#0B6650]">
-                    Syncing live via Firebase &amp; local session
-                  </span>
-                )}
               </div>
               <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
                 Online Teaching &amp; Live Activity Pusher

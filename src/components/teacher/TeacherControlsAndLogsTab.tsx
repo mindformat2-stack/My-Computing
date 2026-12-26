@@ -13,7 +13,6 @@ import {
   Lock,
   Palette,
   Pin,
-  RefreshCw,
   RotateCcw,
   Search,
   Settings,
@@ -193,7 +192,6 @@ export function TeacherControlsAndLogsTab({
   const [draftTeacherName, setDraftTeacherName] = useState(teacherProfile.displayName);
   const [draftRoleTitle, setDraftRoleTitle] = useState(teacherProfile.roleTitle);
   const [customiserNotice, setCustomiserNotice] = useState<string | null>(null);
-  const [syncBusy, setSyncBusy] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
 
   useEffect(() => {
@@ -213,16 +211,6 @@ export function TeacherControlsAndLogsTab({
       roleTitle: draftRoleTitle.trim() || teacherProfile.roleTitle,
     });
     flashCustomiserNotice('Saved school teacher display name & role title across the website.');
-  };
-
-  const handleSyncWebsiteNow = async () => {
-    setSyncBusy(true);
-    try {
-      const res = await dataService.synchroniseWebsiteNow(actorName);
-      flashCustomiserNotice(res.message);
-    } finally {
-      setSyncBusy(false);
-    }
   };
 
   const handleBackupWholeSite = async () => {
@@ -475,20 +463,11 @@ export function TeacherControlsAndLogsTab({
                 Control Panel — Full Website Management
               </h1>
               <p className="text-xs sm:text-sm text-[#475467]">
-                Edit school settings, timings, terms, staff permissions, student controls, Google Drive backups, and live sync from one place.
+                Edit school settings, timings, terms, staff permissions, student controls, and Google Drive backups from one place.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-            <button
-              type="button"
-              disabled={syncBusy}
-              onClick={handleSyncWebsiteNow}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncBusy ? 'animate-spin' : ''}`} />
-              <span>{syncBusy ? 'Synchronising…' : 'Synchronise Website'}</span>
-            </button>
             <button
               type="button"
               disabled={backupBusy}
