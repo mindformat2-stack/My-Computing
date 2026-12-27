@@ -19,7 +19,8 @@ export type ComputingToolId =
   | 'google-drawings'
   | 'sheets-excel'
   | 'tinkercad-3d'
-  | 'makecode-microbit';
+  | 'makecode-microbit'
+  | 'scratch-3';
 
 export interface ToolCommandCard {
   label: string;
@@ -79,7 +80,7 @@ export const COMPUTING_TOOL_GROUPS: Array<{
   {
     id: 'coding-3d',
     label: 'Coding & Physical Computing',
-    description: 'Turtle Academy / Logo, Crumble Controller, Tinkercad 3D & MakeCode micro:bit',
+    description: 'Scratch 3.0, Turtle Academy / Logo, Crumble Controller, Tinkercad 3D & MakeCode micro:bit',
   },
 ];
 
@@ -513,6 +514,8 @@ export const KS2_TOOL_GUIDES: ComputingToolGuide[] = [
     badgeClasses: 'border-[#0F8B6D]/35 bg-[#ECFBF6] text-[#0B6650]',
     primaryUrl: 'https://makecode.microbit.org/',
     primaryUrlLabel: 'Open MakeCode Simulator (Home Practice)',
+    secondaryUrl: 'https://redfernelectronics.co.uk/crumble/',
+    secondaryUrlLabel: 'Redfern Crumble Software (Lab Reference)',
     tagline: 'Wire Sparkle LEDs, motors, and push switches — then program IF…THEN selection loops',
     beginnerOverview:
       'Physical computing brings your code off the screen into real lights and spinning motors! A Crumble microcontroller reads an input (like a push switch being pressed) and uses an “if…then” selection block inside a “do forever” loop to control outputs (Sparkle LEDs and motors).',
@@ -1005,8 +1008,8 @@ export const KS2_TOOL_GUIDES: ComputingToolGuide[] = [
     badgeClasses: 'border-[#2554D4]/35 bg-[#EEF3FF] text-[#1A3DA0]',
     primaryUrl: 'https://www.bbc.co.uk/bitesize/topics/zs7s4wx',
     primaryUrlLabel: 'Open BBC Bitesize: Networks & The Internet',
-    secondaryUrl: 'https://www.scratchfoundation.org/learn/learning-library',
-    secondaryUrlLabel: 'KS2 Computing Reference Library',
+    secondaryUrl: 'https://www.bbc.co.uk/bitesize/articles/z3tbgk7',
+    secondaryUrlLabel: 'BBC Bitesize: What is the Internet?',
     tagline: 'See how Inputs, Switches, Wi-Fi Access Points, Servers, Routers & Web Browsers connect together',
     beginnerOverview:
       'Every digital device follows Input → Process → Output. Inside school, a Network Switch links wired PCs, a Wireless Access Point (WAP) links Wi-Fi tablets, and a Server stores everyone’s files safely. Linking millions of networks together via Routers creates the global Internet!',
@@ -1496,6 +1499,96 @@ export const KS2_TOOL_GUIDES: ComputingToolGuide[] = [
       'Toggle Google Sites’ Desktop vs Phone Preview icon live on the whiteboard so Year 6 sees their 2-column Content Block automatically stack into a sleek mobile feed!',
     searchKeywords: ['google sites', 'webpage', 'website', 'html', 'wireframe', 'navigation', 'breadcrumb', 'responsive', 'alt text', 'hyperlink', 'internal link', 'external link', 'copyright', 'year 6'],
   },
+
+  // ===================== 18. SCRATCH 3.0 BLOCK PROGRAMMING (YEARS 3–6) =====================
+  {
+    id: 'scratch-3',
+    group: 'coding-3d',
+    name: 'Scratch 3.0 (KS2 Visual Programming Studio)',
+    shortName: 'Scratch 3.0',
+    yearGroups: ['Year 3', 'Year 4', 'Year 5', 'Year 6'],
+    unitMatchIds: [
+      'y3-u3-sequencing',
+      'y3-u6-events',
+      'y4-u6-rep-games',
+      'y5-u6-quizzes',
+      'y6-u3-variables',
+    ],
+    accentHex: '#0F8B6D',
+    badgeClasses: 'border-strand-programming/35 bg-strand-programming-tint text-strand-programming-deep',
+    primaryUrl: 'https://scratch.mit.edu/projects/editor/',
+    primaryUrlLabel: 'Open Scratch 3.0 Editor',
+    secondaryUrl: 'https://scratch.mit.edu/ideas',
+    secondaryUrlLabel: 'Scratch Activity Cards',
+    tagline: 'Snap colour-coded blocks to build sequences, events, loops, selection quizzes, and variable-driven games',
+    beginnerOverview:
+      'Scratch 3.0 powers five core KS2 Programming units from Year 3 to Year 6! Pupils progress smoothly from sequencing sounds and keyboard events in Year 3, to count-controlled and infinite game loops in Year 4, if…then…else quizzes in Year 5, and multi-variable score/timer games in Year 6.',
+    whereToStart:
+      'Click “Open Scratch 3.0 Editor” (no sign-in required for lab practice), drag a yellow Event hat block (`when green flag clicked`) into the middle Code Area, snap Motion, Looks, Sound, Control, or Variable blocks underneath, and click the Green Flag to test!',
+    workspaceCallouts: [
+      {
+        badge: '1',
+        area: 'Colour-Coded Block Palette (Left)',
+        explanation: 'Blue = Motion, Purple = Looks, Pink = Sound, Yellow = Events, Orange = Control, Light Blue = Sensing, Dark Orange = Variables.',
+      },
+      {
+        badge: '2',
+        area: 'Code Area (Centre)',
+        explanation: 'Snap blocks together top-to-bottom like LEGO bricks. Drag unwanted blocks back left to delete cleanly.',
+      },
+      {
+        badge: '3',
+        area: 'Stage & Green Flag (Top Right)',
+        explanation: 'Where sprites perform on an X (−240 to +240) and Y (−180 to +180) coordinate grid. Click Green Flag to run and Red Stop to halt.',
+      },
+      {
+        badge: '4',
+        area: 'Sprite List & Backdrops (Bottom Right)',
+        explanation: 'Select the exact sprite you want to code before dragging blocks—each sprite holds its own separate scripts and costumes!',
+      },
+    ],
+    essentialTools: [
+      {
+        label: 'Initialisation Script',
+        shortcutOrSyntax: 'when green flag clicked → set [score v] to 0 + go to x:0 y:0',
+        meaning: 'Resets sprites, scores, timers, and positions cleanly every single time a game restarts.',
+      },
+      {
+        label: 'Events & Control Loops',
+        shortcutOrSyntax: 'when [space v] key pressed / repeat (10) / forever',
+        meaning: 'Triggers scripts interactively and repeats animations or movement checks smoothly.',
+      },
+      {
+        label: 'Selection Conditions',
+        shortcutOrSyntax: 'if <answer = [Doha]> then … else …',
+        meaning: 'Branches quiz or game logic between a TRUE outcome and a FALSE outcome.',
+      },
+      {
+        label: 'Variables (Set vs Change)',
+        shortcutOrSyntax: 'set [score v] to (0) vs change [score v] by (1)',
+        meaning: 'Use SET to initialise or overwrite a value, and CHANGE to add or subtract during play.',
+      },
+    ],
+    quickStartSteps: [
+      { title: 'Check the active sprite', detail: 'Click the sprite thumbnail at bottom-right so your code attaches to the right character.' },
+      { title: 'Add initialisation first', detail: 'Snap `when green flag clicked`, starting `go to x: y:`, and `set score to 0`.' },
+      { title: 'Build & test one script at a time', detail: 'Run after every 2–3 blocks so bugs are spotted immediately.' },
+      { title: 'Save to your computer', detail: 'Use File → Save to your computer (`.sb3`) before logging off lab PCs.' },
+    ],
+    commonTraps: [
+      {
+        trap: 'Adding code while the Stage/Backdrop is selected instead of a Sprite',
+        fix: 'Blue Motion blocks disappear when the Stage is selected—click your Sprite thumbnail in the bottom-right pane!',
+      },
+      {
+        trap: 'Score keeps growing across rounds instead of resetting to 0',
+        fix: 'Add `set [score v] to 0` right under `when green flag clicked` (initialisation) and use `change [score v] by 1` when scoring.',
+      },
+    ],
+    teacherBoardTip:
+      'Use PRIMM on the board: show a 5-block Scratch script first and ask pupils to Predict what happens before clicking the Green Flag to Run and Investigate.',
+    searchKeywords: ['scratch', 'scratch 3', 'sprite', 'stage', 'sequence', 'events', 'loop', 'forever', 'repeat', 'selection', 'if then else', 'variable', 'score', 'quiz', 'year 3', 'year 4', 'year 5', 'year 6'],
+  },
 ];
 
 export const KS2_TOOL_BY_ID: Record<ComputingToolId, ComputingToolGuide> = Object.fromEntries(
@@ -1510,7 +1603,7 @@ export function getComputingToolForLesson(
   if (byUnit) return byUnit;
 
   const toolLower = (unit.softwareTool ?? '').toLowerCase();
-  if (toolLower.includes('scratch')) return null; // Handled by Scratch 3.0 19-screenshot Studio
+  if (toolLower.includes('scratch')) return KS2_TOOL_BY_ID['scratch-3'];
   if (toolLower.includes('network') || toolLower.includes('device') || toolLower.includes('web explorer'))
     return KS2_TOOL_BY_ID['network-explorer'];
   if (toolLower.includes('stop motion') || toolLower.includes('brush ninja') || toolLower.includes('animation'))

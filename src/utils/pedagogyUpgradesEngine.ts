@@ -1,4 +1,5 @@
 import type { Lesson, QuizQuestion, Unit } from '../types/afl';
+import { shuffleQuestionOptionsDeterministic } from './answerShuffle';
 
 export interface PreBaselineQuestion {
   id: string;
@@ -60,22 +61,39 @@ export function buildUnitPreBaselineQuestions(
           typeof item.correctIndex === 'number'
       );
       if (q) {
+        const sliced = q.options.slice(0, 4);
+        const safeCorrect = q.correctIndex < sliced.length ? q.correctIndex : 0;
+        const shuffled = shuffleQuestionOptionsDeterministic(
+          sliced,
+          safeCorrect,
+          `pre-baseline:${unit.id}:${lesson.id}:${q.id}`
+        );
         picks.push({
           id: `pre-${unit.id}-${lesson.id}-${q.id}`,
           prompt: q.prompt,
-          options: q.options.slice(0, 4),
-          correctIndex: q.correctIndex,
+          options: shuffled.options,
+          correctIndex: shuffled.correctIndex,
           lessonTitle: lesson.title,
         });
         continue;
       }
     }
     if (lesson.exceedingChallenge?.options?.length >= 3) {
+      const sliced = lesson.exceedingChallenge.options.slice(0, 4);
+      const safeCorrect =
+        lesson.exceedingChallenge.correctIndex < sliced.length
+          ? lesson.exceedingChallenge.correctIndex
+          : 0;
+      const shuffled = shuffleQuestionOptionsDeterministic(
+        sliced,
+        safeCorrect,
+        `pre-baseline:${unit.id}:${lesson.id}:exc`
+      );
       picks.push({
         id: `pre-${unit.id}-${lesson.id}-exc`,
         prompt: lesson.exceedingChallenge.prompt,
-        options: lesson.exceedingChallenge.options.slice(0, 4),
-        correctIndex: lesson.exceedingChallenge.correctIndex,
+        options: shuffled.options,
+        correctIndex: shuffled.correctIndex,
         lessonTitle: lesson.title,
       });
     }

@@ -18,7 +18,7 @@ export const YEAR5_TERM1_UNITS: Unit[] = [
       { term: 'System', definition: 'A set of parts working together towards a shared goal—such as a bicycle, smart crossing, or computer.' },
       { term: 'Computer System', definition: 'Inputs, processes, and outputs connected electronically (and often with human users) to complete real-world tasks.' },
       { term: 'Search Engine', definition: 'A specialised web tool (like Google, DuckDuckGo, or Kiddle) that searches its index to find relevant web pages.' },
-      { term: 'Web Crawler', definition: 'An automated bot programme that follows links across the web to discover pages and record their words.' },
+      { term: 'Web Crawler', definition: 'An automated bot program that follows links across the web to discover pages and record their words.' },
       { term: 'Search Index', definition: 'A giant organised catalogue built by web crawlers—like the index at the back of a non-fiction book.' },
       { term: 'Ranking', definition: 'How a search engine scores and orders matching pages so the most relevant, well-linked results appear near the top.' },
       { term: 'Keyword', definition: 'A clear, focused search word (skipping filler words like "the" or "please") that pinpoints the exact topic you want.' },
@@ -346,7 +346,7 @@ export const YEAR5_TERM1_LESSONS: Lesson[] = [
       toolName: 'Search & Systems Explorer',
     },
     rescueTips: [
-      { problem: 'Does a web crawler literally crawl like an insect?', fix: 'No—it is an automated computer programme ("bot") that hops along links across the World Wide Web!' },
+      { problem: 'Does a web crawler literally crawl like an insect?', fix: 'No—it is an automated computer program ("bot") that hops along links across the World Wide Web!' },
     ],
     liveDemoScript: 'Run the classic unplugged "Human Web Crawler" game: 4 posters around the room with hyperlinks between them; 2 pupils race as Crawlers filling an Index table on the whiteboard.',
     misconceptions: [

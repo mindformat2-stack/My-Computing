@@ -389,8 +389,8 @@
   .studio-header {
     background: linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.82) 0%,
-      rgba(247, 246, 242, 0.72) 100%
+      rgba(255, 255, 255, 0.86) 0%,
+      rgba(247, 246, 242, 0.78) 100%
     );
     backdrop-filter: blur(22px) saturate(185%);
     -webkit-backdrop-filter: blur(22px) saturate(185%);
@@ -398,7 +398,7 @@
     box-shadow:
       0 6px 20px rgba(17, 24, 39, 0.04),
       inset 0 -1px 0 rgba(255, 255, 255, 0.75);
-    @apply sticky top-0 z-30 h-16;
+    @apply sticky top-0 z-30 h-14 sm:h-16;
   }
 
   /* Platform-Wide Uniform Button Sizing Helpers (36px / 40px / 44px) */
@@ -420,6 +420,11 @@
     padding-bottom: 0.5rem;
   }
 
+  /* Strictly uniform square icon button on mobile (40x40), pill with label on sm+ */
+  .studio-icon-btn {
+    @apply inline-flex h-10 w-10 sm:h-9 sm:w-auto sm:min-w-[36px] items-center justify-center gap-1.5 rounded-xl px-0 sm:px-2.5 text-xs font-extrabold whitespace-nowrap shrink-0 transition-all active:scale-[0.97];
+  }
+
   .studio-btn-row {
     display: flex;
     flex-wrap: wrap;
@@ -431,6 +436,14 @@
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     gap: 0.5rem;
+  }
+
+  .studio-btn-grid-2 {
+    @apply grid grid-cols-2 gap-2 w-full sm:flex sm:flex-wrap sm:w-auto sm:items-center;
+  }
+
+  .studio-btn-grid-3 {
+    @apply grid grid-cols-3 gap-2 w-full sm:flex sm:flex-wrap sm:w-auto sm:items-center;
   }
 
   .studio-btn-primary {

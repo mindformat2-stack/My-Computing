@@ -269,6 +269,15 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
     setParentNote('');
   };
 
+  const handleGoHome = () => {
+    if (typeof window !== 'undefined') {
+      if (window.location.hash && window.location.hash !== '#/') {
+        window.history.replaceState(null, '', '#/');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div
       dir={t.dir}
@@ -285,7 +294,15 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       <header className="studio-header">
         <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
           <div className="min-w-0 flex-1 overflow-hidden">
-            <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} emblemOnlyBelowSm />
+            <SchoolBrandMark
+              compact
+              showTagline={false}
+              subtitle={SCHOOL_INFO.schoolName}
+              emblemOnlyBelowSm
+              href="#/"
+              onClick={handleGoHome}
+              ariaLabel="MyComputing Home"
+            />
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
@@ -293,7 +310,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === 'en' ? 'ar' : 'en'))}
-              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-strand-systems/25 bg-white px-3 text-xs font-extrabold text-strand-systems hover:bg-strand-systems-tint"
+              className="studio-btn-sm inline-flex h-10 sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-strand-systems/25 bg-white px-3 text-xs font-extrabold text-strand-systems hover:bg-strand-systems-tint whitespace-nowrap shrink-0"
             >
               <Globe className="h-4 w-4 shrink-0" />
               <span>{lang === 'en' ? 'العربية' : 'English'}</span>
@@ -302,7 +319,8 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               type="button"
               onClick={onExit}
               aria-label={t.signOut}
-              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-extrabold text-slate-700 hover:bg-slate-50"
+              title={t.signOut}
+              className="studio-icon-btn studio-btn-sm border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">{t.signOut}</span>
@@ -339,63 +357,61 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             </div>
             <EducatorAttribution compact />
           </div>
-          {/* Parent Accessibility & Printable Certificate Strip */}
-          <div className="border-t border-slate-200 bg-slate-50/75 px-4 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="studio-btn-row">
-              <button
-                type="button"
-                onClick={handleToggleReadAloud}
-                className={`studio-btn-lg inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition ${
-                  isSpeaking
-                    ? 'border-indigo-600 bg-indigo-600 text-white'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
-                }`}
-              >
-                {isSpeaking ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0" />}
-                <span>
-                  {isSpeaking
-                    ? lang === 'ar'
-                      ? 'إيقاف القراءة'
-                      : 'Stop Read-Aloud'
-                    : lang === 'ar'
-                    ? 'استمع للملخص'
-                    : 'Read Summary Aloud'}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLargeText((v) => !v)}
-                aria-pressed={largeText}
-                className={`studio-btn-lg inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition ${
-                  largeText
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
-                }`}
-              >
-                <Type className="h-4 w-4 shrink-0" />
-                <span>{lang === 'ar' ? 'تكبير الخط' : 'Larger Text'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setHighContrast((v) => !v)}
-                aria-pressed={highContrast}
-                className={`studio-btn-lg inline-flex items-center gap-1.5 rounded-xl border px-3.5 text-xs font-extrabold transition ${
-                  highContrast
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
-                }`}
-              >
-                <Contrast className="h-4 w-4 shrink-0" />
-                <span>{lang === 'ar' ? 'تباين عالي' : 'High Contrast'}</span>
-              </button>
-            </div>
+          {/* Parent Accessibility & Printable Certificate Strip (clean 2×2 grid on mobile) */}
+          <div className="border-t border-slate-200 bg-slate-50/75 px-3.5 sm:px-5 py-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-between">
+            <button
+              type="button"
+              onClick={handleToggleReadAloud}
+              className={`studio-btn-lg inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs font-extrabold transition ${
+                isSpeaking
+                  ? 'border-indigo-600 bg-indigo-600 text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              {isSpeaking ? <VolumeX className="h-4 w-4 shrink-0" /> : <Volume2 className="h-4 w-4 shrink-0" />}
+              <span className="truncate">
+                {isSpeaking
+                  ? lang === 'ar'
+                    ? 'إيقاف القراءة'
+                    : 'Stop Audio'
+                  : lang === 'ar'
+                  ? 'استمع للملخص'
+                  : 'Read Aloud'}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLargeText((v) => !v)}
+              aria-pressed={largeText}
+              className={`studio-btn-lg inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs font-extrabold transition ${
+                largeText
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              <Type className="h-4 w-4 shrink-0" />
+              <span className="truncate">{lang === 'ar' ? 'تكبير الخط' : 'Larger Text'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setHighContrast((v) => !v)}
+              aria-pressed={highContrast}
+              className={`studio-btn-lg inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border px-3 sm:px-3.5 text-xs font-extrabold transition ${
+                highContrast
+                  ? 'border-slate-900 bg-slate-900 text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-100'
+              }`}
+            >
+              <Contrast className="h-4 w-4 shrink-0" />
+              <span className="truncate">{lang === 'ar' ? 'تباين عالي' : 'High Contrast'}</span>
+            </button>
             <button
               type="button"
               onClick={handlePrintCertificate}
-              className="studio-btn-primary studio-btn-lg px-4 text-xs w-full sm:w-auto"
+              className="studio-btn-primary studio-btn-lg w-full sm:w-auto justify-center px-3 sm:px-4 text-xs sm:ml-auto"
             >
               <Printer className="h-4 w-4 shrink-0" />
-              <span className="sm:hidden">
+              <span className="sm:hidden truncate">
                 {lang === 'ar' ? 'طباعة الشهادة' : 'Print Skill Passport'}
               </span>
               <span className="hidden sm:inline">

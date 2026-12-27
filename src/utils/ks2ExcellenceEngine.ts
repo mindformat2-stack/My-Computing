@@ -1619,7 +1619,7 @@ export function buildTransitionPassportHtml(
   teacherNotesByCode: Record<string, string>,
   preparedBy: string
 ): string {
-  const academicYear = db.settings.schedule.longTermPlan?.academicYearLabel || '2025–2026';
+  const academicYear = db.settings.schedule.longTermPlan?.academicYearLabel || '2026–2027';
 
   return students
     .map((student, idx) => {

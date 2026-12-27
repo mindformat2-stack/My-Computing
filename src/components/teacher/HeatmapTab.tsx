@@ -3,7 +3,10 @@ import {
   ArrowUpDown,
   ArrowUpRight,
   Award,
+  BookOpen,
+  CalendarClock,
   Check,
+  Clock,
   Diamond,
   EyeOff,
   Gift,
@@ -22,6 +25,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
+import { resolveLiveRoomTimetableState } from '../../utils/timetableLessonResolver';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import type { RagRating, YearGroup } from '../../types/afl';
 import {
@@ -64,6 +68,11 @@ interface HeatmapTabProps {
   sharedTimer?: ClassroomTimerController;
   onOpenFullscreenTimer?: () => void;
   onOpenStudentProfile?: (studentCode: string, focusLessonId?: string) => void;
+  teacherId?: string;
+  isAdmin?: boolean;
+  assignedClasses?: string[];
+  onOpenTimetable?: () => void;
+  jumpToClass?: { className: string; nonce: number } | null;
 }
 
 export function HeatmapTab({
@@ -71,12 +80,19 @@ export function HeatmapTab({
   sharedTimer,
   onOpenFullscreenTimer,
   onOpenStudentProfile,
+  teacherId = 'primary',
+  isAdmin = true,
+  assignedClasses = [],
+  onOpenTimetable,
+  jumpToClass = null,
 }: HeatmapTabProps) {
   const fallbackTimer = useClassroomTimer(5);
   const activeTimer = sharedTimer ?? fallbackTimer;
   const db = useAfLDatabase();
   const [selectedYear, setSelectedYear] = useState<'All Years' | YearGroup>('Year 3');
   const [selectedClass, setSelectedClass] = useState<string>('');
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [isFollowingTimetable, setIsFollowingTimetable] = useState<boolean>(true);
   const [noteTargetCode, setNoteTargetCode] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const [showPairingDrawer, setShowPairingDrawer] = useState(false);
@@ -91,6 +107,11 @@ export function HeatmapTab({
   >('resources');
 
   const classroomFocusLight = db.settings.schedule.classroomFocusLight ?? 'green';
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useLockBodyScroll(showPairingDrawer || Boolean(noteTargetCode));
 
@@ -109,8 +130,8 @@ export function HeatmapTab({
     [db.students]
   );
 
-  // Available classes filtered by Year Group (hides demo-only accounts when real school roster is loaded)
-  const availableClasses = useMemo(() => {
+  // Full roster of active classes (hides demo-only accounts when real school roster is loaded)
+  const allRosterClasses = useMemo(() => {
     const classMap = new Map<string, YearGroup>();
     for (const s of db.students) {
       if (!s.active) continue;
@@ -122,35 +143,107 @@ export function HeatmapTab({
         if (!classMap.has(c.className)) classMap.set(c.className, c.yearGroup);
       });
     }
-    return Array.from(classMap.entries())
-      .filter(([, yr]) => selectedYear === 'All Years' || yr === selectedYear)
+    const all = Array.from(classMap.entries())
       .map(([name, yr]) => ({ className: name, yearGroup: yr }))
       .sort((a, b) => a.className.localeCompare(b.className, undefined, { numeric: true }));
-  }, [db.classStates, db.students, selectedYear, hasRealStudents]);
 
+    if (!isAdmin && assignedClasses.length > 0) {
+      const allowed = new Set(assignedClasses);
+      const filtered = all.filter((c) => allowed.has(c.className));
+      if (filtered.length > 0) return filtered;
+    }
+    return all;
+  }, [db.classStates, db.students, hasRealStudents, isAdmin, assignedClasses]);
+
+  // Available classes filtered by Year Group
+  const availableClasses = useMemo(
+    () =>
+      allRosterClasses.filter(
+        (c) => selectedYear === 'All Years' || c.yearGroup === selectedYear
+      ),
+    [allRosterClasses, selectedYear]
+  );
+
+  const timetableState = useMemo(
+    () =>
+      resolveLiveRoomTimetableState({
+        db,
+        teacherId,
+        isAdmin,
+        assignedClasses,
+        selectedClass,
+        now,
+      }),
+    [db, teacherId, isAdmin, assignedClasses, selectedClass, now]
+  );
+
+  // Respect explicit jump requests from the Weekly Timetable tab
   useEffect(() => {
+    if (!jumpToClass?.className) return;
+    const match = allRosterClasses.find((c) => c.className === jumpToClass.className);
+    if (!match) return;
+    setSelectedYear((prev) => (prev === 'All Years' ? prev : match.yearGroup));
+    setSelectedClass(match.className);
+    setIsFollowingTimetable(match.className === timetableState.timetableSuggestedClass);
+  }, [jumpToClass?.nonce]);
+
+  // Auto-follow the live timetable class unless the teacher manually switches class/year
+  useEffect(() => {
+    if (isFollowingTimetable && timetableState.timetableSuggestedClass) {
+      const match = allRosterClasses.find(
+        (c) => c.className === timetableState.timetableSuggestedClass
+      );
+      if (match) {
+        if (selectedYear !== 'All Years' && selectedYear !== match.yearGroup) {
+          setSelectedYear(match.yearGroup);
+        }
+        if (selectedClass !== match.className) {
+          setSelectedClass(match.className);
+        }
+        return;
+      }
+    }
     if (availableClasses.length === 0) {
-      setSelectedClass('');
+      if (selectedClass !== '') setSelectedClass('');
       return;
     }
     if (!availableClasses.some((c) => c.className === selectedClass)) {
       setSelectedClass(availableClasses[0].className);
     }
-  }, [availableClasses, selectedClass]);
+  }, [
+    isFollowingTimetable,
+    timetableState.timetableSuggestedClass,
+    allRosterClasses,
+    availableClasses,
+    selectedYear,
+    selectedClass,
+  ]);
 
   const classState = useMemo(
     () => db.classStates.find((c) => c.className === selectedClass),
     [db.classStates, selectedClass]
   );
 
+  const resolvedLessonInfo = timetableState.selectedClassLesson;
+  const liveSlot = timetableState.liveClassSlot;
+  const nextSlot = timetableState.nextClassSlot;
+  const isViewingLiveTimetableClass = Boolean(
+    liveSlot && liveSlot.slot.className === selectedClass
+  );
+  const isViewingDifferentFromTimetable = Boolean(
+    timetableState.timetableSuggestedClass &&
+      timetableState.timetableSuggestedClass !== selectedClass &&
+      allRosterClasses.some((c) => c.className === timetableState.timetableSuggestedClass)
+  );
+
   const activeUnit = useMemo(
-    () => db.units.find((u) => u.id === classState?.activeUnitId),
-    [db.units, classState]
+    () => resolvedLessonInfo?.unit ?? db.units.find((u) => u.id === classState?.activeUnitId),
+    [resolvedLessonInfo?.unit, db.units, classState]
   );
 
   const activeLesson = useMemo(
-    () => db.lessons.find((l) => l.id === classState?.activeLessonId),
-    [db.lessons, classState]
+    () => resolvedLessonInfo?.lesson ?? db.lessons.find((l) => l.id === classState?.activeLessonId),
+    [resolvedLessonInfo?.lesson, db.lessons, classState]
   );
 
   const classPupils = useMemo(
@@ -377,7 +470,10 @@ export function HeatmapTab({
             id="heatmap-year-filter"
             aria-label="Year Group"
             value={selectedYear}
-            onChange={(e) => setSelectedYear(e.target.value as 'All Years' | YearGroup)}
+            onChange={(e) => {
+              setIsFollowingTimetable(false);
+              setSelectedYear(e.target.value as 'All Years' | YearGroup);
+            }}
             className="studio-input py-1 px-2.5 text-xs font-bold"
           >
             {YEAR_GROUPS.map((yg) => (
@@ -391,7 +487,11 @@ export function HeatmapTab({
             id="heatmap-class-filter"
             aria-label="Class"
             value={selectedClass}
-            onChange={(e) => setSelectedClass(e.target.value)}
+            onChange={(e) => {
+              const nextClass = e.target.value;
+              setSelectedClass(nextClass);
+              setIsFollowingTimetable(nextClass === timetableState.timetableSuggestedClass);
+            }}
             className="studio-input py-1 px-2.5 text-xs font-bold"
           >
             {availableClasses.map((c) => (
@@ -502,6 +602,136 @@ export function HeatmapTab({
         </div>
       </div>
 
+      {/* Timetable-Synced Current Lesson Banner (visible in Teacher Live Progress view) */}
+      {!projectorMode && selectedClass && activeUnit && activeLesson && (
+        <div
+          className={`rounded-2xl border px-4 py-3 shadow-2xs transition-colors ${
+            isViewingLiveTimetableClass
+              ? 'border-emerald-200 bg-emerald-50/75'
+              : liveSlot
+                ? 'border-amber-200 bg-amber-50/75'
+                : 'border-blue-200 bg-blue-50/60'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div
+                className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs ${
+                  isViewingLiveTimetableClass
+                    ? 'bg-emerald-600'
+                    : liveSlot
+                      ? 'bg-amber-600'
+                      : 'bg-strand-systems'
+                }`}
+              >
+                {liveSlot || nextSlot ? (
+                  <CalendarClock className="h-4 w-4" />
+                ) : (
+                  <BookOpen className="h-4 w-4" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider ${
+                      isViewingLiveTimetableClass
+                        ? 'bg-emerald-600 text-white'
+                        : liveSlot
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-strand-systems text-white'
+                    }`}
+                  >
+                    <Clock className="h-3 w-3" />
+                    {isViewingLiveTimetableClass
+                      ? 'Current Timetable Lesson'
+                      : liveSlot
+                        ? 'Manual Class View'
+                        : nextSlot && nextSlot.slot.className === selectedClass
+                          ? 'Next Timetable Lesson'
+                          : 'Timetable Lesson'}
+                  </span>
+
+                  {isViewingLiveTimetableClass && liveSlot ? (
+                    <span className="font-mono text-xs font-bold text-emerald-900 tabular-nums">
+                      {liveSlot.period.label} ({liveSlot.period.startTime}–{liveSlot.period.endTime})
+                      {liveSlot.slot.room ? ` · ${liveSlot.slot.room}` : ''} ·{' '}
+                      {liveSlot.remainingMin}m left
+                    </span>
+                  ) : liveSlot ? (
+                    <span className="font-mono text-xs font-bold text-amber-900 tabular-nums">
+                      Live on timetable: Class {liveSlot.slot.className} · {liveSlot.period.label}{' '}
+                      ({liveSlot.remainingMin}m left)
+                    </span>
+                  ) : nextSlot ? (
+                    <span className="font-mono text-xs font-bold text-slate-700 tabular-nums">
+                      {nextSlot.isToday ? 'Next today' : `Next ${nextSlot.day}`}: Class{' '}
+                      {nextSlot.slot.className} · {nextSlot.period.label} ({nextSlot.period.startTime}–
+                      {nextSlot.period.endTime})
+                    </span>
+                  ) : (
+                    <span className="text-xs font-semibold text-slate-600">
+                      Synced to academic calendar
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="mt-1 font-display text-sm sm:text-base font-extrabold text-ink-primary break-words">
+                  Class {selectedClass} — Unit {activeUnit.unitNumber} · Lesson{' '}
+                  {activeLesson.lessonNumber}: {activeLesson.title}
+                </h2>
+
+                <p className="mt-0.5 text-xs font-medium text-ink-secondary break-words">
+                  {activeUnit.title}
+                  {resolvedLessonInfo?.term ? ` · ${resolvedLessonInfo.term}` : ''}
+                  {resolvedLessonInfo?.weekLabel ? ` · ${resolvedLessonInfo.weekLabel}` : ''}
+                  {resolvedLessonInfo?.dateRangeLabel
+                    ? ` (${resolvedLessonInfo.dateRangeLabel})`
+                    : ''}
+                  {resolvedLessonInfo?.source === 'forced-class' ||
+                  resolvedLessonInfo?.source === 'forced-year'
+                    ? ' · Teacher override active'
+                    : ''}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {isViewingDifferentFromTimetable && timetableState.timetableSuggestedClass && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const suggested = timetableState.timetableSuggestedClass;
+                    if (!suggested) return;
+                    const match = allRosterClasses.find((c) => c.className === suggested);
+                    if (match && selectedYear !== 'All Years') {
+                      setSelectedYear(match.yearGroup);
+                    }
+                    setSelectedClass(suggested);
+                    setIsFollowingTimetable(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-700 active:scale-95 transition-all whitespace-nowrap"
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  Follow {liveSlot ? 'Live' : 'Timetable'} Class{' '}
+                  {timetableState.timetableSuggestedClass}
+                </button>
+              )}
+
+              {onOpenTimetable && (
+                <button
+                  type="button"
+                  onClick={onOpenTimetable}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition-all whitespace-nowrap"
+                >
+                  <CalendarClock className="h-3.5 w-3.5 text-strand-systems" />
+                  {timetableState.hasTimetableSlots ? 'Timetable' : 'Set Timetable'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Silent Hand Priority Banner with soft calm pulsing rose indicator (hidden in Projector Mode) */}
       {!projectorMode && silentHands.length > 0 && activeLesson && (
         <div className="rounded-2xl border border-red-300 bg-strand-media-tint p-4 shadow-sm">
@@ -589,13 +819,18 @@ export function HeatmapTab({
                 <LogicPrismLogo size="lg" className="h-14 w-14 sm:h-20 sm:w-20" />
                 <div className="min-w-0">
                   <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems break-words">
-                    {selectedClass} · {activeUnit.title}
+                    {selectedClass} · Unit {activeUnit.unitNumber}: {activeUnit.title}
+                    {isViewingLiveTimetableClass && liveSlot
+                      ? ` · ${liveSlot.period.label} (${liveSlot.period.startTime}–${liveSlot.period.endTime})`
+                      : ''}
                   </p>
                   <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-ink-primary break-words">
                     Lesson {activeLesson.lessonNumber}: {activeLesson.title}
                   </h2>
                   <p className="mt-0.5 text-xs font-medium text-ink-secondary break-words">
                     {SCHOOL_INFO.platformName} · {SCHOOL_INFO.schoolName}
+                    {resolvedLessonInfo?.term ? ` · ${resolvedLessonInfo.term}` : ''}
+                    {resolvedLessonInfo?.weekLabel ? ` · ${resolvedLessonInfo.weekLabel}` : ''}
                   </p>
                 </div>
               </div>

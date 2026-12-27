@@ -204,16 +204,19 @@ export function PrismExpandable({
           data-custom-sfx="true"
           onClick={handleToggle}
           aria-expanded={isOpen}
-          className={`flex min-w-0 flex-1 items-center justify-between gap-3 pl-4 pr-3 py-3 text-left transition-colors ${headerClassName}`}
+          className={`flex min-w-0 flex-1 items-center justify-between gap-3 pl-4 pr-3.5 py-3.5 text-left transition-colors ${headerClassName}`}
         >
-          <div className="flex min-w-0 items-center gap-2.5">
-            {icon && <span className="shrink-0">{icon}</span>}
-            <div className="min-w-0">
-              <div className="font-display text-sm font-extrabold text-ink-primary leading-snug break-words">
-                {title}
+          <div className="flex min-w-0 flex-1 items-start sm:items-center gap-2.5">
+            {icon && <span className="shrink-0 mt-0.5 sm:mt-0">{icon}</span>}
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="font-display text-sm font-extrabold text-ink-primary leading-snug break-words">
+                  {title}
+                </span>
+                {badge && <span className="sm:hidden shrink-0">{badge}</span>}
               </div>
               {subtitle && (
-                <div className="text-xs font-medium text-ink-secondary leading-snug break-words">
+                <div className="text-xs font-medium text-ink-secondary leading-relaxed break-words line-clamp-2 sm:line-clamp-none">
                   {subtitle}
                 </div>
               )}
@@ -221,7 +224,7 @@ export function PrismExpandable({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {badge}
+            {badge && <span className="hidden sm:inline-flex shrink-0">{badge}</span>}
             <PrismExpandOrb open={isOpen} accent={accent} />
           </div>
         </button>

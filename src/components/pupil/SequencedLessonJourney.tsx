@@ -37,6 +37,15 @@ const EAL_STEP_LABELS: Record<number, string> = {
   6: 'Finished',
 };
 
+const MOBILE_STEP_LABELS: Record<number, string> = {
+  1: 'Start',
+  2: 'Learn',
+  3: 'Try',
+  4: 'Check',
+  5: 'Quiz',
+  6: 'Done',
+};
+
 interface SequencedLessonJourneyProps {
   student: Student;
   unit: Unit;
@@ -285,27 +294,33 @@ export function SequencedLessonJourney({
               )}
             </div>
 
-            <div className="no-print flex flex-wrap items-center gap-1.5">
+            <div
+              className={`no-print w-full sm:w-auto gap-2 sm:gap-1.5 ${
+                onOpenWeekSwitcher
+                  ? 'grid grid-cols-3 sm:flex sm:items-center'
+                  : 'grid grid-cols-2 sm:flex sm:items-center'
+              }`}
+            >
               <button
                 type="button"
                 onClick={onToggleAudio}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                className={`inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   lessonAudioPlaying
                     ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
                     : 'border-ink-primary/15 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
                 }`}
               >
                 {lessonAudioPlaying ? (
-                  <VolumeX className="h-3.5 w-3.5" />
+                  <VolumeX className="h-3.5 w-3.5 shrink-0" />
                 ) : (
-                  <Volume2 className="h-3.5 w-3.5 text-strand-systems" />
+                  <Volume2 className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                 )}
                 <span>{lessonAudioPlaying ? 'Stop' : 'Listen'}</span>
               </button>
               <button
                 type="button"
                 onClick={onToggleAudioRate}
-                className="inline-flex min-h-[36px] items-center rounded-lg border border-ink-primary/12 bg-white px-2 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas"
+                className="inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-lg border border-ink-primary/12 bg-white px-2.5 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas whitespace-nowrap"
                 title="Switch reading speed"
               >
                 {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
@@ -314,9 +329,9 @@ export function SequencedLessonJourney({
                 <button
                   type="button"
                   onClick={onOpenWeekSwitcher}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems"
+                  className="inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl sm:rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems whitespace-nowrap"
                 >
-                  <span>Change Week</span>
+                  <span className="truncate">Week</span>
                 </button>
               )}
             </div>
@@ -364,7 +379,7 @@ export function SequencedLessonJourney({
             aria-label="3D lesson learning pathway"
             className="no-print border-t border-ink-primary/10 pt-3.5"
           >
-            <div className="pathway-3d-stage w-full pt-5 pb-2.5">
+            <div className="pathway-3d-stage w-full pt-6 pb-2.5">
               <div className="pathway-3d-deck relative w-full rounded-2xl px-1.5 sm:px-4 pt-5 pb-3.5">
                 {/* Luminous Continuous 3D Rail linking Centers of Steps 1..6 */}
                 <div
@@ -378,7 +393,7 @@ export function SequencedLessonJourney({
                 </div>
 
                 {/* All 6 Steps Side-by-Side — Full Pathway Always Visible */}
-                <div className="relative z-10 grid grid-cols-6 w-full gap-0.5 sm:gap-2">
+                <div className="relative z-10 grid grid-cols-6 w-full gap-1 sm:gap-2">
                   {SEQUENCED_LESSON_STEPS.map((step) => {
                     const isCurrent = currentStep === step.index;
                     const isDone = completedSteps.includes(step.index) && !isCurrent;
@@ -405,7 +420,7 @@ export function SequencedLessonJourney({
                         {isCurrent && (
                           <span
                             aria-hidden="true"
-                            className="pathway-here-float pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
+                            className="pathway-here-float pointer-events-none absolute -top-5 sm:-top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-1.5 sm:px-2 py-0.5 font-mono text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
                           >
                             Here
                           </span>
@@ -476,7 +491,7 @@ export function SequencedLessonJourney({
                                 : 'text-ink-secondary'
                           }`}
                         >
-                          {isModern ? (EAL_STEP_LABELS[step.index] ?? step.mobileLabel) : step.mobileLabel}
+                          {MOBILE_STEP_LABELS[step.index] ?? step.mobileLabel}
                         </span>
 
                         {isTeacherLocked && !isCurrent && (
@@ -837,44 +852,44 @@ export function SequencedLessonJourney({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center pt-2">
                 {onOpenGames && (
                   <button
                     type="button"
                     onClick={onOpenGames}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-strand-programming px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-strand-programming-deep"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-strand-programming px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-strand-programming-deep"
                   >
-                    <Gamepad2 className="h-4 w-4" />
-                    <span>Play Computing Game</span>
+                    <Gamepad2 className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Play Game</span>
                   </button>
                 )}
                 {onOpenWords && (
                   <button
                     type="button"
                     onClick={onOpenWords}
-                    className="studio-btn-secondary min-h-[44px] px-4 text-xs sm:text-sm"
+                    className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3.5 sm:px-4 text-xs sm:text-sm"
                   >
-                    <BookOpen className="h-4 w-4 text-strand-systems" />
-                    <span>Practise Key Words</span>
+                    <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
+                    <span className="truncate">Key Words</span>
                   </button>
                 )}
                 {onOpenGallery && (
                   <button
                     type="button"
                     onClick={onOpenGallery}
-                    className="studio-btn-secondary min-h-[44px] px-4 text-xs sm:text-sm"
+                    className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3.5 sm:px-4 text-xs sm:text-sm"
                   >
-                    <Award className="h-4 w-4 text-strand-data" />
-                    <span>Achievement Gallery</span>
+                    <Award className="h-4 w-4 text-strand-data shrink-0" />
+                    <span className="truncate">Awards</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ink-primary/20 bg-white px-4 text-xs sm:text-sm font-bold text-ink-primary hover:bg-canvas"
+                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-ink-primary/20 bg-white px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-ink-primary hover:bg-canvas"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Review Lesson</span>
+                  <ArrowLeft className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Review Lesson</span>
                 </button>
               </div>
             </div>
@@ -904,19 +919,41 @@ function StepNavigationFooter({
   isTeacherHeld?: boolean;
   completeTone?: boolean;
 }) {
+  const hasBackAndNext = Boolean(onBack && backLabel && !isTeacherHeld);
+
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-ink-primary/12 bg-white px-4 py-3.5 shadow-2xs no-print">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
-        {onBack && backLabel && (
+    <div
+      className={`rounded-2xl border border-ink-primary/12 bg-white px-3.5 sm:px-4 py-3.5 shadow-2xs no-print ${
+        hasBackAndNext
+          ? 'grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-between'
+          : 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
+      }`}
+    >
+      {onBack && backLabel && (
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="studio-btn-secondary min-h-[44px] px-3.5 text-xs sm:text-sm shrink-0"
+            className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3 sm:px-3.5 text-xs sm:text-sm shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>{backLabel}</span>
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <span className="sm:hidden">Back</span>
+            <span className="hidden sm:inline">{backLabel}</span>
           </button>
-        )}
+          <div className="hidden sm:block min-w-0">
+            <span className="block font-mono text-xs font-bold text-ink-secondary">
+              {stepLabel}
+            </span>
+            {nextPreview && !isTeacherHeld && (
+              <span className="block font-sans text-xs font-medium text-ink-secondary truncate">
+                Up next: {nextPreview}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!onBack && (
         <div className="hidden sm:block min-w-0">
           <span className="block font-mono text-xs font-bold text-ink-secondary">
             {stepLabel}
@@ -927,10 +964,10 @@ function StepNavigationFooter({
             </span>
           )}
         </div>
-      </div>
+      )}
 
       {isTeacherHeld ? (
-        <div className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-strand-data/50 bg-strand-data-tint px-4 text-xs font-extrabold text-[#92400E]">
+        <div className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-strand-data/50 bg-strand-data-tint px-4 text-xs font-extrabold text-[#92400E]">
           <Lock className="h-4 w-4 text-strand-data shrink-0" />
           <span>Waiting for your teacher to unlock the next step</span>
         </div>
@@ -938,14 +975,19 @@ function StepNavigationFooter({
         <button
           type="button"
           onClick={onNext}
-          className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors shrink-0 ${
+          className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors shrink-0 ${
             completeTone
               ? 'bg-strand-programming hover:bg-strand-programming-deep'
               : 'bg-[#1E3A8A] hover:bg-strand-systems'
           }`}
         >
-          <span>{nextLabel}</span>
-          {completeTone ? <CheckCircle2 className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+          <span className="sm:hidden truncate">{completeTone ? 'Finish' : 'Next Step'}</span>
+          <span className="hidden sm:inline">{nextLabel}</span>
+          {completeTone ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          )}
         </button>
       )}
     </div>

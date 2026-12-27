@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   Flame,
   Heart,
+  HelpCircle,
   Network,
   Pause,
   Play,
@@ -21,8 +22,20 @@ import {
   FloatingScorePopups,
   GameOverlayCard,
   GameTelemetryBar,
+  type HowToPlayGuide,
   type ScorePopupItem,
 } from './GameTelemetryBar';
+
+const PACKET_DASH_HOW_TO_PLAY: HowToPlayGuide = {
+  goal: 'Route 28 live data packets to their matching destination servers (Web, Media, Code) while stopping red VIRUS packets.',
+  controls: [
+    'Keys 1, 2, 3 (or Tap Port): Switch Route',
+    'Spacebar (or Tap CORE): Firewall Trap',
+    'Tap Red VIRUS Packet: Instant Zap',
+    'P or Esc: Pause Anytime',
+  ],
+  tip: 'Keep your eyes on the central Quantum Router Core — switch lanes just before each packet crosses the junction!',
+};
 
 type PacketKind = 'web' | 'media' | 'code' | 'malware';
 type LaneIdx = 0 | 1 | 2;
@@ -140,6 +153,7 @@ export function PacketDashGame({
     'Tap a destination port (or press 1, 2, 3) to steer packets — press Space to arm the Firewall Trap!'
   );
   const [vfxBurst, setVfxBurst] = useState(0);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [confettiKey, setConfettiKey] = useState(0);
   const [hitFlash, setHitFlash] = useState(false);
   const [popups, setPopups] = useState<ScorePopupItem[]>([]);
@@ -487,98 +501,101 @@ export function PacketDashGame({
   }, [running, gameOver, paused, isUpperKs2, pushPopup, saveScore]);
 
   return (
-    <div className="space-y-4 relative" data-custom-sfx="true">
+    <div className="flex flex-1 flex-col gap-2.5 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Top Cyber Network HUD */}
-      <section className="house-card-blue relative overflow-hidden bg-slate-950 text-white">
-        <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Compact Cyber Network HUD */}
+      <section className="rounded-2xl border border-sky-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Hub</span>
+          </button>
+          <span className="pointer-events-none select-none rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 font-mono text-xs font-extrabold text-sky-300 shrink-0">
+            Wave {wave}/{MAX_WAVES}
+          </span>
+        </div>
+
+        <GameTelemetryBar
+          compact
+          items={[
+            {
+              label: 'Hearts',
+              tone: 'rose',
+              value: (
+                <span className="inline-flex items-center gap-0.5">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Heart
+                      key={i}
+                      className={`h-3.5 w-3.5 ${
+                        i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
+                      }`}
+                    />
+                  ))}
+                </span>
+              ),
+            },
+            {
+              label: 'Score',
+              value: streak >= 2 ? `${score} (×${streak})` : score,
+              tone: 'emerald',
+              icon:
+                streak >= 2 ? (
+                  <Flame className="h-3.5 w-3.5 text-amber-300" />
+                ) : (
+                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
+                ),
+            },
+            {
+              label: 'Best',
+              value: liveBest,
+              tone: 'amber',
+            },
+            {
+              label: 'Total',
+              value: mainTotalScore,
+              tone: 'blue',
+              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              hideBelowSm: true,
+            },
+          ]}
+        />
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (started && !gameOver && !paused) togglePause();
+              setShowHowToPlay(true);
+            }}
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">How to Play</span>
+          </button>
+          {started && !gameOver && (
             <button
               type="button"
-              onClick={onBack}
-              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
+              onClick={() => {
+                setShowHowToPlay(false);
+                togglePause();
+              }}
+              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20"
             >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Hub</span>
+              {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{paused ? 'Resume' : 'Pause'}</span>
             </button>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="pointer-events-none select-none font-mono text-xs font-extrabold text-sky-300">
-                  Wave {wave}/{MAX_WAVES}
-                </span>
-                <span className="text-xs font-bold text-amber-200">
-                  Networks &amp; Packet Routing
-                </span>
-              </div>
-              <h2 className="font-display text-lg sm:text-xl font-black text-white truncate">
-                Packet Dash · Router Switchboard
-              </h2>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <GameTelemetryBar
-              compact
-              items={[
-                {
-                  label: 'Hearts',
-                  tone: 'rose',
-                  value: (
-                    <span className="inline-flex items-center gap-0.5">
-                      {Array.from({ length: 4 }).map((_, i) => (
-                        <Heart
-                          key={i}
-                          className={`h-3.5 w-3.5 ${
-                            i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
-                          }`}
-                        />
-                      ))}
-                    </span>
-                  ),
-                },
-                {
-                  label: 'Score',
-                  value: streak >= 2 ? `${score} (×${streak})` : score,
-                  tone: 'emerald',
-                  icon:
-                    streak >= 2 ? (
-                      <Flame className="h-3.5 w-3.5 text-amber-300" />
-                    ) : (
-                      <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                    ),
-                },
-                {
-                  label: 'Best',
-                  value: liveBest,
-                  tone: 'amber',
-                },
-                {
-                  label: 'Total',
-                  value: mainTotalScore,
-                  tone: 'blue',
-                  icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
-                  hideBelowSm: true,
-                },
-              ]}
-            />
-            {started && !gameOver && (
-              <button
-                type="button"
-                onClick={togglePause}
-                className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-extrabold text-white hover:bg-white/20"
-              >
-                {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-                <span>{paused ? 'Resume' : 'Pause'}</span>
-              </button>
-            )}
-          </div>
+          )}
         </div>
       </section>
 
       {/* Live Fibre-Optic Switchboard Arena */}
       <section
-        className={`relative overflow-hidden rounded-2xl border-2 bg-slate-950 p-4 sm:p-5 text-white shadow-2xl space-y-4 transition-colors ${
+        className={`relative flex-1 flex flex-col overflow-hidden rounded-2xl border-2 bg-slate-950 p-3 sm:p-4 text-white shadow-2xl gap-3 transition-colors ${
           hitFlash ? 'border-rose-500' : 'border-sky-400/50'
         }`}
       >
@@ -600,8 +617,8 @@ export function PacketDashGame({
           </span>
         </div>
 
-        {/* Interactive Switchboard Canvas */}
-        <div className="relative h-80 sm:h-96 w-full overflow-hidden rounded-2xl border border-sky-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none">
+        {/* Full-Height Interactive Switchboard Canvas */}
+        <div className="relative flex-1 min-h-[400px] h-[clamp(400px,calc(100dvh-265px),620px)] w-full overflow-hidden rounded-2xl border border-sky-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none">
           <FloatingScorePopups popups={popups} />
 
           {/* Animated SVG Fibre-Optic Conduits */}
@@ -747,33 +764,40 @@ export function PacketDashGame({
             );
           })}
 
-          {/* Start / Pause / Game Over Overlay */}
-          {(!started || paused || gameOver) && (
+          {/* Start / How to Play / Pause / Game Over Overlay */}
+          {(!started || paused || showHowToPlay || gameOver) && (
             <GameOverlayCard
               eyebrow={
-                gameOver
-                  ? shields > 0
-                    ? 'Network Secured'
-                    : 'Server Overloaded'
-                  : paused
-                    ? 'Game Paused'
-                    : 'Mission Briefing'
+                showHowToPlay
+                  ? 'Game Guide'
+                  : gameOver
+                    ? shields > 0
+                      ? 'Network Secured'
+                      : 'Server Overloaded'
+                    : paused
+                      ? 'Game Paused'
+                      : 'Mission Briefing'
               }
               title={
-                gameOver
-                  ? `Score: ${score} pts`
-                  : paused
-                    ? 'Router Standing By'
-                    : 'Packet Dash Arcade'
+                showHowToPlay
+                  ? 'Packet Dash Arcade'
+                  : gameOver
+                    ? `Score: ${score} pts`
+                    : paused
+                      ? 'Router Standing By'
+                      : 'Packet Dash Arcade'
               }
               description={
-                gameOver
-                  ? `Routed ${delivered} valid packets and blocked ${blockedMalware} malware threats. Best score (${liveBest}) saved!`
-                  : paused
-                    ? 'Press P, Esc, or Resume to restart packet traffic through the Quantum Router Core.'
-                    : 'Switch the live router (Keys 1, 2, 3 or tap ports) to guide every packet home. Tap red VIRUS packets or press Space to arm the Firewall Trap!'
+                showHowToPlay
+                  ? 'Act as the school network’s Quantum Router — guide good packets to their servers and zap incoming malware.'
+                  : gameOver
+                    ? `Routed ${delivered} valid packets and blocked ${blockedMalware} malware threats. Best score (${liveBest}) saved!`
+                    : paused
+                      ? 'Press P, Esc, or Resume to restart packet traffic through the Quantum Router Core.'
+                      : 'Guide live Web, Media, and Code packets to the right destination ports before they reach the junction!'
               }
               accent={gameOver ? (shields > 0 ? 'emerald' : 'rose') : paused ? 'amber' : 'blue'}
+              howToPlay={!gameOver && (!started || showHowToPlay) ? PACKET_DASH_HOW_TO_PLAY : undefined}
               stats={
                 gameOver
                   ? [
@@ -784,7 +808,19 @@ export function PacketDashGame({
                   : undefined
               }
             >
-              {paused ? (
+              {showHowToPlay && started && !gameOver ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowHowToPlay(false);
+                    if (paused) togglePause();
+                  }}
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>Resume Routing</span>
+                </button>
+              ) : paused ? (
                 <button
                   type="button"
                   onClick={togglePause}
@@ -796,7 +832,10 @@ export function PacketDashGame({
               ) : (
                 <button
                   type="button"
-                  onClick={startOrRestart}
+                  onClick={() => {
+                    setShowHowToPlay(false);
+                    startOrRestart();
+                  }}
                   className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
                 >
                   {gameOver ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}

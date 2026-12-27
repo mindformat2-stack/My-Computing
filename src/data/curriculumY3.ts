@@ -100,9 +100,9 @@ export const YEAR3_LESSONS: Lesson[] = [
     gameType: 'match',
     gameData: [
       { id: 'y3u3l1-m1', left: 'Stage', right: 'The screen window where your sprites perform' },
-      { id: 'y3u3l1-m2', left: 'Sprite', right: 'A character or object you can programme' },
+      { id: 'y3u3l1-m2', left: 'Sprite', right: 'A character or object you can program' },
       { id: 'y3u3l1-m3', left: 'Blue Motion Blocks', right: 'Blocks that move and turn a sprite' },
-      { id: 'y3u3l1-m4', left: 'Green Flag', right: 'The start button that runs your programme' },
+      { id: 'y3u3l1-m4', left: 'Green Flag', right: 'The start button that runs your program' },
     ],
     visualPreview: {
       kind: 'scratch',
@@ -125,7 +125,7 @@ export const YEAR3_LESSONS: Lesson[] = [
       explanation: 'Clicking the Green Flag only runs scripts that begin with a "when green flag clicked" Event block.',
     },
     quickTip: 'Think of Scratch like a theatre: the Stage is where actors perform, Sprites are the actors, and Blocks are their script!',
-    bigIdea: 'Scratch is a friendly visual coding studio where you build computer programmes just like snapping LEGO bricks together. Every colour has a job: yellow starts things, blue moves characters, and pink plays sounds.',
+    bigIdea: 'Scratch is a friendly visual coding studio where you build computer programs just like snapping LEGO bricks together. Every colour has a job: yellow starts things, blue moves characters, and pink plays sounds.',
     stepByStep: [
       'Open Scratch and look at the three main zones: Blocks on the left, Coding Area in the middle, and Stage on the right.',
       'Click the blue "Motion" circle and drag "move 10 steps" into the middle coding area.',
@@ -152,7 +152,7 @@ export const YEAR3_LESSONS: Lesson[] = [
       { misconception: 'Pupils click blocks in the left palette instead of dragging them into the coding area.', quickFix: 'Model dragging clearly across the middle line and show that blocks stay saved inside the middle white canvas.' },
       { misconception: 'Thinking clicking the stage moves the cat without code.', quickFix: 'Distinguish dragging a sprite by hand vs commanding it with blocks.' },
     ],
-    plenaryQuestion: 'Which three zones make up the Scratch screen, and which colour block starts a programme?',
+    plenaryQuestion: 'Which three zones make up the Scratch screen, and which colour block starts a program?',
     starterFocus: 'Focus on recognising the 3 zones of Scratch and snapping just 2 blocks together cleanly.',
     stretchPrompt: 'Add a second sprite (like a Drum or Bear) and give it a different sound when the Green Flag is clicked.',
     parentNote: 'This week is your child’s first introduction to Scratch. No sign-in is required—simply click "Start Creating" on scratch.mit.edu and let them show you the Stage, Sprite, and Blocks.',
@@ -162,7 +162,7 @@ export const YEAR3_LESSONS: Lesson[] = [
     unitId: 'y3-u3-sequencing',
     lessonNumber: 2,
     title: 'Programming Sprites',
-    learningObjective: 'Create a programme that controls a sprite using different keyboard event blocks.',
+    learningObjective: 'Create a program that controls a sprite using different keyboard event blocks.',
     objectives: [
       'I can choose and add a new sprite to the Scratch stage.',
       'I can link a keyboard key event to a motion or sound command.',
@@ -193,7 +193,7 @@ export const YEAR3_LESSONS: Lesson[] = [
       },
       {
         id: 'y3u3l2-q3',
-        prompt: 'Why is testing your programme after adding each block a smart habit?',
+        prompt: 'Why is testing your program after adding each block a smart habit?',
         options: [
           'You spot and fix tiny mistakes straight away',
           'It makes the computer screen brighter',
@@ -447,7 +447,7 @@ export const YEAR3_LESSONS: Lesson[] = [
     misconceptions: [
       { misconception: 'Assuming Scratch figures out what the pupil "meant" regardless of block order.', quickFix: 'Reinforce that computers have zero guesswork—they obey line 1, then line 2, then line 3 literally.' },
     ],
-    plenaryQuestion: 'Can two programmes use the exact same 3 blocks yet do two different things? Give an example.',
+    plenaryQuestion: 'Can two programs use the exact same 3 blocks yet do two different things? Give an example.',
     starterFocus: 'Use your finger to point to each block one by one as the sprite runs.',
     stretchPrompt: 'Write two 4-block scripts using identical blocks that finish in two totally different corners of the Stage.',
     parentNote: 'Try the fun 1-minute Living-Room Robot game at home so your child can demonstrate why command order matters.',
@@ -517,7 +517,7 @@ export const YEAR3_LESSONS: Lesson[] = [
       explanation: 'Initialising with "set size to 100%" resets the sprite cleanly every time a new user starts the project.',
     },
     quickTip: 'Great digital designers make things BOTH work well AND look clear—pick a calm backdrop so your sprites stand out.',
-    bigIdea: 'Good programmes are a joy to look at as well as use! In Scratch, purple Looks blocks let sprites change costume, glow with colour effects, and perform on a themed backdrop.',
+    bigIdea: 'Good programs are a joy to look at as well as use! In Scratch, purple Looks blocks let sprites change costume, glow with colour effects, and perform on a themed backdrop.',
     stepByStep: [
       'Click "Choose a Backdrop" in the bottom-right corner and select "Concert" or "Stage 1".',
       'Click your sprite and open the "Costumes" tab at the top-left to inspect its different poses.',
@@ -1705,7 +1705,7 @@ export const YEAR3_LESSONS: Lesson[] = [
     gameData: [
       {
         id: 'y3u6l3-s1',
-        prompt: 'Order the Green Flag setup script for a maze-drawing programme:',
+        prompt: 'Order the Green Flag setup script for a maze-drawing program:',
         steps: [
           'when green flag clicked',
           'erase all',
@@ -1831,7 +1831,7 @@ export const YEAR3_LESSONS: Lesson[] = [
       explanation: 'Great user interfaces clearly show users which keys or buttons do what.',
     },
     quickTip: 'Right-click on the blank white coding area in Scratch and click "Clean up Blocks" to line up all your scripts neatly!',
-    bigIdea: 'Once your core movement and pen work, you can upgrade your programme with extra user-friendly features—like pressing R for Red, B for Blue, E to Erase, or 1/2 for thin and thick pens!',
+    bigIdea: 'Once your core movement and pen work, you can upgrade your program with extra user-friendly features—like pressing R for Red, B for Blue, E to Erase, or 1/2 for thin and thick pens!',
     stepByStep: [
       'Add "when [r] key pressed" → "set pen color to Red" and "when [b] key pressed" → "set pen color to Blue".',
       'Add "when [e] key pressed" → "erase all" as a quick rubber.',
@@ -1866,9 +1866,9 @@ export const YEAR3_LESSONS: Lesson[] = [
     unitId: 'y3-u6-events',
     lessonNumber: 5,
     title: 'Debugging Movement',
-    learningObjective: 'Systematically identify and fix common movement, pen, and reset bugs in a Scratch programme.',
+    learningObjective: 'Systematically identify and fix common movement, pen, and reset bugs in a Scratch program.',
     objectives: [
-      'I can describe clearly what a buggy programme SHOULD do vs what it ACTUALLY does.',
+      'I can describe clearly what a buggy program SHOULD do vs what it ACTUALLY does.',
       'I can isolate and fix a direction, pen, or initialisation bug.',
       'I can re-test after every single fix to confirm the bug is gone.',
     ],
@@ -1959,7 +1959,7 @@ export const YEAR3_LESSONS: Lesson[] = [
     unitId: 'y3-u6-events',
     lessonNumber: 6,
     title: 'Making a Project',
-    learningObjective: 'Design, code, debug, and showcase a complete interactive maze-tracing programme in Scratch.',
+    learningObjective: 'Design, code, debug, and showcase a complete interactive maze-tracing program in Scratch.',
     objectives: [
       'I can combine 4-way movement, maze backdrop, initialisation, and pen features into one complete project.',
       'I can test every feature using a structured checklist.',

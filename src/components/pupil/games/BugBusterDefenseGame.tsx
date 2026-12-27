@@ -4,6 +4,7 @@ import {
   Bug,
   Crosshair,
   HeartPulse,
+  HelpCircle,
   Pause,
   Play,
   RotateCcw,
@@ -21,7 +22,6 @@ import type { AbilityTier, PupilGamificationState, Student } from '../../../type
 import {
   BUG_BUSTER_ARENA_BG,
   BUG_BUSTER_GLITCH_BUG,
-  GAME_WORLD_CROPS,
 } from '../../../utils/aaaGameAssets';
 import {
   ABILITY_TIER_META,
@@ -35,8 +35,20 @@ import {
   FloatingScorePopups,
   GameOverlayCard,
   GameTelemetryBar,
+  type HowToPlayGuide,
   type ScorePopupItem,
 } from './GameTelemetryBar';
+
+const BUG_BUSTER_HOW_TO_PLAY: HowToPlayGuide = {
+  goal: 'Stop incoming Cyber-Flies from breaching the Reactor Core on the left across 4 escalating waves.',
+  controls: [
+    'Tap Glowing Pads: Deploy or Repair Turret',
+    'Tap Any Bug: Fire Direct Plasma Zap',
+    'Keys 1 & 2: Pick Laser / Shield Piercer',
+    'Space: Fire EMP Pulse · P: Pause',
+  ],
+  tip: 'Use Shield Piercer turrets against armoured Cobalt & Crimson flies, and click Recharge +45⚡ to answer a quick Computing question for Energy and turret healing!',
+};
 
 function TurretSpriteSvg({
   kind,
@@ -300,6 +312,7 @@ export function BugBusterDefenseGame({
   onBack,
 }: BugBusterDefenseGameProps) {
   const [running, setRunning] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [coreHp, setCoreHp] = useState(6);
   const maxCoreHp = 6;
@@ -876,79 +889,74 @@ export function BugBusterDefenseGame({
   const corePct = Math.round((coreHp / maxCoreHp) * 100);
 
   return (
-    <div className="space-y-5" data-custom-sfx="true">
+    <div className="flex flex-1 flex-col gap-2.5" data-custom-sfx="true">
       <CelebrationBurst triggerKey={burstKey} />
 
-      {/* Futuristic Cyber-Command Top HUD (Emerald Logic · Programming Strand) */}
-      <section className="house-card-emerald relative overflow-hidden bg-slate-950">
-        <img
-          src={GAME_WORLD_CROPS.bugBuster.image}
-          alt={GAME_WORLD_CROPS.bugBuster.title}
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/94 via-slate-950/82 to-strand-programming-deep/75" />
-        <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-white">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={onBack}
-              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Hub</span>
-            </button>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-lg sm:text-xl font-black text-white">
-                  Bug Buster Defence · Cyber Fortress
-                </h2>
-                <span
-                  className={`pointer-events-none select-none rounded-lg border px-2 py-0.5 font-mono text-xs font-extrabold ${stageInfo.badgeClass}`}
-                >
-                  {stageInfo.label}
-                </span>
-              </div>
-              <p className="text-xs font-semibold text-emerald-200">
-                Tap cyber-flies to zap, deploy turrets (Keys 1 &amp; 2), trigger EMP (Space), or press P to pause.
-              </p>
-            </div>
-          </div>
+      {/* Compact Cyber-Command Top HUD (Maximizes Battlefield Viewport) */}
+      <section className="rounded-2xl border border-emerald-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Hub</span>
+          </button>
+          <span
+            className={`pointer-events-none select-none rounded-lg border px-2 py-0.5 font-mono text-xs font-extrabold shrink-0 ${stageInfo.badgeClass}`}
+          >
+            {stageInfo.label}
+          </span>
+        </div>
 
-          <GameTelemetryBar
-            compact
-            items={[
-              {
-                label: 'Score',
-                value: score,
-                tone: 'emerald',
-                icon: <Trophy className="h-3.5 w-3.5 text-amber-300" />,
-              },
-              {
-                label: 'Best',
-                value: bestScore,
-                tone: 'amber',
-              },
-              {
-                label: 'Energy',
-                value: `${energy}⚡`,
-                tone: 'amber',
-                icon: <Zap className="h-3.5 w-3.5 text-amber-300" />,
-              },
-              {
-                label: 'Total',
-                value: mainTotalScore,
-                tone: 'blue',
-                icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
-                hideBelowSm: true,
-              },
-            ]}
-          />
+        <GameTelemetryBar
+          compact
+          items={[
+            {
+              label: 'Score',
+              value: score,
+              tone: 'emerald',
+              icon: <Trophy className="h-3.5 w-3.5 text-amber-300" />,
+            },
+            {
+              label: 'Best',
+              value: bestScore,
+              tone: 'amber',
+            },
+            {
+              label: 'Energy',
+              value: `${energy}⚡`,
+              tone: 'amber',
+              icon: <Zap className="h-3.5 w-3.5 text-amber-300" />,
+            },
+            {
+              label: 'Total',
+              value: mainTotalScore,
+              tone: 'blue',
+              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              hideBelowSm: true,
+            },
+          ]}
+        />
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (running) setRunning(false);
+              setShowHowToPlay(true);
+            }}
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">How to Play</span>
+          </button>
         </div>
       </section>
 
       {/* Main Futuristic Tactical Arena */}
-      <section className="house-card-emerald bg-slate-950 p-4 sm:p-5 space-y-4 text-white">
+      <section className="house-card-emerald bg-slate-950 p-3 sm:p-4 space-y-3 text-white flex-1 flex flex-col">
         {/* Tactical Status + Controls Strip */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
           {/* Reactor Core Health Bar */}
@@ -1134,7 +1142,7 @@ export function BugBusterDefenseGame({
               const laneBeams = laserBeams.filter((b) => b.lane === lane);
               const laneStingers = stingerShots.filter((s) => s.lane === lane);
               return (
-                <div key={lane} className="relative h-28 sm:h-32 w-full">
+                <div key={lane} className="relative h-36 sm:h-44 lg:h-48 w-full">
                   {/* Lane Label */}
                   <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-[9px] font-extrabold uppercase tracking-wider text-emerald-300/70">
                     Lane 0{lane + 1}
@@ -1279,28 +1287,59 @@ export function BugBusterDefenseGame({
             })}
           </div>
 
-          {/* Start Overlay */}
-          {!running && !gameOver && bugs.length === 0 && (
+          {/* Start / How to Play Overlay */}
+          {(showHowToPlay || (!running && !gameOver && bugs.length === 0)) && (
             <GameOverlayCard
-              eyebrow="Mission Briefing"
+              eyebrow={showHowToPlay ? 'Game Guide' : 'Mission Briefing'}
               title="Defend the Cyber Fortress!"
-              description="Click glowing pads to deploy turrets (Keys 1 & 2), tap bugs directly to blast them, press Space for EMP, and answer Computing questions to recharge Energy."
+              description="Stop glitch bugs before they reach your Reactor Core by combining auto-turrets, direct blasts, and Computing energy recharges."
               accent="emerald"
-              icon={<Bug className="h-8 w-8 text-emerald-300" />}
+              icon={
+                showHowToPlay ? (
+                  <HelpCircle className="h-7 w-7 text-sky-300" />
+                ) : (
+                  <Bug className="h-7 w-7 text-emerald-300" />
+                )
+              }
+              howToPlay={BUG_BUSTER_HOW_TO_PLAY}
             >
+              {showHowToPlay && bugs.length > 0 && !gameOver ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowHowToPlay(false);
+                    setRunning(true);
+                  }}
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>Resume Defence</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowHowToPlay(false);
+                    resetBattle();
+                  }}
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>Launch Wave 1 Defence!</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={resetBattle}
-                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                onClick={onBack}
+                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
               >
-                <Play className="h-4 w-4" />
-                <span>Launch Wave 1 Defence!</span>
+                Back to Hub
               </button>
             </GameOverlayCard>
           )}
 
           {/* Pause Overlay */}
-          {!running && !gameOver && bugs.length > 0 && !quizOpen && (
+          {!showHowToPlay && !running && !gameOver && bugs.length > 0 && !quizOpen && (
             <GameOverlayCard
               eyebrow="Game Paused"
               title="Fortress Defences Holding"

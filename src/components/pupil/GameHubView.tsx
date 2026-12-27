@@ -192,8 +192,8 @@ export function GameHubView({
       {
         id: 'phish-guard',
         title: 'Phish or Safe?',
-        subtitle: 'Radar Intercept · ← / → Keys',
-        tagline: 'Spot tricks fast before incoming messages reach the school server!',
+        subtitle: '36 Unique Cases · ← / → Keys',
+        tagline: 'Spot tricks fast from a shuffled 36-scenario E-Safety bank before messages hit the server!',
         accent: 'red',
         houseCard: 'house-card-red',
         btnClass: 'aaa-btn-red',
@@ -227,9 +227,9 @@ export function GameHubView({
       },
       {
         id: 'pixel-racer',
-        title: 'Pixel Forge Racer',
-        subtitle: 'Live IF/ELSE & Coordinates · D-Pad',
-        tagline: 'Drive the Logic Bot to grab tiles matching the live IF rule and dodge Glitch Drones!',
+        title: 'Pixel Forge Racer 3D',
+        subtitle: 'HD 3D Realistic Arena · IF/ELSE',
+        tagline: 'Drive your 3D Cyber Rover to grab glowing data cubes matching the live IF rule and dodge Glitch Drones!',
         accent: 'green',
         houseCard: 'house-card-green',
         btnClass: 'aaa-btn-green',

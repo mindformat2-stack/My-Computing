@@ -724,6 +724,53 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
           </div>
         </div>
       );
+
+    case 'scratch-3':
+      return (
+        <div className="rounded-xl border border-emerald-200 bg-strand-programming-tint/50 p-4 space-y-2.5 text-xs">
+          <div className="flex items-center justify-between border-b border-emerald-200/80 pb-2">
+            <span className="font-display font-bold text-strand-programming-deep">
+              Scratch 3.0 · 3-Zone Coding Workspace
+            </span>
+            <span className="font-mono text-xs font-bold text-strand-programming-deep">
+              Blocks · Code Area · Stage
+            </span>
+          </div>
+          <div className="grid grid-cols-12 gap-2">
+            <div className="col-span-3 rounded-lg border border-slate-200 bg-white p-2 space-y-1">
+              <div className="font-bold text-slate-800">Palette</div>
+              <div className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">Events</div>
+              <div className="rounded bg-blue-100 px-1.5 py-0.5 font-semibold text-blue-900">Motion</div>
+              <div className="rounded bg-orange-100 px-1.5 py-0.5 font-semibold text-orange-900">Control</div>
+              <div className="rounded bg-rose-100 px-1.5 py-0.5 font-semibold text-rose-900">Variables</div>
+            </div>
+            <div className="col-span-5 rounded-lg border border-slate-200 bg-white p-2 space-y-1 font-mono">
+              <div className="font-sans font-bold text-slate-800">Code Area</div>
+              <div className="rounded bg-amber-400 px-2 py-1 font-bold text-slate-950">
+                when green flag clicked
+              </div>
+              <div className="rounded bg-orange-500 px-2 py-1 font-bold text-white">
+                set [score v] to (0)
+              </div>
+              <div className="rounded bg-blue-600 px-2 py-1 font-bold text-white">
+                go to x: (0) y: (0)
+              </div>
+            </div>
+            <div className="col-span-4 rounded-lg border border-emerald-300 bg-white p-2 flex flex-col justify-between">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-1">
+                <span className="font-bold text-slate-800">Stage</span>
+                <span className="rounded bg-emerald-600 px-1.5 py-0.5 font-bold text-white">Go</span>
+              </div>
+              <div className="my-2 rounded-md border border-dashed border-emerald-300 bg-emerald-50/70 py-3 text-center font-mono font-bold text-strand-programming-deep">
+                X: 0 · Y: 0
+              </div>
+              <div className="rounded bg-slate-100 px-2 py-1 text-center font-semibold text-slate-700">
+                Active Sprite: Cat
+              </div>
+            </div>
+          </div>
+        </div>
+      );
   }
 }
 

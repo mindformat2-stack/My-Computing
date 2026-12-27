@@ -19,7 +19,7 @@ export const YEAR3_SIMPLIFIED_BIG_IDEAS: Record<string, string> = {
   'y3-u1-l1':
     'A digital device has a tiny computer brain inside. You give an Input, it thinks (Process), and it shows an Output.',
   'y3-u1-l2':
-    'Devices use input parts to receive commands and output parts to show results. Changing the programme lets one computer do many jobs.',
+    'Devices use input parts to receive commands and output parts to show results. Changing the program lets one computer do many jobs.',
   'y3-u1-l3':
     'Digital tools help us edit, undo, and share work quickly. Good thinkers pick digital or paper tools depending on the task.',
   'y3-u1-l4':
@@ -49,7 +49,7 @@ export const YEAR3_SIMPLIFIED_BIG_IDEAS: Record<string, string> = {
   'y3-u3-l4':
     'Two scripts with the same blocks can act differently in a new order. Programmers trace code step by step to check it.',
   'y3-u3-l5':
-    'Good programmes look fun too! Purple Looks blocks let sprites switch costumes, glow, and stand on cool backdrops.',
+    'Good programs look fun too! Purple Looks blocks let sprites switch costumes, glow, and stand on cool backdrops.',
   'y3-u3-l6':
     'It is showcase week! Combine sprites, events, sounds, and costumes to build your own playable instrument.',
   'y3-u4-l1':
@@ -1142,6 +1142,189 @@ const FOURTH_OPTION_BY_UNIT: Record<string, string> = {
   'y6-u6-sensing': 'Flash untested code without checking thresholds in the simulator',
 };
 
+/**
+ * Bespoke second-occurrence sequence & bug challenges for units that have two
+ * sequence or two bug lessons — guarantees 0 duplicate check-in prompts across all 144 lessons,
+ * and embeds 2026–2027 Upper KS2 AI Literacy & Digital Citizenship checks.
+ */
+const LESSON_EXTRA_SEQUENCE: Record<string, Omit<SequenceQuestion, 'id'>> = {
+  'y3-u6-l6': {
+    prompt: 'Order these final testing steps before showcasing your Year 3 Scratch maze project:',
+    steps: [
+      'Click the Green Flag to verify the sprite resets cleanly to the entrance',
+      'Test all four arrow keys and pen colour shortcuts around every turn',
+      'Fix any wall-bumping or pen-reset bug one step at a time',
+      'Invite a classmate to playtest your finished maze and share kind feedback',
+    ],
+    hint: 'Always check your Green Flag reset first, then test controls before peer playtesting.',
+    explanation: 'Structured playtesting catches reset and steering bugs before you present your finished program.',
+  },
+  'y4-u3-l6': {
+    prompt: 'Order how to build and reuse a named Logo procedure (TO HEXAGON) in a geometric pattern:',
+    steps: [
+      'Type TO HEXAGON to start defining a reusable named procedure',
+      'Add REPEAT 6 [ FD 60 RT 60 ] inside the procedure body',
+      'Type END to save your HEXAGON command in memory',
+      'Run REPEAT 6 [ HEXAGON RT 60 ] to draw a rotating flower pattern',
+    ],
+    hint: 'Define and close the procedure with TO ... END before calling it in a loop.',
+    explanation: 'Defining a procedure once with TO ... END lets you reuse it cleanly inside bigger patterns.',
+  },
+  'y5-u1-l4': {
+    prompt: 'Order how to fact-check an AI search summary before using it in a Year 5 project:',
+    steps: [
+      'Read the AI overview carefully and note the specific factual claim it makes',
+      'Click the cited source links underneath to check who actually published the page',
+      'Cross-check the same fact on one trusted educational website (e.g. BBC Bitesize or a museum)',
+      'Write the verified fact in your own words and credit the real source',
+    ],
+    hint: 'Never copy an AI summary blindly — inspect its sources and verify on a trusted site first.',
+    explanation: 'AI summaries can occasionally hallucinate or mix up details, so checking original trusted sources is essential.',
+  },
+  'y5-u3-l5': {
+    prompt: 'Order how to plan and decompose a physical fairground ride before wiring hardware:',
+    steps: [
+      'Sketch the model and label each input switch and output (LED or motor)',
+      'Write a clear flowchart showing the forever loop and IF condition',
+      'Build and test the circuit safely with the battery pack switched OFF while wiring',
+      'Run the program and verify both True (pressed) and False (released) paths',
+    ],
+    hint: 'Design your inputs/outputs and algorithm on paper before connecting clips and running code.',
+    explanation: 'Decomposing inputs, conditions, and outputs on paper prevents wiring errors and saves debugging time.',
+  },
+  'y5-u5-l5': {
+    prompt: 'Order how to modify one part inside a grouped vector graphic cleanly:',
+    steps: [
+      'Click the grouped vector artwork and choose Ungroup (Ctrl + Alt + Shift + G)',
+      'Select only the single shape whose fill colour or size you want to edit',
+      'Adjust the shape using alignment guides so symmetry stays balanced',
+      'Select all parts again and Group them back into one tidy object',
+    ],
+    hint: 'You must ungroup the artwork before editing one individual shape inside it.',
+    explanation: 'Ungrouping lets you refine one detail safely, and regrouping locks the whole logo back together.',
+  },
+  'y6-u2-l5': {
+    prompt: 'Order how to build clear multi-page navigation and ethical credits on a Year 6 website:',
+    steps: [
+      'Sketch a simple site map showing the Home page and 2–3 clear subpages',
+      'Add a consistent top navigation bar linking every page with descriptive labels',
+      'Verify that any text, photo, or AI-assisted graphic is accurate, safe, and properly credited',
+      'Click every internal link and breadcrumb trail to confirm zero dead ends',
+    ],
+    hint: 'Plan the site map first, build consistent navigation, verify ethics/accuracy, then test every link.',
+    explanation: 'Shallow navigation, accurate content verification, and tested links make websites trustworthy and easy to use.',
+  },
+  'y6-u5-l5': {
+    prompt: 'Order how to turn a 2D blueprint into a measured 3D desk-tidy plan:',
+    steps: [
+      'Measure the real classroom items (pens, rubbers, ruler) in millimetres',
+      'Sketch top and side views labelling outer widths and 3mm wall thickness',
+      'List which Tinkercad shapes will be Solids and which inner shapes will be Holes',
+      'Check that every compartment sits flat on the Workplane (Z = 0) before modelling',
+    ],
+    hint: 'Start with real millimetre measurements before sketching views and listing Solids vs Holes.',
+    explanation: 'Measuring real objects in millimetres guarantees your 3D CAD model fits real items accurately.',
+  },
+};
+
+const LESSON_EXTRA_BUG: Record<string, Omit<BugQuestion, 'id'>> = {
+  'y4-u3-l4': {
+    prompt: 'Why did this Logo loop draw a straight jagged line instead of a closed octagon (8 sides)?',
+    codeLines: [
+      '1. CS',
+      '2. PD',
+      '3. REPEAT 8 [ FD 50 LT 15 ]',
+      '4. PU',
+    ],
+    bugLineIndex: 2,
+    reasonOptions: [
+      '8 × 15° is only 120°—an octagon needs 45° per turn (360 ÷ 8)',
+      'Logo turtles cannot turn left using the LT command inside loops',
+      'Clear Screen (CS) must always be typed after the REPEAT block',
+      'Octagons require at least 200 steps forward on every single side',
+    ],
+    correctReasonIndex: 0,
+    hint: 'Divide 360° by 8 sides to find the exact exterior turn angle.',
+    explanation: 'Every closed regular polygon totals 360°: 360 ÷ 8 = 45°, so the loop needs LT 45 (or RT 45).',
+  },
+  'y4-u6-l6': {
+    prompt: 'Why did the hidden target sprite NEVER reappear for Round 2 in this Scratch game?',
+    codeLines: [
+      '1. when [this sprite] clicked',
+      '2. play sound [Pop]',
+      '3. hide',
+      '4. go to [random position]  // Missing show block after moving!',
+    ],
+    bugLineIndex: 3,
+    reasonOptions: [
+      'The sprite stayed hidden—add a show block after moving it',
+      'Playing a Pop sound permanently deletes sprites in Scratch',
+      'Random position blocks only move sprites when the game stops',
+      'Clicking a sprite automatically hides every backdrop on stage',
+    ],
+    correctReasonIndex: 0,
+    hint: 'Look at Line 3 (`hide`) — what purple Looks block makes the sprite visible again?',
+    explanation: 'Once a sprite runs `hide`, it stays invisible until a `show` block brings it back onto the stage.',
+  },
+  'y5-u6-l5': {
+    prompt: 'Why did the Scratch quiz mark "doha" wrong even though the pupil spelt the capital correctly?',
+    codeLines: [
+      '1. ask [Name the capital of Qatar:] and wait',
+      '2. if <(answer) = [Doha city!]> then',
+      '3.   say [Correct!] for (2) secs',
+      '4. else say [Try again!] for (2) secs',
+    ],
+    bugLineIndex: 1,
+    reasonOptions: [
+      'Exact match expects "Doha city!" instead of the simple word "Doha"',
+      'Scratch sensing blocks cannot store city names typed by players',
+      'The else branch always runs first before checking any if block',
+      'Say blocks need at least ten seconds to read the player answer',
+    ],
+    correctReasonIndex: 0,
+    hint: 'Compare what a real player will type ("Doha") against the text inside the `=` operator on Line 2.',
+    explanation: 'Exact-match quizzes should check a concise expected answer like `Doha` (without extra words or punctuation).',
+  },
+  'y6-u3-l5': {
+    prompt: 'Why did the falling coin keep triggering +1 point 30 times on a single catch?',
+    codeLines: [
+      '1. forever:',
+      '2.   change y by (-5)',
+      '3.   if <touching [Basket]?> then',
+      '4.     change [score] by (1)  // Missing teleport back to top!',
+    ],
+    bugLineIndex: 3,
+    reasonOptions: [
+      'The coin stays touching the basket—move it back to the top',
+      'Changing y by -5 moves the falling coin straight up off stage',
+      'Scratch variables can only increase by ten points at a time',
+      'Touching Basket blocks never work inside a forever control loop',
+    ],
+    correctReasonIndex: 0,
+    hint: 'If the coin stays inside the basket on the next frame, what happens to the `if <touching>` check?',
+    explanation: 'Immediately repositioning the coin to the top (e.g. `go to random x, y: 180`) ensures each catch scores exactly +1.',
+  },
+  'y6-u4-l6': {
+    prompt: 'Why did this class budget Bar Chart look completely lopsided with one giant bar dwarfing every item?',
+    codeLines: [
+      '1. Highlight A1:A6 (Item Names) and D1:D6 (Row Totals)',
+      '2. Also include Row 7 ("Grand Total = 1,240 QAR") in the chart range',
+      '3. Click Insert → Bar Chart',
+      '4. Add chart title and QAR axis label',
+    ],
+    bugLineIndex: 1,
+    reasonOptions: [
+      'Including the Grand Total row skews the scale against individual items',
+      'Bar charts cannot display numbers formatted in Qatari Riyals (QAR)',
+      'Adding a descriptive chart title shrinks all item bars automatically',
+      'Spreadsheet charts require sorting every column backwards first',
+    ],
+    correctReasonIndex: 0,
+    hint: 'Should the summed Grand Total sit beside the individual items being compared?',
+    explanation: 'Exclude summary rows like Grand Total when plotting item comparisons so each bar is readable on a fair scale.',
+  },
+};
+
 export function enrichLessonGameData(
   lessonId: string,
   unitId: string,
@@ -1149,7 +1332,7 @@ export function enrichLessonGameData(
   items: GameDataItem[]
 ): GameDataItem[] {
   if (gameType === 'sequence' && items.length === 1) {
-    const extra = UNIT_EXTRA_SEQUENCE[unitId];
+    const extra = LESSON_EXTRA_SEQUENCE[lessonId] ?? UNIT_EXTRA_SEQUENCE[unitId];
     if (extra) {
       return [
         ...items,
@@ -1161,7 +1344,7 @@ export function enrichLessonGameData(
     }
   }
   if (gameType === 'bug' && items.length === 1) {
-    const extra = UNIT_EXTRA_BUG[unitId];
+    const extra = LESSON_EXTRA_BUG[lessonId] ?? UNIT_EXTRA_BUG[unitId];
     if (extra) {
       return [
         ...items,

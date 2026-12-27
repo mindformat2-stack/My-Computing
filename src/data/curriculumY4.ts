@@ -18,7 +18,7 @@ export const YEAR4_UNITS: Unit[] = [
       { term: 'RT / LT', definition: 'Short Logo commands meaning Right Turn (RT) and Left Turn (LT) by an angle in degrees.' },
       { term: 'CS (Clear Screen)', definition: 'A reset command that wipes the drawing canvas and returns the turtle to the centre.' },
       { term: 'PU / PD', definition: 'Pen Up (PU) lifts the turtle’s pen to move without drawing; Pen Down (PD) draws again.' },
-      { term: 'Procedure', definition: 'A named mini-programme (TO SQUARE … END) that you can reuse with one word.' },
+      { term: 'Procedure', definition: 'A named mini-program (TO SQUARE … END) that you can reuse with one word.' },
       { term: 'Decomposition', definition: 'Breaking a big drawing or pattern into smaller, simpler shapes to code one at a time.' },
     ],
   },
@@ -1564,7 +1564,7 @@ export const YEAR4_LESSONS: Lesson[] = [
       prompt: 'If you already learned loops in Logo, why is picking up loops in Scratch (and later Python!) so fast?',
       options: [
         'The big idea of repetition stays the same—only the look of the blocks or words changes',
-        'Logo and Scratch are literally the same programme',
+        'Logo and Scratch are literally the same program',
         'Scratch does not have loops',
       ],
       correctIndex: 0,
@@ -1625,7 +1625,7 @@ export const YEAR4_LESSONS: Lesson[] = [
         ],
         correctIndex: 0,
         hint: 'When does "forever" finish?',
-        explanation: 'Since a `forever` loop runs until you stop the programme, code underneath it would be unreachable.',
+        explanation: 'Since a `forever` loop runs until you stop the program, code underneath it would be unreachable.',
       },
       {
         id: 'y4u6l2-q2',

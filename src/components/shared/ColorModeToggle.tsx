@@ -44,14 +44,16 @@ export function ColorModeToggle({
       aria-label={`Appearance: ${label} (${effectiveMode}). Switch to ${NEXT_LABEL_MAP[preference]}`}
       title={`Appearance: ${label} · Click for ${NEXT_LABEL_MAP[preference]}`}
       className={`${
-        compact ? 'studio-btn-sm' : 'studio-btn-md'
-      } inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
+        compact
+          ? 'h-10 w-10 px-0 sm:h-9 sm:w-auto sm:px-2.5'
+          : 'studio-btn-md px-3'
+      } inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs font-extrabold transition-all active:scale-[0.97] whitespace-nowrap shrink-0 ${
         isDarkSurface
           ? 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/18'
-          : 'border-slate-300/80 bg-white/75 text-ink-primary hover:bg-white/95 backdrop-blur-md shadow-xs'
+          : 'border-slate-300/80 bg-white/80 text-ink-primary hover:bg-white backdrop-blur-md shadow-xs'
       } ${className}`}
     >
-      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" aria-hidden="true" />
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
       <span className="hidden sm:inline">{label}</span>
     </button>
   );

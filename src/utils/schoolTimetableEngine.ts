@@ -30,6 +30,7 @@ export const DEFAULT_RAMADAN_PERIODS: TimetablePeriod[] = [
   { id: 'r_p4', label: 'Period 4 (Ramadan)', kind: 'lesson', startTime: '10:15', endTime: '10:50', order: 5 },
   { id: 'r_p5', label: 'Period 5 (Ramadan)', kind: 'lesson', startTime: '10:50', endTime: '11:25', order: 6 },
   { id: 'r_p6', label: 'Period 6 (Ramadan)', kind: 'lesson', startTime: '11:25', endTime: '12:00', order: 7 },
+  { id: 'r_p7', label: 'Period 7 (Ramadan)', kind: 'lesson', startTime: '12:00', endTime: '12:35', order: 8 },
 ];
 
 export function createDefaultBellSchedule(): SchoolBellSchedule {
@@ -37,8 +38,8 @@ export function createDefaultBellSchedule(): SchoolBellSchedule {
     normalPeriods: DEFAULT_NORMAL_PERIODS,
     ramadanPeriods: DEFAULT_RAMADAN_PERIODS,
     forceRamadanMode: false,
-    ramadanStartDate: '2027-02-08',
-    ramadanEndDate: '2027-03-09',
+    ramadanStartDate: '2027-02-07',
+    ramadanEndDate: '2027-03-06',
     timezone: 'Asia/Qatar',
   };
 }
@@ -187,8 +188,8 @@ export function isSchoolInSessionNow(
   const sorted = [...periods].sort(
     (a, b) => parseTimeToSeconds(a.startTime) - parseTimeToSeconds(b.startTime)
   );
-  const firstStart = sorted[0]?.startTime ?? (mode === 'ramadan' ? '08:00' : '07:15');
-  const lastEnd = sorted[sorted.length - 1]?.endTime ?? (mode === 'ramadan' ? '12:55' : '14:15');
+  const firstStart = sorted[0]?.startTime ?? (mode === 'ramadan' ? '08:00' : '07:00');
+  const lastEnd = sorted[sorted.length - 1]?.endTime ?? (mode === 'ramadan' ? '12:35' : '13:55');
   const windowLabel = `${firstStart}–${lastEnd} (${mode === 'ramadan' ? 'Ramadan' : 'Normal'})`;
 
   if (clock.weekday === 'Fri' || clock.weekday === 'Sat') {

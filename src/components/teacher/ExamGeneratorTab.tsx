@@ -71,7 +71,7 @@ export function ExamGeneratorTab({
   const [unitId, setUnitId] = useState<string>(yearUnits[0]?.id ?? '');
   const effectiveUnitId = yearUnits.some((u) => u.id === unitId) ? unitId : yearUnits[0]?.id ?? '';
 
-  const [examType, setExamType] = useState<'theoretical' | 'practical' | 'combined'>('combined');
+  const [examType, setExamType] = useState<'theoretical' | 'practical' | 'combined'>('practical');
   const [tier, setTier] = useState<'foundation' | 'core' | 'stretch' | 'mixed'>('core');
   const [durationMinutes, setDurationMinutes] = useState<number>(45);
   const [questionTypes, setQuestionTypes] = useState<ExamQuestionTypesSelection>(
@@ -311,15 +311,15 @@ export function ExamGeneratorTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
               <FileCheck2 className="h-3.5 w-3.5" />
-              Standalone Practical &amp; Theoretical Exam Builder
+              Practical Lab Rubrics &amp; Optional Formative Revision Papers
             </span>
             <h2 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
-              Generate Practical &amp; Theoretical KS2 Computing Exams
+              KS2 Practical Lab Assessments &amp; Knowledge Checks
             </h2>
             <p className="text-xs text-slate-600">
-              Build curriculum-aligned theoretical papers, timed practical lab exams, and confidential mark schemes — saved to Google Drive &amp; downloadable as PDF or Word. (Term Markbook remains 100% practical /25.)
+              Official NIS West Bay Term Markbook is 100% Continuous Practical Assessment (/25). Generate timed practical lab rubrics by default, or optional non-weighted formative knowledge checks &amp; revision papers — saved to Google Drive as PDF or Word.
             </p>
           </div>
         </div>
@@ -396,7 +396,7 @@ export function ExamGeneratorTab({
           )}
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Exam Type</label>
+            <label className="block font-bold text-slate-700 mb-1">Assessment Mode</label>
             <PrismSelect
               value={examType}
               onChange={(e) =>
@@ -404,9 +404,9 @@ export function ExamGeneratorTab({
               }
               className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
             >
-              <option value="combined">Combined (Theory + Practical)</option>
-              <option value="theoretical">Theoretical Only</option>
-              <option value="practical">Practical Lab Only</option>
+              <option value="practical">Practical Lab Rubric (Official /25 Policy)</option>
+              <option value="combined">Combined Revision (Practical + Optional Knowledge Check)</option>
+              <option value="theoretical">Formative Knowledge Check Only (Non-Weighted)</option>
             </PrismSelect>
           </div>
 

@@ -180,6 +180,10 @@ interface SchoolBrandMarkProps {
   subtitle?: string;
   showTagline?: boolean;
   emblemOnlyBelowSm?: boolean;
+  hideSubtitleBelowSm?: boolean;
+  href?: string;
+  onClick?: () => void;
+  ariaLabel?: string;
 }
 
 export function SchoolBrandMark({
@@ -187,17 +191,22 @@ export function SchoolBrandMark({
   subtitle,
   showTagline = true,
   emblemOnlyBelowSm = false,
+  hideSubtitleBelowSm = false,
+  href,
+  onClick,
+  ariaLabel,
 }: SchoolBrandMarkProps) {
-  return (
-    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
+  const isInteractive = Boolean(href || onClick);
+  const content = (
+    <>
       <LogicPrismLogo
         variant="emblem"
         size={compact ? 'sm' : 'md'}
-        className={compact ? 'h-9 w-9 sm:h-11 sm:w-11' : 'h-12 w-12 sm:h-14 sm:w-14'}
+        className={compact ? 'h-9 w-9 sm:h-10 sm:w-10' : 'h-12 w-12 sm:h-14 sm:w-14'}
       />
       <div className={`min-w-0 ${emblemOnlyBelowSm ? 'hidden sm:block' : ''}`}>
         <div className="flex items-baseline gap-2 whitespace-nowrap leading-tight">
-          <span className="font-display text-[15px] sm:text-[17px] font-extrabold tracking-tight text-ink-primary">
+          <span className="font-display text-[15px] sm:text-[17px] font-extrabold tracking-tight text-ink-primary group-hover:text-strand-systems transition-colors">
             {SCHOOL_INFO.platformName}
           </span>
           {showTagline && (
@@ -212,11 +221,40 @@ export function SchoolBrandMark({
           )}
         </div>
         {(subtitle ?? SCHOOL_INFO.schoolName) !== '' && (
-          <div className="text-xs font-medium text-ink-secondary truncate leading-tight tracking-[-0.01em]">
+          <div
+            className={`text-xs font-medium text-ink-secondary truncate leading-tight tracking-[-0.01em] ${
+              hideSubtitleBelowSm ? 'hidden sm:block' : ''
+            }`}
+          >
             {subtitle ?? SCHOOL_INFO.schoolName}
           </div>
         )}
       </div>
+    </>
+  );
+
+  if (isInteractive) {
+    return (
+      <a
+        href={href ?? '#/'}
+        onClick={(e) => {
+          if (onClick) {
+            e.preventDefault();
+            onClick();
+          }
+        }}
+        aria-label={ariaLabel ?? `${SCHOOL_INFO.platformName} — Go to Home`}
+        title="Go to Home"
+        className="group inline-flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full rounded-xl py-0.5 pr-1 text-left transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/50 cursor-pointer"
+      >
+        {content}
+      </a>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
+      {content}
     </div>
   );
 }

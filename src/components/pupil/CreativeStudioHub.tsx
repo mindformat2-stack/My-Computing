@@ -205,7 +205,7 @@ const PACKET_DECK: NetworkPacketCard[] = [
   {
     id: 'pkt-1',
     label: 'HTTPS Lesson Slides',
-    detail: 'Encrypted request to https://mycomputing.ai.studio',
+    detail: 'Encrypted request to https://www.bbc.co.uk/bitesize/computing',
     destination: 'web',
     isThreat: false,
   },

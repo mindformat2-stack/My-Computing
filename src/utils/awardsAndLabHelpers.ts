@@ -1486,14 +1486,42 @@ export function getOnlineSafetyThread(strand: CanonicalStrand, yearGroup: YearGr
   }
 
   if (yearGroup === 'Year 4') {
-    return 'Online Safety (Year 4 · Managing Online Information & Copyright): Question whether online media or websites are reliable, spot edited images, and respect ownership when reusing digital audio or graphics.';
+    if (strand === 'Computing Systems & Networks') {
+      return 'Online Safety (Year 4 · Managing Online Information): Question whether websites and shared online pages are reliable, verify the publisher, and report misleading or unsafe links to a trusted adult.';
+    }
+    if (strand === 'Creating Media') {
+      return 'Online Safety (Year 4 · Media & AI Literacy): Spot edited, filtered, or AI-altered photos and audio clips, understand why images online may not be real, and credit copyright-free media owners.';
+    }
+    if (strand === 'Data & Information') {
+      return 'Online Safety (Year 4 · Privacy & Data Accuracy): Collect sensor and environmental data responsibly without recording personal details, and verify logged readings before drawing conclusions.';
+    }
+    return 'Online Safety (Year 4 · Respectful Online Collaboration): Credit classmates when remixing or improving a game idea, and keep every in-game message, sprite name, and comment respectful.';
   }
 
   if (yearGroup === 'Year 5') {
-    return 'Online Safety (Year 5 · Privacy, Collaboration & Attribution): Protect personal data inside shared systems and databases, check search result reliability, and give respectful, specific peer review.';
+    if (strand === 'Computing Systems & Networks') {
+      return 'Online Safety (Year 5 · AI Literacy & Search Verification): Understand that search engines and AI summaries can make mistakes or show biased results—always cross-check facts across at least two trusted sources.';
+    }
+    if (strand === 'Creating Media') {
+      return 'Online Safety (Year 5 · Consent, Attribution & Synthetic Media): Obtain clear consent before filming classmates, attribute licensed media accurately, and recognise how editing or AI tools can alter video realism.';
+    }
+    if (strand === 'Data & Information') {
+      return 'Online Safety (Year 5 · Privacy & Personal Data): Never store real personal details (phone numbers, addresses, QIDs) in shared class databases, and explain why organisations must keep records secure.';
+    }
+    return 'Online Safety (Year 5 · Safe Testing & Peer Review): Test interactive quizzes and physical computing projects safely, give specific and kind peer feedback, and avoid deceptive pop-ups or tricks.';
   }
 
-  return 'Online Safety (Year 6 · Digital Citizenship & Critical Evaluation): Evaluate online communication choices, verify ranking/bias in search results, respect copyright in shared media, and keep personal data secure.';
+  // Year 6
+  if (strand === 'Computing Systems & Networks') {
+    return 'Online Safety (Year 6 · Digital Citizenship, Search Bias & AI Verification): Evaluate online communication choices, recognise paid ads vs organic search ranking, and critically verify AI-generated summaries against primary sources.';
+  }
+  if (strand === 'Creating Media') {
+    return 'Online Safety (Year 6 · Copyright, Deepfakes & Publishing Ethics): Respect Creative Commons licensing when publishing web pages or 3D models, verify authenticity of online media, and never publish private school or pupil details.';
+  }
+  if (strand === 'Data & Information') {
+    return 'Online Safety (Year 6 · Data Ethics & Integrity): Check spreadsheet formulas and sources for accuracy, avoid misleading charts or manipulated statistics, and protect personal data privacy.';
+  }
+  return 'Online Safety (Year 6 · Responsible Software Design & Security): Build fair, accessible games and micro:bit prototypes, protect user inputs and passwords, and know how to report online harm safely.';
 }
 
 function stableHash(input: string): number {

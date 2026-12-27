@@ -90,6 +90,22 @@ export function LoginScreen({
     setShowFamilyModal(false);
   }, []);
 
+  const handleGoHome = () => {
+    setModernPortalTab('student');
+    setShowTeacherModal(false);
+    setShowFamilyModal(false);
+    setLoginError(null);
+    setFamilyError(null);
+    setPinError(null);
+    setResetMessage(null);
+    if (typeof window !== 'undefined') {
+      if (window.location.hash && window.location.hash !== '#/') {
+        window.history.replaceState(null, '', '#/');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleFamilySubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleaned = sanitiseLoginCode(familyCodeInput);
@@ -598,7 +614,15 @@ export function LoginScreen({
         <header className="studio-header">
           <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
             <div className="min-w-0 overflow-hidden">
-              <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
+              <SchoolBrandMark
+                compact
+                showTagline={false}
+                subtitle={SCHOOL_INFO.schoolName}
+                hideSubtitleBelowSm
+                href="#/"
+                onClick={handleGoHome}
+                ariaLabel="MyComputing Home"
+              />
             </div>
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <div className="hidden sm:inline-flex">
@@ -612,21 +636,31 @@ export function LoginScreen({
 
         <main
           id="login-main-content"
-          className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 sm:px-6 py-8 sm:py-12"
+          className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 sm:px-6 py-6 sm:py-12"
         >
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full space-y-6"
+            className="w-full space-y-5 sm:space-y-6"
           >
             {/* Clean Modern Hero Identity */}
             <div className="flex flex-col items-center text-center space-y-2">
-              <LogicPrismLogo
-                variant="emblem"
-                size="lg"
-                className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-[0_10px_22px_rgba(37,84,212,0.18)]"
-              />
+              <a
+                href="#/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleGoHome();
+                }}
+                aria-label="MyComputing Home"
+                className="inline-flex rounded-2xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strand-systems"
+              >
+                <LogicPrismLogo
+                  variant="emblem"
+                  size="lg"
+                  className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-[0_10px_22px_rgba(37,84,212,0.18)]"
+                />
+              </a>
               <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-ink-primary leading-tight">
                 {SCHOOL_INFO.platformName}
               </h1>
@@ -755,7 +789,7 @@ export function LoginScreen({
                         setPinError(null);
                         setResetMessage(null);
                       }}
-                      className={`studio-btn-sm inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
+                      className={`studio-btn-sm min-h-[42px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
                         staffAuthTab === 'email'
                           ? 'bg-strand-systems text-white shadow-xs'
                           : 'text-slate-700 hover:bg-white'
@@ -774,7 +808,7 @@ export function LoginScreen({
                         setResetMessage(null);
                         setNeedsEmailVerification(false);
                       }}
-                      className={`studio-btn-sm inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
+                      className={`studio-btn-sm min-h-[42px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-extrabold transition-colors ${
                         staffAuthTab === 'pin'
                           ? 'bg-strand-systems text-white shadow-xs'
                           : 'text-slate-700 hover:bg-white'
@@ -900,14 +934,14 @@ export function LoginScreen({
                               setSelectedRole(r.id);
                               setPinError(null);
                             }}
-                            className={`rounded-xl border px-2 py-2 text-center transition-colors ${
+                            className={`flex min-h-[50px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
                               selectedRole === r.id
                                 ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]'
                                 : 'border-slate-200 bg-canvas text-slate-700 hover:bg-white'
                             }`}
                           >
-                            <div className="text-xs font-extrabold">{r.label}</div>
-                            <div className="text-xs opacity-80">{r.desc}</div>
+                            <div className="text-xs font-extrabold leading-tight">{r.label}</div>
+                            <div className="text-xs opacity-80 leading-tight">{r.desc}</div>
                           </button>
                         ))}
                       </div>
@@ -1001,7 +1035,17 @@ export function LoginScreen({
       {/* Single-Line Swiss-Bauhaus Daylight Header */}
       <header className="studio-header">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
-          <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
+          <div className="min-w-0 overflow-hidden">
+            <SchoolBrandMark
+              compact
+              showTagline={false}
+              subtitle={SCHOOL_INFO.schoolName}
+              emblemOnlyBelowSm
+              href="#/"
+              onClick={handleGoHome}
+              ariaLabel="MyComputing Home"
+            />
+          </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div className="hidden sm:inline-flex">
@@ -1017,9 +1061,9 @@ export function LoginScreen({
                   setFamilyCodeInput('');
                   setShowFamilyModal(true);
                 }}
-                className="studio-btn-secondary studio-btn-sm text-xs whitespace-nowrap shrink-0"
+                className="studio-btn-secondary studio-btn-sm h-10 sm:h-9 !px-2.5 sm:!px-3 text-xs whitespace-nowrap shrink-0"
               >
-                <Home className="h-3.5 w-3.5 text-strand-programming shrink-0" />
+                <Home className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-strand-programming shrink-0" />
                 <span className="hidden sm:inline">Family View</span>
                 <span className="sm:hidden">Family</span>
               </button>
@@ -1032,9 +1076,9 @@ export function LoginScreen({
                 setShowPin(false);
                 setShowTeacherModal(true);
               }}
-              className="studio-btn-secondary studio-btn-sm text-xs whitespace-nowrap shrink-0"
+              className="studio-btn-secondary studio-btn-sm h-10 sm:h-9 !px-2.5 sm:!px-3 text-xs whitespace-nowrap shrink-0"
             >
-              <Lock className="h-3.5 w-3.5 text-ink-secondary shrink-0" />
+              <Lock className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-ink-secondary shrink-0" />
               <span className="hidden sm:inline">Teacher Login</span>
               <span className="sm:hidden">Teacher</span>
             </button>
@@ -1054,11 +1098,21 @@ export function LoginScreen({
             className="order-last lg:order-first flex flex-col items-center text-center lg:items-start lg:text-left lg:col-span-5 space-y-3"
           >
             <div className="flex flex-col items-center lg:items-start gap-2.5">
-              <LogicPrismLogo
-                variant="emblem"
-                size="lg"
-                className="h-16 w-16 sm:h-20 sm:w-20 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
-              />
+              <a
+                href="#/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleGoHome();
+                }}
+                aria-label="MyComputing Home"
+                className="inline-flex rounded-2xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-strand-systems"
+              >
+                <LogicPrismLogo
+                  variant="emblem"
+                  size="lg"
+                  className="h-16 w-16 sm:h-20 sm:w-20 drop-shadow-[0_8px_18px_rgba(17,24,39,0.12)]"
+                />
+              </a>
               <div className="space-y-1">
                 <div className="font-display text-3xl sm:text-4xl font-black tracking-tight text-ink-primary leading-none">
                   {SCHOOL_INFO.platformName}

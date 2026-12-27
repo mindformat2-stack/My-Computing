@@ -1369,6 +1369,14 @@ export function PupilPortal({
     (accessibilityPrefs.extraTimeNoPressure ? 1 : 0) +
     (accessibilityPrefs.readingOverlay && accessibilityPrefs.readingOverlay !== 'none' ? 1 : 0);
 
+  const handleGoHome = () => {
+    setActiveTab('pack');
+    setShowAccessibilityMenu(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
     <div
       data-year-theme={yearTheme.dataAttr}
@@ -1406,7 +1414,15 @@ export function PupilPortal({
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5">
           <div className="flex items-center gap-2 min-w-0">
             <div className="min-w-0 overflow-hidden shrink-0">
-              <SchoolBrandMark compact showTagline={false} subtitle="" emblemOnlyBelowSm />
+              <SchoolBrandMark
+                compact
+                showTagline={false}
+                subtitle=""
+                emblemOnlyBelowSm
+                href="#/pupil"
+                onClick={handleGoHome}
+                ariaLabel="MyComputing Pupil Home"
+              />
             </div>
             <button
               type="button"
@@ -1454,12 +1470,12 @@ export function PupilPortal({
             })}
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* Unified Help, Notices & Teacher Message button */}
             <button
               type="button"
               onClick={() => openSecondaryTab('help')}
-              className={`relative studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+              className={`relative studio-icon-btn studio-btn-sm border ${
                 activeTab === 'help'
                   ? 'border-strand-programming bg-strand-programming text-white'
                   : 'border-slate-300 bg-white text-slate-800 hover:border-strand-programming'
@@ -1470,8 +1486,8 @@ export function PupilPortal({
               <HelpCircle className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Help</span>
               {combinedHelpBadge > 0 && (
-                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white">
-                  {combinedHelpBadge}
+                <span className="absolute -top-1 -right-1 sm:static inline-flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full sm:rounded-md bg-strand-media px-1 font-mono text-[10px] sm:text-xs font-extrabold text-white shadow-xs">
+                  {combinedHelpBadge > 9 ? '9+' : combinedHelpBadge}
                 </span>
               )}
             </button>
@@ -1498,7 +1514,7 @@ export function PupilPortal({
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
                 title="Reading & Support (Aa)"
-                className={`studio-btn-sm inline-flex items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                className={`relative studio-icon-btn studio-btn-sm border ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
                     ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]'
                     : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems'
@@ -1506,7 +1522,7 @@ export function PupilPortal({
               >
                 <span>Aa</span>
                 {activeAccessibilityCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-strand-systems px-1 font-mono text-xs text-white">
+                  <span className="absolute -top-1 -right-1 sm:static inline-flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full sm:rounded-md bg-strand-systems px-1 font-mono text-[10px] sm:text-xs font-extrabold text-white shadow-xs">
                     {activeAccessibilityCount}
                   </span>
                 )}
@@ -1720,11 +1736,11 @@ export function PupilPortal({
                   lessonAudio.stop();
                   onReturnToTeacher();
                 }}
-                className="studio-btn-secondary studio-btn-sm text-xs whitespace-nowrap shrink-0"
+                className="studio-btn-secondary studio-icon-btn studio-btn-sm !px-0 sm:!px-3"
                 title="Return to Teacher Portal"
                 aria-label="Return to Teacher Portal"
               >
-                <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+                <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Teacher</span>
               </button>
             )}
@@ -1733,9 +1749,9 @@ export function PupilPortal({
               onClick={handleFinishAndLock}
               aria-label="Exit and lock pupil session"
               title="Exit"
-              className="studio-btn-primary studio-btn-sm text-xs whitespace-nowrap shrink-0"
+              className="studio-btn-primary studio-icon-btn studio-btn-sm !px-0 sm:!px-3"
             >
-              <Lock className="h-3.5 w-3.5 shrink-0" />
+              <Lock className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
               <span className="hidden sm:inline">Exit</span>
             </button>
           </div>
@@ -1867,13 +1883,13 @@ export function PupilPortal({
           />
         )}
 
-        {/* Contextual Sub-Navigation (3 Clean Pills per Hub) */}
+        {/* Contextual Sub-Navigation (Equal-Width Grids on Mobile, Clean Pills on Desktop) */}
         {isLearnHub && !accessibilityPrefs.calmFocusMode && (
           isModern ? (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
               <PrismSegmentedTabs
                 items={[
-                  { id: 'pack', label: "Today's Lesson", icon: BookOpen },
+                  { id: 'pack', label: "Lesson", icon: BookOpen },
                   { id: 'wordwall', label: 'Words', icon: Sparkles },
                   { id: 'scratch', label: 'Tools', icon: Layers },
                 ]}
@@ -1882,6 +1898,8 @@ export function PupilPortal({
                 layoutId="pupil-learn-hub-tabs"
                 ariaLabel="My Lesson sections"
                 accent="cobalt"
+                fullWidth
+                className="sm:w-auto sm:inline-flex"
               />
               <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white/75 px-3 py-1 font-mono text-xs font-bold text-strand-programming-deep backdrop-blur-md">
                 <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
@@ -1889,13 +1907,17 @@ export function PupilPortal({
               </span>
             </div>
           ) : (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-              <div role="tablist" aria-label="My Lesson sections" className="flex flex-wrap items-center gap-1">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:px-2.5 shadow-2xs no-print">
+              <div
+                role="tablist"
+                aria-label="My Lesson sections"
+                className="grid grid-cols-3 gap-1 w-full sm:flex sm:w-auto sm:items-center"
+              >
                 {(
                   [
-                    { id: 'pack' as const, label: "Today's Lesson", icon: BookOpen },
-                    { id: 'wordwall' as const, label: 'Words', icon: Sparkles },
-                    { id: 'scratch' as const, label: 'Tools', icon: Layers },
+                    { id: 'pack' as const, label: "Lesson", fullLabel: "Today's Lesson", icon: BookOpen },
+                    { id: 'wordwall' as const, label: 'Words', fullLabel: 'Words', icon: Sparkles },
+                    { id: 'scratch' as const, label: 'Tools', fullLabel: 'Tools', icon: Layers },
                   ] as const
                 ).map((sub) => {
                   const Icon = sub.icon;
@@ -1907,14 +1929,15 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      className={`inline-flex min-h-[42px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-extrabold transition-colors ${
                         active
                           ? 'bg-strand-systems text-white shadow-2xs'
                           : 'text-slate-700 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{sub.label}</span>
+                      <span className="sm:hidden truncate">{sub.label}</span>
+                      <span className="hidden sm:inline">{sub.fullLabel}</span>
                     </button>
                   );
                 })}
@@ -1929,7 +1952,7 @@ export function PupilPortal({
 
         {isPlayHub && !accessibilityPrefs.calmFocusMode && (
           isModern ? (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
               <PrismSegmentedTabs
                 items={[
                   { id: 'games', label: 'Arcade', icon: Gamepad2 },
@@ -1943,20 +1966,28 @@ export function PupilPortal({
                 layoutId="pupil-play-hub-tabs"
                 ariaLabel="Play and Create sections"
                 accent="emerald"
+                fullWidth
+                className="sm:w-auto sm:inline-flex"
               />
               <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/75 px-3 py-1 font-mono text-xs font-bold text-slate-600 backdrop-blur-md">
                 Games Best: {totalGameHighScores}
               </span>
             </div>
           ) : (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-              <div role="tablist" aria-label="Play and Create sections" className="flex flex-wrap items-center gap-1">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:px-2.5 shadow-2xs no-print">
+              <div
+                role="tablist"
+                aria-label="Play and Create sections"
+                className={`grid gap-1 w-full sm:flex sm:w-auto sm:items-center ${
+                  restrictToCurrentLesson ? 'grid-cols-2' : 'grid-cols-3'
+                }`}
+              >
                 {(
                   [
-                    { id: 'games' as const, label: 'Computing Arcade (6)', icon: Gamepad2 },
-                    { id: 'studio' as const, label: 'Creative Studio', icon: Palette },
+                    { id: 'games' as const, label: 'Arcade', fullLabel: 'Computing Arcade (6)', icon: Gamepad2 },
+                    { id: 'studio' as const, label: 'Studio', fullLabel: 'Creative Studio', icon: Palette },
                     ...(!restrictToCurrentLesson
-                      ? [{ id: 'journey' as const, label: 'Unit Map', icon: Compass }]
+                      ? [{ id: 'journey' as const, label: 'Unit Map', fullLabel: 'Unit Map', icon: Compass }]
                       : []),
                   ] as const
                 ).map((sub) => {
@@ -1969,14 +2000,15 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      className={`inline-flex min-h-[42px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-extrabold transition-colors ${
                         active
                           ? 'bg-strand-programming text-white shadow-2xs'
                           : 'text-slate-700 hover:bg-emerald-50 hover:text-strand-programming-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{sub.label}</span>
+                      <span className="sm:hidden truncate">{sub.label}</span>
+                      <span className="hidden sm:inline">{sub.fullLabel}</span>
                     </button>
                   );
                 })}
@@ -1990,7 +2022,7 @@ export function PupilPortal({
 
         {isRewardsHub && !accessibilityPrefs.calmFocusMode && (
           isModern ? (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
               <PrismSegmentedTabs
                 items={[
                   { id: 'gallery', label: 'Achievements', icon: Trophy },
@@ -2001,8 +2033,10 @@ export function PupilPortal({
                 layoutId="pupil-rewards-hub-tabs"
                 ariaLabel="My Rewards sections"
                 accent="marigold"
+                fullWidth
+                className="sm:w-auto sm:inline-flex"
               />
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs font-extrabold text-slate-700">
+              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 font-mono text-xs font-extrabold text-slate-700">
                 <span className="rounded-full bg-strand-systems-tint px-2.5 py-1 text-strand-systems-deep">
                   {awardsProfile.xp} Score
                 </span>
@@ -2012,8 +2046,12 @@ export function PupilPortal({
               </div>
             </div>
           ) : (
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-              <div role="tablist" aria-label="My Rewards sections" className="flex flex-wrap items-center gap-1">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:px-2.5 shadow-2xs no-print">
+              <div
+                role="tablist"
+                aria-label="My Rewards sections"
+                className="grid grid-cols-2 gap-1 w-full sm:flex sm:w-auto sm:items-center"
+              >
                 {(
                   [
                     { id: 'gallery' as const, label: 'Achievements', icon: Trophy },
@@ -2029,19 +2067,19 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      className={`inline-flex min-h-[42px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
                         active
                           ? 'bg-strand-data text-white shadow-2xs'
                           : 'text-slate-700 hover:bg-strand-data-tint hover:text-strand-data-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
-                      <span>{sub.label}</span>
+                      <span className="truncate">{sub.label}</span>
                     </button>
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-xs font-extrabold text-slate-700">
+              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 px-1 font-mono text-xs font-extrabold text-slate-700">
                 <span className="rounded-lg bg-strand-systems-tint px-2 py-0.5 text-strand-systems-deep">
                   {awardsProfile.xp} Score
                 </span>
@@ -2055,16 +2093,16 @@ export function PupilPortal({
 
         {/* Quick Notices & Message shortcuts when Help is open */}
         {activeTab === 'help' && (
-          <div className="mb-4 flex flex-wrap gap-2 no-print">
+          <div className="mb-4 grid grid-cols-2 sm:flex sm:flex-wrap gap-2 no-print">
             <button
               type="button"
               onClick={() => setShowNotificationsModal(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 hover:border-strand-systems hover:bg-blue-50"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 sm:px-4 text-xs font-extrabold text-slate-800 hover:border-strand-systems hover:bg-blue-50"
             >
-              <Bell className="h-4 w-4 text-strand-systems" />
-              <span>Teacher Notices</span>
+              <Bell className="h-4 w-4 text-strand-systems shrink-0" />
+              <span className="truncate">Teacher Notices</span>
               {unreadNotificationCount > 0 && (
-                <span className="rounded-full bg-strand-media px-1.5 py-0.5 font-mono text-xs text-white">
+                <span className="rounded-full bg-strand-media px-1.5 py-0.5 font-mono text-xs text-white shrink-0">
                   {unreadNotificationCount}
                 </span>
               )}
@@ -2073,12 +2111,14 @@ export function PupilPortal({
               type="button"
               disabled={!controls.allowStudentMessages}
               onClick={() => setShowTeacherMessageModal(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-4 text-xs font-extrabold text-strand-programming-deep hover:bg-[#D5F5EB] disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3 sm:px-4 text-xs font-extrabold text-strand-programming-deep hover:bg-[#D5F5EB] disabled:opacity-50"
             >
-              <MessageSquare className="h-4 w-4 text-strand-programming" />
-              <span>{controls.allowStudentMessages ? 'Message My Teacher' : 'Messages Paused'}</span>
+              <MessageSquare className="h-4 w-4 text-strand-programming shrink-0" />
+              <span className="truncate">
+                {controls.allowStudentMessages ? 'Message Teacher' : 'Messages Paused'}
+              </span>
               {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
-                <span className="rounded-full bg-strand-programming px-1.5 py-0.5 font-mono text-xs text-white">
+                <span className="rounded-full bg-strand-programming px-1.5 py-0.5 font-mono text-xs text-white shrink-0">
                   {unreadTeacherRepliesCount}
                 </span>
               )}
@@ -2221,29 +2261,31 @@ export function PupilPortal({
             />
 
             {/* Calm Today's Focus Strip: keeps Lesson Step 1 immediately above the fold while offering 1-tap Homework/Extras & Worry support */}
-            <div className="rounded-2xl border border-slate-200/90 bg-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 no-print">
+            <div className="rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:px-3 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
               <button
                 type="button"
                 onClick={() => setShowTodayExtras((prev) => !prev)}
                 aria-expanded={showTodayExtras}
-                className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
+                className={`min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
                   showTodayExtras
                     ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
                     : 'border-slate-200 bg-[#F8FAFC] text-slate-800 hover:bg-slate-100'
                 }`}
               >
                 <Sparkles className="h-4 w-4 text-strand-systems shrink-0" />
-                <span>
+                <span className="truncate">
                   {showTodayExtras ? 'Hide My Extras' : 'Homework, Catch-Up & Extras'}
                 </span>
                 {todayExtrasCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-strand-systems px-1.5 font-mono text-xs font-extrabold text-white">
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-strand-systems px-1.5 font-mono text-xs font-extrabold text-white shrink-0">
                     {todayExtrasCount}
                   </span>
                 )}
               </button>
 
-              <PupilReportWorryModal student={liveStudent} compact />
+              <div className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto [&>button]:min-h-[44px] [&>button]:justify-center">
+                <PupilReportWorryModal student={liveStudent} compact />
+              </div>
             </div>
 
             {showTodayExtras && (
@@ -3441,9 +3483,9 @@ export function PupilPortal({
       {isModern ? (
         <nav
           aria-label="Pupil portal sections"
-          className="lg:hidden fixed bottom-3 inset-x-3 z-40 no-print"
+          className="lg:hidden fixed bottom-3 inset-x-3 z-40 pb-safe no-print"
         >
-          <div className="liquid-glass-dock mx-auto grid max-w-md grid-cols-3 gap-1.5 rounded-full px-2 py-1.5">
+          <div className="liquid-glass-dock mx-auto grid max-w-md grid-cols-3 gap-1.5 rounded-2xl p-1.5">
             {primaryHubs.map((hub) => {
               const Icon = hub.icon;
               return (
@@ -3451,14 +3493,14 @@ export function PupilPortal({
                   key={hub.id}
                   type="button"
                   onClick={hub.onClick}
-                  className={`flex min-h-[44px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-full px-2 text-xs font-extrabold transition-all whitespace-nowrap ${
+                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2 text-xs font-extrabold transition-all whitespace-nowrap ${
                     hub.active
                       ? 'bg-strand-systems text-white shadow-sm'
                       : 'text-slate-700 hover:bg-white/70'
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span>{hub.label}</span>
+                  <span className="leading-none truncate max-w-full">{hub.label}</span>
                 </button>
               );
             })}
@@ -3477,12 +3519,12 @@ export function PupilPortal({
                   key={hub.id}
                   type="button"
                   onClick={hub.onClick}
-                  className={`flex min-h-[48px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 px-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border-2 px-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
                     hub.active ? hub.activeClass : hub.idleClass
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span>{hub.label}</span>
+                  <span className="leading-none truncate max-w-full">{hub.label}</span>
                 </button>
               );
             })}

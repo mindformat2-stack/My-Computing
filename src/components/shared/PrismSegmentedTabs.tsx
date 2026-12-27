@@ -47,17 +47,26 @@ export function PrismSegmentedTabs<T extends string>({
 }: PrismSegmentedTabsProps<T>) {
   const heightCls =
     size === 'sm'
-      ? 'min-h-[34px] px-2.5 sm:px-3 text-xs'
-      : 'min-h-[38px] px-2 sm:px-3.5 text-xs sm:text-[13px]';
+      ? 'min-h-[38px] sm:min-h-[36px] px-2.5 sm:px-3 text-xs'
+      : 'min-h-[42px] sm:min-h-[40px] px-2.5 sm:px-3.5 text-xs sm:text-[13px]';
+
+  const equalGridCols =
+    fullWidth && items.length === 2
+      ? 'grid grid-cols-2 w-full'
+      : fullWidth && items.length === 3
+        ? 'grid grid-cols-3 w-full'
+        : fullWidth && items.length === 4
+          ? 'grid grid-cols-4 w-full'
+          : fullWidth
+            ? 'flex w-full'
+            : 'inline-flex';
 
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
       data-custom-sfx="true"
-      className={`prism-segmented-track inline-flex items-center gap-1 rounded-2xl border border-white/85 bg-white/55 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
-        fullWidth ? 'flex w-full' : ''
-      } ${className}`}
+      className={`prism-segmented-track ${equalGridCols} items-center gap-1 rounded-2xl border border-white/85 bg-white/60 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {items.map((item) => {
         const Icon = item.icon;
@@ -74,8 +83,8 @@ export function PrismSegmentedTabs<T extends string>({
                 onChange(item.id);
               }
             }}
-            className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${heightCls} ${
-              fullWidth ? 'flex-1' : ''
+            className={`relative inline-flex min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${heightCls} ${
+              fullWidth ? 'w-full' : ''
             } ${active ? 'text-white' : 'text-ink-secondary hover:text-ink-primary'}`}
           >
             {active && (
@@ -86,12 +95,12 @@ export function PrismSegmentedTabs<T extends string>({
                 aria-hidden="true"
               />
             )}
-            <span className="relative z-10 inline-flex items-center gap-1.5">
+            <span className="relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 truncate">
               {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
-              <span>{item.label}</span>
+              <span className="truncate">{item.label}</span>
               {item.badge !== undefined && Number(item.badge) !== 0 && (
                 <span
-                  className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-xs font-black ${
+                  className={`inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full px-1 font-mono text-xs font-black ${
                     active ? 'bg-white/25 text-white' : 'bg-strand-systems/12 text-strand-systems'
                   }`}
                 >
