@@ -25,6 +25,7 @@ import {
   computeLongitudinalKpiReport,
 } from '../../utils/longitudinalAnalyticsEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
+import { computeUnitLearningGainDelta } from '../../utils/pedagogyUpgradesEngine';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { PrismSelect } from '../shared/PrismSelect';
 import { LongitudinalProgressionPanel } from './LongitudinalProgressionPanel';
@@ -480,6 +481,52 @@ export function KpiAndActionPlanTab({
               </div>
             ))}
           </div>
+
+          {(() => {
+            const baselineRecords = Object.values(db.settings.schedule.unitBaselines ?? {});
+            if (baselineRecords.length === 0) {
+              return (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    <strong className="text-[#111827]">Value-Added Learning Gain (Pre → Post):</strong>{' '}
+                    Pre-unit diagnostic baseline tracking is active. Scores appear automatically once pupils complete Lesson 1’s optional Start-of-Unit Check.
+                  </span>
+                  <span className="rounded-full bg-[#EEF3FF] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#1E3A8A]">
+                    Baseline Active
+                  </span>
+                </div>
+              );
+            }
+            const avgPre = Math.round(
+              baselineRecords.reduce((acc, r) => acc + r.preScorePct, 0) / baselineRecords.length
+            );
+            const matchedScores = baselineRecords
+              .map((r) => {
+                const pupilScores = db.gameScores.filter((g) => g.studentCode === r.studentCode);
+                if (pupilScores.length === 0) return null;
+                return Math.round(
+                  pupilScores.reduce((acc, s) => acc + s.bestScorePct, 0) / pupilScores.length
+                );
+              })
+              .filter((v): v is number => v !== null);
+            const avgPost =
+              matchedScores.length > 0
+                ? Math.round(matchedScores.reduce((acc, v) => acc + v, 0) / matchedScores.length)
+                : avgPre;
+            const gain = computeUnitLearningGainDelta(avgPre, avgPost);
+            return (
+              <div className="rounded-xl border border-[#0F8B6D]/30 bg-[#F2FAF7] px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[#0B6650]">
+                  <strong className="text-[#111827]">Value-Added Learning Gain (Pre → Post):</strong>{' '}
+                  {baselineRecords.length} baseline check{baselineRecords.length === 1 ? '' : 's'} recorded · Average{' '}
+                  <strong>{gain.prePct}%</strong> pre → <strong>{gain.postPct}%</strong> post
+                </div>
+                <span className="rounded-full bg-[#0F8B6D] px-3 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                  {gain.label}
+                </span>
+              </div>
+            );
+          })()}
 
           {/* 4-Strand Mastery Progress Bars */}
           <section className="studio-card p-5 space-y-3">

@@ -19,6 +19,7 @@ import { useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, PupilWorkSubmission, Student, Unit } from '../../types/afl';
 import { buildDifferentiationGroups } from '../../utils/phase4ClassroomEngine';
+import { getUnitSinglePointRubric } from '../../utils/pedagogyUpgradesEngine';
 import {
   BEHAVIOUR_LEVEL_META,
   suggestLessonFeedback,
@@ -431,6 +432,41 @@ export function MarkingGalleryAndGroupsPanel({
                   <p className="rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-700 leading-relaxed">
                     “{sub.reflection}”
                   </p>
+                  {sub.voiceNoteDataUrl && sub.voiceNoteDataUrl.startsWith('data:audio/') && (
+                    <div className="rounded-xl border border-[#2554D4]/25 bg-blue-50/50 p-2 space-y-1">
+                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+                        Pupil Voice Explanation{sub.voiceNoteDurationSec ? ` · ${sub.voiceNoteDurationSec}s` : ''}
+                      </span>
+                      <audio controls src={sub.voiceNoteDataUrl} className="h-8 w-full" />
+                    </div>
+                  )}
+                  <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                    {getUnitSinglePointRubric(
+                      db.units.find((u) => u.id === sub.unitId) ?? null
+                    ).map((crit) => {
+                      const checked = Boolean(sub.rubricChecks?.[crit.key]);
+                      return (
+                        <button
+                          key={crit.key}
+                          type="button"
+                          onClick={() =>
+                            dataService.updateSubmissionRubric(sub.id, {
+                              [crit.key]: !checked,
+                            })
+                          }
+                          title={crit.teacherDescriptor}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-extrabold transition-colors ${
+                            checked
+                              ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-[#0F8B6D]'
+                          }`}
+                        >
+                          <Check className="h-2.5 w-2.5" />
+                          {crit.shortLabel}
+                        </button>
+                      );
+                    })}
+                  </div>
                   {(sub.fileName || sub.fileDriveUrl) && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-[11px]">
                       <span className="font-bold text-[#1E3A8A] truncate min-w-0">

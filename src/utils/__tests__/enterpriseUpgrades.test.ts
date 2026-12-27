@@ -42,6 +42,14 @@ import {
   IP_COPYRIGHT,
 } from '../ipProtection';
 import {
+  buildPrimmPredictPrompt,
+  buildTwoMinuteTeacherBrief,
+  buildUnitPreBaselineQuestions,
+  computeUnitLearningGainDelta,
+  getUnitSinglePointRubric,
+} from '../pedagogyUpgradesEngine';
+import { getBilingualFamilyMission } from '../unitFamilyMissions';
+import {
   buildPrintableActionPlanHtml,
   buildPrintableKpiReportHtml,
   computeLongitudinalKpiReport,
@@ -910,4 +918,121 @@ test('PrismSelect replaces all native <select> tags and PrismExpandable powers k
   }
   assert.deepEqual(offenders, [], `Found legacy raw <select> tags in: ${offenders.join(', ')}`);
 });
+
+test('Option B design theme switcher defaults to modern and honours global + per-portal overrides', () => {
+  dataService.resetDemoData();
+  assert.equal(dataService.getEffectiveDesignTheme('student'), 'modern');
+  assert.equal(dataService.getEffectiveDesignTheme('teacher'), 'modern');
+  assert.equal(dataService.getEffectiveDesignTheme('login'), 'modern');
+  assert.equal(dataService.getEffectiveDesignTheme('parent'), 'modern');
+
+  dataService.saveUiLayoutSettings({ designTheme: 'classic' });
+  assert.equal(dataService.getEffectiveDesignTheme('student'), 'classic');
+  assert.equal(dataService.getEffectiveDesignTheme('teacher'), 'classic');
+
+  dataService.saveUiLayoutSettings({
+    studentDesignTheme: 'modern',
+    teacherDesignTheme: 'classic',
+  });
+  assert.equal(dataService.getEffectiveDesignTheme('student'), 'modern');
+  assert.equal(dataService.getEffectiveDesignTheme('teacher'), 'classic');
+  assert.equal(dataService.getEffectiveDesignTheme('parent'), 'classic');
+
+  dataService.resetDemoData();
+  assert.equal(dataService.getEffectiveDesignTheme('student'), 'modern');
+});
+
+test('Option B pedagogyUpgradesEngine & bilingual unitFamilyMissions produce valid evidence-based outputs', () => {
+  const db = createSeedDatabase();
+  const unit = db.units.find((u) => (u.strand ?? '').toLowerCase().includes('program')) ?? db.units[0];
+  const unitLessons = db.lessons.filter((l) => l.unitId === unit.id);
+  const lesson = unitLessons[0];
+
+  const baselineQs = buildUnitPreBaselineQuestions(unit, unitLessons);
+  assert.ok(Array.isArray(baselineQs) && baselineQs.length <= 4);
+
+  const gainStrong = computeUnitLearningGainDelta(40, 80);
+  assert.equal(gainStrong.deltaPct, 40);
+  assert.equal(gainStrong.band, 'strong-gain');
+  const gainReview = computeUnitLearningGainDelta(75, 60);
+  assert.equal(gainReview.band, 'needs-review');
+
+  const rubric = getUnitSinglePointRubric(unit);
+  assert.equal(rubric.length, 3);
+  assert.deepEqual(
+    rubric.map((r) => r.key),
+    ['logic', 'debugging', 'craft']
+  );
+
+  const brief = buildTwoMinuteTeacherBrief(unit, lesson);
+  assert.ok(brief.misconception.length > 10);
+  assert.ok(brief.exemplarGoodLooksLike.length > 10);
+  assert.ok(brief.unpluggedFallback.length > 10);
+
+  const primm = buildPrimmPredictPrompt(unit, lesson);
+  assert.ok(primm.prompt.length > 10);
+  assert.ok(primm.options.length >= 3);
+
+  const mission = getBilingualFamilyMission(unit, lesson);
+  assert.ok(mission.titleEn.length > 3 && mission.titleAr.length > 3);
+  assert.ok(mission.promptEn.length > 10 && mission.promptAr.length > 10);
+});
+
+test('Option B dataService saves pre-unit baseline checks, rubric toggles, and validates voice notes', () => {
+  dataService.resetDemoData();
+  const db = dataService.getSnapshot();
+  const student = db.students.find((s) => s.active)!;
+  const lesson = db.lessons[0];
+
+  const savedBaseline = dataService.saveUnitBaselineCheck({
+    studentCode: student.code,
+    unitId: lesson.unitId,
+    preCorrect: 3,
+    preTotal: 4,
+  });
+  assert.equal(savedBaseline.preScorePct, 75);
+  const fetched = dataService.getUnitBaselineCheck(student.code, lesson.unitId);
+  assert.equal(fetched?.preCorrect, 3);
+  assert.equal(fetched?.preTotal, 4);
+
+  const sub = dataService.submitPupilWorkSnapshot({
+    student,
+    unitId: lesson.unitId,
+    lessonId: lesson.id,
+    lessonTitle: lesson.title,
+    toolName: 'Test Lab',
+    reflection: 'Explained my sequence clearly',
+    voiceNoteDataUrl: 'data:audio/webm;base64,AAAA',
+    voiceNoteDurationSec: 99,
+  });
+  assert.equal(sub.voiceNoteDataUrl, 'data:audio/webm;base64,AAAA');
+  assert.equal(sub.voiceNoteDurationSec, 25);
+
+  const updated = dataService.updateSubmissionRubric(sub.id, { logic: true, debugging: false });
+  assert.equal(updated?.rubricChecks?.logic, true);
+  assert.equal(updated?.rubricChecks?.debugging, false);
+
+  // Reject non-audio data URLs
+  const badAudio = dataService.submitPupilWorkSnapshot({
+    student,
+    unitId: lesson.unitId,
+    lessonId: lesson.id,
+    lessonTitle: lesson.title,
+    toolName: 'Test Lab',
+    reflection: 'Bad audio test',
+    voiceNoteDataUrl: 'javascript:alert(1)',
+    voiceNoteDurationSec: 5,
+  });
+  assert.equal(badAudio.voiceNoteDataUrl, undefined);
+
+  dataService.resetDemoData();
+});
+
+test('Option B removes the 3 target legacy files while keeping ProceduralBirdSvg.tsx', () => {
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/CinematicHatchModal.tsx')), false);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/MagicalEggWidget.tsx')), false);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/MagicalWordRealm.tsx')), false);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/ProceduralBirdSvg.tsx')), true);
+});
+
 

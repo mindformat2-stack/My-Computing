@@ -25,7 +25,7 @@ describe('World-Class Structural & UX Upgrade Suite', () => {
     assert.equal(fs.existsSync(path.join(ROOT, 'src/components/pupil/RewardPathwayView.tsx')), false);
   });
 
-  it('ships complete PWA manifest icons and v6 Stale-While-Revalidate service worker', () => {
+  it('ships complete PWA manifest icons and v7 Stale-While-Revalidate service worker', () => {
     const manifest = JSON.parse(readProjectFile('public/manifest.webmanifest')) as {
       id?: string;
       short_name?: string;
@@ -44,7 +44,7 @@ describe('World-Class Structural & UX Upgrade Suite', () => {
     assert.equal(fs.existsSync(path.join(ROOT, 'public/apple-touch-icon.png')), true);
 
     const swSource = readProjectFile('public/sw.js');
-    assert.ok(swSource.includes('mycomputing-shell-v6'));
+    assert.ok(swSource.includes('mycomputing-shell-v7'));
     assert.ok(swSource.includes("startsWith('/api/')"));
     assert.ok(swSource.includes('fonts.googleapis.com'));
   });

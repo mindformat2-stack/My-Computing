@@ -26,7 +26,9 @@ import {
 } from '../../utils/ks2ExcellenceEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { buildParentFamilyCode } from '../../utils/schoolIntelligenceEngine';
+import { getBilingualFamilyMission } from '../../utils/unitFamilyMissions';
 import { EducatorAttribution, SCHOOL_INFO, SchoolBrandMark } from '../shared/SchoolBrandMark';
+import { SpeechButton } from '../shared/SpeechButton';
 
 interface ParentPortalViewProps {
   student: Student;
@@ -133,6 +135,13 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
   const activeLesson = useMemo(
     () => db.lessons.find((l) => l.id === classState?.activeLessonId),
     [db.lessons, classState]
+  );
+  void db.settings.schedule.uiLayoutSettings;
+  const isModern = dataService.getEffectiveDesignTheme('parent') === 'modern';
+  const cardCls = isModern ? 'modern-bento-tile' : 'studio-card';
+  const familyMission = useMemo(
+    () => getBilingualFamilyMission(activeUnit ?? null, activeLesson ?? null),
+    [activeUnit, activeLesson]
   );
 
   const stats = useMemo(() => {
@@ -273,8 +282,10 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       </a>
 
       <header className="studio-header">
-        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
-          <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
+        <div className="mx-auto flex h-full max-w-5xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6">
+          <div className="min-w-0 flex-1 overflow-hidden">
+            <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
+          </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -302,7 +313,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
         className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6 py-6 space-y-5"
       >
         {/* Child Banner */}
-        <section className="studio-card overflow-hidden">
+        <section className={`${cardCls} overflow-hidden`}>
           <div className="grid grid-cols-4 h-1.5 w-full" aria-hidden="true">
             <span className="bg-[#2554D4]" />
             <span className="bg-[#E04E32]" />
@@ -564,23 +575,58 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           </section>
         </div>
 
-        {/* 5-Minute Home Tips + Read Receipt */}
+        {/* Dynamic Unit-Specific 5-Minute Family Micro-Mission + Read Receipt */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <section className="studio-card p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A5D0A]">
-              <ShieldCheck className="h-4 w-4" />
-              <span>{t.homeTipsHeading}</span>
+          <section className={`${cardCls} p-5 space-y-3`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A5D0A]">
+                <ShieldCheck className="h-4 w-4" />
+                <span>{t.homeTipsHeading}</span>
+              </div>
+              <span className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-900">
+                {familyMission.minutes} min · {lang === 'ar' ? familyMission.strandLabelAr : familyMission.strandLabelEn}
+              </span>
             </div>
-            <ul className="space-y-2 text-sm text-[#374151]">
-              {t.homeTips.map((tip) => (
-                <li key={tip} className="rounded-xl border border-amber-200/70 bg-amber-50/50 px-3.5 py-2.5">
-                  {tip}
-                </li>
-              ))}
-            </ul>
+
+            <div className="rounded-2xl border border-[#2554D4]/20 bg-[#EEF3FF]/60 p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                    {lang === 'ar' ? 'مهمة منزلية لهذا الأسبوع' : 'This Week’s Family Micro-Mission'}
+                  </p>
+                  <h3 className="font-display text-sm sm:text-base font-black text-[#111827]">
+                    {lang === 'ar' ? familyMission.titleAr : familyMission.titleEn}
+                  </h3>
+                </div>
+                <SpeechButton
+                  text={lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
+                  label={lang === 'ar' ? 'استماع' : 'Listen'}
+                  size="sm"
+                />
+              </div>
+              <p className="text-xs sm:text-sm leading-relaxed text-[#1F2937]">
+                {lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
+              </p>
+              {familyMission.keywords.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {familyMission.keywords.map((kw) => (
+                    <span
+                      key={kw.en}
+                      className="rounded-full border border-[#2554D4]/25 bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#1E3A8A]"
+                    >
+                      {lang === 'ar' ? `${kw.ar} (${kw.en})` : `${kw.en} · ${kw.ar}`}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-xl border border-amber-200/70 bg-amber-50/50 px-3.5 py-2.5 text-xs font-medium text-[#374151]">
+              {t.homeTips[2]}
+            </div>
           </section>
 
-          <section className="studio-card p-5 space-y-3">
+          <section className={`${cardCls} p-5 space-y-3`}>
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
               <CheckCircle2 className="h-4 w-4" />
               <span>{t.receiptHeading}</span>

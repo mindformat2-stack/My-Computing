@@ -17,6 +17,7 @@ interface HomeModePanelProps {
   pledgeConfirmed: boolean;
   effectiveMode?: 'school-live' | 'independent-only' | 'full-lesson-pack';
   restrictToCurrentLesson?: boolean;
+  isModern?: boolean;
   onConfirmESafetyPledge: () => void;
   onLaunchIndependentTask?: (task: 'guide' | 'simulator' | 'wordwall' | 'checkin', label: string) => void;
 }
@@ -37,6 +38,7 @@ export function HomeModePanel({
   pledgeConfirmed,
   effectiveMode = 'independent-only',
   restrictToCurrentLesson = true,
+  isModern = false,
   onConfirmESafetyPledge,
 }: HomeModePanelProps) {
   const [checks, setChecks] = useState<boolean[]>([false, false, false]);
@@ -54,6 +56,41 @@ export function HomeModePanel({
 
   // Once the mandatory E-Safety Pledge is confirmed (or not required), stay sleek and out of the way
   if (!settings.requireESafetyPledge || pledgeConfirmed) {
+    if (isModern) {
+      return (
+        <section aria-label="Home Practice Mode Status" className="mb-3 space-y-2 no-print">
+          <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-200/80 bg-white/80 px-3 py-1.5 text-[11.5px] font-bold text-[#0B6650] shadow-xs backdrop-blur-md">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0F8B6D] text-white">
+              <Home className="h-3 w-3" />
+            </span>
+            <span className="text-[#111827]">Home Mode</span>
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 text-emerald-800">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#0F8B6D]" />
+              E-Safety Confirmed
+            </span>
+            {settings.showParentTipCard && (
+              <>
+                <span className="text-slate-300" aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={() => setShowParentTip((v) => !v)}
+                  className="font-extrabold text-[#2554D4] hover:underline"
+                >
+                  {showParentTip ? 'Hide Family Tip' : 'Family Tip'}
+                </button>
+              </>
+            )}
+          </div>
+          {settings.showParentTipCard && showParentTip && (
+            <div className="rounded-2xl border border-blue-200/70 bg-white/85 px-4 py-3 text-xs text-slate-700 shadow-xs backdrop-blur-md">
+              <strong className="text-[#111827]">Parent &amp; Carer Tip:</strong> Ask your child to explain ONE Computing keyword from today’s Word Wall in their own words. Classroom timers are paused at home so your child can learn calmly.
+            </div>
+          )}
+        </section>
+      );
+    }
+
     return (
       <section
         aria-label="Home Practice Mode Status"

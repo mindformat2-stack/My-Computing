@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
+import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import {
   type CanonicalStrand,
@@ -25,6 +26,7 @@ import {
   resolveUnitSimulator,
   type UnitSimulatorId,
 } from '../../utils/lessonMaterialResolver';
+import { buildPrimmPredictPrompt } from '../../utils/pedagogyUpgradesEngine';
 import { InteractiveVocabularyExplorer } from './InteractiveVocabularyExplorer';
 import {
   getSuggestedVisualAidForStrand,
@@ -111,6 +113,7 @@ export function LessonVisualConceptBoard({
   compact = false,
   showWordWall = true,
 }: LessonVisualConceptBoardProps) {
+  const db = useAfLDatabase();
   const resolvedSim = useMemo(
     () => resolveUnitSimulator(unit, lesson),
     [unit, lesson]
@@ -125,6 +128,38 @@ export function LessonVisualConceptBoard({
     () => getOnlineSafetyThread(strand, unit.yearGroup),
     [strand, unit.yearGroup]
   );
+
+  const requirePrimmPredict = useMemo(() => {
+    void db.settings.schedule.teacherControls;
+    const controls = dataService.getEffectiveControlsForClass(student?.className);
+    return Boolean(controls.requirePredictBeforeRun) && strand === 'Programming';
+  }, [db.settings.schedule.teacherControls, student?.className, strand]);
+
+  const primmPrompt = useMemo(
+    () => (requirePrimmPredict ? buildPrimmPredictPrompt(unit, lesson) : null),
+    [requirePrimmPredict, unit, lesson]
+  );
+
+  const primmStorageKey = `primm_predict_${lesson.id}`;
+  const [primmConfirmed, setPrimmConfirmed] = useState<boolean>(() => {
+    try {
+      return typeof window !== 'undefined' && window.sessionStorage.getItem(primmStorageKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [primmSelection, setPrimmSelection] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      setPrimmConfirmed(
+        typeof window !== 'undefined' && window.sessionStorage.getItem(primmStorageKey) === '1'
+      );
+    } catch {
+      setPrimmConfirmed(false);
+    }
+    setPrimmSelection(null);
+  }, [primmStorageKey]);
 
   const [imgFailed, setImgFailed] = useState(false);
   const [showVisualAid, setShowVisualAid] = useState(false);
@@ -244,14 +279,64 @@ export function LessonVisualConceptBoard({
               simulatorId={resolvedSim.simulatorId}
             />
           )}
-          {strand === 'Programming' && (
-            <InteractiveProgrammingLab
-              key={`${unit.id}-${lesson.id}`}
-              unit={unit}
-              lesson={lesson}
-              simulatorId={resolvedSim.simulatorId}
-            />
-          )}
+          {strand === 'Programming' &&
+            (requirePrimmPredict && !primmConfirmed && primmPrompt ? (
+              <div className="rounded-2xl border-2 border-[#2554D4]/30 bg-[#EEF3FF]/70 p-5 space-y-3">
+                <div className="space-y-1">
+                  <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                    PRIMM · Predict Before You Run
+                  </p>
+                  <h3 className="font-display text-sm sm:text-base font-black text-[#111827]">
+                    {primmPrompt.prompt}
+                  </h3>
+                  <p className="text-xs text-slate-600">{primmPrompt.helperHint}</p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {primmPrompt.options.map((opt, idx) => {
+                    const active = primmSelection === idx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setPrimmSelection(idx)}
+                        className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
+                          active
+                            ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                            : 'border-slate-200 bg-white text-[#111827] hover:border-[#2554D4]'
+                        }`}
+                      >
+                        {opt}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={primmSelection === null}
+                    onClick={() => {
+                      setPrimmConfirmed(true);
+                      try {
+                        window.sessionStorage.setItem(primmStorageKey, '1');
+                      } catch {
+                        // Ignore quota errors
+                      }
+                    }}
+                    className="studio-btn-primary text-xs px-4 py-2 disabled:opacity-50"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    Lock Prediction &amp; Unlock Lab
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <InteractiveProgrammingLab
+                key={`${unit.id}-${lesson.id}`}
+                unit={unit}
+                lesson={lesson}
+                simulatorId={resolvedSim.simulatorId}
+              />
+            ))}
           {strand === 'Data & Information' && (
             <InteractiveDataLab
               key={`${unit.id}-${lesson.id}`}

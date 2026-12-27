@@ -14,6 +14,7 @@ import {
   PanelLeftOpen,
   Search,
   Settings,
+  Sparkles,
   Timer,
   Users,
   X,
@@ -35,6 +36,7 @@ import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { AudioControlPill } from '../shared/AudioControlPill';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
+import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import {
   EducatorAttribution,
@@ -290,6 +292,16 @@ export function TeacherCommandCentre({
 }: TeacherCommandCentreProps) {
   const db = useAfLDatabase();
   const isAdmin = isAdminRole(role);
+  void db.settings.schedule.uiLayoutSettings;
+  const isModern = dataService.getEffectiveDesignTheme('teacher') === 'modern';
+  const toggleDesignTheme = useCallback(() => {
+    const next = isModern ? 'classic' : 'modern';
+    dataService.saveUiLayoutSettings({
+      designTheme: next,
+      studentDesignTheme: 'inherit',
+      teacherDesignTheme: 'inherit',
+    });
+  }, [isModern]);
   const allowedTabsForRole = useMemo<Set<TeacherTab>>(() => getAllowedTabsForRole(role), [role]);
   const [activeTab, setActiveTabState] = useState<TeacherTab>(() => {
     const allowed = getAllowedTabsForRole(role);
@@ -706,54 +718,97 @@ export function TeacherCommandCentre({
         )}
       </div>
 
-      {/* 6 Calm, Clear Workspaces */}
+      {/* 6 Calm, Clear Workspaces (Grouped under Classroom / Management in Modern mode) */}
       <nav
         aria-label="Teacher Hub navigation"
         className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'px-1.5 py-3 space-y-2' : 'px-3 py-3 space-y-1.5'}`}
       >
-        {workspaces.map((ws) => {
-          const Icon = ws.icon;
-          const active = ws.tabs.some((t) => t.id === activeTab);
+        {(isModern
+          ? [
+              {
+                heading: 'Classroom',
+                ids: ['ws-today', 'ws-live', 'ws-teaching'],
+              },
+              {
+                heading: 'Management',
+                ids: ['ws-students', 'ws-reports', 'ws-settings'],
+              },
+            ]
+          : [{ heading: '', ids: workspaces.map((w) => w.id) }]
+        ).map((group) => {
+          const items = group.ids
+            .map((id) => workspaces.find((w) => w.id === id))
+            .filter((w): w is (typeof workspaces)[number] => Boolean(w));
+          if (items.length === 0) return null;
           return (
-            <button
-              key={ws.id}
-              type="button"
-              title={ws.label}
-              aria-label={ws.label}
-              onClick={() => {
-                setActiveTab(ws.tabs[0].id);
-                setMobileNavOpen(false);
-              }}
-              className={`relative flex w-full min-h-[42px] items-center rounded-xl text-left text-sm font-bold transition-all min-w-0 ${
-                compact ? 'justify-center px-1.5' : 'justify-between gap-2 px-3'
-              } ${
-                active
-                  ? 'bg-[#2554D4] text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-[#111827]'
-              }`}
-            >
-              <span className={`flex items-center min-w-0 ${compact ? '' : 'gap-2.5'}`}>
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
-                {!compact && <span className="truncate">{ws.label}</span>}
-              </span>
-              {ws.badge > 0 && (
-                <span
-                  className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-extrabold ${
-                    compact ? 'absolute -top-0.5 -right-0.5 scale-90' : ''
-                  } ${
-                    active ? 'bg-white text-[#2554D4]' : ws.badgeTone
-                  }`}
-                >
-                  {ws.badge}
-                </span>
+            <div key={group.heading || 'all'} className="space-y-1">
+              {isModern && !compact && group.heading && (
+                <p className="px-3 pt-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                  {group.heading}
+                </p>
               )}
-            </button>
+              {items.map((ws) => {
+                const Icon = ws.icon;
+                const active = ws.tabs.some((t) => t.id === activeTab);
+                return (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    title={ws.label}
+                    aria-label={ws.label}
+                    onClick={() => {
+                      setActiveTab(ws.tabs[0].id);
+                      setMobileNavOpen(false);
+                    }}
+                    className={`relative flex w-full min-h-[42px] items-center rounded-xl text-left text-sm font-bold transition-all min-w-0 ${
+                      compact ? 'justify-center px-1.5' : 'justify-between gap-2 px-3'
+                    } ${
+                      active
+                        ? 'bg-[#2554D4] text-white shadow-xs'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-[#111827]'
+                    }`}
+                  >
+                    <span className={`flex items-center min-w-0 ${compact ? '' : 'gap-2.5'}`}>
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-slate-500'}`} />
+                      {!compact && <span className="truncate">{ws.label}</span>}
+                    </span>
+                    {ws.badge > 0 && (
+                      <span
+                        className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-extrabold ${
+                          compact ? 'absolute -top-0.5 -right-0.5 scale-90' : ''
+                        } ${
+                          active ? 'bg-white text-[#2554D4]' : ws.badgeTone
+                        }`}
+                      >
+                        {ws.badge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           );
         })}
       </nav>
 
-      {/* Clean 2-Item Footer: Profile + Log Out */}
+      {/* Clean Footer: Design Switcher + Profile + Log Out */}
       <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2.5 space-y-1.5">
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={toggleDesignTheme}
+            title={isModern ? 'Switch to Classic Daylight design' : 'Switch to New 2026 Bento Glass design'}
+            className={`flex w-full min-h-[36px] items-center justify-center gap-2 rounded-xl border px-2.5 text-[11px] font-extrabold transition-colors ${
+              isModern
+                ? 'border-[#2554D4]/25 bg-[#EEF3FF]/90 text-[#1E3A8A] hover:bg-[#DCE6FF]'
+                : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            {!compact && <span>{isModern ? '2026 Glass · Switch' : 'Classic · Switch'}</span>}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => {
@@ -834,7 +889,7 @@ export function TeacherCommandCentre({
       {!projectorMode && (
         <aside
           className={`hidden lg:block shrink-0 border-r border-slate-200/90 bg-white sticky top-0 h-screen transition-[width] duration-200 no-print ${
-            sidebarCollapsed ? 'w-[72px]' : 'w-60'
+            sidebarCollapsed ? 'w-[72px]' : 'w-64'
           }`}
         >
           {renderSidebarContent(sidebarCollapsed)}
@@ -983,25 +1038,38 @@ export function TeacherCommandCentre({
 
           {/* Clean Sub-Navigation Pills inside the Active Workspace (max 4 tabs) */}
           {!projectorMode && activeWorkspace && (activeWorkspace.tabs.length > 1 || activeWorkspace.id === 'ws-settings') && (
-            <div className="border-t border-slate-100 bg-[#F8FAFC] px-3 sm:px-6 py-1.5 overflow-x-auto">
-              <div className="flex items-center gap-1.5 min-w-max">
-                {activeWorkspace.tabs.map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                        active
-                          ? 'bg-[#2554D4] text-white shadow-2xs'
-                          : 'text-slate-700 hover:bg-white hover:text-[#111827]'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
+            <div className={`border-t px-3 sm:px-6 py-1.5 overflow-x-auto ${
+              isModern ? 'border-slate-200/50 bg-white/55 backdrop-blur-md' : 'border-slate-100 bg-[#F8FAFC]'
+            }`}>
+              <div className="flex items-center gap-2 min-w-max">
+                {isModern ? (
+                  <PrismSegmentedTabs
+                    items={activeWorkspace.tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
+                    activeId={activeTab}
+                    onChange={(id) => setActiveTab(id)}
+                    layoutId={`teacher-ws-tabs-${activeWorkspace.id}`}
+                    ariaLabel={`${activeWorkspace.label} sections`}
+                    accent="cobalt"
+                  />
+                ) : (
+                  activeWorkspace.tabs.map((tab) => {
+                    const active = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                          active
+                            ? 'bg-[#2554D4] text-white shadow-2xs'
+                            : 'text-slate-700 hover:bg-white hover:text-[#111827]'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })
+                )}
                 {activeWorkspace.id === 'ws-settings' && isAdmin && (
                   <>
                     <button

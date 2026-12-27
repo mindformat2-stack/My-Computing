@@ -557,6 +557,8 @@ export interface TeacherPlatformControls {
   preventCodeSharing?: boolean;
   /** Same-device lock duration mode: 'auto' uses 45 min Normal / 30 min Ramadan timetable */
   deviceLockMode?: 'auto' | '30' | '45' | '60' | 'until_unlock' | 'off';
+  /** Teacher-toggleable PRIMM Predict-Before-Run gate inside coding sandboxes */
+  requirePredictBeforeRun?: boolean;
   classOverrides?: Record<
     string,
     Partial<Omit<TeacherPlatformControls, 'classOverrides'>>
@@ -805,6 +807,9 @@ export interface PupilWorkSubmission {
   fileSizeBytes?: number;
   fileDriveUrl?: string;
   fileDriveId?: string;
+  voiceNoteDataUrl?: string;
+  voiceNoteDurationSec?: number;
+  rubricChecks?: { logic?: boolean; debugging?: boolean; craft?: boolean };
   submittedAt: string;
   verifiedByTeacher?: boolean;
   teacherStarAwarded?: boolean;
@@ -994,12 +999,29 @@ export interface PushedFocusSignal {
 
 export type TeacherLayoutMode = 'studio-sidebar' | 'classic';
 export type StudentLayoutMode = 'mission-control' | 'classic';
+export type PlatformDesignTheme = 'modern' | 'classic';
 
 export interface UiLayoutSettings {
   teacherLayout: TeacherLayoutMode;
   studentLayout: StudentLayoutMode;
   sidebarCollapsed?: boolean;
   quickRailOpen?: boolean;
+  /** Global platform design switcher: 'modern' (New 2026 Bento Glass) vs 'classic' (preserved original) */
+  designTheme?: PlatformDesignTheme;
+  /** Optional independent Student Portal design override */
+  studentDesignTheme?: 'inherit' | PlatformDesignTheme;
+  /** Optional independent Teacher Portal design override */
+  teacherDesignTheme?: 'inherit' | PlatformDesignTheme;
+}
+
+export interface UnitBaselineCheckRecord {
+  id: string;
+  studentCode: string;
+  unitId: string;
+  preScorePct: number;
+  preCorrect: number;
+  preTotal: number;
+  completedAt: string;
 }
 
 export type PupilActivityEventType =
@@ -1768,6 +1790,8 @@ export interface ScheduleSettings {
   classroomFocusLight?: 'green' | 'amber' | 'red'; // Teacher/projector lab status (never passively pushed to pupil home pages)
   pushedFocusSignal?: PushedFocusSignal | null; // Explicit teacher-pushed focus banner with auto-expiry & home gate
   uiLayoutSettings?: UiLayoutSettings; // Reversible Teacher & Student portal layout preferences
+  /** Pre-Unit Baseline diagnostic checks keyed by `${studentCode}::${unitId}` */
+  unitBaselines?: Record<string, UnitBaselineCheckRecord>;
   virtualClassroom?: VirtualClassroomSession | null; // Live Online Virtual Classroom session, whiteboard & pushed assessments
   plenaryRace?: LivePlenaryRace | null; // Live House-Team Plenary Race synced across 25-PC Lab
   customQuestionsByLesson?: Record<string, CustomTeacherQuestion[]>; // Teacher Question Bank custom questions

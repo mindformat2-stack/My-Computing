@@ -29,6 +29,7 @@ const PRISM_FACETS: readonly FloatingFacet[] = [
 interface SereneAuroraBackgroundProps {
   reducedMotion?: boolean;
   highContrast?: boolean;
+  hideGrid?: boolean;
 }
 
 /**
@@ -39,6 +40,7 @@ interface SereneAuroraBackgroundProps {
 export function SereneAuroraBackground({
   reducedMotion = false,
   highContrast = false,
+  hideGrid = false,
 }: SereneAuroraBackgroundProps) {
   if (highContrast) {
     return (
@@ -126,19 +128,21 @@ export function SereneAuroraBackground({
         />
       </svg>
 
-      {/* Layer 3: Subtle Micro Drafting Grid Texture */}
-      <div
-        className="absolute inset-0 opacity-[0.42]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, rgba(37,84,212,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(37,84,212,0.035) 1px, transparent 1px)',
-          backgroundSize: '42px 42px',
-          maskImage:
-            'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 75%, transparent 100%)',
-          WebkitMaskImage:
-            'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 75%, transparent 100%)',
-        }}
-      />
+      {/* Layer 3: Subtle Micro Drafting Grid Texture (Classic mode) */}
+      {!hideGrid && (
+        <div
+          className="absolute inset-0 opacity-[0.42]"
+          style={{
+            backgroundImage:
+              'linear-gradient(to right, rgba(37,84,212,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(37,84,212,0.035) 1px, transparent 1px)',
+            backgroundSize: '42px 42px',
+            maskImage:
+              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 75%, transparent 100%)',
+            WebkitMaskImage:
+              'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 75%, transparent 100%)',
+          }}
+        />
+      )}
 
       {/* Layer 4: Drifting Translucent Glass Prism Facets & Shimmer Motes */}
       {!reducedMotion && (

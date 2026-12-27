@@ -1,15 +1,11 @@
-import { BookOpen, Layers, Lock, RotateCw, Search, Wand2 } from 'lucide-react';
+import { BookOpen, Layers, Lock, RotateCw, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { lazy, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import type { Lesson, Student, TermId, Unit } from '../../types/afl';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 import { getUnitFlipCardTheme, UnitFlipCardBackdrop } from '../shared/UnitFlipCardBackdrop';
-
-const MagicalWordRealm = lazy(() =>
-  import('./MagicalWordRealm').then((m) => ({ default: m.MagicalWordRealm }))
-);
 
 interface PupilWordWallViewProps {
   student: Student;
@@ -30,11 +26,11 @@ interface PupilWordWallViewProps {
 }
 
 export function PupilWordWallView({
-  student,
+  student: _student,
   displayedUnit,
   yearGroupUnits,
   termScopedUnits,
-  unitLessons,
+  unitLessons: _unitLessons,
   selectedTerm,
   currentTerm,
   pastTerms,
@@ -46,7 +42,6 @@ export function PupilWordWallView({
   onSelectUnit,
   onBackToLesson,
 }: PupilWordWallViewProps) {
-  const [wordTabMode, setWordTabMode] = useState<'magic' | 'dictionary'>('magic');
   const [flashcardMode, setFlashcardMode] = useState(false);
   const [flippedTerms, setFlippedTerms] = useState<Record<string, boolean>>({});
   const [wordSearch, setWordSearch] = useState('');
@@ -90,40 +85,12 @@ export function PupilWordWallView({
           <HouseStyleIcon id="word-wall" className="h-10 w-10" />
           <div>
             <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
-              Magic Word Game &amp; Word Wall
+              Word Wall &amp; Flashcards
             </h1>
             <p className="mt-1 text-sm leading-relaxed text-slate-600">
-              Practise key words for {displayedUnit.title} with fun word games, flip cards and
-              read-aloud meanings.
+              Practise key words for {displayedUnit.title} with flip cards and read-aloud meanings.
             </p>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setWordTabMode('magic')}
-            className={
-              wordTabMode === 'magic'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
-            }
-          >
-            <Wand2 className="h-4 w-4" />
-            Magical Word Game
-          </button>
-          <button
-            type="button"
-            onClick={() => setWordTabMode('dictionary')}
-            className={
-              wordTabMode === 'dictionary'
-                ? 'studio-tab-active text-xs sm:text-sm px-4 py-2'
-                : 'studio-tab-inactive text-xs sm:text-sm px-4 py-2'
-            }
-          >
-            <BookOpen className="h-4 w-4" />
-            Word Wall &amp; Flashcards
-          </button>
         </div>
       </div>
 
@@ -190,9 +157,7 @@ export function PupilWordWallView({
         </div>
       )}
 
-      {wordTabMode === 'magic' ? (
-        <MagicalWordRealm student={student} unit={displayedUnit} unitLessons={unitLessons} />
-      ) : (
+      {true && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <button

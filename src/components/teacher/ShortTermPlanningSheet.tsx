@@ -35,6 +35,8 @@ import {
   type GeneratedShortTermPlan,
   generateShortTermPlan,
 } from '../../utils/shortTermPlanGenerator';
+import { buildTwoMinuteTeacherBrief } from '../../utils/pedagogyUpgradesEngine';
+import { PrismExpandable } from '../shared/PrismExpandable';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { UniversalResourceUploader } from './UniversalResourceUploader';
@@ -177,8 +179,56 @@ export function ShortTermPlanningSheet({
     },
   ];
 
+  const teacherBrief = useMemo(
+    () => buildTwoMinuteTeacherBrief(unit, lesson),
+    [unit, lesson]
+  );
+
   return (
     <div className="space-y-4">
+      {/* Collapsed 2-Minute Non-Specialist / Cover Teacher Prep Brief (screen only) */}
+      <div className="no-print">
+        <PrismExpandable
+          title="2-Min Teacher Prep Brief (Misconceptions, Exemplar & Unplugged Fallback)"
+          accent="emerald"
+          defaultOpen={false}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-1">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1">
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                Key Misconception to Watch For
+              </p>
+              <p className="text-slate-800 leading-relaxed">{teacherBrief.misconception}</p>
+              <p className="text-emerald-900 font-semibold">Quick fix: {teacherBrief.quickFix}</p>
+            </div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1">
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+                What Good Looks Like (Exemplar)
+              </p>
+              <p className="text-slate-800 leading-relaxed">{teacherBrief.exemplarGoodLooksLike}</p>
+            </div>
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-1">
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+                Key Vocabulary ({teacherBrief.keyVocab.length})
+              </p>
+              <ul className="space-y-1 text-slate-800">
+                {teacherBrief.keyVocab.map((v) => (
+                  <li key={v.term}>
+                    <strong>{v.term}:</strong> {v.meaning}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+                Zero-Tech / Unplugged Fallback
+              </p>
+              <p className="text-slate-800 leading-relaxed">{teacherBrief.unpluggedFallback}</p>
+            </div>
+          </div>
+        </PrismExpandable>
+      </div>
+
       {/* Action Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 no-print">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-600">

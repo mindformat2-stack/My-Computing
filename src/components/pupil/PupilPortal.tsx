@@ -87,6 +87,7 @@ import { AudioControlPill } from '../shared/AudioControlPill';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import { StageReveal } from '../shared/MotionPrimitives';
+import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
 import { HouseStyleIcon, SchoolBrandMark } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
@@ -226,6 +227,8 @@ export function PupilPortal({
   onReturnToTeacher,
 }: PupilPortalProps) {
   const db = useAfLDatabase();
+  void db.settings.schedule.uiLayoutSettings;
+  const isModern = dataService.getEffectiveDesignTheme('student') === 'modern';
   const liveStudent = useMemo(
     () => db.students.find((s) => s.code === student.code) ?? student,
     [db.students, student]
@@ -1401,7 +1404,9 @@ export function PupilPortal({
       <header className="studio-header no-print">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex items-center gap-2 min-w-0">
-            <SchoolBrandMark compact showTagline={false} subtitle="" />
+            <div className="min-w-0 overflow-hidden">
+              <SchoolBrandMark compact showTagline={false} subtitle="" />
+            </div>
             <button
               type="button"
               onClick={() => openSecondaryTab('profile')}
@@ -1795,7 +1800,12 @@ export function PupilPortal({
       />
 
       {/* Main Content Container (Mobile 3-Hub Navigation sits in thumb-friendly bottom dock) */}
-      <main id="pupil-main-content" className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-4 pb-6">
+      <main
+        id="pupil-main-content"
+        className={`mx-auto w-full max-w-5xl flex-1 px-3 sm:px-6 pt-4 ${
+          isModern ? 'pb-24 lg:pb-8' : 'pb-6'
+        }`}
+      >
         {/* Compact After-School Home Mode Banner & E-Safety Pledge */}
         {isHomeMode && (
           <HomeModePanel
@@ -1808,6 +1818,7 @@ export function PupilPortal({
             pledgeConfirmed={homePledgeConfirmed}
             effectiveMode={outOfHoursAccess.effectiveMode}
             restrictToCurrentLesson={restrictToCurrentLesson}
+            isModern={isModern}
             onConfirmESafetyPledge={() => {
               setHomePledgeConfirmed(true);
               try {
@@ -1852,121 +1863,188 @@ export function PupilPortal({
 
         {/* Contextual Sub-Navigation (3 Clean Pills per Hub) */}
         {isLearnHub && !accessibilityPrefs.calmFocusMode && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-            <div role="tablist" aria-label="My Lesson sections" className="flex flex-wrap items-center gap-1">
-              {(
-                [
-                  { id: 'pack' as const, label: "Today's Lesson", icon: BookOpen },
-                  { id: 'wordwall' as const, label: 'Words', icon: Sparkles },
-                  { id: 'scratch' as const, label: 'Tools', icon: Layers },
-                ] as const
-              ).map((sub) => {
-                const Icon = sub.icon;
-                const active = activeTab === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => openSecondaryTab(sub.id)}
-                    className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
-                      active
-                        ? 'bg-[#2554D4] text-white shadow-2xs'
-                        : 'text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{sub.label}</span>
-                  </button>
-                );
-              })}
+          isModern ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 no-print">
+              <PrismSegmentedTabs
+                items={[
+                  { id: 'pack', label: "Today's Lesson", icon: BookOpen },
+                  { id: 'wordwall', label: 'Words', icon: Sparkles },
+                  { id: 'scratch', label: 'Tools', icon: Layers },
+                ]}
+                activeId={activeTab as 'pack' | 'wordwall' | 'scratch'}
+                onChange={(id) => openSecondaryTab(id)}
+                layoutId="pupil-learn-hub-tabs"
+                ariaLabel="My Lesson sections"
+                accent="cobalt"
+              />
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white/75 px-3 py-1 font-mono text-[11px] font-bold text-[#0B6650] backdrop-blur-md">
+                <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
+                {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
+              </span>
             </div>
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
-              <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
-              {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
-            </span>
-          </div>
+          ) : (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
+              <div role="tablist" aria-label="My Lesson sections" className="flex flex-wrap items-center gap-1">
+                {(
+                  [
+                    { id: 'pack' as const, label: "Today's Lesson", icon: BookOpen },
+                    { id: 'wordwall' as const, label: 'Words', icon: Sparkles },
+                    { id: 'scratch' as const, label: 'Tools', icon: Layers },
+                  ] as const
+                ).map((sub) => {
+                  const Icon = sub.icon;
+                  const active = activeTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => openSecondaryTab(sub.id)}
+                      className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'bg-[#2554D4] text-white shadow-2xs'
+                          : 'text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{sub.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
+                <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
+                {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
+              </span>
+            </div>
+          )
         )}
 
         {isPlayHub && !accessibilityPrefs.calmFocusMode && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-            <div role="tablist" aria-label="Play and Create sections" className="flex flex-wrap items-center gap-1">
-              {(
-                [
-                  { id: 'games' as const, label: 'Computing Arcade (6)', icon: Gamepad2 },
-                  { id: 'studio' as const, label: 'Creative Studio', icon: Palette },
+          isModern ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 no-print">
+              <PrismSegmentedTabs
+                items={[
+                  { id: 'games', label: 'Arcade', icon: Gamepad2 },
+                  { id: 'studio', label: 'Studio', icon: Palette },
                   ...(!restrictToCurrentLesson
                     ? [{ id: 'journey' as const, label: 'Unit Map', icon: Compass }]
                     : []),
-                ] as const
-              ).map((sub) => {
-                const Icon = sub.icon;
-                const active = activeTab === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => openSecondaryTab(sub.id)}
-                    className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
-                      active
-                        ? 'bg-[#0F8B6D] text-white shadow-2xs'
-                        : 'text-slate-700 hover:bg-emerald-50 hover:text-[#0B6650]'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{sub.label}</span>
-                  </button>
-                );
-              })}
+                ]}
+                activeId={activeTab as 'games' | 'studio' | 'journey'}
+                onChange={(id) => openSecondaryTab(id)}
+                layoutId="pupil-play-hub-tabs"
+                ariaLabel="Play and Create sections"
+                accent="emerald"
+              />
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/75 px-3 py-1 font-mono text-[11px] font-bold text-slate-600 backdrop-blur-md">
+                Games Best: {totalGameHighScores}
+              </span>
             </div>
-            <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
-              Games Best: {totalGameHighScores}
-            </span>
-          </div>
+          ) : (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
+              <div role="tablist" aria-label="Play and Create sections" className="flex flex-wrap items-center gap-1">
+                {(
+                  [
+                    { id: 'games' as const, label: 'Computing Arcade (6)', icon: Gamepad2 },
+                    { id: 'studio' as const, label: 'Creative Studio', icon: Palette },
+                    ...(!restrictToCurrentLesson
+                      ? [{ id: 'journey' as const, label: 'Unit Map', icon: Compass }]
+                      : []),
+                  ] as const
+                ).map((sub) => {
+                  const Icon = sub.icon;
+                  const active = activeTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => openSecondaryTab(sub.id)}
+                      className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'bg-[#0F8B6D] text-white shadow-2xs'
+                          : 'text-slate-700 hover:bg-emerald-50 hover:text-[#0B6650]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{sub.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
+                Games Best: {totalGameHighScores}
+              </span>
+            </div>
+          )
         )}
 
         {isRewardsHub && !accessibilityPrefs.calmFocusMode && (
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
-            <div role="tablist" aria-label="My Rewards sections" className="flex flex-wrap items-center gap-1">
-              {(
-                [
-                  { id: 'gallery' as const, label: 'Achievements', icon: Trophy },
-                  { id: 'profile' as const, label: 'My Profile', icon: Star },
-                ] as const
-              ).map((sub) => {
-                const Icon = sub.icon;
-                const active = activeTab === sub.id;
-                return (
-                  <button
-                    key={sub.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => openSecondaryTab(sub.id)}
-                    className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
-                      active
-                        ? 'bg-[#D98A16] text-white shadow-2xs'
-                        : 'text-slate-700 hover:bg-[#FFF8EB] hover:text-[#9A5D0A]'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span>{sub.label}</span>
-                  </button>
-                );
-              })}
+          isModern ? (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 no-print">
+              <PrismSegmentedTabs
+                items={[
+                  { id: 'gallery', label: 'Achievements', icon: Trophy },
+                  { id: 'profile', label: 'My Profile', icon: Star },
+                ]}
+                activeId={(activeTab === 'profile' ? 'profile' : 'gallery') as 'gallery' | 'profile'}
+                onChange={(id) => openSecondaryTab(id)}
+                layoutId="pupil-rewards-hub-tabs"
+                ariaLabel="My Rewards sections"
+                accent="marigold"
+              />
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-extrabold text-slate-700">
+                <span className="rounded-full bg-[#EEF3FF] px-2.5 py-1 text-[#1A3DA0]">
+                  {awardsProfile.xp} Score
+                </span>
+                <span className="rounded-full bg-[#FFF8EB] px-2.5 py-1 text-[#9A5D0A]">
+                  Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
+                </span>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[11px] font-extrabold text-slate-700">
-              <span className="rounded-lg bg-[#EEF3FF] px-2 py-0.5 text-[#1A3DA0]">
-                {awardsProfile.xp} Score
-              </span>
-              <span className="rounded-lg bg-[#FFF8EB] px-2 py-0.5 text-[#9A5D0A]">
-                Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
-              </span>
+          ) : (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-2.5 py-1.5 shadow-2xs no-print">
+              <div role="tablist" aria-label="My Rewards sections" className="flex flex-wrap items-center gap-1">
+                {(
+                  [
+                    { id: 'gallery' as const, label: 'Achievements', icon: Trophy },
+                    { id: 'profile' as const, label: 'My Profile', icon: Star },
+                  ] as const
+                ).map((sub) => {
+                  const Icon = sub.icon;
+                  const active = activeTab === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => openSecondaryTab(sub.id)}
+                      className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                        active
+                          ? 'bg-[#D98A16] text-white shadow-2xs'
+                          : 'text-slate-700 hover:bg-[#FFF8EB] hover:text-[#9A5D0A]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span>{sub.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[11px] font-extrabold text-slate-700">
+                <span className="rounded-lg bg-[#EEF3FF] px-2 py-0.5 text-[#1A3DA0]">
+                  {awardsProfile.xp} Score
+                </span>
+                <span className="rounded-lg bg-[#FFF8EB] px-2 py-0.5 text-[#9A5D0A]">
+                  Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
+                </span>
+              </div>
             </div>
-          </div>
+          )
         )}
 
         {/* Quick Notices & Message shortcuts when Help is open */}
@@ -2221,6 +2299,7 @@ export function PupilPortal({
                   dateRangeLabel={activeSlot?.week.dateRangeLabel}
                   teacherName={teacherName}
                   isHomeMode={isHomeMode}
+                  isModern={isModern}
                   guidedStepPacing={controls.guidedStepPacing}
                   requireStepOrder={controls.requireStepOrder === true}
                   quizBestPct={activeLessonScore?.bestScorePct}
@@ -3353,29 +3432,57 @@ export function PupilPortal({
       </footer>
 
       {/* Thumb-Friendly Mobile & Tablet Fixed 3-Hub Bottom Dock */}
-      <nav
-        aria-label="Pupil portal sections"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md px-2.5 py-2 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print"
-      >
-        <div className="mx-auto grid max-w-xl grid-cols-3 gap-2">
-          {primaryHubs.map((hub) => {
-            const Icon = hub.icon;
-            return (
-              <button
-                key={hub.id}
-                type="button"
-                onClick={hub.onClick}
-                className={`flex min-h-[48px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 px-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                  hub.active ? hub.activeClass : hub.idleClass
-                }`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span>{hub.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {isModern ? (
+        <nav
+          aria-label="Pupil portal sections"
+          className="lg:hidden fixed bottom-3 inset-x-3 z-40 no-print"
+        >
+          <div className="liquid-glass-dock mx-auto grid max-w-md grid-cols-3 gap-1.5 rounded-full px-2 py-1.5">
+            {primaryHubs.map((hub) => {
+              const Icon = hub.icon;
+              return (
+                <button
+                  key={hub.id}
+                  type="button"
+                  onClick={hub.onClick}
+                  className={`flex min-h-[44px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-full px-2 text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap ${
+                    hub.active
+                      ? 'bg-[#2554D4] text-white shadow-sm'
+                      : 'text-slate-700 hover:bg-white/70'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{hub.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      ) : (
+        <nav
+          aria-label="Pupil portal sections"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md px-2.5 py-2 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print"
+        >
+          <div className="mx-auto grid max-w-xl grid-cols-3 gap-2">
+            {primaryHubs.map((hub) => {
+              const Icon = hub.icon;
+              return (
+                <button
+                  key={hub.id}
+                  type="button"
+                  onClick={hub.onClick}
+                  className={`flex min-h-[48px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-xl border-2 px-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                    hub.active ? hub.activeClass : hub.idleClass
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{hub.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

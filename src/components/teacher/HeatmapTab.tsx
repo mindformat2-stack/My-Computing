@@ -32,6 +32,7 @@ import {
   isLabMentor,
 } from '../../utils/aflHelpers';
 import { BEHAVIOUR_LEVEL_META } from '../../utils/smartAutomationEngine';
+import { computeUnitLearningGainDelta } from '../../utils/pedagogyUpgradesEngine';
 import { LogicPrismLogo, SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { type ClassroomTimerController, useClassroomTimer } from './LuxuryClassroomTimer';
 import {
@@ -857,6 +858,37 @@ export function HeatmapTab({
               {selectedClass} · {classAggregates.presentCount} present · {classAggregates.overallGreenPct}% Green
             </span>
           </div>
+
+          {activeUnit &&
+            (() => {
+              const baselines = db.settings.schedule.unitBaselines ?? {};
+              const classBaselines = classPupils
+                .map((p) => baselines[`${p.code}::${activeUnit.id}`])
+                .filter((b): b is NonNullable<typeof b> => Boolean(b));
+              if (classBaselines.length === 0) return null;
+              const avgPre = Math.round(
+                classBaselines.reduce((acc, b) => acc + b.preScorePct, 0) /
+                  classBaselines.length
+              );
+              const gain = computeUnitLearningGainDelta(avgPre, classAggregates.overallGreenPct);
+              return (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0F8B6D]/25 bg-[#F2FAF7] px-3.5 py-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 font-semibold text-[#0B6650]">
+                    <span className="rounded-md bg-[#0F8B6D] px-2 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                      Pre → Post Gain
+                    </span>
+                    <span>
+                      {activeUnit.title}: <strong>{gain.prePct}%</strong> baseline →{' '}
+                      <strong>{gain.postPct}%</strong> current ({classBaselines.length} pupil
+                      {classBaselines.length === 1 ? '' : 's'})
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] font-extrabold text-[#1E3A8A]">
+                    {gain.label}
+                  </span>
+                </div>
+              );
+            })()}
 
           {teacherViewMode === 'speed-mark' && (
             <SpeedMarkingWorkbench

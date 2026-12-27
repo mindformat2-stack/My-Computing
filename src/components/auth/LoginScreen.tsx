@@ -8,7 +8,7 @@ import {
 } from '../../firebase';
 import { apiClient } from '../../services/apiClient';
 import { dataService } from '../../services/dataService';
-import type { StaffAccount, Student, TeacherRole } from '../../types/afl';
+import type { PlatformDesignTheme, StaffAccount, Student, TeacherRole } from '../../types/afl';
 import { sanitiseLoginCode } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import {
@@ -23,6 +23,7 @@ import { getEffectiveDeviceLockMinutes } from '../../utils/schoolTimetableEngine
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
 import { AudioControlPill } from '../shared/AudioControlPill';
 import { ModalDialog } from '../shared/ModalDialog';
+import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { PWAInstallButton } from '../shared/PWAInstallButton';
 import { HOUSE_COLOR_ORDER, HOUSE_COLORS } from '../../utils/houseStyleColors';
 import {
@@ -37,6 +38,7 @@ interface LoginScreenProps {
   onParentLogin?: (student: Student) => void;
   onTeacherLogin: (role: TeacherRole, staffAccount?: StaffAccount) => void;
   lockMessage?: string | null;
+  designTheme?: PlatformDesignTheme;
 }
 
 export function LoginScreen({
@@ -44,7 +46,10 @@ export function LoginScreen({
   onParentLogin,
   onTeacherLogin,
   lockMessage,
+  designTheme = 'modern',
 }: LoginScreenProps) {
+  const isModern = designTheme === 'modern';
+  const [modernPortalTab, setModernPortalTab] = useState<'student' | 'parent' | 'teacher'>('student');
   const [codeInput, setCodeInput] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
@@ -484,6 +489,540 @@ export function LoginScreen({
       setPinError('Incorrect Teacher PIN. Please try again.');
     }
   };
+
+  const renderPupilForm = () => (
+    <form onSubmit={(e) => void handlePupilSubmit(e)} className="mt-5 space-y-4">
+      <div>
+        <label htmlFor="pupil-code-input" className="block text-sm font-semibold text-[#111827]">
+          Your Pupil Code
+        </label>
+        <input
+          id="pupil-code-input"
+          name="pupil-code"
+          type="text"
+          inputMode="text"
+          enterKeyHint="go"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          placeholder="ENTER CODE"
+          value={codeInput}
+          onChange={(e) => {
+            setCodeInput(e.target.value);
+            if (loginError) setLoginError(null);
+          }}
+          className="mt-1.5 w-full rounded-xl border border-[#111827]/15 bg-[#F7F6F2]/80 px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-[#111827] placeholder:text-[#6B7280] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+        />
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-[#475467]">
+          <span>Spaces and letter case are tidied automatically.</span>
+          <span className="font-semibold text-[#111827]">
+            Forgot your code? Ask your teacher.
+          </span>
+        </div>
+      </div>
+
+      {loginError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-4 py-3 text-sm text-[#9A2C16] space-y-2.5"
+        >
+          <p className="font-semibold">{loginError}</p>
+          {deviceBlockInfo && (
+            <div className="pt-1 border-t border-[#E04E32]/20 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-[#111827]">
+                <span>
+                  {deviceBlockInfo.isRamadan
+                    ? 'Ramadan Timetable Lock (30 min)'
+                    : 'Lesson Device Lock (45 min)'}
+                  {deviceBlockInfo.remainingMinutes
+                    ? ` · ~${deviceBlockInfo.remainingMinutes} min left`
+                    : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUnlockPinOpen((v) => !v);
+                    setUnlockPinStatus(null);
+                  }}
+                  className="rounded-lg border border-[#2554D4]/35 bg-white/85 px-2.5 py-1 text-[11px] font-extrabold text-[#2554D4] hover:bg-white"
+                >
+                  {unlockPinOpen ? 'Hide Unlock' : 'Teacher Unlock (PIN)'}
+                </button>
+              </div>
+              {unlockPinOpen && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    value={unlockPinInput}
+                    onChange={(e) => setUnlockPinInput(e.target.value)}
+                    placeholder="Teacher PIN"
+                    className="min-w-[120px] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-base sm:text-xs font-mono text-[#111827]"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => void handleTeacherUnlockDevice(e)}
+                    className="rounded-lg bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                  >
+                    Unlock PC
+                  </button>
+                  {unlockPinStatus && (
+                    <p className="w-full text-[11px] font-bold text-[#B2361F]">
+                      {unlockPinStatus}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <button type="submit" className="studio-btn-primary w-full py-3 text-base">
+        Open My Lesson
+        <ArrowRight className="h-4 w-4" />
+      </button>
+    </form>
+  );
+
+  if (isModern) {
+    return (
+      <div className="min-h-screen atelier-canvas flex flex-col text-[#111827]">
+        <a href="#login-main-content" className="skip-to-content">
+          Skip to sign in
+        </a>
+        <header className="studio-header">
+          <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
+            <div className="min-w-0 overflow-hidden">
+              <SchoolBrandMark compact subtitle={SCHOOL_INFO.schoolName} />
+            </div>
+            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+              <div className="hidden sm:inline-flex">
+                <PWAInstallButton compact />
+              </div>
+              <AudioControlPill compact />
+            </div>
+          </div>
+        </header>
+
+        <main
+          id="login-main-content"
+          className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center px-4 sm:px-6 py-8 sm:py-12"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+            className="w-full space-y-6"
+          >
+            {/* Clean Modern Hero Identity */}
+            <div className="flex flex-col items-center text-center space-y-2">
+              <LogicPrismLogo
+                variant="emblem"
+                size="lg"
+                className="h-14 w-14 sm:h-16 sm:w-16 drop-shadow-[0_10px_22px_rgba(37,84,212,0.18)]"
+              />
+              <h1 className="font-display text-2xl sm:text-3xl font-black tracking-tight text-[#111827] leading-tight">
+                {SCHOOL_INFO.platformName}
+              </h1>
+              <p className="text-xs sm:text-sm font-medium text-[#475467]">
+                {SCHOOL_INFO.schoolName} · KS2 Computing Studio
+              </p>
+            </div>
+
+            {/* Single Focused Daylight Liquid Glass Auth Card */}
+            <div className="modern-bento-tile overflow-hidden p-5 sm:p-6 space-y-5">
+              <PrismSegmentedTabs
+                items={[
+                  { id: 'student', label: 'Student', icon: KeyRound },
+                  ...(onParentLogin
+                    ? [{ id: 'parent' as const, label: 'Parent', icon: Home }]
+                    : []),
+                  { id: 'teacher', label: 'Teacher', icon: Lock },
+                ]}
+                activeId={modernPortalTab}
+                onChange={(id) => {
+                  setModernPortalTab(id);
+                  setLoginError(null);
+                  setFamilyError(null);
+                  setPinError(null);
+                }}
+                layoutId="modern-login-portal-tabs"
+                ariaLabel="Choose sign-in portal"
+                fullWidth
+                size="md"
+              />
+
+              {lockMessage && (
+                <div className="rounded-xl border border-[#D98A16]/40 bg-[#D98A16]/10 px-4 py-2.5 text-sm text-[#111827]">
+                  {lockMessage}
+                </div>
+              )}
+
+              {modernPortalTab === 'student' && (
+                <div>
+                  <div className="text-center space-y-0.5">
+                    <h2 className="font-display text-lg font-extrabold text-[#111827]">
+                      Student Sign In
+                    </h2>
+                    <p className="text-xs text-[#475467]">
+                      Enter your personal Computing code from your teacher.
+                    </p>
+                  </div>
+                  {renderPupilForm()}
+                </div>
+              )}
+
+              {modernPortalTab === 'parent' && onParentLogin && (
+                <form onSubmit={(e) => void handleFamilySubmit(e)} className="space-y-4">
+                  <div className="text-center space-y-0.5">
+                    <h2 className="font-display text-lg font-extrabold text-[#111827]">
+                      Family View · عرض ولي الأمر
+                    </h2>
+                    <p className="text-xs text-[#475467]">
+                      Enter your child’s code (e.g. FAM-3B01) for bilingual progress &amp; certificates.
+                    </p>
+                  </div>
+                  <div>
+                    <label htmlFor="modern-family-code-input" className="block text-xs font-bold text-[#111827]">
+                      Family Code
+                    </label>
+                    <input
+                      id="modern-family-code-input"
+                      name="family-code"
+                      type="text"
+                      inputMode="text"
+                      enterKeyHint="go"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      value={familyCodeInput}
+                      onChange={(e) => {
+                        setFamilyCodeInput(e.target.value);
+                        if (familyError) setFamilyError(null);
+                      }}
+                      placeholder="FAM-XXXX"
+                      className="mt-1.5 w-full rounded-xl border border-slate-200 bg-[#F7F6F2]/80 px-4 py-3 text-center font-mono text-xl font-bold uppercase tracking-widest text-[#111827] focus:border-[#0F8B6D] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0F8B6D]/15"
+                    />
+                  </div>
+                  {familyError && (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16]"
+                    >
+                      {familyError}
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={verifyingFamily}
+                    className="inline-flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl bg-[#0F8B6D] px-4 py-3 text-sm font-extrabold text-white shadow-xs transition-colors hover:bg-[#0B6650] disabled:opacity-60"
+                  >
+                    {verifyingFamily ? 'Opening…' : 'Open Family View'}
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </form>
+              )}
+
+              {modernPortalTab === 'teacher' && (
+                <div className="space-y-4">
+                  <div className="text-center space-y-0.5">
+                    <h2 className="font-display text-lg font-extrabold text-[#111827]">
+                      Staff &amp; Teacher Sign In
+                    </h2>
+                    <p className="text-xs text-[#475467]">
+                      Sign in with your school email or Quick Lab PIN.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#F7F6F2] p-1 border border-slate-200/80">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStaffAuthTab('email');
+                        setPinError(null);
+                        setResetMessage(null);
+                      }}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-extrabold transition-colors ${
+                        staffAuthTab === 'email'
+                          ? 'bg-[#2554D4] text-white shadow-xs'
+                          : 'text-slate-700 hover:bg-white'
+                      }`}
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Email Login
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStaffAuthTab('pin');
+                        setPinError(null);
+                        setResetMessage(null);
+                      }}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-extrabold transition-colors ${
+                        staffAuthTab === 'pin'
+                          ? 'bg-[#2554D4] text-white shadow-xs'
+                          : 'text-slate-700 hover:bg-white'
+                      }`}
+                    >
+                      <KeyRound className="h-3.5 w-3.5" />
+                      Quick PIN
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPinError(null);
+                      setPinInput('');
+                      setShowPin(false);
+                      setShowTeacherModal(true);
+                    }}
+                    className="studio-btn-primary w-full py-3 text-sm"
+                  >
+                    <Lock className="h-4 w-4" />
+                    Continue to Teacher Sign In
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center justify-center gap-2 border-t border-slate-200/60 pt-3.5 text-[11px] text-[#475467]">
+                <ShieldCheck className="h-3.5 w-3.5 text-[#0F8B6D] shrink-0" />
+                <span>Private &amp; encrypted · Safe for shared school lab PCs</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 text-center">
+              <EducatorAttribution compact />
+            </div>
+          </motion.div>
+        </main>
+
+        <footer className="border-t border-slate-200/50 bg-white/60 backdrop-blur-md py-3 px-4 text-center text-[11px] font-semibold text-[#475467]">
+          <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
+            <span className="font-bold text-[#1E3A8A]">{SCHOOL_INFO.schoolName}</span>
+            <span className="hidden sm:inline text-[#111827]/25" aria-hidden="true">·</span>
+            <span>© 2026–2027 Mohammed Omar. All Rights Reserved.</span>
+          </div>
+        </footer>
+
+        {/* Teacher Panel Sign In Accessible Dialog */}
+        <ModalDialog
+          open={showTeacherModal}
+          onClose={closeTeacherModal}
+          title="Teacher Panel Sign In"
+          maxWidthClass="max-w-md"
+          headerAccent={<LogicPrismLogo size="xs" />}
+          bodyClassName="px-5 pb-5 pt-4 sm:px-6 sm:pb-6"
+        >
+          <div>
+            <EducatorAttribution compact />
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-1.5 rounded-xl bg-[#F7F6F2] p-1 border border-slate-200">
+            <button
+              type="button"
+              onClick={() => {
+                setStaffAuthTab('email');
+                setPinError(null);
+                setResetMessage(null);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
+                staffAuthTab === 'email'
+                  ? 'bg-[#2554D4] text-white shadow-xs'
+                  : 'text-slate-700 hover:bg-white'
+              }`}
+            >
+              <Mail className="h-3.5 w-3.5" />
+              Teacher Email Login
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStaffAuthTab('pin');
+                setPinError(null);
+                setResetMessage(null);
+              }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-extrabold transition-colors ${
+                staffAuthTab === 'pin'
+                  ? 'bg-[#2554D4] text-white shadow-xs'
+                  : 'text-slate-700 hover:bg-white'
+              }`}
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              Quick Lab PIN
+            </button>
+          </div>
+          {staffAuthTab === 'email' ? (
+            <form onSubmit={(e) => void handleEmailPasswordSubmit(e)} className="mt-4 space-y-3.5">
+              <div>
+                <label htmlFor="modern-staff-email-input" className="block text-xs font-bold text-[#111827]">
+                  School Email Address
+                </label>
+                <input
+                  id="modern-staff-email-input"
+                  type="email"
+                  autoComplete="email"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  enterKeyHint="next"
+                  placeholder="teacher@newtonschools.sch.qa"
+                  value={emailInput}
+                  onChange={(e) => {
+                    setEmailInput(e.target.value);
+                    if (pinError) setPinError(null);
+                  }}
+                  className="mt-1.5 w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-3.5 py-2.5 text-base sm:text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                />
+              </div>
+              <div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="modern-staff-password-input" className="block text-xs font-bold text-[#111827]">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => void handlePasswordReset()}
+                    className="text-[11px] font-bold text-[#2554D4] hover:underline"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+                <div className="relative mt-1.5">
+                  <input
+                    id="modern-staff-password-input"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    enterKeyHint="go"
+                    placeholder="Enter your password"
+                    value={passwordInput}
+                    onChange={(e) => {
+                      setPasswordInput(e.target.value);
+                      if (pinError) setPinError(null);
+                    }}
+                    className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] pl-3.5 pr-11 py-2.5 text-base sm:text-sm font-medium text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#475467] hover:bg-[#111827]/5"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+              {resetMessage && (
+                <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+                  {resetMessage}
+                </div>
+              )}
+              {pinError && (
+                <div role="alert" className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16] space-y-2">
+                  <p>{pinError}</p>
+                  {needsEmailVerification && (
+                    <button
+                      type="button"
+                      disabled={resendingVerification}
+                      onClick={() => void handleResendVerification()}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#9A2C16]/30 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#9A2C16] hover:bg-[#FFF5F3]"
+                    >
+                      {resendingVerification ? 'Sending verification link…' : 'Resend Verification Email'}
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-3 pt-1">
+                <button type="button" onClick={closeTeacherModal} className="studio-btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" disabled={verifyingPin} className="studio-btn-primary">
+                  {verifyingPin ? 'Signing In…' : 'Sign In as Teacher'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={(e) => void handleTeacherSubmit(e)} className="mt-4 space-y-4">
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'admin' as const, label: 'Admin', desc: 'Full Control' },
+                    { id: 'cover' as const, label: 'Cover', desc: 'Live Teach' },
+                    { id: 'slt' as const, label: 'SLT', desc: 'Reports Only' },
+                  ] as const
+                ).map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedRole(r.id);
+                      setPinError(null);
+                    }}
+                    className={`rounded-xl border px-2 py-2 text-center transition-colors ${
+                      selectedRole === r.id
+                        ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
+                        : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold">{r.label}</div>
+                    <div className="text-[10px] opacity-80">{r.desc}</div>
+                  </button>
+                ))}
+              </div>
+              <div>
+                <label htmlFor="modern-teacher-pin-input" className="block text-sm font-semibold text-[#111827]">
+                  {selectedRole === 'admin'
+                    ? 'Admin or Teacher Quick PIN'
+                    : selectedRole === 'cover'
+                      ? 'Cover Teacher PIN'
+                      : 'SLT Observer PIN'}
+                </label>
+                <div className="relative mt-2">
+                  <input
+                    id="modern-teacher-pin-input"
+                    type={showPin ? 'text' : 'password'}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    enterKeyHint="go"
+                    placeholder="••••"
+                    value={pinInput}
+                    onChange={(e) => {
+                      setPinInput(e.target.value);
+                      if (pinError) setPinError(null);
+                    }}
+                    className="w-full rounded-xl border border-[#111827]/20 bg-[#F7F6F2] px-12 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((prev) => !prev)}
+                    aria-label={showPin ? 'Hide Teacher PIN' : 'Show Teacher PIN'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#475467] hover:bg-[#111827]/5 hover:text-[#111827]"
+                  >
+                    {showPin ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+              {pinError && (
+                <div role="alert" className="rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/10 px-3.5 py-2.5 text-sm text-[#9A2C16]">
+                  {pinError}
+                </div>
+              )}
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button type="button" onClick={closeTeacherModal} className="studio-btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" disabled={verifyingPin} className="studio-btn-primary">
+                  {verifyingPin ? 'Verifying…' : 'Unlock Teacher Panel'}
+                </button>
+              </div>
+            </form>
+          )}
+        </ModalDialog>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen atelier-canvas flex flex-col text-[#111827]">

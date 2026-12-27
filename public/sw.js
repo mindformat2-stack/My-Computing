@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mycomputing-shell-v6';
+const CACHE_NAME = 'mycomputing-shell-v7';
 const FONT_CACHE_NAME = 'mycomputing-fonts-v1';
 
 // Match Vite content-hashed immutable bundles such as /assets/index-Ab12Cd34.js or .css

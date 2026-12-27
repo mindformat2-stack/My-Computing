@@ -114,6 +114,8 @@ import type {
   OnlineExamConfig,
   ParentReadReceipt,
   ParentNotice,
+  PlatformDesignTheme,
+  UnitBaselineCheckRecord,
   ESafetyPledgeRecord,
   SubjectLeaderQaRecord,
   SubjectLeaderQaType,
@@ -7361,6 +7363,9 @@ class AfLDataService {
     fileSizeBytes?: number;
     fileDriveUrl?: string;
     fileDriveId?: string;
+    voiceNoteDataUrl?: string;
+    voiceNoteDurationSec?: number;
+    rubricChecks?: { logic?: boolean; debugging?: boolean; craft?: boolean };
   }): PupilWorkSubmission {
     const db = this.load();
     const now = new Date().toISOString();
@@ -7398,6 +7403,24 @@ class AfLDataService {
         ? params.fileDriveUrl.trim().slice(0, 500)
         : undefined;
     const safeFileDriveId = params.fileDriveId?.trim().slice(0, 160) || undefined;
+    const safeVoiceNote =
+      params.voiceNoteDataUrl &&
+      params.voiceNoteDataUrl.startsWith('data:audio/') &&
+      params.voiceNoteDataUrl.length <= 250_000
+        ? params.voiceNoteDataUrl
+        : undefined;
+    const safeVoiceDuration =
+      typeof params.voiceNoteDurationSec === 'number' &&
+      Number.isFinite(params.voiceNoteDurationSec)
+        ? Math.max(0, Math.min(25, Math.round(params.voiceNoteDurationSec)))
+        : undefined;
+    const safeRubricChecks = params.rubricChecks
+      ? {
+          logic: Boolean(params.rubricChecks.logic),
+          debugging: Boolean(params.rubricChecks.debugging),
+          craft: Boolean(params.rubricChecks.craft),
+        }
+      : undefined;
 
     const submission: PupilWorkSubmission = {
       id: `sub_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -7416,6 +7439,9 @@ class AfLDataService {
       ...(safeFileSizeBytes !== undefined ? { fileSizeBytes: safeFileSizeBytes } : {}),
       ...(safeFileDriveUrl ? { fileDriveUrl: safeFileDriveUrl } : {}),
       ...(safeFileDriveId ? { fileDriveId: safeFileDriveId } : {}),
+      ...(safeVoiceNote ? { voiceNoteDataUrl: safeVoiceNote } : {}),
+      ...(safeVoiceDuration !== undefined ? { voiceNoteDurationSec: safeVoiceDuration } : {}),
+      ...(safeRubricChecks ? { rubricChecks: safeRubricChecks } : {}),
       submittedAt: now,
     };
 
@@ -7458,6 +7484,68 @@ class AfLDataService {
     });
 
     return submission;
+  }
+
+  public updateSubmissionRubric(
+    submissionId: string,
+    rubricChecks: { logic?: boolean; debugging?: boolean; craft?: boolean }
+  ): PupilWorkSubmission | null {
+    const db = this.load();
+    let updated: PupilWorkSubmission | null = null;
+    const nextSubs = (db.settings.schedule.pupilSubmissions ?? []).map((sub) => {
+      if (sub.id !== submissionId) return sub;
+      const merged = {
+        logic: rubricChecks.logic ?? Boolean(sub.rubricChecks?.logic),
+        debugging: rubricChecks.debugging ?? Boolean(sub.rubricChecks?.debugging),
+        craft: rubricChecks.craft ?? Boolean(sub.rubricChecks?.craft),
+      };
+      updated = { ...sub, rubricChecks: merged };
+      return updated;
+    });
+    if (!updated) return null;
+    this.persistSchedule({ ...db.settings.schedule, pupilSubmissions: nextSubs });
+    const sub = updated as PupilWorkSubmission;
+    void this.upsertDoc('pupilSubmissions', sub.id, { rubricChecks: sub.rubricChecks }, {});
+    return sub;
+  }
+
+  public saveUnitBaselineCheck(record: {
+    studentCode: string;
+    unitId: string;
+    preCorrect: number;
+    preTotal: number;
+    preScorePct?: number;
+    completedAt?: string;
+  }): UnitBaselineCheckRecord {
+    const db = this.load();
+    const normCode = record.studentCode.toUpperCase();
+    const key = `${normCode}::${record.unitId}`;
+    const existing = db.settings.schedule.unitBaselines ?? {};
+    const safeTotal = Math.max(1, Math.round(record.preTotal));
+    const safeCorrect = Math.max(0, Math.min(safeTotal, Math.round(record.preCorrect)));
+    const safePct =
+      typeof record.preScorePct === 'number'
+        ? Math.max(0, Math.min(100, Math.round(record.preScorePct)))
+        : Math.round((safeCorrect / safeTotal) * 100);
+    const saved: UnitBaselineCheckRecord = {
+      id: existing[key]?.id ?? `base_${normCode}_${record.unitId}`,
+      studentCode: normCode,
+      unitId: record.unitId,
+      preScorePct: safePct,
+      preCorrect: safeCorrect,
+      preTotal: safeTotal,
+      completedAt: record.completedAt ?? new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      unitBaselines: { ...existing, [key]: saved },
+    });
+    return saved;
+  }
+
+  public getUnitBaselineCheck(studentCode: string, unitId: string): UnitBaselineCheckRecord | undefined {
+    const key = `${studentCode.toUpperCase()}::${unitId}`;
+    return this.load().settings.schedule.unitBaselines?.[key];
   }
 
   public reviewPupilSubmission(
@@ -8446,7 +8534,37 @@ class AfLDataService {
       studentLayout: saved?.studentLayout ?? 'mission-control',
       sidebarCollapsed: saved?.sidebarCollapsed ?? false,
       quickRailOpen: saved?.quickRailOpen ?? true,
+      designTheme: saved?.designTheme === 'classic' ? 'classic' : 'modern',
+      studentDesignTheme:
+        saved?.studentDesignTheme === 'modern' || saved?.studentDesignTheme === 'classic'
+          ? saved.studentDesignTheme
+          : 'inherit',
+      teacherDesignTheme:
+        saved?.teacherDesignTheme === 'modern' || saved?.teacherDesignTheme === 'classic'
+          ? saved.teacherDesignTheme
+          : 'inherit',
     };
+  }
+
+  public getEffectiveDesignTheme(
+    portal: 'student' | 'teacher' | 'login' | 'parent'
+  ): PlatformDesignTheme {
+    const layout = this.getUiLayoutSettings();
+    const globalTheme: PlatformDesignTheme =
+      layout.designTheme === 'classic' ? 'classic' : 'modern';
+    if (portal === 'student') {
+      if (layout.studentDesignTheme === 'modern' || layout.studentDesignTheme === 'classic') {
+        return layout.studentDesignTheme;
+      }
+      return globalTheme;
+    }
+    if (portal === 'teacher') {
+      if (layout.teacherDesignTheme === 'modern' || layout.teacherDesignTheme === 'classic') {
+        return layout.teacherDesignTheme;
+      }
+      return globalTheme;
+    }
+    return globalTheme;
   }
 
   public saveUiLayoutSettings(patch: Partial<UiLayoutSettings>): UiLayoutSettings {

@@ -68,6 +68,11 @@ const CONTROL_TOGGLES: Array<{
     description: 'Students finish each learning screen in order before moving to the next step.',
   },
   {
+    key: 'requirePredictBeforeRun',
+    label: 'PRIMM Predict-Before-Run Gate',
+    description: 'Require pupils to predict code output before Run unlocks in coding sandboxes.',
+  },
+  {
     key: 'quietModeEnabled',
     label: 'Lab Quiet Mode (Mute Sounds)',
     description: 'Automatically mutes student game and celebration sound effects during focused work.',
@@ -280,6 +285,12 @@ export function TeacherControlsAndLogsTab({
 
   // 2. Controls scope state
   const [controlScope, setControlScope] = useState<string>('GLOBAL');
+  const [settingsSearch, setSettingsSearch] = useState<string>('');
+  const uiLayout = db.settings.schedule.uiLayoutSettings;
+  const activeDesignTheme = uiLayout?.designTheme ?? 'modern';
+  const studentDesignOverride = uiLayout?.studentDesignTheme ?? 'inherit';
+  const teacherDesignOverride = uiLayout?.teacherDesignTheme ?? 'inherit';
+  const isModernDesign = dataService.getEffectiveDesignTheme('teacher') === 'modern';
   useEffect(() => {
     if (controlScope !== 'GLOBAL' && allClasses.length > 0 && !allClasses.includes(controlScope)) {
       setControlScope('GLOBAL');
@@ -775,6 +786,122 @@ export function TeacherControlsAndLogsTab({
       {/* SECTION GROUP 1: CLASSROOM CONTROLS */}
       {activeSection === 'controls' && (
         <div className="space-y-6">
+          {/* PLATFORM DESIGN & LAYOUT SWITCHER (Reversible New 2026 Bento Glass ↔ Classic Daylight) */}
+          <section
+            className={`p-5 space-y-4 ${
+              isModernDesign
+                ? 'modern-bento-tile'
+                : 'rounded-2xl border-2 border-[#2554D4]/25 bg-white shadow-xs'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#2554D4] border border-[#2554D4]/20">
+                  <Sparkles className="h-5 w-5" />
+                </span>
+                <div>
+                  <h2 className="font-display text-base font-extrabold text-[#111827]">
+                    Platform Design &amp; Layout
+                  </h2>
+                  <p className="text-xs text-[#475467]">
+                    Switch instantly between the calm 2026 Bento Glass layout and the Classic Daylight design with zero data loss.
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full border border-[#2554D4]/25 bg-[#EEF3FF] px-3 py-1 font-mono text-[11px] font-extrabold text-[#1E3A8A]">
+                Active: {activeDesignTheme === 'modern' ? '2026 Bento Glass' : 'Classic Daylight'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() =>
+                  dataService.saveUiLayoutSettings({ designTheme: 'modern' })
+                }
+                className={`rounded-2xl border-2 p-4 text-left transition-all ${
+                  activeDesignTheme === 'modern'
+                    ? 'border-[#2554D4] bg-[#EEF3FF]/70 shadow-sm'
+                    : 'border-slate-200 bg-white hover:border-[#2554D4]/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-sm font-black text-[#111827]">
+                    New 2026 Bento Glass
+                  </span>
+                  <span className="rounded-full bg-[#0F8B6D] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    {activeDesignTheme === 'modern' ? 'Active' : 'Recommended'}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[#475467]">
+                  Calm frosted surfaces, floating mobile dock, EAL step labels, flat Students Hub &amp; 2-tile Teacher Bento Hero.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  dataService.saveUiLayoutSettings({ designTheme: 'classic' })
+                }
+                className={`rounded-2xl border-2 p-4 text-left transition-all ${
+                  activeDesignTheme === 'classic'
+                    ? 'border-[#D98A16] bg-[#FFF8EB] shadow-sm'
+                    : 'border-slate-200 bg-white hover:border-[#D98A16]/40'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-sm font-black text-[#111827]">
+                    Classic Daylight
+                  </span>
+                  <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-800">
+                    {activeDesignTheme === 'classic' ? 'Active' : 'Original'}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[#475467]">
+                  Original Swiss-Bauhaus hairline cards, drafting grid, Reasoning Bridge &amp; 2-row grouped tabs.
+                </p>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200/70 pt-3">
+              <label className="flex flex-col gap-1 text-xs font-bold text-[#111827]">
+                <span>Student Portal Override</span>
+                <PrismSelect
+                  aria-label="Student portal design override"
+                  value={studentDesignOverride}
+                  onChange={(e) =>
+                    dataService.saveUiLayoutSettings({
+                      studentDesignTheme: e.target.value as 'inherit' | 'modern' | 'classic',
+                    })
+                  }
+                  className="studio-input py-2 px-3 text-xs font-bold"
+                >
+                  <option value="inherit">Follow Default ({activeDesignTheme === 'modern' ? '2026 Glass' : 'Classic'})</option>
+                  <option value="modern">Always New 2026 Bento Glass</option>
+                  <option value="classic">Always Classic Daylight</option>
+                </PrismSelect>
+              </label>
+
+              <label className="flex flex-col gap-1 text-xs font-bold text-[#111827]">
+                <span>Teacher Portal Override</span>
+                <PrismSelect
+                  aria-label="Teacher portal design override"
+                  value={teacherDesignOverride}
+                  onChange={(e) =>
+                    dataService.saveUiLayoutSettings({
+                      teacherDesignTheme: e.target.value as 'inherit' | 'modern' | 'classic',
+                    })
+                  }
+                  className="studio-input py-2 px-3 text-xs font-bold"
+                >
+                  <option value="inherit">Follow Default ({activeDesignTheme === 'modern' ? '2026 Glass' : 'Classic'})</option>
+                  <option value="modern">Always New 2026 Bento Glass</option>
+                  <option value="classic">Always Classic Daylight</option>
+                </PrismSelect>
+              </label>
+            </div>
+          </section>
+
           {/* WAVE A & D: SILENT LAB AUDIO CONTROL + WEEKLY BOSS QUEST */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border-2 border-slate-200 bg-white p-4 flex flex-col justify-between gap-3">
@@ -1200,8 +1327,27 @@ export function TeacherControlsAndLogsTab({
           </PrismSelect>
         </div>
 
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={settingsSearch}
+            onChange={(e) => setSettingsSearch(e.target.value)}
+            placeholder="Search settings (e.g. games, Arabic, PRIMM, code sharing)…"
+            aria-label="Search pupil feature controls"
+            className="studio-input w-full pl-9 pr-3 py-2 text-xs font-semibold"
+          />
+        </div>
+
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {CONTROL_TOGGLES.map((item) => {
+          {CONTROL_TOGGLES.filter((item) => {
+            const q = settingsSearch.trim().toLowerCase();
+            if (!q) return true;
+            return (
+              item.label.toLowerCase().includes(q) ||
+              item.description.toLowerCase().includes(q)
+            );
+          }).map((item) => {
             const enabled =
               item.key === 'progressiveGameUnlock' || item.key === 'preventCodeSharing'
                 ? effectiveControls[item.key] !== false

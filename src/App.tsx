@@ -13,6 +13,7 @@ import { SereneAuroraBackground } from './components/shared/SereneAuroraBackgrou
 import { useAppRouter } from './hooks/useAppRouter';
 import { usePlatformSoundEffects } from './hooks/usePlatformSoundEffects';
 import { useScrollToTop } from './hooks/useScrollToTop';
+import { dataService, useAfLDatabase } from './services/dataService';
 import { useActivePupil } from './services/domain';
 
 const PupilPortal = lazy(() =>
@@ -47,6 +48,18 @@ export default function App() {
     returnToTeacher,
     logout,
   } = useAppRouter();
+
+  const db = useAfLDatabase();
+  void db.settings.schedule.uiLayoutSettings;
+  const effectiveDesignTheme = dataService.getEffectiveDesignTheme(
+    route.kind === 'teacher'
+      ? 'teacher'
+      : route.kind === 'parent'
+        ? 'parent'
+        : route.kind === 'pupil'
+          ? 'student'
+          : 'login'
+  );
 
   const activePupil = useActivePupil(
     route.kind === 'pupil' || route.kind === 'parent' ? route.studentCode : null
@@ -113,6 +126,7 @@ export default function App() {
     return (
       <LoginScreen
         lockMessage={lockMessage}
+        designTheme={effectiveDesignTheme}
         onPupilLogin={loginPupil}
         onParentLogin={loginParent}
         onTeacherLogin={loginTeacher}
@@ -124,12 +138,14 @@ export default function App() {
     <MotionConfig reducedMotion={preferReducedMotion ? 'always' : 'user'}>
       <ErrorBoundary>
         <div
+          data-design-theme={effectiveDesignTheme}
           data-high-contrast={preferHighContrast ? 'true' : undefined}
           className="relative z-0 min-h-screen isolate"
         >
           <SereneAuroraBackground
             reducedMotion={preferReducedMotion}
             highContrast={preferHighContrast}
+            hideGrid={effectiveDesignTheme === 'modern'}
           />
           <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
         </div>

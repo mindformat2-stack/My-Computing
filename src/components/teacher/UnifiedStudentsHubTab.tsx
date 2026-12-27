@@ -19,6 +19,7 @@ import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
+import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { PrismSelect } from '../shared/PrismSelect';
 
 const AnalyticsRosterTab = lazy(() =>
@@ -117,6 +118,8 @@ export function UnifiedStudentsHubTab({
   onPreviewPupil,
 }: UnifiedStudentsHubTabProps) {
   const db = useAfLDatabase();
+  void db.settings.schedule.uiLayoutSettings;
+  const isModern = dataService.getEffectiveDesignTheme('teacher') === 'modern';
   const [subTab, setSubTab] = useState<StudentsHubSubTab>(initialSubTab);
   const [codeSearch, setCodeSearch] = useState('');
   const [classFilter, setClassFilter] = useState<string>('ALL');
@@ -242,34 +245,60 @@ export function UnifiedStudentsHubTab({
           </div>
         )}
 
-        {/* 4 Clear Primary Tabs (2×2 neat grid on mobile) */}
-        <div
-          role="tablist"
-          aria-label="Students hub sections"
-          className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 border-t border-slate-100 pt-3"
-        >
-          {MAIN_GROUPS.map((group) => {
-            const Icon = group.icon;
-            const active = activeGroup === group.id;
-            return (
-              <button
-                key={group.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setSubTab(group.defaultSub)}
-                className={`inline-flex min-h-[42px] sm:min-h-[40px] items-center justify-center sm:justify-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
-                  active
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
-                    : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{group.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* Modern: 1 clean flat segmented bar of 6 views | Classic: grouped 2-row tabs */}
+        {isModern ? (
+          <div className="border-t border-slate-100 pt-3 overflow-x-auto">
+            <PrismSegmentedTabs
+              items={[
+                { id: 'roster', label: 'Class List', icon: Users },
+                { id: 'homework', label: 'Homework', icon: BookOpen },
+                { id: 'codes', label: 'Login Codes', icon: KeyRound },
+                { id: 'seating', label: 'Seating Plan', icon: LayoutGrid },
+                { id: 'behaviour', label: 'Behaviour & Stars', icon: MessageSquareHeart },
+                { id: 'logs', label: 'Activity Logs', icon: Activity },
+              ]}
+              activeId={
+                (subTab === 'manage' || subTab === 'send' || subTab === 'transition'
+                  ? 'roster'
+                  : subTab === 'stars'
+                    ? 'behaviour'
+                    : subTab) as 'roster' | 'homework' | 'codes' | 'seating' | 'behaviour' | 'logs'
+              }
+              onChange={(id) => setSubTab(id)}
+              layoutId="students-hub-modern-tabs"
+              ariaLabel="Students hub sections"
+              accent="cobalt"
+            />
+          </div>
+        ) : (
+          <div
+            role="tablist"
+            aria-label="Students hub sections"
+            className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 border-t border-slate-100 pt-3"
+          >
+            {MAIN_GROUPS.map((group) => {
+              const Icon = group.icon;
+              const active = activeGroup === group.id;
+              return (
+                <button
+                  key={group.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSubTab(group.defaultSub)}
+                  className={`inline-flex min-h-[42px] sm:min-h-[40px] items-center justify-center sm:justify-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
+                    active
+                      ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
+                      : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{group.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {/* Compact Inner Toggle when a group holds 2 views */}
         {activeGroup === 'class-list' && (
@@ -325,7 +354,7 @@ export function UnifiedStudentsHubTab({
           </div>
         )}
 
-        {activeGroup === 'codes-seating' && (
+        {!isModern && activeGroup === 'codes-seating' && (
           <div className="flex flex-wrap gap-1.5">
             <button
               type="button"

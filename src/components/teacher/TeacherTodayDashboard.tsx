@@ -27,6 +27,7 @@ import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PushedFocusSignal, TeacherPlatformControls } from '../../types/afl';
 import { getLivePeriodStatus, isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
+import { PrismExpandable } from '../shared/PrismExpandable';
 import { PrismSelect } from '../shared/PrismSelect';
 import { EarlyWarningRadarPanel } from './EarlyWarningRadarPanel';
 import { InterventionGroupBuilderPanel } from './InterventionGroupBuilderPanel';
@@ -76,6 +77,8 @@ export function TeacherTodayDashboard({
   onFlashToast,
 }: TeacherTodayDashboardProps) {
   const db = useAfLDatabase();
+  void db.settings.schedule.uiLayoutSettings;
+  const isModern = dataService.getEffectiveDesignTheme('teacher') === 'modern';
   const [now, setNow] = useState<Date>(() => new Date());
 
   useEffect(() => {
@@ -270,239 +273,363 @@ export function TeacherTodayDashboard({
     onFlashToast(`Sent room signal: ${mode.replace('-', ' ')}`);
   };
 
-  return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* 1. Compact Live Classroom Control Strip (Mobile-First) */}
-      <section className="studio-card p-3.5 sm:p-5 space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
-            <label htmlFor="today-class-picker" className="text-xs font-extrabold text-slate-600">
-              Class:
-            </label>
-            <PrismSelect
-              id="today-class-picker"
-              value={selectedClass}
-              onChange={(e) => setSelectedClass(e.target.value)}
-              className="studio-input py-1.5 px-3 text-xs font-extrabold min-w-[116px]"
-            >
-              {allClasses.length === 0 ? (
-                <option value="">All Classes</option>
-              ) : (
-                allClasses.map((cls) => (
-                  <option key={cls} value={cls}>
-                    Class {cls}
-                  </option>
-                ))
-              )}
-            </PrismSelect>
-            <span className="text-[11px] font-bold text-slate-500">
-              {classRoster.length} pupil{classRoster.length === 1 ? '' : 's'}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
-                schoolHours.inSchoolHours
-                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                  : 'bg-amber-50 text-amber-900 border border-amber-200'
-              }`}
-            >
-              <Home className="h-3.5 w-3.5" />
-              {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode'}
-            </span>
+  const liveRoomControlsBody = (
+    <div className="space-y-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <label htmlFor="today-class-picker" className="text-xs font-extrabold text-slate-600">
+            Class:
+          </label>
+          <PrismSelect
+            id="today-class-picker"
+            value={selectedClass}
+            onChange={(e) => setSelectedClass(e.target.value)}
+            className="studio-input py-1.5 px-3 text-xs font-extrabold min-w-[116px]"
+          >
+            {allClasses.length === 0 ? (
+              <option value="">All Classes</option>
+            ) : (
+              allClasses.map((cls) => (
+                <option key={cls} value={cls}>
+                  Class {cls}
+                </option>
+              ))
+            )}
+          </PrismSelect>
+          <span className="text-[11px] font-bold text-slate-500">
+            {classRoster.length} pupil{classRoster.length === 1 ? '' : 's'}
+          </span>
+          <span
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+              schoolHours.inSchoolHours
+                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                : 'bg-amber-50 text-amber-900 border border-amber-200'
+            }`}
+          >
+            <Home className="h-3.5 w-3.5" />
+            {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenAssistant}
+          className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+        >
+          <Bot className="h-3.5 w-3.5 text-[#2554D4]" />
+          <span>Teacher Assistant</span>
+        </button>
+      </div>
+
+      {/* Room Signal Buttons (neat 2×2 grid on mobile) + Quick Toggles */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 border-t border-slate-100 pt-3">
+        <div className="space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
+          <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            <Eye className="h-3.5 w-3.5" /> Room Signal
+          </span>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+            {ROOM_SIGNALS.map((sig) => {
+              const active =
+                sig.mode === 'normal' ? !pushedSignal : pushedSignal?.mode === sig.mode;
+              return (
+                <button
+                  key={sig.mode}
+                  type="button"
+                  onClick={() => handleSetSignal(sig.mode)}
+                  className={`min-h-[38px] rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                    active
+                      ? sig.activeClass
+                      : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {sig.label}
+                </button>
+              );
+            })}
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              dataService.updateTeacherControls({ allowGames: !allowGames });
+              onFlashToast(`Student games ${!allowGames ? 'enabled' : 'paused'}.`);
+            }}
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+              allowGames
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                : 'border-slate-300 bg-slate-100 text-slate-600'
+            }`}
+          >
+            <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Games {allowGames ? 'ON' : 'OFF'}</span>
+          </button>
 
           <button
             type="button"
-            onClick={onOpenAssistant}
-            className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+            onClick={() => {
+              dataService.setAllowStudentMessages(!allowMessages);
+              onFlashToast(`Student messages ${!allowMessages ? 'enabled' : 'paused'}.`);
+            }}
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+              allowMessages
+                ? 'border-blue-300 bg-blue-50 text-blue-900'
+                : 'border-slate-300 bg-slate-100 text-slate-600'
+            }`}
           >
-            <Bot className="h-3.5 w-3.5 text-[#2554D4]" />
-            <span>Teacher Assistant</span>
+            <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Messages {allowMessages ? 'ON' : 'OFF'}</span>
           </button>
-        </div>
 
-        {/* Room Signal Buttons (neat 2×2 grid on mobile) + Quick Toggles */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 border-t border-slate-100 pt-3">
-          <div className="space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              <Eye className="h-3.5 w-3.5" /> Room Signal
-            </span>
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
-              {ROOM_SIGNALS.map((sig) => {
-                const active =
-                  sig.mode === 'normal' ? !pushedSignal : pushedSignal?.mode === sig.mode;
-                return (
-                  <button
-                    key={sig.mode}
-                    type="button"
-                    onClick={() => handleSetSignal(sig.mode)}
-                    className={`min-h-[38px] rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                      active
-                        ? sig.activeClass
-                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    {sig.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              dataService.updateTeacherControls({ quietModeEnabled: !quietModeEnabled });
+              onFlashToast(`Lab Quiet Mode ${!quietModeEnabled ? 'ON (sounds muted)' : 'OFF'}.`);
+            }}
+            className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
+              quietModeEnabled
+                ? 'border-blue-400 bg-[#DCE6FF] text-[#1A3DA0]'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {quietModeEnabled ? (
+              <VolumeX className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="truncate">{quietModeEnabled ? 'Lab Muted' : 'Sound ON'}</span>
+          </button>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
+          {isAdmin && (
             <button
               type="button"
               onClick={() => {
-                dataService.updateTeacherControls({ allowGames: !allowGames });
-                onFlashToast(`Student games ${!allowGames ? 'enabled' : 'paused'}.`);
+                dataService.setForceRamadanMode(!ramadanActive, teacherName);
+                onFlashToast(`Ramadan timings ${!ramadanActive ? 'turned ON' : 'turned OFF'}.`);
               }}
               className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
-                allowGames
-                  ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                  : 'border-slate-300 bg-slate-100 text-slate-600'
-              }`}
-            >
-              <Gamepad2 className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Games {allowGames ? 'ON' : 'OFF'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                dataService.setAllowStudentMessages(!allowMessages);
-                onFlashToast(`Student messages ${!allowMessages ? 'enabled' : 'paused'}.`);
-              }}
-              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
-                allowMessages
-                  ? 'border-blue-300 bg-blue-50 text-blue-900'
-                  : 'border-slate-300 bg-slate-100 text-slate-600'
-              }`}
-            >
-              <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">Messages {allowMessages ? 'ON' : 'OFF'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                dataService.updateTeacherControls({ quietModeEnabled: !quietModeEnabled });
-                onFlashToast(`Lab Quiet Mode ${!quietModeEnabled ? 'ON (sounds muted)' : 'OFF'}.`);
-              }}
-              className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
-                quietModeEnabled
-                  ? 'border-blue-400 bg-[#DCE6FF] text-[#1A3DA0]'
+                ramadanActive
+                  ? 'border-amber-400 bg-amber-100 text-amber-950'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
-              {quietModeEnabled ? (
-                <VolumeX className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <Volume2 className="h-3.5 w-3.5 shrink-0" />
-              )}
-              <span className="truncate">{quietModeEnabled ? 'Lab Muted' : 'Sound ON'}</span>
-            </button>
-
-            {isAdmin && (
-              <button
-                type="button"
-                onClick={() => {
-                  dataService.setForceRamadanMode(!ramadanActive, teacherName);
-                  onFlashToast(`Ramadan timings ${!ramadanActive ? 'turned ON' : 'turned OFF'}.`);
-                }}
-                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
-                  ramadanActive
-                    ? 'border-amber-400 bg-amber-100 text-amber-950'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                <Moon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Ramadan {ramadanActive ? 'ON' : 'OFF'}</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Live Lesson Step Pacing Bar (Rosenshine Guided Release) */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-100 pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              Lesson Pacing:
-            </span>
-            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1 w-full sm:w-auto">
-              {PACING_OPTIONS.map((opt) => {
-                const active = guidedStepPacing === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => handleSetPacing(opt.id)}
-                    className={`min-h-[34px] rounded-lg border px-2.5 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
-                      active
-                        ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {guidedStepPacing !== 'self-paced' && guidedStepPacing !== 'all-unlocked' && (
-            <button
-              type="button"
-              onClick={handleUnlockNextStep}
-              className="inline-flex min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-[#0F8B6D] px-3 text-xs font-extrabold text-white hover:bg-[#0B6650] shrink-0"
-            >
-              <span>Unlock Next Step</span>
-              <ChevronRight className="h-3.5 w-3.5" />
+              <Moon className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Ramadan {ramadanActive ? 'ON' : 'OFF'}</span>
             </button>
           )}
         </div>
-      </section>
+      </div>
 
-      {/* 2. Current / Next Lesson Card */}
-      <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-t-[3px] border-t-[#2554D4]">
-        <div className="space-y-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2554D4]">
-            <Clock className="h-4 w-4 shrink-0" />
-            <span>
-              {livePeriod?.activePeriod
-                ? `${livePeriod.activePeriod.label} (${livePeriod.activePeriod.startTime}–${livePeriod.activePeriod.endTime})`
-                : livePeriod?.nextPeriod
-                  ? `Next: ${livePeriod.nextPeriod.label} at ${livePeriod.nextPeriod.startTime}`
-                  : 'No period running right now'}
-            </span>
+      {/* Live Lesson Step Pacing Bar (Rosenshine Guided Release) */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-100 pt-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            Lesson Pacing:
+          </span>
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1 w-full sm:w-auto">
+            {PACING_OPTIONS.map((opt) => {
+              const active = guidedStepPacing === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSetPacing(opt.id)}
+                  className={`min-h-[34px] rounded-lg border px-2.5 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                    active
+                      ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
           </div>
-          <h2 className="font-display text-lg sm:text-xl font-black text-[#111827]">
-            {livePeriod?.activePeriod
-              ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min remaining`
-              : `Ready for Class ${selectedClass || 'Computing'}`}
-          </h2>
-          <p className="text-xs font-medium text-slate-600">
-            Open today’s slides and resources, or jump straight into live student progress.
-          </p>
         </div>
+        {guidedStepPacing !== 'self-paced' && guidedStepPacing !== 'all-unlocked' && (
+          <button
+            type="button"
+            onClick={handleUnlockNextStep}
+            className="inline-flex min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-[#0F8B6D] px-3 text-xs font-extrabold text-white hover:bg-[#0B6650] shrink-0"
+          >
+            <span>Unlock Next Step</span>
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
-        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigateTab('resources')}
-            className="studio-btn-secondary min-h-[44px] justify-center px-4 text-xs"
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      {isModern ? (
+        <>
+          {/* Calm 2-Tile Modern Bento Hero */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <section className="modern-bento-tile lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2554D4]">
+                  <Clock className="h-4 w-4 shrink-0" />
+                  <span>
+                    {livePeriod?.activePeriod
+                      ? `${livePeriod.activePeriod.label} (${livePeriod.activePeriod.startTime}–${livePeriod.activePeriod.endTime})`
+                      : livePeriod?.nextPeriod
+                        ? `Next: ${livePeriod.nextPeriod.label} at ${livePeriod.nextPeriod.startTime}`
+                        : 'No period running right now'}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      schoolHours.inSchoolHours
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : 'bg-amber-50 text-amber-900 border border-amber-200'
+                    }`}
+                  >
+                    {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode'}
+                  </span>
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-black text-[#111827] leading-tight">
+                  {livePeriod?.activePeriod
+                    ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min left`
+                    : `Ready for Class ${selectedClass || 'Computing'}`}
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  Launch today’s slides &amp; resources or jump straight into live progress monitoring.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('heatmap')}
+                  className="studio-btn-primary min-h-[44px] px-4 text-xs"
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                  <span>Open Live Class</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('resources')}
+                  className="studio-btn-secondary min-h-[44px] px-4 text-xs"
+                >
+                  <BookOpen className="h-4 w-4 text-[#2554D4]" />
+                  <span>Resources &amp; Slides</span>
+                </button>
+              </div>
+            </section>
+
+            <section className="modern-bento-tile lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-extrabold text-[#111827]">
+                  Live Class Pulse
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onOpenInbox('messages')}
+                  className="text-xs font-extrabold text-[#2554D4] hover:underline whitespace-nowrap"
+                >
+                  Inbox →
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('heatmap')}
+                  className="rounded-xl border border-red-200/80 bg-[#FFF1EE]/80 p-3 text-left hover:bg-[#FFE1DA] transition-colors"
+                >
+                  <Hand className="h-4 w-4 text-[#B2361F] mb-1" />
+                  <div className="font-display text-xl font-black text-[#B2361F]">{silentHands.length}</div>
+                  <div className="text-[10px] font-bold text-[#B2361F] leading-tight">Silent Hands</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenInbox('messages')}
+                  className="rounded-xl border border-blue-200/80 bg-blue-50/80 p-3 text-left hover:bg-blue-100 transition-colors"
+                >
+                  <Inbox className="h-4 w-4 text-[#2554D4] mb-1" />
+                  <div className="font-display text-xl font-black text-[#1E3A8A]">{unreadMessages}</div>
+                  <div className="text-[10px] font-bold text-blue-900 leading-tight">Messages</div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('heatmap')}
+                  className="rounded-xl border border-emerald-200/80 bg-emerald-50/80 p-3 text-left hover:bg-emerald-100 transition-colors"
+                >
+                  <Send className="h-4 w-4 text-[#0F8B6D] mb-1" />
+                  <div className="font-display text-xl font-black text-emerald-900">
+                    {pendingSubmissions.length}
+                  </div>
+                  <div className="text-[10px] font-bold text-emerald-800 leading-tight">To Mark</div>
+                </button>
+              </div>
+              <p className="text-[11px] font-semibold text-slate-500">
+                Class {selectedClass || '—'} · {classRoster.length} active pupil{classRoster.length === 1 ? '' : 's'}
+              </p>
+            </section>
+          </div>
+
+          {/* Collapsible Live Room Controls Drawer */}
+          <PrismExpandable
+            title={`Live Room Controls · Class ${selectedClass || 'All'}`}
+            accent="cobalt"
+            defaultOpen={false}
           >
-            <BookOpen className="h-4 w-4 text-[#2554D4]" />
-            <span>Resources &amp; Slides</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('heatmap')}
-            className="studio-btn-primary min-h-[44px] justify-center px-4 text-xs"
-          >
-            <LayoutGrid className="h-4 w-4" />
-            <span>Live Class View</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-      </section>
+            {liveRoomControlsBody}
+          </PrismExpandable>
+        </>
+      ) : (
+        <>
+          {/* 1. Classic Live Classroom Control Strip (Mobile-First) */}
+          <section className="studio-card p-3.5 sm:p-5 space-y-3.5">
+            {liveRoomControlsBody}
+          </section>
+
+          {/* 2. Classic Current / Next Lesson Card */}
+          <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-t-[3px] border-t-[#2554D4]">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2554D4]">
+                <Clock className="h-4 w-4 shrink-0" />
+                <span>
+                  {livePeriod?.activePeriod
+                    ? `${livePeriod.activePeriod.label} (${livePeriod.activePeriod.startTime}–${livePeriod.activePeriod.endTime})`
+                    : livePeriod?.nextPeriod
+                      ? `Next: ${livePeriod.nextPeriod.label} at ${livePeriod.nextPeriod.startTime}`
+                      : 'No period running right now'}
+                </span>
+              </div>
+              <h2 className="font-display text-lg sm:text-xl font-black text-[#111827]">
+                {livePeriod?.activePeriod
+                  ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min remaining`
+                  : `Ready for Class ${selectedClass || 'Computing'}`}
+              </h2>
+              <p className="text-xs font-medium text-slate-600">
+                Open today’s slides and resources, or jump straight into live student progress.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+              <button
+                type="button"
+                onClick={() => onNavigateTab('resources')}
+                className="studio-btn-secondary min-h-[44px] justify-center px-4 text-xs"
+              >
+                <BookOpen className="h-4 w-4 text-[#2554D4]" />
+                <span>Resources &amp; Slides</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('heatmap')}
+                className="studio-btn-primary min-h-[44px] justify-center px-4 text-xs"
+              >
+                <LayoutGrid className="h-4 w-4" />
+                <span>Live Class View</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </section>
+        </>
+      )}
 
       {/* 3. Actionable Data & Needs Attention Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

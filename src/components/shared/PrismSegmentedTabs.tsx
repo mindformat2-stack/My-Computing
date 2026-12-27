@@ -1,0 +1,107 @@
+import { motion } from 'motion/react';
+import type { LucideIcon } from 'lucide-react';
+import { magicSoundFx } from '../../utils/magicSoundFx';
+
+export interface SegmentedTabItem<T extends string> {
+  id: T;
+  label: string;
+  icon?: LucideIcon;
+  badge?: number | string;
+}
+
+type AccentTone = 'cobalt' | 'emerald' | 'marigold' | 'ink';
+
+const ACTIVE_CAPSULE: Record<AccentTone, string> = {
+  cobalt: 'bg-gradient-to-b from-[#3364EB] to-[#2554D4] text-white shadow-[0_6px_18px_rgba(37,84,212,0.28)]',
+  emerald: 'bg-gradient-to-b from-[#139E7C] to-[#0F8B6D] text-white shadow-[0_6px_18px_rgba(15,139,109,0.28)]',
+  marigold: 'bg-gradient-to-b from-[#E59B27] to-[#D98A16] text-white shadow-[0_6px_18px_rgba(217,138,22,0.28)]',
+  ink: 'bg-[#111827] text-white shadow-[0_6px_16px_rgba(17,24,39,0.22)]',
+};
+
+interface PrismSegmentedTabsProps<T extends string> {
+  items: ReadonlyArray<SegmentedTabItem<T>>;
+  activeId: T;
+  onChange: (id: T) => void;
+  layoutId: string;
+  ariaLabel: string;
+  accent?: AccentTone;
+  size?: 'sm' | 'md';
+  fullWidth?: boolean;
+  className?: string;
+}
+
+/**
+ * Floating Liquid Glass Segmented Navigation Track with smooth Framer Motion
+ * `layoutId` spring-sliding active capsule and calm futuristic tab audio.
+ */
+export function PrismSegmentedTabs<T extends string>({
+  items,
+  activeId,
+  onChange,
+  layoutId,
+  ariaLabel,
+  accent = 'cobalt',
+  size = 'md',
+  fullWidth = false,
+  className = '',
+}: PrismSegmentedTabsProps<T>) {
+  const heightCls =
+    size === 'sm'
+      ? 'min-h-[34px] px-2.5 sm:px-3 text-[11px] sm:text-xs'
+      : 'min-h-[38px] px-2 sm:px-3.5 text-[11.5px] sm:text-[13px]';
+
+  return (
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      data-custom-sfx="true"
+      className={`prism-segmented-track inline-flex items-center gap-1 rounded-2xl border border-white/85 bg-white/55 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+        fullWidth ? 'flex w-full' : ''
+      } ${className}`}
+    >
+      {items.map((item) => {
+        const Icon = item.icon;
+        const active = item.id === activeId;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => {
+              if (!active) {
+                magicSoundFx.playTabSwitch();
+                onChange(item.id);
+              }
+            }}
+            className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]/40 ${heightCls} ${
+              fullWidth ? 'flex-1' : ''
+            } ${active ? 'text-white' : 'text-[#475467] hover:text-[#111827]'}`}
+          >
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                className={`absolute inset-0 rounded-xl ${ACTIVE_CAPSULE[accent]}`}
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+              <span>{item.label}</span>
+              {item.badge !== undefined && Number(item.badge) !== 0 && (
+                <span
+                  className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-black ${
+                    active ? 'bg-white/25 text-white' : 'bg-[#2554D4]/12 text-[#2554D4]'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
