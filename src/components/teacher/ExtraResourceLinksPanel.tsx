@@ -163,11 +163,11 @@ export function ExtraResourceLinksPanel({
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
             <Link2 className="h-3.5 w-3.5" />
             Universal Resource &amp; Curriculum Uploads (LTP · MTP · STP · Classroom)
           </span>
-          <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+          <h3 className="mt-1 font-display text-lg font-extrabold text-ink-primary">
             Uploaded Curriculum Plans, Files &amp; Curated Classroom Links
           </h3>
           <p className="text-xs text-slate-600">
@@ -178,7 +178,7 @@ export function ExtraResourceLinksPanel({
         <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs space-y-1 shrink-0">
           <label
             htmlFor="teacher-max-pupil-resources"
-            className="block text-[11px] font-extrabold text-slate-800"
+            className="block text-xs font-extrabold text-slate-800"
           >
             Resources shown to pupils
           </label>
@@ -214,13 +214,13 @@ export function ExtraResourceLinksPanel({
       </div>
 
       {notice && (
-        <div className="rounded-xl border border-emerald-300 bg-[#ECFBF6] px-3.5 py-2 text-xs font-bold text-[#0B6650] inline-flex items-center gap-2">
-          <Check className="h-4 w-4 text-[#0F8B6D]" />
+        <div className="rounded-xl border border-emerald-300 bg-strand-programming-tint px-3.5 py-2 text-xs font-bold text-strand-programming-deep inline-flex items-center gap-2">
+          <Check className="h-4 w-4 text-strand-programming" />
           {notice}
         </div>
       )}
       {error && (
-        <div className="rounded-xl border border-red-300 bg-[#FFF1EE] px-3.5 py-2 text-xs font-bold text-[#B2361F]">
+        <div className="rounded-xl border border-red-300 bg-strand-media-tint px-3.5 py-2 text-xs font-bold text-strand-media-deep">
           {error}
         </div>
       )}
@@ -229,10 +229,10 @@ export function ExtraResourceLinksPanel({
       {editingId ? (
         <form
           onSubmit={handleSaveEdit}
-          className="rounded-2xl border-2 border-[#2554D4] bg-[#EEF3FF]/30 p-4 space-y-3 text-xs"
+          className="rounded-2xl border-2 border-strand-systems bg-strand-systems-tint/30 p-4 space-y-3 text-xs"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-sm font-extrabold text-[#1A3DA0]">
+            <span className="font-display text-sm font-extrabold text-strand-systems-deep">
               Edit Resource Details &amp; Scope
             </span>
             <button
@@ -440,8 +440,8 @@ export function ExtraResourceLinksPanel({
             onClick={() => setFilterLevel(tab.id)}
             className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
               filterLevel === tab.id
-                ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
-                : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
+                ? 'border-strand-systems-deep bg-strand-systems text-white'
+                : 'border-slate-300 bg-white text-slate-700 hover:bg-strand-systems-tint'
             }`}
           >
             {tab.label}
@@ -474,9 +474,9 @@ export function ExtraResourceLinksPanel({
                         href={toSafeResourceHref(item.url)!}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-display text-sm font-extrabold text-[#1A3DA0] hover:underline inline-flex items-center gap-1.5"
+                        className="font-display text-sm font-extrabold text-strand-systems-deep hover:underline inline-flex items-center gap-1.5"
                       >
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
                         {item.title}
                         <ExternalLink className="h-3 w-3 shrink-0" />
                       </a>
@@ -487,21 +487,21 @@ export function ExtraResourceLinksPanel({
                       </span>
                     )}
                     {item.planLevel && (
-                      <span className="rounded bg-[#EEF3FF] border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#1A3DA0]">
+                      <span className="rounded bg-strand-systems-tint border border-blue-200 px-1.5 py-0.5 text-xs font-bold uppercase text-strand-systems-deep">
                         {item.planLevel}
                       </span>
                     )}
-                    <span className="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                    <span className="rounded bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-xs font-bold uppercase text-slate-700">
                       {item.category}
                     </span>
                     {item.uploadedFileName && (
-                      <span className="inline-flex items-center gap-1 rounded bg-[#ECFBF6] border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-[#0B6650]">
+                      <span className="inline-flex items-center gap-1 rounded bg-strand-programming-tint border border-emerald-200 px-1.5 py-0.5 text-xs font-bold text-strand-programming-deep">
                         <Paperclip className="h-2.5 w-2.5" />
                         {item.storageBackend === 'drive' ? 'Drive File' : 'Uploaded File'}
                         {item.uploadedSizeBytes ? ` · ${formatResourceBytes(item.uploadedSizeBytes)}` : ''}
                       </span>
                     )}
-                    <span className="rounded bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                    <span className="rounded bg-slate-50 border border-slate-200 px-1.5 py-0.5 text-xs font-bold text-slate-700">
                       {matchedLesson
                         ? `${matchedUnit?.yearGroup ?? ''} · L${matchedLesson.lessonNumber}: ${matchedLesson.title}`
                         : matchedUnit
@@ -509,10 +509,10 @@ export function ExtraResourceLinksPanel({
                           : `${item.yearGroup ?? 'All KS2'}${item.term && item.term !== 'All Terms' ? ` · ${item.term}` : ''}`}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-bold ${
                         item.visibleToPupils
-                          ? 'bg-[#ECFBF6] text-[#0B6650] border border-emerald-200'
-                          : 'bg-[#FFF8EB] text-[#9A5D0A] border border-amber-200'
+                          ? 'bg-strand-programming-tint text-strand-programming-deep border border-emerald-200'
+                          : 'bg-strand-data-tint text-strand-data-deep border border-amber-200'
                       }`}
                     >
                       {item.visibleToPupils ? (
@@ -526,7 +526,7 @@ export function ExtraResourceLinksPanel({
                       )}
                     </span>
                   </div>
-                  <div className="font-mono text-[11px] text-slate-500 truncate max-w-xl">
+                  <div className="font-mono text-xs text-slate-500 truncate max-w-xl">
                     {item.uploadedFileName ? `${item.uploadedFileName}` : item.url}
                   </div>
                   {item.note && <p className="text-slate-600">{item.note}</p>}
@@ -536,7 +536,7 @@ export function ExtraResourceLinksPanel({
                   <button
                     type="button"
                     onClick={() => startEdit(item)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-strand-systems-tint hover:text-strand-systems-deep"
                   >
                     <Pencil className="h-3 w-3" />
                     Edit
@@ -547,7 +547,7 @@ export function ExtraResourceLinksPanel({
                       dataService.removeSchoolExtraResourceLink(item.id);
                       flashNotice(`Removed resource "${item.title}".`);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2.5 py-1.5 text-[11px] font-bold text-[#B2361F] hover:bg-[#FFE1DA]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2.5 py-1.5 text-xs font-bold text-strand-media-deep hover:bg-[#FFE1DA]"
                   >
                     <Trash2 className="h-3 w-3" />
                     Remove

@@ -12,10 +12,10 @@ export interface SegmentedTabItem<T extends string> {
 type AccentTone = 'cobalt' | 'emerald' | 'marigold' | 'ink';
 
 const ACTIVE_CAPSULE: Record<AccentTone, string> = {
-  cobalt: 'bg-gradient-to-b from-[#3364EB] to-[#2554D4] text-white shadow-[0_6px_18px_rgba(37,84,212,0.28)]',
-  emerald: 'bg-gradient-to-b from-[#139E7C] to-[#0F8B6D] text-white shadow-[0_6px_18px_rgba(15,139,109,0.28)]',
-  marigold: 'bg-gradient-to-b from-[#E59B27] to-[#D98A16] text-white shadow-[0_6px_18px_rgba(217,138,22,0.28)]',
-  ink: 'bg-[#111827] text-white shadow-[0_6px_16px_rgba(17,24,39,0.22)]',
+  cobalt: 'bg-gradient-to-b from-[#3364EB] to-strand-systems text-white shadow-[0_6px_18px_rgba(37,84,212,0.28)]',
+  emerald: 'bg-gradient-to-b from-[#139E7C] to-strand-programming text-white shadow-[0_6px_18px_rgba(15,139,109,0.28)]',
+  marigold: 'bg-gradient-to-b from-[#E59B27] to-strand-data text-white shadow-[0_6px_18px_rgba(217,138,22,0.28)]',
+  ink: 'bg-ink-primary text-white shadow-[0_6px_16px_rgba(17,24,39,0.22)]',
 };
 
 interface PrismSegmentedTabsProps<T extends string> {
@@ -47,8 +47,8 @@ export function PrismSegmentedTabs<T extends string>({
 }: PrismSegmentedTabsProps<T>) {
   const heightCls =
     size === 'sm'
-      ? 'min-h-[34px] px-2.5 sm:px-3 text-[11px] sm:text-xs'
-      : 'min-h-[38px] px-2 sm:px-3.5 text-[11.5px] sm:text-[13px]';
+      ? 'min-h-[34px] px-2.5 sm:px-3 text-xs'
+      : 'min-h-[38px] px-2 sm:px-3.5 text-xs sm:text-[13px]';
 
   return (
     <div
@@ -74,9 +74,9 @@ export function PrismSegmentedTabs<T extends string>({
                 onChange(item.id);
               }
             }}
-            className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]/40 ${heightCls} ${
+            className={`relative inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${heightCls} ${
               fullWidth ? 'flex-1' : ''
-            } ${active ? 'text-white' : 'text-[#475467] hover:text-[#111827]'}`}
+            } ${active ? 'text-white' : 'text-ink-secondary hover:text-ink-primary'}`}
           >
             {active && (
               <motion.span
@@ -91,8 +91,8 @@ export function PrismSegmentedTabs<T extends string>({
               <span>{item.label}</span>
               {item.badge !== undefined && Number(item.badge) !== 0 && (
                 <span
-                  className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-[10px] font-black ${
-                    active ? 'bg-white/25 text-white' : 'bg-[#2554D4]/12 text-[#2554D4]'
+                  className={`inline-flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 font-mono text-xs font-black ${
+                    active ? 'bg-white/25 text-white' : 'bg-strand-systems/12 text-strand-systems'
                   }`}
                 >
                   {item.badge}

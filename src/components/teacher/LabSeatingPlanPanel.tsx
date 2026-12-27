@@ -421,20 +421,20 @@ export function LabSeatingPlanPanel({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="min-w-0">
             {!compactHeader && (
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#2554D4]">
+              <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
                 25-PC Computing Lab · {SCHOOL_INFO.schoolName}
               </p>
             )}
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-ink-primary">
               25-PC Seating Plans — All Classes
             </h2>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Select any class below and assign PC 01–PC 25 to pupils from your uploaded class list. Changes save automatically per class.
             </p>
           </div>
-          <div className="flex items-center gap-3 font-mono text-xs text-[#475467] shrink-0">
+          <div className="flex items-center gap-3 font-mono text-xs text-ink-secondary shrink-0">
             <span>
-              <strong className="text-[#111827]">{totalClassesWithPlan}</strong> / {allClasses.length} classes planned
+              <strong className="text-ink-primary">{totalClassesWithPlan}</strong> / {allClasses.length} classes planned
             </span>
           </div>
         </div>
@@ -448,8 +448,8 @@ export function LabSeatingPlanPanel({
               onClick={() => setYearFilter(yr)}
               className={`h-9 w-full rounded-xl border px-2 text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                 yearFilter === yr
-                  ? 'border-[#1B3FA8] bg-[#2554D4] text-white'
-                  : 'border-[#111827]/12 bg-[#F7F6F2] text-[#111827] hover:border-[#2554D4]/50'
+                  ? 'border-[#1B3FA8] bg-strand-systems text-white'
+                  : 'border-ink-primary/12 bg-canvas text-ink-primary hover:border-strand-systems/50'
               }`}
             >
               {yr}
@@ -472,18 +472,18 @@ export function LabSeatingPlanPanel({
                 }}
                 className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition-all ${
                   active
-                    ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
+                    ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
                     : complete
-                      ? 'border-[#0F8B6D]/40 bg-[#0F8B6D]/8 text-[#111827] hover:border-[#0F8B6D]'
-                      : 'border-[#111827]/12 bg-white text-[#111827] hover:border-[#2554D4]/50 hover:bg-[#F7F6F2]'
+                      ? 'border-strand-programming/40 bg-strand-programming/8 text-ink-primary hover:border-strand-programming'
+                      : 'border-ink-primary/12 bg-white text-ink-primary hover:border-strand-systems/50 hover:bg-canvas'
                 }`}
               >
                 <span className="font-display text-sm font-extrabold leading-tight">
                   {cls.className}
                 </span>
                 <span
-                  className={`mt-0.5 font-mono text-[10px] font-semibold tabular-nums whitespace-nowrap ${
-                    active ? 'text-white/90' : complete ? 'text-[#0F8B6D]' : 'text-[#475467]'
+                  className={`mt-0.5 font-mono text-xs font-semibold tabular-nums whitespace-nowrap ${
+                    active ? 'text-white/90' : complete ? 'text-strand-programming' : 'text-ink-secondary'
                   }`}
                 >
                   {cls.assignedCount}/25 PCs
@@ -498,15 +498,15 @@ export function LabSeatingPlanPanel({
       {selectedClass && (
         <section className="studio-card p-5 space-y-4">
           {/* Class Toolbar: View Toggle + 4 Equal Action Buttons */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-[#111827]/12 pb-4 no-print">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#111827]/14 bg-[#F7F6F2] p-1 w-full lg:w-[320px]">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 border-b border-ink-primary/12 pb-4 no-print">
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-ink-primary/14 bg-canvas p-1 w-full lg:w-[320px]">
               <button
                 type="button"
                 onClick={() => setViewMode('map')}
                 className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   viewMode === 'map'
-                    ? 'bg-[#2554D4] text-white shadow-xs'
-                    : 'text-[#475467] hover:text-[#111827]'
+                    ? 'bg-strand-systems text-white shadow-xs'
+                    : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
                 <Monitor className="h-3.5 w-3.5 shrink-0" />
@@ -517,8 +517,8 @@ export function LabSeatingPlanPanel({
                 onClick={() => setViewMode('roster')}
                 className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   viewMode === 'roster'
-                    ? 'bg-[#2554D4] text-white shadow-xs'
-                    : 'text-[#475467] hover:text-[#111827]'
+                    ? 'bg-strand-systems text-white shadow-xs'
+                    : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
                 <ListChecks className="h-3.5 w-3.5 shrink-0" />
@@ -532,8 +532,8 @@ export function LabSeatingPlanPanel({
                 onClick={() => setShowAfLOverlay((prev) => !prev)}
                 className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   showAfLOverlay
-                    ? 'border-[#0F8B6D] bg-emerald-50 text-[#065F46]'
-                    : 'border-[#111827]/15 bg-[#F7F6F2] text-[#475467] hover:bg-white'
+                    ? 'border-strand-programming bg-emerald-50 text-[#065F46]'
+                    : 'border-ink-primary/15 bg-canvas text-ink-secondary hover:bg-white'
                 }`}
               >
                 <Activity className="h-3.5 w-3.5 shrink-0" />
@@ -546,7 +546,7 @@ export function LabSeatingPlanPanel({
                 className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   showSendFlags
                     ? 'border-amber-500 bg-amber-50 text-amber-950'
-                    : 'border-[#111827]/15 bg-[#F7F6F2] text-[#475467] hover:bg-white'
+                    : 'border-ink-primary/15 bg-canvas text-ink-secondary hover:bg-white'
                 }`}
               >
                 <span className="truncate">SEND Cues: {showSendFlags ? 'ON' : 'HIDDEN'}</span>
@@ -557,7 +557,7 @@ export function LabSeatingPlanPanel({
                 disabled={classPupils.length === 0}
                 className="studio-btn-secondary h-9 w-full px-2.5 text-xs whitespace-nowrap"
               >
-                <Users className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                <Users className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                 <span className="truncate">Auto-Fill A–Z</span>
               </button>
               <button
@@ -566,7 +566,7 @@ export function LabSeatingPlanPanel({
                 disabled={classPupils.length === 0}
                 className="studio-btn-secondary h-9 w-full px-2.5 text-xs whitespace-nowrap"
               >
-                <Shuffle className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                <Shuffle className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
                 <span className="truncate">Shuffle PCs</span>
               </button>
               <button
@@ -584,7 +584,7 @@ export function LabSeatingPlanPanel({
                 className="studio-btn-secondary h-9 w-full px-2.5 text-xs whitespace-nowrap"
                 title="1-Click Supply / Cover Teacher Emergency Lesson Pack"
               >
-                <Printer className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                <Printer className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                 <span className="truncate">Cover Pack</span>
               </button>
               <button
@@ -599,14 +599,14 @@ export function LabSeatingPlanPanel({
           </div>
 
           {statusMsg && (
-            <div className="flex items-center gap-2 rounded-xl border border-[#0F8B6D]/40 bg-[#0F8B6D]/10 px-3.5 py-2 text-xs font-semibold text-[#0B664F] no-print">
+            <div className="flex items-center gap-2 rounded-xl border border-strand-programming/40 bg-strand-programming/10 px-3.5 py-2 text-xs font-semibold text-[#0B664F] no-print">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               <span>{statusMsg}</span>
             </div>
           )}
 
           {swapSourcePc !== null && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#2554D4]/40 bg-[#2554D4]/10 px-3.5 py-2 text-xs font-semibold text-[#1B3FA8] no-print">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-strand-systems/40 bg-strand-systems/10 px-3.5 py-2 text-xs font-semibold text-[#1B3FA8] no-print">
               <span>
                 Swap Mode: Click the Swap button on any other PC to swap seats with{' '}
                 <strong>PC {String(swapSourcePc).padStart(2, '0')}</strong>.
@@ -614,7 +614,7 @@ export function LabSeatingPlanPanel({
               <button
                 type="button"
                 onClick={() => setSwapSourcePc(null)}
-                className="rounded-md bg-white px-2 py-0.5 text-[11px] font-bold text-[#111827] border border-[#111827]/15"
+                className="rounded-md bg-white px-2 py-0.5 text-xs font-bold text-ink-primary border border-ink-primary/15"
               >
                 Cancel
               </button>
@@ -623,12 +623,12 @@ export function LabSeatingPlanPanel({
 
           {/* Unassigned Pupils Quick-Assign Strip */}
           {unassignedPupils.length > 0 && (
-            <div className="rounded-xl border border-[#D98A16]/35 bg-[#FFF9ED] p-3.5 space-y-2 no-print">
+            <div className="rounded-xl border border-strand-data/35 bg-[#FFF9ED] p-3.5 space-y-2 no-print">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-[#111827]">
+                <span className="font-bold text-ink-primary">
                   Unassigned Pupils in Class {selectedClass} ({unassignedPupils.length})
                 </span>
-                <span className="text-[11px] text-[#475467]">
+                <span className="text-xs text-ink-secondary">
                   Click a pupil to place them at the next open PC ({openCount} spare)
                 </span>
               </div>
@@ -639,11 +639,11 @@ export function LabSeatingPlanPanel({
                     type="button"
                     onClick={() => handleAssignNextOpenPc(pupil.code)}
                     disabled={openCount === 0}
-                    className="inline-flex h-8 w-full items-center justify-between gap-1.5 rounded-lg border border-[#D98A16]/40 bg-white px-2.5 text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:bg-[#2554D4]/5 disabled:opacity-45"
+                    className="inline-flex h-8 w-full items-center justify-between gap-1.5 rounded-lg border border-strand-data/40 bg-white px-2.5 text-xs font-semibold text-ink-primary hover:border-strand-systems hover:bg-strand-systems/5 disabled:opacity-45"
                     title={`Assign ${pupil.displayName} to next empty PC`}
                   >
                     <span className="truncate">{pupil.displayName}</span>
-                    <UserPlus className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+                    <UserPlus className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                   </button>
                 ))}
               </div>
@@ -656,14 +656,14 @@ export function LabSeatingPlanPanel({
             className={viewMode === 'map' ? 'space-y-4' : 'hidden print:block print:space-y-4'}
           >
             {/* Clean White School Header for Print & Live Summary */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#111827]/12 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink-primary/12 pb-3">
               <div className="space-y-1">
                 <FourStrandBar className="w-24" heightClass="h-[3px]" />
-                <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+                <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
                   Class {selectedClass}
                   {selectedClassMeta ? ` (${selectedClassMeta.yearGroup})` : ''} · 25-PC Computing Lab Seating Plan
                 </h3>
-                <p className="text-xs text-[#475467]">
+                <p className="text-xs text-ink-secondary">
                   {SCHOOL_INFO.schoolName} · {assignedCount} Assigned · {openCount} Open PCs · {classPupils.length} Active Pupils
                 </p>
               </div>
@@ -671,12 +671,12 @@ export function LabSeatingPlanPanel({
             </div>
 
             {showAfLOverlay && (
-              <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[11px] font-semibold text-slate-600">
+              <div className="no-print flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-600">
                 <span className="font-extrabold uppercase tracking-wider text-slate-700">
                   Live AfL Desk Overlay:
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#E04E32]" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-strand-media" />
                   Red / Silent Hand
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -701,14 +701,14 @@ export function LabSeatingPlanPanel({
                   {activeFaultList.map((f) => (
                     <span
                       key={f.pcNumber}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-amber-950"
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-xs font-bold text-amber-950"
                     >
                       PC {String(f.pcNumber).padStart(2, '0')} · {f.issue}
                       <button
                         type="button"
                         onClick={() => dataService.setLabPcFault(f.pcNumber, null)}
                         title={`Clear fault on PC ${String(f.pcNumber).padStart(2, '0')}`}
-                        className="ml-0.5 text-slate-400 hover:text-[#E04E32]"
+                        className="ml-0.5 text-slate-400 hover:text-strand-media"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -717,7 +717,7 @@ export function LabSeatingPlanPanel({
                 </div>
                 <a
                   href={outlookItMailto}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] whitespace-nowrap shrink-0"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   Email School IT (Outlook)
@@ -726,7 +726,7 @@ export function LabSeatingPlanPanel({
             )}
 
             {/* Front of Lab Banner */}
-            <div className="rounded-xl border border-[#1B3FA8] bg-[#111827] px-4 py-2.5 text-center text-white">
+            <div className="rounded-xl border border-[#1B3FA8] bg-ink-primary px-4 py-2.5 text-center text-white">
               <p className="font-display text-xs sm:text-sm font-extrabold tracking-wide uppercase">
                 Front of Computing Lab · Interactive Whiteboard &amp; Teacher Desk ({SCHOOL_INFO.teacherName})
               </p>
@@ -736,7 +736,7 @@ export function LabSeatingPlanPanel({
             <div className="space-y-3.5">
               {[0, 1, 2, 3, 4].map((rowIdx) => (
                 <div key={rowIdx} className="space-y-1.5">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#475467]">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                     {ROW_LABELS[rowIdx]}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2.5 items-stretch">
@@ -751,38 +751,38 @@ export function LabSeatingPlanPanel({
                       const liveStatus = pupil && showAfLOverlay ? livePupilStatusMap.get(pupil.code) : undefined;
                       const overlayRingClass =
                         liveStatus?.hasSilentHand || liveStatus?.worstRag === 'red'
-                          ? 'border-2 border-red-500 bg-[#FFF1EE]/45 shadow-xs'
+                          ? 'border-2 border-red-500 bg-strand-media-tint/45 shadow-xs'
                           : liveStatus?.worstRag === 'amber'
                             ? 'border-2 border-amber-400 bg-amber-50/45 shadow-xs'
                             : liveStatus?.worstRag === 'green'
                               ? 'border-2 border-emerald-500 bg-emerald-50/35 shadow-xs'
-                              : 'border-[#111827]/18 bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)]';
+                              : 'border-ink-primary/18 bg-white shadow-[0_1px_2px_rgba(17,24,39,0.04)]';
 
                       return (
                         <div
                           key={pcNumber}
                           className={`relative flex min-h-[118px] flex-col justify-between rounded-xl border p-2.5 transition-all ${
                             isSwapSelected
-                              ? 'border-[#2554D4] bg-[#2554D4]/10 ring-2 ring-[#2554D4]'
+                              ? 'border-strand-systems bg-strand-systems/10 ring-2 ring-strand-systems'
                               : pcFault
                                 ? 'border-2 border-amber-500 bg-amber-50/60 shadow-xs'
                                 : pupil
                                   ? overlayRingClass
-                                  : 'border-dashed border-[#111827]/20 bg-[#F7F6F2]/75'
+                                  : 'border-dashed border-ink-primary/20 bg-canvas/75'
                           }`}
                         >
                           {/* Card Header: PC Number + Live AfL / Fault / Swap / Clear Controls */}
                           <div className="flex items-center justify-between gap-1">
                             <span
                               className={`inline-flex items-center gap-1 font-mono text-xs font-extrabold ${
-                                pcFault ? 'text-amber-900' : pupil ? 'text-[#2554D4]' : 'text-[#475467]'
+                                pcFault ? 'text-amber-900' : pupil ? 'text-strand-systems' : 'text-ink-secondary'
                               }`}
                             >
                               <Monitor className="h-3.5 w-3.5 shrink-0" />
                               {pcLabel}
                               {liveStatus?.hasSilentHand && (
                                 <span
-                                  className="no-print inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#E04E32] text-white animate-pulse"
+                                  className="no-print inline-flex h-4 w-4 items-center justify-center rounded-full bg-strand-media text-white animate-pulse"
                                   title="Silent Hand raised"
                                 >
                                   <Hand className="h-2.5 w-2.5" />
@@ -801,7 +801,7 @@ export function LabSeatingPlanPanel({
                                 className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
                                   pcFault
                                     ? 'border-amber-600 bg-amber-500 text-white'
-                                    : 'border-[#111827]/14 bg-white text-[#475467] hover:border-amber-500 hover:text-amber-700'
+                                    : 'border-ink-primary/14 bg-white text-ink-secondary hover:border-amber-500 hover:text-amber-700'
                                 }`}
                               >
                                 <Wrench className="h-3 w-3" />
@@ -818,8 +818,8 @@ export function LabSeatingPlanPanel({
                                 }
                                 className={`inline-flex h-6 w-6 items-center justify-center rounded-md border transition-colors ${
                                   isSwapSelected
-                                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                                    : 'border-[#111827]/14 bg-white text-[#475467] hover:border-[#2554D4] hover:text-[#2554D4]'
+                                    ? 'border-strand-systems bg-strand-systems text-white'
+                                    : 'border-ink-primary/14 bg-white text-ink-secondary hover:border-strand-systems hover:text-strand-systems'
                                 }`}
                               >
                                 <ArrowLeftRight className="h-3 w-3" />
@@ -835,7 +835,7 @@ export function LabSeatingPlanPanel({
                                   }}
                                   title={`Walk-Around Observation for ${pupil.displayName} (${pcLabel})`}
                                   aria-label={`Observe ${pupil.displayName} at ${pcLabel}`}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#0F8B6D]/40 bg-[#ECFBF6] text-[#0B6650] hover:bg-[#0F8B6D] hover:text-white transition-colors"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-strand-programming/40 bg-strand-programming-tint text-strand-programming-deep hover:bg-strand-programming hover:text-white transition-colors"
                                 >
                                   <ClipboardEdit className="h-3 w-3" />
                                 </button>
@@ -846,7 +846,7 @@ export function LabSeatingPlanPanel({
                                   onClick={() => handleAssignPc(pcNumber, '')}
                                   title={`Clear ${pcLabel}`}
                                   aria-label={`Remove ${pupil.displayName} from ${pcLabel}`}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-[#111827]/14 bg-white text-[#475467] hover:border-[#E04E32] hover:text-[#E04E32]"
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-ink-primary/14 bg-white text-ink-secondary hover:border-strand-media hover:text-strand-media"
                                 >
                                   <X className="h-3 w-3" />
                                 </button>
@@ -857,7 +857,7 @@ export function LabSeatingPlanPanel({
                           {/* Hardware Fault Popover / Active Fault Badge */}
                           {faultPickerPc === pcNumber && (
                             <div className="no-print my-1.5 rounded-lg border border-amber-300 bg-white p-1.5 shadow-md space-y-1">
-                              <div className="text-[10px] font-extrabold text-amber-900 px-1">
+                              <div className="text-xs font-extrabold text-amber-900 px-1">
                                 Flag {pcLabel} Fault:
                               </div>
                               <div className="flex flex-wrap gap-1">
@@ -870,7 +870,7 @@ export function LabSeatingPlanPanel({
                                       setFaultPickerPc(null);
                                       flashStatus(`Flagged ${pcLabel}: ${issue}`);
                                     }}
-                                    className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-950 hover:bg-amber-200"
+                                    className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-xs font-bold text-amber-950 hover:bg-amber-200"
                                   >
                                     {issue}
                                   </button>
@@ -883,7 +883,7 @@ export function LabSeatingPlanPanel({
                                       setFaultPickerPc(null);
                                       flashStatus(`Cleared hardware fault on ${pcLabel}`);
                                     }}
-                                    className="rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
+                                    className="rounded bg-emerald-600 px-1.5 py-0.5 text-xs font-bold text-white"
                                   >
                                     Mark Fixed
                                   </button>
@@ -893,8 +893,8 @@ export function LabSeatingPlanPanel({
                           )}
 
                           {pcFault && faultPickerPc !== pcNumber && (
-                            <div className="mt-1 rounded-md bg-[#FFF8EB] border border-[#D98A16] px-1.5 py-0.5 text-[10px] font-extrabold text-[#9A5D0A] flex items-center gap-1">
-                              <AlertTriangle className="h-3 w-3 shrink-0 text-[#D98A16]" />
+                            <div className="mt-1 rounded-md bg-strand-data-tint border border-strand-data px-1.5 py-0.5 text-xs font-extrabold text-strand-data-deep flex items-center gap-1">
+                              <AlertTriangle className="h-3 w-3 shrink-0 text-strand-data" />
                               <span className="truncate">{pcFault.issue}</span>
                             </div>
                           )}
@@ -903,11 +903,11 @@ export function LabSeatingPlanPanel({
                           <div className="my-1.5 min-w-0">
                             {pupil ? (
                               <>
-                                <p className="text-xs font-bold text-[#111827] leading-snug truncate">
+                                <p className="text-xs font-bold text-ink-primary leading-snug truncate">
                                   {pupil.displayName}
                                 </p>
                                 <div className="flex items-center justify-between gap-1">
-                                  <p className="font-mono text-[10px] font-semibold text-[#475467] truncate">
+                                  <p className="font-mono text-xs font-semibold text-ink-secondary truncate">
                                     {pupil.code}
                                   </p>
                                   <div className="flex items-center gap-1">
@@ -935,7 +935,7 @@ export function LabSeatingPlanPanel({
                                       <span
                                         className={`no-print rounded px-1.5 py-0.2 text-[9px] font-extrabold uppercase ${
                                           liveStatus.worstRag === 'red'
-                                            ? 'bg-[#FFE1DA] text-[#B2361F]'
+                                            ? 'bg-[#FFE1DA] text-strand-media-deep'
                                             : liveStatus.worstRag === 'amber'
                                               ? 'bg-amber-100 text-amber-900'
                                               : 'bg-emerald-100 text-emerald-800'
@@ -948,7 +948,7 @@ export function LabSeatingPlanPanel({
                                 </div>
                               </>
                             ) : (
-                              <p className="text-[11px] font-medium text-[#475467]/75">
+                              <p className="text-xs font-medium text-ink-secondary/75">
                                 Open Workstation
                               </p>
                             )}
@@ -959,7 +959,7 @@ export function LabSeatingPlanPanel({
                             aria-label={`Assign student to ${pcLabel} in Class ${selectedClass}`}
                             value={assignedCode}
                             onChange={(e) => handleAssignPc(pcNumber, e.target.value)}
-                            className="no-print h-8 w-full rounded-lg border border-[#111827]/18 bg-[#F7F6F2] px-2 text-[11px] font-semibold text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none"
+                            className="no-print h-8 w-full rounded-lg border border-ink-primary/18 bg-canvas px-2 text-xs font-semibold text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none"
                           >
                             <option value="">— Unassigned —</option>
                             {classPupils.map((p) => {
@@ -1004,12 +1004,12 @@ export function LabSeatingPlanPanel({
                       key={pupil.code}
                       className="rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs"
                     >
-                      <div className="flex items-center justify-between font-mono text-[10px] font-extrabold text-amber-800">
+                      <div className="flex items-center justify-between font-mono text-xs font-extrabold text-amber-800">
                         <span>PC {slotNumber} (Partner)</span>
                         <span>Share PC {String(suggestedPartnerPc).padStart(2, '0')}</span>
                       </div>
-                      <p className="mt-0.5 font-bold text-[#111827] truncate">{pupil.displayName}</p>
-                      <p className="font-mono text-[10px] text-[#475467]">{pupil.code}</p>
+                      <p className="mt-0.5 font-bold text-ink-primary truncate">{pupil.displayName}</p>
+                      <p className="font-mono text-xs text-ink-secondary">{pupil.code}</p>
                     </div>
                   ))}
                 </div>
@@ -1020,18 +1020,18 @@ export function LabSeatingPlanPanel({
           {/* VIEW B: ASSIGN PC NUMBERS STRAIGHT FROM THE UPLOADED CLASS LIST */}
           {viewMode === 'roster' && (
             <div className="space-y-3 no-print">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475467]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
                 <p>
-                  Showing all <strong className="text-[#111827]">{classPupils.length}</strong> active pupils from Class{' '}
-                  <strong className="text-[#111827]">{selectedClass}</strong>. Pick a PC number (`PC 01`–`PC 25`) for each pupil.
+                  Showing all <strong className="text-ink-primary">{classPupils.length}</strong> active pupils from Class{' '}
+                  <strong className="text-ink-primary">{selectedClass}</strong>. Pick a PC number (`PC 01`–`PC 25`) for each pupil.
                 </p>
-                <span className="font-mono font-semibold text-[#2554D4] tabular-nums">
+                <span className="font-mono font-semibold text-strand-systems tabular-nums">
                   {assignedCount} / 25 PCs assigned
                 </span>
               </div>
 
               {classPupils.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#111827]/20 bg-[#F7F6F2] p-6 text-center text-xs text-[#475467]">
+                <div className="rounded-xl border border-dashed border-ink-primary/20 bg-canvas p-6 text-center text-xs text-ink-secondary">
                   No active pupils found in Class {selectedClass}. Upload a class list CSV in the Roster tab first.
                 </div>
               ) : (
@@ -1041,17 +1041,17 @@ export function LabSeatingPlanPanel({
                     return (
                       <div
                         key={pupil.code}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-ink-primary/12 bg-white px-3.5 py-2.5"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="font-mono text-[11px] font-bold text-[#475467] w-6 shrink-0 tabular-nums">
+                          <span className="font-mono text-xs font-bold text-ink-secondary w-6 shrink-0 tabular-nums">
                             {String(idx + 1).padStart(2, '0')}.
                           </span>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#111827] truncate">
+                            <p className="text-xs font-bold text-ink-primary truncate">
                               {pupil.displayName}
                             </p>
-                            <p className="font-mono text-[10px] text-[#475467]">
+                            <p className="font-mono text-xs text-ink-secondary">
                               {pupil.code}
                             </p>
                           </div>
@@ -1068,10 +1068,10 @@ export function LabSeatingPlanPanel({
                               dataService.assignStudentToPc(selectedClass, Number(val), pupil.code);
                             }
                           }}
-                          className={`h-9 w-36 shrink-0 rounded-lg border px-2.5 font-mono text-xs font-bold focus:border-[#2554D4] focus:outline-none ${
+                          className={`h-9 w-36 shrink-0 rounded-lg border px-2.5 font-mono text-xs font-bold focus:border-strand-systems focus:outline-none ${
                             currentPc
-                              ? 'border-[#2554D4]/45 bg-[#2554D4]/8 text-[#1B3FA8]'
-                              : 'border-[#111827]/18 bg-[#F7F6F2] text-[#475467]'
+                              ? 'border-strand-systems/45 bg-strand-systems/8 text-[#1B3FA8]'
+                              : 'border-ink-primary/18 bg-canvas text-ink-secondary'
                           }`}
                         >
                           <option value="">No PC</option>
@@ -1112,15 +1112,15 @@ export function LabSeatingPlanPanel({
           aria-label={`Walk-Around Observation for ${observeTarget.student.displayName}`}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border-2 border-[#0F8B6D] bg-white p-5 shadow-2xl space-y-4"
+            className="w-full max-w-lg rounded-2xl border-2 border-strand-programming bg-white p-5 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
               <div>
-                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-strand-programming">
                   Walk-Around Lab Observation · PC {String(observeTarget.pcNumber).padStart(2, '0')}
                 </p>
-                <h3 className="font-display text-lg font-extrabold text-[#111827]">
+                <h3 className="font-display text-lg font-extrabold text-ink-primary">
                   {observeTarget.student.displayName} ({observeTarget.student.className})
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -1142,7 +1142,7 @@ export function LabSeatingPlanPanel({
 
             {/* 8 One-Tap Observation Chips */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                 1-Tap Observation Chips
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -1155,8 +1155,8 @@ export function LabSeatingPlanPanel({
                       onClick={() => setObserveChip(chip)}
                       className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold transition-colors ${
                         active
-                          ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                          : 'border-slate-200 bg-[#F7F6F2] text-slate-800 hover:border-[#0F8B6D]'
+                          ? 'border-strand-programming bg-strand-programming text-white'
+                          : 'border-slate-200 bg-canvas text-slate-800 hover:border-strand-programming'
                       }`}
                     >
                       {chip}
@@ -1171,7 +1171,7 @@ export function LabSeatingPlanPanel({
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="walk-around-obs-note"
-                  className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500"
+                  className="text-xs font-extrabold uppercase tracking-wider text-slate-500"
                 >
                   Quick Note or Voice Dictation
                 </label>
@@ -1180,8 +1180,8 @@ export function LabSeatingPlanPanel({
                   onClick={handleToggleVoiceDictation}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-colors ${
                     voiceListening
-                      ? 'border-[#E04E32] bg-[#E04E32] text-white animate-pulse'
-                      : 'border-[#2554D4]/30 bg-[#EEF3FF] text-[#1A3DA0] hover:bg-blue-100'
+                      ? 'border-strand-media bg-strand-media text-white animate-pulse'
+                      : 'border-strand-systems/30 bg-strand-systems-tint text-strand-systems-deep hover:bg-blue-100'
                   }`}
                 >
                   {voiceListening ? (
@@ -1215,16 +1215,16 @@ export function LabSeatingPlanPanel({
                 .slice(0, 3);
               if (recent.length === 0) return null;
               return (
-                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-[#F7F6F2] p-3">
-                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-canvas p-3">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                     Recent Saved Observations ({recent.length})
                   </div>
                   {recent.map((r) => (
-                    <div key={r.id} className="text-[11px] text-slate-700">
-                      <span className="font-mono text-[10px] text-slate-500">
+                    <div key={r.id} className="text-xs text-slate-700">
+                      <span className="font-mono text-xs text-slate-500">
                         {r.recordedAt.slice(0, 10)}
                       </span>{' '}
-                      · <strong className="text-[#0B6650]">{r.tag}:</strong> {r.note}
+                      · <strong className="text-strand-programming-deep">{r.tag}:</strong> {r.note}
                     </div>
                   ))}
                 </div>
@@ -1245,7 +1245,7 @@ export function LabSeatingPlanPanel({
               <button
                 type="button"
                 onClick={handleSaveDeskObservation}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-strand-programming px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 Save to Unit Report

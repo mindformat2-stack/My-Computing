@@ -133,12 +133,12 @@ const CATEGORY_META: Record<
   PlatformActivityCategory,
   { label: string; pillClass: string }
 > = {
-  lesson: { label: 'Lesson', pillClass: 'bg-[#EEF3FF] text-[#1A3DA0] border-[#2554D4]/30' },
-  game: { label: 'Game', pillClass: 'bg-[#ECFBF6] text-[#0B6650] border-[#0F8B6D]/30' },
-  birds: { label: 'Bird / Egg', pillClass: 'bg-[#FFF8EB] text-[#9A5D0A] border-[#D98A16]/30' },
-  market: { label: 'Market', pillClass: 'bg-[#FFF8EB] text-[#9A5D0A] border-[#D98A16]/30' },
-  certificate: { label: 'Certificate', pillClass: 'bg-[#FFF8EB] text-[#9A5D0A] border-[#D98A16]/30' },
-  teacher: { label: 'Teacher', pillClass: 'bg-[#FFF1EE] text-[#B2361F] border-[#E04E32]/30' },
+  lesson: { label: 'Lesson', pillClass: 'bg-strand-systems-tint text-strand-systems-deep border-strand-systems/30' },
+  game: { label: 'Game', pillClass: 'bg-strand-programming-tint text-strand-programming-deep border-strand-programming/30' },
+  birds: { label: 'Bird / Egg', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
+  market: { label: 'Market', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
+  certificate: { label: 'Certificate', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
+  teacher: { label: 'Teacher', pillClass: 'bg-strand-media-tint text-strand-media-deep border-strand-media/30' },
   auth: { label: 'Sign-In', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' },
 };
 
@@ -466,14 +466,14 @@ export function TeacherControlsAndLogsTab({
       <section className="house-card-blue bg-white p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2554D4] text-white">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-strand-systems text-white">
               <Shield className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-2xl font-extrabold text-[#111827]">
+              <h1 className="font-display text-lg sm:text-2xl font-extrabold text-ink-primary">
                 Control Panel — Full Website Management
               </h1>
-              <p className="text-xs sm:text-sm text-[#475467]">
+              <p className="text-xs sm:text-sm text-ink-secondary">
                 Edit school settings, timings, terms, staff permissions, student controls, and Google Drive backups from one place.
               </p>
             </div>
@@ -483,7 +483,7 @@ export function TeacherControlsAndLogsTab({
               type="button"
               disabled={backupBusy}
               onClick={handleBackupWholeSite}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A] disabled:opacity-60"
             >
               <CloudUpload className="h-3.5 w-3.5" />
               <span>{backupBusy ? 'Backing Up…' : 'Backup to Google Drive'}</span>
@@ -520,13 +520,13 @@ export function TeacherControlsAndLogsTab({
                 id: 'controls' as const,
                 label: 'Classroom Controls',
                 count: activeForcedClassEntries.length + activeForcedYearEntries.length,
-                badgeCls: 'bg-[#2554D4] text-white',
+                badgeCls: 'bg-strand-systems text-white',
               },
               {
                 id: 'safety' as const,
                 label: 'Safety & UKCIS',
                 count: openSafeguardingCount,
-                badgeCls: 'bg-[#E04E32] text-white',
+                badgeCls: 'bg-strand-media text-white',
               },
               {
                 id: 'staff-logs' as const,
@@ -550,8 +550,8 @@ export function TeacherControlsAndLogsTab({
                 onClick={() => setActiveSection(sec.id)}
                 className={`min-h-[44px] flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
                   active
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
-                    : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:bg-white hover:border-[#2554D4]/40'
+                    ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
+                    : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:bg-white hover:border-strand-systems/40'
                 }`}
               >
                 <span className="truncate">{sec.label}</span>
@@ -574,12 +574,12 @@ export function TeacherControlsAndLogsTab({
           <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Sliders className="h-4 w-4 text-[#2554D4]" />
+                <Sliders className="h-4 w-4 text-strand-systems" />
                 <h2 className="font-display text-sm font-extrabold text-slate-900">
                   Edit Website Settings &amp; Jump to Any Editor
                 </h2>
               </div>
-              <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#1E3A8A]">
+              <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
                 {activeForcedClassEntries.length + activeForcedYearEntries.length} Focus Lessons ·{' '}
                 {activityLogs.length} Events
               </span>
@@ -587,7 +587,7 @@ export function TeacherControlsAndLogsTab({
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
                   Lead Teacher Name
                 </span>
                 <input
@@ -595,12 +595,12 @@ export function TeacherControlsAndLogsTab({
                   value={draftTeacherName}
                   onChange={(e) => setDraftTeacherName(e.target.value)}
                   placeholder="Teacher name"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
                 />
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
                   Teacher Role Title
                 </span>
                 <div className="flex gap-1.5">
@@ -609,12 +609,12 @@ export function TeacherControlsAndLogsTab({
                     value={draftRoleTitle}
                     onChange={(e) => setDraftRoleTitle(e.target.value)}
                     placeholder="Role title"
-                    className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                    className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={handleSaveProfileQuick}
-                    className="shrink-0 rounded-xl bg-[#0F8B6D] px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-800"
+                    className="shrink-0 rounded-xl bg-strand-programming px-3 py-2 text-xs font-extrabold text-white hover:bg-emerald-800"
                   >
                     Save
                   </button>
@@ -622,7 +622,7 @@ export function TeacherControlsAndLogsTab({
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
                   Active Term &amp; Unlock Mode
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -633,7 +633,7 @@ export function TeacherControlsAndLogsTab({
                       flashCustomiserNotice(`Active Term updated to ${e.target.value}.`);
                     }}
                     aria-label="Active school term"
-                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
                   >
                     <option value="Term 1">Term 1</option>
                     <option value="Term 2">Term 2</option>
@@ -650,7 +650,7 @@ export function TeacherControlsAndLogsTab({
                       );
                     }}
                     aria-label="Lesson unlock mode"
-                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
                   >
                     <option value="calendar-auto">Calendar</option>
                     <option value="manual">Manual</option>
@@ -659,7 +659,7 @@ export function TeacherControlsAndLogsTab({
               </label>
 
               <label className="block space-y-1">
-                <span className="text-[11px] font-bold uppercase tracking-wide text-slate-600">
+                <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
                   Auto-Lock &amp; Ramadan Mode
                 </span>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -671,7 +671,7 @@ export function TeacherControlsAndLogsTab({
                       flashCustomiserNotice(`Teacher Auto-Lock set to ${mins} minutes.`);
                     }}
                     aria-label="Teacher auto lock timeout"
-                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                    className="rounded-xl border border-slate-300 bg-white px-2 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
                   >
                     <option value={5}>Lock: 5m</option>
                     <option value={10}>Lock: 10m</option>
@@ -709,7 +709,7 @@ export function TeacherControlsAndLogsTab({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('timetable')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-systems hover:text-strand-systems"
                   >
                     <CalendarClock className="h-3.5 w-3.5" />
                     <span>Edit Bell Timings</span>
@@ -717,7 +717,7 @@ export function TeacherControlsAndLogsTab({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('curriculum')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-systems hover:text-strand-systems"
                   >
                     <BookOpenCheck className="h-3.5 w-3.5" />
                     <span>Edit Curriculum &amp; Units</span>
@@ -725,7 +725,7 @@ export function TeacherControlsAndLogsTab({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('resources')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-systems hover:text-strand-systems"
                   >
                     <FolderOpen className="h-3.5 w-3.5" />
                     <span>Edit Links &amp; Answer Keys</span>
@@ -733,7 +733,7 @@ export function TeacherControlsAndLogsTab({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('exams')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-systems hover:text-strand-systems"
                   >
                     <FileCheck2 className="h-3.5 w-3.5" />
                     <span>Edit Exam Templates</span>
@@ -741,7 +741,7 @@ export function TeacherControlsAndLogsTab({
                   <button
                     type="button"
                     onClick={() => onNavigateTab('students')}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-systems hover:text-strand-systems"
                   >
                     <Users className="h-3.5 w-3.5" />
                     <span>Manage Students</span>
@@ -752,7 +752,7 @@ export function TeacherControlsAndLogsTab({
                 <button
                   type="button"
                   onClick={onOpenBrandStudio}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#0F8B6D] hover:text-[#0F8B6D]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-programming hover:text-strand-programming"
                 >
                   <Palette className="h-3.5 w-3.5" />
                   <span>Edit House Style</span>
@@ -762,7 +762,7 @@ export function TeacherControlsAndLogsTab({
                 <button
                   type="button"
                   onClick={onOpenPupilCodes}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-systems hover:text-strand-systems"
                 >
                   <Users className="h-3.5 w-3.5" />
                   <span>Print Student QR Cards</span>
@@ -772,7 +772,7 @@ export function TeacherControlsAndLogsTab({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-800 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:border-strand-systems hover:text-strand-systems"
                 >
                   <Settings className="h-3.5 w-3.5" />
                   <span>Calendar, PINs &amp; JSON Backup</span>
@@ -791,24 +791,24 @@ export function TeacherControlsAndLogsTab({
             className={`p-5 space-y-4 ${
               isModernDesign
                 ? 'modern-bento-tile'
-                : 'rounded-2xl border-2 border-[#2554D4]/25 bg-white shadow-xs'
+                : 'rounded-2xl border-2 border-strand-systems/25 bg-white shadow-xs'
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#2554D4] border border-[#2554D4]/20">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint text-strand-systems border border-strand-systems/20">
                   <Sparkles className="h-5 w-5" />
                 </span>
                 <div>
-                  <h2 className="font-display text-base font-extrabold text-[#111827]">
+                  <h2 className="font-display text-base font-extrabold text-ink-primary">
                     Platform Design &amp; Layout
                   </h2>
-                  <p className="text-xs text-[#475467]">
+                  <p className="text-xs text-ink-secondary">
                     Switch instantly between the calm 2026 Bento Glass layout and the Classic Daylight design with zero data loss.
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border border-[#2554D4]/25 bg-[#EEF3FF] px-3 py-1 font-mono text-[11px] font-extrabold text-[#1E3A8A]">
+              <span className="rounded-full border border-strand-systems/25 bg-strand-systems-tint px-3 py-1 font-mono text-xs font-extrabold text-[#1E3A8A]">
                 Active: {activeDesignTheme === 'modern' ? '2026 Bento Glass' : 'Classic Daylight'}
               </span>
             </div>
@@ -821,19 +821,19 @@ export function TeacherControlsAndLogsTab({
                 }
                 className={`rounded-2xl border-2 p-4 text-left transition-all ${
                   activeDesignTheme === 'modern'
-                    ? 'border-[#2554D4] bg-[#EEF3FF]/70 shadow-sm'
-                    : 'border-slate-200 bg-white hover:border-[#2554D4]/40'
+                    ? 'border-strand-systems bg-strand-systems-tint/70 shadow-sm'
+                    : 'border-slate-200 bg-white hover:border-strand-systems/40'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-black text-[#111827]">
+                  <span className="font-display text-sm font-black text-ink-primary">
                     New 2026 Bento Glass
                   </span>
-                  <span className="rounded-full bg-[#0F8B6D] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                  <span className="rounded-full bg-strand-programming px-2 py-0.5 text-xs font-extrabold text-white">
                     {activeDesignTheme === 'modern' ? 'Active' : 'Recommended'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-[#475467]">
+                <p className="mt-1 text-xs text-ink-secondary">
                   Calm frosted surfaces, floating mobile dock, EAL step labels, flat Students Hub &amp; 2-tile Teacher Bento Hero.
                 </p>
               </button>
@@ -845,26 +845,26 @@ export function TeacherControlsAndLogsTab({
                 }
                 className={`rounded-2xl border-2 p-4 text-left transition-all ${
                   activeDesignTheme === 'classic'
-                    ? 'border-[#D98A16] bg-[#FFF8EB] shadow-sm'
-                    : 'border-slate-200 bg-white hover:border-[#D98A16]/40'
+                    ? 'border-strand-data bg-strand-data-tint shadow-sm'
+                    : 'border-slate-200 bg-white hover:border-strand-data/40'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-black text-[#111827]">
+                  <span className="font-display text-sm font-black text-ink-primary">
                     Classic Daylight
                   </span>
-                  <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-extrabold text-slate-800">
+                  <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-extrabold text-slate-800">
                     {activeDesignTheme === 'classic' ? 'Active' : 'Original'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-[#475467]">
+                <p className="mt-1 text-xs text-ink-secondary">
                   Original Swiss-Bauhaus hairline cards, drafting grid, Reasoning Bridge &amp; 2-row grouped tabs.
                 </p>
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-200/70 pt-3">
-              <label className="flex flex-col gap-1 text-xs font-bold text-[#111827]">
+              <label className="flex flex-col gap-1 text-xs font-bold text-ink-primary">
                 <span>Student Portal Override</span>
                 <PrismSelect
                   aria-label="Student portal design override"
@@ -882,7 +882,7 @@ export function TeacherControlsAndLogsTab({
                 </PrismSelect>
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-bold text-[#111827]">
+              <label className="flex flex-col gap-1 text-xs font-bold text-ink-primary">
                 <span>Teacher Portal Override</span>
                 <PrismSelect
                   aria-label="Teacher portal design override"
@@ -911,7 +911,7 @@ export function TeacherControlsAndLogsTab({
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                   db.settings.schedule.mutePupilAudio
                     ? 'bg-amber-100 text-amber-800'
-                    : 'bg-blue-100 text-[#2554D4]'
+                    : 'bg-blue-100 text-strand-systems'
                 }`}
               >
                 {db.settings.schedule.mutePupilAudio ? (
@@ -924,7 +924,7 @@ export function TeacherControlsAndLogsTab({
                 <h2 className="font-display text-sm font-extrabold text-slate-900">
                   25-PC Lab Silent Mode (Global Audio Lock)
                 </h2>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Instantly mute arcade &amp; sound-effect audio across all pupil PCs when headphones are not in use.
                 </p>
               </div>
@@ -957,7 +957,7 @@ export function TeacherControlsAndLogsTab({
               <button
                 type="button"
                 onClick={() => dataService.setWeeklyBossQuest(null)}
-                className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#B2361F] hover:bg-[#FFF1EE]"
+                className="rounded-lg border border-red-200 bg-white px-2.5 py-1 text-xs font-bold text-strand-media-deep hover:bg-strand-media-tint"
               >
                 Clear Quest
               </button>
@@ -1006,7 +1006,7 @@ export function TeacherControlsAndLogsTab({
                       createdAt: new Date().toISOString(),
                     })
                   }
-                  className="rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-amber-950 hover:bg-amber-100"
+                  className="rounded-xl border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-amber-950 hover:bg-amber-100"
                 >
                   + Pin {preset.gameLabel} Quest
                 </button>
@@ -1020,12 +1020,12 @@ export function TeacherControlsAndLogsTab({
       <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <Pin className="h-5 w-5 text-[#2554D4]" />
+            <Pin className="h-5 w-5 text-strand-systems" />
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+              <h2 className="font-display text-lg font-extrabold text-ink-primary">
                 1. Force Lesson to Show on Pupil Screens
               </h2>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-ink-secondary">
                 Immediately displays your chosen lesson to a single class or whole year group, overriding the weekly calendar.
               </p>
             </div>
@@ -1043,7 +1043,7 @@ export function TeacherControlsAndLogsTab({
                 onClick={() => setForceScope('class')}
                 className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-colors ${
                   forceScope === 'class'
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                    ? 'border-strand-systems bg-strand-systems text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
                 }`}
               >
@@ -1054,7 +1054,7 @@ export function TeacherControlsAndLogsTab({
                 onClick={() => setForceScope('year')}
                 className={`rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-colors ${
                   forceScope === 'year'
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                    ? 'border-strand-systems bg-strand-systems text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
                 }`}
               >
@@ -1071,7 +1071,7 @@ export function TeacherControlsAndLogsTab({
               <PrismSelect
                 value={forceClass}
                 onChange={(e) => setForceClass(e.target.value)}
-                className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
               >
                 {allClasses.map((c) => (
                   <option key={c} value={c}>
@@ -1083,7 +1083,7 @@ export function TeacherControlsAndLogsTab({
               <PrismSelect
                 value={forceYear}
                 onChange={(e) => setForceYear(e.target.value as YearGroup)}
-                className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
               >
                 {YEAR_GROUPS.map((yg) => (
                   <option key={yg} value={yg}>
@@ -1101,7 +1101,7 @@ export function TeacherControlsAndLogsTab({
             <PrismSelect
               value={effectiveForceUnitId}
               onChange={(e) => setSelectedForceUnitId(e.target.value)}
-              className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+              className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
             >
               {forceYearUnits.map((u) => (
                 <option key={u.id} value={u.id}>
@@ -1118,7 +1118,7 @@ export function TeacherControlsAndLogsTab({
             <PrismSelect
               value={effectiveForceLessonId}
               onChange={(e) => setSelectedForceLessonId(e.target.value)}
-              className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+              className="w-full rounded-xl border-2 border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
             >
               {forceUnitLessons.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -1136,7 +1136,7 @@ export function TeacherControlsAndLogsTab({
                 type="checkbox"
                 checked={lockToLesson}
                 onChange={(e) => setLockToLesson(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-[#2554D4] focus:ring-[#2554D4]"
+                className="h-4 w-4 rounded border-slate-300 text-strand-systems focus:ring-strand-systems"
               />
               <span>Lock pupils to this lesson only (hides week switcher and past terms)</span>
             </label>
@@ -1146,7 +1146,7 @@ export function TeacherControlsAndLogsTab({
               onChange={(e) => setForceNote(e.target.value)}
               placeholder="Optional short note for pupils (e.g. Read the slides first, then complete your Check-In)"
               maxLength={140}
-              className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-[#2554D4] focus:bg-white focus:outline-none"
+              className="w-full rounded-xl border-2 border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-900 focus:border-strand-systems focus:bg-white focus:outline-none"
             />
           </div>
 
@@ -1178,15 +1178,15 @@ export function TeacherControlsAndLogsTab({
                 return (
                   <div
                     key={`cls-${cls}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border-2 border-[#2554D4]/30 bg-blue-50/60 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border-2 border-strand-systems/30 bg-blue-50/60 px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-[#2554D4] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        <span className="rounded-md bg-strand-systems px-2 py-0.5 text-xs font-extrabold text-white">
                           Class {cls}
                         </span>
                         {assign.lockedToLesson && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-900">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-900">
                             <Lock className="h-3 w-3" /> Locked
                           </span>
                         )}
@@ -1195,13 +1195,13 @@ export function TeacherControlsAndLogsTab({
                         Lesson {lesson?.lessonNumber ?? '?'}: {lesson?.title ?? assign.lessonId}
                       </p>
                       {assign.teacherNote && (
-                        <p className="text-[11px] text-slate-600 truncate">“{assign.teacherNote}”</p>
+                        <p className="text-xs text-slate-600 truncate">“{assign.teacherNote}”</p>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => dataService.setForcedLesson('class', cls, null)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFF1EE]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
                     >
                       <X className="h-3.5 w-3.5" />
                       Release
@@ -1214,15 +1214,15 @@ export function TeacherControlsAndLogsTab({
                 return (
                   <div
                     key={`yr-${yg}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border-2 border-[#0F8B6D]/30 bg-emerald-50/60 px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border-2 border-strand-programming/30 bg-emerald-50/60 px-3.5 py-2.5"
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-[#0F8B6D] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                        <span className="rounded-md bg-strand-programming px-2 py-0.5 text-xs font-extrabold text-white">
                           {yg} (All Classes)
                         </span>
                         {assign.lockedToLesson && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-900">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-900">
                             <Lock className="h-3 w-3" /> Locked
                           </span>
                         )}
@@ -1231,13 +1231,13 @@ export function TeacherControlsAndLogsTab({
                         Lesson {lesson?.lessonNumber ?? '?'}: {lesson?.title ?? assign.lessonId}
                       </p>
                       {assign.teacherNote && (
-                        <p className="text-[11px] text-slate-600 truncate">“{assign.teacherNote}”</p>
+                        <p className="text-xs text-slate-600 truncate">“{assign.teacherNote}”</p>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => dataService.setForcedLesson('year', yg, null)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFF1EE]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
                     >
                       <X className="h-3.5 w-3.5" />
                       Release
@@ -1254,12 +1254,12 @@ export function TeacherControlsAndLogsTab({
       <section className="house-card-green bg-white p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <Sliders className="h-5 w-5 text-[#0F8B6D]" />
+            <Sliders className="h-5 w-5 text-strand-programming" />
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+              <h2 className="font-display text-lg font-extrabold text-ink-primary">
                 2. Full Pupil Feature Controls
               </h2>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-ink-secondary">
                 Control everything pupils can open or use globally across the school, or override settings for a single class.
               </p>
             </div>
@@ -1269,7 +1269,7 @@ export function TeacherControlsAndLogsTab({
             <PrismSelect
               value={controlScope}
               onChange={(e) => setControlScope(e.target.value)}
-              className="rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 focus:border-[#0F8B6D] focus:outline-none"
+              className="rounded-xl border-2 border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 focus:border-strand-programming focus:outline-none"
             >
               <option value="GLOBAL">Global Default (All Classes)</option>
               {allClasses.map((c) => {
@@ -1299,7 +1299,7 @@ export function TeacherControlsAndLogsTab({
             <p className="text-xs font-extrabold text-[#1E3A8A]">
               Live Lesson Step Pacing (School Mode)
             </p>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Keep the class together on one step during lessons, or allow Self-Paced progression. Home Mode is always self-paced.
             </p>
           </div>
@@ -1316,7 +1316,7 @@ export function TeacherControlsAndLogsTab({
                 controlScope === 'GLOBAL' ? undefined : controlScope
               )
             }
-            className="studio-input bg-white px-3 py-2 text-xs font-extrabold text-[#111827] min-w-[180px]"
+            className="studio-input bg-white px-3 py-2 text-xs font-extrabold text-ink-primary min-w-[180px]"
           >
             <option value="self-paced">Self-Paced (All 6 Steps Open)</option>
             <option value="step-1">Hold at Step 1 — Goals</option>
@@ -1365,18 +1365,18 @@ export function TeacherControlsAndLogsTab({
                 className={`flex items-center justify-between gap-3 rounded-2xl border-2 p-3.5 text-left transition-all ${
                   enabled
                     ? 'border-emerald-300 bg-emerald-50/45 hover:bg-emerald-50'
-                    : 'border-red-200 bg-[#FFF1EE]/40 hover:bg-[#FFF1EE]'
+                    : 'border-red-200 bg-strand-media-tint/40 hover:bg-strand-media-tint'
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-extrabold text-[#111827]">{item.label}</p>
-                  <p className="mt-0.5 text-[11px] text-[#475467]">{item.description}</p>
+                  <p className="text-xs sm:text-sm font-extrabold text-ink-primary">{item.label}</p>
+                  <p className="mt-0.5 text-xs text-ink-secondary">{item.description}</p>
                 </div>
                 <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-extrabold ${
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-xl px-2.5 py-1 text-xs font-extrabold ${
                     enabled
-                      ? 'bg-[#0F8B6D] text-white'
-                      : 'bg-[#E04E32] text-white'
+                      ? 'bg-strand-programming text-white'
+                      : 'bg-strand-media text-white'
                   }`}
                 >
                   {enabled ? <Unlock className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
@@ -1388,12 +1388,12 @@ export function TeacherControlsAndLogsTab({
         </div>
 
         {/* Anti-Code-Sharing Device Lock Window (Auto: 45 min Normal / 30 min Ramadan) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#2554D4]/25 bg-blue-50/40 px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-strand-systems/25 bg-blue-50/40 px-4 py-3">
           <div className="min-w-0">
-            <p className="text-xs font-extrabold text-[#111827]">
+            <p className="text-xs font-extrabold text-ink-primary">
               Same-Device Lock Window (Anti-Code-Sharing)
             </p>
-            <p className="text-[11px] text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               In <strong>Auto</strong> mode: <strong>45 min</strong> under Normal Timetable and automatically <strong>30 min</strong> when Ramadan Timetable is active.
             </p>
           </div>
@@ -1415,7 +1415,7 @@ export function TeacherControlsAndLogsTab({
                   controlScope === 'GLOBAL' ? undefined : controlScope
                 )
               }
-              className="studio-input rounded-xl border border-[#2554D4]/30 px-3 py-2 text-xs font-extrabold text-[#111827]"
+              className="studio-input rounded-xl border border-strand-systems/30 px-3 py-2 text-xs font-extrabold text-ink-primary"
             >
               <option value="auto">Auto (45m Normal / 30m Ramadan)</option>
               <option value="30">30 minutes</option>
@@ -1438,7 +1438,7 @@ export function TeacherControlsAndLogsTab({
               }}
               className="studio-btn-secondary min-h-[38px] px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
             >
-              <Unlock className="h-3.5 w-3.5 text-[#2554D4]" />
+              <Unlock className="h-3.5 w-3.5 text-strand-systems" />
               Reset All Lab Devices
             </button>
           </div>
@@ -1449,7 +1449,7 @@ export function TeacherControlsAndLogsTab({
             <p className="text-xs font-extrabold text-slate-900">
               Lock Game Question Level ({controlScope === 'GLOBAL' ? 'All Classes' : `Class ${controlScope}`})
             </p>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Force every pupil in this scope to practise at one level, or leave on Pupil Choice.
             </p>
           </div>
@@ -1476,7 +1476,7 @@ export function TeacherControlsAndLogsTab({
             <p className="text-xs font-extrabold text-slate-900">
               Resources Shown to Pupils ({controlScope === 'GLOBAL' ? 'All Classes' : `Class ${controlScope}`})
             </p>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Choose how many extra links, lesson resources, and software guides pupils can see at once.
             </p>
           </div>
@@ -1515,12 +1515,12 @@ export function TeacherControlsAndLogsTab({
       <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <Crown className="h-5 w-5 text-[#D98A16]" />
+            <Crown className="h-5 w-5 text-strand-data" />
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+              <h2 className="font-display text-lg font-extrabold text-ink-primary">
                 3. Unit Rare &amp; Legendary Birds · Golden Sparks
               </h2>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-ink-secondary">
                 Keep Super Rare and Legendary birds genuinely scarce across the whole unit, and gift Golden Sparks to a few pupils per class to spice up trading!
               </p>
             </div>
@@ -1555,24 +1555,24 @@ export function TeacherControlsAndLogsTab({
         {/* Unit Scarcity Caps + Lucky Draw */}
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
           <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
               Class {sparkClass} · Remaining This Unit
             </p>
             <div className="flex items-center gap-4 text-sm font-extrabold">
-              <span className="text-[#B2361F]">
+              <span className="text-strand-media-deep">
                 Super Rare: {scarcityStatus.superRareRemaining}/{scarcityStatus.maxSuperRare} left
               </span>
               <span className="text-amber-700">
                 Legendary: {scarcityStatus.legendaryRemaining}/{scarcityStatus.maxLegendary} left
               </span>
             </div>
-            <p className="text-[11px] text-amber-900/80">
+            <p className="text-xs text-amber-900/80">
               Active Golden Sparks waiting to hatch: <strong>{activeSparkCount}</strong>
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
               Global Per-Class Unit Caps
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -1601,21 +1601,21 @@ export function TeacherControlsAndLogsTab({
               <button
                 type="button"
                 onClick={handleSaveScarcityLimits}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#111827] px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#2554D4]"
+                className="inline-flex items-center gap-1 rounded-lg bg-ink-primary px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems"
               >
                 <Check className="h-3.5 w-3.5" /> Save
               </button>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#D98A16]/40 bg-[#FFF8EB] p-4 flex flex-col justify-between gap-2">
-            <p className="text-xs font-bold text-[#9A5D0A]">
+          <div className="rounded-2xl border border-strand-data/40 bg-strand-data-tint p-4 flex flex-col justify-between gap-2">
+            <p className="text-xs font-bold text-strand-data-deep">
               Spice up the unit! Secretly gift Golden Sparks to 3 random pupils in Class {sparkClass} (1 Legendary + 2 Super Rare).
             </p>
             <button
               type="button"
               onClick={handlePickLuckyPupils}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#D98A16] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#9A5D0A]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-data-deep"
             >
               <Wand2 className="h-4 w-4" />
               Pick 3 Lucky Pupils
@@ -1638,7 +1638,7 @@ export function TeacherControlsAndLogsTab({
               value={sparkSearch}
               onChange={(e) => setSparkSearch(e.target.value)}
               placeholder={`Search pupils in Class ${sparkClass}...`}
-              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-[#D98A16] focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-strand-data focus:outline-none"
             />
           </div>
 
@@ -1657,7 +1657,7 @@ export function TeacherControlsAndLogsTab({
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-extrabold text-slate-900 truncate">{p.displayName}</p>
-                    <p className="font-mono text-[10px] text-slate-500">{p.code}</p>
+                    <p className="font-mono text-xs text-slate-500">{p.code}</p>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
@@ -1670,10 +1670,10 @@ export function TeacherControlsAndLogsTab({
                           spark === 'super-rare' ? null : 'super-rare'
                         )
                       }
-                      className={`rounded-lg px-2 py-1 text-[10px] font-extrabold transition-colors ${
+                      className={`rounded-lg px-2 py-1 text-xs font-extrabold transition-colors ${
                         spark === 'super-rare'
-                          ? 'bg-[#E04E32] text-white'
-                          : 'border border-[#E04E32]/40 bg-white text-[#B2361F] hover:bg-[#FFF1EE]'
+                          ? 'bg-strand-media text-white'
+                          : 'border border-strand-media/40 bg-white text-strand-media-deep hover:bg-strand-media-tint'
                       }`}
                       title="Toggle Super Rare Golden Spark for this unit"
                     >
@@ -1690,7 +1690,7 @@ export function TeacherControlsAndLogsTab({
                           spark === 'legendary' ? null : 'legendary'
                         )
                       }
-                      className={`rounded-lg px-2 py-1 text-[10px] font-extrabold transition-colors ${
+                      className={`rounded-lg px-2 py-1 text-xs font-extrabold transition-colors ${
                         spark === 'legendary'
                           ? 'bg-amber-600 text-white'
                           : 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-50'
@@ -1731,12 +1731,12 @@ export function TeacherControlsAndLogsTab({
           <section className="house-card-red bg-white p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <Activity className="h-5 w-5 text-[#E04E32]" />
+            <Activity className="h-5 w-5 text-strand-media" />
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#111827]">
+              <h2 className="font-display text-lg font-extrabold text-ink-primary">
                 4. Live Platform Activity Log
               </h2>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-ink-secondary">
                 Automatic record of pupil lessons, games, egg hatches, rare birds, market swaps, certificate printing and teacher changes.
               </p>
             </div>
@@ -1757,7 +1757,7 @@ export function TeacherControlsAndLogsTab({
                 type="button"
                 onClick={() => setConfirmClearLog(true)}
                 disabled={activityLogs.length === 0}
-                className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-[#FFF1EE] px-3 py-1.5 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFE1DA] disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-1.5 text-xs font-extrabold text-strand-media-deep hover:bg-[#FFE1DA] disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear Log
@@ -1770,7 +1770,7 @@ export function TeacherControlsAndLogsTab({
                     dataService.clearPlatformActivityLog();
                     setConfirmClearLog(false);
                   }}
-                  className="rounded-lg bg-[#E04E32] px-2.5 py-1.5 text-xs font-extrabold text-white"
+                  className="rounded-lg bg-strand-media px-2.5 py-1.5 text-xs font-extrabold text-white"
                 >
                   Confirm Clear
                 </button>
@@ -1795,7 +1795,7 @@ export function TeacherControlsAndLogsTab({
               value={logSearch}
               onChange={(e) => setLogSearch(e.target.value)}
               placeholder="Search pupil name, action or detail..."
-              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-[#2554D4] focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-strand-systems focus:outline-none"
             />
           </div>
 
@@ -1834,7 +1834,7 @@ export function TeacherControlsAndLogsTab({
         ) : (
           <div className="max-h-96 overflow-y-auto rounded-2xl border border-slate-200">
             <table className="w-full text-left text-xs">
-              <thead className="sticky top-0 bg-slate-100 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+              <thead className="sticky top-0 bg-slate-100 text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-3 py-2.5">Time</th>
                   <th className="px-3 py-2.5">Who</th>
@@ -1848,20 +1848,20 @@ export function TeacherControlsAndLogsTab({
                   const meta = CATEGORY_META[entry.category] ?? CATEGORY_META.lesson;
                   return (
                     <tr key={entry.id} className="hover:bg-slate-50/80">
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-500 whitespace-nowrap">
+                      <td className="px-3 py-2 font-mono text-xs text-slate-500 whitespace-nowrap">
                         {formatLogTime(entry.timestamp)}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         <span className="font-bold text-slate-900">{entry.actorName}</span>
                         {entry.className && (
-                          <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600">
+                          <span className="ml-1.5 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600">
                             {entry.className}
                           </span>
                         )}
                       </td>
                       <td className="px-3 py-2 whitespace-nowrap">
                         <span
-                          className={`inline-flex rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${meta.pillClass}`}
+                          className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-extrabold ${meta.pillClass}`}
                         >
                           {meta.label}
                         </span>

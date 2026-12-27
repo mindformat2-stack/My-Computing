@@ -374,35 +374,35 @@ export function buildGovernancePackHtml(
       <strong>Logged Computing CPD Hours:</strong> ${totalHours.toFixed(1)}h across ${cpdEntries.length} sessions ·
       <strong>Approved EdTech/AI Tools:</strong> ${edtechList.filter((t) => t.status === 'approved').length}/${edtechList.length}
     </div>
-    <h3 style="font-size:13px;margin:12px 0 6px;">1. Department Computing Confidence Audit (Mean 1–5)</h3>
-    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+    <h3 class="hs-section-title">1. Department Computing Confidence Audit (Mean 1–5)</h3>
+    <table class="hs-table">
       <thead>
-        <tr>${STAFF_CONFIDENCE_AREAS.map((a) => `<th style="border:1px solid #cbd5e1;padding:6px 8px;background:#eef2ff;">${escapePrintHtml(a.shortLabel)}</th>`).join('')}</tr>
+        <tr>${STAFF_CONFIDENCE_AREAS.map((a) => `<th>${escapePrintHtml(a.shortLabel)}</th>`).join('')}</tr>
       </thead>
       <tbody><tr>${areaAverages}</tr></tbody>
     </table>
-    <h3 style="font-size:13px;margin:12px 0 6px;">2. Staff Computing CPD Training Log</h3>
-    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:14px;">
+    <h3 class="hs-section-title">2. Staff Computing CPD Training Log</h3>
+    <table class="hs-table">
       <thead>
-        <tr style="background:#eef2ff;">
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Date</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Staff Member</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Course / Workshop</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Provider</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:right;">Hours</th>
+        <tr>
+          <th>Date</th>
+          <th>Staff Member</th>
+          <th>Course / Workshop</th>
+          <th>Provider</th>
+          <th style="text-align:right;">Hours</th>
         </tr>
       </thead>
       <tbody>${cpdRows}</tbody>
     </table>
-    <h3 style="font-size:13px;margin:12px 0 6px;">3. Approved EdTech &amp; AI Governance Register (GDPR / DPIA)</h3>
-    <table style="width:100%;border-collapse:collapse;font-size:11px;">
+    <h3 class="hs-section-title">3. Approved EdTech &amp; AI Governance Register (GDPR / DPIA)</h3>
+    <table class="hs-table">
       <thead>
-        <tr style="background:#eef2ff;">
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Tool / Platform</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Status</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">DPIA</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Pupil Data</th>
-          <th style="border:1px solid #cbd5e1;padding:6px 8px;text-align:left;">Next Review</th>
+        <tr>
+          <th>Tool / Platform</th>
+          <th>Status</th>
+          <th>DPIA</th>
+          <th>Pupil Data</th>
+          <th>Next Review</th>
         </tr>
       </thead>
       <tbody>${edtechRows}</tbody>
@@ -1082,6 +1082,50 @@ export const KS2_SPREADSHEET_PRESETS: SpreadsheetPreset[] = [
     chartRowStart: 2,
     chartRowEnd: 5,
   },
+  {
+    id: 'school-trip-budget',
+    title: 'Year 6 Doha Museum Trip Budget (QAR)',
+    yearTag: 'Year 6 · What-If Modelling',
+    challengePrompt: 'Change the number of pupils in column B and watch =B2*C2, =SUM(D2:D5), and =MIN(D2:D5) recalculate automatically!',
+    targetCell: 'D6',
+    expectedFormulaPrefix: '=SUM',
+    columns: ['A', 'B', 'C', 'D'],
+    rows: 7,
+    cells: {
+      A1: 'Trip Cost Item',
+      B1: 'Units',
+      C1: 'Unit Cost (QAR)',
+      D1: 'Subtotal (QAR)',
+      A2: 'School Coach Hire',
+      B2: '2',
+      C2: '450',
+      D2: '=B2*C2',
+      A3: 'Museum Workshop',
+      B3: '26',
+      C3: '25',
+      D3: '=B3*C3',
+      A4: 'Lunch Packs',
+      B4: '26',
+      C4: '18',
+      D4: '=B4*C4',
+      A5: 'Sketchbooks',
+      B5: '26',
+      C5: '8',
+      D5: '=B5*C5',
+      A6: 'Total Trip Budget',
+      B6: '',
+      C6: '=MIN(D2:D5)',
+      D6: '=SUM(D2:D5)',
+      A7: 'Average Line Cost',
+      B7: '',
+      C7: '=MAX(D2:D5)',
+      D7: '=AVERAGE(D2:D5)',
+    },
+    chartLabelCol: 'A',
+    chartValueCol: 'D',
+    chartRowStart: 2,
+    chartRowEnd: 5,
+  },
 ];
 
 function expandCellRange(startRef: string, endRef: string): string[] {
@@ -1318,6 +1362,52 @@ export const KS2_FLAT_FILE_DATASETS: FlatFileDataset[] = [
       { name: 'Barn Owl', habitat: 'Woodland', speedKmh: 32, diet: 'Carnivore' },
       { name: 'Green Sea Turtle', habitat: 'Ocean', speedKmh: 35, diet: 'Herbivore' },
       { name: 'Dugong', habitat: 'Ocean', speedKmh: 22, diet: 'Herbivore' },
+    ],
+  },
+  {
+    id: 'qatar-world-landmarks',
+    title: 'Qatar & World Landmarks Database',
+    yearTag: 'Year 5 · Geography & Filtering',
+    questPrompt: 'Detective Quest: Filter Country = "Qatar" and sort by Height (High to Low). Which Qatar landmark is tallest?',
+    questAnswerName: 'Lusail Plaza Tower',
+    fields: [
+      { key: 'name', label: 'Landmark', type: 'text' },
+      { key: 'country', label: 'Country', type: 'category' },
+      { key: 'heightM', label: 'Height (m)', type: 'number' },
+      { key: 'openedYear', label: 'Opened', type: 'number' },
+      { key: 'category', label: 'Type', type: 'category' },
+    ],
+    records: [
+      { name: 'Aspire Tower', country: 'Qatar', heightM: 300, openedYear: 2007, category: 'Tower' },
+      { name: 'Lusail Plaza Tower', country: 'Qatar', heightM: 301, openedYear: 2023, category: 'Tower' },
+      { name: 'Museum of Islamic Art', country: 'Qatar', heightM: 45, openedYear: 2008, category: 'Museum' },
+      { name: 'Al Bayt Stadium', country: 'Qatar', heightM: 43, openedYear: 2021, category: 'Stadium' },
+      { name: 'The Shard', country: 'UK', heightM: 310, openedYear: 2012, category: 'Tower' },
+      { name: 'Big Ben (Elizabeth Tower)', country: 'UK', heightM: 96, openedYear: 1859, category: 'Tower' },
+      { name: 'Eiffel Tower', country: 'France', heightM: 330, openedYear: 1889, category: 'Tower' },
+    ],
+  },
+  {
+    id: 'healthy-canteen',
+    title: 'NIS Healthy Canteen Nutrition Database',
+    yearTag: 'Year 5–6 · Multi-Field Queries',
+    questPrompt: 'Detective Quest: Filter Category = "Snack" and sort by Sugar (Low to High). Which snack has the lowest sugar?',
+    questAnswerName: 'Hummus & Carrot Sticks',
+    fields: [
+      { key: 'name', label: 'Menu Item', type: 'text' },
+      { key: 'category', label: 'Category', type: 'category' },
+      { key: 'priceQar', label: 'Price (QAR)', type: 'number' },
+      { key: 'sugarGrams', label: 'Sugar (g)', type: 'number' },
+      { key: 'proteinGrams', label: 'Protein (g)', type: 'number' },
+    ],
+    records: [
+      { name: 'Hummus & Carrot Sticks', category: 'Snack', priceQar: 6, sugarGrams: 3, proteinGrams: 6 },
+      { name: 'Fresh Fruit Cup', category: 'Snack', priceQar: 8, sugarGrams: 11, proteinGrams: 1 },
+      { name: 'Baked Cheese Wrap', category: 'Main', priceQar: 12, sugarGrams: 2, proteinGrams: 14 },
+      { name: 'Grilled Chicken Bowl', category: 'Main', priceQar: 15, sugarGrams: 3, proteinGrams: 24 },
+      { name: 'Oat & Date Energy Bar', category: 'Snack', priceQar: 5, sugarGrams: 9, proteinGrams: 4 },
+      { name: 'Plain Yoghurt Pot', category: 'Snack', priceQar: 6, sugarGrams: 5, proteinGrams: 8 },
+      { name: 'Still Mineral Water', category: 'Drink', priceQar: 2, sugarGrams: 0, proteinGrams: 0 },
     ],
   },
 ];

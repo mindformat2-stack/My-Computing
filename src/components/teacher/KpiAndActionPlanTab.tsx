@@ -245,11 +245,11 @@ export function KpiAndActionPlanTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[#0B6650]">
+            <p className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-strand-programming-deep">
               <TrendingUp className="h-3.5 w-3.5" />
               Longitudinal Analytics · Real-Data KPIs · Action Plan
             </p>
-            <h2 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+            <h2 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
               Unit, Term &amp; Whole-Year Progress, Printable KPIs &amp; Department Action Plan
             </h2>
             <p className="text-xs text-slate-600">
@@ -312,7 +312,7 @@ export function KpiAndActionPlanTab({
         {/* Shared Scope Filters */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl bg-[#F7F6F2] p-1 border border-slate-200">
+            <div className="inline-flex rounded-xl bg-canvas p-1 border border-slate-200">
               {(
                 [
                   { id: 'unit' as const, label: 'Single Unit' },
@@ -326,7 +326,7 @@ export function KpiAndActionPlanTab({
                   onClick={() => setScope(s.id)}
                   className={`rounded-lg px-3 py-1 text-xs font-extrabold transition-colors ${
                     scope === s.id
-                      ? 'bg-[#2554D4] text-white'
+                      ? 'bg-strand-systems text-white'
                       : 'text-slate-700 hover:bg-white'
                   }`}
                 >
@@ -461,7 +461,7 @@ export function KpiAndActionPlanTab({
                         ? 'bg-emerald-50 text-emerald-900'
                         : k.status === 'on-track'
                           ? 'bg-blue-50 text-[#1E3A8A]'
-                          : 'bg-[#FFF1EE] text-[#B2361F]'
+                          : 'bg-strand-media-tint text-strand-media-deep'
                     }`}
                   >
                     {k.status === 'exceeding'
@@ -471,7 +471,7 @@ export function KpiAndActionPlanTab({
                         : 'Action Needed'}
                   </span>
                 </div>
-                <div className="font-display text-2xl font-black text-[#111827] tabular-nums">
+                <div className="font-display text-2xl font-black text-ink-primary tabular-nums">
                   {k.value}
                   <span className="text-sm font-bold text-slate-500">{k.unitSuffix}</span>
                 </div>
@@ -488,10 +488,10 @@ export function KpiAndActionPlanTab({
               return (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    <strong className="text-[#111827]">Value-Added Learning Gain (Pre → Post):</strong>{' '}
+                    <strong className="text-ink-primary">Value-Added Learning Gain (Pre → Post):</strong>{' '}
                     Pre-unit diagnostic baseline tracking is active. Scores appear automatically once pupils complete Lesson 1’s optional Start-of-Unit Check.
                   </span>
-                  <span className="rounded-full bg-[#EEF3FF] px-2.5 py-0.5 font-mono text-[10px] font-extrabold text-[#1E3A8A]">
+                  <span className="rounded-full bg-strand-systems-tint px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#1E3A8A]">
                     Baseline Active
                   </span>
                 </div>
@@ -515,13 +515,13 @@ export function KpiAndActionPlanTab({
                 : avgPre;
             const gain = computeUnitLearningGainDelta(avgPre, avgPost);
             return (
-              <div className="rounded-xl border border-[#0F8B6D]/30 bg-[#F2FAF7] px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
-                <div className="text-[#0B6650]">
-                  <strong className="text-[#111827]">Value-Added Learning Gain (Pre → Post):</strong>{' '}
+              <div className="rounded-xl border border-strand-programming/30 bg-[#F2FAF7] px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+                <div className="text-strand-programming-deep">
+                  <strong className="text-ink-primary">Value-Added Learning Gain (Pre → Post):</strong>{' '}
                   {baselineRecords.length} baseline check{baselineRecords.length === 1 ? '' : 's'} recorded · Average{' '}
                   <strong>{gain.prePct}%</strong> pre → <strong>{gain.postPct}%</strong> post
                 </div>
-                <span className="rounded-full bg-[#0F8B6D] px-3 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                <span className="rounded-full bg-strand-programming px-3 py-0.5 font-mono text-xs font-extrabold text-white">
                   {gain.label}
                 </span>
               </div>
@@ -530,21 +530,21 @@ export function KpiAndActionPlanTab({
 
           {/* 4-Strand Mastery Progress Bars */}
           <section className="studio-card p-5 space-y-3">
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
+            <h3 className="font-display text-base font-extrabold text-ink-primary">
               Computing Strand Mastery — {report.scopeLabel}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {report.strands.map((st) => (
-                <div key={st.strand} className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-2 text-xs">
-                  <div className="flex items-center justify-between font-extrabold text-[#111827]">
+                <div key={st.strand} className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between font-extrabold text-ink-primary">
                     <span>{st.strand}</span>
-                    <span className="text-[#0B6650]">
+                    <span className="text-strand-programming-deep">
                       {st.greenPct}% Green · {st.quizAvgPct}% Quiz Avg
                     </span>
                   </div>
                   <div className="h-2.5 w-full rounded-full bg-slate-200 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#2554D4] transition-all"
+                      className="h-full rounded-full bg-strand-systems transition-all"
                       style={{ width: `${Math.max(4, st.greenPct)}%` }}
                     />
                   </div>
@@ -557,10 +557,10 @@ export function KpiAndActionPlanTab({
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <section className="studio-card p-5 space-y-3">
               <div>
-                <h3 className="font-display text-sm font-extrabold text-[#111827]">
+                <h3 className="font-display text-sm font-extrabold text-ink-primary">
                   DfE National Curriculum 3-Pillar Coverage (Ofsted Research Review)
                 </h3>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   Monitors balance across Computer Science, Information Technology, and Digital Literacy &amp; E-Safety.
                 </p>
               </div>
@@ -568,13 +568,13 @@ export function KpiAndActionPlanTab({
                 {report.ncPillars.map((p) => (
                   <div
                     key={p.pillar}
-                    className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 flex flex-wrap items-center justify-between gap-2"
+                    className="rounded-xl border border-slate-200 bg-canvas p-3 flex flex-wrap items-center justify-between gap-2"
                   >
                     <div>
-                      <div className="font-extrabold text-[#111827]">{p.pillar}</div>
-                      <div className="text-[11px] text-slate-600">{p.unitsMapped} units mapped</div>
+                      <div className="font-extrabold text-ink-primary">{p.pillar}</div>
+                      <div className="text-xs text-slate-600">{p.unitsMapped} units mapped</div>
                     </div>
-                    <div className="flex items-center gap-2 font-mono text-[11px] font-bold">
+                    <div className="flex items-center gap-2 font-mono text-xs font-bold">
                       <span className="rounded bg-emerald-100 px-2 py-0.5 text-emerald-900">
                         {p.greenPct}% Green
                       </span>
@@ -589,16 +589,16 @@ export function KpiAndActionPlanTab({
 
             <section className="studio-card p-5 space-y-3 overflow-x-auto">
               <div>
-                <h3 className="font-display text-sm font-extrabold text-[#111827]">
+                <h3 className="font-display text-sm font-extrabold text-ink-primary">
                   BSO / Ofsted Cohort Equity Breakdown (Inclusion &amp; Gap Tracking)
                 </h3>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   Compares All Pupils against EAL, SEND, and Greater Depth cohorts for inspection readiness.
                 </p>
               </div>
               <table className="w-full min-w-[420px] border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#F7F6F2] text-left">
+                  <tr className="bg-canvas text-left">
                     <th className="border border-slate-200 px-2.5 py-1.5 font-extrabold">Cohort Group</th>
                     <th className="border border-slate-200 px-2 py-1.5 text-center font-extrabold">N</th>
                     <th className="border border-slate-200 px-2 py-1.5 text-center font-extrabold">Exp+</th>
@@ -609,7 +609,7 @@ export function KpiAndActionPlanTab({
                 <tbody>
                   {report.cohortEquity.map((c) => (
                     <tr key={c.groupLabel} className="bg-white">
-                      <td className="border border-slate-200 px-2.5 py-1.5 font-bold text-[#111827]">
+                      <td className="border border-slate-200 px-2.5 py-1.5 font-bold text-ink-primary">
                         {c.groupLabel}
                       </td>
                       <td className="border border-slate-200 px-2 py-1.5 text-center font-mono">
@@ -635,7 +635,7 @@ export function KpiAndActionPlanTab({
           <section className="studio-card p-5 space-y-3 overflow-x-auto">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-display text-base font-extrabold text-[#111827]">
+                <h3 className="font-display text-base font-extrabold text-ink-primary">
                   Student Longitudinal Progress Tracker ({report.trajectories.length} Pupils)
                 </h3>
                 <p className="text-xs text-slate-500">
@@ -674,7 +674,7 @@ export function KpiAndActionPlanTab({
             </div>
             <table className="w-full min-w-[760px] border-collapse text-xs">
               <thead>
-                <tr className="bg-[#F7F6F2] text-left">
+                <tr className="bg-canvas text-left">
                   <th className="border border-slate-200 px-3 py-2 font-extrabold">Pupil &amp; Class</th>
                   <th className="border border-slate-200 px-2.5 py-2 text-center font-extrabold">T1 (/25)</th>
                   <th className="border border-slate-200 px-2.5 py-2 text-center font-extrabold">T2 (/25)</th>
@@ -690,8 +690,8 @@ export function KpiAndActionPlanTab({
                 {report.trajectories.slice(0, 60).map((row) => (
                   <tr key={row.student.code} className="bg-white hover:bg-blue-50/30">
                     <td className="border border-slate-200 px-3 py-2">
-                      <div className="font-extrabold text-[#111827]">{row.student.displayName}</div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="font-extrabold text-ink-primary">{row.student.displayName}</div>
+                      <div className="text-xs text-slate-500">
                         {row.student.className} · {row.student.yearGroup} · {row.student.code}
                       </div>
                     </td>
@@ -717,11 +717,11 @@ export function KpiAndActionPlanTab({
                     </td>
                     <td className="border border-slate-200 px-2.5 py-2 text-center">
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                        className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
                           row.trajectory === 'improving'
                             ? 'bg-emerald-100 text-emerald-900'
                             : row.trajectory === 'needs-support'
-                              ? 'bg-[#FFE1DA] text-[#B2361F]'
+                              ? 'bg-[#FFE1DA] text-strand-media-deep'
                               : 'bg-blue-50 text-[#1E3A8A]'
                         }`}
                       >
@@ -739,7 +739,7 @@ export function KpiAndActionPlanTab({
                             showWatermark: false,
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg border border-amber-400 bg-[#FFF8EB] px-2.5 py-1 text-[10px] font-bold text-[#9A5D0A] hover:bg-amber-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-amber-400 bg-strand-data-tint px-2.5 py-1 text-xs font-bold text-strand-data-deep hover:bg-amber-100"
                       >
                         <Award className="h-3 w-3" />
                         Certificate
@@ -763,8 +763,8 @@ export function KpiAndActionPlanTab({
           <section className="studio-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
               <div>
-                <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#2554D4]" />
+                <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-strand-systems" />
                   Step 1 — Develop Subject Leader Action Plan (Ofsted / BSO Standard)
                 </h3>
                 <p className="text-xs text-slate-600">
@@ -776,7 +776,7 @@ export function KpiAndActionPlanTab({
                 onClick={handleSeedFromKpiGaps}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-extrabold text-emerald-950 hover:bg-emerald-100"
               >
-                <Target className="h-3.5 w-3.5 text-[#0F8B6D]" />
+                <Target className="h-3.5 w-3.5 text-strand-programming" />
                 Auto-Seed From Live KPI Gaps
               </button>
             </div>
@@ -908,7 +908,7 @@ export function KpiAndActionPlanTab({
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 space-y-2">
+              <div className="rounded-xl border border-slate-200 bg-canvas p-3 space-y-2">
                 <span className="block font-bold text-slate-700">
                   Monitoring &amp; Quality Assurance Methods (Ofsted Deep-Dive Evidence):
                 </span>
@@ -935,9 +935,9 @@ export function KpiAndActionPlanTab({
                               : [...prev, method]
                           )
                         }
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                           active
-                            ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                            ? 'border-strand-systems bg-strand-systems text-white'
                             : 'border-slate-300 bg-white text-slate-700 hover:bg-blue-50'
                         }`}
                       >
@@ -978,13 +978,13 @@ export function KpiAndActionPlanTab({
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="font-display text-base font-extrabold text-[#111827]">
+                          <h4 className="font-display text-base font-extrabold text-ink-primary">
                             {plan.title}
                           </h4>
-                          <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#1E3A8A]">
+                          <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-extrabold uppercase text-[#1E3A8A]">
                             {plan.scope} · {plan.yearGroup}
                           </span>
-                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#0B6650]">
+                          <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold uppercase text-strand-programming-deep">
                             {plan.status} ({progressPct}%)
                           </span>
                         </div>
@@ -1005,7 +1005,7 @@ export function KpiAndActionPlanTab({
                               status: e.target.value as ActionPlanItem['status'],
                             })
                           }
-                          className="studio-input py-1 px-2 text-[11px] font-bold"
+                          className="studio-input py-1 px-2 text-xs font-bold"
                         >
                           <option value="planned">Planned</option>
                           <option value="in-progress">In Progress</option>
@@ -1024,7 +1024,7 @@ export function KpiAndActionPlanTab({
                               nextSteps: plan.evaluation?.nextSteps ?? '',
                             });
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-950 hover:bg-emerald-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-950 hover:bg-emerald-100"
                         >
                           <ClipboardCheck className="h-3.5 w-3.5" />
                           Evaluate
@@ -1033,7 +1033,7 @@ export function KpiAndActionPlanTab({
                           type="button"
                           onClick={() => dataService.deleteActionPlan(plan.id)}
                           aria-label="Delete action plan"
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-[#FFF1EE] hover:text-[#E04E32]"
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-strand-media-tint hover:text-strand-media"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1049,7 +1049,7 @@ export function KpiAndActionPlanTab({
                         </div>
                         <div className="h-2 w-full rounded-full bg-slate-200 overflow-hidden">
                           <div
-                            className="h-full rounded-full bg-[#0F8B6D] transition-all"
+                            className="h-full rounded-full bg-strand-programming transition-all"
                             style={{ width: `${progressPct}%` }}
                           />
                         </div>
@@ -1057,13 +1057,13 @@ export function KpiAndActionPlanTab({
                           {plan.milestones.map((m) => (
                             <label
                               key={m.id}
-                              className="flex items-start gap-2 rounded-lg border border-slate-200 bg-[#F7F6F2] px-3 py-2 cursor-pointer"
+                              className="flex items-start gap-2 rounded-lg border border-slate-200 bg-canvas px-3 py-2 cursor-pointer"
                             >
                               <input
                                 type="checkbox"
                                 checked={m.done}
                                 onChange={() => dataService.toggleActionPlanMilestone(plan.id, m.id)}
-                                className="mt-0.5 accent-[#0F8B6D]"
+                                className="mt-0.5 accent-strand-programming"
                               />
                               <span className={m.done ? 'line-through text-slate-500' : 'font-semibold text-slate-800'}>
                                 {m.title}
@@ -1102,7 +1102,7 @@ export function KpiAndActionPlanTab({
                         <div className="space-y-1.5 max-h-36 overflow-y-auto">
                           {plan.evidenceLog.map((ev) => (
                             <div key={ev.id} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5">
-                              <span className="font-mono text-[10px] font-bold text-slate-500">
+                              <span className="font-mono text-xs font-bold text-slate-500">
                                 {ev.date} · {ev.author}:{' '}
                               </span>
                               <span className="text-slate-800">{ev.note}</span>
@@ -1117,7 +1117,7 @@ export function KpiAndActionPlanTab({
                       <div className="rounded-xl border-2 border-emerald-300 bg-emerald-50/70 p-3.5 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2 font-extrabold text-emerald-950">
                           <span className="inline-flex items-center gap-1.5">
-                            <CheckCircle2 className="h-4 w-4 text-[#0F8B6D]" />
+                            <CheckCircle2 className="h-4 w-4 text-strand-programming" />
                             Step 3 — Final Evaluation: {plan.evaluation.impactRating}
                           </span>
                           <span>
@@ -1137,7 +1137,7 @@ export function KpiAndActionPlanTab({
                     )}
 
                     {isEvaluating && (
-                      <div className="rounded-xl border-2 border-[#2554D4] bg-blue-50/40 p-4 space-y-3">
+                      <div className="rounded-xl border-2 border-strand-systems bg-blue-50/40 p-4 space-y-3">
                         <div className="font-display text-sm font-extrabold text-[#1E3A8A]">
                           Evaluate Action Plan Impact
                         </div>
@@ -1235,7 +1235,7 @@ export function KpiAndActionPlanTab({
               onClick={() => setQaSubView('curriculum')}
               className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                 qaSubView === 'curriculum'
-                  ? 'bg-[#2554D4] text-white'
+                  ? 'bg-strand-systems text-white'
                   : 'text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -1246,7 +1246,7 @@ export function KpiAndActionPlanTab({
               onClick={() => setQaSubView('cpd-qa')}
               className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                 qaSubView === 'cpd-qa'
-                  ? 'bg-[#2554D4] text-white'
+                  ? 'bg-strand-systems text-white'
                   : 'text-slate-700 hover:bg-slate-50'
               }`}
             >

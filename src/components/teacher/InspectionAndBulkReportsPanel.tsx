@@ -70,7 +70,7 @@ export function WholeSchoolInspectionSection({
         {/* 4-Strand Mastery Across KS2 */}
         <section className="studio-card p-5 space-y-3">
           <div>
-            <p className="text-xs font-bold text-[#1A3DA0]">Quality Assurance &amp; Attainment Evidence</p>
+            <p className="text-xs font-bold text-strand-systems-deep">Quality Assurance &amp; Attainment Evidence</p>
             <h3 className="font-display text-base font-extrabold text-slate-900">
               Curriculum Strand Green Mastery (%) Across Years 3–6
             </h3>
@@ -127,7 +127,7 @@ export function WholeSchoolInspectionSection({
       <section className="studio-card overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-[#1A3DA0]" />
+            <BookOpen className="h-4 w-4 text-strand-systems-deep" />
             <div>
               <h3 className="font-display text-base font-extrabold text-slate-900">
                 Home Learning, Teaching Aids &amp; Sprint Engagement ({selectedYear})
@@ -164,7 +164,7 @@ export function WholeSchoolInspectionSection({
                   <td className="px-4 py-2.5 text-center font-mono text-slate-700">
                     {row.openedAidsTotal}/{row.assignedAidsTotal}
                   </td>
-                  <td className="px-4 py-2.5 text-center font-mono font-bold text-[#1A3DA0]">
+                  <td className="px-4 py-2.5 text-center font-mono font-bold text-strand-systems-deep">
                     {row.assignedAidsTotal > 0 ? `${row.aidOpenRatePct}%` : '—'}
                   </td>
                   <td className="px-4 py-2.5 text-center font-mono text-slate-800">
@@ -224,7 +224,7 @@ export function IndividualPupilDeepDivePanel({
                 Systems, Creating Media, Programming &amp; Data ({student.yearGroup})
               </p>
             </div>
-            <span className="font-mono text-xs font-bold text-[#1A3DA0]">
+            <span className="font-mono text-xs font-bold text-strand-systems-deep">
               Lv {awardsProfile.rank.level} · {awardsProfile.rank.title}
             </span>
           </div>
@@ -282,12 +282,12 @@ export function IndividualPupilDeepDivePanel({
       </div>
 
       {/* Parent-Evening One-Click Summary Card */}
-      <section className="rounded-xl border-2 border-blue-200 bg-[#EEF3FF]/50 p-4 space-y-3">
+      <section className="rounded-xl border-2 border-blue-200 bg-strand-systems-tint/50 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <MessageSquareHeart className="h-4 w-4 text-[#1A3DA0]" />
+            <MessageSquareHeart className="h-4 w-4 text-strand-systems-deep" />
             <div>
-              <h4 className="font-display text-sm font-extrabold text-[#1A3DA0]">
+              <h4 className="font-display text-sm font-extrabold text-strand-systems-deep">
                 Parent-Evening Snapshot &amp; Quick Message
               </h4>
               <p className="text-xs text-slate-600">
@@ -462,7 +462,7 @@ export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-[#1A3DA0]">
+          <div className="flex items-center gap-2 text-xs font-bold text-strand-systems-deep">
             <FileSpreadsheet className="h-4 w-4" />
             <span>iSAMS / SIMS / Engage Ready Bulk Exporter</span>
           </div>
@@ -490,8 +490,8 @@ export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
               onClick={() => setYearFilter(yg)}
               className={`rounded-lg border px-3 py-1 text-xs font-bold whitespace-nowrap ${
                 yearFilter === yg
-                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:bg-[#EEF3FF]'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:bg-strand-systems-tint'
               }`}
             >
               {yg}
@@ -549,12 +549,12 @@ export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
                   <p className="font-mono text-xs text-slate-500">{r.student.code}</p>
                 </td>
                 <td className="px-3 py-3 tabular-nums">
-                  <p className="font-bold text-[#1A3DA0]">{r.band}</p>
+                  <p className="font-bold text-strand-systems-deep">{r.band}</p>
                   <p className="text-xs text-slate-600">
                     {r.termAvg !== null ? `${r.termAvg}% avg` : 'Unassessed'} · {r.rankLabel}
                   </p>
                   {r.practicalLabel !== 'Not Moderated' && (
-                    <p className="text-[11px] font-semibold text-emerald-800">
+                    <p className="text-xs font-semibold text-emerald-800">
                       Practical: {r.practicalLabel}
                     </p>
                   )}

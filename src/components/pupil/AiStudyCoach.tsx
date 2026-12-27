@@ -290,7 +290,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
   };
 
   return (
-    <section className="studio-card lesson-frame-vermilion p-5 sm:p-6 space-y-5 bg-gradient-to-br from-[#E04E32]/5 via-white to-[#D98A16]/5 no-print">
+    <section className="studio-card lesson-frame-vermilion p-5 sm:p-6 space-y-5 bg-gradient-to-br from-strand-media/5 via-white to-strand-data/5 no-print">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
@@ -303,12 +303,12 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
               className="h-14 w-14 rounded-2xl border-2 border-blue-300 object-cover shadow-xs shrink-0"
             />
           ) : (
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-blue-300 bg-[#1A3DA0] text-amber-300 shrink-0">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border-2 border-blue-300 bg-strand-systems-deep text-amber-300 shrink-0">
               <Sparkles className="h-6 w-6" />
             </div>
           )}
           <div>
-            <div className="text-xs font-bold text-[#1A3DA0]">
+            <div className="text-xs font-bold text-strand-systems-deep">
               Lesson Study Helper · {unit.yearGroup}
             </div>
             <h3 className="font-display text-lg font-extrabold text-slate-900">
@@ -376,8 +376,8 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
 
       {/* Loading State */}
       {loading && (
-        <div className="flex items-center gap-3 rounded-xl border-2 border-blue-200 bg-white px-4 py-4 text-sm font-semibold text-[#1A3DA0]">
-          <Loader2 className="h-5 w-5 animate-spin text-[#1A3DA0] shrink-0" />
+        <div className="flex items-center gap-3 rounded-xl border-2 border-blue-200 bg-white px-4 py-4 text-sm font-semibold text-strand-systems-deep">
+          <Loader2 className="h-5 w-5 animate-spin text-strand-systems-deep shrink-0" />
           <span>Preparing a friendly {unit.yearGroup} explanation for you…</span>
         </div>
       )}
@@ -391,7 +391,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
 
       {/* Error State */}
       {error && (
-        <div className="rounded-xl border-2 border-red-300 bg-[#FFF1EE] px-4 py-3 text-xs font-semibold text-[#B2361F]">
+        <div className="rounded-xl border-2 border-red-300 bg-strand-media-tint px-4 py-3 text-xs font-semibold text-strand-media-deep">
           {error}
         </div>
       )}
@@ -405,7 +405,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                 {reply.headline}
               </h4>
               {offlineFallbackUsed && (
-                <span className="mt-1 inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900">
+                <span className="mt-1 inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
                   Instant Lesson Guide Mode (Offline-Safe)
                 </span>
               )}
@@ -444,7 +444,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                   key={i}
                   className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800"
                 >
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#2554D4] font-mono text-[11px] font-bold text-white mt-0.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-strand-systems font-mono text-xs font-bold text-white mt-0.5">
                     {i + 1}
                   </span>
                   <span className="leading-relaxed">{pt}</span>
@@ -465,11 +465,11 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
           {reply.practiceQuestion &&
             reply.practiceQuestion.options &&
             reply.practiceQuestion.options.length >= 2 && (
-              <div className="rounded-xl border-2 border-blue-200 bg-[#EEF3FF]/60 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-[#1A3DA0]">
+              <div className="rounded-xl border-2 border-blue-200 bg-strand-systems-tint/60 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-strand-systems-deep">
                   <span>Quick Warm-Up Question from Owlbert (+5 Points)</span>
                   {coinEarnedNotice && (
-                    <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-[11px] text-emerald-900">
+                    <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 text-xs text-emerald-900">
                       {coinEarnedNotice}
                     </span>
                   )}
@@ -484,10 +484,10 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
                     const isChosen = practicePicked === idx;
 
                     let cls =
-                      'border-slate-400 bg-white text-slate-900 hover:border-[#1A3DA0] hover:bg-[#EEF3FF]';
+                      'border-slate-400 bg-white text-slate-900 hover:border-strand-systems-deep hover:bg-strand-systems-tint';
                     if (answered) {
                       if (isRight) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
-                      else if (isChosen) cls = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
+                      else if (isChosen) cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
                       else cls = 'border-slate-200 bg-slate-100 text-slate-400';
                     }
 

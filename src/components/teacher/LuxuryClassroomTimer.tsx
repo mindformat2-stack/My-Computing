@@ -30,7 +30,7 @@ export const LUXURY_TIMER_PRESETS: LuxuryTimerPreset[] = [
     minutes: 1,
     shortLabel: '1 min',
     title: '1 Min Quick Think',
-    gradient: 'from-[#E04E32] via-[#E04E32] to-[#D98A16]',
+    gradient: 'from-strand-media via-strand-media to-strand-data',
     ringStart: '#E04E32',
     ringMid: '#E04E32',
     ringEnd: '#D98A16',
@@ -39,7 +39,7 @@ export const LUXURY_TIMER_PRESETS: LuxuryTimerPreset[] = [
     minutes: 2,
     shortLabel: '2 min',
     title: '2 Min Save & Log Off',
-    gradient: 'from-[#E04E32] via-[#D98A16] to-[#D98A16]',
+    gradient: 'from-strand-media via-strand-data to-strand-data',
     ringStart: '#E04E32',
     ringMid: '#D98A16',
     ringEnd: '#F5B942',
@@ -48,7 +48,7 @@ export const LUXURY_TIMER_PRESETS: LuxuryTimerPreset[] = [
     minutes: 3,
     shortLabel: '3 min',
     title: '3 Min Retrieval Starter',
-    gradient: 'from-[#D98A16] via-[#E8A331] to-[#F5C563]',
+    gradient: 'from-strand-data via-[#E8A331] to-[#F5C563]',
     ringStart: '#D98A16',
     ringMid: '#E8A331',
     ringEnd: '#F5C563',
@@ -57,7 +57,7 @@ export const LUXURY_TIMER_PRESETS: LuxuryTimerPreset[] = [
     minutes: 5,
     shortLabel: '5 min',
     title: '5 Min Guided Check',
-    gradient: 'from-[#0F8B6D] via-[#17A582] to-[#34C19B]',
+    gradient: 'from-strand-programming via-[#17A582] to-[#34C19B]',
     ringStart: '#0F8B6D',
     ringMid: '#17A582',
     ringEnd: '#34C19B',
@@ -66,7 +66,7 @@ export const LUXURY_TIMER_PRESETS: LuxuryTimerPreset[] = [
     minutes: 10,
     shortLabel: '10 min',
     title: '10 Min Coding Sprint',
-    gradient: 'from-[#0F8B6D] via-[#1B739F] to-[#2554D4]',
+    gradient: 'from-strand-programming via-[#1B739F] to-strand-systems',
     ringStart: '#0F8B6D',
     ringMid: '#1B739F',
     ringEnd: '#2554D4',
@@ -75,7 +75,7 @@ export const LUXURY_TIMER_PRESETS: LuxuryTimerPreset[] = [
     minutes: 15,
     shortLabel: '15 min',
     title: '15 Min Main Lab Task',
-    gradient: 'from-[#2554D4] via-[#3A68E6] to-[#658CF2]',
+    gradient: 'from-strand-systems via-[#3A68E6] to-[#658CF2]',
     ringStart: '#2554D4',
     ringMid: '#3A68E6',
     ringEnd: '#658CF2',
@@ -233,22 +233,22 @@ export function LuxuryClassroomTimerPanel({
   const gradId = `luxe-ring-${timer.activePreset.minutes}-${compact ? 'sm' : 'lg'}`;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-[#D98A16]/45 bg-gradient-to-br from-[#0D1A3B] via-[#13265A] to-[#0A142E] text-white shadow-2xl">
+    <div className="relative overflow-hidden rounded-3xl border border-strand-data/45 bg-gradient-to-br from-[#0D1A3B] via-[#13265A] to-[#0A142E] text-white shadow-2xl">
       {/* Subtle House-Style Ambient Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-[#2554D4]/25 blur-3xl"
+        className="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-strand-systems/25 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-[#D98A16]/20 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-strand-data/20 blur-3xl"
       />
 
       <div className={`relative z-10 ${compact ? 'p-5 space-y-4' : 'p-6 sm:p-7 space-y-5'}`}>
         {/* Header Bar */}
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-amber-300">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.16em] text-amber-300">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
               <span>Classroom Focus Timer</span>
             </div>
@@ -375,7 +375,7 @@ export function LuxuryClassroomTimerPanel({
               >
                 {timer.formattedClock}
               </span>
-              <span className="mt-1 text-[11px] font-semibold text-blue-100/85">
+              <span className="mt-1 text-xs font-semibold text-blue-100/85">
                 {isFinished
                   ? 'Time Complete'
                   : timer.isRunning
@@ -399,7 +399,7 @@ export function LuxuryClassroomTimerPanel({
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-2 rounded-2xl bg-[#D98A16] px-6 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-black/25 hover:bg-[#9A5D0A] transition-all"
+            className="inline-flex items-center gap-2 rounded-2xl bg-strand-data px-6 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-black/25 hover:bg-strand-data-deep transition-all"
           >
             {timer.isRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             <span>{timer.isRunning ? 'Pause' : isFinished ? 'Restart' : 'Start Timer'}</span>
@@ -408,7 +408,7 @@ export function LuxuryClassroomTimerPanel({
           <button
             type="button"
             onClick={timer.addOneMinute}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-[#2554D4]/60 bg-[#2554D4]/30 px-4 py-2.5 text-xs font-bold text-blue-100 hover:bg-[#2554D4]/50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-strand-systems/60 bg-strand-systems/30 px-4 py-2.5 text-xs font-bold text-blue-100 hover:bg-strand-systems/50 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>+1 Min</span>
@@ -463,11 +463,11 @@ export function LuxuryTimerFullscreenModal({
     <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-gradient-to-br from-[#0A132B] via-[#13265A] to-[#081024] p-6 text-white no-print">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-10 right-16 h-96 w-96 rounded-full bg-[#2554D4]/25 blur-3xl"
+        className="pointer-events-none absolute top-10 right-16 h-96 w-96 rounded-full bg-strand-systems/25 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-10 left-16 h-96 w-96 rounded-full bg-[#D98A16]/20 blur-3xl"
+        className="pointer-events-none absolute bottom-10 left-16 h-96 w-96 rounded-full bg-strand-data/20 blur-3xl"
       />
 
       <div className="relative z-10 w-full max-w-4xl flex flex-col items-center gap-7">
@@ -587,7 +587,7 @@ export function LuxuryTimerFullscreenModal({
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-2.5 rounded-2xl bg-[#D98A16] px-8 py-3.5 text-base font-extrabold text-white shadow-xl shadow-black/30 hover:bg-[#9A5D0A]"
+            className="inline-flex items-center gap-2.5 rounded-2xl bg-strand-data px-8 py-3.5 text-base font-extrabold text-white shadow-xl shadow-black/30 hover:bg-strand-data-deep"
           >
             {timer.isRunning ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
             <span>{timer.isRunning ? 'Pause Timer' : isFinished ? 'Restart' : 'Start Timer'}</span>
@@ -595,7 +595,7 @@ export function LuxuryTimerFullscreenModal({
           <button
             type="button"
             onClick={timer.addOneMinute}
-            className="inline-flex items-center gap-1.5 rounded-2xl border border-[#2554D4]/60 bg-[#2554D4]/30 px-5 py-3.5 text-sm font-bold text-blue-100 hover:bg-[#2554D4]/50"
+            className="inline-flex items-center gap-1.5 rounded-2xl border border-strand-systems/60 bg-strand-systems/30 px-5 py-3.5 text-sm font-bold text-blue-100 hover:bg-strand-systems/50"
           >
             <Plus className="h-4 w-4" />
             <span>+1 Min</span>

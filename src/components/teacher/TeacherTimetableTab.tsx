@@ -255,22 +255,28 @@ export function TeacherTimetableTab({
       .join('');
 
     return `
-      <div style="font-family:Inter,Arial,sans-serif;color:#111827;padding:12px;">
-        <h1 style="margin:0 0 4px;font-size:20px;color:#1E3A8A;">Daily Timetable &amp; Cover Teacher Handover Pack</h1>
-        <p style="margin:0 0 12px;font-size:12px;color:#475569;">
-          Teacher: <strong>${escapePrintHtml(teacherName)}</strong> · Day: <strong>${todayDay}</strong> (${clock.isoDate}) · Mode: <strong>${activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Timings' : 'Normal Timings'}</strong>
-        </p>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <div class="hs-body">
+        <div class="hs-meta-strip">
+          <div class="hs-meta-cell"><span class="hs-meta-label">Teacher</span><span class="hs-meta-val">${escapePrintHtml(teacherName)}</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Day &amp; Date</span><span class="hs-meta-val">${todayDay} (${clock.isoDate})</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Bell Mode</span><span class="hs-meta-val">${activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Timings' : 'Normal Timings'}</span></div>
+        </div>
+        <h2 class="hs-section-title">Daily Timetable &amp; Cover Teacher Handover Pack</h2>
+        <table class="hs-table">
           <thead>
-            <tr style="background:#EEF3FF;">
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Period &amp; Time</th>
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Class / Room</th>
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Active Unit &amp; Lesson</th>
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Handover &amp; Support Notes</th>
+            <tr>
+              <th>Period &amp; Time</th>
+              <th>Class / Room</th>
+              <th>Active Unit &amp; Lesson</th>
+              <th>Handover &amp; Support Notes</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
+        <div class="hs-sig-row">
+          <div class="hs-sig-box"><span class="hs-sig-label">Prepared By</span><span class="hs-sig-line">${escapePrintHtml(teacherName)}</span></div>
+          <div class="hs-sig-box"><span class="hs-sig-label">Cover Teacher Sign-Off</span><span class="hs-sig-line"></span></div>
+        </div>
       </div>
     `;
   };
@@ -281,11 +287,11 @@ export function TeacherTimetableTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
               <CalendarClock className="h-3.5 w-3.5" />
               Teacher Timetable &amp; Bell Schedule ({activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Active' : 'Normal Active'})
             </span>
-            <h2 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+            <h2 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
               {teacherName}’s Weekly Schedule &amp; Live Lesson Countdown
             </h2>
             <p className="text-xs text-slate-600">
@@ -293,21 +299,21 @@ export function TeacherTimetableTab({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="studio-btn-row">
             <button
               type="button"
               onClick={() => dataService.setShowLiveTimer(teacherId, !myTimetable.showLiveTimer)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"
+              className="studio-btn-secondary studio-btn-sm text-xs"
             >
               {myTimetable.showLiveTimer !== false ? (
                 <>
-                  <EyeOff className="h-3.5 w-3.5 text-slate-600" />
-                  Hide Top-Bar Timer
+                  <EyeOff className="h-3.5 w-3.5 text-slate-600 shrink-0" />
+                  <span>Hide Top-Bar Timer</span>
                 </>
               ) : (
                 <>
-                  <Eye className="h-3.5 w-3.5 text-[#2554D4]" />
-                  Show Top-Bar Timer
+                  <Eye className="h-3.5 w-3.5 text-strand-systems shrink-0" />
+                  <span>Show Top-Bar Timer</span>
                 </>
               )}
             </button>
@@ -317,13 +323,15 @@ export function TeacherTimetableTab({
               onClick={() =>
                 printHtmlDocument({
                   title: `Cover Pack — ${teacherName} (${new Date().toISOString().slice(0, 10)})`,
+                  subtitle: `Daily Timetable & Cover Handover · ${activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Timings' : 'Normal Timings'}`,
+                  documentType: 'Cover Teacher Handover Pack',
                   bodyHtml: buildTodaysCoverPackHtml(),
                 })
               }
-              className="studio-btn-secondary text-xs px-3 py-2"
+              className="studio-btn-secondary studio-btn-sm text-xs"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Print Today’s Cover Pack
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span>Print Today’s Cover Pack</span>
             </button>
 
             <SaveToDriveButton
@@ -346,7 +354,7 @@ export function TeacherTimetableTab({
 
         {/* Sub-Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="studio-btn-row">
             {(
               [
                 { id: 'weekly' as const, label: 'Weekly Grid (Sun–Thu)' },
@@ -360,8 +368,8 @@ export function TeacherTimetableTab({
                 onClick={() => setSubTab(t.id)}
                 className={
                   subTab === t.id
-                    ? 'studio-tab-active text-xs px-3.5 py-2'
-                    : 'studio-tab-inactive text-xs px-3.5 py-2'
+                    ? 'studio-tab-active studio-btn-md text-xs'
+                    : 'studio-tab-inactive studio-btn-md text-xs'
                 }
               >
                 {t.label}
@@ -385,21 +393,21 @@ export function TeacherTimetableTab({
                     : 'Switched back to Normal Timetable.'
                 );
               }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+              className={`studio-btn-sm inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition-colors ${
                 schedule.forceRamadanMode
-                  ? 'bg-[#D98A16] text-white shadow-xs'
+                  ? 'bg-strand-data text-white shadow-xs'
                   : 'border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
               }`}
             >
               {schedule.forceRamadanMode ? (
                 <>
-                  <Moon className="h-3.5 w-3.5" />
-                  Ramadan Timetable: FORCED ON
+                  <Moon className="h-3.5 w-3.5 shrink-0" />
+                  <span>Ramadan Timetable: FORCED ON</span>
                 </>
               ) : (
                 <>
-                  <Sun className="h-3.5 w-3.5" />
-                  Force Ramadan Timetable (Admin)
+                  <Sun className="h-3.5 w-3.5 shrink-0" />
+                  <span>Force Ramadan Timetable (Admin)</span>
                 </>
               )}
             </button>
@@ -419,14 +427,14 @@ export function TeacherTimetableTab({
         <section className="studio-card p-5 overflow-x-auto">
           <table className="w-full min-w-[760px] border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F7F6F2] text-left">
+              <tr className="bg-canvas text-left">
                 <th className="border border-slate-200 px-3 py-2.5 font-extrabold text-slate-700 w-44">
                   Period &amp; Timing
                 </th>
                 {SCHOOL_WEEKDAYS.map((day) => (
                   <th
                     key={day}
-                    className="border border-slate-200 px-3 py-2.5 text-center font-extrabold text-[#111827]"
+                    className="border border-slate-200 px-3 py-2.5 text-center font-extrabold text-ink-primary"
                   >
                     {day}
                   </th>
@@ -441,13 +449,13 @@ export function TeacherTimetableTab({
                     <tr key={period.id} className="bg-amber-50/60">
                       <td className="border border-slate-200 px-3 py-2 font-extrabold text-amber-950">
                         {period.label}
-                        <div className="font-mono text-[10px] font-semibold text-amber-800">
+                        <div className="font-mono text-xs font-semibold text-amber-800">
                           {period.startTime}–{period.endTime} ({dur}m)
                         </div>
                       </td>
                       <td
                         colSpan={5}
-                        className="border border-slate-200 px-3 py-2 text-center font-bold text-amber-900 uppercase tracking-wider text-[11px]"
+                        className="border border-slate-200 px-3 py-2 text-center font-bold text-amber-900 uppercase tracking-wider text-xs"
                       >
                         {period.label} · {period.startTime} – {period.endTime}
                       </td>
@@ -457,9 +465,9 @@ export function TeacherTimetableTab({
 
                 return (
                   <tr key={period.id} className="bg-white">
-                    <td className="border border-slate-200 px-3 py-2.5 bg-[#F7F6F2]/60">
-                      <div className="font-extrabold text-[#111827]">{period.label}</div>
-                      <div className="font-mono text-[11px] text-slate-600">
+                    <td className="border border-slate-200 px-3 py-2.5 bg-canvas/60">
+                      <div className="font-extrabold text-ink-primary">{period.label}</div>
+                      <div className="font-mono text-xs text-slate-600">
                         {period.startTime}–{period.endTime} · {dur} min
                       </div>
                     </td>
@@ -474,13 +482,13 @@ export function TeacherTimetableTab({
                           className="border border-slate-200 p-2 align-top"
                         >
                           {isEditing ? (
-                            <div className="space-y-1.5 rounded-lg border border-[#2554D4] bg-blue-50/60 p-2">
+                            <div className="space-y-1.5 rounded-lg border border-strand-systems bg-blue-50/60 p-2">
                               <PrismSelect
                                 value={slotDraft.className}
                                 onChange={(e) =>
                                   setSlotDraft((d) => ({ ...d, className: e.target.value }))
                                 }
-                                className="studio-input w-full py-1 px-1.5 text-[11px] font-bold bg-white"
+                                className="studio-input w-full py-1 px-1.5 text-xs font-bold bg-white"
                               >
                                 <option value="">— Free / PPA —</option>
                                 {availableClasses.map((c) => (
@@ -496,7 +504,7 @@ export function TeacherTimetableTab({
                                   setSlotDraft((d) => ({ ...d, room: e.target.value }))
                                 }
                                 placeholder="Room / Lab"
-                                className="studio-input w-full py-1 px-1.5 text-[11px] bg-white"
+                                className="studio-input w-full py-1 px-1.5 text-xs bg-white"
                               />
                               <input
                                 type="text"
@@ -505,20 +513,20 @@ export function TeacherTimetableTab({
                                   setSlotDraft((d) => ({ ...d, note: e.target.value }))
                                 }
                                 placeholder="Short note"
-                                className="studio-input w-full py-1 px-1.5 text-[11px] bg-white"
+                                className="studio-input w-full py-1 px-1.5 text-xs bg-white"
                               />
                               <div className="flex justify-end gap-1">
                                 <button
                                   type="button"
                                   onClick={() => setEditingCell(null)}
-                                  className="rounded px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-white"
+                                  className="rounded px-2 py-0.5 text-xs font-bold text-slate-600 hover:bg-white"
                                 >
                                   Cancel
                                 </button>
                                 <button
                                   type="button"
                                   onClick={handleSaveSlot}
-                                  className="rounded bg-[#2554D4] px-2 py-0.5 text-[10px] font-bold text-white"
+                                  className="rounded bg-strand-systems px-2 py-0.5 text-xs font-bold text-white"
                                 >
                                   Save
                                 </button>
@@ -537,18 +545,18 @@ export function TeacherTimetableTab({
                                 <button
                                   type="button"
                                   onClick={() => openSlotEditor(day, period.id)}
-                                  className="text-[10px] font-bold text-slate-500 hover:text-[#2554D4]"
+                                  className="text-xs font-bold text-slate-500 hover:text-strand-systems"
                                 >
                                   Edit
                                 </button>
                               </div>
                               {slot.room && (
-                                <div className="text-[10px] font-semibold text-slate-600">
+                                <div className="text-xs font-semibold text-slate-600">
                                   {slot.room}
                                 </div>
                               )}
                               {slot.note && (
-                                <div className="text-[10px] text-slate-600 line-clamp-2">
+                                <div className="text-xs text-slate-600 line-clamp-2">
                                   {slot.note}
                                 </div>
                               )}
@@ -557,7 +565,7 @@ export function TeacherTimetableTab({
                             <button
                               type="button"
                               onClick={() => openSlotEditor(day, period.id)}
-                              className="w-full h-14 rounded-lg border border-dashed border-slate-200 text-[11px] font-semibold text-slate-400 hover:border-[#2554D4] hover:text-[#2554D4] hover:bg-blue-50/30 transition-colors"
+                              className="w-full h-14 rounded-lg border border-dashed border-slate-200 text-xs font-semibold text-slate-400 hover:border-strand-systems hover:text-strand-systems hover:bg-blue-50/30 transition-colors"
                             >
                               + Assign Class
                             </button>
@@ -583,8 +591,8 @@ export function TeacherTimetableTab({
                 onClick={() => setTimingEditorMode('normal')}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold ${
                   timingEditorMode === 'normal'
-                    ? 'bg-[#2554D4] text-white'
-                    : 'bg-[#F7F6F2] text-slate-700 hover:bg-blue-50'
+                    ? 'bg-strand-systems text-white'
+                    : 'bg-canvas text-slate-700 hover:bg-blue-50'
                 }`}
               >
                 <Sun className="h-3.5 w-3.5" />
@@ -595,8 +603,8 @@ export function TeacherTimetableTab({
                 onClick={() => setTimingEditorMode('ramadan')}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold ${
                   timingEditorMode === 'ramadan'
-                    ? 'bg-[#D98A16] text-white'
-                    : 'bg-[#F7F6F2] text-slate-700 hover:bg-amber-50'
+                    ? 'bg-strand-data text-white'
+                    : 'bg-canvas text-slate-700 hover:bg-amber-50'
                 }`}
               >
                 <Moon className="h-3.5 w-3.5" />
@@ -641,8 +649,8 @@ export function TeacherTimetableTab({
                   onClick={handleSaveAllTimings}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-extrabold text-white transition-colors ${
                     hasUnsavedTimings
-                      ? 'bg-[#0F8B6D] hover:bg-[#0B6650] shadow-sm ring-2 ring-emerald-300'
-                      : 'bg-[#2554D4] hover:bg-[#1E3A8A]'
+                      ? 'bg-strand-programming hover:bg-strand-programming-deep shadow-sm ring-2 ring-emerald-300'
+                      : 'bg-strand-systems hover:bg-[#1E3A8A]'
                   }`}
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -667,7 +675,7 @@ export function TeacherTimetableTab({
               <button
                 type="button"
                 onClick={handleSaveAllTimings}
-                className="rounded-lg bg-[#0F8B6D] px-3 py-1 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+                className="rounded-lg bg-strand-programming px-3 py-1 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
               >
                 Save Timings Now
               </button>
@@ -685,7 +693,7 @@ export function TeacherTimetableTab({
               <div
                 key={p.id}
                 className={`grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border p-2.5 text-xs ${
-                  p.kind === 'break' ? 'border-amber-200 bg-amber-50/50' : 'border-slate-200 bg-[#F7F6F2]'
+                  p.kind === 'break' ? 'border-amber-200 bg-amber-50/50' : 'border-slate-200 bg-canvas'
                 }`}
               >
                 <div className="sm:col-span-4">
@@ -755,8 +763,8 @@ export function TeacherTimetableTab({
                   />
                 </div>
                 <div className="sm:col-span-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-extrabold text-slate-700">
-                    <Clock className="h-3 w-3 text-[#2554D4]" />
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-extrabold text-slate-700">
+                    <Clock className="h-3 w-3 text-strand-systems" />
                     {getPeriodDurationMinutes(p)} min
                   </span>
                   {isAdmin && (
@@ -764,7 +772,7 @@ export function TeacherTimetableTab({
                       type="button"
                       onClick={() => updateDraftPeriodList(editablePeriods.filter((_, i) => i !== idx))}
                       aria-label={`Remove ${p.label}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-[#FFF1EE] hover:text-[#E04E32]"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-strand-media-tint hover:text-strand-media"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -781,8 +789,8 @@ export function TeacherTimetableTab({
         <section className="studio-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-                <FileText className="h-4 w-4 text-[#0F8B6D]" />
+              <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+                <FileText className="h-4 w-4 text-strand-programming" />
                 Class Teaching Handover Notes
               </h3>
               <p className="text-xs text-slate-600">

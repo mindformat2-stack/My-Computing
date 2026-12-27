@@ -152,16 +152,16 @@ export function TeacherAgentDrawer({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-[#F7F6F2] px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-canvas px-4 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-systems text-white">
               <Bot className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-display text-sm font-black text-[#111827] truncate">
+              <h2 className="font-display text-sm font-black text-ink-primary truncate">
                 Staff Assistant &amp; Maintenance Agents
               </h2>
-              <p className="text-[11px] font-semibold text-slate-600 truncate">
+              <p className="text-xs font-semibold text-slate-600 truncate">
                 Confirm-before-apply · Staff-only · Full audit log
               </p>
             </div>
@@ -183,7 +183,7 @@ export function TeacherAgentDrawer({
             onClick={() => setSubTab('chat')}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-extrabold transition-colors ${
               subTab === 'chat'
-                ? 'bg-[#2554D4] text-white'
+                ? 'bg-strand-systems text-white'
                 : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
@@ -198,7 +198,7 @@ export function TeacherAgentDrawer({
             }}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-extrabold transition-colors ${
               subTab === 'agents'
-                ? 'bg-[#0F8B6D] text-white'
+                ? 'bg-strand-programming text-white'
                 : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
@@ -210,7 +210,7 @@ export function TeacherAgentDrawer({
             onClick={() => setSubTab('log')}
             className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-extrabold transition-colors ${
               subTab === 'log'
-                ? 'bg-[#111827] text-white'
+                ? 'bg-ink-primary text-white'
                 : 'text-slate-700 hover:bg-slate-100'
             }`}
           >
@@ -229,7 +229,7 @@ export function TeacherAgentDrawer({
                     key={q}
                     type="button"
                     onClick={() => handleSend(q)}
-                    className="rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100 transition-colors text-left"
+                    className="rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100 transition-colors text-left"
                   >
                     {q}
                   </button>
@@ -242,16 +242,16 @@ export function TeacherAgentDrawer({
                     key={msg.id}
                     className={`rounded-2xl p-3.5 text-xs space-y-2.5 ${
                       msg.sender === 'teacher'
-                        ? 'ml-8 bg-[#2554D4] text-white'
-                        : 'mr-4 border border-slate-200 bg-[#F7F6F2] text-[#111827]'
+                        ? 'ml-8 bg-strand-systems text-white'
+                        : 'mr-4 border border-slate-200 bg-canvas text-ink-primary'
                     }`}
                   >
                     <p className="whitespace-pre-line leading-relaxed font-medium">{msg.text}</p>
 
                     {msg.copyableOutput && (
-                      <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2 text-[#111827]">
+                      <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2 text-ink-primary">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-extrabold text-[11px] text-[#1E3A8A]">
+                          <span className="font-extrabold text-xs text-[#1E3A8A]">
                             {msg.copyableOutput.title}
                           </span>
                           <button
@@ -261,36 +261,36 @@ export function TeacherAgentDrawer({
                               setCopiedId(msg.id);
                               window.setTimeout(() => setCopiedId(null), 2000);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-bold text-white"
+                            className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2 py-1 text-xs font-bold text-white"
                           >
                             {copiedId === msg.id ? <Check className="h-3 w-3" /> : <ClipboardCopy className="h-3 w-3" />}
                             {copiedId === msg.id ? 'Copied' : 'Copy'}
                           </button>
                         </div>
-                        <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-sans text-[11px] text-slate-700 bg-slate-50 p-2 rounded-lg">
+                        <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap font-sans text-xs text-slate-700 bg-slate-50 p-2 rounded-lg">
                           {msg.copyableOutput.content}
                         </pre>
                       </div>
                     )}
 
                     {msg.proposedAction && (
-                      <div className="rounded-xl border-2 border-[#2554D4]/30 bg-white p-3 space-y-2 text-[#111827]">
+                      <div className="rounded-xl border-2 border-strand-systems/30 bg-white p-3 space-y-2 text-ink-primary">
                         <div className="flex items-center justify-between gap-2">
                           <span className="inline-flex items-center gap-1 font-extrabold text-[#1E3A8A]">
-                            <ShieldCheck className="h-3.5 w-3.5 text-[#2554D4]" />
+                            <ShieldCheck className="h-3.5 w-3.5 text-strand-systems" />
                             Proposed Task: {msg.proposedAction.title}
                           </span>
-                          <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1E3A8A]">
+                          <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-xs font-bold text-[#1E3A8A]">
                             {msg.proposedAction.impactLabel}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-600">{msg.proposedAction.description}</p>
+                        <p className="text-xs text-slate-600">{msg.proposedAction.description}</p>
                         {msg.actionState === 'pending' ? (
                           <div className="flex items-center gap-2 pt-1">
                             <button
                               type="button"
                               onClick={() => handleApproveMessageAction(msg)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#0F8B6D] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#0B6650]"
+                              className="inline-flex items-center gap-1 rounded-lg bg-strand-programming px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
                             >
                               <Play className="h-3 w-3" />
                               Approve &amp; Run
@@ -298,14 +298,14 @@ export function TeacherAgentDrawer({
                             <button
                               type="button"
                               onClick={() => handleDismissMessageAction(msg)}
-                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
                             >
                               Cancel
                             </button>
                           </div>
                         ) : (
                           <div
-                            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                            className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold ${
                               msg.actionState === 'executed'
                                 ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
                                 : 'bg-slate-100 text-slate-600'
@@ -336,12 +336,12 @@ export function TeacherAgentDrawer({
                   <button
                     type="button"
                     onClick={() => setHealthReport(runPlatformHealthSweep(db))}
-                    className="rounded-lg bg-white border border-emerald-300 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 hover:bg-emerald-100"
+                    className="rounded-lg bg-white border border-emerald-300 px-2.5 py-1 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
                   >
                     Re-Run Sweep
                   </button>
                 </div>
-                <p className="text-[11px] text-emerald-900">{liveSweep.summary}</p>
+                <p className="text-xs text-emerald-900">{liveSweep.summary}</p>
               </div>
 
               {liveSweep.findings.length === 0 ? (
@@ -356,22 +356,22 @@ export function TeacherAgentDrawer({
                       key={finding.id}
                       className={`rounded-xl border p-3.5 space-y-2 ${
                         finding.severity === 'urgent'
-                          ? 'border-red-300 bg-[#FFF1EE]/60'
+                          ? 'border-red-300 bg-strand-media-tint/60'
                           : finding.severity === 'attention'
                             ? 'border-amber-300 bg-amber-50/60'
                             : 'border-slate-200 bg-white'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-extrabold text-[#111827]">{finding.title}</h3>
-                        <span className="rounded px-1.5 py-0.5 text-[10px] font-extrabold uppercase bg-white border border-slate-200">
+                        <h3 className="font-extrabold text-ink-primary">{finding.title}</h3>
+                        <span className="rounded px-1.5 py-0.5 text-xs font-extrabold uppercase bg-white border border-slate-200">
                           {finding.severity}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-700">{finding.detail}</p>
+                      <p className="text-xs text-slate-700">{finding.detail}</p>
                       {finding.proposedFix && (
                         doneMsg ? (
-                          <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-900">
+                          <div className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900">
                             <Check className="h-3.5 w-3.5" />
                             {doneMsg}
                           </div>
@@ -387,7 +387,7 @@ export function TeacherAgentDrawer({
                               );
                               setExecutedFixIds((prev) => ({ ...prev, [finding.id]: res.message }));
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2554D4] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#1E3A8A]"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
                           >
                             <Play className="h-3 w-3" />
                             Run Agent Fix: {finding.proposedFix.title}
@@ -411,9 +411,9 @@ export function TeacherAgentDrawer({
                 agentLogs.map((entry) => (
                   <div key={entry.id} className="rounded-xl border border-slate-200 bg-white p-3 space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-extrabold text-[#111827]">{entry.actionType}</span>
+                      <span className="font-extrabold text-ink-primary">{entry.actionType}</span>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-bold uppercase ${
                           entry.status === 'executed'
                             ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             : 'bg-slate-100 text-slate-600'
@@ -422,8 +422,8 @@ export function TeacherAgentDrawer({
                         {entry.status}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-700">{entry.summary}</p>
-                    <p className="font-mono text-[10px] text-slate-500">
+                    <p className="text-xs text-slate-700">{entry.summary}</p>
+                    <p className="font-mono text-xs text-slate-500">
                       {entry.requestedBy} · {new Date(entry.executedAt).toLocaleString()}
                     </p>
                   </div>

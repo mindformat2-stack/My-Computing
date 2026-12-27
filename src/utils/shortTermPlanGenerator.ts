@@ -469,7 +469,13 @@ export function buildShortTermPlanPageHtml(plan: GeneratedShortTermPlan, teacher
   const d = plan.data;
 
   return `
-    <section class="nis-stp-page" style="page-break-after: always; break-after: page; font-family: Arial, 'Plus Jakarta Sans', sans-serif; color: #0f172a; margin-bottom: 18px;">
+    <section class="nis-stp-page" style="page-break-after: always; break-after: page; font-family: 'Plus Jakarta Sans', Arial, sans-serif; color: #0f172a; margin-bottom: 18px;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;margin-bottom:6px;border-radius:3px;overflow:hidden;">
+        <div style="background:#2554D4;"></div>
+        <div style="background:#E04E32;"></div>
+        <div style="background:#0F8B6D;"></div>
+        <div style="background:#D98A16;"></div>
+      </div>
       <!-- Official Dual-Crest Header -->
       <table style="width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 8px; word-break: break-word;">
         <tr>
@@ -477,7 +483,7 @@ export function buildShortTermPlanPageHtml(plan: GeneratedShortTermPlan, teacher
             <img src="${escapePrintHtml(crestSrc)}" alt="NIS West Bay Crest" style="width: 56px; height: 56px; object-fit: contain;" />
           </td>
           <td style="text-align: center; vertical-align: middle; padding: 4px 12px; overflow-wrap: anywhere;">
-            <div style="font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: #0f172a;">NEWTON INTERNATIONAL SCHOOL WEST BAY</div>
+            <div style="font-size: 16px; font-weight: 800; letter-spacing: 0.04em; color: #1E3A8A;">NEWTON INTERNATIONAL SCHOOL WEST BAY</div>
             <div style="font-size: 10px; color: #475569; margin-top: 2px;">www.newtoninternationalschool.edu.qa</div>
             <div style="font-size: 10.5px; font-style: italic; color: #1e293b; margin-top: 2px;">“An international community of learners striving for excellence and celebrating success”</div>
             <div style="font-size: 14px; font-weight: 800; color: #0f172a; margin-top: 4px;">Short Term Planning</div>
@@ -522,17 +528,17 @@ export function buildShortTermPlanPageHtml(plan: GeneratedShortTermPlan, teacher
       </table>
 
       <!-- Main 8-Column Landscape Table -->
-      <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5px; line-height: 1.38;">
+      <table class="hs-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5px; line-height: 1.38;">
         <thead>
-          <tr style="background: #e2e8f0; color: #0f172a;">
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 11%;">Starter Activity</th>
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 11%;">Learning Objective (WALT)</th>
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 12%;">Success criteria (WILF)</th>
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 20%;">Main Activity: Teaching Strategies, Whole Class Teaching,</th>
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 15%;">Differentiation</th>
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 11%;">Plenary</th>
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 10%;">Critical thinking</th>
-            <th style="border: 1px solid #334155; padding: 5px; text-align: left; width: 10%;">Professional development evidence</th>
+          <tr style="background: #1E3A8A; color: #FFFFFF;">
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 11%;">Starter Activity</th>
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 11%;">Learning Objective (WALT)</th>
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 12%;">Success criteria (WILF)</th>
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 20%;">Main Activity: Teaching Strategies, Whole Class Teaching,</th>
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 15%;">Differentiation</th>
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 11%;">Plenary</th>
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 10%;">Critical thinking</th>
+            <th style="border: 1px solid #1E3A8A; background: #1E3A8A; color: #FFFFFF; padding: 5px; text-align: left; width: 10%;">Professional development evidence</th>
           </tr>
         </thead>
         <tbody>

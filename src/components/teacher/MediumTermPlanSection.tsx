@@ -31,6 +31,7 @@ import {
   type ParsedPlanImportResult,
   resolveMediumTermPlan,
 } from '../../utils/planningEngine';
+import { buildHouseStylePrintCss } from '../../utils/ipProtection';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { toSafeResourceHref } from '../../utils/urlSafety';
@@ -257,10 +258,10 @@ export function MediumTermPlanSection({
               <button
                 type="button"
                 onClick={handlePrintAllTermMtps}
-                className="studio-btn-secondary text-xs px-3 py-2"
+                className="studio-btn-secondary studio-btn-sm text-xs"
               >
-                <Layers className="h-3.5 w-3.5" />
-                Print All {selectedTerm} MTPs
+                <Layers className="h-3.5 w-3.5 shrink-0" />
+                <span>Print All {selectedTerm} MTPs</span>
               </button>
             )}
 
@@ -271,7 +272,7 @@ export function MediumTermPlanSection({
               savedBy={teacherProfile.displayName}
               fileName={`NIS_MTP_${activeUnit.yearGroup.replace(/\s+/g, '')}_${activeUnit.term.replace(/\s+/g, '')}_${activeUnit.title.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40)}.html`}
               getContent={() =>
-                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><title>Medium Term Plan — ${activeUnit.title}</title></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildMediumTermPlanPrintHtml(mtp, teacherProfile.displayName)}</body></html>`
+                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><meta name="color-scheme" content="only light" /><title>Medium Term Plan — ${activeUnit.title}</title><style>@page{size:A4 landscape;margin:10mm;}${buildHouseStylePrintCss()}</style></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildMediumTermPlanPrintHtml(mtp, teacherProfile.displayName)}</body></html>`
               }
             />
           </div>
@@ -289,18 +290,18 @@ export function MediumTermPlanSection({
                 onClick={() => setSelectedUnitId(unit.id)}
                 className={`rounded-xl border-2 p-3 text-left transition-all ${
                   isActive
-                    ? 'border-[#1A3DA0] bg-[#EEF3FF]/70 shadow-xs'
+                    ? 'border-strand-systems-deep bg-strand-systems-tint/70 shadow-xs'
                     : 'border-slate-200 bg-white hover:border-blue-300'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className="text-[10px] font-extrabold uppercase tracking-wider"
+                    className="text-xs font-extrabold uppercase tracking-wider"
                     style={{ color: unitMtp.strandStyle.deepHex }}
                   >
                     {unitMtp.strandStyle.shortLabel}
                   </span>
-                  <span className="text-[10px] font-bold text-slate-500">
+                  <span className="text-xs font-bold text-slate-500">
                     {unitMtp.lessons.length} lessons
                     {unitMtp.integratedResources.length > 0
                       ? ` · ${unitMtp.integratedResources.length} files`
@@ -316,7 +317,7 @@ export function MediumTermPlanSection({
         </div>
 
         {notice && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-[#ECFBF6] px-3.5 py-2 text-xs font-semibold text-[#0B6650]">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-strand-programming-tint px-3.5 py-2 text-xs font-semibold text-strand-programming-deep">
             <Check className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -349,7 +350,7 @@ export function MediumTermPlanSection({
           style={{ backgroundColor: mtp.strandStyle.tintHex }}
         >
           <div
-            className="text-[11px] font-extrabold uppercase tracking-wider"
+            className="text-xs font-extrabold uppercase tracking-wider"
             style={{ color: mtp.strandStyle.deepHex }}
           >
             Unit Overview &amp; Big Picture
@@ -370,7 +371,7 @@ export function MediumTermPlanSection({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           {/* National Curriculum Mapping */}
           <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-            <h3 className="font-display text-sm font-extrabold text-[#1A3DA0]">
+            <h3 className="font-display text-sm font-extrabold text-strand-systems-deep">
               UK National Curriculum Objectives
             </h3>
             {isEditing ? (
@@ -389,11 +390,11 @@ export function MediumTermPlanSection({
 
           {/* Spiral Progression */}
           <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
-            <h3 className="font-display text-sm font-extrabold text-[#0B6650]">
+            <h3 className="font-display text-sm font-extrabold text-strand-programming-deep">
               Spiral Progression (Prior Learning &amp; Next Steps)
             </h3>
             <div className="space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Prior Learning
               </span>
               {isEditing ? (
@@ -408,7 +409,7 @@ export function MediumTermPlanSection({
               )}
             </div>
             <div className="space-y-1 border-t border-slate-100 pt-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Next Steps
               </span>
               {isEditing ? (
@@ -426,7 +427,7 @@ export function MediumTermPlanSection({
 
           {/* Assessment & Moderation */}
           <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-            <h3 className="font-display text-sm font-extrabold text-[#9A5D0A]">
+            <h3 className="font-display text-sm font-extrabold text-strand-data-deep">
               Assessment &amp; Moderation Criteria
             </h3>
             {isEditing ? (
@@ -445,7 +446,7 @@ export function MediumTermPlanSection({
 
           {/* Differentiation & Inclusion */}
           <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2">
-            <h3 className="font-display text-sm font-extrabold text-[#B2361F]">
+            <h3 className="font-display text-sm font-extrabold text-strand-media-deep">
               Differentiation &amp; Inclusion (SEND · EAL · Greater Depth)
             </h3>
             {isEditing ? (
@@ -537,7 +538,7 @@ export function MediumTermPlanSection({
                               lesson.id
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-bold text-[#1A3DA0] hover:bg-[#DCE6FF] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF] whitespace-nowrap"
                         >
                           Open STP
                           <ArrowRight className="h-3 w-3" />
@@ -555,7 +556,7 @@ export function MediumTermPlanSection({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
             <div className="flex items-center gap-1.5 font-display text-sm font-extrabold text-slate-900">
-              <ShieldCheck className="h-4 w-4 text-[#0F8B6D]" />
+              <ShieldCheck className="h-4 w-4 text-strand-programming" />
               Online Safety &amp; Cross-Curricular Links
             </div>
             {isEditing ? (
@@ -576,7 +577,7 @@ export function MediumTermPlanSection({
 
           <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-2">
             <div className="flex items-center gap-1.5 font-display text-sm font-extrabold text-slate-900">
-              <BookOpen className="h-4 w-4 text-[#2554D4]" />
+              <BookOpen className="h-4 w-4 text-strand-systems" />
               Software, Equipment &amp; Resources Summary
             </div>
             {isEditing ? (
@@ -606,8 +607,8 @@ export function MediumTermPlanSection({
                   key={w.term}
                   className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 text-xs"
                 >
-                  <div className="font-bold text-[#1A3DA0]">{w.term}</div>
-                  <p className="mt-0.5 text-[11px] text-slate-600 leading-snug">{w.definition}</p>
+                  <div className="font-bold text-strand-systems-deep">{w.term}</div>
+                  <p className="mt-0.5 text-xs text-slate-600 leading-snug">{w.definition}</p>
                 </div>
               ))}
             </div>
@@ -648,9 +649,9 @@ export function MediumTermPlanSection({
                         href={safeHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-display text-sm font-extrabold text-[#1A3DA0] hover:underline inline-flex items-center gap-1.5"
+                        className="font-display text-sm font-extrabold text-strand-systems-deep hover:underline inline-flex items-center gap-1.5"
                       >
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
                         <span className="truncate">{item.title}</span>
                         <ExternalLink className="h-3 w-3 shrink-0" />
                       </a>
@@ -660,9 +661,9 @@ export function MediumTermPlanSection({
                         <span className="truncate">{item.title}</span>
                       </span>
                     )}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                       {item.planLevel && (
-                        <span className="rounded bg-[#EEF3FF] px-1.5 py-0.5 text-[#1A3DA0] uppercase">
+                        <span className="rounded bg-strand-systems-tint px-1.5 py-0.5 text-strand-systems-deep uppercase">
                           {item.planLevel}
                         </span>
                       )}
@@ -670,14 +671,14 @@ export function MediumTermPlanSection({
                         {item.scope}
                       </span>
                       {item.uploadedFileName && (
-                        <span className="inline-flex items-center gap-0.5 text-[#0B6650]">
+                        <span className="inline-flex items-center gap-0.5 text-strand-programming-deep">
                           <Paperclip className="h-2.5 w-2.5" />
                           {item.uploadedFileName}{' '}
                           {item.uploadedSizeBytes ? `(${formatResourceBytes(item.uploadedSizeBytes)})` : ''}
                         </span>
                       )}
                     </div>
-                    {item.note && <p className="text-[11px] text-slate-600">{item.note}</p>}
+                    {item.note && <p className="text-xs text-slate-600">{item.note}</p>}
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
@@ -707,7 +708,7 @@ export function MediumTermPlanSection({
                       }}
                       className={`rounded-lg border p-1.5 ${
                         item.visibleToPupils
-                          ? 'border-emerald-300 bg-[#ECFBF6] text-[#0B6650]'
+                          ? 'border-emerald-300 bg-strand-programming-tint text-strand-programming-deep'
                           : 'border-slate-300 bg-slate-50 text-slate-600'
                       }`}
                       title={item.visibleToPupils ? 'Shared with pupils' : 'Staff only'}
@@ -730,7 +731,7 @@ export function MediumTermPlanSection({
                         }
                         flashNotice(`Removed "${item.title}".`);
                       }}
-                      className="rounded-lg border border-red-200 bg-[#FFF1EE] p-1.5 text-[#B2361F] hover:bg-[#FFE1DA]"
+                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-[#FFE1DA]"
                       title="Remove resource"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

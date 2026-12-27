@@ -177,11 +177,11 @@ export function ExamGeneratorTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
               <FileUp className="h-3.5 w-3.5" />
               Whole-School Official Templates (.docx · .html · .pdf · .txt)
             </span>
-            <h2 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+            <h2 className="mt-1 font-display text-lg font-extrabold text-ink-primary">
               Upload Exam Paper &amp; Mark Scheme Templates
             </h2>
             <p className="text-xs text-slate-600">
@@ -196,13 +196,13 @@ export function ExamGeneratorTab({
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="font-extrabold text-[#1E3A8A]">1. Whole-School Exam Paper Template</p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   Active:{' '}
                   <span className="font-bold text-slate-900">
                     {schoolExamTemplate?.fileName ?? DEFAULT_EXAM_TEMPLATE.fileName}
                   </span>
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Header: {schoolExamTemplate?.schoolHeaderTitle ?? DEFAULT_EXAM_TEMPLATE.schoolHeaderTitle}
                 </p>
               </div>
@@ -213,7 +213,7 @@ export function ExamGeneratorTab({
                     dataService.saveSchoolExamTemplate(null);
                     flashNotice('Reset Exam Paper Template to school default.');
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Default
@@ -221,7 +221,7 @@ export function ExamGeneratorTab({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="studio-btn-primary cursor-pointer text-[11px] px-3 py-1.5">
+              <label className="studio-btn-primary cursor-pointer text-xs px-3 py-1.5">
                 <FileUp className="h-3.5 w-3.5" />
                 <span>{uploadingKind === 'exam-paper' ? 'Reading…' : 'Upload Exam Template'}</span>
                 <input
@@ -240,7 +240,7 @@ export function ExamGeneratorTab({
                     'text/html; charset=utf-8'
                   )
                 }
-                className="studio-btn-secondary text-[11px] px-2.5 py-1.5"
+                className="studio-btn-secondary text-xs px-2.5 py-1.5"
               >
                 <Download className="h-3 w-3" />
                 Starter Template
@@ -249,17 +249,17 @@ export function ExamGeneratorTab({
           </div>
 
           {/* Mark Scheme Template Card */}
-          <div className="rounded-xl border border-red-200 bg-[#FFF1EE]/40 p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-red-200 bg-strand-media-tint/40 p-3.5 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-extrabold text-[#B2361F]">2. Whole-School Mark Scheme Template</p>
-                <p className="text-[11px] text-slate-600">
+                <p className="font-extrabold text-strand-media-deep">2. Whole-School Mark Scheme Template</p>
+                <p className="text-xs text-slate-600">
                   Active:{' '}
                   <span className="font-bold text-slate-900">
                     {schoolMarkSchemeTemplate?.fileName ?? DEFAULT_MARK_SCHEME_TEMPLATE.fileName}
                   </span>
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-500">
                   Header: {schoolMarkSchemeTemplate?.schoolHeaderTitle ?? DEFAULT_MARK_SCHEME_TEMPLATE.schoolHeaderTitle}
                 </p>
               </div>
@@ -270,7 +270,7 @@ export function ExamGeneratorTab({
                     dataService.saveSchoolMarkSchemeTemplate(null);
                     flashNotice('Reset Mark Scheme Template to school default.');
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Default
@@ -278,7 +278,7 @@ export function ExamGeneratorTab({
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-xl bg-[#B2361F] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#B2361F]">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-xl bg-strand-media-deep px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-media-deep">
                 <FileUp className="h-3.5 w-3.5" />
                 <span>{uploadingKind === 'mark-scheme' ? 'Reading…' : 'Upload Mark Scheme Template'}</span>
                 <input
@@ -297,7 +297,7 @@ export function ExamGeneratorTab({
                     'text/html; charset=utf-8'
                   )
                 }
-                className="studio-btn-secondary text-[11px] px-2.5 py-1.5"
+                className="studio-btn-secondary text-xs px-2.5 py-1.5"
               >
                 <Download className="h-3 w-3" />
                 Starter Template
@@ -311,11 +311,11 @@ export function ExamGeneratorTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
               <FileCheck2 className="h-3.5 w-3.5" />
               Standalone Practical &amp; Theoretical Exam Builder
             </span>
-            <h2 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+            <h2 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
               Generate Practical &amp; Theoretical KS2 Computing Exams
             </h2>
             <p className="text-xs text-slate-600">
@@ -389,7 +389,7 @@ export function ExamGeneratorTab({
 
           {scope === 'year' && (
             <div className="lg:col-span-2 flex items-end">
-              <div className="w-full rounded-xl border border-blue-200 bg-blue-50/50 px-3 py-2 text-[11px] font-bold text-[#1E3A8A]">
+              <div className="w-full rounded-xl border border-blue-200 bg-blue-50/50 px-3 py-2 text-xs font-bold text-[#1E3A8A]">
                 Samples across all 6 {yearGroup} Computing units
               </div>
             </div>
@@ -439,17 +439,17 @@ export function ExamGeneratorTab({
 
         {/* Question Types Blueprint (Clear description of every generated question type) */}
         {examType !== 'practical' && (
-          <div className="rounded-xl border border-slate-200 bg-[#F7F6F2]/80 p-3.5 space-y-2.5">
+          <div className="rounded-xl border border-slate-200 bg-canvas/80 p-3.5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-extrabold text-[#111827]">
+                <p className="text-xs font-extrabold text-ink-primary">
                   Question Types Generated in Section A (Select which formats to include)
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   Every format is automatically paired with accepted answers, Bloom’s level, and misconception guidance in the Mark Scheme.
                 </p>
               </div>
-              <span className="rounded-lg bg-white border border-slate-200 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-700">
+              <span className="rounded-lg bg-white border border-slate-200 px-2 py-0.5 font-mono text-xs font-bold text-slate-700">
                 {Object.values(questionTypes).filter(Boolean).length} / {EXAM_QUESTION_TYPE_CATALOG.length} active
               </span>
             </div>
@@ -461,7 +461,7 @@ export function ExamGeneratorTab({
                     key={qt.key}
                     className={`flex items-start gap-2 rounded-xl border p-2.5 cursor-pointer transition-colors ${
                       checked
-                        ? 'border-[#2554D4] bg-white shadow-2xs'
+                        ? 'border-strand-systems bg-white shadow-2xs'
                         : 'border-slate-200 bg-slate-50/70 opacity-75'
                     }`}
                   >
@@ -471,16 +471,16 @@ export function ExamGeneratorTab({
                       onChange={(e) =>
                         setQuestionTypes((prev) => ({ ...prev, [qt.key]: e.target.checked }))
                       }
-                      className="mt-0.5 rounded border-slate-300 text-[#2554D4]"
+                      className="mt-0.5 rounded border-slate-300 text-strand-systems"
                     />
                     <div className="min-w-0">
-                      <div className="text-[11px] font-extrabold text-[#111827] leading-tight">
+                      <div className="text-xs font-extrabold text-ink-primary leading-tight">
                         {qt.label}
                       </div>
-                      <div className="text-[10px] font-bold text-[#2554D4] mt-0.5">
+                      <div className="text-xs font-bold text-strand-systems mt-0.5">
                         {qt.marksRange} · {qt.bloom}
                       </div>
-                      <p className="text-[10px] text-slate-600 mt-0.5 leading-snug">
+                      <p className="text-xs text-slate-600 mt-0.5 leading-snug">
                         {qt.description}
                       </p>
                     </div>
@@ -489,13 +489,13 @@ export function ExamGeneratorTab({
               })}
               {examType === 'combined' && (
                 <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-2.5">
-                  <div className="text-[11px] font-extrabold text-emerald-950 leading-tight">
+                  <div className="text-xs font-extrabold text-emerald-950 leading-tight">
                     + Practical Lab Task &amp; Rubric
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-800 mt-0.5">
+                  <div className="text-xs font-bold text-emerald-800 mt-0.5">
                     25 marks · Apply / Create
                   </div>
-                  <p className="text-[10px] text-emerald-900/90 mt-0.5 leading-snug">
+                  <p className="text-xs text-emerald-900/90 mt-0.5 leading-snug">
                     Software task brief, pupil checklist, extension challenge &amp; 4-criterion marking rubric.
                   </p>
                 </div>
@@ -546,9 +546,9 @@ export function ExamGeneratorTab({
                     );
                   }
                 }}
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
                   isSelectedClassLocked
-                    ? 'bg-[#E04E32] text-white'
+                    ? 'bg-strand-media text-white'
                     : 'bg-amber-700 text-white hover:bg-amber-800'
                 }`}
               >
@@ -579,7 +579,7 @@ export function ExamGeneratorTab({
         <section className="studio-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <h3 className="font-display text-lg font-extrabold text-[#111827]">
+              <h3 className="font-display text-lg font-extrabold text-ink-primary">
                 {activeExam.title}
               </h3>
               <p className="text-xs text-slate-600">
@@ -678,7 +678,7 @@ export function ExamGeneratorTab({
           </div>
 
           {/* Structured Live Preview */}
-          <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-4 text-xs">
+          <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-4 text-xs">
             {previewMode === 'pupil' ? (
               <>
                 {activeExam.theoreticalQuestions.length > 0 && (
@@ -688,14 +688,14 @@ export function ExamGeneratorTab({
                     </h4>
                     {activeExam.theoreticalQuestions.map((q, idx) => (
                       <div key={q.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-1.5">
-                        <div className="flex justify-between gap-2 font-extrabold text-[#111827]">
+                        <div className="flex justify-between gap-2 font-extrabold text-ink-primary">
                           <span>
                             Q{idx + 1}. {q.prompt}
                           </span>
                           <span className="text-slate-500 whitespace-nowrap">[{q.marks}m]</span>
                         </div>
                         {q.codeSnippet && (
-                          <pre className="rounded bg-slate-900 text-amber-200 p-2 font-mono text-[11px] overflow-x-auto">
+                          <pre className="rounded bg-slate-900 text-amber-200 p-2 font-mono text-xs overflow-x-auto">
                             {q.codeSnippet}
                           </pre>
                         )}
@@ -720,7 +720,7 @@ export function ExamGeneratorTab({
 
                 {activeExam.practicalBrief && (
                   <div className="rounded-xl border border-emerald-300 bg-white p-4 space-y-2">
-                    <h4 className="font-display text-sm font-extrabold text-[#0B6650]">
+                    <h4 className="font-display text-sm font-extrabold text-strand-programming-deep">
                       Practical Lab Task ({activeExam.practicalBrief.totalPracticalMarks} Marks) —{' '}
                       {activeExam.practicalBrief.softwareTool}
                     </h4>
@@ -744,7 +744,7 @@ export function ExamGeneratorTab({
               <>
                 {activeExam.theoreticalQuestions.length > 0 && (
                   <div className="space-y-2">
-                    <h4 className="font-display text-sm font-extrabold text-[#B2361F]">
+                    <h4 className="font-display text-sm font-extrabold text-strand-media-deep">
                       Confidential Mark Scheme — Theoretical Answers
                     </h4>
                     {activeExam.theoreticalQuestions.map((q, idx) => (
@@ -760,18 +760,18 @@ export function ExamGeneratorTab({
 
                 {activeExam.practicalBrief && (
                   <div className="space-y-2">
-                    <h4 className="font-display text-sm font-extrabold text-[#0B6650]">
+                    <h4 className="font-display text-sm font-extrabold text-strand-programming-deep">
                       Practical Assessment Rubric (/25)
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {activeExam.practicalBrief.rubric.map((r) => (
                         <div key={r.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-1">
-                          <div className="font-extrabold text-[#111827]">
+                          <div className="font-extrabold text-ink-primary">
                             {r.criterion} (/{r.maxMarks})
                           </div>
-                          <div className="text-[11px] text-amber-900">{r.emerging}</div>
-                          <div className="text-[11px] text-[#1E3A8A]">{r.expected}</div>
-                          <div className="text-[11px] text-emerald-900">{r.greaterDepth}</div>
+                          <div className="text-xs text-amber-900">{r.emerging}</div>
+                          <div className="text-xs text-[#1E3A8A]">{r.expected}</div>
+                          <div className="text-xs text-emerald-900">{r.greaterDepth}</div>
                         </div>
                       ))}
                     </div>
@@ -785,7 +785,7 @@ export function ExamGeneratorTab({
 
       {/* Saved Department Exam Bank */}
       <section className="studio-card p-5 space-y-3">
-        <h3 className="font-display text-base font-extrabold text-[#111827]">
+        <h3 className="font-display text-base font-extrabold text-ink-primary">
           Saved Department Exam Bank ({savedExams.length})
         </h3>
         {savedExams.length === 0 ? (
@@ -797,11 +797,11 @@ export function ExamGeneratorTab({
             {savedExams.map((ex) => (
               <div
                 key={ex.id}
-                className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 flex items-center justify-between gap-2"
+                className="rounded-xl border border-slate-200 bg-canvas p-3 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <div className="font-extrabold text-[#111827] truncate">{ex.title}</div>
-                  <div className="text-[11px] text-slate-600">
+                  <div className="font-extrabold text-ink-primary truncate">{ex.title}</div>
+                  <div className="text-xs text-slate-600">
                     {ex.totalMarks} marks · {ex.durationMinutes}m · By {ex.createdBy}
                   </div>
                 </div>
@@ -809,7 +809,7 @@ export function ExamGeneratorTab({
                   <button
                     type="button"
                     onClick={() => setActiveExam(ex)}
-                    className="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A]"
+                    className="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#1E3A8A]"
                   >
                     Open
                   </button>
@@ -817,7 +817,7 @@ export function ExamGeneratorTab({
                     type="button"
                     onClick={() => dataService.deleteExamPaper(ex.id)}
                     aria-label="Delete saved exam"
-                    className="rounded-lg p-1.5 text-slate-400 hover:bg-[#FFF1EE] hover:text-[#E04E32]"
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-strand-media-tint hover:text-strand-media"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

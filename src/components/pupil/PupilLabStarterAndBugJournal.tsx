@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { BugJournalEntry, Lesson, Student } from '../../types/afl';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import {
   buildSpacedRetrievalStarter,
   type StarterWarmupQuestion,
@@ -53,7 +54,20 @@ export function PupilLabStarterAndBugJournal({
       ),
     [db.settings.schedule.bugJournalEntries, student.code]
   );
-  const openBugs = useMemo(() => allMyBugs.filter((b) => !b.fixedAt), [allMyBugs]);
+  const openBugs = useMemo(() => {
+    let lastCorrect: number | undefined;
+    return allMyBugs
+      .filter((b) => !b.fixedAt)
+      .map((b) => {
+        const shuf = shuffleQuestionOptions(b.options, b.correctIndex, lastCorrect);
+        lastCorrect = shuf.correctIndex;
+        return {
+          ...b,
+          options: shuf.options,
+          correctIndex: shuf.correctIndex,
+        };
+      });
+  }, [allMyBugs]);
   const fixedBugsCount = allMyBugs.length - openBugs.length;
 
   const [internalPanel, setInternalPanel] = useState<'starter' | 'bugs' | null>(null);
@@ -197,16 +211,16 @@ export function PupilLabStarterAndBugJournal({
           <div
             className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 shadow-2xs ${
               starterDoneToday
-                ? 'border-[#0F8B6D]/35 bg-[#ECFBF6]'
-                : 'border-[#2554D4]/30 bg-white'
+                ? 'border-strand-programming/35 bg-strand-programming-tint'
+                : 'border-strand-systems/30 bg-white'
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <span
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                   starterDoneToday
-                    ? 'bg-[#0F8B6D] text-white'
-                    : 'bg-[#EEF3FF] text-[#2554D4]'
+                    ? 'bg-strand-programming text-white'
+                    : 'bg-strand-systems-tint text-strand-systems'
                 }`}
               >
                 {starterDoneToday ? (
@@ -217,15 +231,15 @@ export function PupilLabStarterAndBugJournal({
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827]">
+                  <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary">
                     {starterOnly ? 'Quick 60-Second Warm-Up (Optional)' : '60-Second Lab Starter'}
                   </span>
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-amber-900">
-                    <Flame className="h-3 w-3 text-[#E04E32]" />
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.5 font-mono text-xs font-extrabold text-amber-900">
+                    <Flame className="h-3 w-3 text-strand-media" />
                     {currentStreak}d
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {starterDoneToday
                     ? 'Done today (+15 Points) ✓'
                     : `3 quick recall questions — tap Start when ready`}
@@ -238,8 +252,8 @@ export function PupilLabStarterAndBugJournal({
                 onClick={() => setActivePanel(starterOpen ? null : 'starter')}
                 className={`shrink-0 inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   starterDoneToday
-                    ? 'border border-[#0F8B6D]/40 bg-white text-[#0B6650] hover:bg-emerald-50'
-                    : 'bg-[#2554D4] text-white hover:bg-[#1A3DA0]'
+                    ? 'border border-strand-programming/40 bg-white text-strand-programming-deep hover:bg-emerald-50'
+                    : 'bg-strand-systems text-white hover:bg-strand-systems-deep'
                 }`}
               >
                 <Play className="h-3 w-3" />
@@ -252,7 +266,7 @@ export function PupilLabStarterAndBugJournal({
           <div
             className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 shadow-2xs ${
               openBugs.length > 0
-                ? 'border-[#E04E32]/40 bg-[#FFF5F2]'
+                ? 'border-strand-media/40 bg-[#FFF5F2]'
                 : 'border-slate-200 bg-white'
             }`}
           >
@@ -260,22 +274,22 @@ export function PupilLabStarterAndBugJournal({
               <span
                 className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                   openBugs.length > 0
-                    ? 'bg-[#E04E32] text-white'
-                    : 'bg-emerald-50 text-[#0F8B6D]'
+                    ? 'bg-strand-media text-white'
+                    : 'bg-emerald-50 text-strand-programming'
                 }`}
               >
                 <Bug className="h-4 w-4" />
               </span>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827]">
+                  <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary">
                     My Bug Journal
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-extrabold ${
+                    className={`rounded-full px-2 py-0.5 font-mono text-xs font-extrabold ${
                       openBugs.length > 0
-                        ? 'bg-[#E04E32]/15 text-[#9A2E1A]'
-                        : 'bg-emerald-100 text-[#0B6650]'
+                        ? 'bg-strand-media/15 text-[#9A2E1A]'
+                        : 'bg-emerald-100 text-strand-programming-deep'
                     }`}
                   >
                     {openBugs.length > 0
@@ -285,7 +299,7 @@ export function PupilLabStarterAndBugJournal({
                         : 'Clean Code!'}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {openBugs.length > 0
                     ? 'Fix missed questions for +20 Points!'
                     : 'Missed quiz questions appear here.'}
@@ -297,7 +311,7 @@ export function PupilLabStarterAndBugJournal({
               onClick={() => setActivePanel(journalOpen ? null : 'bugs')}
               className={`shrink-0 inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                 openBugs.length > 0
-                  ? 'bg-[#E04E32] text-white hover:bg-[#B83921]'
+                  ? 'bg-strand-media text-white hover:bg-[#B83921]'
                   : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -314,14 +328,14 @@ export function PupilLabStarterAndBugJournal({
         <div
           role="region"
           aria-label="60-Second Lab Starter"
-          className="rounded-2xl border-2 border-[#2554D4] bg-white p-4 sm:p-5 shadow-sm space-y-4"
+          className="rounded-2xl border-2 border-strand-systems bg-white p-4 sm:p-5 shadow-sm space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                 Spaced Retrieval Warm-Up · 3 Recall Questions
               </p>
-              <h3 className="font-display text-base font-extrabold text-[#111827]">
+              <h3 className="font-display text-base font-extrabold text-ink-primary">
                 60-Second Lab Starter
               </h3>
             </div>
@@ -330,8 +344,8 @@ export function PupilLabStarterAndBugJournal({
                 <span
                   className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 font-mono text-xs font-extrabold ${
                     starterSecondsLeft <= 15
-                      ? 'bg-[#FFE1DA] text-[#B2361F] animate-pulse'
-                      : 'bg-[#EEF3FF] text-[#1A3DA0]'
+                      ? 'bg-[#FFE1DA] text-strand-media-deep animate-pulse'
+                      : 'bg-strand-systems-tint text-strand-systems-deep'
                   }`}
                 >
                   <Clock className="h-3.5 w-3.5" />
@@ -350,13 +364,13 @@ export function PupilLabStarterAndBugJournal({
           </div>
 
           {starterFinished ? (
-            <div className="rounded-2xl border border-[#0F8B6D]/35 bg-[#ECFBF6] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="rounded-2xl border border-strand-programming/35 bg-strand-programming-tint p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0B6650]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-programming-deep">
                   <Sparkles className="h-4 w-4" />
                   Lab Starter Complete!
                 </div>
-                <p className="font-display text-lg font-extrabold text-[#111827]">
+                <p className="font-display text-lg font-extrabold text-ink-primary">
                   You scored {starterScore} / {starterQuestions.length} · Streak:{' '}
                   {db.settings.schedule.starterStreaksByStudent?.[student.code]?.streak ?? 1} day
                   {(db.settings.schedule.starterStreaksByStudent?.[student.code]?.streak ?? 1) === 1
@@ -384,7 +398,7 @@ export function PupilLabStarterAndBugJournal({
                 </span>
                 <span className="truncate max-w-[260px]">{currentStarterQ.sourceLabel}</span>
               </div>
-              <p className="font-display text-sm sm:text-base font-extrabold text-[#111827] break-words [overflow-wrap:anywhere]">
+              <p className="font-display text-sm sm:text-base font-extrabold text-ink-primary break-words [overflow-wrap:anywhere]">
                 {currentStarterQ.prompt}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -392,12 +406,12 @@ export function PupilLabStarterAndBugJournal({
                   const picked = starterChosen === idx;
                   const isCorrect = idx === currentStarterQ.correctIndex;
                   let cls =
-                    'border-slate-200 bg-[#F7F6F2] text-slate-900 hover:border-[#2554D4] hover:bg-[#EEF3FF]';
+                    'border-slate-200 bg-canvas text-slate-900 hover:border-strand-systems hover:bg-strand-systems-tint';
                   if (starterChosen !== null) {
                     if (isCorrect) {
-                      cls = 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650]';
+                      cls = 'border-strand-programming bg-strand-programming-tint text-strand-programming-deep';
                     } else if (picked) {
-                      cls = 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]';
+                      cls = 'border-strand-media bg-strand-media-tint text-strand-media-deep';
                     }
                   }
                   return (
@@ -431,14 +445,14 @@ export function PupilLabStarterAndBugJournal({
         <div
           role="region"
           aria-label="My Bug Journal"
-          className="rounded-2xl border-2 border-[#E04E32]/60 bg-white p-4 sm:p-5 shadow-sm space-y-3"
+          className="rounded-2xl border-2 border-strand-media/60 bg-white p-4 sm:p-5 shadow-sm space-y-3"
         >
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#E04E32]">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-strand-media">
                 Fix-It Notebook
               </p>
-              <h3 className="font-display text-base font-extrabold text-[#111827]">
+              <h3 className="font-display text-base font-extrabold text-ink-primary">
                 My Bug Journal ({openBugs.length} Open · {fixedBugsCount} Fixed)
               </h3>
             </div>
@@ -453,7 +467,7 @@ export function PupilLabStarterAndBugJournal({
           </div>
 
           {justFixedBanner && (
-            <div className="rounded-xl border border-[#0F8B6D] bg-[#ECFBF6] px-3.5 py-2 text-xs font-extrabold text-[#0B6650]">
+            <div className="rounded-xl border border-strand-programming bg-strand-programming-tint px-3.5 py-2 text-xs font-extrabold text-strand-programming-deep">
               ✓ {justFixedBanner}
             </div>
           )}
@@ -475,17 +489,17 @@ export function PupilLabStarterAndBugJournal({
                 return (
                   <div
                     key={bug.id}
-                    className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-2.5"
+                    className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-600 border border-slate-200">
+                      <span className="rounded-md bg-white px-2 py-0.5 text-xs font-extrabold text-slate-600 border border-slate-200">
                         {bug.lessonTitle}
                       </span>
-                      <span className="text-[11px] font-extrabold text-[#0F8B6D]">
+                      <span className="text-xs font-extrabold text-strand-programming">
                         Fix to earn +20 Points
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm font-extrabold text-[#111827] break-words [overflow-wrap:anywhere]">
+                    <p className="text-xs sm:text-sm font-extrabold text-ink-primary break-words [overflow-wrap:anywhere]">
                       {bug.questionPrompt}
                     </p>
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -496,8 +510,8 @@ export function PupilLabStarterAndBugJournal({
                           onClick={() => handleRetryBug(bug, idx)}
                           className={`min-h-[44px] w-full min-w-0 rounded-lg border px-3 py-2 text-left text-xs font-bold whitespace-normal break-words [overflow-wrap:anywhere] transition-colors ${
                             lastTry === idx && idx !== bug.correctIndex
-                              ? 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]'
-                              : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                              ? 'border-strand-media bg-strand-media-tint text-strand-media-deep'
+                              : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint'
                           }`}
                         >
                           {String.fromCharCode(65 + idx)}. {opt}
@@ -505,7 +519,7 @@ export function PupilLabStarterAndBugJournal({
                       ))}
                     </div>
                     {wrongTry && (
-                      <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-[11px] text-amber-950 break-words [overflow-wrap:anywhere]">
+                      <p className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs text-amber-950 break-words [overflow-wrap:anywhere]">
                         <strong>Hint:</strong> {bug.explanation}
                       </p>
                     )}

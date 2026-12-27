@@ -234,7 +234,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                   key={area.id}
                   className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-center"
                 >
-                  <p className="text-[11px] font-bold text-slate-600">{area.shortLabel}</p>
+                  <p className="text-xs font-bold text-slate-600">{area.shortLabel}</p>
                   <p className="font-display text-lg font-extrabold text-slate-900 tabular-nums mt-0.5">
                     {avg} <span className="text-xs font-semibold text-slate-400">/ 5</span>
                   </p>
@@ -270,7 +270,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                   key={area.id}
                   className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5"
                 >
-                  <p className="text-[11px] font-bold text-slate-700">{area.shortLabel}</p>
+                  <p className="text-xs font-bold text-slate-700">{area.shortLabel}</p>
                   <div className="flex gap-1">
                     {([1, 2, 3, 4, 5] as const).map((n) => (
                       <button
@@ -323,7 +323,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                       <span className="ml-2 text-slate-500">({entry.roleLabel})</span>
                     )}
                     {entry.supportRequest && (
-                      <p className="text-[11px] text-amber-800 mt-0.5">
+                      <p className="text-xs text-amber-800 mt-0.5">
                         CPD Request: {entry.supportRequest}
                       </p>
                     )}
@@ -332,7 +332,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                     {STAFF_CONFIDENCE_AREAS.map((area) => (
                       <span
                         key={area.id}
-                        className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700 tabular-nums"
+                        className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700 tabular-nums"
                       >
                         {area.shortLabel}: {entry.ratings?.[area.id] ?? '—'}/5
                       </span>
@@ -450,11 +450,11 @@ export function StaffCpdAndEdTechGovernancePanel({
                         ({e.hours}h)
                       </span>
                     </p>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       {e.staffName} · {e.provider} · {e.completedDate}
                     </p>
                     {e.impactNote && (
-                      <p className="text-[11px] text-emerald-800 mt-1">Impact: {e.impactNote}</p>
+                      <p className="text-xs text-emerald-800 mt-1">Impact: {e.impactNote}</p>
                     )}
                   </div>
                   <button
@@ -587,14 +587,14 @@ export function StaffCpdAndEdTechGovernancePanel({
                   <tr key={t.id} className="bg-white">
                     <td className="px-3 py-2.5">
                       <p className="font-extrabold text-slate-900">{t.toolName}</p>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-500">
                         {t.vendor} · {t.ageRating}
                       </p>
-                      <p className="text-[11px] text-slate-600 mt-0.5">{t.dataProcessingNote}</p>
+                      <p className="text-xs text-slate-600 mt-0.5">{t.dataProcessingNote}</p>
                     </td>
                     <td className="px-3 py-2.5">
                       <span
-                        className={`inline-block rounded-md px-2 py-0.5 text-[11px] font-extrabold uppercase ${
+                        className={`inline-block rounded-md px-2 py-0.5 text-xs font-extrabold uppercase ${
                           t.status === 'approved'
                             ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                             : t.status === 'restricted'
@@ -605,7 +605,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                         {t.status}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-[11px]">
+                    <td className="px-3 py-2.5 text-xs">
                       <div className="font-bold text-slate-800">
                         {t.gdprDpiaCompleted ? 'DPIA Checked' : 'DPIA Pending'}
                       </div>
@@ -613,7 +613,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                         {t.aiUsesPupilData ? 'Uses Pupil Data (Review)' : 'Zero Pupil PII'}
                       </div>
                     </td>
-                    <td className="px-3 py-2.5 font-mono text-[11px] text-slate-700">
+                    <td className="px-3 py-2.5 font-mono text-xs text-slate-700">
                       {t.nextReviewDate}
                     </td>
                     <td className="px-2 py-2.5 text-right">

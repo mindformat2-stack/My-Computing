@@ -66,10 +66,10 @@ export function FourStrandBar({
       aria-hidden="true"
       className={`grid grid-cols-4 gap-1 ${className}`}
     >
-      <span className={`${heightClass} rounded-full bg-[#2554D4]`} />
-      <span className={`${heightClass} rounded-full bg-[#E04E32]`} />
-      <span className={`${heightClass} rounded-full bg-[#0F8B6D]`} />
-      <span className={`${heightClass} rounded-full bg-[#D98A16]`} />
+      <span className={`${heightClass} rounded-full bg-strand-systems`} />
+      <span className={`${heightClass} rounded-full bg-strand-media`} />
+      <span className={`${heightClass} rounded-full bg-strand-programming`} />
+      <span className={`${heightClass} rounded-full bg-strand-data`} />
     </div>
   );
 }
@@ -154,18 +154,18 @@ export function EducatorAttribution({
       <FourStrandBar className={compact ? 'w-20' : 'w-28'} heightClass={compact ? 'h-[2.5px]' : 'h-[3px]'} />
       <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 min-w-0 max-w-full leading-snug">
         <span
-          className={`font-editorial italic font-semibold text-[#111827] break-words ${
+          className={`font-editorial italic font-semibold text-ink-primary break-words ${
             compact ? 'text-[15px]' : 'text-[19px]'
           }`}
         >
           {teacherName}
         </span>
-        <span className="text-[#475467]/50 shrink-0" aria-hidden="true">
+        <span className="text-ink-secondary/50 shrink-0" aria-hidden="true">
           ·
         </span>
         <span
-          className={`font-sans font-medium text-[#475467] break-words ${
-            compact ? 'text-[11px]' : 'text-xs'
+          className={`font-sans font-medium text-ink-secondary break-words ${
+            compact ? 'text-xs' : 'text-xs'
           }`}
         >
           {roleTitle}
@@ -179,38 +179,40 @@ interface SchoolBrandMarkProps {
   compact?: boolean;
   subtitle?: string;
   showTagline?: boolean;
+  emblemOnlyBelowSm?: boolean;
 }
 
 export function SchoolBrandMark({
   compact = false,
   subtitle,
   showTagline = true,
+  emblemOnlyBelowSm = false,
 }: SchoolBrandMarkProps) {
   return (
     <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 max-w-full">
       <LogicPrismLogo
         variant="emblem"
         size={compact ? 'sm' : 'md'}
-        className={compact ? 'h-10 w-10 sm:h-12 sm:w-12' : 'h-12 w-12 sm:h-14 sm:w-14'}
+        className={compact ? 'h-9 w-9 sm:h-11 sm:w-11' : 'h-12 w-12 sm:h-14 sm:w-14'}
       />
-      <div className="min-w-0">
+      <div className={`min-w-0 ${emblemOnlyBelowSm ? 'hidden sm:block' : ''}`}>
         <div className="flex items-baseline gap-2 whitespace-nowrap leading-tight">
-          <span className="font-display text-[15px] sm:text-[17px] font-extrabold tracking-tight text-[#111827]">
+          <span className="font-display text-[15px] sm:text-[17px] font-extrabold tracking-tight text-ink-primary">
             {SCHOOL_INFO.platformName}
           </span>
           {showTagline && (
             <>
-              <span className="hidden sm:inline text-[#475467]/45" aria-hidden="true">
+              <span className="hidden sm:inline text-ink-secondary/45" aria-hidden="true">
                 ·
               </span>
-              <span className="hidden sm:inline font-mono text-[10.5px] font-medium tracking-wide text-[#475467]">
+              <span className="hidden sm:inline font-mono text-xs font-medium tracking-wide text-ink-secondary">
                 {SCHOOL_INFO.tagline}
               </span>
             </>
           )}
         </div>
         {(subtitle ?? SCHOOL_INFO.schoolName) !== '' && (
-          <div className="text-[9.5px] sm:text-[11px] font-medium text-[#475467] truncate leading-tight tracking-[-0.01em]">
+          <div className="text-xs font-medium text-ink-secondary truncate leading-tight tracking-[-0.01em]">
             {subtitle ?? SCHOOL_INFO.schoolName}
           </div>
         )}

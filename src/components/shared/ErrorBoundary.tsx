@@ -65,21 +65,21 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="studio-card max-w-lg w-full p-8 text-center space-y-4">
             <div className="mx-auto flex items-center justify-center gap-3">
               <LogicPrismLogo size="sm" />
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-[#D98A16] border border-[#111827]/12">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-strand-data border border-ink-primary/12">
                 <AlertTriangle className="h-5 w-5" />
               </div>
             </div>
             <div>
-              <h1 className="font-display text-xl font-extrabold text-[#111827]">
+              <h1 className="font-display text-xl font-extrabold text-ink-primary">
                 {this.props.sectionLabel
                   ? `${this.props.sectionLabel} paused unexpectedly`
                   : `${SCHOOL_INFO.platformName} · ${SCHOOL_INFO.tagline}`}
               </h1>
-              <p className="mt-1 text-xs font-medium text-[#475467] whitespace-nowrap">
+              <p className="mt-1 text-xs font-medium text-ink-secondary whitespace-nowrap">
                 {SCHOOL_INFO.schoolName}
               </p>
             </div>
-            <p className="text-sm leading-relaxed text-[#475467]">{friendlyDetail}</p>
+            <p className="text-sm leading-relaxed text-ink-secondary">{friendlyDetail}</p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
               {this.props.inline && (
                 <button

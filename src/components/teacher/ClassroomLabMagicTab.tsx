@@ -283,7 +283,7 @@ export function ClassroomLabMagicTab({
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-[#0D1A3B]/80 to-slate-950/55" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold text-amber-300">
+              <p className="text-xs font-bold text-amber-300">
                 25-PC Computing Lab Suite · {SCHOOL_INFO.shortSchoolName}
               </p>
               <h1 className="mt-0.5 font-display text-lg sm:text-xl font-extrabold text-white leading-tight">
@@ -371,15 +371,15 @@ export function ClassroomLabMagicTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F7F6F2] p-0.5">
+            <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-canvas p-0.5">
               {YEAR_GROUPS.map((yg) => (
                 <button
                   key={yg}
                   type="button"
                   onClick={() => setSelectedYear(yg)}
-                  className={`rounded-lg px-2 py-1 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                  className={`rounded-lg px-2 py-1 text-xs font-bold whitespace-nowrap transition-colors ${
                     selectedYear === yg
-                      ? 'bg-[#2554D4] text-white shadow-2xs'
+                      ? 'bg-strand-systems text-white shadow-2xs'
                       : 'text-slate-700 hover:bg-white'
                   }`}
                 >
@@ -544,11 +544,11 @@ export function ClassroomLabMagicTab({
           )}
 
           {/* Front of Lab: Interactive Whiteboard + Teacher Desk */}
-          <div className="rounded-xl border-2 border-[#1A3DA0] bg-[#0D1A3B] px-4 py-2.5 text-center text-white">
+          <div className="rounded-xl border-2 border-strand-systems-deep bg-[#0D1A3B] px-4 py-2.5 text-center text-white">
             <p className="font-display text-sm font-extrabold tracking-wide">
               FRONT OF LAB · INTERACTIVE WHITEBOARD &amp; MR. MOHAMMED OMAR’S TEACHER DESK
             </p>
-            <p className="text-[11px] text-blue-200">
+            <p className="text-xs text-blue-200">
               Row A (PC-01 to PC-05) sits closest to the Teacher Desk for rapid guided support
             </p>
           </div>
@@ -566,15 +566,15 @@ export function ClassroomLabMagicTab({
                       const isSelected = swapFirstIdx === globalIdx;
 
                       const zoneBorder = isSelected
-                        ? 'border-[#1A3DA0] bg-[#DCE6FF] ring-2 ring-[#1A3DA0]'
+                        ? 'border-strand-systems-deep bg-[#DCE6FF] ring-2 ring-strand-systems-deep'
                         : st.needsHelp
-                          ? 'border-red-500 bg-[#FFF1EE]'
+                          ? 'border-red-500 bg-strand-media-tint'
                           : st.zone === 'support'
                             ? 'border-amber-400 bg-amber-50/70'
                             : st.zone === 'stretch'
                               ? 'border-emerald-400 bg-emerald-50/60'
                               : st.zone === 'mentor-pair'
-                                ? 'border-blue-300 bg-[#EEF3FF]/60'
+                                ? 'border-blue-300 bg-strand-systems-tint/60'
                                 : st.zone === 'spare'
                                   ? 'border-dashed border-slate-300 bg-slate-50/60'
                                   : 'border-slate-300 bg-white';
@@ -594,7 +594,7 @@ export function ClassroomLabMagicTab({
                           : st.status === 'amber'
                             ? 'text-amber-800'
                             : st.status === 'red'
-                              ? 'text-[#B2361F]'
+                              ? 'text-strand-media-deep'
                               : 'text-slate-500';
 
                       return (
@@ -605,18 +605,18 @@ export function ClassroomLabMagicTab({
                           className={`flex flex-col justify-between rounded-xl border-2 p-3 text-left transition-all hover:shadow-sm ${zoneBorder}`}
                         >
                           <div className="flex items-center justify-between gap-1">
-                            <span className="font-mono text-xs font-extrabold text-[#1A3DA0] tabular-nums">
+                            <span className="font-mono text-xs font-extrabold text-strand-systems-deep tabular-nums">
                               {st.label}
                             </span>
                             {st.needsHelp ? (
-                              <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold text-[#B2361F]">
+                              <span className="inline-flex items-center gap-0.5 text-xs font-extrabold text-strand-media-deep">
                                 <Hand className="h-3 w-3" />
                                 Help
                               </span>
                             ) : st.student ? (
-                              <span className={`text-[11px] font-bold ${ragCls}`}>{ragText}</span>
+                              <span className={`text-xs font-bold ${ragCls}`}>{ragText}</span>
                             ) : (
-                              <span className="text-[11px] font-semibold text-slate-400">Open</span>
+                              <span className="text-xs font-semibold text-slate-400">Open</span>
                             )}
                           </div>
 
@@ -624,7 +624,7 @@ export function ClassroomLabMagicTab({
                             <p className="truncate text-sm font-extrabold text-slate-900">
                               {st.student ? st.student.displayName : 'Spare PC'}
                             </p>
-                            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-600">
+                            <p className="mt-0.5 truncate text-xs font-medium text-slate-600">
                               {st.student ? st.zoneLabel : 'Teacher Demo / Spare'}
                             </p>
                           </div>
@@ -639,11 +639,11 @@ export function ClassroomLabMagicTab({
 
           {/* Overflow / Buddy Bench Notice if Class > 25 */}
           {labPlan.overflowPupils.length > 0 && (
-            <div className="rounded-xl border-2 border-blue-300 bg-[#EEF3FF] p-4">
-              <p className="text-xs font-extrabold text-[#1A3DA0]">
+            <div className="rounded-xl border-2 border-blue-300 bg-strand-systems-tint p-4">
+              <p className="text-xs font-extrabold text-strand-systems-deep">
                 Class has {classPupils.length} pupils — Buddy Bench / Shared PC Pairs ({labPlan.overflowPupils.length} extra):
               </p>
-              <p className="mt-1 text-sm font-medium text-[#1A3DA0]">
+              <p className="mt-1 text-sm font-medium text-strand-systems-deep">
                 {labPlan.overflowPupils.map((p) => p.displayName).join(' · ')}
               </p>
             </div>
@@ -689,7 +689,7 @@ export function ClassroomLabMagicTab({
           </div>
 
           {/* Big Whiteboard Winner Display */}
-          <div className="rounded-2xl border-2 border-[#1A3DA0] bg-gradient-to-br from-[#0D1A3B] via-[#1A3DA0] to-slate-900 p-8 sm:p-12 text-center text-white shadow-md">
+          <div className="rounded-2xl border-2 border-strand-systems-deep bg-gradient-to-br from-[#0D1A3B] via-strand-systems-deep to-slate-900 p-8 sm:p-12 text-center text-white shadow-md">
             <p className="text-xs font-bold tracking-widest text-amber-300 uppercase">
               {isSpinning
                 ? 'Choosing a Computing Star...'
@@ -756,7 +756,7 @@ export function ClassroomLabMagicTab({
       {/* ===================================================================== */}
       {subTab === 'celebration' && (
         <section className="space-y-6 no-print">
-          <div className="rounded-2xl border-2 border-[#1A3DA0] bg-gradient-to-r from-[#0D1A3B] via-[#1A3DA0] to-[#1A3DA0] p-6 text-white shadow-md">
+          <div className="rounded-2xl border-2 border-strand-systems-deep bg-gradient-to-r from-[#0D1A3B] via-strand-systems-deep to-strand-systems-deep p-6 text-white shadow-md">
             <p className="text-xs font-bold text-amber-300">
               {SCHOOL_INFO.schoolName} · Class {selectedClass} Weekly Spotlight
             </p>
@@ -835,7 +835,7 @@ export function ClassroomLabMagicTab({
 
             {/* Column 3: Top 5 Rank Leaders */}
             <div className="studio-card p-5 space-y-4">
-              <div className="flex items-center gap-2 text-[#1A3DA0]">
+              <div className="flex items-center gap-2 text-strand-systems-deep">
                 <Award className="h-5 w-5" />
                 <h3 className="font-display text-base font-extrabold text-slate-900">
                   Top 5 Computing Ranks
@@ -851,13 +851,13 @@ export function ClassroomLabMagicTab({
                       <p className="truncate font-bold text-slate-900">
                         {idx + 1}. {p.student.displayName}
                       </p>
-                      <p className="text-xs text-[#1A3DA0]">
+                      <p className="text-xs text-strand-systems-deep">
                         Lv {p.rank.level} · {p.rank.title}
                       </p>
                     </div>
                     <div className="text-right font-mono text-xs font-extrabold text-slate-900 tabular-nums">
                       <p>{p.xp} XP</p>
-                      <p className="text-[11px] text-amber-800">{p.unlockedBadgeCount} badges</p>
+                      <p className="text-xs text-amber-800">{p.unlockedBadgeCount} badges</p>
                     </div>
                   </div>
                 ))}

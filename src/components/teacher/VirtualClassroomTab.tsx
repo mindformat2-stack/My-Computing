@@ -328,7 +328,7 @@ export function VirtualClassroomTab() {
           ==================================================================== */}
       <section
         className={`${
-          session?.active ? 'house-card-green bg-[#ECFBF6]/30' : 'house-card-blue bg-white'
+          session?.active ? 'house-card-green bg-strand-programming-tint/30' : 'house-card-blue bg-white'
         } p-5 sm:p-6 space-y-4`}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -338,9 +338,9 @@ export function VirtualClassroomTab() {
               <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
               <div className="flex items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-extrabold uppercase tracking-wider ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider ${
                     session?.active
-                      ? 'bg-[#0F8B6D] text-white'
+                      ? 'bg-strand-programming text-white'
                       : 'bg-slate-200 text-slate-700'
                   }`}
                 >
@@ -348,10 +348,10 @@ export function VirtualClassroomTab() {
                   {session?.active ? 'Virtual Classroom LIVE' : 'Virtual Classroom Offline'}
                 </span>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-ink-primary">
                 Online Teaching &amp; Live Activity Pusher
               </h2>
-              <p className="text-xs sm:text-sm text-[#475467]">
+              <p className="text-xs sm:text-sm text-ink-secondary">
                 Teach remotely or in hybrid lab mode: broadcast a live whiteboard, link your Microsoft Teams call, push zero-install simulators &amp; visual aids, and run live assessments.
               </p>
             </div>
@@ -364,14 +364,14 @@ export function VirtualClassroomTab() {
                 [
                   { id: 'green', label: 'Lab', active: 'bg-emerald-600 text-white' },
                   { id: 'amber', label: 'Partner', active: 'bg-amber-500 text-white' },
-                  { id: 'red', label: 'Eyes on Board', active: 'bg-[#E04E32] text-white' },
+                  { id: 'red', label: 'Eyes on Board', active: 'bg-strand-media text-white' },
                 ] as const
               ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => dataService.updateScheduleSettings({ classroomFocusLight: opt.id })}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                     focusLight === opt.id ? opt.active : 'text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -385,8 +385,8 @@ export function VirtualClassroomTab() {
               onClick={handleToggleGoLive}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold shadow-sm transition-colors ${
                 session?.active
-                  ? 'bg-[#E04E32] text-white hover:bg-[#B2361F]'
-                  : 'bg-[#2554D4] text-white hover:bg-[#1B3FA8]'
+                  ? 'bg-strand-media text-white hover:bg-strand-media-deep'
+                  : 'bg-strand-systems text-white hover:bg-[#1B3FA8]'
               }`}
             >
               {session?.active ? (
@@ -525,7 +525,7 @@ export function VirtualClassroomTab() {
               />
             </div>
             {meetingUrlError && (
-              <p className="mt-1 text-[11px] font-bold text-[#B2361F]">{meetingUrlError}</p>
+              <p className="mt-1 text-xs font-bold text-strand-media-deep">{meetingUrlError}</p>
             )}
           </div>
         </div>
@@ -553,11 +553,11 @@ export function VirtualClassroomTab() {
           <section className="studio-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-                  <Send className="h-4 w-4 text-[#2554D4]" />
+                <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+                  <Send className="h-4 w-4 text-strand-systems" />
                   Push Activity, Simulator or Visual Aid to Students
                 </h3>
-                <p className="text-xs text-[#475467]">
+                <p className="text-xs text-ink-secondary">
                   Push any of the 24 unit simulators, slides, guides, or hardware diagrams directly to every pupil’s screen.
                 </p>
               </div>
@@ -569,7 +569,7 @@ export function VirtualClassroomTab() {
                       curr ? { ...curr, pushedActivity: null, updatedAt: new Date().toISOString() } : null
                     )
                   }
-                  className="text-xs font-bold text-[#B2361F] hover:underline"
+                  className="text-xs font-bold text-strand-media-deep hover:underline"
                 >
                   Clear Active Push
                 </button>
@@ -642,7 +642,7 @@ export function VirtualClassroomTab() {
               <button
                 type="button"
                 onClick={() => handlePushActivity('simulator')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#1B3FA8]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white hover:bg-[#1B3FA8]"
               >
                 <Cpu className="h-3.5 w-3.5 shrink-0" />
                 Push Simulator
@@ -674,7 +674,7 @@ export function VirtualClassroomTab() {
               <button
                 type="button"
                 onClick={() => handlePushActivity('visual-aid')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#2554D4]/40 bg-[#EEF3FF] px-3 py-2 text-xs font-extrabold text-[#1A3DA0] hover:bg-[#2554D4]/15"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-strand-systems/40 bg-strand-systems-tint px-3 py-2 text-xs font-extrabold text-strand-systems-deep hover:bg-strand-systems/15"
               >
                 <Eye className="h-3.5 w-3.5 shrink-0" />
                 Push Visual Aid
@@ -682,7 +682,7 @@ export function VirtualClassroomTab() {
               <button
                 type="button"
                 onClick={() => handlePushActivity('studio')}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-[#FFF1EE] px-3 py-2 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFE1DA]"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-2 text-xs font-extrabold text-strand-media-deep hover:bg-[#FFE1DA]"
               >
                 <Palette className="h-3.5 w-3.5 shrink-0" />
                 Push Studio
@@ -691,7 +691,7 @@ export function VirtualClassroomTab() {
 
             {session?.pushedActivity && (
               <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5 text-xs">
-                <div className="font-mono text-[10px] font-extrabold uppercase text-[#2554D4]">
+                <div className="font-mono text-xs font-extrabold uppercase text-strand-systems">
                   Currently Pushed to Pupils ({session.pushedActivity.kind})
                 </div>
                 <div className="mt-0.5 font-extrabold text-slate-900">{session.pushedActivity.title}</div>
@@ -703,8 +703,8 @@ export function VirtualClassroomTab() {
           {/* Live Teaching Whiteboard & Step Checklist */}
           <section className="studio-card p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-                <Layers className="h-4 w-4 text-[#0F8B6D]" />
+              <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+                <Layers className="h-4 w-4 text-strand-programming" />
                 Live Whiteboard Note &amp; Step Checklist
               </h3>
               <button
@@ -729,7 +729,7 @@ export function VirtualClassroomTab() {
               {checklistDraft.map((step, idx) => (
                 <div
                   key={`${step}-${idx}`}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F7F6F2] px-3 py-1.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-canvas px-3 py-1.5 text-xs"
                 >
                   <span className="font-semibold text-slate-800">
                     {idx + 1}. {step}
@@ -737,7 +737,7 @@ export function VirtualClassroomTab() {
                   <button
                     type="button"
                     onClick={() => setChecklistDraft((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-slate-400 hover:text-[#E04E32]"
+                    className="text-slate-400 hover:text-strand-media"
                     aria-label="Remove whiteboard step"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -789,14 +789,14 @@ export function VirtualClassroomTab() {
           {/* Push Live Assessment Question & Real-Time Bar Chart */}
           <section className="studio-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-                <BarChart3 className="h-4 w-4 text-[#D98A16]" />
+              <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-strand-data" />
                 Push Live Assessment / Quick Poll
               </h3>
               <button
                 type="button"
                 onClick={handlePullLessonQuestion}
-                className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100"
+                className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
               >
                 Pull from Selected Lesson
               </button>
@@ -817,7 +817,7 @@ export function VirtualClassroomTab() {
                       type="button"
                       onClick={() => setPollCorrectIdx(pollCorrectIdx === idx ? null : idx)}
                       title="Mark as correct answer (optional for graded check)"
-                      className={`h-7 w-7 rounded-lg border font-mono text-[11px] font-extrabold shrink-0 ${
+                      className={`h-7 w-7 rounded-lg border font-mono text-xs font-extrabold shrink-0 ${
                         pollCorrectIdx === idx
                           ? 'border-emerald-600 bg-emerald-600 text-white'
                           : 'border-slate-300 bg-slate-50 text-slate-500'
@@ -884,7 +884,7 @@ export function VirtualClassroomTab() {
                           : curr
                       )
                     }
-                    className="rounded-md bg-white border border-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-amber-900"
+                    className="rounded-md bg-white border border-amber-300 px-2 py-0.5 text-xs font-extrabold text-amber-900"
                   >
                     {session.livePoll.closed ? 'Reopen Voting' : 'Lock Answers'}
                   </button>
@@ -900,7 +900,7 @@ export function VirtualClassroomTab() {
                     const isCorrect = session.livePoll?.correctIndex === idx;
                     return (
                       <div key={`${opt}-${idx}`} className="space-y-0.5">
-                        <div className="flex justify-between text-[11px] font-bold">
+                        <div className="flex justify-between text-xs font-bold">
                           <span className={isCorrect ? 'text-emerald-800' : 'text-slate-700'}>
                             {String.fromCharCode(65 + idx)}. {opt} {isCorrect ? '✓' : ''}
                           </span>
@@ -911,7 +911,7 @@ export function VirtualClassroomTab() {
                         <div className="h-2.5 w-full rounded-full bg-white border border-slate-200 overflow-hidden">
                           <div
                             className={`h-full rounded-full transition-all ${
-                              isCorrect ? 'bg-emerald-500' : 'bg-[#2554D4]'
+                              isCorrect ? 'bg-emerald-500' : 'bg-strand-systems'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
@@ -927,22 +927,22 @@ export function VirtualClassroomTab() {
           {/* Live Online Pupil Pulse Roster */}
           <section className="studio-card p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#0F8B6D]" />
+              <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+                <Users className="h-4 w-4 text-strand-programming" />
                 Live Pupil Check-In Pulse
               </h3>
-              <div className="flex items-center gap-1.5 font-mono text-[11px] font-extrabold">
+              <div className="flex items-center gap-1.5 font-mono text-xs font-extrabold">
                 <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-800">
                   ✓ {readyCount} Ready
                 </span>
-                <span className="rounded-md bg-[#FFE1DA] px-2 py-0.5 text-[#B2361F]">
+                <span className="rounded-md bg-[#FFE1DA] px-2 py-0.5 text-strand-media-deep">
                   ✋ {hintCount} Hint
                 </span>
               </div>
             </div>
 
             {pupilStatuses.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-[#F7F6F2] p-4 text-xs text-slate-600">
+              <p className="rounded-xl border border-dashed border-slate-300 bg-canvas p-4 text-xs text-slate-600">
                 When pupils are signed in during a live Virtual Classroom session, their <strong>I’m Ready ✓</strong> and <strong>Need a Hint ✋</strong> pulses appear here instantly!
               </p>
             ) : (
@@ -952,7 +952,7 @@ export function VirtualClassroomTab() {
                     key={ps.studentCode}
                     className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
                       ps.status === 'needs-hint'
-                        ? 'border-red-300 bg-[#FFF1EE]'
+                        ? 'border-red-300 bg-strand-media-tint'
                         : ps.status === 'ready'
                           ? 'border-emerald-200 bg-emerald-50/60'
                           : 'border-slate-200 bg-white'
@@ -960,14 +960,14 @@ export function VirtualClassroomTab() {
                   >
                     <div>
                       <span className="font-bold text-slate-900">{ps.displayName}</span>
-                      <span className="ml-1.5 font-mono text-[10px] text-slate-500">
+                      <span className="ml-1.5 font-mono text-xs text-slate-500">
                         {ps.className}
                       </span>
                     </div>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-extrabold ${
+                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-xs font-extrabold ${
                         ps.status === 'needs-hint'
-                          ? 'bg-[#E04E32] text-white'
+                          ? 'bg-strand-media text-white'
                           : ps.status === 'ready'
                             ? 'bg-emerald-600 text-white'
                             : 'bg-slate-200 text-slate-700'

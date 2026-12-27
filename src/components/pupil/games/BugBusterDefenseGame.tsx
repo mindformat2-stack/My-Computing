@@ -2,9 +2,9 @@ import {
   AlertTriangle,
   ArrowLeft,
   Bug,
-  Coins,
   Crosshair,
   HeartPulse,
+  Pause,
   Play,
   RotateCcw,
   Shield,
@@ -21,7 +21,6 @@ import type { AbilityTier, PupilGamificationState, Student } from '../../../type
 import {
   BUG_BUSTER_ARENA_BG,
   BUG_BUSTER_GLITCH_BUG,
-  BUG_BUSTER_TURRET_FIGURE,
   GAME_WORLD_CROPS,
 } from '../../../utils/aaaGameAssets';
 import {
@@ -32,6 +31,58 @@ import {
 import { magicSoundFx } from '../../../utils/magicSoundFx';
 import { CelebrationBurst } from '../../shared/MotionPrimitives';
 import { CinematicVfxCanvas } from '../CinematicVfxCanvas';
+import {
+  FloatingScorePopups,
+  GameOverlayCard,
+  GameTelemetryBar,
+  type ScorePopupItem,
+} from './GameTelemetryBar';
+
+function TurretSpriteSvg({
+  kind,
+  level,
+  hitFlash,
+}: {
+  kind: 'laser' | 'firewall';
+  level: number;
+  hitFlash?: boolean;
+}) {
+  const isPiercer = kind === 'firewall';
+  const primary = hitFlash ? '#FB7185' : isPiercer ? '#38BDF8' : '#34D399';
+  const deep = isPiercer ? '#1E3A8A' : '#065F46';
+  return (
+    <svg viewBox="0 0 64 64" className="h-11 w-11 shrink-0 drop-shadow-[0_0_10px_rgba(56,189,248,0.55)]" aria-hidden="true">
+      {/* Base octagonal turret mount */}
+      <polygon
+        points="16,14 42,14 48,22 48,42 42,50 16,50 10,42 10,22"
+        fill={deep}
+        stroke={primary}
+        strokeWidth="2.5"
+      />
+      {/* Twin Plasma or Shield-Piercer barrels */}
+      {isPiercer ? (
+        <>
+          <rect x="38" y="21" width="21" height="6" rx="2.5" fill={primary} />
+          <rect x="38" y="37" width="21" height="6" rx="2.5" fill={primary} />
+          <rect x="44" y="28" width="17" height="8" rx="3" fill="#E0F2FE" />
+        </>
+      ) : (
+        <>
+          <rect x="38" y="25" width="23" height="14" rx="4" fill={primary} />
+          <rect x="44" y="29" width="16" height="6" rx="2" fill="#ECFDF5" />
+        </>
+      )}
+      {/* Reactor core dome */}
+      <circle cx="28" cy="32" r="11" fill="#060B18" stroke={primary} strokeWidth="2.4" />
+      <circle cx="28" cy="32" r="5.5" fill={primary} />
+      <circle cx="28" cy="32" r="2.2" fill="#FFFFFF" />
+      {/* Level pips */}
+      {Array.from({ length: Math.min(3, level) }).map((_, i) => (
+        <circle key={i} cx={20 + i * 8} cy="19" r="2" fill="#FDE047" />
+      ))}
+    </svg>
+  );
+}
 
 type CyberFlyTier = 'scout' | 'volt' | 'armour' | 'boss';
 
@@ -183,8 +234,8 @@ const CYBER_FLY_TYPES: Record<CyberFlyTier, CyberFlyConfig> = {
     imgFilter: 'hue-rotate(-18deg) saturate(2.2) contrast(1.15)',
     wingColor: '#FB7185',
     boltColor: '#F43F5E',
-    hpBarClass: 'from-[#E04E32] via-amber-400 to-amber-300',
-    badgeClass: 'bg-[#E04E32] text-white',
+    hpBarClass: 'from-strand-media via-amber-400 to-amber-300',
+    badgeClass: 'bg-strand-media text-white',
     attackStyleLabel: 'Overload Beam (-34 HP) · -3 Core Breach!',
   },
 };
@@ -212,13 +263,13 @@ function getWaveStageInfo(wave: number): {
     return {
       label: 'Wave 3 · Hard',
       tier: 'core',
-      badgeClass: 'border-blue-300 bg-[#2554D4]/30 text-blue-100',
+      badgeClass: 'border-blue-300 bg-strand-systems/30 text-blue-100',
     };
   }
   return {
     label: `Wave ${wave} · Expert`,
     tier: 'stretch',
-    badgeClass: 'border-red-400 bg-[#E04E32]/30 text-red-100',
+    badgeClass: 'border-red-400 bg-strand-media/30 text-red-100',
   };
 }
 
@@ -257,11 +308,19 @@ export function BugBusterDefenseGame({
   const [bugsZapped, setBugsZapped] = useState(0);
   const [turretsLost, setTurretsLost] = useState(0);
   const [score, setScore] = useState(0);
+  const [popups, setPopups] = useState<ScorePopupItem[]>([]);
+  const popupIdRef = useRef(1);
+  const pushPopup = (text: string, x: number, y: number, tone: ScorePopupItem['tone'] = 'emerald') => {
+    const id = popupIdRef.current++;
+    setPopups((prev) => [...prev.slice(-5), { id, text, x, y, tone }]);
+    window.setTimeout(() => {
+      setPopups((prev) => prev.filter((item) => item.id !== id));
+    }, 850);
+  };
   const [bestScore, setBestScore] = useState(() => {
     const saved = gamification.gameHighScores?.bugBuster ?? 0;
     return saved > 0 ? saved : 0;
   });
-  const [coinsEarned, setCoinsEarned] = useState(0);
   const [selectedKind, setSelectedKind] = useState<'laser' | 'firewall'>('laser');
   const [towers, setTowers] = useState<Tower[]>([
     { id: 1, lane: 1, col: 0, level: 1, kind: 'laser', hp: 75, maxHp: 75 },
@@ -353,7 +412,6 @@ export function BugBusterDefenseGame({
     setBugsZapped(0);
     setTurretsLost(0);
     setScore(0);
-    setCoinsEarned(0);
     setBreachAlert(null);
     setGameOver(false);
     setRunning(true);
@@ -556,7 +614,6 @@ export function BugBusterDefenseGame({
           return updated;
         });
         setScore((s) => s + scoreThisTick);
-        setCoinsEarned((c) => c + coinsThisTick);
         setEnergy((e) => Math.min(180, e + killedThisTick * 5));
         dataService.recordGamifiedCorrectAnswer(student.code, {
           bonusCoins: coinsThisTick,
@@ -682,7 +739,6 @@ export function BugBusterDefenseGame({
       magicSoundFx.playVictoryFanfare();
       setEnergy((e) => Math.min(180, e + 45));
       setScore((s) => s + 30);
-      setCoinsEarned((c) => c + 15);
       // Bonus: Restore +15 HP to all surviving turrets!
       setTowers((prev) => {
         const healed = prev.map((t) => ({ ...t, hp: Math.min(t.maxHp, t.hp + 15) }));
@@ -750,7 +806,6 @@ export function BugBusterDefenseGame({
         return ns;
       });
       setEnergy((e) => Math.min(180, e + 6));
-      setCoinsEarned((c) => c + cfg.coinValue);
       setStatusBanner(`Direct Blast! ${cfg.name} destroyed (+${bonus} pts, +6 Energy)`);
       magicSoundFx.playComboRise(Math.min(8, nextCombo));
     } else {
@@ -781,7 +836,6 @@ export function BugBusterDefenseGame({
         defeated++;
         const cfg = CYBER_FLY_TYPES[b.flyTier];
         setScore((s) => s + cfg.scoreValue);
-        setCoinsEarned((c) => c + cfg.coinValue);
       } else {
         survivors.push({ ...b, hp: hpAfter, x: Math.min(95, b.x + 14), shieldFlashing: true });
       }
@@ -797,6 +851,19 @@ export function BugBusterDefenseGame({
 
   useEffect(() => {
     const onSpace = (e: KeyboardEvent) => {
+      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !gameOver && !quizOpen && (running || bugs.length > 0)) {
+        e.preventDefault();
+        setRunning((r) => !r);
+        return;
+      }
+      if (e.key === '1' && !quizOpen) {
+        setSelectedKind('laser');
+        return;
+      }
+      if (e.key === '2' && !quizOpen) {
+        setSelectedKind('firewall');
+        return;
+      }
       if (e.code === 'Space' && running && !gameOver && !quizOpen) {
         e.preventDefault();
         triggerEmpWave();
@@ -820,16 +887,16 @@ export function BugBusterDefenseGame({
           referrerPolicy="no-referrer"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/94 via-slate-950/82 to-[#0B6650]/75" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/94 via-slate-950/82 to-strand-programming-deep/75" />
         <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-white">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={onBack}
-              className="aaa-bevel-btn aaa-btn-green px-3.5 py-2 text-xs shrink-0"
+              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>Game Hub</span>
+              <span>Hub</span>
             </button>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -837,30 +904,46 @@ export function BugBusterDefenseGame({
                   Bug Buster Defence · Cyber Fortress
                 </h2>
                 <span
-                  className={`rounded-lg border px-2.5 py-0.5 font-mono text-[11px] font-extrabold ${stageInfo.badgeClass}`}
+                  className={`pointer-events-none select-none rounded-lg border px-2 py-0.5 font-mono text-xs font-extrabold ${stageInfo.badgeClass}`}
                 >
                   {stageInfo.label}
                 </span>
               </div>
               <p className="text-xs font-semibold text-emerald-200">
-                Cyber-flies shoot EMP bolts at your turrets and breach your Reactor Core — defend, repair, and recharge!
+                Tap cyber-flies to zap, deploy turrets (Keys 1 &amp; 2), trigger EMP (Space), or press P to pause.
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[#0F8B6D]/70 bg-slate-950/85 px-3 py-1.5 text-emerald-200">
-              <Trophy className="h-3.5 w-3.5 text-[#D98A16]" />
-              Score {score} (Best {bestScore})
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[#2554D4]/65 bg-slate-950/85 px-3 py-1.5 text-blue-100">
-              <Star className="h-3.5 w-3.5 text-[#D98A16] fill-[#D98A16]" />
-              Total {mainTotalScore}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-[#D98A16]/65 bg-slate-950/80 px-2.5 py-1.5 text-amber-200">
-              <Coins className="h-3.5 w-3.5 text-[#D98A16]" />+{coinsEarned}
-            </span>
-          </div>
+          <GameTelemetryBar
+            compact
+            items={[
+              {
+                label: 'Score',
+                value: score,
+                tone: 'emerald',
+                icon: <Trophy className="h-3.5 w-3.5 text-amber-300" />,
+              },
+              {
+                label: 'Best',
+                value: bestScore,
+                tone: 'amber',
+              },
+              {
+                label: 'Energy',
+                value: `${energy}⚡`,
+                tone: 'amber',
+                icon: <Zap className="h-3.5 w-3.5 text-amber-300" />,
+              },
+              {
+                label: 'Total',
+                value: mainTotalScore,
+                tone: 'blue',
+                icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+                hideBelowSm: true,
+              },
+            ]}
+          />
         </div>
       </section>
 
@@ -869,15 +952,15 @@ export function BugBusterDefenseGame({
         {/* Tactical Status + Controls Strip */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
           {/* Reactor Core Health Bar */}
-          <div className="lg:col-span-4 rounded-2xl border border-[#0F8B6D]/45 bg-slate-900/90 p-3 space-y-1.5">
+          <div className="lg:col-span-4 rounded-2xl border border-strand-programming/45 bg-slate-900/90 p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs font-extrabold">
               <span className="inline-flex items-center gap-1.5 text-emerald-200">
-                <HeartPulse className={`h-4 w-4 ${coreHp <= 2 ? 'text-[#E04E32] animate-pulse' : 'text-[#0F8B6D]'}`} />
+                <HeartPulse className={`h-4 w-4 ${coreHp <= 2 ? 'text-strand-media animate-pulse' : 'text-strand-programming'}`} />
                 Reactor Core Shield
               </span>
               <span
-                className={`font-mono ${
-                  coreHp <= 2 ? 'text-red-400' : coreHp <= 4 ? 'text-amber-300' : 'text-emerald-300'
+                className={`font-mono tabular-nums ${
+                  coreHp <= 2 ? 'text-rose-400' : coreHp <= 4 ? 'text-amber-300' : 'text-emerald-300'
                 }`}
               >
                 {coreHp}/{maxCoreHp} ({corePct}%)
@@ -887,7 +970,7 @@ export function BugBusterDefenseGame({
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   coreHp <= 2
-                    ? 'bg-gradient-to-r from-[#E04E32] to-red-400'
+                    ? 'bg-gradient-to-r from-strand-media to-rose-400'
                     : coreHp <= 4
                       ? 'bg-gradient-to-r from-amber-500 to-yellow-300'
                       : 'bg-gradient-to-r from-emerald-500 to-emerald-400'
@@ -900,35 +983,30 @@ export function BugBusterDefenseGame({
           {/* Turret Build Selector + Energy Recharge */}
           <div className="lg:col-span-8 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#D98A16] bg-slate-900 px-3 py-2 font-mono text-xs font-black text-amber-300 shadow-xs">
-                <Zap className="h-4 w-4 text-[#D98A16]" />
-                {energy} Energy
-              </span>
-
               <button
                 type="button"
                 onClick={() => setSelectedKind('laser')}
-                className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-all ${
+                className={`studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                   selectedKind === 'laser'
-                    ? 'border-[#0F8B6D] bg-[#0B6650] text-white shadow-[0_0_16px_rgba(15,139,109,0.45)]'
+                    ? 'border-strand-programming bg-strand-programming-deep text-white shadow-[0_0_16px_rgba(15,139,109,0.45)]'
                     : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-emerald-400'
                 }`}
               >
                 <Crosshair className="h-3.5 w-3.5 text-emerald-300" />
-                Plasma Laser (30⚡)
+                1. Plasma Laser (30⚡)
               </button>
 
               <button
                 type="button"
                 onClick={() => setSelectedKind('firewall')}
-                className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-all ${
+                className={`studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                   selectedKind === 'firewall'
-                    ? 'border-[#2554D4] bg-[#1A3DA0] text-white shadow-[0_0_16px_rgba(37,84,212,0.45)]'
-                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-blue-400'
+                    ? 'border-strand-systems bg-strand-systems-deep text-white shadow-[0_0_16px_rgba(37,84,212,0.45)]'
+                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-sky-400'
                 }`}
               >
-                <Shield className="h-3.5 w-3.5 text-blue-300" />
-                Shield Piercer (35⚡)
+                <Shield className="h-3.5 w-3.5 text-sky-300" />
+                2. Shield Piercer (35⚡)
               </button>
             </div>
 
@@ -937,7 +1015,7 @@ export function BugBusterDefenseGame({
                 type="button"
                 disabled={!running || gameOver || empCooldown > 0}
                 onClick={triggerEmpWave}
-                className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#2554D4] bg-[#1A3DA0] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#2554D4] disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-300 disabled:opacity-80"
+                className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-systems bg-strand-systems-deep px-3 text-xs font-extrabold text-white hover:bg-strand-systems disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-300 disabled:opacity-80"
                 title="Fire EMP Wave (Spacebar) to stun & push back all bugs"
               >
                 <Zap className="h-3.5 w-3.5 text-amber-300" />
@@ -947,16 +1025,16 @@ export function BugBusterDefenseGame({
                 type="button"
                 disabled={gameOver}
                 onClick={openEnergyQuiz}
-                className="aaa-bevel-btn aaa-btn-gold px-3.5 py-2 text-xs"
+                className="aaa-bevel-btn aaa-btn-gold studio-btn-sm px-3.5 text-xs"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Recharge +45⚡ &amp; Heal</span>
               </button>
-              {!running && !gameOver ? (
+              {!running && !gameOver && bugs.length === 0 ? (
                 <button
                   type="button"
                   onClick={resetBattle}
-                  className="aaa-bevel-btn aaa-btn-green px-4 py-2 text-xs"
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-sm px-4 text-xs"
                 >
                   <Play className="h-3.5 w-3.5" />
                   <span>Start Defence</span>
@@ -966,9 +1044,10 @@ export function BugBusterDefenseGame({
                   type="button"
                   onClick={() => setRunning((r) => !r)}
                   disabled={gameOver}
-                  className="rounded-xl border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-extrabold text-slate-200 hover:bg-slate-700"
+                  className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3 text-xs font-extrabold text-slate-200 hover:bg-slate-700"
                 >
-                  {running ? 'Pause' : 'Resume'}
+                  {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{running ? 'Pause' : 'Resume'}</span>
                 </button>
               )}
             </div>
@@ -979,7 +1058,7 @@ export function BugBusterDefenseGame({
         <div
           className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
             breachAlert
-              ? 'border-red-500 bg-[#E04E32]/30 text-red-100 animate-pulse'
+              ? 'border-red-500 bg-strand-media/30 text-red-100 animate-pulse'
               : 'border-emerald-500/30 bg-slate-900/80 text-emerald-100'
           }`}
         >
@@ -991,7 +1070,7 @@ export function BugBusterDefenseGame({
             )}
             <span>{breachAlert || statusBanner}</span>
           </span>
-          <span className="font-mono text-[11px] text-slate-400">
+          <span className="font-mono text-xs text-slate-400">
             Zapped: {bugsZapped} · Turrets Lost: {turretsLost}
           </span>
         </div>
@@ -1022,7 +1101,7 @@ export function BugBusterDefenseGame({
 
           {/* Red Breach Flash Overlay */}
           {breachAlert && (
-            <div className="pointer-events-none absolute inset-0 z-20 bg-[#E04E32]/25 ring-4 ring-inset ring-red-500 animate-pulse" />
+            <div className="pointer-events-none absolute inset-0 z-20 bg-strand-media/25 ring-4 ring-inset ring-red-500 animate-pulse" />
           )}
 
           {/* Live Particle Impact Engine */}
@@ -1032,13 +1111,14 @@ export function BugBusterDefenseGame({
             colors={['#38BDF8', '#34D399', '#FBBF24', '#F43F5E']}
             className="absolute inset-0 z-20"
           />
+          <FloatingScorePopups popups={popups} />
 
           {/* Left Reactor Core Energy Barrier */}
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-8 border-r-2 flex flex-col items-center justify-center ${
               coreHp <= 2
-                ? 'border-red-400 bg-gradient-to-r from-[#E04E32]/55 to-transparent'
+                ? 'border-red-400 bg-gradient-to-r from-strand-media/55 to-transparent'
                 : 'border-emerald-400 bg-gradient-to-r from-emerald-500/35 to-transparent'
             }`}
           >
@@ -1078,7 +1158,7 @@ export function BugBusterDefenseGame({
                         className={`group absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-20 w-16 sm:w-20 flex-col items-center justify-center rounded-2xl border-2 transition-all ${
                           tower
                             ? tower.hitFlash
-                              ? 'border-red-400 bg-[#E04E32]/35 shadow-[0_0_22px_rgba(224,78,50,0.85)] scale-95'
+                              ? 'border-red-400 bg-strand-media/35 shadow-[0_0_22px_rgba(224,78,50,0.85)] scale-95'
                               : tower.kind === 'firewall'
                                 ? 'border-emerald-400 bg-emerald-950/80 shadow-[0_0_16px_rgba(15,139,109,0.45)]'
                                 : 'border-emerald-400 bg-blue-950/80 shadow-[0_0_16px_rgba(37,84,212,0.45)]'
@@ -1087,13 +1167,10 @@ export function BugBusterDefenseGame({
                       >
                         {tower ? (
                           <>
-                            <img
-                              src={BUG_BUSTER_TURRET_FIGURE}
-                              alt={tower.kind}
-                              referrerPolicy="no-referrer"
-                              className={`h-11 w-11 object-contain drop-shadow ${
-                                tower.kind === 'firewall' ? 'hue-rotate-[125deg]' : ''
-                              }`}
+                            <TurretSpriteSvg
+                              kind={tower.kind}
+                              level={tower.level}
+                              hitFlash={tower.hitFlash}
                             />
                             <span className="font-mono text-[9px] font-black text-white leading-none">
                               Lv{tower.level} · {hpPct}%
@@ -1102,7 +1179,7 @@ export function BugBusterDefenseGame({
                               <div
                                 className={`h-full rounded-full transition-all ${
                                   hpPct <= 35
-                                    ? 'bg-[#E04E32]'
+                                    ? 'bg-strand-media'
                                     : hpPct <= 65
                                       ? 'bg-amber-400'
                                       : 'bg-emerald-400'
@@ -1112,7 +1189,7 @@ export function BugBusterDefenseGame({
                             </div>
                           </>
                         ) : (
-                          <span className="font-mono text-[9.5px] font-bold text-emerald-200/70 group-hover:text-white text-center leading-tight px-1">
+                          <span className="font-mono text-xs font-bold text-emerald-200/70 group-hover:text-white text-center leading-tight px-1">
                             + Deploy
                           </span>
                         )}
@@ -1156,7 +1233,10 @@ export function BugBusterDefenseGame({
                       <button
                         key={bug.id}
                         type="button"
-                        onClick={() => handleManualZapBug(bug.id)}
+                        onClick={() => {
+                          handleManualZapBug(bug.id);
+                          pushPopup('ZAP!', Math.max(12, Math.min(90, bug.x)), lane === 0 ? 18 : lane === 1 ? 50 : 82, 'amber');
+                        }}
                         style={{
                           left: `${Math.max(4, Math.min(95, bug.x))}%`,
                           transition: 'left 290ms linear',
@@ -1165,7 +1245,7 @@ export function BugBusterDefenseGame({
                         className="pointer-events-auto cursor-crosshair absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center active:scale-90 focus:outline-none z-20"
                       >
                         <span
-                          className={`mb-0.5 rounded px-1.5 py-0.5 font-mono text-[8.5px] font-black uppercase shadow ${cfg.badgeClass}`}
+                          className={`mb-0.5 rounded px-1.5 py-0.5 font-mono text-xs font-black uppercase shadow ${cfg.badgeClass}`}
                         >
                           {cfg.difficultyLabel} · {cfg.resistLabel}
                         </span>
@@ -1201,83 +1281,81 @@ export function BugBusterDefenseGame({
 
           {/* Start Overlay */}
           {!running && !gameOver && bugs.length === 0 && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/72 p-4 backdrop-blur-xs">
-              <div className="max-w-md rounded-3xl border-2 border-emerald-400 bg-slate-900/95 p-6 text-center space-y-4 shadow-2xl">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-300">
-                  <Bug className="h-8 w-8" />
-                </div>
-                <h3 className="font-display text-2xl font-black text-white">
-                  Defend the Cyber Fortress!
-                </h3>
-                <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed">
-                  Click glowing pads to deploy turrets. Watch out: cyber-flies shoot EMP bolts to destroy your turrets! Click damaged turrets to repair/upgrade, and answer Computing questions to recharge Energy.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetBattle}
-                  className="aaa-bevel-btn aaa-btn-green w-full py-3 text-sm"
-                >
-                  <Play className="h-4 w-4" />
-                  <span>Launch Wave 1 Defence!</span>
-                </button>
-              </div>
-            </div>
+            <GameOverlayCard
+              eyebrow="Mission Briefing"
+              title="Defend the Cyber Fortress!"
+              description="Click glowing pads to deploy turrets (Keys 1 & 2), tap bugs directly to blast them, press Space for EMP, and answer Computing questions to recharge Energy."
+              accent="emerald"
+              icon={<Bug className="h-8 w-8 text-emerald-300" />}
+            >
+              <button
+                type="button"
+                onClick={resetBattle}
+                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+              >
+                <Play className="h-4 w-4" />
+                <span>Launch Wave 1 Defence!</span>
+              </button>
+            </GameOverlayCard>
+          )}
+
+          {/* Pause Overlay */}
+          {!running && !gameOver && bugs.length > 0 && !quizOpen && (
+            <GameOverlayCard
+              eyebrow="Game Paused"
+              title="Fortress Defences Holding"
+              description="Press P, Esc, or Resume Defence to continue fighting off incoming cyber-flies."
+              accent="amber"
+              icon={<Pause className="h-8 w-8 text-amber-300" />}
+            >
+              <button
+                type="button"
+                onClick={() => setRunning(true)}
+                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+              >
+                <Play className="h-4 w-4" />
+                <span>Resume Defence</span>
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+              >
+                Back to Hub
+              </button>
+            </GameOverlayCard>
           )}
 
           {/* REAL GAME OVER — DEFENCE BREACHED CINEMATIC OVERLAY */}
           {gameOver && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#4A1208]/88 p-4 backdrop-blur-sm">
-              <div className="max-w-md w-full rounded-3xl border-[3px] border-red-500 bg-slate-950/95 p-6 text-center space-y-4 shadow-[0_0_60px_rgba(244,63,94,0.6)]">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E04E32]/20 border-2 border-red-400 text-red-400">
-                  <AlertTriangle className="h-8 w-8" />
-                </div>
-                <div>
-                  <p className="font-mono text-xs font-black uppercase tracking-[0.2em] text-red-400">
-                    Reactor Core Breached · 0% Integrity
-                  </p>
-                  <h3 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
-                    Defence Overwhelmed!
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                  <div className="rounded-xl border border-slate-700 bg-slate-900 p-2.5">
-                    <div className="text-lg font-black text-emerald-300">{score}</div>
-                    <div className="text-[10px] text-slate-400">Game Score</div>
-                  </div>
-                  <div className="rounded-xl border border-slate-700 bg-slate-900 p-2.5">
-                    <div className="text-lg font-black text-emerald-300">{bugsZapped}</div>
-                    <div className="text-[10px] text-slate-400">Flies Zapped</div>
-                  </div>
-                  <div className="rounded-xl border border-slate-700 bg-slate-900 p-2.5">
-                    <div className="text-lg font-black text-amber-300">Wave {wave}</div>
-                    <div className="text-[10px] text-slate-400">Reached</div>
-                  </div>
-                </div>
-
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Tip: Use <strong>Shield Piercer</strong> turrets against Cobalt &amp; Crimson flies, and tap <strong>Recharge +45⚡ &amp; Heal</strong> to keep your turrets alive!
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={resetBattle}
-                    className="aaa-bevel-btn aaa-btn-gold px-6 py-2.5 text-sm"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>Defend Again!</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="rounded-xl border border-slate-600 bg-slate-800 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-700"
-                  >
-                    Back to Game Hub
-                  </button>
-                </div>
-              </div>
-            </div>
+            <GameOverlayCard
+              eyebrow="Reactor Core Breached · 0% Integrity"
+              title="Defence Overwhelmed!"
+              description="Tip: Use Shield Piercer turrets against Cobalt & Crimson flies, and tap Recharge +45⚡ & Heal to keep your turrets alive!"
+              accent="rose"
+              icon={<AlertTriangle className="h-8 w-8 text-rose-400" />}
+              stats={[
+                { label: 'Score', value: score, tone: 'emerald' },
+                { label: 'Zapped', value: bugsZapped, tone: 'blue' },
+                { label: 'Wave', value: `Wave ${wave}`, tone: 'amber' },
+              ]}
+            >
+              <button
+                type="button"
+                onClick={resetBattle}
+                className="aaa-bevel-btn aaa-btn-gold studio-btn-lg px-6 text-sm"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Defend Again!</span>
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+              >
+                Back to Hub
+              </button>
+            </GameOverlayCard>
           )}
         </div>
 
@@ -1304,10 +1382,10 @@ export function BugBusterDefenseGame({
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-xs font-extrabold text-white">{cfg.name}</span>
                   </div>
-                  <p className="text-[10px] font-bold text-emerald-300 truncate">
+                  <p className="text-xs font-bold text-emerald-300 truncate">
                     {cfg.difficultyLabel} · {cfg.resistLabel}
                   </p>
-                  <p className="text-[10px] text-slate-400 truncate">{cfg.attackStyleLabel}</p>
+                  <p className="text-xs text-slate-400 truncate">{cfg.attackStyleLabel}</p>
                 </div>
               </div>
             );
@@ -1318,9 +1396,9 @@ export function BugBusterDefenseGame({
       {/* Computing Energy Recharge Modal */}
       {quizOpen && activeQ && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border-[3px] border-[#2554D4] bg-white p-5 sm:p-6 space-y-4 text-[#111827] shadow-2xl">
+          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border-[3px] border-strand-systems bg-white p-5 sm:p-6 space-y-4 text-ink-primary shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-[#2554D4]/30 px-2.5 py-1 text-xs font-extrabold text-[#2554D4]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 border border-strand-systems/30 px-2.5 py-1 text-xs font-extrabold text-strand-systems">
                 <Zap className="h-3.5 w-3.5 shrink-0" />
                 Turret Energy Recharge · {ABILITY_TIER_META[activeQ.difficulty].label}
               </span>
@@ -1336,19 +1414,19 @@ export function BugBusterDefenseGame({
               </button>
             </div>
 
-            <h3 className="font-display text-lg font-extrabold text-[#111827] leading-snug break-words [overflow-wrap:anywhere]">
+            <h3 className="font-display text-lg font-extrabold text-ink-primary leading-snug break-words [overflow-wrap:anywhere]">
               {activeQ.prompt}
             </h3>
 
             <div className="space-y-2">
               {activeQ.options.map((opt, idx) => {
                 const answered = picked !== null;
-                let cls = 'border-slate-300 bg-[#F7F6F2] text-[#111827] hover:border-[#2554D4]';
+                let cls = 'border-slate-300 bg-canvas text-ink-primary hover:border-strand-systems';
                 if (answered) {
                   if (idx === activeQ.correctIndex) {
                     cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
                   } else if (idx === picked) {
-                    cls = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
+                    cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
                   } else {
                     cls = 'border-slate-200 bg-slate-50 text-slate-400';
                   }
@@ -1380,7 +1458,7 @@ export function BugBusterDefenseGame({
               >
                 <p>{quizFeedback}</p>
                 <p className="mt-1 font-medium text-slate-700">{activeQ.explanation}</p>
-                <p className="mt-1 font-mono text-[10px] text-[#2554D4]">
+                <p className="mt-1 font-mono text-xs text-strand-systems">
                   Returning to the base automatically…
                 </p>
               </div>

@@ -34,6 +34,7 @@ import { isAdminRole, type StaffAccount, type Student, type TeacherRole } from '
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { AudioControlPill } from '../shared/AudioControlPill';
+import { ColorModeToggle } from '../shared/ColorModeToggle';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
@@ -595,7 +596,7 @@ export function TeacherCommandCentre({
             { id: 'timetable' as const, label: 'Timetable' },
           ],
           badge: totalSilentHands,
-          badgeTone: 'bg-[#E04E32] text-white',
+          badgeTone: 'bg-strand-media text-white',
         },
         {
           id: 'ws-teaching',
@@ -652,7 +653,7 @@ export function TeacherCommandCentre({
             { id: 'controls' as const, label: 'Control Panel' },
           ],
           badge: activeForcedLessonsCount,
-          badgeTone: 'bg-[#2554D4] text-white',
+          badgeTone: 'bg-strand-systems text-white',
         },
       ]
         .map((ws) => ({
@@ -682,10 +683,10 @@ export function TeacherCommandCentre({
   const renderSidebarContent = (compact = false) => (
     <div className="flex h-full flex-col bg-white">
       <div className="grid grid-cols-4 h-[3px] w-full shrink-0" aria-hidden="true">
-        <span className="bg-[#2554D4]" />
-        <span className="bg-[#E04E32]" />
-        <span className="bg-[#0F8B6D]" />
-        <span className="bg-[#D98A16]" />
+        <span className="bg-strand-systems" />
+        <span className="bg-strand-media" />
+        <span className="bg-strand-programming" />
+        <span className="bg-strand-data" />
       </div>
       {/* Brand Header */}
       <div className={`shrink-0 border-b border-slate-200 ${compact ? 'px-2 py-2.5' : 'px-3.5 py-2.5'}`}>
@@ -694,7 +695,7 @@ export function TeacherCommandCentre({
           <button
             type="button"
             onClick={toggleSidebarCollapsed}
-            className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-[#111827]"
+            className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-ink-primary"
             title={compact ? 'Expand menu' : 'Collapse menu'}
             aria-label={compact ? 'Expand menu' : 'Collapse menu'}
           >
@@ -712,7 +713,7 @@ export function TeacherCommandCentre({
           )}
         </div>
         {!compact && (
-          <p className="mt-1 text-[10.5px] font-semibold text-[#475467] truncate">
+          <p className="mt-1 text-xs font-semibold text-ink-secondary truncate">
             {SCHOOL_INFO.schoolName} · {activePupilCount} pupils
           </p>
         )}
@@ -743,7 +744,7 @@ export function TeacherCommandCentre({
           return (
             <div key={group.heading || 'all'} className="space-y-1">
               {isModern && !compact && group.heading && (
-                <p className="px-3 pt-2 pb-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">
+                <p className="px-3 pt-2 pb-1 font-mono text-xs font-bold uppercase tracking-[0.14em] text-slate-400">
                   {group.heading}
                 </p>
               )}
@@ -764,8 +765,8 @@ export function TeacherCommandCentre({
                       compact ? 'justify-center px-1.5' : 'justify-between gap-2 px-3'
                     } ${
                       active
-                        ? 'bg-[#2554D4] text-white shadow-xs'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-[#111827]'
+                        ? 'bg-strand-systems text-white shadow-xs'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-ink-primary'
                     }`}
                   >
                     <span className={`flex items-center min-w-0 ${compact ? '' : 'gap-2.5'}`}>
@@ -774,10 +775,10 @@ export function TeacherCommandCentre({
                     </span>
                     {ws.badge > 0 && (
                       <span
-                        className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-extrabold ${
+                        className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
                           compact ? 'absolute -top-0.5 -right-0.5 scale-90' : ''
                         } ${
-                          active ? 'bg-white text-[#2554D4]' : ws.badgeTone
+                          active ? 'bg-white text-strand-systems' : ws.badgeTone
                         }`}
                       >
                         {ws.badge}
@@ -792,15 +793,15 @@ export function TeacherCommandCentre({
       </nav>
 
       {/* Clean Footer: Design Switcher + Profile + Log Out */}
-      <div className="shrink-0 border-t border-slate-200 bg-[#F7F6F2]/70 p-2.5 space-y-1.5">
+      <div className="shrink-0 border-t border-slate-200 bg-canvas/70 p-2.5 space-y-1.5">
         {isAdmin && (
           <button
             type="button"
             onClick={toggleDesignTheme}
             title={isModern ? 'Switch to Classic Daylight design' : 'Switch to New 2026 Bento Glass design'}
-            className={`flex w-full min-h-[36px] items-center justify-center gap-2 rounded-xl border px-2.5 text-[11px] font-extrabold transition-colors ${
+            className={`flex w-full min-h-[36px] items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
               isModern
-                ? 'border-[#2554D4]/25 bg-[#EEF3FF]/90 text-[#1E3A8A] hover:bg-[#DCE6FF]'
+                ? 'border-strand-systems/25 bg-strand-systems-tint/90 text-[#1E3A8A] hover:bg-[#DCE6FF]'
                 : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
             }`}
           >
@@ -817,8 +818,8 @@ export function TeacherCommandCentre({
           }}
           className={`flex w-full items-center gap-2 rounded-xl border p-1.5 text-left transition-colors min-w-0 ${
             activeTab === 'profile'
-              ? 'border-[#2554D4] bg-blue-50'
-              : 'border-slate-200 bg-white hover:border-[#2554D4]/40'
+              ? 'border-strand-systems bg-blue-50'
+              : 'border-slate-200 bg-white hover:border-strand-systems/40'
           } ${compact ? 'justify-center' : ''}`}
           title={activeTeacherName}
         >
@@ -870,7 +871,7 @@ export function TeacherCommandCentre({
         <button
           type="button"
           onClick={() => onExit()}
-          className={`flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-[#FFF1EE] hover:border-red-200 hover:text-[#B2361F]`}
+          className={`flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-strand-media-tint hover:border-red-200 hover:text-strand-media-deep`}
           title="Log Out"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" />
@@ -881,7 +882,7 @@ export function TeacherCommandCentre({
   );
 
   return (
-    <div className="min-h-screen atelier-canvas flex text-[#111827] overflow-x-hidden">
+    <div className="min-h-screen atelier-canvas flex text-ink-primary overflow-x-hidden">
       <a href="#teacher-main-content" className="skip-to-content">
         Skip to main content
       </a>
@@ -931,23 +932,23 @@ export function TeacherCommandCentre({
               {projectorMode ? (
                 <div className="flex items-center gap-2.5 min-w-0">
                   <SchoolBrandMark compact showTagline={false} subtitle={SCHOOL_INFO.shortSchoolName} />
-                  <span className="hidden sm:inline rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-[#2554D4]">
+                  <span className="hidden sm:inline rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-strand-systems">
                     Projector Mode
                   </span>
                 </div>
               ) : (
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#2554D4] leading-tight">
+                  <p className="text-xs font-bold text-strand-systems leading-tight">
                     {currentTabMeta.group}
                   </p>
-                  <h1 className="font-display text-sm sm:text-base font-black text-[#111827] truncate leading-tight">
+                  <h1 className="font-display text-sm sm:text-base font-black text-ink-primary truncate leading-tight">
                     {currentTabMeta.title}
                   </h1>
                 </div>
               )}
             </div>
 
-            {/* Right: Clean Labelled Header Actions (44px WCAG touch targets) */}
+            {/* Right: Clean Labelled Header Actions (uniform 36px toolbar geometry) */}
             <div className="flex shrink-0 items-center gap-1.5">
               {!projectorMode && (
                 <>
@@ -957,11 +958,11 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowCommandPalette(true);
                     }}
-                    className="studio-btn-secondary min-h-[44px] min-w-[44px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
+                    className="studio-btn-secondary studio-btn-sm min-w-[36px] text-xs whitespace-nowrap"
                     title="Quick Search (⌘K)"
                     aria-label="Search students, lessons, and settings"
                   >
-                    <Search className="h-4 w-4 shrink-0 text-[#2554D4]" />
+                    <Search className="h-4 w-4 shrink-0 text-strand-systems" />
                     <span className="hidden md:inline">Search</span>
                   </button>
 
@@ -976,14 +977,14 @@ export function TeacherCommandCentre({
                         setShowNotificationsModal(true);
                       }
                     }}
-                    className="relative studio-btn-secondary min-h-[44px] min-w-[44px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
+                    className="relative studio-btn-secondary studio-btn-sm min-w-[36px] text-xs whitespace-nowrap"
                     title="Messages & Notices"
                     aria-label="Open Inbox"
                   >
-                    <Inbox className="h-4 w-4 shrink-0 text-[#2554D4]" />
+                    <Inbox className="h-4 w-4 shrink-0 text-strand-systems" />
                     <span className="hidden md:inline">Inbox</span>
                     {combinedUnreadInbox > 0 && (
-                      <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-[#E04E32] px-1 font-mono text-xs font-extrabold text-white">
+                      <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white">
                         {combinedUnreadInbox}
                       </span>
                     )}
@@ -995,10 +996,10 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowTimerModal(true);
                     }}
-                    className="studio-btn-secondary min-h-[44px] min-w-[44px] px-2.5 sm:px-3 text-xs whitespace-nowrap"
+                    className="studio-btn-secondary studio-btn-sm min-w-[36px] text-xs whitespace-nowrap"
                     title="Classroom Timer"
                   >
-                    <Timer className="h-4 w-4 shrink-0 text-[#111827]" />
+                    <Timer className="h-4 w-4 shrink-0 text-ink-primary" />
                     <span className="hidden md:inline font-mono tabular-nums">
                       {classroomTimer.isRunning ? classroomTimer.formattedClock : 'Timer'}
                     </span>
@@ -1014,12 +1015,13 @@ export function TeacherCommandCentre({
                 </>
               )}
 
-              <AudioControlPill />
+              <ColorModeToggle compact />
+              <AudioControlPill compact />
 
               <button
                 type="button"
                 onClick={handleToggleProjector}
-                className={`${projectorMode ? 'inline-flex' : 'hidden sm:inline-flex'} min-h-[44px] px-3 text-xs whitespace-nowrap ${
+                className={`${projectorMode ? 'inline-flex' : 'hidden sm:inline-flex'} studio-btn-sm text-xs whitespace-nowrap ${
                   projectorMode ? 'studio-btn-primary' : 'studio-btn-secondary'
                 }`}
                 title={projectorMode ? 'Exit Projector Mode' : 'Open Projector Mode'}
@@ -1061,8 +1063,8 @@ export function TeacherCommandCentre({
                         onClick={() => setActiveTab(tab.id)}
                         className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                           active
-                            ? 'bg-[#2554D4] text-white shadow-2xs'
-                            : 'text-slate-700 hover:bg-white hover:text-[#111827]'
+                            ? 'bg-strand-systems text-white shadow-2xs'
+                            : 'text-slate-700 hover:bg-white hover:text-ink-primary'
                         }`}
                       >
                         {tab.label}
@@ -1075,9 +1077,9 @@ export function TeacherCommandCentre({
                     <button
                       type="button"
                       onClick={openSettingsModal}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#2554D4]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-strand-systems"
                     >
-                      <Settings className="h-3.5 w-3.5 text-[#2554D4]" />
+                      <Settings className="h-3.5 w-3.5 text-strand-systems" />
                       <span>Staff, Calendar &amp; PINs</span>
                     </button>
                     <button
@@ -1086,9 +1088,9 @@ export function TeacherCommandCentre({
                         closeAllModals();
                         setShowBrandStudio(true);
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#0F8B6D]"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-strand-programming"
                     >
-                      <Palette className="h-3.5 w-3.5 text-[#0F8B6D]" />
+                      <Palette className="h-3.5 w-3.5 text-strand-programming" />
                       <span>House Style</span>
                     </button>
                     <button
@@ -1099,7 +1101,7 @@ export function TeacherCommandCentre({
                       }}
                       className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
                     >
-                      <Bot className="h-3.5 w-3.5 text-[#2554D4]" />
+                      <Bot className="h-3.5 w-3.5 text-strand-systems" />
                       <span>Assistant</span>
                     </button>
                   </>
@@ -1281,7 +1283,7 @@ export function TeacherCommandCentre({
             </Suspense>
           </ErrorBoundary>
 
-          <footer className="mt-8 border-t border-slate-200/80 pt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-500 no-print">
+          <footer className="mt-8 border-t border-slate-200/80 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 no-print">
             <span>{IP_COPYRIGHT.printFooter}</span>
             <TeacherAutoLockBadge
               minutes={autoLockMinutes}
@@ -1485,19 +1487,19 @@ export function TeacherCommandCentre({
                     type="button"
                     onClick={() => setActiveTab(item.id)}
                     className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-extrabold transition-colors ${
-                      item.match ? 'text-[#2554D4]' : 'text-slate-600 hover:text-[#111827]'
+                      item.match ? 'text-strand-systems' : 'text-slate-600 hover:text-ink-primary'
                     }`}
                   >
                     <span
                       className={`inline-flex h-7 w-10 items-center justify-center rounded-xl transition-colors ${
-                        item.match ? 'bg-[#EEF3FF]' : ''
+                        item.match ? 'bg-strand-systems-tint' : ''
                       }`}
                     >
                       <Icon className="h-4 w-4" />
                     </span>
                     <span className="leading-none">{item.label}</span>
                     {'badge' in item && item.badge > 0 && (
-                      <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-md bg-[#E04E32] px-1 font-mono text-xs font-extrabold text-white">
+                      <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white">
                         {item.badge}
                       </span>
                     )}
@@ -1508,7 +1510,7 @@ export function TeacherCommandCentre({
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-extrabold text-slate-600 hover:text-[#111827]"
+              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-extrabold text-slate-600 hover:text-ink-primary"
               aria-label="Open full teacher menu"
             >
               <span className="inline-flex h-7 w-10 items-center justify-center rounded-xl">

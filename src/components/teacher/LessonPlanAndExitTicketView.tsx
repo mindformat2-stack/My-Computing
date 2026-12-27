@@ -73,9 +73,9 @@ export function LessonPlanAndExitTicketView({
       {/* VIEW 1: FORMAL 50-MINUTE LESSON PLAN */}
       {subView === 'plan' && (
         <article className="print-report-page rounded-2xl border-2 border-slate-300 bg-white p-5 space-y-5 text-slate-900">
-          <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-[#1A3DA0] pb-3">
+          <header className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-strand-systems-deep pb-3">
             <div>
-              <p className="text-xs font-bold text-[#1A3DA0]">{plan.header.school}</p>
+              <p className="text-xs font-bold text-strand-systems-deep">{plan.header.school}</p>
               <h3 className="font-display text-lg font-extrabold text-slate-950">
                 {plan.header.lessonTitle}
               </h3>
@@ -86,14 +86,14 @@ export function LessonPlanAndExitTicketView({
             <div className="text-right text-xs text-slate-700">
               <p className="font-bold">{plan.header.teacher}</p>
               <p>{plan.header.duration} · {plan.header.softwareTool}</p>
-              <p className="text-[#1A3DA0] font-semibold">{plan.header.labSetup}</p>
+              <p className="text-strand-systems-deep font-semibold">{plan.header.labSetup}</p>
             </div>
           </header>
 
           {/* Learning Objective & Success Criteria */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-3.5">
-              <p className="text-xs font-extrabold text-[#1A3DA0] uppercase">Learning Objective</p>
+            <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/50 p-3.5">
+              <p className="text-xs font-extrabold text-strand-systems-deep uppercase">Learning Objective</p>
               <p className="mt-1 text-sm font-semibold text-slate-900">{plan.learningObjective}</p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
@@ -118,12 +118,12 @@ export function LessonPlanAndExitTicketView({
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-[#ECFBF6]/60 p-3.5">
-              <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#0B6650] uppercase">
-                <ShieldCheck className="h-3.5 w-3.5 text-[#0B6650]" />
+            <div className="rounded-xl border border-emerald-200 bg-strand-programming-tint/60 p-3.5">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold text-strand-programming-deep uppercase">
+                <ShieldCheck className="h-3.5 w-3.5 text-strand-programming-deep" />
                 <span>Online Safety &amp; Digital Citizenship</span>
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#0B6650]">
+              <p className="mt-1 text-xs leading-relaxed text-strand-programming-deep">
                 {plan.onlineSafetyLink}
               </p>
             </div>
@@ -142,9 +142,9 @@ export function LessonPlanAndExitTicketView({
               <tbody>
                 {plan.timings.map((row) => (
                   <tr key={row.phase} className="align-top">
-                    <td className="border border-slate-300 px-3 py-2 font-bold text-[#1A3DA0]">
+                    <td className="border border-slate-300 px-3 py-2 font-bold text-strand-systems-deep">
                       <p>{row.phase}</p>
-                      <p className="font-mono text-[11px] text-slate-500">{row.minutes}</p>
+                      <p className="font-mono text-xs text-slate-500">{row.minutes}</p>
                     </td>
                     <td className="border border-slate-300 px-3 py-2 leading-relaxed text-slate-800">
                       {row.teacherActions}
@@ -166,8 +166,8 @@ export function LessonPlanAndExitTicketView({
                 {plan.differentiation.support}
               </p>
             </div>
-            <div className="rounded-xl border border-blue-300 bg-[#EEF3FF]/60 p-3">
-              <p className="text-xs font-extrabold text-[#1A3DA0]">Core Expected</p>
+            <div className="rounded-xl border border-blue-300 bg-strand-systems-tint/60 p-3">
+              <p className="text-xs font-extrabold text-strand-systems-deep">Core Expected</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-800">
                 {plan.differentiation.core}
               </p>
@@ -232,14 +232,14 @@ export function LessonPlanAndExitTicketView({
               >
                 <div className="flex items-center justify-between border-b border-slate-200 pb-2 text-xs">
                   <div>
-                    <p className="font-display font-extrabold text-[#111827]">
+                    <p className="font-display font-extrabold text-ink-primary">
                       MyComputing Exit Ticket
                     </p>
-                    <p className="text-[11px] text-slate-600">
+                    <p className="text-xs text-slate-600">
                       {unit.yearGroup} · L{lesson.lessonNumber}: {lesson.title}
                     </p>
                   </div>
-                  <div className="text-right text-[11px] text-slate-500">
+                  <div className="text-right text-xs text-slate-500">
                     <p>Name: __________________</p>
                     <p>Class / PC: ____________</p>
                   </div>
@@ -252,7 +252,7 @@ export function LessonPlanAndExitTicketView({
                         {q.number}. {q.prompt}
                       </p>
                       {q.options ? (
-                        <div className="grid grid-cols-1 gap-1 pl-3 text-[11px] text-slate-800">
+                        <div className="grid grid-cols-1 gap-1 pl-3 text-xs text-slate-800">
                           {q.options.map((opt, oi) => (
                             <p key={oi}>
                               [ ] {String.fromCharCode(65 + oi)}. {opt}

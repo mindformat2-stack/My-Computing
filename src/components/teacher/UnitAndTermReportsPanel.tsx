@@ -241,21 +241,21 @@ export function UnitAndTermReportsPanel() {
       <div className="house-card-blue rounded-2xl bg-white p-4 shadow-xs space-y-3 no-print">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
               Parent-Ready Computing Reporting Suite
             </p>
-            <h2 className="font-display text-lg font-extrabold text-[#111827]">
+            <h2 className="font-display text-lg font-extrabold text-ink-primary">
               Unit Summary Reports &amp; End-of-Term Official Reports
             </h2>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-canvas p-1">
             <button
               type="button"
               onClick={() => setReportKind('unit')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
                 reportKind === 'unit'
-                  ? 'bg-[#2554D4] text-white shadow-xs'
+                  ? 'bg-strand-systems text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -267,7 +267,7 @@ export function UnitAndTermReportsPanel() {
               onClick={() => setReportKind('term')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
                 reportKind === 'term'
-                  ? 'bg-[#0F8B6D] text-white shadow-xs'
+                  ? 'bg-strand-programming text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -278,7 +278,7 @@ export function UnitAndTermReportsPanel() {
         </div>
 
         {notice && (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/35 bg-[#ECFBF6] px-3 py-1.5 text-xs font-bold text-[#0B6650]">
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/35 bg-strand-programming-tint px-3 py-1.5 text-xs font-bold text-strand-programming-deep">
             <CheckCircle2 className="h-4 w-4" />
             {notice}
           </div>
@@ -286,7 +286,7 @@ export function UnitAndTermReportsPanel() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
           <div className="lg:col-span-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Year Group
             </label>
             <PrismSelect
@@ -303,7 +303,7 @@ export function UnitAndTermReportsPanel() {
           </div>
 
           <div className="lg:col-span-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Class
             </label>
             <PrismSelect
@@ -320,7 +320,7 @@ export function UnitAndTermReportsPanel() {
           </div>
 
           <div className="lg:col-span-4">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Pupil
             </label>
             <PrismSelect
@@ -338,7 +338,7 @@ export function UnitAndTermReportsPanel() {
 
           {reportKind === 'unit' ? (
             <div className="lg:col-span-4">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Computing Unit
               </label>
               <PrismSelect
@@ -355,7 +355,7 @@ export function UnitAndTermReportsPanel() {
             </div>
           ) : (
             <div className="lg:col-span-4">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Academic Term
               </label>
               <PrismSelect
@@ -378,7 +378,7 @@ export function UnitAndTermReportsPanel() {
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-ink-primary px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Official A4 PDF
@@ -387,7 +387,7 @@ export function UnitAndTermReportsPanel() {
           <button
             type="button"
             onClick={() => void handlePrintBilingualFridgeCard()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D98A16] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B8700D]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B8700D]"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Print Bilingual Fridge Card (EN + عربي)
@@ -395,7 +395,7 @@ export function UnitAndTermReportsPanel() {
 
           <a
             href={reportKind === 'unit' ? buildCustomUnitMailto() : buildCustomTermMailto()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
           >
             <Mail className="h-3.5 w-3.5" />
             Email Parent (Microsoft Outlook)
@@ -426,7 +426,7 @@ export function UnitAndTermReportsPanel() {
             <button
               type="button"
               onClick={handleExportWholeClassTermCsv}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-3.5 py-2 text-xs font-extrabold text-[#0B6650] hover:bg-emerald-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3.5 py-2 text-xs font-extrabold text-strand-programming-deep hover:bg-emerald-100"
             >
               <Download className="h-3.5 w-3.5" />
               Export Whole-Class Term CSV
@@ -443,10 +443,10 @@ export function UnitAndTermReportsPanel() {
         {/* Official School Masthead */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
               {SCHOOL_INFO.schoolName} · KS2 Computing
             </p>
-            <h3 className="font-display text-2xl font-extrabold text-[#111827]">
+            <h3 className="font-display text-2xl font-extrabold text-ink-primary">
               {reportKind === 'unit'
                 ? 'Computing Unit Summary Report'
                 : `End-of-${selectedTerm} Official Computing Report`}
@@ -462,43 +462,43 @@ export function UnitAndTermReportsPanel() {
         {reportKind === 'unit' && unitReport && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3">
-                <p className="text-[11px] font-bold text-slate-500">Pupil</p>
-                <p className="text-sm font-extrabold text-[#111827]">{unitReport.student.displayName}</p>
-                <p className="text-[11px] text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-canvas p-3">
+                <p className="text-xs font-bold text-slate-500">Pupil</p>
+                <p className="text-sm font-extrabold text-ink-primary">{unitReport.student.displayName}</p>
+                <p className="text-xs text-slate-600">
                   Class {unitReport.student.className} · {unitReport.student.yearGroup}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#2554D4]/25 bg-[#EEF3FF] p-3">
-                <p className="text-[11px] font-bold text-[#1A3DA0]">Quiz Average</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
+              <div className="rounded-xl border border-strand-systems/25 bg-strand-systems-tint p-3">
+                <p className="text-xs font-bold text-strand-systems-deep">Quiz Average</p>
+                <p className="font-display text-xl font-extrabold text-ink-primary">
                   {unitReport.avgQuizPct !== null ? `${unitReport.avgQuizPct}%` : 'In Progress'}
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {unitReport.verifiedCount} Verified Green{unitReport.verifiedCount === 1 ? '' : 's'}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#0F8B6D]/25 bg-[#ECFBF6] p-3">
-                <p className="text-[11px] font-bold text-[#0B6650]">Behaviour Level</p>
-                <p className="text-sm font-extrabold text-[#111827] mt-1">
+              <div className="rounded-xl border border-strand-programming/25 bg-strand-programming-tint p-3">
+                <p className="text-xs font-bold text-strand-programming-deep">Behaviour Level</p>
+                <p className="text-sm font-extrabold text-ink-primary mt-1">
                   {unitReport.latestBehaviour
                     ? BEHAVIOUR_LEVEL_META[unitReport.latestBehaviour.level].shortLabel
                     : 'L2 Good'}
                 </p>
-                <p className="text-[11px] text-slate-600">Lab Citizenship</p>
+                <p className="text-xs text-slate-600">Lab Citizenship</p>
               </div>
-              <div className="rounded-xl border border-[#D98A16]/25 bg-[#FFF8EB] p-3">
-                <p className="text-[11px] font-bold text-[#9A5D0A]">Evidence Portfolio</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
+              <div className="rounded-xl border border-strand-data/25 bg-strand-data-tint p-3">
+                <p className="text-xs font-bold text-strand-data-deep">Evidence Portfolio</p>
+                <p className="font-display text-xl font-extrabold text-ink-primary">
                   {unitReport.portfolioCount}
                 </p>
-                <p className="text-[11px] text-slate-600">Saved Creations</p>
+                <p className="text-xs text-slate-600">Saved Creations</p>
               </div>
             </div>
 
             {/* Unit Details & L1-L6 Table */}
             <div>
-              <p className="text-xs font-extrabold text-[#111827] mb-2">
+              <p className="text-xs font-extrabold text-ink-primary mb-2">
                 {/^unit\s+\d+/i.test(unitReport.unit.title)
                   ? unitReport.unit.title
                   : `Unit ${unitReport.unit.unitNumber ?? 1}: ${unitReport.unit.title}`}{' '}
@@ -506,7 +506,7 @@ export function UnitAndTermReportsPanel() {
               </p>
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F6F2] text-[11px] uppercase tracking-wider text-slate-600">
+                  <thead className="bg-canvas text-xs uppercase tracking-wider text-slate-600">
                     <tr>
                       <th className="px-3 py-2">Lesson</th>
                       <th className="px-3 py-2">RAG Check-In</th>
@@ -522,13 +522,13 @@ export function UnitAndTermReportsPanel() {
                         </td>
                         <td className="px-3 py-2">
                           <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase ${
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
                               l.rag === 'green'
-                                ? 'bg-[#ECFBF6] text-[#0B6650]'
+                                ? 'bg-strand-programming-tint text-strand-programming-deep'
                                 : l.rag === 'amber'
-                                  ? 'bg-[#FFF8EB] text-[#9A5D0A]'
+                                  ? 'bg-strand-data-tint text-strand-data-deep'
                                   : l.rag === 'red'
-                                    ? 'bg-[#FFF1EE] text-[#B2361F]'
+                                    ? 'bg-strand-media-tint text-strand-media-deep'
                                     : 'bg-slate-100 text-slate-500'
                             }`}
                           >
@@ -549,8 +549,8 @@ export function UnitAndTermReportsPanel() {
             </div>
 
             {unitReport.feedbackEntries.length > 0 && (
-              <div className="rounded-xl border border-[#0F8B6D]/25 bg-[#ECFBF6] p-3.5 space-y-1 text-xs">
-                <p className="font-extrabold text-[#0B6650]">Latest Structured Teacher Feedback</p>
+              <div className="rounded-xl border border-strand-programming/25 bg-strand-programming-tint p-3.5 space-y-1 text-xs">
+                <p className="font-extrabold text-strand-programming-deep">Latest Structured Teacher Feedback</p>
                 <p className="text-slate-800">
                   <strong>WWW:</strong> {unitReport.feedbackEntries[0].www}
                 </p>
@@ -561,14 +561,14 @@ export function UnitAndTermReportsPanel() {
             )}
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Unit Summary Narrative (Editable before Printing or Emailing Parent)
               </label>
               <textarea
                 rows={3}
                 value={customUnitComment}
                 onChange={(e) => setCustomUnitComment(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-[#F7F6F2] p-3 text-xs text-slate-800 focus:bg-white focus:border-[#2554D4] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-canvas p-3 text-xs text-slate-800 focus:bg-white focus:border-strand-systems focus:outline-none"
               />
             </div>
           </div>
@@ -578,49 +578,49 @@ export function UnitAndTermReportsPanel() {
         {reportKind === 'term' && termReport && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3">
-                <p className="text-[11px] font-bold text-slate-500">Pupil</p>
-                <p className="text-sm font-extrabold text-[#111827]">{termReport.student.displayName}</p>
-                <p className="text-[11px] text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-canvas p-3">
+                <p className="text-xs font-bold text-slate-500">Pupil</p>
+                <p className="text-sm font-extrabold text-ink-primary">{termReport.student.displayName}</p>
+                <p className="text-xs text-slate-600">
                   Class {termReport.student.className} · {termReport.student.yearGroup}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#0F8B6D]/30 bg-[#ECFBF6] p-3">
-                <p className="text-[11px] font-bold text-[#0B6650]">Practical Mark &amp; Band</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
+              <div className="rounded-xl border border-strand-programming/30 bg-strand-programming-tint p-3">
+                <p className="text-xs font-bold text-strand-programming-deep">Practical Mark &amp; Band</p>
+                <p className="font-display text-xl font-extrabold text-ink-primary">
                   {termReport.practicalMarkOutOf25} / 25
                 </p>
-                <p className="text-[11px] font-bold text-[#0B6650]">{termReport.attainmentBand}</p>
+                <p className="text-xs font-bold text-strand-programming-deep">{termReport.attainmentBand}</p>
               </div>
-              <div className="rounded-xl border border-[#2554D4]/25 bg-[#EEF3FF] p-3">
-                <p className="text-[11px] font-bold text-[#1A3DA0]">Quiz Avg &amp; Mastery</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
+              <div className="rounded-xl border border-strand-systems/25 bg-strand-systems-tint p-3">
+                <p className="text-xs font-bold text-strand-systems-deep">Quiz Avg &amp; Mastery</p>
+                <p className="font-display text-xl font-extrabold text-ink-primary">
                   {termReport.quizAvgPct !== null ? `${termReport.quizAvgPct}%` : '—'}
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {termReport.verifiedGreens} Verified Greens · {termReport.absencesCount} Absence{termReport.absencesCount === 1 ? '' : 's'}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#D98A16]/25 bg-[#FFF8EB] p-3">
-                <p className="text-[11px] font-bold text-[#9A5D0A]">Behaviour &amp; Engagement</p>
-                <p className="text-sm font-extrabold text-[#111827] mt-1">
+              <div className="rounded-xl border border-strand-data/25 bg-strand-data-tint p-3">
+                <p className="text-xs font-bold text-strand-data-deep">Behaviour &amp; Engagement</p>
+                <p className="text-sm font-extrabold text-ink-primary mt-1">
                   {BEHAVIOUR_LEVEL_META[termReport.behaviourLevel].shortLabel}
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {termReport.hatchedBirdsCount} Birds · {termReport.portfolioCount} Portfolio Items
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 text-xs">
-              <p className="font-extrabold text-[#111827]">
+            <div className="rounded-xl border border-slate-200 bg-canvas p-3.5 text-xs">
+              <p className="font-extrabold text-ink-primary">
                 Curriculum Units Covered in {termReport.term} ({termReport.student.yearGroup})
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {termReport.units.map((u) => (
                   <span
                     key={u.id}
-                    className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-800"
+                    className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800"
                   >
                     {/^unit\s+\d+/i.test(u.title) ? u.title : `Unit ${u.unitNumber ?? 1}: ${u.title}`} ({u.softwareTool ?? 'KS2 Computing'})
                   </span>
@@ -629,14 +629,14 @@ export function UnitAndTermReportsPanel() {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Official End-of-{termReport.term} UK National Curriculum Report Comment (Editable)
               </label>
               <textarea
                 rows={4}
                 value={customTermComment}
                 onChange={(e) => setCustomTermComment(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-[#F7F6F2] p-3 text-xs text-slate-800 focus:bg-white focus:border-[#0F8B6D] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-canvas p-3 text-xs text-slate-800 focus:bg-white focus:border-strand-programming focus:outline-none"
               />
             </div>
 

@@ -102,7 +102,7 @@ export function AvatarPhotoPicker({
               <button
                 type="button"
                 onClick={handleRemovePhoto}
-                className="studio-btn-secondary text-xs px-3.5 py-2 whitespace-nowrap text-[#B2361F] hover:border-red-300 hover:bg-[#FFF1EE]"
+                className="studio-btn-secondary text-xs px-3.5 py-2 whitespace-nowrap text-strand-media-deep hover:border-red-300 hover:bg-strand-media-tint"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove Photo
@@ -115,7 +115,7 @@ export function AvatarPhotoPicker({
           {statusMsg && (
             <p
               className={`text-xs font-medium ${
-                statusMsg.ok ? 'text-emerald-700' : 'text-[#B2361F]'
+                statusMsg.ok ? 'text-emerald-700' : 'text-strand-media-deep'
               }`}
             >
               {statusMsg.text}
@@ -145,8 +145,8 @@ export function AvatarPhotoPicker({
                 aria-pressed={isSelected}
                 className={`group relative flex flex-col items-center gap-1.5 rounded-xl border-2 p-2 transition-all min-w-0 overflow-hidden ${
                   isSelected
-                    ? 'border-[#2554D4] bg-blue-50/70 ring-2 ring-[#2554D4]/20 shadow-xs'
-                    : 'border-slate-200 bg-white hover:border-[#2554D4]/60 hover:-translate-y-0.5'
+                    ? 'border-strand-systems bg-blue-50/70 ring-2 ring-strand-systems/20 shadow-xs'
+                    : 'border-slate-200 bg-white hover:border-strand-systems/60 hover:-translate-y-0.5'
                 }`}
               >
                 {imgSrc && (
@@ -158,15 +158,15 @@ export function AvatarPhotoPicker({
                   />
                 )}
                 <div className="w-full min-w-0 text-center">
-                  <div className="truncate text-[11px] font-extrabold text-slate-900">
+                  <div className="truncate text-xs font-extrabold text-slate-900">
                     {preset.label}
                   </div>
-                  <div className="truncate text-[9.5px] font-medium text-slate-500">
+                  <div className="truncate text-xs font-medium text-slate-500">
                     {preset.subtitle}
                   </div>
                 </div>
                 {isSelected && (
-                  <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#2554D4] text-white shadow-xs">
+                  <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-strand-systems text-white shadow-xs">
                     <Check className="h-2.5 w-2.5" />
                   </span>
                 )}
@@ -177,7 +177,7 @@ export function AvatarPhotoPicker({
 
         {/* Optional House Colour Initials */}
         <div className="pt-2 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold text-slate-500">Or use House Initials:</span>
+          <span className="text-xs font-semibold text-slate-500">Or use House Initials:</span>
           {AVATAR_PRESETS.filter((p) => p.kind === 'monogram').map((preset) => {
             const isSelected = !avatarDataUrl && avatarPresetId === preset.id;
             return (
@@ -187,9 +187,9 @@ export function AvatarPhotoPicker({
                 onClick={() => handleSelectPreset(preset.id)}
                 title={preset.label}
                 aria-pressed={isSelected}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-bold transition-all ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold transition-all ${
                   isSelected
-                    ? 'border-[#2554D4] bg-blue-50 text-[#2554D4] ring-1 ring-[#2554D4]/30'
+                    ? 'border-strand-systems bg-blue-50 text-strand-systems ring-1 ring-strand-systems/30'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                 }`}
               >

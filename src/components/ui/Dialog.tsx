@@ -65,7 +65,7 @@ export function Dialog({
         >
           <div className="min-w-0">
             {subtitle && (
-              <p className="text-[11px] font-bold text-slate-500 truncate">{subtitle}</p>
+              <p className="text-xs font-bold text-slate-500 truncate">{subtitle}</p>
             )}
             <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
               {title}

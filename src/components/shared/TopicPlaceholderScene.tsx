@@ -50,9 +50,9 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#2554D4',
     secondary: '#60A5FA',
     glowRgba: 'rgba(37, 84, 212, 0.22)',
-    frostTint: 'from-[#EEF4FF]/95 via-white/95 to-[#F7F6F2]',
-    fallbackGradient: 'from-[#1E3A8A] via-[#2554D4] to-[#60A5FA]',
-    borderClass: 'border-[#2554D4]',
+    frostTint: 'from-[#EEF4FF]/95 via-white/95 to-canvas',
+    fallbackGradient: 'from-[#1E3A8A] via-strand-systems to-[#60A5FA]',
+    borderClass: 'border-strand-systems',
     frameClass: 'house-placeholder-cobalt',
     accentTextClass: 'text-[#1E3A8A]',
     youngCharacterName: 'Pip the Packet Pal',
@@ -68,9 +68,9 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#E04E32',
     secondary: '#F59E0B',
     glowRgba: 'rgba(224, 78, 50, 0.2)',
-    frostTint: 'from-[#FFF3EE]/95 via-white/95 to-[#F7F6F2]',
-    fallbackGradient: 'from-[#9A3412] via-[#E04E32] to-[#F59E0B]',
-    borderClass: 'border-[#E04E32]',
+    frostTint: 'from-[#FFF3EE]/95 via-white/95 to-canvas',
+    fallbackGradient: 'from-[#9A3412] via-strand-media to-[#F59E0B]',
+    borderClass: 'border-strand-media',
     frameClass: 'house-placeholder-vermilion',
     accentTextClass: 'text-[#9A3412]',
     youngCharacterName: 'Milo the Studio Sprite',
@@ -86,9 +86,9 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#0F8B6D',
     secondary: '#34D399',
     glowRgba: 'rgba(15, 139, 109, 0.2)',
-    frostTint: 'from-[#ECFBF6]/95 via-white/95 to-[#F7F6F2]',
-    fallbackGradient: 'from-[#065F46] via-[#0F8B6D] to-[#34D399]',
-    borderClass: 'border-[#0F8B6D]',
+    frostTint: 'from-strand-programming-tint/95 via-white/95 to-canvas',
+    fallbackGradient: 'from-[#065F46] via-strand-programming to-[#34D399]',
+    borderClass: 'border-strand-programming',
     frameClass: 'house-placeholder-emerald',
     accentTextClass: 'text-[#065F46]',
     youngCharacterName: 'Toby the Coding Turtle',
@@ -104,9 +104,9 @@ const STRAND_SPECS: Record<CanonicalStrand, StrandVisualSpec> = {
     primary: '#D98A16',
     secondary: '#2554D4',
     glowRgba: 'rgba(217, 138, 22, 0.22)',
-    frostTint: 'from-[#FFF9EB]/95 via-white/95 to-[#F7F6F2]',
-    fallbackGradient: 'from-[#92400E] via-[#D98A16] to-[#F59E0B]',
-    borderClass: 'border-[#D98A16]',
+    frostTint: 'from-[#FFF9EB]/95 via-white/95 to-canvas',
+    fallbackGradient: 'from-[#92400E] via-strand-data to-[#F59E0B]',
+    borderClass: 'border-strand-data',
     frameClass: 'house-placeholder-marigold',
     accentTextClass: 'text-[#92400E]',
     youngCharacterName: 'Pippa the Data Owl',
@@ -243,7 +243,7 @@ function Cinematic3DStage({
 
   return (
     <div
-      className={`liquid-glass group relative w-full overflow-hidden border-2 bg-[#F7F6F2] ${
+      className={`liquid-glass group relative w-full overflow-hidden border-2 bg-canvas ${
         compact
           ? 'aspect-video rounded-xl shadow-[0_4px_16px_rgba(17,24,39,0.10)]'
           : 'max-w-lg mx-auto aspect-video rounded-2xl shadow-[0_14px_34px_rgba(17,24,39,0.13)]'
@@ -317,7 +317,7 @@ function Cinematic3DStage({
 
       {/* Readable dark-bottom gradient scrim for high-contrast character caption */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111827]/85 via-[#111827]/35 to-transparent ${
+        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink-primary/85 via-ink-primary/35 to-transparent ${
           compact ? 'px-2.5 pt-6 pb-2' : 'px-4 pt-9 pb-3'
         }`}
       >
@@ -325,14 +325,14 @@ function Cinematic3DStage({
           <div className="min-w-0">
             <p
               className={`font-display font-extrabold text-white drop-shadow-xs truncate ${
-                compact ? 'text-[11px] leading-tight' : 'text-xs sm:text-sm leading-tight'
+                compact ? 'text-xs leading-tight' : 'text-xs sm:text-sm leading-tight'
               }`}
             >
               {characterName}
             </p>
             <p
               className={`font-sans font-medium text-white/90 truncate ${
-                compact ? 'text-[10px] leading-tight' : 'text-[11px] leading-snug'
+                compact ? 'text-xs leading-tight' : 'text-xs leading-snug'
               }`}
             >
               {lessonLabel || `${spec.topicTag} · ${ageStageLabel}`}
@@ -399,16 +399,16 @@ export function TopicPlaceholderScene({
 
         {/* Official House-Style metadata lockup with MyComputing logo emblem */}
         <div
-          className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-[11px] font-bold uppercase tracking-[0.08em] ${spec.accentTextClass}`}
+          className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-mono text-xs font-bold uppercase tracking-[0.08em] ${spec.accentTextClass}`}
         >
           <LogicPrismLogo variant="emblem" size="xs" className="h-6 w-6" />
           <span>{metaHeadline}</span>
           {unit && (
             <>
-              <span aria-hidden="true" className="text-[#475467]/50">
+              <span aria-hidden="true" className="text-ink-secondary/50">
                 ·
               </span>
-              <span className="font-sans font-bold normal-case tracking-normal text-[#475467]">
+              <span className="font-sans font-bold normal-case tracking-normal text-ink-secondary">
                 {unit.title}
               </span>
             </>
@@ -428,14 +428,14 @@ export function TopicPlaceholderScene({
         />
 
         <div className="space-y-1.5 max-w-lg">
-          <h2 className="font-display text-lg sm:text-2xl font-extrabold text-[#111827] text-balance">
+          <h2 className="font-display text-lg sm:text-2xl font-extrabold text-ink-primary text-balance">
             {title ||
               (lesson
                 ? `Getting Lesson ${lesson.lessonNumber} ready: ${lesson.title}`
                 : 'Getting your lesson ready…')}
           </h2>
           {subtitle && (
-            <p className="font-sans text-sm font-medium leading-relaxed text-[#475467]">
+            <p className="font-sans text-sm font-medium leading-relaxed text-ink-secondary">
               {subtitle}
             </p>
           )}

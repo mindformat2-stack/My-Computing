@@ -92,11 +92,11 @@ export function SchoolBackupRestorePanel() {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
             Disaster Recovery · Offline Archive · Dry-Run Restore
           </p>
-          <h3 className="font-display text-lg font-extrabold text-[#111827] flex items-center gap-2">
-            <DatabaseBackup className="h-5 w-5 text-[#2554D4]" />
+          <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
+            <DatabaseBackup className="h-5 w-5 text-strand-systems" />
             1-Click Local Full-School Backup &amp; Restore Wizard
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -132,14 +132,14 @@ export function SchoolBackupRestorePanel() {
       )}
 
       {/* Restore Wizard Box */}
-      <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-3">
+      <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800">
-            <HardDriveUpload className="h-4 w-4 text-[#0F8B6D]" />
+            <HardDriveUpload className="h-4 w-4 text-strand-programming" />
             Restore from Local Backup Archive (Dry-Run Schema Validation)
           </div>
           <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-800 hover:bg-slate-50 cursor-pointer">
-            <FileJson className="h-3.5 w-3.5 text-[#2554D4]" />
+            <FileJson className="h-3.5 w-3.5 text-strand-systems" />
             Choose .json Backup File
             <input
               ref={fileInputRef}
@@ -161,11 +161,11 @@ export function SchoolBackupRestorePanel() {
           <div className="rounded-xl border border-blue-200 bg-white p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
               <div className="flex items-center gap-2 text-xs font-extrabold text-[#1E3A8A]">
-                <ShieldCheck className="h-4 w-4 text-[#0F8B6D]" />
+                <ShieldCheck className="h-4 w-4 text-strand-programming" />
                 Schema Validated: {fileName} ({preview.schoolName})
               </div>
               {preview.exportedAt && (
-                <span className="font-mono text-[10px] text-slate-500">
+                <span className="font-mono text-xs text-slate-500">
                   Exported {new Date(preview.exportedAt).toLocaleString('en-GB')}
                 </span>
               )}
@@ -174,7 +174,7 @@ export function SchoolBackupRestorePanel() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
-                  <tr className="bg-slate-100 text-[10.5px] font-extrabold uppercase text-slate-600">
+                  <tr className="bg-slate-100 text-xs font-extrabold uppercase text-slate-600">
                     <th className="px-2.5 py-1.5">Collection</th>
                     <th className="px-2.5 py-1.5">Current Live</th>
                     <th className="px-2.5 py-1.5">Backup File</th>
@@ -209,7 +209,7 @@ export function SchoolBackupRestorePanel() {
                 type="checkbox"
                 checked={confirmed}
                 onChange={(e) => setConfirmed(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#2554D4]"
+                className="h-4 w-4 rounded accent-strand-systems"
               />
               I have reviewed the dry-run comparison and confirm restoring this backup archive.
             </label>
@@ -230,7 +230,7 @@ export function SchoolBackupRestorePanel() {
                 type="button"
                 disabled={!confirmed}
                 onClick={handleConfirmRestore}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-4 py-1.5 text-xs font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-strand-programming px-4 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-40"
               >
                 <DatabaseBackup className="h-3.5 w-3.5" />
                 Apply Validated Restore

@@ -126,10 +126,10 @@ export function CrossCurricularIntentPanel({
             key={subj.id}
             className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-center"
           >
-            <p className="text-[11px] font-extrabold text-slate-600">{subj.shortLabel}</p>
+            <p className="text-xs font-extrabold text-slate-600">{subj.shortLabel}</p>
             <p className="font-display text-lg font-extrabold text-slate-900 tabular-nums">
               {subjectCounts[subj.id]}{' '}
-              <span className="text-[10px] font-semibold text-slate-400">units</span>
+              <span className="text-xs font-semibold text-slate-400">units</span>
             </p>
           </div>
         ))}
@@ -169,12 +169,12 @@ export function CrossCurricularIntentPanel({
                     {unit.yearGroup} · {unit.term} — {unit.title}
                   </p>
                   {!isEditing && (
-                    <p className="text-[11px] text-slate-600 mt-0.5">{mapped.linkSummary}</p>
+                    <p className="text-xs text-slate-600 mt-0.5">{mapped.linkSummary}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
                   {savedUnitId === unit.id && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
                       <CheckCircle2 className="h-3.5 w-3.5" /> Saved
                     </span>
                   )}
@@ -182,7 +182,7 @@ export function CrossCurricularIntentPanel({
                     <button
                       type="button"
                       onClick={() => startEdit(unit.id)}
-                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+                      className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-extrabold text-slate-700 hover:bg-slate-100"
                     >
                       Edit Links
                     </button>
@@ -201,7 +201,7 @@ export function CrossCurricularIntentPanel({
                           backgroundColor: meta?.badgeBg,
                           color: meta?.badgeText,
                         }}
-                        className="rounded-md px-2 py-0.5 text-[11px] font-extrabold"
+                        className="rounded-md px-2 py-0.5 text-xs font-extrabold"
                       >
                         {meta?.label ?? sid}
                       </span>
@@ -218,7 +218,7 @@ export function CrossCurricularIntentPanel({
                           key={subj.id}
                           type="button"
                           onClick={() => toggleDraftSubject(subj.id)}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-extrabold transition ${
                             active
                               ? 'border-indigo-600 bg-indigo-600 text-white'
                               : 'border-slate-300 bg-white text-slate-700'

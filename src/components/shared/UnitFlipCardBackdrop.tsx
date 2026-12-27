@@ -49,11 +49,11 @@ const STRAND_THEMES = {
     secondaryHex: '#0EA5E9',
     accentHex: '#B8893A',
     frontSurfaceClass: 'bg-gradient-to-br from-[#FFFFFF] via-[#F7FAFF] to-[#EBF2FF]',
-    frontBorderClass: 'border-[#2554D4]/30',
-    frontHoverBorderClass: 'hover:border-[#2554D4]/65',
+    frontBorderClass: 'border-strand-systems/30',
+    frontHoverBorderClass: 'hover:border-strand-systems/65',
     frontAccentTextClass: 'text-[#1D46B8]',
     backSurfaceClass: 'bg-gradient-to-br from-[#F3F8FF] via-[#FFFFFF] to-[#E4EEFF]',
-    backBorderClass: 'border-[#2554D4]',
+    backBorderClass: 'border-strand-systems',
     backAccentTextClass: 'text-[#1B3FA8]',
   },
   media: {
@@ -62,11 +62,11 @@ const STRAND_THEMES = {
     secondaryHex: '#D98A16',
     accentHex: '#B8893A',
     frontSurfaceClass: 'bg-gradient-to-br from-[#FFFFFF] via-[#FFF9F6] to-[#FFF0E9]',
-    frontBorderClass: 'border-[#E04E32]/30',
-    frontHoverBorderClass: 'hover:border-[#E04E32]/65',
+    frontBorderClass: 'border-strand-media/30',
+    frontHoverBorderClass: 'hover:border-strand-media/65',
     frontAccentTextClass: 'text-[#C23D23]',
     backSurfaceClass: 'bg-gradient-to-br from-[#FFF6F2] via-[#FFFFFF] to-[#FFEAE1]',
-    backBorderClass: 'border-[#E04E32]',
+    backBorderClass: 'border-strand-media',
     backAccentTextClass: 'text-[#B93820]',
   },
   programming: {
@@ -75,11 +75,11 @@ const STRAND_THEMES = {
     secondaryHex: '#2554D4',
     accentHex: '#B8893A',
     frontSurfaceClass: 'bg-gradient-to-br from-[#FFFFFF] via-[#F3FCF8] to-[#E4F7F0]',
-    frontBorderClass: 'border-[#0F8B6D]/30',
-    frontHoverBorderClass: 'hover:border-[#0F8B6D]/65',
-    frontAccentTextClass: 'text-[#0B6650]',
-    backSurfaceClass: 'bg-gradient-to-br from-[#ECFBF6] via-[#FFFFFF] to-[#DCF5EC]',
-    backBorderClass: 'border-[#0F8B6D]',
+    frontBorderClass: 'border-strand-programming/30',
+    frontHoverBorderClass: 'hover:border-strand-programming/65',
+    frontAccentTextClass: 'text-strand-programming-deep',
+    backSurfaceClass: 'bg-gradient-to-br from-strand-programming-tint via-[#FFFFFF] to-[#DCF5EC]',
+    backBorderClass: 'border-strand-programming',
     backAccentTextClass: 'text-[#085542]',
   },
   data: {
@@ -88,11 +88,11 @@ const STRAND_THEMES = {
     secondaryHex: '#0F8B6D',
     accentHex: '#2554D4',
     frontSurfaceClass: 'bg-gradient-to-br from-[#FFFFFF] via-[#FFFDF5] to-[#FEF3D9]',
-    frontBorderClass: 'border-[#D98A16]/35',
-    frontHoverBorderClass: 'hover:border-[#D98A16]/70',
+    frontBorderClass: 'border-strand-data/35',
+    frontHoverBorderClass: 'hover:border-strand-data/70',
     frontAccentTextClass: 'text-[#A16207]',
     backSurfaceClass: 'bg-gradient-to-br from-[#FFF9EB] via-[#FFFFFF] to-[#FDEEC8]',
-    backBorderClass: 'border-[#D98A16]',
+    backBorderClass: 'border-strand-data',
     backAccentTextClass: 'text-[#92400E]',
   },
 } as const;
@@ -225,10 +225,10 @@ export function UnitFlipCardBackdrop({
     >
       {/* Top 4-colour NIS House Style hairline ribbon */}
       <div className="absolute inset-x-0 top-0 h-[3px] grid grid-cols-4 opacity-85">
-        <span className="bg-[#2554D4]" />
-        <span className="bg-[#E04E32]" />
-        <span className="bg-[#0F8B6D]" />
-        <span className="bg-[#D98A16]" />
+        <span className="bg-strand-systems" />
+        <span className="bg-strand-media" />
+        <span className="bg-strand-programming" />
+        <span className="bg-strand-data" />
       </div>
 
       {/* Layer 1: Gentle breathing dual radial aurora wash (GPU transform + opacity) */}

@@ -133,18 +133,18 @@ export function CinematicRewardModal({
           revealed ? 'animate-hatch-hero opacity-100 scale-100' : 'opacity-0 scale-90'
         } ${
           isFeature
-            ? 'border-[#D98A16]'
+            ? 'border-strand-data'
             : isTrade
-              ? 'border-[#0F8B6D]'
+              ? 'border-strand-programming'
               : 'border-[#F59E0B]'
         }`}
       >
         {/* Four-House Crown Strip */}
         <div className="grid grid-cols-4 h-2.5 w-full" aria-hidden="true">
-          <span className="bg-[#2554D4]" />
-          <span className="bg-[#E04E32]" />
-          <span className="bg-[#0F8B6D]" />
-          <span className="bg-[#D98A16]" />
+          <span className="bg-strand-systems" />
+          <span className="bg-strand-media" />
+          <span className="bg-strand-programming" />
+          <span className="bg-strand-data" />
         </div>
 
         <button
@@ -159,24 +159,24 @@ export function CinematicRewardModal({
         {/* ================= MODE 1: CLASS CHEST / REWARD REVEAL ================= */}
         {isChest && (
           <div className="p-6 sm:p-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#D98A16] bg-[#FEF3C7] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[#92400E]">
-              <Sparkles className="h-3.5 w-3.5 text-[#D98A16]" />
+            <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-data bg-[#FEF3C7] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[#92400E]">
+              <Sparkles className="h-3.5 w-3.5 text-strand-data" />
               <span>{payload.badgeLabel}</span>
             </div>
 
             {/* Glowing Animated Chest Medallion */}
             <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
-              <div className="animate-legendary-aura absolute inset-0 rounded-full bg-gradient-to-tr from-[#D98A16]/45 via-[#FDE047]/60 to-[#0F8B6D]/40 blur-lg" />
-              <div className="animate-bird-hop relative flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-[#FDE047] bg-gradient-to-br from-[#F59E0B] via-[#D98A16] to-[#B45309] text-white shadow-xl">
+              <div className="animate-legendary-aura absolute inset-0 rounded-full bg-gradient-to-tr from-strand-data/45 via-[#FDE047]/60 to-strand-programming/40 blur-lg" />
+              <div className="animate-bird-hop relative flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-[#FDE047] bg-gradient-to-br from-[#F59E0B] via-strand-data to-[#B45309] text-white shadow-xl">
                 <Gift className="h-12 w-12 drop-shadow" />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="font-display text-2xl sm:text-3xl font-black text-[#111827]">
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-primary">
                 {payload.title}
               </h2>
-              <p className="text-sm font-medium text-[#475467] max-w-md mx-auto">
+              <p className="text-sm font-medium text-ink-secondary max-w-md mx-auto">
                 {payload.subtitle}
               </p>
             </div>
@@ -184,32 +184,32 @@ export function CinematicRewardModal({
             {/* Loot Breakdown Grid */}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               {(payload.coins ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-[#D98A16] bg-[#FEF3C7] px-4 py-2.5 shadow-xs">
-                  <Coins className="h-5 w-5 text-[#D98A16]" />
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-data bg-[#FEF3C7] px-4 py-2.5 shadow-xs">
+                  <Coins className="h-5 w-5 text-strand-data" />
                   <span className="font-mono text-lg font-black text-[#92400E]">
                     +{payload.coins} Coins
                   </span>
                 </div>
               )}
               {(payload.gems ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-[#0F8B6D] bg-[#D1FAE5] px-4 py-2.5 shadow-xs">
-                  <Gem className="h-5 w-5 text-[#0F8B6D]" />
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-programming bg-[#D1FAE5] px-4 py-2.5 shadow-xs">
+                  <Gem className="h-5 w-5 text-strand-programming" />
                   <span className="font-mono text-lg font-black text-[#065F46]">
                     +{payload.gems} Gems
                   </span>
                 </div>
               )}
               {(payload.xp ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-[#2554D4] bg-[#DBEAFE] px-4 py-2.5 shadow-xs">
-                  <Crown className="h-5 w-5 text-[#2554D4]" />
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-systems bg-[#DBEAFE] px-4 py-2.5 shadow-xs">
+                  <Crown className="h-5 w-5 text-strand-systems" />
                   <span className="font-mono text-lg font-black text-[#1E3A8A]">
                     +{payload.xp} XP
                   </span>
                 </div>
               )}
               {(payload.fragments ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-[#E04E32] bg-[#FEE2E2] px-4 py-2.5 shadow-xs">
-                  <Sparkles className="h-5 w-5 text-[#E04E32]" />
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-media bg-[#FEE2E2] px-4 py-2.5 shadow-xs">
+                  <Sparkles className="h-5 w-5 text-strand-media" />
                   <span className="font-mono text-lg font-black text-[#991B1B]">
                     +{payload.fragments} Egg Piece{(payload.fragments ?? 0) > 1 ? 's' : ''}
                   </span>
@@ -234,14 +234,14 @@ export function CinematicRewardModal({
         {isTrade && (
           <div className="p-6 sm:p-7 space-y-5">
             <div className="text-center space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#0F8B6D] bg-[#D1FAE5] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[#065F46]">
+              <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-programming bg-[#D1FAE5] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[#065F46]">
                 <ArrowLeftRight className="h-3.5 w-3.5" />
                 <span>Class {payload.className} Trade Complete!</span>
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-black text-[#111827]">
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-primary">
                 Fair Swap Summary
               </h2>
-              <p className="text-xs sm:text-sm font-medium text-[#475467]">
+              <p className="text-xs sm:text-sm font-medium text-ink-secondary">
                 You swapped birds with <strong>{payload.partnerName}</strong> in Class {payload.className}.
               </p>
             </div>
@@ -249,41 +249,41 @@ export function CinematicRewardModal({
             {/* Side-by-side Swap Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
               {/* You Gave */}
-              <div className="rounded-2xl border-2 border-slate-200 bg-[#F7F6F2] p-3.5 text-center space-y-2">
-                <span className="inline-block rounded-md bg-slate-200 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-700">
+              <div className="rounded-2xl border-2 border-slate-200 bg-canvas p-3.5 text-center space-y-2">
+                <span className="inline-block rounded-md bg-slate-200 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
                   You Sent
                 </span>
                 <div className="flex justify-center">
                   <ProceduralBirdSvg bird={payload.gaveBird} size={84} />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-extrabold text-[#111827] truncate">
+                  <p className="font-display text-sm font-extrabold text-ink-primary truncate">
                     {payload.gaveBird.name}
                   </p>
-                  <p className="text-[11px] font-bold text-[#475467]">
+                  <p className="text-xs font-bold text-ink-secondary">
                     {RARITY_CONFIG[payload.gaveBird.rarity].label}
                   </p>
                 </div>
               </div>
 
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#0F8B6D] text-white shadow-md">
+              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-strand-programming text-white shadow-md">
                 <ArrowLeftRight className="h-5 w-5" />
               </div>
 
               {/* You Received */}
-              <div className="rounded-2xl border-2 border-[#0F8B6D] bg-gradient-to-b from-emerald-50 to-white p-3.5 text-center space-y-2 shadow-sm">
-                <span className="inline-block rounded-md bg-[#0F8B6D] px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+              <div className="rounded-2xl border-2 border-strand-programming bg-gradient-to-b from-emerald-50 to-white p-3.5 text-center space-y-2 shadow-sm">
+                <span className="inline-block rounded-md bg-strand-programming px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white">
                   You Received!
                 </span>
                 <div className="flex justify-center animate-bird-hop">
                   <ProceduralBirdSvg bird={payload.receivedBird} size={88} interactive3d />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-extrabold text-[#111827] truncate">
+                  <p className="font-display text-sm font-extrabold text-ink-primary truncate">
                     {payload.receivedBird.name}
                   </p>
                   <span
-                    className={`inline-block rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${
+                    className={`inline-block rounded-md border px-2 py-0.5 text-xs font-extrabold ${
                       RARITY_CONFIG[payload.receivedBird.rarity].bgClass
                     } ${RARITY_CONFIG[payload.receivedBird.rarity].borderClass} ${
                       RARITY_CONFIG[payload.receivedBird.rarity].textClass
@@ -296,16 +296,16 @@ export function CinematicRewardModal({
             </div>
 
             {/* Fair Trade Bonus Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#D98A16]/50 bg-[#FEF3C7]/60 px-4 py-3 text-xs font-extrabold text-[#92400E]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-strand-data/50 bg-[#FEF3C7]/60 px-4 py-3 text-xs font-extrabold text-[#92400E]">
               <span>Fair Trade Bonus Earned:</span>
               <div className="flex items-center gap-3 font-mono">
                 <span className="inline-flex items-center gap-1">
-                  <Coins className="h-4 w-4 text-[#D98A16]" />+{payload.bonusCoins} Coins
+                  <Coins className="h-4 w-4 text-strand-data" />+{payload.bonusCoins} Coins
                 </span>
                 <span className="inline-flex items-center gap-1 text-[#065F46]">
-                  <Gem className="h-4 w-4 text-[#0F8B6D]" />+{payload.bonusGems} Gem
+                  <Gem className="h-4 w-4 text-strand-programming" />+{payload.bonusGems} Gem
                 </span>
-                <span className="text-[#2554D4]">
+                <span className="text-strand-systems">
                   Total Swaps: {payload.totalTrades}
                 </span>
               </div>
@@ -327,7 +327,7 @@ export function CinematicRewardModal({
         {/* ================= MODE 3: CINEMATIC NEW PROFILE FEATURE UNLOCK ================= */}
         {isFeature && (
           <div className="p-6 sm:p-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full border-2 border-[#2554D4] bg-blue-50 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-systems bg-blue-50 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
               <Wand2 className="h-3.5 w-3.5" />
               <span>
                 New Profile Feature Unlocked!
@@ -338,9 +338,9 @@ export function CinematicRewardModal({
             </div>
 
             {/* Live Feature Visual Preview Stage */}
-            <div className="relative mx-auto max-w-md overflow-hidden rounded-2xl border-2 border-[#D98A16]/60 bg-[#F7F6F2] p-5 shadow-inner">
-              <div className="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#475467] border border-slate-200">
-                <Palette className="h-3 w-3 text-[#2554D4]" />
+            <div className="relative mx-auto max-w-md overflow-hidden rounded-2xl border-2 border-strand-data/60 bg-canvas p-5 shadow-inner">
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-lg bg-white/90 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-ink-secondary border border-slate-200">
+                <Palette className="h-3 w-3 text-strand-systems" />
                 <span>
                   {payload.perk.category === 'theme'
                     ? 'House-Style Profile Theme'
@@ -359,17 +359,17 @@ export function CinematicRewardModal({
                   />
                   <div className="mt-2.5 flex items-center gap-2.5">
                     <div
-                      className={`h-9 w-9 rounded-xl bg-[#2554D4] text-white flex items-center justify-center font-display text-xs font-black ${
+                      className={`h-9 w-9 rounded-xl bg-strand-systems text-white flex items-center justify-center font-display text-xs font-black ${
                         payload.perk.avatarRingClass || ''
                       }`}
                     >
                       {payload.pupilDisplayName.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
-                      <p className="font-display text-sm font-black text-[#111827]">
+                      <p className="font-display text-sm font-black text-ink-primary">
                         {payload.pupilDisplayName}
                       </p>
-                      <p className="text-[10px] font-bold text-[#475467]">
+                      <p className="text-xs font-bold text-ink-secondary">
                         {payload.perk.name} Style Active
                       </p>
                     </div>
@@ -382,7 +382,7 @@ export function CinematicRewardModal({
                   <p className={`font-display text-3xl font-black ${payload.perk.cssClass}`}>
                     {payload.pupilDisplayName}
                   </p>
-                  <p className="mt-1 text-[11px] font-semibold text-[#475467]">
+                  <p className="mt-1 text-xs font-semibold text-ink-secondary">
                     Live preview of your new animated name!
                   </p>
                 </div>
@@ -396,7 +396,7 @@ export function CinematicRewardModal({
                     <Sparkles className="h-4 w-4" />
                     My Computing Profile
                   </span>
-                  <p className="text-[11px] font-semibold text-[#475467]">
+                  <p className="text-xs font-semibold text-ink-secondary">
                     Live preview of your upgraded profile button!
                   </p>
                 </div>
@@ -404,13 +404,13 @@ export function CinematicRewardModal({
             </div>
 
             <div className="space-y-1.5">
-              <h2 className="font-display text-2xl sm:text-3xl font-black text-[#111827]">
+              <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-primary">
                 {payload.perk.name}
               </h2>
-              <p className="text-sm font-medium text-[#475467] max-w-md mx-auto leading-relaxed">
+              <p className="text-sm font-medium text-ink-secondary max-w-md mx-auto leading-relaxed">
                 {payload.perk.detailedDesc}
               </p>
-              <p className="text-xs font-bold text-[#0F8B6D]">
+              <p className="text-xs font-bold text-strand-programming">
                 Unlocked by: {payload.perk.unlockRuleLabel}
               </p>
             </div>

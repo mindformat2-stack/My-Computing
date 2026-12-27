@@ -265,14 +265,14 @@ export function BehaviourAndFeedbackHub() {
       <div className="house-card-blue rounded-2xl bg-white p-5 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#2554D4]/30 bg-[#EEF3FF] text-[#2554D4]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-strand-systems/30 bg-strand-systems-tint text-strand-systems">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                 Automated AfL, Pastoral Care &amp; Smart Replies
               </p>
-              <h2 className="font-display text-xl font-extrabold text-[#111827]">
+              <h2 className="font-display text-xl font-extrabold text-ink-primary">
                 Smart Lesson Detection, Behaviour Levels &amp; Feedback
               </h2>
               <p className="mt-0.5 text-xs text-slate-600">
@@ -282,7 +282,7 @@ export function BehaviourAndFeedbackHub() {
           </div>
 
           {notice && (
-            <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/35 bg-[#ECFBF6] px-3 py-1.5 text-xs font-bold text-[#0B6650]">
+            <div className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/35 bg-strand-programming-tint px-3 py-1.5 text-xs font-bold text-strand-programming-deep">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               {notice}
             </div>
@@ -293,12 +293,12 @@ export function BehaviourAndFeedbackHub() {
 
         {/* Two Master Automation Toggles */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F7F6F2] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-canvas px-4 py-3">
             <div>
-              <p className="text-xs font-extrabold text-[#111827]">
+              <p className="text-xs font-extrabold text-ink-primary">
                 Auto-Reply to Pupil Messages (Lesson-Aware Socratic)
               </p>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 Reads the pupil&apos;s active unit, Word Wall &amp; Quick Rescue fixes to send an instant hint without leaking answers.
               </p>
             </div>
@@ -314,7 +314,7 @@ export function BehaviourAndFeedbackHub() {
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
                 autoReplyOn
-                  ? 'bg-[#0F8B6D] text-white'
+                  ? 'bg-strand-programming text-white'
                   : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
               }`}
             >
@@ -322,12 +322,12 @@ export function BehaviourAndFeedbackHub() {
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#F7F6F2] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-canvas px-4 py-3">
             <div>
-              <p className="text-xs font-extrabold text-[#111827]">
+              <p className="text-xs font-extrabold text-ink-primary">
                 Auto-Deliver RAG Adaptive Explanations &amp; Activities ({adaptivePacksCount} active)
               </p>
-              <p className="text-[11px] text-slate-600">
+              <p className="text-xs text-slate-600">
                 Red gets a Starter Scaffold, Amber gets a Misconception Buster, Green gets a Greater Depth Stretch Mission.
               </p>
             </div>
@@ -345,7 +345,7 @@ export function BehaviourAndFeedbackHub() {
               }}
               className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition ${
                 autoRagPacksOn
-                  ? 'bg-[#2554D4] text-white'
+                  ? 'bg-strand-systems text-white'
                   : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
               }`}
             >
@@ -361,8 +361,8 @@ export function BehaviourAndFeedbackHub() {
             onClick={() => setSection('smart-inbox')}
             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-extrabold transition ${
               section === 'smart-inbox'
-                ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-[#EEF3FF]'
+                ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-strand-systems-tint'
             }`}
           >
             <MessageSquare className="h-4 w-4" />
@@ -373,8 +373,8 @@ export function BehaviourAndFeedbackHub() {
             onClick={() => setSection('behaviour')}
             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-extrabold transition ${
               section === 'behaviour'
-                ? 'border-[#E04E32] bg-[#E04E32] text-white shadow-xs'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-[#FFF1EE]'
+                ? 'border-strand-media bg-strand-media text-white shadow-xs'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-strand-media-tint'
             }`}
           >
             <ShieldAlert className="h-4 w-4" />
@@ -385,8 +385,8 @@ export function BehaviourAndFeedbackHub() {
             onClick={() => setSection('feedback')}
             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-extrabold transition ${
               section === 'feedback'
-                ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-xs'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-[#ECFBF6]'
+                ? 'border-strand-programming bg-strand-programming text-white shadow-xs'
+                : 'border-slate-200 bg-white text-slate-700 hover:bg-strand-programming-tint'
             }`}
           >
             <ThumbsUp className="h-4 w-4" />
@@ -400,7 +400,7 @@ export function BehaviourAndFeedbackHub() {
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-display text-base font-extrabold text-[#111827]">
+              <h3 className="font-display text-base font-extrabold text-ink-primary">
                 Pupil Messages with Automatic Lesson Detection
               </h3>
               <p className="text-xs text-slate-600">
@@ -410,7 +410,7 @@ export function BehaviourAndFeedbackHub() {
           </div>
 
           {studentMessages.length === 0 ? (
-            <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-[#475467]">
+            <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-ink-secondary">
               No pupil messages yet. When a pupil messages you from their portal, MyComputing automatically detects their active lesson &amp; RAG rating and prepares a Socratic reply here.
             </div>
           ) : (
@@ -426,27 +426,27 @@ export function BehaviourAndFeedbackHub() {
                 return (
                   <div
                     key={msg.id}
-                    className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-2.5"
+                    className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-[#111827]">
+                        <span className="font-bold text-sm text-ink-primary">
                           {msg.studentName}
                         </span>
-                        <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                        <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs font-bold text-slate-700">
                           {msg.className} · {msg.yearGroup}
                         </span>
-                        <span className="rounded-full border border-[#2554D4]/30 bg-[#EEF3FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1A3DA0]">
+                        <span className="rounded-full border border-strand-systems/30 bg-strand-systems-tint px-2.5 py-0.5 text-xs font-bold text-strand-systems-deep">
                           Detected: {msg.unitTitle ?? msg.yearGroup} · {msg.lessonTitle ?? 'Active Lesson'}
                         </span>
                         {msg.ragSnapshot && (
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase ${
+                            className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
                               msg.ragSnapshot === 'red'
-                                ? 'bg-[#FFF1EE] text-[#B2361F]'
+                                ? 'bg-strand-media-tint text-strand-media-deep'
                                 : msg.ragSnapshot === 'amber'
-                                  ? 'bg-[#FFF8EB] text-[#9A5D0A]'
-                                  : 'bg-[#ECFBF6] text-[#0B6650]'
+                                  ? 'bg-strand-data-tint text-strand-data-deep'
+                                  : 'bg-strand-programming-tint text-strand-programming-deep'
                             }`}
                           >
                             RAG: {msg.ragSnapshot}
@@ -454,7 +454,7 @@ export function BehaviourAndFeedbackHub() {
                         )}
                       </div>
                       {autoReplySent && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFBF6] px-2.5 py-0.5 text-[11px] font-bold text-[#0B6650]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-strand-programming-tint px-2.5 py-0.5 text-xs font-bold text-strand-programming-deep">
                           <Check className="h-3.5 w-3.5" />
                           Auto-Reply Sent
                         </span>
@@ -466,7 +466,7 @@ export function BehaviourAndFeedbackHub() {
                     </p>
 
                     <div className="space-y-1.5">
-                      <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                         Customised Socratic Reply Draft
                       </label>
                       <textarea
@@ -475,13 +475,13 @@ export function BehaviourAndFeedbackHub() {
                         onChange={(e) =>
                           setReplyDrafts((prev) => ({ ...prev, [msg.id]: e.target.value }))
                         }
-                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#2554D4] focus:outline-none"
+                        className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-systems focus:outline-none"
                       />
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => handleSendSmartReply(msg)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E44B3]"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E44B3]"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Send Custom Reply
@@ -490,7 +490,7 @@ export function BehaviourAndFeedbackHub() {
                           type="button"
                           disabled={polishingId === msg.id}
                           onClick={() => void handlePolishWithAi(msg)}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D98A16]/40 bg-[#FFF8EB] px-3 py-1.5 text-xs font-bold text-[#9A5D0A] hover:bg-amber-100 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-strand-data/40 bg-strand-data-tint px-3 py-1.5 text-xs font-bold text-strand-data-deep hover:bg-amber-100 disabled:opacity-60"
                         >
                           <Wand2 className="h-3.5 w-3.5" />
                           {polishingId === msg.id ? 'Refining...' : 'Refine Reply Wording'}
@@ -510,7 +510,7 @@ export function BehaviourAndFeedbackHub() {
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Year Group
               </label>
               <PrismSelect
@@ -526,7 +526,7 @@ export function BehaviourAndFeedbackHub() {
               </PrismSelect>
             </div>
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Class
               </label>
               <PrismSelect
@@ -542,7 +542,7 @@ export function BehaviourAndFeedbackHub() {
               </PrismSelect>
             </div>
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Pupil
               </label>
               <PrismSelect
@@ -560,7 +560,7 @@ export function BehaviourAndFeedbackHub() {
           </div>
 
           {selectedStudent && activeContext && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-[#2554D4]/20 bg-[#EEF3FF] px-3 py-2 text-xs text-[#1A3DA0]">
+            <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-strand-systems/20 bg-strand-systems-tint px-3 py-2 text-xs text-strand-systems-deep">
               <span className="font-extrabold">Detected Active Lesson:</span>
               <span>
                 {activeContext.unit?.title ?? selectedStudent.yearGroup} —{' '}
@@ -569,7 +569,7 @@ export function BehaviourAndFeedbackHub() {
                   : 'Unit Overview'}
               </span>
               {activeContext.dominantRag && (
-                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-extrabold uppercase">
+                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-extrabold uppercase">
                   RAG: {activeContext.dominantRag}
                 </span>
               )}
@@ -582,7 +582,7 @@ export function BehaviourAndFeedbackHub() {
       {section === 'behaviour' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 house-card-red rounded-2xl bg-white p-5 shadow-xs space-y-3">
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
+            <h3 className="font-display text-base font-extrabold text-ink-primary">
               Log Behaviour Level &amp; Comment
             </h3>
             <p className="text-xs text-slate-600">
@@ -614,7 +614,7 @@ export function BehaviourAndFeedbackHub() {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Behaviour / Citizenship Category
               </label>
               <PrismSelect
@@ -631,7 +631,7 @@ export function BehaviourAndFeedbackHub() {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Teacher Comment &amp; Action Taken
               </label>
               <textarea
@@ -639,7 +639,7 @@ export function BehaviourAndFeedbackHub() {
                 value={behComment}
                 onChange={(e) => setBehComment(e.target.value)}
                 placeholder="Record factual observation, support given, or positive commendation..."
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#E04E32] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-media focus:outline-none"
               />
             </div>
 
@@ -647,7 +647,7 @@ export function BehaviourAndFeedbackHub() {
               type="button"
               disabled={!selectedStudent}
               onClick={handleRecordBehaviour}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#111827] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-ink-primary px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-800 disabled:opacity-50"
             >
               <AlertCircle className="h-4 w-4" />
               Save Behaviour Record
@@ -656,17 +656,17 @@ export function BehaviourAndFeedbackHub() {
 
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#111827]">
+              <h3 className="font-display text-base font-extrabold text-ink-primary">
                 Recorded Behaviour &amp; Parent Dispatch Log
               </h3>
-              <div className="inline-flex rounded-xl border border-slate-200 bg-[#F7F6F2] p-0.5 text-[11px] font-bold">
+              <div className="inline-flex rounded-xl border border-slate-200 bg-canvas p-0.5 text-xs font-bold">
                 {(['all', 'concerns', 'positive'] as const).map((f) => (
                   <button
                     key={f}
                     type="button"
                     onClick={() => setBehFilter(f)}
                     className={`rounded-lg px-2.5 py-1 capitalize ${
-                      behFilter === f ? 'bg-white text-[#111827] shadow-2xs' : 'text-slate-600'
+                      behFilter === f ? 'bg-white text-ink-primary shadow-2xs' : 'text-slate-600'
                     }`}
                   >
                     {f}
@@ -676,7 +676,7 @@ export function BehaviourAndFeedbackHub() {
             </div>
 
             {behaviourRecords.length === 0 ? (
-              <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-[#475467]">
+              <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-ink-secondary">
                 No behaviour entries recorded for this filter yet.
               </div>
             ) : (
@@ -688,20 +688,20 @@ export function BehaviourAndFeedbackHub() {
                   return (
                     <div
                       key={rec.id}
-                      className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-2"
+                      className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold text-xs text-[#111827]">
+                          <span className="font-bold text-xs text-ink-primary">
                             {rec.studentName} ({rec.className})
                           </span>
                           <span
-                            className={`rounded-full border px-2 py-0.5 text-[11px] font-extrabold ${meta.pillCls}`}
+                            className={`rounded-full border px-2 py-0.5 text-xs font-extrabold ${meta.pillCls}`}
                           >
                             {meta.shortLabel}
                           </span>
                         </div>
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-xs text-slate-500">
                           {rec.recordedAt.slice(0, 10)}
                         </span>
                       </div>
@@ -716,7 +716,7 @@ export function BehaviourAndFeedbackHub() {
                             onClick={() =>
                               dataService.markBehaviourParentNotified(rec.id, 'outlook')
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#2554D4] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#1E44B3]"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-2.5 py-1 text-xs font-bold text-white hover:bg-[#1E44B3]"
                           >
                             <Mail className="h-3.5 w-3.5" />
                             Email Parent (Microsoft Outlook)
@@ -724,13 +724,13 @@ export function BehaviourAndFeedbackHub() {
                           <button
                             type="button"
                             onClick={() => void handleCopyParentText(rec.id, parentPkg.bodyText)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50"
                           >
                             <ClipboardCopy className="h-3.5 w-3.5" />
                             Copy for ClassDojo / SIMS 7
                           </button>
                           {rec.parentNotifiedAt && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F8B6D]">
+                            <span className="inline-flex items-center gap-1 text-xs font-bold text-strand-programming">
                               <Check className="h-3.5 w-3.5" />
                               Parent Notified ({rec.parentChannel})
                             </span>
@@ -751,13 +751,13 @@ export function BehaviourAndFeedbackHub() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div className="lg:col-span-5 house-card-green rounded-2xl bg-white p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-base font-extrabold text-[#111827]">
+              <h3 className="font-display text-base font-extrabold text-ink-primary">
                 Send WWW / EBI Lesson Feedback
               </h3>
               <button
                 type="button"
                 onClick={handleAutoSuggestFeedback}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#0F8B6D]/35 bg-[#ECFBF6] px-2.5 py-1 text-[11px] font-bold text-[#0B6650] hover:bg-emerald-100"
+                className="inline-flex items-center gap-1 rounded-lg border border-strand-programming/35 bg-strand-programming-tint px-2.5 py-1 text-xs font-bold text-strand-programming-deep hover:bg-emerald-100"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 Auto-Suggest
@@ -765,7 +765,7 @@ export function BehaviourAndFeedbackHub() {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#0B6650]">
+              <label className="text-xs font-bold uppercase tracking-wider text-strand-programming-deep">
                 What Went Well (WWW)
               </label>
               <textarea
@@ -773,12 +773,12 @@ export function BehaviourAndFeedbackHub() {
                 value={wwwDraft}
                 onChange={(e) => setWwwDraft(e.target.value)}
                 placeholder="Celebrate specific Computing skills, debugging, or vocabulary used..."
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#0F8B6D] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-programming focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-[#9A5D0A]">
+              <label className="text-xs font-bold uppercase tracking-wider text-strand-data-deep">
                 Even Better If (EBI — Next Step)
               </label>
               <textarea
@@ -786,7 +786,7 @@ export function BehaviourAndFeedbackHub() {
                 value={ebiDraft}
                 onChange={(e) => setEbiDraft(e.target.value)}
                 placeholder="Give one clear, actionable next step for the pupil to act on..."
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#D98A16] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-data focus:outline-none"
               />
             </div>
 
@@ -794,7 +794,7 @@ export function BehaviourAndFeedbackHub() {
               type="button"
               disabled={!selectedStudent || (!wwwDraft.trim() && !ebiDraft.trim())}
               onClick={handleSendFeedback}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F8B6D] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-50"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-strand-programming px-4 py-2.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-50"
             >
               <Send className="h-4 w-4" />
               Send Feedback to Pupil Portal
@@ -802,11 +802,11 @@ export function BehaviourAndFeedbackHub() {
           </div>
 
           <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
+            <h3 className="font-display text-base font-extrabold text-ink-primary">
               Sent Feedback &amp; Pupil Response Tracker
             </h3>
             {recentFeedback.length === 0 ? (
-              <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-[#475467]">
+              <div className="house-placeholder-empty p-6 text-center text-xs font-medium text-ink-secondary">
                 No WWW / EBI feedback sent yet. Click &ldquo;Auto-Suggest&rdquo; to craft tailored feedback from live AfL progress.
               </div>
             ) : (
@@ -814,28 +814,28 @@ export function BehaviourAndFeedbackHub() {
                 {recentFeedback.map((fb) => (
                   <div
                     key={fb.id}
-                    className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-1.5"
+                    className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-1.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-[#111827]">
+                      <span className="text-xs font-extrabold text-ink-primary">
                         {fb.studentName} ({fb.className}) · {fb.lessonTitle}
                       </span>
                       {fb.acknowledgedByPupilAt ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFBF6] px-2 py-0.5 text-[11px] font-bold text-[#0B6650]">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-strand-programming-tint px-2 py-0.5 text-xs font-bold text-strand-programming-deep">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Pupil Read &amp; Acted
                         </span>
                       ) : (
-                        <span className="rounded-full bg-[#FFF8EB] px-2 py-0.5 text-[11px] font-bold text-[#9A5D0A]">
+                        <span className="rounded-full bg-strand-data-tint px-2 py-0.5 text-xs font-bold text-strand-data-deep">
                           Awaiting Pupil Check
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-slate-800">
-                      <strong className="text-[#0B6650]">WWW:</strong> {fb.www}
+                      <strong className="text-strand-programming-deep">WWW:</strong> {fb.www}
                     </p>
                     <p className="text-xs text-slate-800">
-                      <strong className="text-[#9A5D0A]">EBI:</strong> {fb.ebi}
+                      <strong className="text-strand-data-deep">EBI:</strong> {fb.ebi}
                     </p>
                   </div>
                 ))}

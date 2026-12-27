@@ -259,16 +259,16 @@ export function QuickSubmitWorkBar({
   };
 
   return (
-    <div className="rounded-2xl border-2 border-[#0F8B6D]/35 bg-[#ECFBF6]/75 p-3.5 sm:p-4 space-y-2.5 no-print">
+    <div className="rounded-2xl border-2 border-strand-programming/35 bg-strand-programming-tint/75 p-3.5 sm:p-4 space-y-2.5 no-print">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#0F8B6D] shrink-0" />
-          <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827]">
+          <Sparkles className="h-4 w-4 text-strand-programming shrink-0" />
+          <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary">
             Finished in {toolName}? Send your work to {teacherName}!
           </span>
         </div>
         {submittedAt && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#0F8B6D] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-strand-programming px-2.5 py-0.5 text-xs font-extrabold text-white">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Sent at {submittedAt} (+15 Score!)
           </span>
@@ -280,9 +280,9 @@ export function QuickSubmitWorkBar({
         {rubricCriteria.map((c) => (
           <div
             key={c.key}
-            className="rounded-xl border border-emerald-200/80 bg-white/85 px-2.5 py-1.5 text-[11px]"
+            className="rounded-xl border border-emerald-200/80 bg-white/85 px-2.5 py-1.5 text-xs"
           >
-            <p className="font-extrabold text-[#0B6650]">{c.shortLabel}</p>
+            <p className="font-extrabold text-strand-programming-deep">{c.shortLabel}</p>
             <p className="text-slate-600 leading-snug">{c.pupilPrompt}</p>
           </div>
         ))}
@@ -296,10 +296,10 @@ export function QuickSubmitWorkBar({
               key={chip}
               type="button"
               onClick={() => setSelectedChip(chip)}
-              className={`rounded-xl border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors ${
                 active
-                  ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                  : 'border-emerald-200 bg-white text-slate-700 hover:border-[#0F8B6D]'
+                  ? 'border-strand-programming bg-strand-programming text-white'
+                  : 'border-emerald-200 bg-white text-slate-700 hover:border-strand-programming'
               }`}
             >
               {chip}
@@ -331,8 +331,8 @@ export function QuickSubmitWorkBar({
             disabled={submitting}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 min-h-[42px] ${
               recording
-                ? 'border-[#B2361F] bg-[#B2361F] text-white animate-pulse'
-                : 'border-[#2554D4]/30 bg-white text-[#1E3A8A] hover:bg-[#EEF3FF]'
+                ? 'border-strand-media-deep bg-strand-media-deep text-white animate-pulse'
+                : 'border-strand-systems/30 bg-white text-[#1E3A8A] hover:bg-strand-systems-tint'
             }`}
             title="Record up to 20 seconds explaining your thinking"
           >
@@ -354,7 +354,7 @@ export function QuickSubmitWorkBar({
           type="button"
           onClick={() => void handleSubmit()}
           disabled={submitting || recording}
-          className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F8B6D] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
+          className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-programming px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
         >
           <Send className="h-3.5 w-3.5" />
           {submitting ? 'Sending...' : 'Send Work (+15 Score)'}
@@ -362,14 +362,14 @@ export function QuickSubmitWorkBar({
       </div>
 
       {voiceNoteDataUrl && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#2554D4]/25 bg-white px-3 py-2 text-xs font-bold text-[#1E3A8A]">
-          <Mic className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-strand-systems/25 bg-white px-3 py-2 text-xs font-bold text-[#1E3A8A]">
+          <Mic className="h-3.5 w-3.5 text-strand-systems shrink-0" />
           <span>Voice Explanation ({voiceNoteDurationSec}s)</span>
           <audio controls src={voiceNoteDataUrl} className="h-8 max-w-[230px]" />
           <button
             type="button"
             onClick={clearVoiceNote}
-            className="rounded-full p-1 text-slate-500 hover:bg-slate-100 hover:text-[#B2361F]"
+            className="rounded-full p-1 text-slate-500 hover:bg-slate-100 hover:text-strand-media-deep"
             aria-label="Remove voice note"
           >
             <X className="h-3.5 w-3.5" />
@@ -378,22 +378,22 @@ export function QuickSubmitWorkBar({
       )}
 
       {voiceError && (
-        <p className="rounded-lg border border-red-200 bg-[#FFF1EE] px-3 py-1.5 text-[11px] font-bold text-[#B2361F]">
+        <p className="rounded-lg border border-red-200 bg-strand-media-tint px-3 py-1.5 text-xs font-bold text-strand-media-deep">
           {voiceError}
         </p>
       )}
 
       {selectedFile && (
         <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-950">
-          <Paperclip className="h-3.5 w-3.5 text-[#0F8B6D]" />
+          <Paperclip className="h-3.5 w-3.5 text-strand-programming" />
           <span className="truncate max-w-[220px]">{selectedFile.name}</span>
-          <span className="font-mono text-[10px] text-slate-500">
+          <span className="font-mono text-xs text-slate-500">
             ({(selectedFile.size / 1024).toFixed(0)} KB)
           </span>
           <button
             type="button"
             onClick={clearFile}
-            className="rounded-full p-0.5 text-slate-500 hover:bg-slate-100 hover:text-[#B2361F]"
+            className="rounded-full p-0.5 text-slate-500 hover:bg-slate-100 hover:text-strand-media-deep"
             aria-label="Remove attached file"
           >
             <X className="h-3.5 w-3.5" />
@@ -402,12 +402,12 @@ export function QuickSubmitWorkBar({
       )}
 
       {fileError && (
-        <p className="rounded-lg border border-red-200 bg-[#FFF1EE] px-3 py-1.5 text-[11px] font-bold text-[#B2361F]">
+        <p className="rounded-lg border border-red-200 bg-strand-media-tint px-3 py-1.5 text-xs font-bold text-strand-media-deep">
           {fileError}
         </p>
       )}
       {uploadNotice && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-900">
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">
           {uploadNotice}
         </p>
       )}

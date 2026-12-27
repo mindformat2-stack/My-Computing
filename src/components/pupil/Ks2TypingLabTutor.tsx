@@ -120,15 +120,15 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#2554D4]">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems">
             <Keyboard className="h-4 w-4" />
             <span>KS2 Touch-Typing &amp; Keyboarding Lab</span>
           </div>
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
+          <h2 className="font-display text-lg sm:text-xl font-extrabold text-ink-primary">
             {activeDrill.title}
           </h2>
-          <p className="text-xs text-[#475467]">
-            Focus keys: <span className="font-mono font-bold text-[#111827]">{activeDrill.focusKeys}</span> · Target: <span className="font-mono font-bold text-[#0F8B6D]">{activeDrill.targetWpm} WPM</span>
+          <p className="text-xs text-ink-secondary">
+            Focus keys: <span className="font-mono font-bold text-ink-primary">{activeDrill.focusKeys}</span> · Target: <span className="font-mono font-bold text-strand-programming">{activeDrill.targetWpm} WPM</span>
           </p>
         </div>
 
@@ -141,8 +141,8 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
               onClick={() => handleTierChange(t.id)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
                 selectedTier === t.id
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                  : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-white'
+                  ? 'border-strand-systems bg-strand-systems text-white'
+                  : 'border-slate-200 bg-canvas text-slate-700 hover:bg-white'
               }`}
             >
               {t.label}
@@ -167,7 +167,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
                     onClick={() => resetDrill(d.id)}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${
                       activeDrill.id === d.id
-                        ? 'border-[#2554D4] bg-[#EEF4FF] text-[#1D44B2]'
+                        ? 'border-strand-systems bg-[#EEF4FF] text-[#1D44B2]'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -190,18 +190,18 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
           {/* Live Prompt Ribbon */}
           <div
             onClick={() => inputRef.current?.focus()}
-            className="cursor-text rounded-2xl border-2 border-[#2554D4]/25 bg-[#F8FAFC] p-5 font-mono text-lg sm:text-xl leading-relaxed tracking-wide select-none"
+            className="cursor-text rounded-2xl border-2 border-strand-systems/25 bg-[#F8FAFC] p-5 font-mono text-lg sm:text-xl leading-relaxed tracking-wide select-none"
           >
             {activeDrill.text.split('').map((ch, idx) => {
               let cls = 'text-slate-400';
               if (idx < typed.length) {
                 cls =
                   typed[idx] === ch
-                    ? 'text-[#0F8B6D] bg-emerald-50 rounded-xs'
-                    : 'text-white bg-[#E04E32] rounded-xs';
+                    ? 'text-strand-programming bg-emerald-50 rounded-xs'
+                    : 'text-white bg-strand-media rounded-xs';
               } else if (idx === typed.length) {
                 cls =
-                  'text-[#111827] bg-[#EEF4FF] border-b-2 border-[#2554D4] font-extrabold';
+                  'text-ink-primary bg-[#EEF4FF] border-b-2 border-strand-systems font-extrabold';
               }
               return (
                 <span key={idx} className={cls}>
@@ -233,7 +233,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
               autoCapitalize="off"
               spellCheck={false}
               placeholder="Click here and start typing the line above..."
-              className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-4 font-mono text-sm font-semibold text-[#111827] focus:border-[#2554D4] focus:outline-none"
+              className="h-11 w-full rounded-xl border-2 border-slate-200 bg-white px-4 font-mono text-sm font-semibold text-ink-primary focus:border-strand-systems focus:outline-none"
             />
           </div>
 
@@ -256,7 +256,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
               <button
                 type="button"
                 onClick={() => resetDrill()}
-                className="rounded-lg bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white"
+                className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white"
               >
                 Try Again
               </button>
@@ -264,11 +264,11 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
           )}
 
           {/* Visual QWERTY Finger-Zone Guide */}
-          <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-mono text-slate-600 mb-1">
+          <div className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-mono text-slate-600 mb-1">
               <span>Visual Keyboard Guide (Blue = Next Key · Underlined = Home Row)</span>
               {nextExpectedChar && (
-                <span className="font-extrabold text-[#2554D4]">
+                <span className="font-extrabold text-strand-systems">
                   Next: {nextExpectedChar === ' ' ? 'SPACEBAR' : nextExpectedChar}
                 </span>
               )}
@@ -283,9 +283,9 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
                       key={key}
                       className={`flex h-8 w-8 sm:w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold uppercase transition-all ${
                         isNext
-                          ? 'border-[#1D44B2] bg-[#2554D4] text-white scale-105 shadow-xs'
+                          ? 'border-[#1D44B2] bg-strand-systems text-white scale-105 shadow-xs'
                           : isHome
-                            ? 'border-emerald-300 bg-emerald-50/70 text-[#111827] underline decoration-emerald-600'
+                            ? 'border-emerald-300 bg-emerald-50/70 text-ink-primary underline decoration-emerald-600'
                             : 'border-slate-200 bg-white text-slate-700'
                       }`}
                     >
@@ -297,9 +297,9 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
             ))}
             <div className="flex justify-center pt-0.5">
               <div
-                className={`flex h-8 w-52 items-center justify-center rounded-lg border font-mono text-[11px] font-bold uppercase ${
+                className={`flex h-8 w-52 items-center justify-center rounded-lg border font-mono text-xs font-bold uppercase ${
                   nextExpectedChar === ' '
-                    ? 'border-[#1D44B2] bg-[#2554D4] text-white'
+                    ? 'border-[#1D44B2] bg-strand-systems text-white'
                     : 'border-slate-200 bg-white text-slate-500'
                 }`}
               >
@@ -313,24 +313,24 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
         <div className="lg:col-span-4 space-y-3">
           <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-              <div className="font-mono text-[10px] font-bold uppercase text-slate-500">
+              <div className="font-mono text-xs font-bold uppercase text-slate-500">
                 Live Speed
               </div>
-              <div className="mt-1 font-mono text-2xl font-extrabold text-[#2554D4] tabular-nums">
+              <div className="mt-1 font-mono text-2xl font-extrabold text-strand-systems tabular-nums">
                 {metrics.wpm} <span className="text-xs font-bold text-slate-500">WPM</span>
               </div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-              <div className="font-mono text-[10px] font-bold uppercase text-slate-500">
+              <div className="font-mono text-xs font-bold uppercase text-slate-500">
                 Accuracy
               </div>
               <div
                 className={`mt-1 font-mono text-2xl font-extrabold tabular-nums ${
                   metrics.accuracyPct >= 90
-                    ? 'text-[#0F8B6D]'
+                    ? 'text-strand-programming'
                     : metrics.accuracyPct >= 75
                       ? 'text-amber-600'
-                      : 'text-[#E04E32]'
+                      : 'text-strand-media'
                 }`}
               >
                 {metrics.accuracyPct}%
@@ -338,32 +338,32 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-2.5">
-            <div className="flex items-center gap-1.5 font-display text-sm font-extrabold text-[#111827]">
+          <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
+            <div className="flex items-center gap-1.5 font-display text-sm font-extrabold text-ink-primary">
               <Trophy className="h-4 w-4 text-amber-600" />
               <span>My Personal Bests</span>
             </div>
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-lg border border-slate-200 bg-white p-2">
-                <div className="font-mono text-base font-extrabold text-[#111827] tabular-nums">
+                <div className="font-mono text-base font-extrabold text-ink-primary tabular-nums">
                   {savedProgress?.bestWpm ?? 0}
                 </div>
-                <div className="text-[10px] font-bold text-slate-500">Best WPM</div>
+                <div className="text-xs font-bold text-slate-500">Best WPM</div>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-2">
-                <div className="font-mono text-base font-extrabold text-[#0F8B6D] tabular-nums">
+                <div className="font-mono text-base font-extrabold text-strand-programming tabular-nums">
                   {savedProgress?.bestAccuracyPct ?? 0}%
                 </div>
-                <div className="text-[10px] font-bold text-slate-500">Best Acc</div>
+                <div className="text-xs font-bold text-slate-500">Best Acc</div>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-2">
-                <div className="font-mono text-base font-extrabold text-[#2554D4] tabular-nums">
+                <div className="font-mono text-base font-extrabold text-strand-systems tabular-nums">
                   {savedProgress?.completedDrillIds.length ?? 0}/{TYPING_DRILLS.length}
                 </div>
-                <div className="text-[10px] font-bold text-slate-500">Drills</div>
+                <div className="text-xs font-bold text-slate-500">Drills</div>
               </div>
             </div>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Keep your index fingers resting gently on <strong>F</strong> and <strong>J</strong>. Accuracy first — speed grows naturally!
             </p>
           </div>

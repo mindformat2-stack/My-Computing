@@ -19,29 +19,29 @@ const STRANDS: Array<{
   {
     key: 'networks',
     label: 'Computing Systems & Networks',
-    colorClass: 'border-[#2554D4]/30 bg-[#EEF3FF]/50',
-    badgeClass: 'bg-[#2554D4] text-white',
+    colorClass: 'border-strand-systems/30 bg-strand-systems-tint/50',
+    badgeClass: 'bg-strand-systems text-white',
     progressionLine: 'Devices & Switches (Y3) → Internet & Web (Y4) → Search & Systems (Y5) → Packets & Collaboration (Y6)',
   },
   {
     key: 'media',
     label: 'Creating Media',
-    colorClass: 'border-[#E04E32]/30 bg-[#FFF1EE]/50',
-    badgeClass: 'bg-[#E04E32] text-white',
+    colorClass: 'border-strand-media/30 bg-strand-media-tint/50',
+    badgeClass: 'bg-strand-media text-white',
     progressionLine: 'Animation & DTP (Y3) → Audio & Photo Editing (Y4) → Video & Vector Art (Y5) → HTML Webpages & 3D CAD (Y6)',
   },
   {
     key: 'data',
     label: 'Data & Information',
-    colorClass: 'border-[#D98A16]/30 bg-[#FFF8EB]/50',
-    badgeClass: 'bg-[#D98A16] text-white',
+    colorClass: 'border-strand-data/30 bg-strand-data-tint/50',
+    badgeClass: 'bg-strand-data text-white',
     progressionLine: 'Branching Trees (Y3) → Sensor Data Logging (Y4) → Flat-File Databases (Y5) → Spreadsheet Modelling (Y6)',
   },
   {
     key: 'programming',
     label: 'Programming & Algorithms',
-    colorClass: 'border-[#0F8B6D]/30 bg-[#ECFBF6]/50',
-    badgeClass: 'bg-[#0F8B6D] text-white',
+    colorClass: 'border-strand-programming/30 bg-strand-programming-tint/50',
+    badgeClass: 'bg-strand-programming text-white',
     progressionLine: 'Sequence & Events (Y3) → Repetition in Logo/Games (Y4) → Physical & Selection (Y5) → Variables & Sensing (Y6)',
   },
 ];
@@ -102,14 +102,14 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
     <section className="studio-card bg-white p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-strand-systems text-white">
             <GitBranch className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               Y3 → Y6 Vertical Spiral Progression Spine (BSO / NCCE Map)
             </h2>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Inspect Intent → Implementation → Impact across all 4 Computing strands from Year 3 through Year 6.
             </p>
           </div>
@@ -122,8 +122,8 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
             onClick={() => setActiveStrand('all')}
             className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
               activeStrand === 'all'
-                ? 'bg-[#111827] text-white'
-                : 'border border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-slate-100'
+                ? 'bg-ink-primary text-white'
+                : 'border border-slate-200 bg-canvas text-slate-700 hover:bg-slate-100'
             }`}
           >
             All 4 Strands
@@ -138,7 +138,7 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
               className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
                 activeStrand === s.key
                   ? s.badgeClass
-                  : 'border border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-slate-100'
+                  : 'border border-slate-200 bg-canvas text-slate-700 hover:bg-slate-100'
               }`}
             >
               {s.label.split(' ')[0]}
@@ -155,7 +155,7 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
                 <Layers className="h-3.5 w-3.5" />
                 {strand.label}
               </span>
-              <span className="text-[11px] font-bold text-slate-700">
+              <span className="text-xs font-bold text-slate-700">
                 {strand.progressionLine}
               </span>
             </div>
@@ -170,7 +170,7 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
                     key={yr}
                     className="rounded-xl border border-slate-200/90 bg-white/95 p-2.5 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between text-[11px] font-mono font-extrabold text-slate-500">
+                    <div className="flex items-center justify-between text-xs font-mono font-extrabold text-slate-500">
                       <span>{yr}</span>
                       {yrIdx < YEARS.length - 1 && (
                         <ArrowRight className="h-3 w-3 text-slate-400 hidden lg:inline" />
@@ -181,12 +181,12 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
                         key={u.id}
                         type="button"
                         onClick={() => onSelectUnit?.(u.id)}
-                        className="w-full rounded-lg border border-slate-200 bg-[#F7F6F2] px-2.5 py-2 text-left hover:border-[#2554D4] hover:bg-blue-50/70 transition-colors"
+                        className="w-full rounded-lg border border-slate-200 bg-canvas px-2.5 py-2 text-left hover:border-strand-systems hover:bg-blue-50/70 transition-colors"
                       >
-                        <div className="text-xs font-extrabold text-[#111827] leading-snug">
+                        <div className="text-xs font-extrabold text-ink-primary leading-snug">
                           {u.title}
                         </div>
-                        <div className="mt-0.5 text-[10px] font-semibold text-[#475467]">
+                        <div className="mt-0.5 text-xs font-semibold text-ink-secondary">
                           {u.term} · {u.softwareTool}
                         </div>
                       </button>

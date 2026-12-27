@@ -52,14 +52,14 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#D98A16] text-white">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-strand-data text-white">
                 <Clock className="h-4 w-4" />
               </div>
               <div>
-                <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900">
                   Welcome Back! · 5-Minute Catch-Up Mission
                 </p>
-                <h2 className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+                <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
                   You missed {missedLessons.length}{' '}
                   {missedLessons.length === 1 ? 'Computing lesson' : 'Computing lessons'} — catch up fast!
                 </h2>
@@ -74,10 +74,10 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                 className="rounded-xl border border-amber-200 bg-white p-3 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-[#111827] truncate">
+                  <div className="text-xs font-extrabold text-ink-primary truncate">
                     Lesson {lesson.lessonNumber}: {lesson.title}
                   </div>
-                  <div className="text-[11px] text-slate-600 truncate">
+                  <div className="text-xs text-slate-600 truncate">
                     {lesson.quickTip || lesson.learningObjective || 'Quick summary & 2-step check'}
                   </div>
                 </div>
@@ -87,7 +87,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     setActiveMissionLesson(lesson);
                     setStepChecked([false, false]);
                   }}
-                  className="shrink-0 rounded-lg bg-[#D98A16] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#B45309]"
+                  className="shrink-0 rounded-lg bg-strand-data px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#B45309]"
                 >
                   Start 5-Min Mission
                 </button>
@@ -108,10 +108,10 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
           <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between gap-3 border-b border-slate-200 bg-amber-50 px-5 py-4">
               <div>
-                <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900">
                   5-Minute Catch-Up Mission
                 </p>
-                <h3 className="font-display text-base font-extrabold text-[#111827]">
+                <h3 className="font-display text-base font-extrabold text-ink-primary">
                   Lesson {activeMissionLesson.lessonNumber}: {activeMissionLesson.title}
                 </h3>
               </div>
@@ -126,7 +126,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
             </div>
 
             <div className="p-5 space-y-4 text-xs">
-              <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-3.5 space-y-1.5">
+              <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 p-3.5 space-y-1.5">
                 <div className="font-extrabold text-[#1E3A8A]">What the class learned:</div>
                 <p className="text-slate-700 leading-relaxed">
                   {activeMissionLesson.homePack?.bigIdea ||
@@ -135,7 +135,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     'Review the main objective and key steps from this lesson.'}
                 </p>
                 {activeMissionLesson.homePack?.stepByStep && activeMissionLesson.homePack.stepByStep.length > 0 && (
-                  <ul className="list-disc pl-4 space-y-1 text-[11px] text-[#1E3A8A] pt-1">
+                  <ul className="list-disc pl-4 space-y-1 text-xs text-[#1E3A8A] pt-1">
                     {activeMissionLesson.homePack.stepByStep.slice(0, 3).map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}
@@ -149,7 +149,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     type="checkbox"
                     checked={stepChecked[0]}
                     onChange={(e) => setStepChecked([e.target.checked, stepChecked[1]])}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F8B6D]"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-strand-programming"
                   />
                   <span className="font-semibold text-slate-800">
                     Step 1: I have read the lesson summary and key Computing words above.
@@ -161,7 +161,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     type="checkbox"
                     checked={stepChecked[1]}
                     onChange={(e) => setStepChecked([stepChecked[0], e.target.checked])}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#0F8B6D]"
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-strand-programming"
                   />
                   <span className="font-semibold text-slate-800">
                     Step 2: I am ready to join today&apos;s lab task (or ask my teacher if I need a quick hint).
@@ -170,7 +170,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-[#F7F6F2] px-5 py-3">
+            <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-canvas px-5 py-3">
               <button
                 type="button"
                 onClick={() => setActiveMissionLesson(null)}

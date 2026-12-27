@@ -201,6 +201,39 @@ export type VisualPreview =
         role: 'device' | 'switch' | 'router' | 'server' | 'wap';
       }>;
       highlightPacket?: string;
+    }
+  | {
+      kind: 'html';
+      title: string;
+      caption?: string;
+      codeLines: string[];
+      renderedHeading: string;
+      renderedBody: string;
+      linkLabel?: string;
+    }
+  | {
+      kind: 'microbit';
+      title: string;
+      caption?: string;
+      /** 5x5 grid of 0/1 LED states */
+      ledMatrix: number[][];
+      sensorBadge: string;
+      codeSnippet: string[];
+    }
+  | {
+      kind: 'database';
+      title: string;
+      caption?: string;
+      queryLabel: string;
+      columns: string[];
+      rows: Array<{ cells: string[]; matched?: boolean }>;
+    }
+  | {
+      kind: 'media';
+      title: string;
+      caption?: string;
+      mode: 'storyboard' | 'waveform' | 'vector' | 'cad3d' | 'layout';
+      frames: Array<{ label: string; detail: string; badge?: string }>;
     };
 
 export interface ExceedingChallenge {

@@ -387,13 +387,13 @@ export function TeacherCommandPalette({
                 onClick={item.onRun}
                 className={`flex w-full min-h-[44px] items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
                   isSelected
-                    ? 'border-[#2554D4] bg-[#EEF3FF]'
-                    : 'border-slate-200 bg-[#F7F6F2] hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                    ? 'border-strand-systems bg-strand-systems-tint'
+                    : 'border-slate-200 bg-canvas hover:border-strand-systems hover:bg-strand-systems-tint'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
-                  <Icon className="h-4 w-4 shrink-0 text-[#2554D4]" />
-                  <span className="truncate text-xs font-extrabold text-[#111827]">
+                  <Icon className="h-4 w-4 shrink-0 text-strand-systems" />
+                  <span className="truncate text-xs font-extrabold text-ink-primary">
                     {item.label}
                   </span>
                 </span>

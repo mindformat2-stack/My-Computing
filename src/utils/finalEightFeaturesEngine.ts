@@ -135,6 +135,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     targetWpm: 15,
   },
   {
+    id: 'y3-home-3',
+    tier: 'y3-homerow',
+    tierLabel: 'Tier 1 · Home Row (Year 3)',
+    yearTarget: 'Year 3',
+    title: 'Top Row Reach (E R T I O)',
+    focusKeys: 'E R T  I O U',
+    text: 'tree sprite code note sort file edit save test data tree',
+    targetWpm: 15,
+  },
+  {
+    id: 'y3-home-4',
+    tier: 'y3-homerow',
+    tierLabel: 'Tier 1 · Home Row (Year 3)',
+    yearTarget: 'Year 3',
+    title: 'Year 3 Computing Mini-Phrases',
+    focusKeys: 'Home + Top Row Fluency',
+    text: 'input starts the device and output shows the bright screen',
+    targetWpm: 16,
+  },
+  {
     id: 'y4-vocab-1',
     tier: 'y4-vocab',
     tierLabel: 'Tier 2 · Computing Words (Year 4)',
@@ -153,6 +173,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     focusKeys: 'All Letter Keys',
     text: 'sequence repeat forever variable condition event broadcast costume stage',
     targetWpm: 20,
+  },
+  {
+    id: 'y4-vocab-3',
+    tier: 'y4-vocab',
+    tierLabel: 'Tier 2 · Computing Words (Year 4)',
+    yearTarget: 'Year 4',
+    title: 'Logo & Audio Studio Words',
+    focusKeys: 'Precision & Rhythm',
+    text: 'turtle forward right angle polygon podcast waveform track volume export',
+    targetWpm: 20,
+  },
+  {
+    id: 'y4-vocab-4',
+    tier: 'y4-vocab',
+    tierLabel: 'Tier 2 · Computing Words (Year 4)',
+    yearTarget: 'Year 4',
+    title: 'Data Logging & Web Fluency',
+    focusKeys: 'Bottom Row (Z X C V B N M)',
+    text: 'router browser website reliability interval lux decibel graph backup copy',
+    targetWpm: 22,
   },
   {
     id: 'y5-sent-1',
@@ -175,6 +215,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     targetWpm: 26,
   },
   {
+    id: 'y5-sent-3',
+    tier: 'y5-sentences',
+    tierLabel: 'Tier 3 · Digital Fluency (Year 5)',
+    yearTarget: 'Year 5',
+    title: 'Search Engines & Databases',
+    focusKeys: 'Capitals, Hyphens & Logic',
+    text: 'Web crawlers build a fast search index, while AND filters narrow flat-file database records.',
+    targetWpm: 26,
+  },
+  {
+    id: 'y5-sent-4',
+    tier: 'y5-sentences',
+    tierLabel: 'Tier 3 · Digital Fluency (Year 5)',
+    yearTarget: 'Year 5',
+    title: 'Vector Layers & Selection',
+    focusKeys: 'Full Keyboard Speed',
+    text: 'Grouped vector shapes scale cleanly without blur, and selection checks conditions using IF and ELSE.',
+    targetWpm: 28,
+  },
+  {
     id: 'y6-py-1',
     tier: 'y6-python',
     tierLabel: 'Tier 4 · Python & Coding Symbols (Year 6)',
@@ -193,6 +253,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     focusKeys: '= > : " "',
     text: 'score = 10; if score >= 8: print("Great debugging!")',
     targetWpm: 24,
+  },
+  {
+    id: 'y6-py-3',
+    tier: 'y6-python',
+    tierLabel: 'Tier 4 · Python & Coding Symbols (Year 6)',
+    yearTarget: 'Year 6',
+    title: 'Spreadsheet Formulas',
+    focusKeys: '= ( ) : * Uppercase',
+    text: '=SUM(D2:D8) =AVERAGE(B2:B6) =B2*C2',
+    targetWpm: 24,
+  },
+  {
+    id: 'y6-py-4',
+    tier: 'y6-python',
+    tierLabel: 'Tier 4 · Python & Coding Symbols (Year 6)',
+    yearTarget: 'Year 6',
+    title: 'Semantic HTML Tags',
+    focusKeys: '< > / = " "',
+    text: '<h1>Doha Eco-Club</h1> <a href="about.html">Learn More</a>',
+    targetWpm: 25,
   },
 ];
 
@@ -521,13 +601,13 @@ export function buildPrintableSkillPassportHtml(db: AfLDatabase, student: Studen
         </div>
       </div>
 
-      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <table class="hs-table">
         <thead>
-          <tr style="background:#f8fafc;text-align:left;">
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;">KS2 Strand</th>
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;">Tier</th>
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Progress</th>
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;">Evidence Highlights</th>
+          <tr>
+            <th>KS2 Strand</th>
+            <th>Tier</th>
+            <th style="text-align:right;">Progress</th>
+            <th>Evidence Highlights</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -886,14 +966,14 @@ export function buildPrintableItSupportSheetHtml(
       </div>
       <div class="print-card">
         <h3 style="margin:0 0 8px;font-size:13px;font-weight:800;">Active Open / In-Progress Tickets (${activeTickets.length})</h3>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <table class="hs-table">
           <thead>
-            <tr style="background:#f8fafc;text-align:left;">
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Asset</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Category</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Issue Details</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Priority</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Status</th>
+            <tr>
+              <th>Asset</th>
+              <th>Category</th>
+              <th>Issue Details</th>
+              <th>Priority</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>${ticketRows}</tbody>
@@ -1248,14 +1328,14 @@ export function buildGovernorsBriefingHtml(
 
       <div class="print-card" style="margin-top:10px;">
         <h3 style="margin:0 0 8px;font-size:13px;font-weight:800;">KS2 Cohort Attainment &amp; E-Safety Breakdown</h3>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <table class="hs-table">
           <thead>
-            <tr style="background:#f8fafc;text-align:left;">
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;">Year Group</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Pupils</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Expected+</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Greater Depth</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">E-Safety License</th>
+            <tr>
+              <th>Year Group</th>
+              <th style="text-align:right;">Pupils</th>
+              <th style="text-align:right;">Expected+</th>
+              <th style="text-align:right;">Greater Depth</th>
+              <th style="text-align:right;">E-Safety License</th>
             </tr>
           </thead>
           <tbody>${yearRows}</tbody>

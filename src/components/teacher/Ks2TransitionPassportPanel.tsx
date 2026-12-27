@@ -102,7 +102,7 @@ export function Ks2TransitionPassportPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Year 6 Pupil List */}
           <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5 max-h-[420px] overflow-y-auto">
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-1 pb-1">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500 px-1 pb-1">
               Year 6 Leavers ({year6Students.length})
             </p>
             {year6Students.map((st) => {
@@ -119,7 +119,7 @@ export function Ks2TransitionPassportPanel({
                   }`}
                 >
                   <span className="truncate">{st.displayName}</span>
-                  <span className="font-mono text-[11px] text-slate-500 shrink-0">
+                  <span className="font-mono text-xs text-slate-500 shrink-0">
                     {st.className}
                   </span>
                 </button>
@@ -132,7 +132,7 @@ export function Ks2TransitionPassportPanel({
             <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-200 pb-3">
                 <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
                     KS2 → KS3 Secondary Handover Preview
                   </p>
                   <h3 className="font-display text-xl font-extrabold text-slate-900">
@@ -150,25 +150,25 @@ export function Ks2TransitionPassportPanel({
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                  <p className="text-[11px] font-bold text-slate-500">KS2 Mastery</p>
+                  <p className="text-xs font-bold text-slate-500">KS2 Mastery</p>
                   <p className="font-display text-xl font-extrabold text-emerald-700 tabular-nums">
                     {summary.masteryPct}%
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                  <p className="text-[11px] font-bold text-slate-500">Typing Speed</p>
+                  <p className="text-xs font-bold text-slate-500">Typing Speed</p>
                   <p className="font-display text-xl font-extrabold text-slate-900 tabular-nums">
                     {summary.typingBestWpm} WPM
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                  <p className="text-[11px] font-bold text-slate-500">Bebras CT</p>
+                  <p className="text-xs font-bold text-slate-500">Bebras CT</p>
                   <p className="font-display text-xl font-extrabold text-indigo-700 tabular-nums">
                     {summary.bebrasSolved}/12
                   </p>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-                  <p className="text-[11px] font-bold text-slate-500">Citizenship</p>
+                  <p className="text-xs font-bold text-slate-500">Citizenship</p>
                   <p className="text-xs font-extrabold text-slate-900 mt-1.5">
                     {summary.isDigitalLeader
                       ? 'Digital Leader'

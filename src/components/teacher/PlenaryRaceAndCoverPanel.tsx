@@ -347,11 +347,11 @@ export function PlenaryRaceAndCoverPanel() {
             <HouseStyleIcon id="star-of-week" className="h-10 w-10 mt-0.5" />
             <div>
               <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF8EB] border border-[#D98A16]/35 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#9A5D0A]">
-                <Trophy className="h-3 w-3 text-[#D98A16]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-data-tint border border-strand-data/35 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+                <Trophy className="h-3 w-3 text-strand-data" />
                 Live House-Team Plenary Race &amp; 4-House Computing Cup
               </span>
-              <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+              <h3 className="mt-1 font-display text-lg font-extrabold text-ink-primary">
                 Run a 3-Question Timed House Plenary &amp; Track Campus House Cup Points
               </h3>
             </div>
@@ -413,7 +413,7 @@ export function PlenaryRaceAndCoverPanel() {
                 <button
                   type="button"
                   onClick={handleEndRace}
-                  className="inline-flex items-center gap-1 rounded-xl bg-[#E04E32] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#B2361F]"
+                  className="inline-flex items-center gap-1 rounded-xl bg-strand-media px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-media-deep"
                 >
                   <Square className="h-3 w-3 fill-current" />
                   End Race
@@ -425,8 +425,8 @@ export function PlenaryRaceAndCoverPanel() {
 
         {/* Active Race Question Preview */}
         {race?.active && race.questions[race.currentQuestionIdx] && (
-          <div className="rounded-xl border-2 border-[#2554D4] bg-[#EEF3FF]/60 p-4 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-black uppercase text-[#2554D4]">
+          <div className="rounded-xl border-2 border-strand-systems bg-strand-systems-tint/60 p-4 space-y-2">
+            <div className="flex items-center justify-between text-xs font-black uppercase text-strand-systems">
               <span>
                 <Flag className="inline h-3.5 w-3.5 mr-1" />
                 Live on Pupil Screens · Question {race.currentQuestionIdx + 1} of {race.questions.length}
@@ -435,7 +435,7 @@ export function PlenaryRaceAndCoverPanel() {
                 {Object.keys(race.answeredByStudent).length} pupil response(s)
               </span>
             </div>
-            <p className="font-display text-sm font-extrabold text-[#111827]">
+            <p className="font-display text-sm font-extrabold text-ink-primary">
               {race.questions[race.currentQuestionIdx].prompt}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
@@ -444,7 +444,7 @@ export function PlenaryRaceAndCoverPanel() {
                   key={idx}
                   className={`rounded-lg border px-2.5 py-1.5 font-semibold ${
                     idx === race.questions[race.currentQuestionIdx].correctIndex
-                      ? 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650]'
+                      ? 'border-strand-programming bg-strand-programming-tint text-strand-programming-deep'
                       : 'border-slate-200 bg-white text-slate-700'
                   }`}
                 >
@@ -476,7 +476,7 @@ export function PlenaryRaceAndCoverPanel() {
                     style={{ width: `${Math.max(8, pct)}%` }}
                   />
                 </div>
-                <div className="flex items-center justify-between text-[10px] font-bold opacity-85">
+                <div className="flex items-center justify-between text-xs font-bold opacity-85">
                   <span>{st.verifiedGreens} Verified Greens</span>
                   <span>+{st.racePoints} Race pts</span>
                 </div>
@@ -492,13 +492,13 @@ export function PlenaryRaceAndCoverPanel() {
           <div className="flex items-start gap-3">
             <HouseStyleIcon id="bulk-printer" className="h-9 w-9 mt-0.5" />
             <div>
-              <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+              <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                 Emergency Cover Support
               </span>
-              <h3 className="font-display text-base font-extrabold text-[#111827]">
+              <h3 className="font-display text-base font-extrabold text-ink-primary">
                 Cover Teacher 1-Click Lesson Pack (A4)
               </h3>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-ink-secondary">
                 Print a complete 1-page supply-teacher sheet with lesson objectives, 45-minute timing, vocabulary, 25-PC seating &amp; hardware alerts.
               </p>
             </div>
@@ -532,11 +532,11 @@ export function PlenaryRaceAndCoverPanel() {
             <div className="flex items-start gap-3">
               <HouseStyleIcon id="revision-hub" className="h-9 w-9 mt-0.5" />
               <div>
-                <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+                <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming">
                   Automated Catch-Up Workflow
                 </span>
-                <h3 className="font-display text-base font-extrabold text-[#111827] flex items-center gap-1.5">
-                  <UserX className="h-4 w-4 text-[#0F8B6D]" />
+                <h3 className="font-display text-base font-extrabold text-ink-primary flex items-center gap-1.5">
+                  <UserX className="h-4 w-4 text-strand-programming" />
                   Absentee Catch-Up Queue ({absenteeQueue.length})
                 </h3>
               </div>
@@ -557,9 +557,9 @@ export function PlenaryRaceAndCoverPanel() {
                   <div className="min-w-0">
                     <div className="font-extrabold text-slate-900">
                       {item.studentName}{' '}
-                      <span className="font-mono text-[10px] text-slate-500">({item.className})</span>
+                      <span className="font-mono text-xs text-slate-500">({item.className})</span>
                     </div>
-                    <div className="text-[11px] text-slate-600 truncate">
+                    <div className="text-xs text-slate-600 truncate">
                       Missed L{item.lessonNumber}: {item.lessonTitle}
                     </div>
                   </div>
@@ -567,7 +567,7 @@ export function PlenaryRaceAndCoverPanel() {
                     <button
                       type="button"
                       onClick={() => handleAssignCatchUpAid(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900 hover:bg-emerald-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
                     >
                       {sentAidKey === item.key ? (
                         <>
@@ -582,7 +582,7 @@ export function PlenaryRaceAndCoverPanel() {
                     <button
                       type="button"
                       onClick={() => handleCopyCatchUpReminder(item)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
                     >
                       {copiedId === item.key ? (
                         <>

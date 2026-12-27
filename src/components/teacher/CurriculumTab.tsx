@@ -458,7 +458,7 @@ export function CurriculumTab() {
                   <div className="font-display text-sm font-extrabold text-slate-900">
                     {cs.className}
                   </div>
-                  <div className="text-xs font-semibold text-[#1A3DA0]">{cs.yearGroup}</div>
+                  <div className="text-xs font-semibold text-strand-systems-deep">{cs.yearGroup}</div>
                 </div>
 
                 <div className="md:col-span-5">
@@ -567,7 +567,7 @@ export function CurriculumTab() {
                 <h3 className="font-display text-sm font-extrabold text-slate-900">
                   Computing Units
                 </h3>
-                <p className="text-[11px] font-medium text-slate-500">
+                <p className="text-xs font-medium text-slate-500">
                   Organised by Year Group &amp; Term
                 </p>
               </div>
@@ -593,8 +593,8 @@ export function CurriculumTab() {
                       onClick={() => setBuilderYearFilter(yg)}
                       className={`rounded-lg border-2 px-2 py-1.5 text-xs font-bold transition-colors ${
                         active
-                          ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                          : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
+                          ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                          : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-blue-500 hover:bg-strand-systems-tint'
                       }`}
                     >
                       {yg.replace('Year ', 'Y')}
@@ -610,10 +610,10 @@ export function CurriculumTab() {
                       key={t}
                       type="button"
                       onClick={() => setBuilderTermFilter(t)}
-                      className={`rounded-lg border-2 px-2 py-1 text-[11px] font-bold transition-colors ${
+                      className={`rounded-lg border-2 px-2 py-1 text-xs font-bold transition-colors ${
                         active
                           ? 'border-slate-950 bg-slate-900 text-white shadow-xs'
-                          : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
+                          : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-strand-systems-tint'
                       }`}
                     >
                       {t === 'All' ? 'All' : t}
@@ -634,7 +634,7 @@ export function CurriculumTab() {
                     onClick={() => setSelectedUnitId(u.id)}
                     className={`w-full rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
                       active
-                        ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0] shadow-xs'
+                        ? 'border-strand-systems-deep bg-strand-systems-tint text-strand-systems-deep shadow-xs'
                         : 'border-slate-300 bg-slate-50 text-slate-900 hover:border-blue-500 hover:bg-white'
                     }`}
                   >
@@ -648,7 +648,7 @@ export function CurriculumTab() {
                         <span className="truncate">{u.title}</span>
                       </span>
                       {u.isArchived && (
-                        <span className="text-[10px] font-bold text-amber-700">Archived</span>
+                        <span className="text-xs font-bold text-amber-700">Archived</span>
                       )}
                     </div>
                     <div className="mt-0.5 text-xs font-medium text-slate-600">
@@ -673,7 +673,7 @@ export function CurriculumTab() {
                   <h3 className="font-display text-sm font-extrabold text-slate-900">
                     Unit Lessons ({unitLessons.length})
                   </h3>
-                  <p className="text-[11px] font-medium text-slate-500 truncate max-w-[180px]">
+                  <p className="text-xs font-medium text-slate-500 truncate max-w-[180px]">
                     {selectedUnit.title}
                   </p>
                 </div>
@@ -696,7 +696,7 @@ export function CurriculumTab() {
                       onClick={() => setSelectedLessonId(l.id)}
                       className={`w-full rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
                         active
-                          ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0] shadow-xs'
+                          ? 'border-strand-systems-deep bg-strand-systems-tint text-strand-systems-deep shadow-xs'
                           : 'border-slate-300 bg-slate-50 text-slate-900 hover:border-blue-500 hover:bg-white'
                       }`}
                     >
@@ -742,7 +742,7 @@ export function CurriculumTab() {
                         title={`Open ${blueprint ? blueprint.code.toUpperCase() : unitDraft.title} official curriculum blueprint SVG`}
                       >
                         <span>Unit Blueprint</span>
-                        <ExternalLink className="h-3.5 w-3.5 text-[#2554D4]" />
+                        <ExternalLink className="h-3.5 w-3.5 text-strand-systems" />
                       </a>
                     );
                   })()}
@@ -775,7 +775,7 @@ export function CurriculumTab() {
                 const localBlueprint = getLocalUnitBlueprintSvg(unitDraft);
                 if (!localBlueprint) return null;
                 return (
-                  <div className="overflow-hidden rounded-xl border border-[#111827]/12 bg-[#F7F6F2]">
+                  <div className="overflow-hidden rounded-xl border border-ink-primary/12 bg-canvas">
                     <img
                       src={localBlueprint}
                       alt={`${unitDraft.yearGroup} ${unitDraft.title} official curriculum blueprint`}
@@ -839,7 +839,7 @@ export function CurriculumTab() {
                         wordWall: [...unitDraft.wordWall, { term: '', definition: '' }],
                       })
                     }
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A3DA0] hover:text-[#1A3DA0]"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-strand-systems-deep hover:text-strand-systems-deep"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add Term
@@ -879,7 +879,7 @@ export function CurriculumTab() {
                           })
                         }
                         aria-label="Remove term"
-                        className="sm:col-span-1 flex h-9 items-center justify-center rounded-lg text-slate-400 hover:bg-[#FFF1EE] hover:text-[#B2361F]"
+                        className="sm:col-span-1 flex h-9 items-center justify-center rounded-lg text-slate-400 hover:bg-strand-media-tint hover:text-strand-media-deep"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -901,7 +901,7 @@ export function CurriculumTab() {
                   <button
                     type="button"
                     onClick={() => handleDeleteLesson(lessonDraft.id)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-[#FFF1EE] px-3 py-1.5 text-xs font-semibold text-[#B2361F] hover:bg-[#FFE1DA]"
+                    className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-1.5 text-xs font-semibold text-strand-media-deep hover:bg-[#FFE1DA]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
@@ -1169,7 +1169,7 @@ export function CurriculumTab() {
                     setJsonInput(SAMPLE_IMPORT_JSON);
                     setImportError(null);
                   }}
-                  className="text-xs font-semibold text-[#1A3DA0] hover:underline"
+                  className="text-xs font-semibold text-strand-systems-deep hover:underline"
                 >
                   Insert Year 5 Sample Pack
                 </button>
@@ -1188,7 +1188,7 @@ export function CurriculumTab() {
               />
 
               {importError && (
-                <div role="alert" className="rounded-xl border border-red-300 bg-[#FFF1EE] px-3.5 py-2.5 text-xs text-[#B2361F]">
+                <div role="alert" className="rounded-xl border border-red-300 bg-strand-media-tint px-3.5 py-2.5 text-xs text-strand-media-deep">
                   {importError}
                 </div>
               )}
@@ -1237,7 +1237,7 @@ function QuizEditor({
             <button
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== qIdx))}
-              className="text-xs text-[#E04E32] hover:underline"
+              className="text-xs text-strand-media hover:underline"
             >
               Remove
             </button>
@@ -1307,7 +1307,7 @@ function QuizEditor({
             },
           ])
         }
-        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A3DA0] hover:underline"
+        className="inline-flex items-center gap-1 text-xs font-semibold text-strand-systems-deep hover:underline"
       >
         <Plus className="h-3.5 w-3.5" />
         Add Quiz Question
@@ -1352,7 +1352,7 @@ function MatchEditor({
           <button
             type="button"
             onClick={() => onChange(items.filter((_, i) => i !== idx))}
-            className="sm:col-span-1 flex h-8 items-center justify-center rounded-lg text-slate-400 hover:bg-[#FFF1EE] hover:text-[#B2361F]"
+            className="sm:col-span-1 flex h-8 items-center justify-center rounded-lg text-slate-400 hover:bg-strand-media-tint hover:text-strand-media-deep"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
@@ -1363,7 +1363,7 @@ function MatchEditor({
         onClick={() =>
           onChange([...items, { id: `m-${Date.now()}`, left: 'New block or term', right: 'Matching action' }])
         }
-        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A3DA0] hover:underline"
+        className="inline-flex items-center gap-1 text-xs font-semibold text-strand-systems-deep hover:underline"
       >
         <Plus className="h-3.5 w-3.5" />
         Add Match Pair
@@ -1388,7 +1388,7 @@ function BugEditor({
             <button
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== bIdx))}
-              className="text-xs text-[#E04E32] hover:underline"
+              className="text-xs text-strand-media hover:underline"
             >
               Remove
             </button>
@@ -1404,7 +1404,7 @@ function BugEditor({
             className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
           />
           <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-slate-500">
+            <label className="text-xs font-semibold text-slate-500">
               Code Lines (one per line) &amp; Buggy Line Number
             </label>
             <textarea
@@ -1497,7 +1497,7 @@ function BugEditor({
             },
           ])
         }
-        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A3DA0] hover:underline"
+        className="inline-flex items-center gap-1 text-xs font-semibold text-strand-systems-deep hover:underline"
       >
         <Plus className="h-3.5 w-3.5" />
         Add Bug Challenge
@@ -1522,7 +1522,7 @@ function SequenceEditor({
             <button
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== sIdx))}
-              className="text-xs text-[#E04E32] hover:underline"
+              className="text-xs text-strand-media hover:underline"
             >
               Remove
             </button>
@@ -1539,7 +1539,7 @@ function SequenceEditor({
             className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium"
           />
           <div className="space-y-1">
-            <label className="text-[11px] font-semibold text-slate-500">
+            <label className="text-xs font-semibold text-slate-500">
               Correct Top-to-Bottom Steps (one step per line — pupils receive these shuffled)
             </label>
             <textarea
@@ -1597,7 +1597,7 @@ function SequenceEditor({
             },
           ])
         }
-        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1A3DA0] hover:underline"
+        className="inline-flex items-center gap-1 text-xs font-semibold text-strand-systems-deep hover:underline"
       >
         <Plus className="h-3.5 w-3.5" />
         Add Sequence Puzzle

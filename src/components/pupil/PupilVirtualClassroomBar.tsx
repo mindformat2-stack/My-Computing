@@ -111,7 +111,7 @@ export function PupilVirtualClassroomBar({
                   <Sparkles className="h-3.5 w-3.5" />
                   Live House Plenary Race · Q{plenaryRace!.currentQuestionIdx + 1}/{plenaryRace!.questions.length}
                 </span>
-                <span className="font-display text-sm font-extrabold text-[#111827]">
+                <span className="font-display text-sm font-extrabold text-ink-primary">
                   {plenaryRace!.title}
                 </span>
               </div>
@@ -156,7 +156,7 @@ export function PupilVirtualClassroomBar({
                       alreadyPicked && isCorrect
                         ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
                         : isSelected && !isCorrect
-                          ? 'border-red-400 bg-[#FFF1EE] text-[#B2361F]'
+                          ? 'border-red-400 bg-strand-media-tint text-strand-media-deep'
                           : 'border-slate-200 bg-white text-slate-800 hover:border-amber-500'
                     }`}
                   >
@@ -182,7 +182,7 @@ export function PupilVirtualClassroomBar({
       {isTargeted && session && (
     <section
       aria-label="Live Virtual Classroom"
-      className="no-print border-b-2 border-[#0F8B6D] bg-gradient-to-r from-[#EFF6FF] via-white to-[#ECFDF5] shadow-xs"
+      className="no-print border-b-2 border-strand-programming bg-gradient-to-r from-[#EFF6FF] via-white to-[#ECFDF5] shadow-xs"
     >
       <div className="mx-auto max-w-6xl px-3 sm:px-5 py-2.5 space-y-3">
         {/* Compact Top Strip: Live Badge + Session Title + Teams Link + Ready/Hint Pulse */}
@@ -192,7 +192,7 @@ export function PupilVirtualClassroomBar({
               <Radio className="h-3.5 w-3.5" />
               Live Virtual Class
             </span>
-            <span className="font-display text-sm font-extrabold text-[#111827] truncate">
+            <span className="font-display text-sm font-extrabold text-ink-primary truncate">
               {session.title}
             </span>
           </div>
@@ -203,7 +203,7 @@ export function PupilVirtualClassroomBar({
                 href={session.meetingUrl!.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] transition-colors"
               >
                 <Video className="h-3.5 w-3.5" />
                 Join Online Call
@@ -229,8 +229,8 @@ export function PupilVirtualClassroomBar({
               onClick={() => dataService.setVirtualPupilStatus(student, 'needs-hint')}
               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
                 myStatus === 'needs-hint'
-                  ? 'border-[#E04E32] bg-[#E04E32] text-white shadow-xs'
-                  : 'border-red-300 bg-[#FFF1EE] text-[#B2361F] hover:bg-[#FFE1DA]'
+                  ? 'border-strand-media bg-strand-media text-white shadow-xs'
+                  : 'border-red-300 bg-strand-media-tint text-strand-media-deep hover:bg-[#FFE1DA]'
               }`}
             >
               <Hand className="h-3.5 w-3.5" />
@@ -248,7 +248,7 @@ export function PupilVirtualClassroomBar({
                   return next;
                 })
               }
-              className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]/40"
+              className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40"
               aria-expanded={!collapsed}
               aria-label={collapsed ? 'Expand Virtual Classroom panel' : 'Collapse Virtual Classroom panel'}
             >
@@ -261,7 +261,7 @@ export function PupilVirtualClassroomBar({
         <PrismCollapseBody open={!collapsed} className="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-1">
             {/* Live Whiteboard & Checklist */}
             <div className="lg:col-span-5 rounded-xl border border-blue-200 bg-white p-3.5 space-y-2 text-xs">
-              <div className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+              <div className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                 {liveTeacherName}’s Live Board
               </div>
               {session.whiteboardNote && (
@@ -270,7 +270,7 @@ export function PupilVirtualClassroomBar({
                 </p>
               )}
               {session.whiteboardChecklist.length > 0 && (
-                <ol className="space-y-1 pt-1 text-[11px] font-medium text-slate-700 list-decimal list-inside">
+                <ol className="space-y-1 pt-1 text-xs font-medium text-slate-700 list-decimal list-inside">
                   {session.whiteboardChecklist.map((step, i) => (
                     <li key={`${step}-${i}`}>{step}</li>
                   ))}
@@ -289,14 +289,14 @@ export function PupilVirtualClassroomBar({
             {/* Pushed Activity / Simulator / Visual Aid OR Live Quick Poll */}
             <div className="lg:col-span-7 space-y-3">
               {pushed && (
-                <div className="rounded-xl border-2 border-[#2554D4] bg-blue-50/50 p-3.5 space-y-2.5 text-xs">
+                <div className="rounded-xl border-2 border-strand-systems bg-blue-50/50 p-3.5 space-y-2.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <span className="inline-flex items-center gap-1 rounded-md bg-[#2554D4] px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase text-white">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems px-2 py-0.5 font-mono text-xs font-extrabold uppercase text-white">
                         <Sparkles className="h-3 w-3" />
                         Pushed by Teacher
                       </span>
-                      <h4 className="mt-1 font-display text-sm font-extrabold text-[#111827]">
+                      <h4 className="mt-1 font-display text-sm font-extrabold text-ink-primary">
                         {pushed.title}
                       </h4>
                       <p className="text-slate-700">{pushed.instruction}</p>
@@ -335,17 +335,17 @@ export function PupilVirtualClassroomBar({
               {livePoll && (
                 <div className="rounded-xl border-2 border-amber-400 bg-amber-50/70 p-3.5 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+                    <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900">
                       Live Quick Assessment
                     </span>
                     {myPollAnswer && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-xs font-extrabold text-white">
                         <Check className="h-3 w-3" />
                         Answer Sent!
                       </span>
                     )}
                   </div>
-                  <p className="font-display text-sm font-extrabold text-[#111827]">
+                  <p className="font-display text-sm font-extrabold text-ink-primary">
                     {livePoll.question}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -366,8 +366,8 @@ export function PupilVirtualClassroomBar({
                             showCorrect
                               ? 'border-emerald-600 bg-emerald-100 text-emerald-950'
                               : chosen
-                                ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                                : 'border-slate-200 bg-white text-slate-800 hover:border-[#2554D4]'
+                                ? 'border-strand-systems bg-strand-systems text-white'
+                                : 'border-slate-200 bg-white text-slate-800 hover:border-strand-systems'
                           }`}
                         >
                           <span className="font-mono mr-1.5">{String.fromCharCode(65 + idx)}.</span>
@@ -383,9 +383,9 @@ export function PupilVirtualClassroomBar({
 
         {/* Inline Pushed Simulator Drawer so pupils can run ANY pushed unit simulator right inside the live class */}
         {openInlineSimulator && pushedUnit && pushedLesson && (
-          <div className="rounded-2xl border-2 border-[#2554D4] bg-white p-3 shadow-lg space-y-2">
+          <div className="rounded-2xl border-2 border-strand-systems bg-white p-3 shadow-lg space-y-2">
             <div className="flex items-center justify-between px-1">
-              <span className="font-display text-xs font-extrabold text-[#2554D4]">
+              <span className="font-display text-xs font-extrabold text-strand-systems">
                 Live Pushed Simulator: {pushedUnit.title} · L{pushedLesson.lessonNumber}
               </span>
               <button

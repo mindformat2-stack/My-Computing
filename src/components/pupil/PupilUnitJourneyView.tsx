@@ -90,7 +90,7 @@ export function PupilUnitJourneyView({
       </div>
 
       {blueprintSvg && (
-        <div className="studio-card overflow-hidden p-2 bg-[#F7F6F2]">
+        <div className="studio-card overflow-hidden p-2 bg-canvas">
           <img
             src={blueprintSvg}
             alt={`${displayedUnit.yearGroup} ${displayedUnit.title} visual curriculum blueprint`}
@@ -166,15 +166,15 @@ export function PupilUnitJourneyView({
       <div className="house-card-blue bg-white p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               Choose a Week to Open Its Materials
             </h2>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Click any unlocked week below to open its Lesson Guide, Slides, and Check-In right
               away.
             </p>
           </div>
-          <span className="rounded-lg bg-blue-50 border border-[#2554D4]/25 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2554D4]">
+          <span className="rounded-lg bg-blue-50 border border-strand-systems/25 px-2.5 py-1 font-mono text-xs font-bold text-strand-systems">
             {unlockedSlots.length} of {resolvedSlots.filter((s) => s.lesson).length} Weeks Unlocked
           </span>
         </div>
@@ -200,28 +200,28 @@ export function PupilUnitJourneyView({
                     !isUnlocked
                       ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
                       : isSelectedWeek
-                        ? 'border-[#2554D4] bg-blue-50 text-[#111827] ring-2 ring-[#2554D4]/20 shadow-xs'
+                        ? 'border-strand-systems bg-blue-50 text-ink-primary ring-2 ring-strand-systems/20 shadow-xs'
                         : done
-                          ? 'border-[#0F8B6D]/50 bg-emerald-50/60 text-[#111827] hover:border-[#0F8B6D]'
-                          : 'border-[#D98A16]/55 bg-amber-50/50 text-[#111827] hover:border-[#2554D4]'
+                          ? 'border-strand-programming/50 bg-emerald-50/60 text-ink-primary hover:border-strand-programming'
+                          : 'border-strand-data/55 bg-amber-50/50 text-ink-primary hover:border-strand-systems'
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-1">
-                    <span className="font-mono text-[11px] font-extrabold text-[#2554D4]">
+                    <span className="font-mono text-xs font-extrabold text-strand-systems">
                       Wk {slot.week.teachingWeekNumber ?? '—'}
                     </span>
                     {!isUnlocked ? (
                       <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                     ) : done ? (
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#0F8B6D] shrink-0" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-strand-programming shrink-0" />
                     ) : (
-                      <span className="h-2 w-2 rounded-full bg-[#D98A16] shrink-0" />
+                      <span className="h-2 w-2 rounded-full bg-strand-data shrink-0" />
                     )}
                   </div>
-                  <span className="mt-1 w-full truncate text-[11px] font-bold">
+                  <span className="mt-1 w-full truncate text-xs font-bold">
                     {slotLesson.title}
                   </span>
-                  <span className="mt-0.5 text-[10px] font-semibold text-[#475467]">
+                  <span className="mt-0.5 text-xs font-semibold text-ink-secondary">
                     {!isUnlocked ? 'Locked' : done ? 'Finished ✓' : 'Open Week →'}
                   </span>
                 </button>
@@ -257,9 +257,9 @@ export function PupilUnitJourneyView({
               key={lesson.id}
               className={`studio-card overflow-hidden border-2 ${
                 isLessonDone
-                  ? 'border-[#0F8B6D]/45'
+                  ? 'border-strand-programming/45'
                   : isCurrent
-                    ? 'border-[#2554D4]'
+                    ? 'border-strand-systems'
                     : isAbsent
                       ? 'border-amber-300'
                       : 'border-slate-200'
@@ -278,7 +278,7 @@ export function PupilUnitJourneyView({
                 >
                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                     {matchedSlot?.week.teachingWeekNumber && (
-                      <span className="rounded-md bg-[#2554D4]/10 px-2 py-0.5 font-mono text-[11px] font-extrabold text-[#2554D4]">
+                      <span className="rounded-md bg-strand-systems/10 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems">
                         Week {matchedSlot.week.teachingWeekNumber}
                       </span>
                     )}
@@ -288,16 +288,16 @@ export function PupilUnitJourneyView({
                     <span aria-hidden="true">·</span>
                     <span>{getGameTypeLabel(lesson.gameType)}</span>
                     {isLessonDone ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-[#065F46]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-[#065F46]">
                         <CheckCircle2 className="h-3 w-3" />
                         Completed
                       </span>
                     ) : isSlotUnlocked ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-[#92400E]">
                         In Progress
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-500">
                         <Lock className="h-3 w-3" />
                         Coming Soon
                       </span>
@@ -319,7 +319,7 @@ export function PupilUnitJourneyView({
                       <button
                         type="button"
                         onClick={() => openMaterial('learn')}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1D46B8] transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1D46B8] transition-colors"
                       >
                         <BookOpen className="h-3.5 w-3.5" />
                         Open Guide
@@ -327,7 +327,7 @@ export function PupilUnitJourneyView({
                       <button
                         type="button"
                         onClick={() => openMaterial('presentation')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#2554D4]/30 bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-[#2554D4] hover:bg-blue-100 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-systems/30 bg-blue-50 px-3 py-1.5 text-xs font-extrabold text-strand-systems hover:bg-blue-100 transition-colors"
                       >
                         <Presentation className="h-3.5 w-3.5" />
                         Slides
@@ -335,7 +335,7 @@ export function PupilUnitJourneyView({
                       <button
                         type="button"
                         onClick={() => openMaterial('checkin')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0F8B6D]/35 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-emerald-100 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-programming/35 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-emerald-100 transition-colors"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         Check-In
@@ -373,7 +373,7 @@ export function PupilUnitJourneyView({
                     }
                     aria-expanded={isExpanded}
                     aria-label={isExpanded ? 'Collapse lesson details' : 'Expand lesson details'}
-                    className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]/40"
+                    className="inline-flex items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40"
                   >
                     <PrismExpandOrb open={isExpanded} accent="cobalt" size="sm" />
                   </button>

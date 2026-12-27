@@ -394,16 +394,16 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
       {/* Compact Collapsible RAG Charts Toggle (keeps Markbook above the fold!) */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs no-print">
         <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-          <TrendingUp className="h-4 w-4 text-[#2554D4]" />
+          <TrendingUp className="h-4 w-4 text-strand-systems" />
           <span>Markbook &amp; Class List — {selectedClass || 'All Classes'}</span>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
             {activeClassPupils.length} active
           </span>
         </div>
         <button
           type="button"
           onClick={() => setShowRagCharts((prev) => !prev)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-300 bg-[#F7F6F2] px-3 py-1 text-xs font-bold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-300 bg-canvas px-3 py-1 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems"
         >
           <TrendingUp className="h-3.5 w-3.5" />
           <span>{showRagCharts ? 'Hide Year & Strand RAG Charts' : 'Show Year & Strand RAG Charts'}</span>
@@ -508,22 +508,22 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
           </div>
         </div>
 
-        <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
+        <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
           <span>
             <strong className="text-slate-900">{activeUnit?.title}</strong> ·{' '}
-            <strong className="text-[#1A3DA0]">25 Marks Practical</strong> (15 practical + 10 checks, or override 0–25)
+            <strong className="text-strand-systems-deep">25 Marks Practical</strong> (15 practical + 10 checks, or override 0–25)
           </span>
           <span className="text-slate-500">
             Moderation: <strong className="text-amber-800">E</strong> Emerging ·{' '}
             <strong className="text-emerald-800">S</strong> Secure ·{' '}
-            <strong className="text-[#1A3DA0]">M</strong> Mastery
+            <strong className="text-strand-systems-deep">M</strong> Mastery
           </span>
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-600">
+              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-bold text-slate-600">
                 <th className="px-3 py-2.5 min-w-[130px]">Pupil</th>
                 <th className="px-2 py-2.5 text-center whitespace-nowrap">RAG</th>
                 {unitLessons.map((l) => (
@@ -548,40 +548,40 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         className="text-left group"
                         title="Open complete Teacher Pupil Profile"
                       >
-                        <div className="font-bold text-slate-900 group-hover:text-[#2554D4] group-hover:underline truncate max-w-[140px]">
+                        <div className="font-bold text-slate-900 group-hover:text-strand-systems group-hover:underline truncate max-w-[140px]">
                           {row.student.displayName}
                         </div>
-                        <div className="font-mono text-[10px] text-slate-400">{row.student.code}</div>
+                        <div className="font-mono text-xs text-slate-400">{row.student.code}</div>
                       </button>
                     ) : (
                       <>
                         <div className="font-bold text-slate-900 truncate max-w-[140px]">{row.student.displayName}</div>
-                        <div className="font-mono text-[10px] text-slate-400">{row.student.code}</div>
+                        <div className="font-mono text-xs text-slate-400">{row.student.code}</div>
                       </>
                     )}
                   </td>
 
-                  <td className="px-2 py-2 text-center text-[11px] font-mono font-semibold whitespace-nowrap">
+                  <td className="px-2 py-2 text-center text-xs font-mono font-semibold whitespace-nowrap">
                     <span className="text-emerald-700">{row.unitMetrics.ragCounts.green}G</span>
                     <span className="mx-0.5 text-slate-300">/</span>
                     <span className="text-amber-700">{row.unitMetrics.ragCounts.amber}A</span>
                     <span className="mx-0.5 text-slate-300">/</span>
-                    <span className="text-[#B2361F]">{row.unitMetrics.ragCounts.red}R</span>
+                    <span className="text-strand-media-deep">{row.unitMetrics.ragCounts.red}R</span>
                   </td>
 
                   {unitLessons.map((l) => {
                     const cell = row.unitMetrics.lessonScoreMap[l.id];
                     return (
-                      <td key={l.id} className="px-1.5 py-2 text-center font-mono text-[11px]">
+                      <td key={l.id} className="px-1.5 py-2 text-center font-mono text-xs">
                         {cell?.absent ? (
-                          <span className="rounded bg-amber-50 px-1 py-0.5 font-sans text-[10px] font-medium text-amber-800">
+                          <span className="rounded bg-amber-50 px-1 py-0.5 font-sans text-xs font-medium text-amber-800">
                             Abs
                           </span>
                         ) : cell?.score ? (
                           <span className="inline-flex items-center gap-0.5 font-semibold text-slate-800">
                             {cell.score.bestScorePct}%
                             {cell.score.exceedingComplete && (
-                              <Diamond className="h-2.5 w-2.5 text-[#2554D4]" />
+                              <Diamond className="h-2.5 w-2.5 text-strand-systems" />
                             )}
                           </span>
                         ) : (
@@ -597,7 +597,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                       {row.unitMetrics.exceedingCount > 0 && (
                         <span
                           title={`${row.unitMetrics.exceedingCount} Exceeding Diamonds`}
-                          className="inline-flex items-center text-[10px] text-[#1A3DA0]"
+                          className="inline-flex items-center text-xs text-strand-systems-deep"
                         >
                           <Diamond className="h-3 w-3" />
                           {row.unitMetrics.exceedingCount}
@@ -606,7 +606,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     </div>
                   </td>
 
-                  <td className="px-2 py-2 text-center font-mono text-xs font-semibold text-[#1A3DA0] whitespace-nowrap">
+                  <td className="px-2 py-2 text-center font-mono text-xs font-semibold text-strand-systems-deep whitespace-nowrap">
                     {selectedTerm !== 'All Terms' ? (
                       <div className="inline-flex items-center gap-1">
                         <input
@@ -636,9 +636,9 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                               );
                             }
                           }}
-                          className={`w-12 rounded-lg border px-1.5 py-1 text-center font-mono text-xs font-bold tabular-nums focus:border-[#1A3DA0] focus:outline-none ${
+                          className={`w-12 rounded-lg border px-1.5 py-1 text-center font-mono text-xs font-bold tabular-nums focus:border-strand-systems-deep focus:outline-none ${
                             row.termMarkInfo.isOverride
-                              ? 'border-blue-500 bg-[#EEF3FF] text-[#1A3DA0]'
+                              ? 'border-blue-500 bg-strand-systems-tint text-strand-systems-deep'
                               : 'border-slate-300 bg-white text-slate-900'
                           }`}
                         />
@@ -674,7 +674,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         [
                           { id: 'emerging', short: 'E', label: 'Emerging', activeCls: 'bg-amber-600 text-white' },
                           { id: 'secure', short: 'S', label: 'Secure', activeCls: 'bg-emerald-700 text-white' },
-                          { id: 'mastery', short: 'M', label: 'Mastery', activeCls: 'bg-[#2554D4] text-white' },
+                          { id: 'mastery', short: 'M', label: 'Mastery', activeCls: 'bg-strand-systems text-white' },
                         ] as Array<{ id: PracticalRubricLevel; short: string; label: string; activeCls: string }>
                       ).map((lvl) => {
                         const isSelected = row.teacherNote?.practicalLevel === lvl.id;
@@ -692,7 +692,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                               );
                             }}
                             aria-pressed={isSelected}
-                            className={`rounded-md px-2 py-1 text-[11px] font-bold transition-colors ${
+                            className={`rounded-md px-2 py-1 text-xs font-bold transition-colors ${
                               isSelected
                                 ? lvl.activeCls
                                 : 'text-slate-600 hover:bg-white hover:text-slate-900'
@@ -709,7 +709,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     <button
                       type="button"
                       onClick={() => handleOpenDraftComment(row)}
-                      className="studio-btn-secondary px-2.5 py-1 text-[11px]"
+                      className="studio-btn-secondary px-2.5 py-1 text-xs"
                     >
                       <FileText className="h-3 w-3" />
                       Draft
@@ -735,7 +735,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                 Columns: <code className="font-mono text-slate-700">FirstName, LastName, Class, YearGroup, Code (optional)</code>.
               </p>
             </div>
-            <UserPlus className="h-5 w-5 text-[#1A3DA0] shrink-0" />
+            <UserPlus className="h-5 w-5 text-strand-systems-deep shrink-0" />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -743,7 +743,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
               <button
                 type="button"
                 onClick={handleDownloadPupilTemplate}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-[#EEF3FF] px-3 py-1.5 text-xs font-semibold text-[#1A3DA0] hover:bg-[#DCE6FF] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-strand-systems-tint px-3 py-1.5 text-xs font-semibold text-strand-systems-deep hover:bg-[#DCE6FF] transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download CSV Template
@@ -761,13 +761,13 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   'FirstName,LastName,Class,YearGroup,Code\nHannah,Wilson,3B,Year 3,\nKieran,Davies,4C,Year 4,\nLayla,Ahmed,5G,Year 5,\nYoussef,Kamil,6S,Year 6,W09999'
                 )
               }
-              className="text-xs font-semibold text-[#1A3DA0] hover:underline"
+              className="text-xs font-semibold text-strand-systems-deep hover:underline"
             >
               Load Sample Rows
             </button>
           </div>
 
-          <div className="studio-panel px-3.5 py-2.5 text-[11px] text-slate-600 leading-relaxed">
+          <div className="studio-panel px-3.5 py-2.5 text-xs text-slate-600 leading-relaxed">
             <strong className="text-slate-800">Pupil codes handled automatically:</strong> Leave <span className="font-mono">Code</span> blank to auto-generate typo-proof codes, or paste your school <span className="font-mono">W0xxxx</span> code in column 5. Full names appear in Teacher views; pupils see their first name only.
           </div>
 
@@ -776,7 +776,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
             placeholder={'FirstName,LastName,Class,YearGroup,Code\nAmelia,Jones,3B,Year 3,W04100\nLeo,Patel,4C,Year 4,'}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-[#1A3DA0] focus:bg-white focus:outline-none"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-xs text-slate-900 focus:border-strand-systems-deep focus:bg-white focus:outline-none"
           />
 
           {/* SIMS 7 Smart Roster Diff Preview */}
@@ -815,11 +815,11 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
 
             if (dataLines.length === 0) return null;
             return (
-              <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-3 text-xs space-y-1.5">
-                <div className="font-extrabold text-[#1A3DA0]">
+              <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 p-3 text-xs space-y-1.5">
+                <div className="font-extrabold text-strand-systems-deep">
                   SIMS 7 Smart Roster Diff Preview ({dataLines.length} CSV row{dataLines.length === 1 ? '' : 's'})
                 </div>
-                <div className="flex flex-wrap gap-2 font-mono text-[11px] font-bold">
+                <div className="flex flex-wrap gap-2 font-mono text-xs font-bold">
                   <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-emerald-900">
                     +{newJoiners} New Joiner{newJoiners === 1 ? '' : 's'}
                   </span>
@@ -833,7 +833,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   )}
                 </div>
                 {transfers.length > 0 && (
-                  <p className="text-[11px] text-amber-900">
+                  <p className="text-xs text-amber-900">
                     Transfers detected: {transfers.slice(0, 4).join(' · ')}
                   </p>
                 )}
@@ -859,14 +859,14 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     {csvStatus.addedStudents.slice(0, 8).map((st) => (
                       <span
                         key={st.code}
-                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-[11px] text-slate-800"
+                        className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-white px-2 py-0.5 text-xs text-slate-800"
                       >
                         <span>{st.displayName}</span>
-                        <strong className="font-mono text-[#1A3DA0]">{st.code}</strong>
+                        <strong className="font-mono text-strand-systems-deep">{st.code}</strong>
                       </span>
                     ))}
                     {csvStatus.addedStudents.length > 8 && (
-                      <span className="text-[11px] text-emerald-800 self-center">
+                      <span className="text-xs text-emerald-800 self-center">
                         +{csvStatus.addedStudents.length - 8} more in Class Roster
                       </span>
                     )}
@@ -904,7 +904,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
               <button
                 type="button"
                 onClick={handleExportRosterCodesCsv}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-[#1A3DA0] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-strand-systems-deep hover:underline"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export Codes CSV
@@ -912,7 +912,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
               <button
                 type="button"
                 onClick={() => setShowPrintCards(true)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1A3DA0] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-strand-systems-deep hover:underline"
               >
                 <Printer className="h-3.5 w-3.5" />
                 A4 Cut-Out Cards
@@ -929,7 +929,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                   className="flex items-center justify-between gap-2 sm:gap-3 px-4 sm:px-5 py-2.5 text-sm"
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-mono text-xs sm:text-sm font-bold text-[#1A3DA0] tabular-nums shrink-0">
+                    <span className="font-mono text-xs sm:text-sm font-bold text-strand-systems-deep tabular-nums shrink-0">
                       {pupil.code}
                     </span>
                     <span
@@ -953,9 +953,9 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                             dataService.assignStudentToPc(selectedClass, Number(val), pupil.code);
                           }
                         }}
-                        className={`h-8 w-24 rounded-lg border px-2 font-mono text-xs font-bold focus:border-[#2554D4] focus:outline-none ${
+                        className={`h-8 w-24 rounded-lg border px-2 font-mono text-xs font-bold focus:border-strand-systems focus:outline-none ${
                           assignedPc
-                            ? 'border-[#2554D4]/45 bg-[#2554D4]/8 text-[#1B3FA8]'
+                            ? 'border-strand-systems/45 bg-strand-systems/8 text-[#1B3FA8]'
                             : 'border-slate-200 bg-slate-50 text-slate-600'
                         }`}
                       >
@@ -1098,7 +1098,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         className="print-logo h-9 w-9 shrink-0 object-contain"
                       />
                       <div className="text-left">
-                        <div className="font-display text-[10px] font-extrabold tracking-tight text-slate-900 leading-tight whitespace-nowrap">
+                        <div className="font-display text-xs font-extrabold tracking-tight text-slate-900 leading-tight whitespace-nowrap">
                           Newton International School West Bay
                         </div>
                         <div className="text-[9px] font-semibold text-slate-500 leading-tight">
@@ -1114,7 +1114,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         {pupil.className} · {pupil.yearGroup}
                       </div>
                     </div>
-                    <div className="print-code-box rounded-lg border border-slate-300 bg-slate-50 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-[#1A3DA0]">
+                    <div className="print-code-box rounded-lg border border-slate-300 bg-slate-50 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-strand-systems-deep">
                       {pupil.code}
                     </div>
                     <div className="mt-2 text-[9px] text-slate-400">
@@ -1142,7 +1142,7 @@ function TrendBadge({ trend }: { trend: TrendDirection }) {
   }
   if (trend === 'dipping') {
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B2361F]">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-strand-media-deep">
         <TrendingDown className="h-3.5 w-3.5" />
         Dipping
       </span>

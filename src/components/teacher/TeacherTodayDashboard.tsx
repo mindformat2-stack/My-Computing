@@ -50,9 +50,9 @@ const ROOM_SIGNALS: Array<{
   activeClass: string;
 }> = [
   { mode: 'normal', label: 'Normal', activeClass: 'border-slate-800 bg-slate-800 text-white' },
-  { mode: 'eyes-front', label: 'Eyes on Board', activeClass: 'border-[#B2361F] bg-[#B2361F] text-white' },
-  { mode: 'quiet-coding', label: 'Quiet Coding', activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white' },
-  { mode: 'save-logoff', label: 'Save & Log Off', activeClass: 'border-[#D98A16] bg-[#D98A16] text-white' },
+  { mode: 'eyes-front', label: 'Eyes on Board', activeClass: 'border-strand-media-deep bg-strand-media-deep text-white' },
+  { mode: 'quiet-coding', label: 'Quiet Coding', activeClass: 'border-strand-programming bg-strand-programming text-white' },
+  { mode: 'save-logoff', label: 'Save & Log Off', activeClass: 'border-strand-data bg-strand-data text-white' },
 ];
 
 type PacingMode = NonNullable<TeacherPlatformControls['guidedStepPacing']>;
@@ -296,11 +296,11 @@ export function TeacherTodayDashboard({
               ))
             )}
           </PrismSelect>
-          <span className="text-[11px] font-bold text-slate-500">
+          <span className="text-xs font-bold text-slate-500">
             {classRoster.length} pupil{classRoster.length === 1 ? '' : 's'}
           </span>
           <span
-            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+            className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
               schoolHours.inSchoolHours
                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                 : 'bg-amber-50 text-amber-900 border border-amber-200'
@@ -314,9 +314,9 @@ export function TeacherTodayDashboard({
         <button
           type="button"
           onClick={onOpenAssistant}
-          className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+          className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
         >
-          <Bot className="h-3.5 w-3.5 text-[#2554D4]" />
+          <Bot className="h-3.5 w-3.5 text-strand-systems" />
           <span>Teacher Assistant</span>
         </button>
       </div>
@@ -324,7 +324,7 @@ export function TeacherTodayDashboard({
       {/* Room Signal Buttons (neat 2×2 grid on mobile) + Quick Toggles */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 border-t border-slate-100 pt-3">
         <div className="space-y-1.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5">
-          <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          <span className="mr-1 inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-slate-500">
             <Eye className="h-3.5 w-3.5" /> Room Signal
           </span>
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
@@ -390,7 +390,7 @@ export function TeacherTodayDashboard({
             }}
             className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
               quietModeEnabled
-                ? 'border-blue-400 bg-[#DCE6FF] text-[#1A3DA0]'
+                ? 'border-blue-400 bg-[#DCE6FF] text-strand-systems-deep'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -425,7 +425,7 @@ export function TeacherTodayDashboard({
       {/* Live Lesson Step Pacing Bar (Rosenshine Guided Release) */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-100 pt-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          <span className="mr-1 text-xs font-extrabold uppercase tracking-wider text-slate-500">
             Lesson Pacing:
           </span>
           <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1 w-full sm:w-auto">
@@ -436,9 +436,9 @@ export function TeacherTodayDashboard({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSetPacing(opt.id)}
-                  className={`min-h-[34px] rounded-lg border px-2.5 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
+                  className={`min-h-[34px] rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                     active
-                      ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                      ? 'border-strand-systems bg-strand-systems text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
                   }`}
                 >
@@ -452,7 +452,7 @@ export function TeacherTodayDashboard({
           <button
             type="button"
             onClick={handleUnlockNextStep}
-            className="inline-flex min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-[#0F8B6D] px-3 text-xs font-extrabold text-white hover:bg-[#0B6650] shrink-0"
+            className="inline-flex min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl bg-strand-programming px-3 text-xs font-extrabold text-white hover:bg-strand-programming-deep shrink-0"
           >
             <span>Unlock Next Step</span>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -470,7 +470,7 @@ export function TeacherTodayDashboard({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <section className="modern-bento-tile lg:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-4">
               <div className="space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2554D4]">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-strand-systems">
                   <Clock className="h-4 w-4 shrink-0" />
                   <span>
                     {livePeriod?.activePeriod
@@ -480,7 +480,7 @@ export function TeacherTodayDashboard({
                         : 'No period running right now'}
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                    className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${
                       schoolHours.inSchoolHours
                         ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                         : 'bg-amber-50 text-amber-900 border border-amber-200'
@@ -489,7 +489,7 @@ export function TeacherTodayDashboard({
                     {schoolHours.inSchoolHours ? 'School Hours' : 'Home Mode'}
                   </span>
                 </div>
-                <h2 className="font-display text-xl sm:text-2xl font-black text-[#111827] leading-tight">
+                <h2 className="font-display text-xl sm:text-2xl font-black text-ink-primary leading-tight">
                   {livePeriod?.activePeriod
                     ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min left`
                     : `Ready for Class ${selectedClass || 'Computing'}`}
@@ -513,7 +513,7 @@ export function TeacherTodayDashboard({
                   onClick={() => onNavigateTab('resources')}
                   className="studio-btn-secondary min-h-[44px] px-4 text-xs"
                 >
-                  <BookOpen className="h-4 w-4 text-[#2554D4]" />
+                  <BookOpen className="h-4 w-4 text-strand-systems" />
                   <span>Resources &amp; Slides</span>
                 </button>
               </div>
@@ -521,13 +521,13 @@ export function TeacherTodayDashboard({
 
             <section className="modern-bento-tile lg:col-span-5 p-5 sm:p-6 flex flex-col justify-between gap-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="font-display text-base font-extrabold text-[#111827]">
+                <h3 className="font-display text-base font-extrabold text-ink-primary">
                   Live Class Pulse
                 </h3>
                 <button
                   type="button"
                   onClick={() => onOpenInbox('messages')}
-                  className="text-xs font-extrabold text-[#2554D4] hover:underline whitespace-nowrap"
+                  className="text-xs font-extrabold text-strand-systems hover:underline whitespace-nowrap"
                 >
                   Inbox →
                 </button>
@@ -536,34 +536,34 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="rounded-xl border border-red-200/80 bg-[#FFF1EE]/80 p-3 text-left hover:bg-[#FFE1DA] transition-colors"
+                  className="rounded-xl border border-red-200/80 bg-strand-media-tint/80 p-3 text-left hover:bg-[#FFE1DA] transition-colors"
                 >
-                  <Hand className="h-4 w-4 text-[#B2361F] mb-1" />
-                  <div className="font-display text-xl font-black text-[#B2361F]">{silentHands.length}</div>
-                  <div className="text-[10px] font-bold text-[#B2361F] leading-tight">Silent Hands</div>
+                  <Hand className="h-4 w-4 text-strand-media-deep mb-1" />
+                  <div className="font-display text-xl font-black text-strand-media-deep">{silentHands.length}</div>
+                  <div className="text-xs font-bold text-strand-media-deep leading-tight">Silent Hands</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenInbox('messages')}
                   className="rounded-xl border border-blue-200/80 bg-blue-50/80 p-3 text-left hover:bg-blue-100 transition-colors"
                 >
-                  <Inbox className="h-4 w-4 text-[#2554D4] mb-1" />
+                  <Inbox className="h-4 w-4 text-strand-systems mb-1" />
                   <div className="font-display text-xl font-black text-[#1E3A8A]">{unreadMessages}</div>
-                  <div className="text-[10px] font-bold text-blue-900 leading-tight">Messages</div>
+                  <div className="text-xs font-bold text-blue-900 leading-tight">Messages</div>
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
                   className="rounded-xl border border-emerald-200/80 bg-emerald-50/80 p-3 text-left hover:bg-emerald-100 transition-colors"
                 >
-                  <Send className="h-4 w-4 text-[#0F8B6D] mb-1" />
+                  <Send className="h-4 w-4 text-strand-programming mb-1" />
                   <div className="font-display text-xl font-black text-emerald-900">
                     {pendingSubmissions.length}
                   </div>
-                  <div className="text-[10px] font-bold text-emerald-800 leading-tight">To Mark</div>
+                  <div className="text-xs font-bold text-emerald-800 leading-tight">To Mark</div>
                 </button>
               </div>
-              <p className="text-[11px] font-semibold text-slate-500">
+              <p className="text-xs font-semibold text-slate-500">
                 Class {selectedClass || '—'} · {classRoster.length} active pupil{classRoster.length === 1 ? '' : 's'}
               </p>
             </section>
@@ -588,7 +588,7 @@ export function TeacherTodayDashboard({
           {/* 2. Classic Current / Next Lesson Card */}
           <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-t-[3px] border-t-[#2554D4]">
             <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#2554D4]">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-strand-systems">
                 <Clock className="h-4 w-4 shrink-0" />
                 <span>
                   {livePeriod?.activePeriod
@@ -598,7 +598,7 @@ export function TeacherTodayDashboard({
                       : 'No period running right now'}
                 </span>
               </div>
-              <h2 className="font-display text-lg sm:text-xl font-black text-[#111827]">
+              <h2 className="font-display text-lg sm:text-xl font-black text-ink-primary">
                 {livePeriod?.activePeriod
                   ? `${livePeriod.activePeriod.label} — ${Math.max(1, Math.ceil(livePeriod.remainingSec / 60))} min remaining`
                   : `Ready for Class ${selectedClass || 'Computing'}`}
@@ -614,7 +614,7 @@ export function TeacherTodayDashboard({
                 onClick={() => onNavigateTab('resources')}
                 className="studio-btn-secondary min-h-[44px] justify-center px-4 text-xs"
               >
-                <BookOpen className="h-4 w-4 text-[#2554D4]" />
+                <BookOpen className="h-4 w-4 text-strand-systems" />
                 <span>Resources &amp; Slides</span>
               </button>
               <button
@@ -636,13 +636,13 @@ export function TeacherTodayDashboard({
         {/* Needs Attention Right Now */}
         <section className="studio-card p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
+            <h3 className="font-display text-base font-extrabold text-ink-primary">
               Needs Attention Right Now
             </h3>
             <button
               type="button"
               onClick={() => onOpenInbox('messages')}
-              className="text-xs font-extrabold text-[#2554D4] hover:underline whitespace-nowrap"
+              className="text-xs font-extrabold text-strand-systems hover:underline whitespace-nowrap"
             >
               Open Inbox →
             </button>
@@ -652,11 +652,11 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="rounded-xl border border-red-200 bg-[#FFF1EE]/70 p-2.5 sm:p-3 text-left hover:bg-[#FFE1DA] transition-colors"
+              className="rounded-xl border border-red-200 bg-strand-media-tint/70 p-2.5 sm:p-3 text-left hover:bg-[#FFE1DA] transition-colors"
             >
-              <Hand className="h-4 w-4 text-[#B2361F] mb-1" />
-              <div className="font-display text-lg sm:text-xl font-black text-[#B2361F]">{silentHands.length}</div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-[#B2361F] leading-tight">Help Hands</div>
+              <Hand className="h-4 w-4 text-strand-media-deep mb-1" />
+              <div className="font-display text-lg sm:text-xl font-black text-strand-media-deep">{silentHands.length}</div>
+              <div className="text-xs font-bold text-strand-media-deep leading-tight">Help Hands</div>
             </button>
 
             <button
@@ -664,9 +664,9 @@ export function TeacherTodayDashboard({
               onClick={() => onOpenInbox('messages')}
               className="rounded-xl border border-blue-200 bg-blue-50/70 p-2.5 sm:p-3 text-left hover:bg-blue-100 transition-colors"
             >
-              <Inbox className="h-4 w-4 text-[#2554D4] mb-1" />
+              <Inbox className="h-4 w-4 text-strand-systems mb-1" />
               <div className="font-display text-lg sm:text-xl font-black text-[#1E3A8A]">{unreadMessages}</div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-blue-900 leading-tight">Messages</div>
+              <div className="text-xs font-bold text-blue-900 leading-tight">Messages</div>
             </button>
 
             <button
@@ -674,17 +674,17 @@ export function TeacherTodayDashboard({
               onClick={() => onNavigateTab('heatmap')}
               className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2.5 sm:p-3 text-left hover:bg-emerald-100 transition-colors"
             >
-              <Send className="h-4 w-4 text-[#0F8B6D] mb-1" />
+              <Send className="h-4 w-4 text-strand-programming mb-1" />
               <div className="font-display text-lg sm:text-xl font-black text-emerald-900">
                 {pendingSubmissions.length}
               </div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-emerald-800 leading-tight">To Mark</div>
+              <div className="text-xs font-bold text-emerald-800 leading-tight">To Mark</div>
             </button>
           </div>
 
           {silentHands.length > 0 ? (
             <div className="space-y-1.5 pt-1">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                 Raised Silent Hands
               </p>
               {silentHands.map((item) => (
@@ -694,19 +694,19 @@ export function TeacherTodayDashboard({
                   onClick={() =>
                     item.student && onOpenStudentProfile(item.student.code, item.lesson?.id)
                   }
-                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs hover:border-[#2554D4] hover:bg-blue-50"
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs hover:border-strand-systems hover:bg-blue-50"
                 >
-                  <span className="font-extrabold text-[#111827] truncate">
+                  <span className="font-extrabold text-ink-primary truncate">
                     {item.student?.displayName}{' '}
                     <span className="font-normal text-slate-500">({item.student?.className})</span>
                   </span>
-                  <span className="shrink-0 font-bold text-[#2554D4]">Help →</span>
+                  <span className="shrink-0 font-bold text-strand-systems">Help →</span>
                 </button>
               ))}
             </div>
           ) : (
             <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 px-3.5 py-2.5 text-xs font-bold text-emerald-900">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F8B6D]" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-strand-programming" />
               <span>No raised help hands right now. Great flow!</span>
             </div>
           )}
@@ -715,21 +715,21 @@ export function TeacherTodayDashboard({
         {/* Class Pulse (3 Headline Numbers) + Fair Cold-Call Picker */}
         <section className="studio-card p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
+            <h3 className="font-display text-base font-extrabold text-ink-primary">
               Class {selectedClass || 'All'} Pulse
             </h3>
             <div className="flex items-center gap-3 text-xs font-extrabold whitespace-nowrap">
               <button
                 type="button"
                 onClick={() => onNavigateTab('students')}
-                className="text-[#2554D4] hover:underline"
+                className="text-strand-systems hover:underline"
               >
                 Students →
               </button>
               <button
                 type="button"
                 onClick={() => onNavigateTab('kpis-action')}
-                className="text-[#0F8B6D] hover:underline"
+                className="text-strand-programming hover:underline"
               >
                 KPIs →
               </button>
@@ -738,35 +738,35 @@ export function TeacherTodayDashboard({
 
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5 sm:p-3 text-center">
-              <ShieldCheck className="mx-auto h-4 w-4 text-[#0F8B6D] mb-1" />
+              <ShieldCheck className="mx-auto h-4 w-4 text-strand-programming mb-1" />
               <div className="font-display text-lg sm:text-2xl font-black text-emerald-900 tabular-nums">
                 {classPulse.securePct}%
               </div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-emerald-800 leading-tight">Secure</div>
+              <div className="text-xs font-bold text-emerald-800 leading-tight">Secure</div>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 sm:p-3 text-center">
               <Users className="mx-auto h-4 w-4 text-[#B45309] mb-1" />
               <div className="font-display text-lg sm:text-2xl font-black text-amber-950 tabular-nums">
                 {classPulse.supportPct}%
               </div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-amber-900 leading-tight">Support</div>
+              <div className="text-xs font-bold text-amber-900 leading-tight">Support</div>
             </div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-2.5 sm:p-3 text-center">
-              <BarChart3 className="mx-auto h-4 w-4 text-[#2554D4] mb-1" />
+              <BarChart3 className="mx-auto h-4 w-4 text-strand-systems mb-1" />
               <div className="font-display text-lg sm:text-2xl font-black text-[#1E3A8A] tabular-nums">
                 {classPulse.submittedPct}%
               </div>
-              <div className="text-[10px] sm:text-[11px] font-bold text-blue-900 leading-tight">Submitted</div>
+              <div className="text-xs font-bold text-blue-900 leading-tight">Submitted</div>
             </div>
           </div>
 
           {/* Fair Equity Cold-Call Picker (Rosenshine Principle 3) */}
           <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                 Fair Cold-Call Picker · Called {calledCodes.length}/{classRoster.length}
               </p>
-              <p className="font-display text-sm font-black text-[#111827] truncate">
+              <p className="font-display text-sm font-black text-ink-primary truncate">
                 {pickedStudent ? pickedStudent.displayName : 'Tap Pick Student for questioning'}
               </p>
             </div>
@@ -775,7 +775,7 @@ export function TeacherTodayDashboard({
                 type="button"
                 disabled={classRoster.length === 0}
                 onClick={handlePickFairStudent}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#2554D4] px-3 text-xs font-extrabold text-white hover:bg-[#1A3DA0] disabled:opacity-50"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-systems px-3 text-xs font-extrabold text-white hover:bg-strand-systems-deep disabled:opacity-50"
               >
                 <Dices className="h-3.5 w-3.5" />
                 <span>Pick Student</span>
@@ -799,7 +799,7 @@ export function TeacherTodayDashboard({
 
           {classPulse.needHelpList.length > 0 ? (
             <div className="space-y-1.5 pt-1">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                 Who Needs Support Today
               </p>
               <div className="flex flex-wrap gap-1.5">

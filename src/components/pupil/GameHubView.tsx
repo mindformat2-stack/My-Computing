@@ -32,6 +32,7 @@ import {
   buildCurriculumQuestionsForLesson,
 } from '../../utils/magicalBirds';
 import { GameChildWindow, type GameWindowAccent } from './games/GameChildWindow';
+import { GameTelemetryBar } from './games/GameTelemetryBar';
 
 const BugBusterDefenseGame = lazy(() =>
   import('./games/BugBusterDefenseGame').then((m) => ({ default: m.BugBusterDefenseGame }))
@@ -260,13 +261,13 @@ export function GameHubView({
   if (!controls.allowGames && !isTeacherPreview) {
     return (
       <section className="house-card-blue bg-white p-6 sm:p-8 text-center space-y-4">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#2554D4]/12 text-[#2554D4]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-strand-systems/12 text-strand-systems">
           <Lock className="h-7 w-7" />
         </div>
-        <h2 className="font-display text-2xl font-extrabold text-[#111827]">
+        <h2 className="font-display text-2xl font-extrabold text-ink-primary">
           Computing Games Are Paused
         </h2>
-        <p className="mx-auto max-w-md text-sm font-medium text-[#475467]">
+        <p className="mx-auto max-w-md text-sm font-medium text-ink-secondary">
           Your teacher has paused games while Class {student.className} works on today’s lesson. Go back to your lesson and check again soon.
         </p>
         <div className="pt-1">
@@ -321,30 +322,30 @@ export function GameHubView({
         <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#EEF3FF] px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
+              <div className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems-tint px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
                 <Lock className="h-3.5 w-3.5" />
                 <span>Lesson First</span>
               </div>
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-ink-primary">
                 Finish Today’s Lesson to Unlock Computing Games
               </h2>
-              <p className="text-sm font-medium text-[#475467] max-w-2xl">
+              <p className="text-sm font-medium text-ink-secondary max-w-2xl">
                 Complete the 3 quick steps in <strong>{lesson?.title ?? 'today’s lesson'}</strong> to unlock the {games.length} Computing practice games.
               </p>
             </div>
 
             <div className="flex flex-col items-start md:items-end gap-2">
-              <div className="rounded-2xl border-2 border-[#2554D4]/25 bg-[#F7F6F2] px-4 py-2 text-center">
-                <div className="font-mono text-2xl font-extrabold text-[#2554D4] tabular-nums">
+              <div className="rounded-2xl border-2 border-strand-systems/25 bg-canvas px-4 py-2 text-center">
+                <div className="font-mono text-2xl font-extrabold text-strand-systems tabular-nums">
                   {unlockState.completedCount} / {unlockState.totalSteps}
                 </div>
-                <div className="text-[11px] font-bold text-[#475467]">Steps Done</div>
+                <div className="text-xs font-bold text-ink-secondary">Steps Done</div>
               </div>
               {isTeacherPreview && (
                 <button
                   type="button"
                   onClick={() => setPreviewBypass(true)}
-                  className="text-xs font-extrabold text-[#2554D4] underline"
+                  className="text-xs font-extrabold text-strand-systems underline"
                 >
                   Teacher Preview: Show Games →
                 </button>
@@ -364,32 +365,32 @@ export function GameHubView({
                     <div className="flex items-center justify-between">
                       <div
                         className={`flex h-9 w-9 items-center justify-center rounded-xl ${
-                          s.done ? 'bg-[#0F8B6D] text-white' : 'bg-[#F7F6F2] text-[#111827]'
+                          s.done ? 'bg-strand-programming text-white' : 'bg-canvas text-ink-primary'
                         }`}
                       >
                         {s.done ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-4 w-4" />}
                       </div>
                       <span
-                        className={`rounded-lg px-2 py-0.5 text-[11px] font-extrabold ${
+                        className={`rounded-lg px-2 py-0.5 text-xs font-extrabold ${
                           s.done
-                            ? 'bg-[#0F8B6D]/12 text-[#065F46]'
+                            ? 'bg-strand-programming/12 text-[#065F46]'
                             : 'bg-[#FEF3C7] text-[#92400E]'
                         }`}
                       >
                         {s.done ? 'Done' : 'To Do'}
                       </span>
                     </div>
-                    <h3 className="font-display text-sm font-extrabold text-[#111827]">
+                    <h3 className="font-display text-sm font-extrabold text-ink-primary">
                       {s.title}
                     </h3>
-                    <p className="text-xs text-[#475467]">{s.desc}</p>
+                    <p className="text-xs text-ink-secondary">{s.desc}</p>
                   </div>
 
                   {!s.done && (
                     <button
                       type="button"
                       onClick={() => onGoToLessonStep(s.id)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
                     >
                       <span>{s.cta}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -424,7 +425,7 @@ export function GameHubView({
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/55 p-3 text-center text-white">
                   <Lock className="h-5 w-5 text-amber-300 mb-1" />
                   <p className="font-display text-sm font-extrabold">{g.title}</p>
-                  <p className="text-[11px] font-semibold text-amber-200">{g.skillBadge}</p>
+                  <p className="text-xs font-semibold text-amber-200">{g.skillBadge}</p>
                 </div>
               </div>
             </div>
@@ -459,13 +460,13 @@ export function GameHubView({
   return (
     <div className="space-y-5">
       {weeklyQuest && (
-        <section className="rounded-2xl border-2 border-[#D98A16] bg-gradient-to-r from-[#FFF8EB] via-white to-[#ECFBF6] p-4 flex flex-wrap items-center justify-between gap-3">
+        <section className="rounded-2xl border-2 border-strand-data bg-gradient-to-r from-strand-data-tint via-white to-strand-programming-tint p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D98A16] px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-white">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-strand-data px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-white">
               <Trophy className="h-3 w-3" />
               Weekly Challenge · +{weeklyQuest.houseBonusPoints} House Points
             </div>
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
+            <h3 className="font-display text-base font-extrabold text-ink-primary">
               {weeklyQuest.title}
             </h3>
             <p className="text-xs font-medium text-slate-700">
@@ -507,7 +508,7 @@ export function GameHubView({
               </button>
             )}
             {questToast && (
-              <span className="rounded-lg bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900">
+              <span className="rounded-lg bg-emerald-50 border border-emerald-300 px-2.5 py-1 text-xs font-extrabold text-emerald-900">
                 {questToast}
               </span>
             )}
@@ -538,16 +539,22 @@ export function GameHubView({
               <p className="text-sm font-medium text-slate-200">{topicGamesCaption}</p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-blue-400/50 bg-slate-950/80 px-3 py-1.5 text-blue-200">
-                <Star className="h-3.5 w-3.5 text-blue-400 fill-blue-400" />
-                {mainTotalScore} Score · Lv {rankLevel}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/50 bg-slate-950/80 px-3 py-1.5 text-emerald-200">
-                <Trophy className="h-3.5 w-3.5 text-emerald-400" />
-                Games Best: {totalGameHighScores}
-              </span>
-            </div>
+            <GameTelemetryBar
+              items={[
+                {
+                  label: 'Total',
+                  value: `${mainTotalScore} · Lv ${rankLevel}`,
+                  tone: 'blue',
+                  icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+                },
+                {
+                  label: 'Best',
+                  value: totalGameHighScores,
+                  tone: 'emerald',
+                  icon: <Trophy className="h-3.5 w-3.5 text-emerald-300" />,
+                },
+              ]}
+            />
           </div>
 
           <div className="rounded-xl border border-white/15 bg-slate-950/75 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -567,13 +574,13 @@ export function GameHubView({
                       key={tier}
                       type="button"
                       onClick={() => dataService.setPupilAbilityTier(student.code, tier)}
-                      className={`rounded-lg border px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      className={`studio-btn-sm rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                         active
                           ? tier === 'foundation'
-                            ? 'border-emerald-300 bg-[#0F8B6D] text-white'
+                            ? 'border-emerald-300 bg-strand-programming text-white'
                             : tier === 'stretch'
-                              ? 'border-amber-300 bg-[#D98A16] text-white'
-                              : 'border-blue-300 bg-[#2554D4] text-white'
+                              ? 'border-amber-300 bg-strand-data text-white'
+                              : 'border-blue-300 bg-strand-systems text-white'
                           : 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/20'
                       }`}
                     >
@@ -583,7 +590,7 @@ export function GameHubView({
                 })}
               </div>
             ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-blue-400/50 bg-slate-900/90 px-3 py-1 text-xs font-extrabold text-blue-200">
+              <span className="pointer-events-none select-none inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-200">
                 <Lock className="h-3.5 w-3.5" />
                 {ABILITY_TIER_META[preferredTier].label}
               </span>
@@ -594,18 +601,23 @@ export function GameHubView({
 
       {/* Clean 6-Game Arcade Grid — All 6 Always Visible, Unlocking One by One */}
       {progressiveLockEnabled && !isTeacherPreview && (
-        <div className="liquid-glass rounded-2xl border border-[#2554D4]/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="liquid-glass rounded-2xl border border-strand-systems/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="space-y-0.5 min-w-0">
-            <p className="font-display font-extrabold text-[#111827]">
+            <p className="font-display font-extrabold text-ink-primary">
               Unlock Games One by One as You Practise!
             </p>
-            <p className="text-[11.5px] font-medium text-[#475467]">
+            <p className="text-xs font-medium text-ink-secondary">
               Your first <strong>2 games</strong> are ready to play now. Answer lesson quiz questions and complete lessons to unlock games <strong>3, 4, 5, and 6</strong>!
             </p>
           </div>
-          <span className="glass-chip rounded-xl px-3 py-1.5 font-mono text-xs font-extrabold text-[#2554D4] tabular-nums shrink-0">
-            Practice Score: {practicePoints} pts
-          </span>
+          <dl className="pointer-events-none select-none flex items-center gap-2 shrink-0">
+            <dt className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
+              Practice
+            </dt>
+            <dd className="font-mono text-sm font-black text-strand-systems tabular-nums">
+              {practicePoints} pts
+            </dd>
+          </dl>
         </div>
       )}
 
@@ -643,9 +655,9 @@ export function GameHubView({
                     }`}
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                  <div className="pointer-events-none select-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                     <span
-                      className={`rounded-lg border px-2 py-0.5 text-[10.5px] font-extrabold backdrop-blur-sm ${
+                      className={`rounded-lg border px-2 py-0.5 text-xs font-extrabold backdrop-blur-sm ${
                         isNextToUnlock
                           ? 'border-amber-300 bg-amber-500/85 text-slate-950'
                           : isLockedByPractice
@@ -661,20 +673,23 @@ export function GameHubView({
                             ? `Active · ${g.skillBadge}`
                             : g.skillBadge}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/75 px-2 py-0.5 font-mono text-[10.5px] font-extrabold text-white backdrop-blur-sm tabular-nums">
+                    <dl className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/75 px-2 py-0.5 font-mono text-xs font-extrabold text-white backdrop-blur-sm tabular-nums">
                       {isLockedByPractice ? (
-                        <Lock className="h-3 w-3 text-amber-300" />
+                        <Lock className="h-3 w-3 text-amber-300" aria-hidden="true" />
                       ) : (
                         <>
-                          <Trophy className="h-3 w-3 text-amber-300" />
-                          {g.bestScore}
+                          <dt className="sr-only">Best</dt>
+                          <dd className="inline-flex items-center gap-1">
+                            <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
+                            {g.bestScore}
+                          </dd>
                         </>
                       )}
-                    </span>
+                    </dl>
                   </div>
                   <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
                     <h3 className="font-display text-base font-extrabold leading-tight">{g.title}</h3>
-                    <p className="mt-0.5 text-[11px] font-medium text-slate-200 line-clamp-2">
+                    <p className="mt-0.5 text-xs font-medium text-slate-200 line-clamp-2">
                       {g.tagline}
                     </p>
                   </div>
@@ -682,7 +697,7 @@ export function GameHubView({
 
                 {isLockedByPractice ? (
                   <div className="p-3.5 space-y-2 border-t border-slate-200/60">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-[#1E3A8A]">
+                    <div className="flex items-center justify-between text-xs font-bold text-[#1E3A8A]">
                       <span>Practise more to unlock</span>
                       <span className="font-mono tabular-nums">
                         {practicePoints}/{threshold} pts
@@ -690,18 +705,18 @@ export function GameHubView({
                     </div>
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#2554D4] via-[#0F8B6D] to-[#D98A16] transition-all duration-300"
+                        className="h-full rounded-full bg-gradient-to-r from-strand-systems via-strand-programming to-strand-data transition-all duration-300"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
                     <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <span className="text-[10.5px] font-semibold text-[#475467]">
+                      <span className="text-xs font-semibold text-ink-secondary">
                         {remainingPts} pts left to unlock
                       </span>
                       <button
                         type="button"
                         onClick={() => onGoToLessonStep('checkin')}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#2554D4]/30 bg-white/80 px-2.5 py-1 text-[11px] font-extrabold text-[#2554D4] hover:bg-white"
+                        className="studio-btn-sm inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white/80 px-2.5 text-xs font-extrabold text-strand-systems hover:bg-white"
                       >
                         Practise More →
                       </button>
@@ -709,11 +724,11 @@ export function GameHubView({
                   </div>
                 ) : (
                   <div className="p-3.5 flex items-center justify-between gap-2.5 border-t border-slate-200/50">
-                    <span className="text-[11px] font-bold text-slate-600 truncate">{g.subtitle}</span>
+                    <span className="text-xs font-bold text-slate-600 truncate">{g.subtitle}</span>
                     <button
                       type="button"
                       onClick={() => openGame(g.id)}
-                      className={`aaa-bevel-btn ${g.btnClass} min-h-[38px] px-4 py-1.5 text-xs shrink-0 whitespace-nowrap`}
+                      className={`aaa-bevel-btn ${g.btnClass} studio-btn-sm px-4 text-xs shrink-0 whitespace-nowrap`}
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       <span>Play</span>

@@ -190,14 +190,14 @@ export function ItHelpdeskAndAssetsPanel({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#2554D4]">
+            <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems">
               <Wrench className="h-4 w-4" />
               <span>Lab Hardware Operations · {operationalAssetPct}% Ready</span>
             </div>
-            <h3 className="font-display text-lg font-extrabold text-[#111827]">
+            <h3 className="font-display text-lg font-extrabold text-ink-primary">
               IT Helpdesk Tickets &amp; Lab Asset Inventory
             </h3>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Track PCs 01–25, headsets, micro:bits, tablets, and AV equipment from fault report to resolution. PC tickets automatically sync with the 25-PC Seating Plan.
             </p>
           </div>
@@ -207,7 +207,7 @@ export function ItHelpdeskAndAssetsPanel({
               onClick={handlePrintSupportSheet}
               className="studio-btn-secondary h-9 px-3 text-xs whitespace-nowrap"
             >
-              <Printer className="h-3.5 w-3.5 text-[#2554D4]" />
+              <Printer className="h-3.5 w-3.5 text-strand-systems" />
               Print IT Sheet
             </button>
             <a
@@ -222,13 +222,13 @@ export function ItHelpdeskAndAssetsPanel({
 
         {/* Sub-Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-canvas p-1">
             <button
               type="button"
               onClick={() => setTab('tickets')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold ${
                 tab === 'tickets'
-                  ? 'bg-[#2554D4] text-white'
+                  ? 'bg-strand-systems text-white'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -240,7 +240,7 @@ export function ItHelpdeskAndAssetsPanel({
               onClick={() => setTab('assets')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold ${
                 tab === 'assets'
-                  ? 'bg-[#2554D4] text-white'
+                  ? 'bg-strand-systems text-white'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -258,7 +258,7 @@ export function ItHelpdeskAndAssetsPanel({
                   onClick={() => setStatusFilter(f)}
                   className={`rounded-lg border px-2.5 py-1 text-xs font-bold capitalize ${
                     statusFilter === f
-                      ? 'border-[#2554D4] bg-[#EEF4FF] text-[#1D44B2]'
+                      ? 'border-strand-systems bg-[#EEF4FF] text-[#1D44B2]'
                       : 'border-slate-200 bg-white text-slate-600'
                   }`}
                 >
@@ -281,14 +281,14 @@ export function ItHelpdeskAndAssetsPanel({
             {/* Log Ticket Form */}
             <form
               onSubmit={handleCreateTicket}
-              className="rounded-xl border border-slate-200 bg-[#F7F6F2]/80 p-4 space-y-3"
+              className="rounded-xl border border-slate-200 bg-canvas/80 p-4 space-y-3"
             >
-              <div className="text-xs font-extrabold text-[#111827]">Log New IT Support Ticket</div>
+              <div className="text-xs font-extrabold text-ink-primary">Log New IT Support Ticket</div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                 <PrismSelect
                   value={category}
                   onChange={(e) => setCategory(e.target.value as LabAssetCategory)}
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#111827]"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-ink-primary"
                 >
                   {ASSET_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -304,7 +304,7 @@ export function ItHelpdeskAndAssetsPanel({
                       setPcNumber(e.target.value);
                       setAssetTag(`PC-${String(Number(e.target.value)).padStart(2, '0')}`);
                     }}
-                    className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#111827]"
+                    className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-ink-primary"
                   >
                     {Array.from({ length: 25 }, (_, i) => i + 1).map((n) => (
                       <option key={n} value={String(n)}>
@@ -318,14 +318,14 @@ export function ItHelpdeskAndAssetsPanel({
                     value={assetTag}
                     onChange={(e) => setAssetTag(e.target.value)}
                     placeholder="Asset Tag (e.g. MB-KIT-15)"
-                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-mono text-[#111827]"
+                    className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-mono text-ink-primary"
                   />
                 )}
 
                 <PrismSelect
                   value={priority}
                   onChange={(e) => setPriority(e.target.value as ItTicketPriority)}
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-[#111827]"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-ink-primary"
                 >
                   <option value="low">Priority: Low</option>
                   <option value="medium">Priority: Medium</option>
@@ -344,7 +344,7 @@ export function ItHelpdeskAndAssetsPanel({
                     key={preset}
                     type="button"
                     onClick={() => setIssue(preset)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]"
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 hover:border-strand-systems hover:text-strand-systems"
                   >
                     {preset}
                   </button>
@@ -358,27 +358,27 @@ export function ItHelpdeskAndAssetsPanel({
                   value={issue}
                   onChange={(e) => setIssue(e.target.value)}
                   placeholder="Describe the hardware or software issue..."
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#111827]"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-ink-primary"
                 />
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Optional location or reproduction note..."
-                  className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-[#111827]"
+                  className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-ink-primary"
                 />
               </div>
             </form>
 
             {/* Ticket Table */}
             {visibleTickets.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-[#F7F6F2] p-8 text-center text-xs text-slate-500">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-canvas p-8 text-center text-xs text-slate-500">
                 No {statusFilter === 'active' ? 'open' : statusFilter} IT tickets right now. All monitored lab workstations are ready for teaching.
               </div>
             ) : (
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F6F2] font-mono text-[10px] uppercase tracking-wider text-slate-600">
+                  <thead className="bg-canvas font-mono text-xs uppercase tracking-wider text-slate-600">
                     <tr>
                       <th className="px-3 py-2.5">Asset</th>
                       <th className="px-3 py-2.5">Issue</th>
@@ -391,17 +391,17 @@ export function ItHelpdeskAndAssetsPanel({
                     {visibleTickets.map((t) => (
                       <tr key={t.id} className="hover:bg-slate-50/80">
                         <td className="px-3 py-2.5 whitespace-nowrap">
-                          <div className="font-mono font-extrabold text-[#2554D4]">{t.assetTag}</div>
-                          <div className="text-[10px] text-slate-500">{t.category}</div>
+                          <div className="font-mono font-extrabold text-strand-systems">{t.assetTag}</div>
+                          <div className="text-xs text-slate-500">{t.category}</div>
                         </td>
                         <td className="px-3 py-2.5">
-                          <div className="font-bold text-[#111827]">{t.issue}</div>
-                          <div className="text-[10px] text-slate-500">
+                          <div className="font-bold text-ink-primary">{t.issue}</div>
+                          <div className="text-xs text-slate-500">
                             Logged {t.reportedAt.slice(0, 10)} by {t.reportedBy}
                             {t.notes ? ` · ${t.notes}` : ''}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-[10px] font-extrabold uppercase">
+                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-xs font-extrabold uppercase">
                           <span
                             className={`rounded px-2 py-0.5 ${
                               t.priority === 'urgent'
@@ -414,7 +414,7 @@ export function ItHelpdeskAndAssetsPanel({
                             {t.priority}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-[10px] font-extrabold uppercase">
+                        <td className="px-3 py-2.5 whitespace-nowrap font-mono text-xs font-extrabold uppercase">
                           <span
                             className={`rounded px-2 py-0.5 ${
                               t.status === 'resolved'
@@ -438,7 +438,7 @@ export function ItHelpdeskAndAssetsPanel({
                                   e.target.value as ItTicketStatus
                                 )
                               }
-                              className="h-7 rounded-lg border border-slate-200 bg-[#F7F6F2] px-2 text-[11px] font-bold text-[#111827]"
+                              className="h-7 rounded-lg border border-slate-200 bg-canvas px-2 text-xs font-bold text-ink-primary"
                             >
                               <option value="open">Open</option>
                               <option value="in-progress">In Progress</option>
@@ -464,9 +464,9 @@ export function ItHelpdeskAndAssetsPanel({
         ) : (
           <div className="space-y-4">
             {assets.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-[#F7F6F2] p-8 text-center space-y-3">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-canvas p-8 text-center space-y-3">
                 <HardDrive className="mx-auto h-8 w-8 text-slate-400" />
-                <p className="font-display text-sm font-bold text-[#111827]">
+                <p className="font-display text-sm font-bold text-ink-primary">
                   Computing Lab Asset Register is empty
                 </p>
                 <p className="mx-auto max-w-md text-xs text-slate-500">
@@ -484,7 +484,7 @@ export function ItHelpdeskAndAssetsPanel({
               <>
                 <form
                   onSubmit={handleAddAsset}
-                  className="grid grid-cols-1 sm:grid-cols-6 gap-2 rounded-xl border border-slate-200 bg-[#F7F6F2] p-3"
+                  className="grid grid-cols-1 sm:grid-cols-6 gap-2 rounded-xl border border-slate-200 bg-canvas p-3"
                 >
                   <input
                     type="text"
@@ -529,7 +529,7 @@ export function ItHelpdeskAndAssetsPanel({
 
                 <div className="overflow-x-auto rounded-xl border border-slate-200 max-h-[380px]">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-[#F7F6F2] font-mono text-[10px] uppercase tracking-wider text-slate-600">
+                    <thead className="sticky top-0 bg-canvas font-mono text-xs uppercase tracking-wider text-slate-600">
                       <tr>
                         <th className="px-3 py-2">Asset Tag</th>
                         <th className="px-3 py-2">Equipment</th>
@@ -542,12 +542,12 @@ export function ItHelpdeskAndAssetsPanel({
                     <tbody className="divide-y divide-slate-200 bg-white">
                       {assets.map((item) => (
                         <tr key={item.id} className="hover:bg-slate-50/75">
-                          <td className="px-3 py-2 font-mono font-bold text-[#2554D4]">
+                          <td className="px-3 py-2 font-mono font-bold text-strand-systems">
                             {item.assetTag}
                           </td>
                           <td className="px-3 py-2">
-                            <div className="font-bold text-[#111827]">{item.name}</div>
-                            <div className="text-[10px] text-slate-500">
+                            <div className="font-bold text-ink-primary">{item.name}</div>
+                            <div className="text-xs text-slate-500">
                               {item.category} · Checked {item.lastCheckedAt}
                             </div>
                           </td>
@@ -565,7 +565,7 @@ export function ItHelpdeskAndAssetsPanel({
                                   e.target.value as LabAssetCondition
                                 )
                               }
-                              className={`h-7 rounded-lg border px-2 text-[11px] font-bold ${
+                              className={`h-7 rounded-lg border px-2 text-xs font-bold ${
                                 item.condition === 'operational'
                                   ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
                                   : item.condition === 'faulty'

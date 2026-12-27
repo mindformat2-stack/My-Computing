@@ -57,13 +57,13 @@ export function PupilWordWallView({
   if (!allowWordWallAndTools) {
     return (
       <section className="house-card-blue bg-white p-8 text-center space-y-3">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2554D4]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-strand-systems">
           <Lock className="h-6 w-6" />
         </div>
-        <h1 className="font-display text-xl font-extrabold text-[#111827]">
+        <h1 className="font-display text-xl font-extrabold text-ink-primary">
           Word Wall is Paused by Your Teacher
         </h1>
-        <p className="mx-auto max-w-md text-sm text-[#475467]">
+        <p className="mx-auto max-w-md text-sm text-ink-secondary">
           Your teacher has paused the Word Wall during this lesson so you can focus on your lesson
           pack.
         </p>
@@ -224,7 +224,7 @@ export function PupilWordWallView({
                             setFlippedTerms((prev) => ({ ...prev, [entry.term]: !flipped }));
                           }
                         }}
-                        className="w-full cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3DA0]"
+                        className="w-full cursor-pointer rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems-deep"
                       >
                         <AnimatePresence mode="wait" initial={false}>
                           {!flipped ? (
@@ -241,13 +241,13 @@ export function PupilWordWallView({
                                 side="front"
                                 variant="grid"
                               />
-                              <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide text-[#475467]">
+                              <div className="relative z-10 flex items-center justify-between gap-2 text-xs font-semibold tracking-wide text-ink-secondary">
                                 <span>Key Term · {displayedUnit.yearGroup}</span>
                                 <RotateCw
                                   className={`h-3.5 w-3.5 ${wordCardTheme.frontAccentTextClass}`}
                                 />
                               </div>
-                              <h2 className="relative z-10 my-2 font-display text-xl font-extrabold text-[#111827]">
+                              <h2 className="relative z-10 my-2 font-display text-xl font-extrabold text-ink-primary">
                                 {entry.term}
                               </h2>
                               <div
@@ -271,12 +271,12 @@ export function PupilWordWallView({
                                 variant="grid"
                               />
                               <div
-                                className={`relative z-10 flex items-center justify-between gap-2 text-[11px] font-semibold tracking-wide ${wordCardTheme.backAccentTextClass}`}
+                                className={`relative z-10 flex items-center justify-between gap-2 text-xs font-semibold tracking-wide ${wordCardTheme.backAccentTextClass}`}
                               >
                                 <span>{entry.term}</span>
                                 <RotateCw className="h-3.5 w-3.5" />
                               </div>
-                              <p className="relative z-10 my-2 text-sm leading-relaxed text-[#111827] font-medium">
+                              <p className="relative z-10 my-2 text-sm leading-relaxed text-ink-primary font-medium">
                                 {entry.definition}
                               </p>
                               {arabicEntry && (
@@ -291,12 +291,12 @@ export function PupilWordWallView({
                                     </span>
                                     <span
                                       dir="ltr"
-                                      className="font-mono text-[10px] font-bold text-amber-800"
+                                      className="font-mono text-xs font-bold text-amber-800"
                                     >
                                       {arabicEntry.phonetic}
                                     </span>
                                   </div>
-                                  <p className="text-[11px] font-medium text-amber-950/90">
+                                  <p className="text-xs font-medium text-amber-950/90">
                                     {arabicEntry.simpleArabicDef}
                                   </p>
                                 </div>
@@ -348,7 +348,7 @@ export function PupilWordWallView({
                             </span>
                             <span
                               dir="ltr"
-                              className="font-mono text-[10px] font-bold text-amber-800"
+                              className="font-mono text-xs font-bold text-amber-800"
                             >
                               {arabicEntry.phonetic}
                             </span>

@@ -1,6 +1,7 @@
 import {
   buildHouseStyleFooterHtml,
   buildHouseStyleHeaderHtml,
+  buildHouseStylePrintCss,
   buildHouseStyleWatermarkHtml,
   HOUSE_STYLE_TOKENS,
 } from './ipProtection';
@@ -57,7 +58,7 @@ function collectDocumentStyles(): string {
   return parts.join('\n');
 }
 
-function buildStandaloneHtml(options: {
+export function buildStandaloneHtml(options: {
   title: string;
   subtitle?: string;
   documentType?: string;
@@ -95,6 +96,8 @@ function buildStandaloneHtml(options: {
       size: ${pageOrientation};
       margin: 10mm;
     }
+
+    ${buildHouseStylePrintCss()}
 
     :root,
     html,
@@ -492,18 +495,18 @@ function triggerIframePrint(
 }
 
 /**
- * Detects devices/browsers whose Force Dark / Dark Theme engine turns HTML printouts
- * black (notably Samsung Internet on Android and mobile browsers in dark mode).
+ * Restricts jsPDF fallback strictly to Samsung Internet whose Force Dark engine
+ * ignores CSS `color-scheme: only light` on HTML printouts.
+ * Chrome, Safari, Edge, and Firefox print full NIS West Bay House-Style HTML on
+ * pure #FFFFFF paper natively even when OS dark mode is enabled.
  */
-function shouldForceWhitePdfExport(): boolean {
-  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+export function shouldForceWhitePdfExport(userAgentOverride?: string): boolean {
+  if (typeof userAgentOverride === 'string') {
+    return /SamsungBrowser/i.test(userAgentOverride);
+  }
+  if (typeof navigator === 'undefined') return false;
   const ua = navigator.userAgent || '';
-  const isSamsungBrowser = /SamsungBrowser/i.test(ua);
-  const isAndroid = /Android/i.test(ua);
-  const prefersDark =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches;
-  return isSamsungBrowser || prefersDark || isAndroid;
+  return /SamsungBrowser/i.test(ua);
 }
 
 /**

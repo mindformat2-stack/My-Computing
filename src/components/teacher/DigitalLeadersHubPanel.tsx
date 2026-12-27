@@ -175,7 +175,7 @@ export function DigitalLeadersHubPanel({
                 >
                   <div>
                     <p className="font-extrabold text-slate-900">{l.studentName}</p>
-                    <p className="text-[11px] text-indigo-700 font-semibold">
+                    <p className="text-xs text-indigo-700 font-semibold">
                       {l.className} · {l.roleTitle}
                     </p>
                   </div>
@@ -270,8 +270,8 @@ export function DigitalLeadersHubPanel({
                         >
                           {m.missionTitle}
                         </p>
-                        <p className="text-[11px] text-slate-600">{m.missionDescription}</p>
-                        <span className="text-[10px] font-bold text-indigo-700">
+                        <p className="text-xs text-slate-600">{m.missionDescription}</p>
+                        <span className="text-xs font-bold text-indigo-700">
                           +{m.pointsReward ?? 15} House Pts
                         </span>
                       </div>
@@ -316,7 +316,7 @@ export function PupilDigitalLeaderBanner({ student }: { student: Student }) {
             <Shield className="h-4 w-4" />
           </span>
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
               Official Computing Ambassador
             </p>
             <h3 className="font-display text-sm font-extrabold text-slate-900">
@@ -324,7 +324,7 @@ export function PupilDigitalLeaderBanner({ student }: { student: Student }) {
             </h3>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 rounded-lg bg-white border border-indigo-200 px-2.5 py-1 text-[11px] font-extrabold text-indigo-800">
+        <span className="inline-flex items-center gap-1 rounded-lg bg-white border border-indigo-200 px-2.5 py-1 text-xs font-extrabold text-indigo-800">
           <Sparkles className="h-3 w-3" />
           {openMissions.length} Active Mission{openMissions.length === 1 ? '' : 's'}
         </span>
@@ -338,7 +338,7 @@ export function PupilDigitalLeaderBanner({ student }: { student: Student }) {
               className="rounded-xl border border-indigo-200/80 bg-white px-3 py-2 text-xs"
             >
               <p className="font-extrabold text-slate-900">{m.missionTitle}</p>
-              <p className="text-[11px] text-slate-600 mt-0.5">{m.missionDescription}</p>
+              <p className="text-xs text-slate-600 mt-0.5">{m.missionDescription}</p>
             </div>
           ))}
         </div>

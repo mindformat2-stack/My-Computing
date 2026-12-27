@@ -10,6 +10,13 @@ import {
   CONCISE_CORRECT_OPTION_OVERRIDES,
   FULL_OPTION_SET_OVERRIDES,
 } from './conciseOptionOverrides';
+import {
+  enrichExceedingChallenge,
+  enrichLessonGameData,
+  enrichTryAtHome,
+  UNIT_DEFAULT_VISUAL_PREVIEWS,
+  YEAR3_SIMPLIFIED_BIG_IDEAS,
+} from './contentEnrichmentOverrides';
 
 export interface LessonBlueprint {
   id: string;
@@ -83,6 +90,8 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
     return item;
   });
 
+  const enrichedGameData = enrichLessonGameData(bp.id, bp.unitId, bp.gameType, balancedGameData);
+
   const exFullSet = FULL_OPTION_SET_OVERRIDES[`${bp.id}:E`];
   const exOverride = exFullSet ? undefined : CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:E`];
   const balancedExceeding: ExceedingChallenge =
@@ -100,6 +109,11 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
           }
         : bp.exceedingChallenge;
 
+  const finalExceeding = enrichExceedingChallenge(bp.unitId, balancedExceeding);
+  const resolvedBigIdea = YEAR3_SIMPLIFIED_BIG_IDEAS[bp.id] ?? bp.bigIdea;
+  const resolvedVisualPreview = bp.visualPreview ?? UNIT_DEFAULT_VISUAL_PREVIEWS[bp.unitId];
+  const resolvedTryAtHome = enrichTryAtHome(bp.tryAtHome);
+
   return {
     id: bp.id,
     unitId: bp.unitId,
@@ -111,15 +125,15 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
       text,
     })),
     gameType: bp.gameType,
-    gameData: balancedGameData,
-    ...(bp.visualPreview ? { visualPreview: bp.visualPreview } : {}),
-    exceedingChallenge: balancedExceeding,
+    gameData: enrichedGameData,
+    ...(resolvedVisualPreview ? { visualPreview: resolvedVisualPreview } : {}),
+    exceedingChallenge: finalExceeding,
     quickTip: bp.quickTip,
     homePack: {
-      bigIdea: bp.bigIdea,
+      bigIdea: resolvedBigIdea,
       stepByStep: bp.stepByStep,
       workedExample: bp.workedExample,
-      tryAtHome: bp.tryAtHome,
+      tryAtHome: resolvedTryAtHome,
       quickRescue: bp.rescueTips,
       externalResources: bp.defaultResources ?? [],
     },

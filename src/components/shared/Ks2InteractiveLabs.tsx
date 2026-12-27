@@ -41,7 +41,7 @@ const INITIAL_AUDIO_TRACKS: AudioTrackState[] = [
     id: 'voice',
     label: 'Track 1 · Presenter Voice',
     colour: '#E04E32',
-    bgClass: 'border-[#E04E32]/40 bg-[#E04E32]/5',
+    bgClass: 'border-strand-media/40 bg-strand-media/5',
     volume: 90,
     fadeIn: false,
     fadeOut: false,
@@ -52,7 +52,7 @@ const INITIAL_AUDIO_TRACKS: AudioTrackState[] = [
     id: 'music',
     label: 'Track 2 · Intro & Bed Music',
     colour: '#2554D4',
-    bgClass: 'border-[#2554D4]/40 bg-[#2554D4]/5',
+    bgClass: 'border-strand-systems/40 bg-strand-systems/5',
     volume: 35,
     fadeIn: true,
     fadeOut: true,
@@ -63,7 +63,7 @@ const INITIAL_AUDIO_TRACKS: AudioTrackState[] = [
     id: 'sfx',
     label: 'Track 3 · Chime & SFX',
     colour: '#0F8B6D',
-    bgClass: 'border-[#0F8B6D]/40 bg-[#0F8B6D]/5',
+    bgClass: 'border-strand-programming/40 bg-strand-programming/5',
     volume: 60,
     fadeIn: false,
     fadeOut: true,
@@ -186,8 +186,8 @@ export function InteractiveAudioPodcastLab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#111827]">
-          <Mic className="h-4 w-4 text-[#E04E32]" />
+        <div className="flex items-center gap-2 text-xs font-bold text-ink-primary">
+          <Mic className="h-4 w-4 text-strand-media" />
           <span>Interactive Multi-Track Audio Podcast Studio</span>
         </div>
         <div className="flex items-center gap-2">
@@ -238,10 +238,10 @@ export function InteractiveAudioPodcastLab() {
                   className="h-3 w-3 rounded-full shrink-0"
                   style={{ backgroundColor: track.colour }}
                 />
-                <span className="font-display text-xs font-extrabold text-[#111827]">
+                <span className="font-display text-xs font-extrabold text-ink-primary">
                   {track.label}
                 </span>
-                <span className="font-mono text-[11px] font-bold text-[#475467] tabular-nums">
+                <span className="font-mono text-xs font-bold text-ink-secondary tabular-nums">
                   {track.muted ? 'MUTED' : `${track.volume}%`}
                 </span>
               </div>
@@ -250,9 +250,9 @@ export function InteractiveAudioPodcastLab() {
                 <button
                   type="button"
                   onClick={() => updateTrack(track.id, { fadeIn: !track.fadeIn })}
-                  className={`rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                  className={`rounded-lg border px-2 py-0.5 text-xs font-bold transition-colors ${
                     track.fadeIn
-                      ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                      ? 'border-strand-systems bg-strand-systems text-white'
                       : 'border-slate-300 bg-white text-slate-600'
                   }`}
                 >
@@ -261,9 +261,9 @@ export function InteractiveAudioPodcastLab() {
                 <button
                   type="button"
                   onClick={() => updateTrack(track.id, { fadeOut: !track.fadeOut })}
-                  className={`rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                  className={`rounded-lg border px-2 py-0.5 text-xs font-bold transition-colors ${
                     track.fadeOut
-                      ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                      ? 'border-strand-systems bg-strand-systems text-white'
                       : 'border-slate-300 bg-white text-slate-600'
                   }`}
                 >
@@ -273,9 +273,9 @@ export function InteractiveAudioPodcastLab() {
                   type="button"
                   onClick={() => updateTrack(track.id, { muted: !track.muted })}
                   aria-label={`${track.muted ? 'Unmute' : 'Mute'} ${track.label}`}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold transition-colors ${
                     track.muted
-                      ? 'border-red-500 bg-[#E04E32] text-white'
+                      ? 'border-red-500 bg-strand-media text-white'
                       : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
                   }`}
                 >
@@ -293,7 +293,7 @@ export function InteractiveAudioPodcastLab() {
               <div className="sm:col-span-4 flex items-center gap-2">
                 <label
                   htmlFor={`audio-vol-${track.id}`}
-                  className="text-[11px] font-bold text-slate-600 shrink-0"
+                  className="text-xs font-bold text-slate-600 shrink-0"
                 >
                   Vol
                 </label>
@@ -307,7 +307,7 @@ export function InteractiveAudioPodcastLab() {
                   onChange={(e) =>
                     updateTrack(track.id, { volume: Number(e.target.value) })
                   }
-                  className="w-full accent-[#2554D4]"
+                  className="w-full accent-strand-systems"
                 />
               </div>
 
@@ -351,13 +351,13 @@ export function InteractiveAudioPodcastLab() {
       </div>
 
       {/* Podcast Quality Checklist */}
-      <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-2">
+      <div className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-[#111827]">
+          <span className="text-xs font-extrabold text-ink-primary">
             Podcast Quality Checklist
           </span>
           <span
-            className={`rounded-lg px-2 py-0.5 font-mono text-[11px] font-bold ${
+            className={`rounded-lg px-2 py-0.5 font-mono text-xs font-bold ${
               passedCount === checklist.length
                 ? 'bg-emerald-100 text-emerald-900'
                 : 'bg-amber-100 text-amber-900'
@@ -377,9 +377,9 @@ export function InteractiveAudioPodcastLab() {
               }`}
             >
               {item.passed ? (
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
               ) : (
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#D98A16]" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-strand-data" />
               )}
               <span>{item.label}</span>
             </div>
@@ -489,12 +489,12 @@ export function InteractiveVideoStoryboardLab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#111827]">
-          <Film className="h-4 w-4 text-[#E04E32]" />
+        <div className="flex items-center gap-2 text-xs font-bold text-ink-primary">
+          <Film className="h-4 w-4 text-strand-media" />
           <span>Interactive Video Storyboard &amp; Timeline Editor</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs font-bold text-[#2554D4] tabular-nums">
+          <span className="font-mono text-xs font-bold text-strand-systems tabular-nums">
             Total Runtime: {totalDuration}s
           </span>
           <button
@@ -530,8 +530,8 @@ export function InteractiveVideoStoryboardLab() {
       </div>
 
       {/* Live Preview Monitor + Animated Scrubber */}
-      <div className="rounded-xl border-2 border-[#111827]/15 bg-[#111827] p-4 text-white space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+      <div className="rounded-xl border-2 border-ink-primary/15 bg-ink-primary p-4 text-white space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
           <span className="text-amber-300 font-bold">
             MONITOR · SCENE {activeSceneInfo.index + 1}: {activeSceneInfo.scene.title}
           </span>
@@ -567,7 +567,7 @@ export function InteractiveVideoStoryboardLab() {
             <p className="text-xs sm:text-sm font-semibold text-slate-100">
               {activeSceneInfo.scene.caption}
             </p>
-            <p className="text-[11px] font-mono text-slate-300">
+            <p className="text-xs font-mono text-slate-300">
               Next Transition:{' '}
               <strong className="text-amber-300">
                 {activeSceneInfo.scene.transitionAfter}
@@ -599,12 +599,12 @@ export function InteractiveVideoStoryboardLab() {
               key={scene.id}
               className={`rounded-xl border-2 p-3 space-y-2.5 bg-white transition-all ${
                 isCurrent
-                  ? 'border-[#2554D4] ring-2 ring-[#2554D4]/20'
+                  ? 'border-strand-systems ring-2 ring-strand-systems/20'
                   : 'border-slate-200'
               }`}
             >
               <div className="flex items-center justify-between gap-1.5">
-                <span className="font-mono text-[11px] font-extrabold text-[#2554D4]">
+                <span className="font-mono text-xs font-extrabold text-strand-systems">
                   Scene {idx + 1} · {scene.durationSec}s
                 </span>
                 <div className="flex items-center gap-1">
@@ -629,7 +629,7 @@ export function InteractiveVideoStoryboardLab() {
                 </div>
               </div>
 
-              <p className="font-display text-xs font-extrabold text-[#111827]">
+              <p className="font-display text-xs font-extrabold text-ink-primary">
                 {scene.title}
               </p>
 
@@ -640,10 +640,10 @@ export function InteractiveVideoStoryboardLab() {
                     key={angle}
                     type="button"
                     onClick={() => updateScene(scene.id, { angle })}
-                    className={`flex-1 rounded-lg border px-1.5 py-1 text-[10px] font-bold transition-colors ${
+                    className={`flex-1 rounded-lg border px-1.5 py-1 text-xs font-bold transition-colors ${
                       scene.angle === angle
-                        ? 'border-[#111827] bg-[#111827] text-white'
-                        : 'border-slate-200 bg-[#F7F6F2] text-slate-700'
+                        ? 'border-ink-primary bg-ink-primary text-white'
+                        : 'border-slate-200 bg-canvas text-slate-700'
                     }`}
                   >
                     {angle}
@@ -653,7 +653,7 @@ export function InteractiveVideoStoryboardLab() {
 
               {/* Trim Duration */}
               <div>
-                <label className="flex justify-between text-[10px] font-bold text-slate-600">
+                <label className="flex justify-between text-xs font-bold text-slate-600">
                   <span>Trim Length</span>
                   <span className="font-mono">{scene.durationSec}s</span>
                 </label>
@@ -665,13 +665,13 @@ export function InteractiveVideoStoryboardLab() {
                   onChange={(e) =>
                     updateScene(scene.id, { durationSec: Number(e.target.value) })
                   }
-                  className="mt-0.5 w-full accent-[#E04E32]"
+                  className="mt-0.5 w-full accent-strand-media"
                 />
               </div>
 
               {/* Transition */}
               <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
-                <span className="text-[10px] font-bold text-slate-500">Transition:</span>
+                <span className="text-xs font-bold text-slate-500">Transition:</span>
                 <PrismSelect
                   value={scene.transitionAfter}
                   onChange={(e) =>
@@ -679,7 +679,7 @@ export function InteractiveVideoStoryboardLab() {
                       transitionAfter: e.target.value as SceneTransition,
                     })
                   }
-                  className="rounded-lg border border-slate-300 bg-[#F7F6F2] px-2 py-0.5 text-[11px] font-bold text-slate-800"
+                  className="rounded-lg border border-slate-300 bg-canvas px-2 py-0.5 text-xs font-bold text-slate-800"
                 >
                   <option value="Hard Cut">Hard Cut</option>
                   <option value="Crossfade">Crossfade</option>
@@ -868,8 +868,8 @@ export function InteractiveMicrobitSimulator() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#111827]">
-          <Cpu className="h-4 w-4 text-[#0F8B6D]" />
+        <div className="flex items-center gap-2 text-xs font-bold text-ink-primary">
+          <Cpu className="h-4 w-4 text-strand-programming" />
           <span>Interactive micro:bit 5×5 LED &amp; Sensor Simulator</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -878,10 +878,10 @@ export function InteractiveMicrobitSimulator() {
               key={item.id}
               type="button"
               onClick={() => applyPreset(item.id)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                 preset === item.id
-                  ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                  : 'border-slate-200 bg-white text-slate-700 hover:border-[#0F8B6D]'
+                  ? 'border-strand-programming bg-strand-programming text-white'
+                  : 'border-slate-200 bg-white text-slate-700 hover:border-strand-programming'
               }`}
             >
               {item.title}
@@ -894,7 +894,7 @@ export function InteractiveMicrobitSimulator() {
         {/* Virtual micro:bit Board */}
         <div className="md:col-span-6 flex justify-center">
           <div className="w-full max-w-[300px] rounded-2xl border-4 border-slate-800 bg-[#18181B] p-4 shadow-md space-y-3">
-            <div className="flex items-center justify-between text-[10px] font-mono font-bold text-amber-300">
+            <div className="flex items-center justify-between text-xs font-mono font-bold text-amber-300">
               <span>BBC micro:bit · SIM</span>
               <span>STEPS: {steps}</span>
             </div>
@@ -903,7 +903,7 @@ export function InteractiveMicrobitSimulator() {
               <button
                 type="button"
                 onClick={handleButtonA}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-slate-500 bg-slate-800 font-mono text-sm font-black text-white hover:bg-[#2554D4] active:scale-95 transition-all"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-slate-500 bg-slate-800 font-mono text-sm font-black text-white hover:bg-strand-systems active:scale-95 transition-all"
                 title="Press Button A"
               >
                 A
@@ -933,7 +933,7 @@ export function InteractiveMicrobitSimulator() {
               <button
                 type="button"
                 onClick={handleButtonB}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-slate-500 bg-slate-800 font-mono text-sm font-black text-white hover:bg-[#0F8B6D] active:scale-95 transition-all"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-slate-500 bg-slate-800 font-mono text-sm font-black text-white hover:bg-strand-programming active:scale-95 transition-all"
                 title="Press Button B"
               >
                 B
@@ -944,14 +944,14 @@ export function InteractiveMicrobitSimulator() {
               <button
                 type="button"
                 onClick={handleShake}
-                className="flex-1 rounded-lg bg-[#D98A16] px-3 py-1.5 font-mono text-xs font-black text-[#111827] hover:bg-amber-400 active:scale-95 transition-all"
+                className="flex-1 rounded-lg bg-strand-data px-3 py-1.5 font-mono text-xs font-black text-ink-primary hover:bg-amber-400 active:scale-95 transition-all"
               >
                 SHAKE SENSOR
               </button>
               <button
                 type="button"
                 onClick={() => setLeds(new Array(25).fill(0))}
-                className="rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1.5 font-mono text-[11px] font-bold text-slate-200 hover:bg-slate-700"
+                className="rounded-lg border border-slate-600 bg-slate-800 px-2.5 py-1.5 font-mono text-xs font-bold text-slate-200 hover:bg-slate-700"
               >
                 Clear
               </button>
@@ -961,17 +961,17 @@ export function InteractiveMicrobitSimulator() {
 
         {/* Sensor Sliders & Live Logic Trace */}
         <div className="md:col-span-6 space-y-3">
-          <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 space-y-3">
+          <div className="rounded-xl border border-slate-200 bg-canvas p-3 space-y-3">
             <div>
               <label
                 htmlFor="microbit-light-slider"
                 className="flex items-center justify-between text-xs font-bold text-slate-800"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Sun className="h-3.5 w-3.5 text-[#D98A16]" />
+                  <Sun className="h-3.5 w-3.5 text-strand-data" />
                   Light Sensor (0–255)
                 </span>
-                <span className="font-mono text-[#2554D4] tabular-nums">{lightLevel}</span>
+                <span className="font-mono text-strand-systems tabular-nums">{lightLevel}</span>
               </label>
               <input
                 id="microbit-light-slider"
@@ -980,7 +980,7 @@ export function InteractiveMicrobitSimulator() {
                 max={255}
                 value={lightLevel}
                 onChange={(e) => handleLightChange(Number(e.target.value))}
-                className="mt-1 w-full accent-[#D98A16]"
+                className="mt-1 w-full accent-strand-data"
               />
             </div>
 
@@ -990,10 +990,10 @@ export function InteractiveMicrobitSimulator() {
                 className="flex items-center justify-between text-xs font-bold text-slate-800"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Thermometer className="h-3.5 w-3.5 text-[#E04E32]" />
+                  <Thermometer className="h-3.5 w-3.5 text-strand-media" />
                   Temperature Sensor (10–50°C)
                 </span>
-                <span className="font-mono text-[#E04E32] tabular-nums">{tempC}°C</span>
+                <span className="font-mono text-strand-media tabular-nums">{tempC}°C</span>
               </label>
               <input
                 id="microbit-temp-slider"
@@ -1002,13 +1002,13 @@ export function InteractiveMicrobitSimulator() {
                 max={50}
                 value={tempC}
                 onChange={(e) => handleTempChange(Number(e.target.value))}
-                className="mt-1 w-full accent-[#E04E32]"
+                className="mt-1 w-full accent-strand-media"
               />
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#0F8B6D]/30 bg-emerald-50/70 p-3 space-y-1">
-            <p className="font-mono text-[11px] font-extrabold text-[#065F46]">
+          <div className="rounded-xl border border-strand-programming/30 bg-emerald-50/70 p-3 space-y-1">
+            <p className="font-mono text-xs font-extrabold text-[#065F46]">
               ACTIVE RULE: {activePresetMeta.rule}
             </p>
             <p className="text-xs font-semibold text-slate-800">{statusLog}</p>
@@ -1094,22 +1094,22 @@ export function InteractiveWebpageHtmlLab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-bold text-[#111827]">
-          <Globe className="h-4 w-4 text-[#2554D4]" />
+        <div className="flex items-center gap-2 text-xs font-bold text-ink-primary">
+          <Globe className="h-4 w-4 text-strand-systems" />
           <span>Interactive Webpage Wireframe, HTML &amp; Safety Checker</span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={loadRiskyExample}
-            className="studio-btn-secondary py-1 px-2.5 text-[11px] whitespace-nowrap"
+            className="studio-btn-secondary py-1 px-2.5 text-xs whitespace-nowrap"
           >
             Test Unsafe Page
           </button>
           <button
             type="button"
             onClick={loadSafeExample}
-            className="studio-btn-secondary py-1 px-2.5 text-[11px] whitespace-nowrap"
+            className="studio-btn-secondary py-1 px-2.5 text-xs whitespace-nowrap"
           >
             Reset Safe Page
           </button>
@@ -1193,19 +1193,19 @@ export function InteractiveWebpageHtmlLab() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
         {/* Left: XSS-Safe Rendered Webpage Preview */}
         <div className="rounded-xl border-2 border-slate-300 bg-white overflow-hidden">
-          <div className="flex items-center justify-between gap-2 bg-slate-100 border-b border-slate-200 px-3 py-1.5 text-[10px] font-mono text-slate-600">
+          <div className="flex items-center justify-between gap-2 bg-slate-100 border-b border-slate-200 px-3 py-1.5 text-xs font-mono text-slate-600">
             <span className="truncate">
               {safeHref ? '🔒 https://niswb-site.edu' : '⚠️ Unverified URL'}
             </span>
-            <span className="font-bold text-[#2554D4]">LIVE PREVIEW</span>
+            <span className="font-bold text-strand-systems">LIVE PREVIEW</span>
           </div>
           <div className="p-4 space-y-2.5">
-            <div className="flex items-center gap-3 rounded-lg bg-[#2554D4] px-3 py-1.5 text-[11px] font-bold text-white">
+            <div className="flex items-center gap-3 rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-bold text-white">
               <span>Home</span>
               <span className="opacity-70">Habitats</span>
               <span className="opacity-70">Credits</span>
             </div>
-            <h4 className="font-display text-base font-extrabold text-[#111827] break-words">
+            <h4 className="font-display text-base font-extrabold text-ink-primary break-words">
               {pageTitle || '(Untitled Page)'}
             </h4>
             <p className="text-xs leading-relaxed text-slate-700 break-words">
@@ -1217,21 +1217,21 @@ export function InteractiveWebpageHtmlLab() {
                   href={safeHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#2554D4] underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-strand-systems underline"
                 >
                   {linkLabel}
                 </a>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded bg-[#FFF1EE] px-2 py-0.5 text-xs font-bold text-[#B2361F]">
+                <span className="inline-flex items-center gap-1 rounded bg-strand-media-tint px-2 py-0.5 text-xs font-bold text-strand-media-deep">
                   Link disabled in preview until HTTPS verified
                 </span>
               )}
             </div>
-            <div className="border-t border-slate-200 pt-2 text-[11px] text-slate-500">
+            <div className="border-t border-slate-200 pt-2 text-xs text-slate-500">
               {imageCredit.trim() ? (
                 <span>© {imageCredit}</span>
               ) : (
-                <span className="text-[#B2361F] font-semibold">
+                <span className="text-strand-media-deep font-semibold">
                   No copyright attribution provided yet
                 </span>
               )}
@@ -1240,8 +1240,8 @@ export function InteractiveWebpageHtmlLab() {
         </div>
 
         {/* Right: Colour-Coded HTML Tags View */}
-        <div className="rounded-xl border-2 border-slate-800 bg-[#111827] p-4 font-mono text-xs leading-relaxed text-slate-100 overflow-x-auto">
-          <div className="mb-2 flex items-center justify-between text-[10px] text-slate-400">
+        <div className="rounded-xl border-2 border-slate-800 bg-ink-primary p-4 font-mono text-xs leading-relaxed text-slate-100 overflow-x-auto">
+          <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
             <span>HTML SOURCE (COLOUR-CODED)</span>
             <Sparkles className="h-3.5 w-3.5 text-amber-300" />
           </div>
@@ -1281,19 +1281,19 @@ export function InteractiveWebpageHtmlLab() {
           ref={auditRef}
           className={`rounded-xl border-2 p-3.5 text-xs space-y-1.5 ${
             auditPassed
-              ? 'border-[#0F8B6D] bg-emerald-50 text-emerald-950'
-              : 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]'
+              ? 'border-strand-programming bg-emerald-50 text-emerald-950'
+              : 'border-strand-media bg-strand-media-tint text-strand-media-deep'
           }`}
         >
           <div className="flex items-center gap-2 font-extrabold">
             {auditPassed ? (
               <>
-                <ShieldCheck className="h-4 w-4 text-[#0F8B6D]" />
+                <ShieldCheck className="h-4 w-4 text-strand-programming" />
                 <span>Passed! Your webpage uses safe HTTPS links and clear copyright attribution.</span>
               </>
             ) : (
               <>
-                <ShieldAlert className="h-4 w-4 text-[#E04E32]" />
+                <ShieldAlert className="h-4 w-4 text-strand-media" />
                 <span>
                   Found {auditResult.issues.length} safety / copyright issue
                   {auditResult.issues.length === 1 ? '' : 's'} to fix:

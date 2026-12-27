@@ -335,21 +335,21 @@ export function SpeedMarkingWorkbench({
       {/* Top Progress & Keyboard Shortcut Ribbon */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-2xs">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-systems text-white">
             <Zap className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+              <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
                 Speed-Marking Workbench — {selectedClass}
               </h2>
-              <span className="rounded-lg border border-slate-200 bg-[#F7F6F2] px-2 py-0.5 font-mono text-xs font-bold text-[#1A3DA0] tabular-nums">
+              <span className="rounded-lg border border-slate-200 bg-canvas px-2 py-0.5 font-mono text-xs font-bold text-strand-systems-deep tabular-nums">
                 {totalMarkedCount} / {classPupils.length} marked ({progressPct}%)
               </span>
             </div>
             <div className="mt-1.5 h-1.5 w-48 sm:w-64 overflow-hidden rounded-full bg-slate-200">
               <div
-                className="h-full rounded-full bg-[#0F8B6D] transition-all duration-300"
+                className="h-full rounded-full bg-strand-programming transition-all duration-300"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
@@ -357,26 +357,26 @@ export function SpeedMarkingWorkbench({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-[#F7F6F2] px-3 py-1.5 text-xs font-bold text-slate-700">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-canvas px-3 py-1.5 text-xs font-bold text-slate-700">
             <input
               type="checkbox"
               checked={autoAdvance}
               onChange={(e) => setAutoAdvance(e.target.checked)}
-              className="h-3.5 w-3.5 rounded accent-[#2554D4]"
+              className="h-3.5 w-3.5 rounded accent-strand-systems"
             />
             <span>Auto-next pupil</span>
           </label>
 
           <div
-            className="hidden xl:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-semibold text-slate-600"
+            className="hidden xl:inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600"
             title="Keyboard shortcuts active when not typing in a text box"
           >
-            <Keyboard className="h-3.5 w-3.5 text-[#2554D4]" />
+            <Keyboard className="h-3.5 w-3.5 text-strand-systems" />
             <span className="font-mono font-bold text-slate-800">J/K</span> Next/Prev ·
-            <span className="font-mono font-bold text-[#B2361F]">1</span> Red ·
-            <span className="font-mono font-bold text-[#9A5D0A]">2</span> Amber ·
-            <span className="font-mono font-bold text-[#0B6650]">3</span> Green ·
-            <span className="font-mono font-bold text-[#1A3DA0]">V</span> Verify
+            <span className="font-mono font-bold text-strand-media-deep">1</span> Red ·
+            <span className="font-mono font-bold text-strand-data-deep">2</span> Amber ·
+            <span className="font-mono font-bold text-strand-programming-deep">3</span> Green ·
+            <span className="font-mono font-bold text-strand-systems-deep">V</span> Verify
           </div>
         </div>
       </div>
@@ -395,7 +395,7 @@ export function SpeedMarkingWorkbench({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* LEFT PANE: Class Marking Queue */}
         <div className="lg:col-span-4 rounded-2xl border border-slate-200 bg-white overflow-hidden flex flex-col">
-          <div className="border-b border-slate-200 p-3 space-y-2.5 bg-[#F7F6F2]/70">
+          <div className="border-b border-slate-200 p-3 space-y-2.5 bg-canvas/70">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
@@ -403,7 +403,7 @@ export function SpeedMarkingWorkbench({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search pupil name or code…"
-                className="w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs font-medium text-[#111827] focus:border-[#2554D4] focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white pl-8 pr-3 py-2 text-xs font-medium text-ink-primary focus:border-strand-systems focus:outline-none"
               />
             </div>
             <div className="grid grid-cols-4 gap-1">
@@ -421,9 +421,9 @@ export function SpeedMarkingWorkbench({
                     key={tab.id}
                     type="button"
                     onClick={() => setFilter(tab.id)}
-                    className={`rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition-colors ${
+                    className={`rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors ${
                       isActive
-                        ? 'bg-[#2554D4] text-white'
+                        ? 'bg-strand-systems text-white'
                         : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
                     }`}
                   >
@@ -448,7 +448,7 @@ export function SpeedMarkingWorkbench({
                     : row.summaryRag === 'amber'
                       ? { label: '~ Amber', cls: 'bg-amber-50 text-amber-900 border-amber-200' }
                       : row.summaryRag === 'red'
-                        ? { label: '? Red', cls: 'bg-[#FFF1EE] text-[#B2361F] border-red-200' }
+                        ? { label: '? Red', cls: 'bg-strand-media-tint text-strand-media-deep border-red-200' }
                         : { label: '— New', cls: 'bg-slate-50 text-slate-600 border-slate-200' };
 
                 return (
@@ -458,26 +458,26 @@ export function SpeedMarkingWorkbench({
                     onClick={() => setSelectedCode(row.student.code)}
                     className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors ${
                       selected
-                        ? 'bg-[#EEF3FF] ring-1 ring-inset ring-[#2554D4]/25'
+                        ? 'bg-strand-systems-tint ring-1 ring-inset ring-strand-systems/25'
                         : 'hover:bg-slate-50'
                     }`}
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-display text-xs sm:text-sm font-extrabold text-[#111827] truncate">
+                        <span className="font-display text-xs sm:text-sm font-extrabold text-ink-primary truncate">
                           {row.student.displayName}
                         </span>
                         {row.needsHelp && (
                           <Hand
-                            className="h-3.5 w-3.5 shrink-0 text-[#E04E32]"
+                            className="h-3.5 w-3.5 shrink-0 text-strand-media"
                             aria-label="Silent hand raised"
                           />
                         )}
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-500 tabular-nums">
+                      <div className="mt-0.5 flex items-center gap-2 text-xs text-slate-500 tabular-nums">
                         {row.quizPct !== null && <span>Quiz {row.quizPct}%</span>}
                         {row.subs.length > 0 && (
-                          <span className="font-bold text-[#2554D4]">
+                          <span className="font-bold text-strand-systems">
                             {row.subs.length} {row.subs.length === 1 ? 'file' : 'files'}
                             {row.unverifiedSubs > 0 ? ` (${row.unverifiedSubs} new)` : ''}
                           </span>
@@ -486,7 +486,7 @@ export function SpeedMarkingWorkbench({
                     </div>
 
                     <span
-                      className={`shrink-0 rounded-lg border px-2 py-0.5 text-[11px] font-extrabold ${ragMeta.cls}`}
+                      className={`shrink-0 rounded-lg border px-2 py-0.5 text-xs font-extrabold ${ragMeta.cls}`}
                     >
                       {ragMeta.label}
                     </span>
@@ -510,19 +510,19 @@ export function SpeedMarkingWorkbench({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-lg sm:text-xl font-black text-[#111827]">
+                    <h3 className="font-display text-lg sm:text-xl font-black text-ink-primary">
                       {activeRow.student.displayName}
                     </h3>
-                    <span className="rounded-lg border border-slate-200 bg-[#F7F6F2] px-2 py-0.5 font-mono text-xs font-bold text-slate-700">
+                    <span className="rounded-lg border border-slate-200 bg-canvas px-2 py-0.5 font-mono text-xs font-bold text-slate-700">
                       {activeRow.student.className}
                     </span>
                     {activeRow.quizPct !== null && (
-                      <span className="rounded-lg border border-blue-200 bg-[#EEF3FF] px-2 py-0.5 font-mono text-xs font-bold text-[#1A3DA0] tabular-nums">
+                      <span className="rounded-lg border border-blue-200 bg-strand-systems-tint px-2 py-0.5 font-mono text-xs font-bold text-strand-systems-deep tabular-nums">
                         Quiz Best: {activeRow.quizPct}%
                       </span>
                     )}
                     {activeRow.needsHelp && (
-                      <span className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2 py-0.5 text-xs font-extrabold text-[#B2361F]">
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2 py-0.5 text-xs font-extrabold text-strand-media-deep">
                         <Hand className="h-3.5 w-3.5" />
                         Needs Help
                       </span>
@@ -573,7 +573,7 @@ export function SpeedMarkingWorkbench({
                 return (
                   <div className="rounded-xl border border-amber-300 bg-amber-50/85 px-3.5 py-2.5 text-xs space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-950">
+                      <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-950">
                         Staff-Only Provision · {getSendShortBadge(pass.category)} ({pass.category})
                       </span>
                       <span className="font-semibold text-amber-900">
@@ -583,7 +583,7 @@ export function SpeedMarkingWorkbench({
                       </span>
                     </div>
                     {pass.keyAdjustmentNote && (
-                      <p className="text-[11px] text-amber-950/90">{pass.keyAdjustmentNote}</p>
+                      <p className="text-xs text-amber-950/90">{pass.keyAdjustmentNote}</p>
                     )}
                   </div>
                 );
@@ -600,7 +600,7 @@ export function SpeedMarkingWorkbench({
                   <button
                     type="button"
                     onClick={() => handleRateAllObjectives('red')}
-                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-[#E04E32]/40 bg-[#FFF1EE] px-3 py-2.5 text-sm font-extrabold text-[#B2361F] transition-colors hover:bg-[#E04E32] hover:text-white"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-media/40 bg-strand-media-tint px-3 py-2.5 text-sm font-extrabold text-strand-media-deep transition-colors hover:bg-strand-media hover:text-white"
                   >
                     <span className="font-mono text-xs opacity-75">[1]</span>
                     <span>? Red — Needs Support</span>
@@ -608,7 +608,7 @@ export function SpeedMarkingWorkbench({
                   <button
                     type="button"
                     onClick={() => handleRateAllObjectives('amber')}
-                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-[#D98A16]/45 bg-[#FFFBEB] px-3 py-2.5 text-sm font-extrabold text-[#92400E] transition-colors hover:bg-[#D98A16] hover:text-white"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-data/45 bg-[#FFFBEB] px-3 py-2.5 text-sm font-extrabold text-[#92400E] transition-colors hover:bg-strand-data hover:text-white"
                   >
                     <span className="font-mono text-xs opacity-75">[2]</span>
                     <span>~ Amber — Developing</span>
@@ -616,7 +616,7 @@ export function SpeedMarkingWorkbench({
                   <button
                     type="button"
                     onClick={() => handleRateAllObjectives('green')}
-                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-[#0F8B6D]/45 bg-[#ECFDF5] px-3 py-2.5 text-sm font-extrabold text-[#0B6650] transition-colors hover:bg-[#0F8B6D] hover:text-white"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-programming/45 bg-[#ECFDF5] px-3 py-2.5 text-sm font-extrabold text-strand-programming-deep transition-colors hover:bg-strand-programming hover:text-white"
                   >
                     <span className="font-mono text-xs opacity-75">[3]</span>
                     <span>✓ Green — Secure</span>
@@ -635,10 +635,10 @@ export function SpeedMarkingWorkbench({
                     return (
                       <div
                         key={obj.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[#F7F6F2]/70 px-3.5 py-2.5"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-canvas/70 px-3.5 py-2.5"
                       >
-                        <span className="text-xs sm:text-sm font-semibold text-[#111827] flex-1 min-w-[200px]">
-                          <strong className="font-mono text-[#2554D4] mr-1.5">LO{idx + 1}.</strong>
+                        <span className="text-xs sm:text-sm font-semibold text-ink-primary flex-1 min-w-[200px]">
+                          <strong className="font-mono text-strand-systems mr-1.5">LO{idx + 1}.</strong>
                           {obj.text}
                         </span>
                         <div className="flex items-center gap-1.5 shrink-0">
@@ -647,15 +647,15 @@ export function SpeedMarkingWorkbench({
                             const styles =
                               r === 'red'
                                 ? selected
-                                  ? 'bg-[#E04E32] text-white border-[#E04E32]'
-                                  : 'bg-white text-[#B2361F] border-red-200 hover:bg-[#FFF1EE]'
+                                  ? 'bg-strand-media text-white border-strand-media'
+                                  : 'bg-white text-strand-media-deep border-red-200 hover:bg-strand-media-tint'
                                 : r === 'amber'
                                   ? selected
-                                    ? 'bg-[#D98A16] text-white border-[#D98A16]'
+                                    ? 'bg-strand-data text-white border-strand-data'
                                     : 'bg-white text-[#92400E] border-amber-200 hover:bg-amber-50'
                                   : selected
-                                    ? 'bg-[#0F8B6D] text-white border-[#0F8B6D]'
-                                    : 'bg-white text-[#0B6650] border-emerald-200 hover:bg-emerald-50';
+                                    ? 'bg-strand-programming text-white border-strand-programming'
+                                    : 'bg-white text-strand-programming-deep border-emerald-200 hover:bg-emerald-50';
                             return (
                               <button
                                 key={r}
@@ -696,15 +696,15 @@ export function SpeedMarkingWorkbench({
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="text-xs font-extrabold text-[#111827] truncate">
+                              <p className="text-xs font-extrabold text-ink-primary truncate">
                                 {sub.fileName || sub.toolName || 'Lesson Evidence'}
                               </p>
-                              <p className="text-[11px] text-slate-500">
+                              <p className="text-xs text-slate-500">
                                 {sub.toolName} · {new Date(sub.submittedAt).toLocaleDateString()}
                               </p>
                             </div>
                             {sub.verifiedByTeacher && (
-                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800 border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-emerald-800 border border-emerald-200">
                                 <CheckCircle2 className="h-3 w-3" />
                                 Verified
                               </span>
@@ -718,7 +718,7 @@ export function SpeedMarkingWorkbench({
                             />
                           )}
                           {sub.reflection && (
-                            <p className="text-xs text-slate-700 bg-[#F7F6F2] rounded-lg px-2.5 py-1.5">
+                            <p className="text-xs text-slate-700 bg-canvas rounded-lg px-2.5 py-1.5">
                               “{sub.reflection}”
                             </p>
                           )}
@@ -727,7 +727,7 @@ export function SpeedMarkingWorkbench({
                               <button
                                 type="button"
                                 onClick={() => handleVerifySubmission(sub.id, 'verify')}
-                                className="inline-flex items-center gap-1 rounded-lg bg-[#0F8B6D] px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+                                className="inline-flex items-center gap-1 rounded-lg bg-strand-programming px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
                               >
                                 <Check className="h-3.5 w-3.5" />
                                 Verify [V]
@@ -772,12 +772,12 @@ export function SpeedMarkingWorkbench({
                               <Sparkles className="h-3.5 w-3.5" />
                               Star Showcase
                             </button>
-                            <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer ml-1">
+                            <label className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 cursor-pointer ml-1">
                               <input
                                 type="checkbox"
                                 checked={showcaseAnonymous}
                                 onChange={(e) => setShowcaseAnonymous(e.target.checked)}
-                                className="h-3.5 w-3.5 rounded accent-[#2554D4]"
+                                className="h-3.5 w-3.5 rounded accent-strand-systems"
                               />
                               Anon
                             </label>
@@ -786,7 +786,7 @@ export function SpeedMarkingWorkbench({
                                 href={safeUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-[#1A3DA0] hover:bg-blue-100"
+                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" />
                                 Open Link
@@ -801,14 +801,14 @@ export function SpeedMarkingWorkbench({
               </div>
 
               {/* Instant WWW / EBI Feedback Panel */}
-              <div className="rounded-xl border border-slate-200 bg-[#F7F6F2]/70 p-3.5 space-y-3">
+              <div className="rounded-xl border border-slate-200 bg-canvas/70 p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
                     <MessageSquarePlus className="h-3.5 w-3.5" />
                     WWW / EBI Feedback Note
                   </span>
                   {recentFeedback.length > 0 && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0B6650]">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-strand-programming-deep">
                       <Sparkles className="h-3 w-3" />
                       {recentFeedback.length} sent this lesson
                     </span>
@@ -817,7 +817,7 @@ export function SpeedMarkingWorkbench({
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-extrabold text-[#0B6650]">
+                    <label className="block text-xs font-extrabold text-strand-programming-deep">
                       What Went Well (WWW)
                     </label>
                     <textarea
@@ -825,7 +825,7 @@ export function SpeedMarkingWorkbench({
                       value={wwwDraft}
                       onChange={(e) => setWwwDraft(e.target.value)}
                       placeholder="Celebrate a specific Computing skill…"
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-[#111827] focus:border-[#0F8B6D] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-ink-primary focus:border-strand-programming focus:outline-none"
                     />
                     <div className="flex flex-wrap gap-1">
                       {WWW_PRESETS.slice(0, 2).map((preset) => (
@@ -833,7 +833,7 @@ export function SpeedMarkingWorkbench({
                           key={preset}
                           type="button"
                           onClick={() => setWwwDraft(preset)}
-                          className="rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-emerald-900 hover:bg-emerald-50 text-left"
+                          className="rounded-lg border border-emerald-200 bg-white px-2 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-50 text-left"
                         >
                           + {preset.slice(0, 36)}…
                         </button>
@@ -842,7 +842,7 @@ export function SpeedMarkingWorkbench({
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-extrabold text-[#1A3DA0]">
+                    <label className="block text-xs font-extrabold text-strand-systems-deep">
                       Even Better If (EBI)
                     </label>
                     <textarea
@@ -850,7 +850,7 @@ export function SpeedMarkingWorkbench({
                       value={ebiDraft}
                       onChange={(e) => setEbiDraft(e.target.value)}
                       placeholder="Give one actionable next step…"
-                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-[#111827] focus:border-[#2554D4] focus:outline-none"
+                      className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-ink-primary focus:border-strand-systems focus:outline-none"
                     />
                     <div className="flex flex-wrap gap-1">
                       {EBI_PRESETS.slice(0, 2).map((preset) => (
@@ -858,7 +858,7 @@ export function SpeedMarkingWorkbench({
                           key={preset}
                           type="button"
                           onClick={() => setEbiDraft(preset)}
-                          className="rounded-lg border border-blue-200 bg-white px-2 py-1 text-[10.5px] font-semibold text-[#1A3DA0] hover:bg-blue-50 text-left"
+                          className="rounded-lg border border-blue-200 bg-white px-2 py-1 text-xs font-semibold text-strand-systems-deep hover:bg-blue-50 text-left"
                         >
                           + {preset.slice(0, 36)}…
                         </button>
@@ -872,7 +872,7 @@ export function SpeedMarkingWorkbench({
                     type="button"
                     onClick={handleSaveFeedback}
                     disabled={!wwwDraft.trim() && !ebiDraft.trim()}
-                    className="rounded-xl bg-[#2554D4] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#1D44B2] disabled:opacity-40"
+                    className="rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#1D44B2] disabled:opacity-40"
                   >
                     Send Feedback to {activeRow.student.displayName.split(' ')[0]}
                   </button>

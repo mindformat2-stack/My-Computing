@@ -153,25 +153,25 @@ export function UkcisConnectedWorldPanel({
       {/* Summary strip */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-          <p className="text-[11px] font-bold text-slate-500">Taught / Evidenced</p>
+          <p className="text-xs font-bold text-slate-500">Taught / Evidenced</p>
           <p className="font-display text-xl font-extrabold text-slate-900 tabular-nums">
             {summary.taughtOrEvidenced} / {summary.totalCells}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-          <p className="text-[11px] font-bold text-slate-500">Overall Coverage</p>
+          <p className="text-xs font-bold text-slate-500">Overall Coverage</p>
           <p className="font-display text-xl font-extrabold text-indigo-700 tabular-nums">
             {summary.coveragePct}%
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-          <p className="text-[11px] font-bold text-slate-500">Fully Evidenced</p>
+          <p className="text-xs font-bold text-slate-500">Fully Evidenced</p>
           <p className="font-display text-xl font-extrabold text-emerald-700 tabular-nums">
             {summary.evidenced}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2.5">
-          <p className="text-[11px] font-bold text-slate-500">Avg Check-In Gain</p>
+          <p className="text-xs font-bold text-slate-500">Avg Check-In Gain</p>
           <p className="font-display text-xl font-extrabold text-slate-900 tabular-nums">
             {summary.avgConfidenceGain !== null
               ? `${summary.avgConfidenceGain >= 0 ? '+' : ''}${summary.avgConfidenceGain}%`
@@ -198,7 +198,7 @@ export function UkcisConnectedWorldPanel({
               <tr key={strand.id}>
                 <td className="px-3 py-2 font-bold text-slate-900 bg-white">
                   <div>{strand.title}</div>
-                  <div className="text-[11px] font-normal text-slate-500 line-clamp-1">
+                  <div className="text-xs font-normal text-slate-500 line-clamp-1">
                     {strand.description}
                   </div>
                 </td>
@@ -215,7 +215,7 @@ export function UkcisConnectedWorldPanel({
                       <button
                         type="button"
                         onClick={() => selectCell(yr, strand.id)}
-                        className={`w-full rounded-lg border px-2 py-2 text-[11px] font-bold transition ${meta.cellCls} ${
+                        className={`w-full rounded-lg border px-2 py-2 text-xs font-bold transition ${meta.cellCls} ${
                           isSelected ? 'ring-2 ring-indigo-500 ring-offset-1' : ''
                         }`}
                       >
@@ -224,7 +224,7 @@ export function UkcisConnectedWorldPanel({
                           {meta.label}
                         </span>
                         {hasDelta && (
-                          <div className="text-[10px] font-semibold opacity-80 tabular-nums mt-0.5">
+                          <div className="text-xs font-semibold opacity-80 tabular-nums mt-0.5">
                             {rec.baselineConfidencePct}% → {rec.endpointConfidencePct}%
                           </div>
                         )}
@@ -242,13 +242,13 @@ export function UkcisConnectedWorldPanel({
       <div className="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
               Editing {selectedYear} · {activeStrandDef.title}
             </p>
             <p className="text-xs font-semibold text-slate-800 mt-0.5">
               Statutory outcome: {activeStrandDef.byYear[selectedYear]}
             </p>
-            <p className="text-[11px] text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-600 mt-0.5">
               Pupil Check-In Prompt: &ldquo;{activeStrandDef.checkInPrompt}&rdquo;
             </p>
           </div>
@@ -261,7 +261,7 @@ export function UkcisConnectedWorldPanel({
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+            <label className="block text-xs font-bold text-slate-600 mb-1">
               Coverage Status
             </label>
             <PrismSelect
@@ -276,7 +276,7 @@ export function UkcisConnectedWorldPanel({
             </PrismSelect>
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+            <label className="block text-xs font-bold text-slate-600 mb-1">
               Baseline Check-In (%)
             </label>
             <input
@@ -290,7 +290,7 @@ export function UkcisConnectedWorldPanel({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+            <label className="block text-xs font-bold text-slate-600 mb-1">
               Endpoint Check-In (%)
             </label>
             <input
@@ -304,7 +304,7 @@ export function UkcisConnectedWorldPanel({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+            <label className="block text-xs font-bold text-slate-600 mb-1">
               Linked Computing Unit
             </label>
             <PrismSelect
@@ -326,7 +326,7 @@ export function UkcisConnectedWorldPanel({
 
         <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-end">
           <div className="flex-1">
-            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+            <label className="block text-xs font-bold text-slate-600 mb-1">
               Evidence / Impact Note
             </label>
             <input

@@ -137,12 +137,17 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
     }
 
     return `
-      <div style="font-family:Inter,Arial,sans-serif;color:#111827;padding:12px;">
-        <div style="border-bottom:3px solid #2554D4;padding-bottom:8px;margin-bottom:14px;">
-          <div style="font-size:11px;font-weight:800;color:#B91C1C;text-transform:uppercase;">Confidential · Staff Answer Key Only (Not Shown to Pupils)</div>
-          <h1 style="margin:4px 0 2px;font-size:19px;">${escapePrintHtml(activeUnit.yearGroup)} · ${escapePrintHtml(activeUnit.title)} — Lesson ${activeLesson.lessonNumber}: ${escapePrintHtml(activeLesson.title)}</h1>
+      <div class="hs-body">
+        <div class="hs-callout-vermilion">
+          <strong>Confidential · Staff Answer Key Only</strong> — For Computing Department moderation &amp; live marking (not shown to pupils).
         </div>
-        ${sections.join('<hr style="margin:14px 0;border:none;border-top:1px solid #e2e8f0;"/>')}
+        <div class="hs-meta-strip">
+          <div class="hs-meta-cell"><span class="hs-meta-label">Year Group</span><span class="hs-meta-val">${escapePrintHtml(activeUnit.yearGroup)}</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Unit</span><span class="hs-meta-val">${escapePrintHtml(activeUnit.title)}</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Lesson</span><span class="hs-meta-val">Lesson ${activeLesson.lessonNumber}: ${escapePrintHtml(activeLesson.title)}</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Prepared By</span><span class="hs-meta-val">${escapePrintHtml(teacherName)}</span></div>
+        </div>
+        ${sections.join('<hr style="margin:14px 0;border:none;border-top:1px solid #cbd5e1;"/>')}
       </div>
     `;
   };
@@ -151,11 +156,11 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF1EE] border border-red-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#B2361F]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#B2361F]" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-media-tint border border-red-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media-deep">
+            <ShieldCheck className="h-3.5 w-3.5 text-strand-media-deep" />
             Teacher-Only Answer Keys · Hidden From Pupils
           </span>
-          <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+          <h3 className="mt-1 font-display text-lg font-extrabold text-ink-primary">
             Complete Lesson Answer Keys, Explanations &amp; Activity Solutions
           </h3>
           <p className="text-xs text-slate-600">
@@ -163,19 +168,21 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="studio-btn-row">
           <button
             type="button"
             onClick={() =>
               printHtmlDocument({
-                title: `Answer Key — ${activeUnit?.id ?? 'unit'} L${activeLesson?.lessonNumber ?? 1}`,
+                title: `Answer Key — ${activeUnit?.title ?? 'Unit'} (Lesson ${activeLesson?.lessonNumber ?? 1})`,
+                subtitle: `${activeUnit?.yearGroup ?? 'KS2'} · ${activeLesson?.title ?? ''}`,
+                documentType: 'Confidential Staff Answer Key',
                 bodyHtml: buildPrintableAnswerKeyHtml(),
               })
             }
-            className="studio-btn-primary text-xs px-3.5 py-2"
+            className="studio-btn-primary studio-btn-sm text-xs"
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print Answer Key
+            <Printer className="h-3.5 w-3.5 shrink-0" />
+            <span>Print Answer Key</span>
           </button>
           <SaveToDriveButton
             fileName={`Teacher_Answer_Key_${activeUnit?.id ?? 'unit'}_L${activeLesson?.lessonNumber ?? 1}.html`}
@@ -245,7 +252,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
       {activeLesson && (
         <div className="space-y-4">
           {parsedItems.quizzes.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-2.5">
+            <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
               <div className="font-display text-sm font-extrabold text-[#1E3A8A] inline-flex items-center gap-1.5">
                 <KeyRound className="h-4 w-4" />
                 Verification Quiz Answers ({parsedItems.quizzes.length})
@@ -253,11 +260,11 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
               <div className="space-y-2.5">
                 {parsedItems.quizzes.map((q, idx) => (
                   <div key={q.id} className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-1">
-                    <div className="font-extrabold text-[#111827]">
+                    <div className="font-extrabold text-ink-primary">
                       Q{idx + 1}. {q.prompt}
                     </div>
                     <div className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 border border-emerald-300 px-2.5 py-1 font-extrabold text-emerald-950">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#0F8B6D] shrink-0" />
+                      <CheckCircle2 className="h-3.5 w-3.5 text-strand-programming shrink-0" />
                       Correct Answer: {q.options[q.correctIndex]}
                     </div>
                     <p className="text-slate-600">
@@ -270,14 +277,14 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           )}
 
           {parsedItems.matches.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-2">
-              <div className="font-display text-sm font-extrabold text-[#0B6650]">
+            <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2">
+              <div className="font-display text-sm font-extrabold text-strand-programming-deep">
                 Matching Activity Pairs ({parsedItems.matches.length})
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
                 {parsedItems.matches.map((m) => (
                   <div key={m.id} className="rounded-lg border border-emerald-200 bg-white p-2.5">
-                    <strong className="text-[#111827]">{m.left}</strong>
+                    <strong className="text-ink-primary">{m.left}</strong>
                     <span className="mx-1.5 text-emerald-700 font-bold">→</span>
                     <span className="text-slate-700">{m.right}</span>
                   </div>
@@ -287,16 +294,16 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           )}
 
           {parsedItems.bugs.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-2.5">
-              <div className="font-display text-sm font-extrabold text-[#B2361F]">
+            <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
+              <div className="font-display text-sm font-extrabold text-strand-media-deep">
                 Spot-the-Bug Solutions ({parsedItems.bugs.length})
               </div>
               {parsedItems.bugs.map((b, idx) => (
                 <div key={b.id} className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-1.5">
-                  <div className="font-extrabold text-[#111827]">
+                  <div className="font-extrabold text-ink-primary">
                     Bug {idx + 1}: {b.prompt}
                   </div>
-                  <div className="font-mono text-[11px] rounded bg-[#FFF1EE] border border-red-200 px-2.5 py-1 text-[#B2361F]">
+                  <div className="font-mono text-xs rounded bg-strand-media-tint border border-red-200 px-2.5 py-1 text-strand-media-deep">
                     Faulty Line {b.bugLineIndex + 1}: {b.codeLines[b.bugLineIndex]}
                   </div>
                   <div className="font-bold text-emerald-900">
@@ -309,13 +316,13 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           )}
 
           {parsedItems.sequences.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-2.5">
+            <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
               <div className="font-display text-sm font-extrabold text-[#1E3A8A]">
                 Sequence Builder Correct Order ({parsedItems.sequences.length})
               </div>
               {parsedItems.sequences.map((s) => (
                 <div key={s.id} className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-1.5">
-                  <div className="font-extrabold text-[#111827]">{s.prompt}</div>
+                  <div className="font-extrabold text-ink-primary">{s.prompt}</div>
                   <ol className="list-decimal list-inside space-y-1 text-emerald-950 font-semibold">
                     {s.steps.map((st, i) => (
                       <li key={i}>{st}</li>
@@ -347,7 +354,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
                 <div className="font-display text-sm font-extrabold text-amber-950">
                   PRIMM Variable Trace Key — {primmTrace.title}
                 </div>
-                <pre className="rounded-lg bg-slate-900 text-amber-200 p-2.5 font-mono text-[11px] overflow-x-auto">
+                <pre className="rounded-lg bg-slate-900 text-amber-200 p-2.5 font-mono text-xs overflow-x-auto">
                   {primmTrace.codeLines.join('\n')}
                 </pre>
                 <div className="font-bold text-slate-900">{primmTrace.question}</div>
@@ -360,13 +367,13 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           </div>
 
           {parsedItems.custom.length > 0 && (
-            <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/40 p-4 space-y-2 text-xs">
-              <div className="font-display text-sm font-extrabold text-[#1A3DA0]">
+            <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/40 p-4 space-y-2 text-xs">
+              <div className="font-display text-sm font-extrabold text-strand-systems-deep">
                 Custom Teacher Question Bank Answers ({parsedItems.custom.length})
               </div>
               {parsedItems.custom.map((cq, i) => (
                 <div key={i} className="rounded-lg border border-blue-200 bg-white p-2.5 space-y-1">
-                  <div className="font-bold text-[#111827]">{cq.prompt}</div>
+                  <div className="font-bold text-ink-primary">{cq.prompt}</div>
                   <div className="font-extrabold text-emerald-900">Answer: {cq.answer}</div>
                   {cq.explanation && <p className="text-slate-600">{cq.explanation}</p>}
                 </div>

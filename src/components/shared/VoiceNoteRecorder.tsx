@@ -158,9 +158,9 @@ export function VoiceNoteRecorder({
   };
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-[#F7F6F2]/80 p-3.5 space-y-3">
+    <div className="rounded-xl border border-slate-200 bg-canvas/80 p-3.5 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#0B6650]">
+        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
           <Volume2 className="h-3.5 w-3.5" />
           {heading ||
             (authorRole === 'teacher'
@@ -174,7 +174,7 @@ export function VoiceNoteRecorder({
               <button
                 type="button"
                 onClick={stopRecording}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04E32] px-3 py-1.5 text-xs font-extrabold text-white animate-pulse"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-strand-media px-3 py-1.5 text-xs font-extrabold text-white animate-pulse"
               >
                 <Square className="h-3 w-3" />
                 Stop ({secondsLeft}s)
@@ -183,7 +183,7 @@ export function VoiceNoteRecorder({
               <button
                 type="button"
                 onClick={() => void startRecording()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/40 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/40 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-900 hover:bg-emerald-100"
               >
                 <Mic className="h-3.5 w-3.5" />
                 Record 15s Clip
@@ -194,7 +194,7 @@ export function VoiceNoteRecorder({
       </div>
 
       {statusMsg && (
-        <p className="text-xs font-bold text-[#1A3DA0] flex items-center gap-1.5">
+        <p className="text-xs font-bold text-strand-systems-deep flex items-center gap-1.5">
           <MicOff className="h-3.5 w-3.5 shrink-0" />
           {statusMsg}
         </p>
@@ -217,7 +217,7 @@ export function VoiceNoteRecorder({
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1 rounded-xl bg-[#0F8B6D] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+              className="inline-flex items-center gap-1 rounded-xl bg-strand-programming px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
             >
               <Save className="h-3.5 w-3.5" />
               Save ({draftDuration}s)
@@ -234,12 +234,12 @@ export function VoiceNoteRecorder({
               key={note.id}
               className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5"
             >
-              <div className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span
-                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold ${
+                    className={`rounded-md px-1.5 py-0.5 text-xs font-extrabold ${
                       note.authorRole === 'teacher'
-                        ? 'bg-[#EEF3FF] text-[#1E3A8A]'
+                        ? 'bg-strand-systems-tint text-[#1E3A8A]'
                         : 'bg-emerald-100 text-emerald-900'
                     }`}
                   >

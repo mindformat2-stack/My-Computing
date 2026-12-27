@@ -24,8 +24,8 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
   if (classHomeworks.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-[#D98A16]/35 bg-[#FFFBEB]/80 p-4 space-y-2.5">
-      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#9A5D0A]">
+    <section className="rounded-2xl border border-strand-data/35 bg-[#FFFBEB]/80 p-4 space-y-2.5">
+      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
         <ClipboardList className="h-4 w-4" />
         <span>My Computing Homework ({classHomeworks.length})</span>
       </div>
@@ -43,20 +43,20 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-extrabold text-[#111827]">
+                  <p className="font-display text-sm font-extrabold text-ink-primary">
                     {hw.title}
                   </p>
                   <p className="text-xs text-slate-600">{hw.instructions}</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-extrabold ${
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-extrabold ${
                       mySub?.status === 'verified'
                         ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                         : mySub
-                          ? 'border-blue-200 bg-blue-50 text-[#1A3DA0]'
+                          ? 'border-blue-200 bg-blue-50 text-strand-systems-deep'
                           : isOverdue
-                            ? 'border-red-200 bg-[#FFF1EE] text-[#B2361F]'
+                            ? 'border-red-200 bg-strand-media-tint text-strand-media-deep'
                             : 'border-amber-200 bg-amber-50 text-amber-900'
                     }`}
                   >
@@ -76,7 +76,7 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
                     <button
                       type="button"
                       onClick={() => setExpandedId(isOpen ? null : hw.id)}
-                      className="rounded-lg bg-[#2554D4] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
+                      className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
                     >
                       {isOpen ? 'Close' : 'Turn In'}
                     </button>
@@ -93,7 +93,7 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
                       setDraftNoteById((prev) => ({ ...prev, [hw.id]: e.target.value }))
                     }
                     placeholder="Write what you built or paste your project link…"
-                    className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-[#111827] focus:border-[#2554D4] focus:outline-none"
+                    className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-ink-primary focus:border-strand-systems focus:outline-none"
                   />
                   <button
                     type="button"
@@ -106,7 +106,7 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
                       magicSoundFx.playSaveSuccess();
                       setExpandedId(null);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-[#0F8B6D] px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+                    className="inline-flex items-center gap-1 rounded-lg bg-strand-programming px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
                   >
                     <Send className="h-3.5 w-3.5" />
                     Submit

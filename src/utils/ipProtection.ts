@@ -144,6 +144,252 @@ export function buildHouseStyleFooterHtml(extraRight?: string): string {
 }
 
 /**
+ * Canonical NIS West Bay / MyComputing House-Style Print CSS shared by all
+ * standalone printouts, teacher planning packs, exams, answer keys, and reports.
+ * Enforces pure #FFFFFF paper, Royal Navy (#1E3A8A) repeating table headers,
+ * subtle zebra rows, structured metadata strips, KPI grids, callouts, and signatures.
+ */
+export function buildHouseStylePrintCss(): string {
+  return `
+    /* === NIS WEST BAY / MYCOMPUTING CANONICAL HOUSE-STYLE PRINT CSS === */
+    :root, html, body {
+      color-scheme: only light !important;
+      forced-color-adjust: none !important;
+      background: #FFFFFF !important;
+      background-color: #FFFFFF !important;
+      color: #111827 !important;
+    }
+
+    .hs-body {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      color: #111827 !important;
+      background: #FFFFFF !important;
+      font-size: 11.5px;
+      line-height: 1.48;
+    }
+
+    .hs-section-title {
+      margin: 14px 0 8px;
+      padding: 5px 10px;
+      border-left: 4px solid #2554D4;
+      background: #F8FAFC !important;
+      color: #1E3A8A !important;
+      font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      break-after: avoid !important;
+      page-break-after: avoid !important;
+    }
+
+    .hs-meta-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+      margin: 0 0 12px;
+      padding: 8px 10px;
+      border: 1px solid #CBD5E1;
+      border-top: 3px solid #1E3A8A;
+      border-radius: 8px;
+      background: #F8FAFC !important;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .hs-meta-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .hs-meta-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #475467 !important;
+    }
+
+    .hs-meta-val {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #111827 !important;
+    }
+
+    .hs-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px;
+      margin: 10px 0 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .hs-kpi-card {
+      border: 1px solid #CBD5E1;
+      border-left: 3.5px solid #2554D4;
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #FFFFFF !important;
+    }
+
+    .hs-kpi-card-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 8.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475467 !important;
+    }
+
+    .hs-kpi-card-value {
+      margin-top: 2px;
+      font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 17px;
+      font-weight: 900;
+      color: #1E3A8A !important;
+      line-height: 1.15;
+    }
+
+    /* Royal Navy repeating table headers & crisp zebra striping */
+    table, .hs-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 11px;
+      background: #FFFFFF !important;
+    }
+
+    table thead, .hs-table thead {
+      display: table-header-group;
+    }
+
+    table tfoot, .hs-table tfoot {
+      display: table-footer-group;
+    }
+
+    table thead th, .hs-table thead th {
+      background: #1E3A8A !important;
+      background-color: #1E3A8A !important;
+      color: #FFFFFF !important;
+      font-weight: 800;
+      text-align: left;
+      padding: 7px 8px;
+      border: 1px solid #1E3A8A;
+      font-size: 10.5px;
+      letter-spacing: 0.02em;
+    }
+
+    table tbody td, .hs-table tbody td {
+      padding: 6.5px 8px;
+      border: 1px solid #CBD5E1;
+      color: #111827 !important;
+      vertical-align: top;
+      background: #FFFFFF !important;
+    }
+
+    table tbody tr:nth-child(even) td,
+    .hs-table tbody tr:nth-child(even) td {
+      background: #F8FAFC !important;
+      background-color: #F8FAFC !important;
+    }
+
+    table tr, .hs-table tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* House-Style Callouts */
+    .hs-callout-cobalt,
+    .hs-callout-emerald,
+    .hs-callout-amber,
+    .hs-callout-vermilion {
+      margin: 10px 0;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      border-left-width: 4px;
+      font-size: 11px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .hs-callout-cobalt {
+      border-color: #BFDBFE;
+      border-left-color: #2554D4;
+      background: #EEF3FF !important;
+      color: #1E3A8A !important;
+    }
+
+    .hs-callout-emerald {
+      border-color: #A7F3D0;
+      border-left-color: #0F8B6D;
+      background: #ECFBF6 !important;
+      color: #065F46 !important;
+    }
+
+    .hs-callout-amber {
+      border-color: #FDE68A;
+      border-left-color: #D98A16;
+      background: #FFF8EB !important;
+      color: #78350F !important;
+    }
+
+    .hs-callout-vermilion {
+      border-color: #FECACA;
+      border-left-color: #E04E32;
+      background: #FFF1EE !important;
+      color: #9A2C16 !important;
+    }
+
+    /* Official Signature / Sign-off Row */
+    .hs-sig-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px dashed #CBD5E1;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .hs-sig-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hs-sig-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #475467 !important;
+    }
+
+    .hs-sig-line {
+      min-height: 22px;
+      border-bottom: 1.5px solid #1E3A8A;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827 !important;
+      padding-bottom: 2px;
+    }
+
+    .hs-page-break {
+      break-before: page;
+      page-break-before: always;
+    }
+  `;
+}
+
+/**
  * Generates a single-page A4 landscape formal House-Style Certificate HTML document matching
  * PrintableCertificateCard.tsx & houseStyleCertificatePdf.ts (double Cobalt/Gold border,
  * 4-strand crown ribbon, centred NIS West Bay crest, MyComputing emblem, Cormorant Garamond

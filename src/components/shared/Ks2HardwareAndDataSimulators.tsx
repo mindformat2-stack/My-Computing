@@ -44,13 +44,13 @@ export function InteractiveCrumblePhysicalLab() {
   const motorRunning = switchPressed && motorSpeed > 0;
 
   return (
-    <div className="space-y-4 rounded-2xl border-2 border-[#0F8B6D]/30 bg-emerald-50/35 p-4">
+    <div className="space-y-4 rounded-2xl border-2 border-strand-programming/30 bg-emerald-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-[#065F46]">
-          <Cpu className="h-4 w-4 text-[#0F8B6D]" />
+          <Cpu className="h-4 w-4 text-strand-programming" />
           <span>Virtual Crumble Controller Workbench (Sparkle LED + DC Motor + Switch)</span>
         </div>
-        <span className="rounded-lg bg-white border border-emerald-200 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-900">
+        <span className="rounded-lg bg-white border border-emerald-200 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-900">
           Zero-Hardware Browser Simulator
         </span>
       </div>
@@ -59,10 +59,10 @@ export function InteractiveCrumblePhysicalLab() {
         {/* Virtual Crumble Board & Wired Components */}
         <div className="lg:col-span-6 rounded-2xl border-2 border-slate-800 bg-slate-900 p-4 text-white space-y-3">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] font-bold text-emerald-300">
+            <span className="font-mono text-xs font-bold text-emerald-300">
               CRUMBLE BOARD · 5V BATTERY PACK ON
             </span>
-            <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+            <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-xs text-amber-300">
               {doForever ? 'DO FOREVER' : 'RUN ONCE'}
             </span>
           </div>
@@ -70,11 +70,11 @@ export function InteractiveCrumblePhysicalLab() {
           <div className="grid grid-cols-3 gap-2.5 text-center">
             {/* Push Switch Input (Pad A) */}
             <div className="rounded-xl border border-slate-700 bg-slate-800 p-2.5 space-y-2">
-              <div className="font-mono text-[10px] text-slate-300">INPUT · PAD A</div>
+              <div className="font-mono text-xs text-slate-300">INPUT · PAD A</div>
               <button
                 type="button"
                 onClick={() => setSwitchPressed((v) => !v)}
-                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full border-4 font-extrabold text-[11px] transition-all ${
+                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full border-4 font-extrabold text-xs transition-all ${
                   switchPressed
                     ? 'border-emerald-300 bg-emerald-500 text-white scale-95 shadow-[0_0_16px_rgba(16,185,129,0.8)]'
                     : 'border-slate-500 bg-slate-700 text-slate-200 hover:bg-slate-600'
@@ -82,14 +82,14 @@ export function InteractiveCrumblePhysicalLab() {
               >
                 {switchPressed ? 'HI' : 'LO'}
               </button>
-              <div className="text-[10px] font-bold text-slate-300">
+              <div className="text-xs font-bold text-slate-300">
                 {switchPressed ? 'Switch Pressed' : 'Tap Switch'}
               </div>
             </div>
 
             {/* Sparkle RGB LED Output (Pad D) */}
             <div className="rounded-xl border border-slate-700 bg-slate-800 p-2.5 space-y-2">
-              <div className="font-mono text-[10px] text-slate-300">SPARKLE · PAD D</div>
+              <div className="font-mono text-xs text-slate-300">SPARKLE · PAD D</div>
               <div
                 className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border-2 border-white/60 transition-all"
                 style={{
@@ -99,14 +99,14 @@ export function InteractiveCrumblePhysicalLab() {
               >
                 <Lightbulb className="h-5 w-5 text-white" />
               </div>
-              <div className="text-[10px] font-bold text-slate-200">
+              <div className="text-xs font-bold text-slate-200">
                 {switchPressed ? 'IF Branch Active' : 'ELSE Branch'}
               </div>
             </div>
 
             {/* DC Motor Output (Motor 1) */}
             <div className="rounded-xl border border-slate-700 bg-slate-800 p-2.5 space-y-2">
-              <div className="font-mono text-[10px] text-slate-300">MOTOR 1</div>
+              <div className="font-mono text-xs text-slate-300">MOTOR 1</div>
               <div
                 className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full border-4 border-dashed ${
                   motorRunning
@@ -124,7 +124,7 @@ export function InteractiveCrumblePhysicalLab() {
               >
                 <Zap className="h-5 w-5" />
               </div>
-              <div className="text-[10px] font-bold text-slate-200">
+              <div className="text-xs font-bold text-slate-200">
                 {motorRunning
                   ? `${motorReverse ? 'REV' : 'FWD'} ${motorSpeed}%`
                   : 'Motor Stopped'}
@@ -137,13 +137,13 @@ export function InteractiveCrumblePhysicalLab() {
         <div className="lg:col-span-6 space-y-3">
           <div className="rounded-xl border border-slate-200 bg-white p-3.5 font-mono text-xs space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-extrabold text-[#2554D4]">
+              <span className="font-extrabold text-strand-systems">
                 {doForever ? 'do forever [' : 'program start ['}
               </span>
               <button
                 type="button"
                 onClick={() => setDoForever((v) => !v)}
-                className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1E3A8A]"
+                className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]"
               >
                 Toggle Loop
               </button>
@@ -160,20 +160,20 @@ export function InteractiveCrumblePhysicalLab() {
             <div
               className={`rounded-lg px-2.5 py-1.5 ${
                 !switchPressed
-                  ? 'bg-[#FFE1DA] border border-red-400 text-[#B2361F] font-bold'
+                  ? 'bg-[#FFE1DA] border border-red-400 text-strand-media-deep font-bold'
                   : 'bg-slate-50 text-slate-600'
               }`}
             >
               ELSE → Sparkle 0 = {SPARKLE_COLORS.find((c) => c.hex === falseColor)?.name}, Motor 1 = STOP
             </div>
-            <div className="font-extrabold text-[#2554D4]">]</div>
+            <div className="font-extrabold text-strand-systems">]</div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
             <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
               <div className="font-bold text-slate-700">IF Colour / ELSE Colour</div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-slate-500">IF:</span>
+                <span className="text-xs text-slate-500">IF:</span>
                 {SPARKLE_COLORS.map((c) => (
                   <button
                     key={`t-${c.hex}`}
@@ -188,7 +188,7 @@ export function InteractiveCrumblePhysicalLab() {
                 ))}
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] text-slate-500">ELSE:</span>
+                <span className="text-xs text-slate-500">ELSE:</span>
                 {SPARKLE_COLORS.map((c) => (
                   <button
                     key={`f-${c.hex}`}
@@ -207,7 +207,7 @@ export function InteractiveCrumblePhysicalLab() {
             <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-1.5">
               <label className="flex justify-between font-bold text-slate-700">
                 <span>Motor Speed</span>
-                <span className="font-mono text-[#0F8B6D]">{motorSpeed}%</span>
+                <span className="font-mono text-strand-programming">{motorSpeed}%</span>
               </label>
               <input
                 type="range"
@@ -216,12 +216,12 @@ export function InteractiveCrumblePhysicalLab() {
                 step={10}
                 value={motorSpeed}
                 onChange={(e) => setMotorSpeed(Number(e.target.value))}
-                className="w-full accent-[#0F8B6D]"
+                className="w-full accent-strand-programming"
               />
               <button
                 type="button"
                 onClick={() => setMotorReverse((v) => !v)}
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
               >
                 Direction: {motorReverse ? 'Reverse ↺' : 'Forward ↻'}
               </button>
@@ -316,7 +316,7 @@ export function InteractiveDataLoggerLab() {
     <div className="space-y-4 rounded-2xl border-2 border-amber-300 bg-amber-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-          <Activity className="h-4 w-4 text-[#D98A16]" />
+          <Activity className="h-4 w-4 text-strand-data" />
           <span>Virtual Classroom Data Logger (No Physical Probe Needed)</span>
         </div>
         <div className="flex gap-1.5">
@@ -325,9 +325,9 @@ export function InteractiveDataLoggerLab() {
               key={k}
               type="button"
               onClick={() => handleSwitchSensor(k)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
                 sensor === k
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                  ? 'border-strand-systems bg-strand-systems text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -351,7 +351,7 @@ export function InteractiveDataLoggerLab() {
             max={meta.max}
             value={currentVal}
             onChange={(e) => setCurrentVal(Number(e.target.value))}
-            className="w-full accent-[#2554D4]"
+            className="w-full accent-strand-systems"
           />
           <div className="flex flex-wrap gap-1.5">
             <button
@@ -374,18 +374,18 @@ export function InteractiveDataLoggerLab() {
               Simulate Spike
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-[11px]">
+          <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono text-xs">
             <div className="rounded-lg bg-slate-50 p-1.5 border border-slate-200">
               <div className="text-slate-500">MIN</div>
               <div className="font-extrabold text-slate-900">{stats.min}</div>
             </div>
             <div className="rounded-lg bg-slate-50 p-1.5 border border-slate-200">
               <div className="text-slate-500">AVG</div>
-              <div className="font-extrabold text-[#2554D4]">{stats.avg}</div>
+              <div className="font-extrabold text-strand-systems">{stats.avg}</div>
             </div>
             <div className="rounded-lg bg-slate-50 p-1.5 border border-slate-200">
               <div className="text-slate-500">MAX</div>
-              <div className="font-extrabold text-[#B2361F]">{stats.max}</div>
+              <div className="font-extrabold text-strand-media-deep">{stats.max}</div>
             </div>
           </div>
         </div>
@@ -393,7 +393,7 @@ export function InteractiveDataLoggerLab() {
         <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700">
             <span>Time-Series Data Log ({samples.length} points)</span>
-            <span className="font-mono text-[10px] text-slate-500">Unit: {meta.unit}</span>
+            <span className="font-mono text-xs text-slate-500">Unit: {meta.unit}</span>
           </div>
           <svg viewBox="0 0 320 124" className="w-full h-32 rounded-lg bg-slate-50 border border-slate-100">
             <line x1="20" y1="20" x2="20" y2="108" stroke="#CBD5E1" strokeWidth="1.5" />
@@ -450,7 +450,7 @@ export function InteractiveBranchingTreeLab() {
     <div className="space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-          <Database className="h-4 w-4 text-[#D98A16]" />
+          <Database className="h-4 w-4 text-strand-data" />
           <span>Interactive Branching Database Tree (Classify Qatar Wildlife in 2 Questions)</span>
         </div>
         <button
@@ -459,7 +459,7 @@ export function InteractiveBranchingTreeLab() {
             setStep1Wings(null);
             setStep2Detail(null);
           }}
-          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700"
+          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
         >
           <RotateCcw className="h-3 w-3" />
           Reset Tree
@@ -467,8 +467,8 @@ export function InteractiveBranchingTreeLab() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-        <div className="rounded-xl border-2 border-[#2554D4] bg-white p-3.5 space-y-2">
-          <div className="font-mono text-[10px] font-extrabold text-[#2554D4]">QUESTION 1 (ROOT)</div>
+        <div className="rounded-xl border-2 border-strand-systems bg-white p-3.5 space-y-2">
+          <div className="font-mono text-xs font-extrabold text-strand-systems">QUESTION 1 (ROOT)</div>
           <div className="font-bold text-slate-900">Does the animal have wings?</div>
           <div className="flex gap-2">
             <button
@@ -493,7 +493,7 @@ export function InteractiveBranchingTreeLab() {
               }}
               className={`flex-1 rounded-lg border py-1.5 font-extrabold ${
                 step1Wings === false
-                  ? 'border-[#E04E32] bg-[#E04E32] text-white'
+                  ? 'border-strand-media bg-strand-media text-white'
                   : 'border-slate-200 bg-slate-50 text-slate-700'
               }`}
             >
@@ -504,10 +504,10 @@ export function InteractiveBranchingTreeLab() {
 
         <div
           className={`rounded-xl border-2 p-3.5 space-y-2 transition-opacity ${
-            step1Wings === null ? 'border-dashed border-slate-300 bg-slate-50 opacity-60' : 'border-[#0F8B6D] bg-white'
+            step1Wings === null ? 'border-dashed border-slate-300 bg-slate-50 opacity-60' : 'border-strand-programming bg-white'
           }`}
         >
-          <div className="font-mono text-[10px] font-extrabold text-[#0F8B6D]">QUESTION 2 (BRANCH)</div>
+          <div className="font-mono text-xs font-extrabold text-strand-programming">QUESTION 2 (BRANCH)</div>
           <div className="font-bold text-slate-900">
             {step1Wings === null
               ? 'Answer Question 1 first…'
@@ -533,7 +533,7 @@ export function InteractiveBranchingTreeLab() {
                 onClick={() => setStep2Detail(false)}
                 className={`flex-1 rounded-lg border py-1.5 font-extrabold ${
                   step2Detail === false
-                    ? 'border-[#E04E32] bg-[#E04E32] text-white'
+                    ? 'border-strand-media bg-strand-media text-white'
                     : 'border-slate-200 bg-slate-50 text-slate-700'
                 }`}
               >
@@ -545,19 +545,19 @@ export function InteractiveBranchingTreeLab() {
 
         <div
           className={`rounded-xl border-2 p-3.5 flex flex-col justify-center ${
-            resultAnimal ? 'border-[#D98A16] bg-amber-50' : 'border-dashed border-slate-300 bg-slate-50'
+            resultAnimal ? 'border-strand-data bg-amber-50' : 'border-dashed border-slate-300 bg-slate-50'
           }`}
         >
-          <div className="font-mono text-[10px] font-extrabold text-amber-800">IDENTIFIED OBJECT</div>
+          <div className="font-mono text-xs font-extrabold text-amber-800">IDENTIFIED OBJECT</div>
           {resultAnimal ? (
             <>
               <div className="mt-1 font-display text-base font-extrabold text-slate-900">
                 {resultAnimal.name}
               </div>
-              <p className="mt-0.5 text-[11px] text-amber-950">{resultAnimal.clue}</p>
+              <p className="mt-0.5 text-xs text-amber-950">{resultAnimal.clue}</p>
             </>
           ) : (
-            <p className="mt-1 text-[11px] text-slate-500">
+            <p className="mt-1 text-xs text-slate-500">
               Follow the Yes/No branches to isolate 1 exact wildlife record!
             </p>
           )}
@@ -600,10 +600,10 @@ export function InteractiveFlatFileDatabaseLab() {
     <div className="space-y-4 rounded-2xl border-2 border-amber-300 bg-amber-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-          <BarChart3 className="h-4 w-4 text-[#D98A16]" />
+          <BarChart3 className="h-4 w-4 text-strand-data" />
           <span>Flat-File Database Query &amp; Chart Studio (AND Filter + Sort)</span>
         </div>
-        <span className="font-mono text-[11px] font-bold text-[#2554D4]">
+        <span className="font-mono text-xs font-bold text-strand-systems">
           {filtered.length} of {QATAR_DATABASE_RECORDS.length} Records Match
         </span>
       </div>
@@ -626,7 +626,7 @@ export function InteractiveFlatFileDatabaseLab() {
             type="checkbox"
             checked={freeOnly}
             onChange={(e) => setFreeOnly(e.target.checked)}
-            className="accent-[#0F8B6D]"
+            className="accent-strand-programming"
           />
           AND Free Entry = TRUE
         </label>
@@ -658,14 +658,14 @@ export function InteractiveFlatFileDatabaseLab() {
                   <td className="px-2 py-1.5 text-slate-600">{r.category}</td>
                   <td className="px-2 py-1.5">
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                      className={`rounded px-1.5 py-0.5 font-mono text-xs font-bold ${
                         r.freeEntry ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                       }`}
                     >
                       {r.freeEntry ? 'YES' : 'NO'}
                     </span>
                   </td>
-                  <td className="px-3 py-1.5 text-right font-mono font-bold text-[#2554D4]">
+                  <td className="px-3 py-1.5 text-right font-mono font-bold text-strand-systems">
                     {r.visitorsK}k
                   </td>
                 </tr>
@@ -675,19 +675,19 @@ export function InteractiveFlatFileDatabaseLab() {
         </div>
 
         <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-3 space-y-2">
-          <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
             Instant Database Bar Chart
           </div>
           <div className="space-y-1.5">
             {filtered.map((r) => (
               <div key={`bar-${r.name}`} className="space-y-0.5">
-                <div className="flex justify-between text-[10px] font-bold text-slate-700">
+                <div className="flex justify-between text-xs font-bold text-slate-700">
                   <span className="truncate max-w-[160px]">{r.name}</span>
                   <span className="font-mono">{r.visitorsK}k</span>
                 </div>
                 <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#2554D4] transition-all"
+                    className="h-full rounded-full bg-strand-systems transition-all"
                     style={{ width: `${Math.round((r.visitorsK / maxVisitors) * 100)}%` }}
                   />
                 </div>
@@ -743,7 +743,7 @@ export function InteractiveSpreadsheetFormulaLab() {
     <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-          <Table className="h-4 w-4 text-[#0F8B6D]" />
+          <Table className="h-4 w-4 text-strand-programming" />
           <span>Interactive Formula Spreadsheet Lab (No Excel / Sheets Required)</span>
         </div>
         <div className="flex flex-wrap gap-1">
@@ -752,9 +752,9 @@ export function InteractiveSpreadsheetFormulaLab() {
               key={f}
               type="button"
               onClick={() => setTotalFormula(f)}
-              className={`rounded-md border px-2 py-0.5 font-mono text-[10px] font-bold ${
+              className={`rounded-md border px-2 py-0.5 font-mono text-xs font-bold ${
                 normalized === f
-                  ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
+                  ? 'border-strand-programming bg-strand-programming text-white'
                   : 'border-slate-300 bg-white text-slate-700'
               }`}
             >
@@ -811,7 +811,7 @@ export function InteractiveSpreadsheetFormulaLab() {
                   />
                 </td>
                 <td className="px-2.5 py-1.5">{row.unitCost}</td>
-                <td className="px-2.5 py-1.5 text-right font-bold text-[#2554D4]">
+                <td className="px-2.5 py-1.5 text-right font-bold text-strand-systems">
                   {rowTotals[idx]} QAR
                 </td>
               </tr>
@@ -829,7 +829,7 @@ export function InteractiveSpreadsheetFormulaLab() {
 
       <p
         className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-          evaluated.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-[#FFE1DA] text-[#B2361F]'
+          evaluated.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-[#FFE1DA] text-strand-media-deep'
         }`}
       >
         {evaluated.msg}
@@ -871,7 +871,7 @@ export function InteractiveInternetTrustLab() {
     <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-blue-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-[#1E3A8A]">
-          <Globe className="h-4 w-4 text-[#2554D4]" />
+          <Globe className="h-4 w-4 text-strand-systems" />
           <span>World Wide Web &amp; Trustworthiness Inspector</span>
         </div>
         <div className="flex gap-1.5">
@@ -883,9 +883,9 @@ export function InteractiveInternetTrustLab() {
                 setSelectedIdx(idx);
                 setVerdict(null);
               }}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
                 selectedIdx === idx
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                  ? 'border-strand-systems bg-strand-systems text-white'
                   : 'border-slate-200 bg-white text-slate-700'
               }`}
             >
@@ -900,11 +900,11 @@ export function InteractiveInternetTrustLab() {
           {sample.https ? (
             <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
           ) : (
-            <ShieldAlert className="h-4 w-4 text-[#E04E32] shrink-0" />
+            <ShieldAlert className="h-4 w-4 text-strand-media shrink-0" />
           )}
           <span className="truncate font-bold text-slate-800">{sample.url}</span>
         </div>
-        <div className="text-[11px] text-slate-500">Publisher: {sample.author}</div>
+        <div className="text-xs text-slate-500">Publisher: {sample.author}</div>
         <p className="text-sm font-bold text-slate-900">“{sample.claim}”</p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button
@@ -917,7 +917,7 @@ export function InteractiveInternetTrustLab() {
           <button
             type="button"
             onClick={() => setVerdict(false)}
-            className="rounded-lg border border-red-400 bg-[#FFF1EE] px-3 py-1.5 font-extrabold text-[#B2361F] hover:bg-[#FFE1DA]"
+            className="rounded-lg border border-red-400 bg-strand-media-tint px-3 py-1.5 font-extrabold text-strand-media-deep hover:bg-[#FFE1DA]"
           >
             Unreliable / Needs Fact-Check
           </button>
@@ -989,13 +989,13 @@ export function InteractiveSearchEngineLab() {
     <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-blue-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-[#1E3A8A]">
-          <Search className="h-4 w-4 text-[#2554D4]" />
+          <Search className="h-4 w-4 text-strand-systems" />
           <span>Search Engine Crawler, Index &amp; PageRank Simulator</span>
         </div>
         <button
           type="button"
           onClick={() => setCrawled(true)}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#2554D4] px-2.5 py-1 text-[11px] font-bold text-white"
+          className="inline-flex items-center gap-1 rounded-lg bg-strand-systems px-2.5 py-1 text-xs font-bold text-white"
         >
           <Sparkles className="h-3 w-3" />
           {crawled ? 'Web Index Ready (4 Pages)' : 'Run Web Crawler'}
@@ -1022,19 +1022,19 @@ export function InteractiveSearchEngineLab() {
           >
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-[10px] font-extrabold text-slate-400">#{rank + 1}</span>
+                <span className="font-mono text-xs font-extrabold text-slate-400">#{rank + 1}</span>
                 {page.sponsored && (
-                  <span className="rounded bg-amber-200 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+                  <span className="rounded bg-amber-200 px-1.5 py-0.5 text-xs font-extrabold text-amber-950">
                     SPONSORED AD
                   </span>
                 )}
                 <span className="font-bold text-[#1E3A8A]">{page.title}</span>
               </div>
-              <div className="mt-1 text-[11px] text-slate-500">
+              <div className="mt-1 text-xs text-slate-500">
                 Indexed Keywords: {page.keywords.join(', ')}
               </div>
             </div>
-            <span className="rounded-lg bg-blue-50 border border-blue-200 px-2 py-1 font-mono text-[11px] font-bold text-[#1E3A8A]">
+            <span className="rounded-lg bg-blue-50 border border-blue-200 px-2 py-1 font-mono text-xs font-bold text-[#1E3A8A]">
               Inbound Links: {page.inboundLinks}
             </span>
           </div>
@@ -1064,10 +1064,10 @@ export function InteractivePacketReassemblyLab() {
     : [...PACKETS_SCRAMBLED];
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-[#2554D4]/30 bg-[#EEF3FF]/45 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-strand-systems/30 bg-strand-systems-tint/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#1A3DA0]">
-          <Network className="h-4 w-4 text-[#2554D4]" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep">
+          <Network className="h-4 w-4 text-strand-systems" />
           <span>IP Packet Switching &amp; Out-of-Order Reassembly Simulator</span>
         </div>
         <button
@@ -1085,17 +1085,17 @@ export function InteractivePacketReassemblyLab() {
           <div
             key={pkt.seq}
             className={`rounded-xl border-2 p-3 text-xs transition-all ${
-              reassembled ? 'border-[#0F8B6D] bg-emerald-50/70' : 'border-amber-300 bg-white'
+              reassembled ? 'border-strand-programming bg-emerald-50/70' : 'border-amber-300 bg-white'
             }`}
           >
-            <div className="flex items-center justify-between font-mono text-[10px] font-extrabold">
-              <span className="text-[#2554D4]">PKT {pkt.seq}/4</span>
+            <div className="flex items-center justify-between font-mono text-xs font-extrabold">
+              <span className="text-strand-systems">PKT {pkt.seq}/4</span>
               <span className="text-slate-400">IP: 192.168.4.12</span>
             </div>
             <div className="mt-1.5 font-display text-base font-extrabold text-slate-900">
               “{pkt.payload}”
             </div>
-            <div className="mt-1 text-[10px] text-slate-500 truncate">{pkt.route}</div>
+            <div className="mt-1 text-xs text-slate-500 truncate">{pkt.route}</div>
           </div>
         ))}
       </div>

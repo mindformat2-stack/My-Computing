@@ -283,13 +283,13 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-100 border-b border-slate-200">
-                    <th className="w-9 border-r border-slate-200 py-1.5 text-center font-mono text-[11px] text-slate-500">
+                    <th className="w-9 border-r border-slate-200 py-1.5 text-center font-mono text-xs text-slate-500">
                       #
                     </th>
                     {preset.columns.map((col) => (
                       <th
                         key={col}
-                        className="border-r last:border-r-0 border-slate-200 py-1.5 text-center font-mono text-[11px] font-extrabold text-slate-600"
+                        className="border-r last:border-r-0 border-slate-200 py-1.5 text-center font-mono text-xs font-extrabold text-slate-600"
                       >
                         {col}
                       </th>
@@ -299,7 +299,7 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
                 <tbody>
                   {Array.from({ length: preset.rows }, (_, idx) => idx + 1).map((rowNum) => (
                     <tr key={rowNum} className="border-b last:border-b-0 border-slate-200">
-                      <td className="border-r border-slate-200 bg-slate-50 text-center font-mono text-[11px] font-bold text-slate-500">
+                      <td className="border-r border-slate-200 bg-slate-50 text-center font-mono text-xs font-bold text-slate-500">
                         {rowNum}
                       </td>
                       {preset.columns.map((col) => {
@@ -360,7 +360,7 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
                 <button
                   type="button"
                   onClick={() => setChartType('bar')}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                  className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${
                     chartType === 'bar'
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600'
@@ -371,7 +371,7 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
                 <button
                   type="button"
                   onClick={() => setChartType('pie')}
-                  className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold ${
+                  className={`rounded-lg px-2.5 py-1 text-xs font-extrabold ${
                     chartType === 'pie'
                       ? 'bg-slate-900 text-white'
                       : 'bg-slate-100 text-slate-600'
@@ -438,7 +438,7 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
               </div>
             )}
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-600 space-y-1">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 space-y-1">
               <p className="font-extrabold text-slate-800">Supported KS2 Formulas:</p>
               <p className="font-mono">=SUM(D2:D5) · =AVERAGE(D2:D5) · =MIN(B2:B5) · =MAX(B2:B5) · =B2*C2</p>
             </div>

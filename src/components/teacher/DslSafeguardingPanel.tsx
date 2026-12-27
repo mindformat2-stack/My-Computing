@@ -46,21 +46,21 @@ export function DslSafeguardingPanel() {
     <section className="rounded-2xl border-2 border-red-200 bg-white p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFE1DA] text-[#B2361F]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFE1DA] text-strand-media-deep">
             <ShieldAlert className="h-4 w-4" />
           </span>
           <div>
             <h3 className="font-display text-sm font-extrabold text-slate-900">
               Private DSL Safeguarding &amp; Online Safety Log
             </h3>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-500">
               Bilingual EN/Arabic pastoral checks &amp; automatic email/phone/QID redactions across all pupil inputs.
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {urgentCount > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#E04E32] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+            <span className="inline-flex items-center gap-1 rounded-full bg-strand-media px-2.5 py-0.5 text-xs font-extrabold text-white">
               <AlertTriangle className="h-3 w-3" />
               {urgentCount} Urgent Unreviewed
             </span>
@@ -91,7 +91,7 @@ export function DslSafeguardingPanel() {
                 key={alert.id}
                 className={`rounded-xl border p-3 text-xs space-y-1.5 ${
                   isUrgent && !reviewed
-                    ? 'border-red-400 bg-[#FFF1EE]/80'
+                    ? 'border-red-400 bg-strand-media-tint/80'
                     : reviewed
                       ? 'border-slate-200 bg-slate-50/70'
                       : 'border-amber-300 bg-amber-50/70'
@@ -100,9 +100,9 @@ export function DslSafeguardingPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-extrabold uppercase ${
+                      className={`rounded-md px-2 py-0.5 font-mono text-xs font-extrabold uppercase ${
                         isUrgent
-                          ? 'bg-[#E04E32] text-white'
+                          ? 'bg-strand-media text-white'
                           : alert.severity === 'tier1_redirect'
                             ? 'bg-amber-600 text-white'
                             : 'bg-blue-600 text-white'
@@ -119,7 +119,7 @@ export function DslSafeguardingPanel() {
                     </span>
                     <span className="text-slate-500">· {alert.source}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-slate-500">
+                  <span className="font-mono text-xs text-slate-500">
                     {new Date(alert.createdAt).toLocaleString('en-GB', {
                       day: '2-digit',
                       month: 'short',
@@ -133,7 +133,7 @@ export function DslSafeguardingPanel() {
                   “{alert.redactedExcerpt}”
                 </p>
                 {reviewed ? (
-                  <p className="text-[11px] font-semibold text-emerald-700">
+                  <p className="text-xs font-semibold text-emerald-700">
                     ✓ Reviewed by DSL on{' '}
                     {new Date(alert.reviewedByDslAt!).toLocaleDateString('en-GB')}
                     {alert.dslNote ? ` — Note: ${alert.dslNote}` : ''}
@@ -154,7 +154,7 @@ export function DslSafeguardingPanel() {
                       onClick={() => {
                         dataService.markSafeguardingAlertReviewed(alert.id, noteDrafts[alert.id]);
                       }}
-                      className="studio-btn-primary text-[11px] px-3 py-1"
+                      className="studio-btn-primary text-xs px-3 py-1"
                     >
                       Mark Reviewed
                     </button>

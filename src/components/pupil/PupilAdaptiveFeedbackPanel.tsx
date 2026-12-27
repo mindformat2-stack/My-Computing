@@ -65,23 +65,23 @@ export function PupilAdaptiveFeedbackPanel({
   const packTheme =
     activePack?.rag === 'red'
       ? {
-          cardCls: 'house-card-red border-[#E04E32]/35 bg-[#FFF1EE]/65',
-          badgeCls: 'bg-[#E04E32] text-white',
+          cardCls: 'house-card-red border-strand-media/35 bg-strand-media-tint/65',
+          badgeCls: 'bg-strand-media text-white',
           badgeText: 'Red RAG · Starter Scaffold Sent Automatically',
-          btnCls: 'bg-[#E04E32] hover:bg-[#B2361F] text-white',
+          btnCls: 'bg-strand-media hover:bg-strand-media-deep text-white',
         }
       : activePack?.rag === 'amber'
         ? {
-            cardCls: 'house-card-yellow border-[#D98A16]/35 bg-[#FFF8EB]/70',
-            badgeCls: 'bg-[#D98A16] text-white',
+            cardCls: 'house-card-yellow border-strand-data/35 bg-strand-data-tint/70',
+            badgeCls: 'bg-strand-data text-white',
             badgeText: 'Amber RAG · Confidence Booster Sent Automatically',
-            btnCls: 'bg-[#D98A16] hover:bg-[#9A5D0A] text-white',
+            btnCls: 'bg-strand-data hover:bg-strand-data-deep text-white',
           }
         : {
-            cardCls: 'house-card-green border-[#0F8B6D]/35 bg-[#ECFBF6]/70',
-            badgeCls: 'bg-[#0F8B6D] text-white',
+            cardCls: 'house-card-green border-strand-programming/35 bg-strand-programming-tint/70',
+            badgeCls: 'bg-strand-programming text-white',
             badgeText: 'Green RAG · Greater Depth Stretch Sent Automatically',
-            btnCls: 'bg-[#0F8B6D] hover:bg-[#0B6650] text-white',
+            btnCls: 'bg-strand-programming hover:bg-strand-programming-deep text-white',
           };
 
   const actionLabel =
@@ -94,8 +94,8 @@ export function PupilAdaptiveFeedbackPanel({
   return (
     <div className="space-y-4">
       {rewardToast && (
-        <div className="inline-flex items-center gap-2 rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-3.5 py-2 text-xs font-extrabold text-[#0B6650] shadow-xs">
-          <Award className="h-4 w-4 text-[#D98A16]" />
+        <div className="inline-flex items-center gap-2 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3.5 py-2 text-xs font-extrabold text-strand-programming-deep shadow-xs">
+          <Award className="h-4 w-4 text-strand-data" />
           {rewardToast}
         </div>
       )}
@@ -105,13 +105,13 @@ export function PupilAdaptiveFeedbackPanel({
         <section className={`rounded-2xl border p-5 shadow-xs space-y-3 ${packTheme.cardCls}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-extrabold ${packTheme.badgeCls}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold ${packTheme.badgeCls}`}
             >
               <Lightbulb className="h-3.5 w-3.5" />
               {packTheme.badgeText}
             </span>
             {activePack.completedByPupil && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#0B6650] border border-[#0F8B6D]/30">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-extrabold text-strand-programming-deep border border-strand-programming/30">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Activity Done (+15 Points Earned)
               </span>
@@ -119,7 +119,7 @@ export function PupilAdaptiveFeedbackPanel({
           </div>
 
           <div>
-            <h3 className="font-display text-lg font-extrabold text-[#111827]">
+            <h3 className="font-display text-lg font-extrabold text-ink-primary">
               {activePack.activityTitle}
             </h3>
             <p className="mt-1 text-sm font-medium text-slate-800 leading-relaxed">
@@ -130,7 +130,7 @@ export function PupilAdaptiveFeedbackPanel({
           <ol className="space-y-1.5 rounded-xl border border-slate-200/80 bg-white/90 p-3.5 text-xs text-slate-800">
             {activePack.activitySteps.map((step, idx) => (
               <li key={idx} className="flex items-start gap-2">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#111827] text-[10px] font-extrabold text-white">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-ink-primary text-xs font-extrabold text-white">
                   {idx + 1}
                 </span>
                 <span className="leading-relaxed">{step}</span>
@@ -160,7 +160,7 @@ export function PupilAdaptiveFeedbackPanel({
                     flashToast('Awesome effort! +15 Points & +15 XP added for finishing your RAG Activity Pack!');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/40 bg-white px-4 py-2 text-xs font-extrabold text-[#0B6650] hover:bg-[#ECFBF6]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/40 bg-white px-4 py-2 text-xs font-extrabold text-strand-programming-deep hover:bg-strand-programming-tint"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Mark Activity Done (+15 Points)
@@ -174,8 +174,8 @@ export function PupilAdaptiveFeedbackPanel({
       {feedbackList.length > 0 && (
         <section className="house-card-blue rounded-2xl bg-white p-5 shadow-xs space-y-3">
           <div className="flex items-center gap-2">
-            <ThumbsUp className="h-4 w-4 text-[#2554D4]" />
-            <h3 className="font-display text-base font-extrabold text-[#111827]">
+            <ThumbsUp className="h-4 w-4 text-strand-systems" />
+            <h3 className="font-display text-base font-extrabold text-ink-primary">
               Teacher Feedback (What Went Well &amp; Even Better If)
             </h3>
           </div>
@@ -183,14 +183,14 @@ export function PupilAdaptiveFeedbackPanel({
             {feedbackList.map((fb) => (
               <div
                 key={fb.id}
-                className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-2"
+                className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#111827]">
+                  <span className="text-xs font-extrabold text-ink-primary">
                     {fb.lessonTitle} · From {fb.createdBy}
                   </span>
                   {fb.acknowledgedByPupilAt ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFBF6] px-2.5 py-0.5 text-[11px] font-bold text-[#0B6650]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-strand-programming-tint px-2.5 py-0.5 text-xs font-bold text-strand-programming-deep">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Checked &amp; Acted On
                     </span>
@@ -201,7 +201,7 @@ export function PupilAdaptiveFeedbackPanel({
                         dataService.acknowledgeLessonFeedback(fb.id, student.code);
                         flashToast('Feedback checked! +10 Points & +12 XP for acting on teacher feedback.');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#2554D4] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#1E44B3]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       I Read &amp; Acted on My Feedback! (+10 Points)
@@ -209,16 +209,16 @@ export function PupilAdaptiveFeedbackPanel({
                   )}
                 </div>
                 <p className="text-xs text-slate-800">
-                  <strong className="text-[#0B6650]">What Went Well:</strong> {fb.www}
+                  <strong className="text-strand-programming-deep">What Went Well:</strong> {fb.www}
                 </p>
                 <p className="text-xs text-slate-800">
-                  <strong className="text-[#9A5D0A]">Even Better If:</strong> {fb.ebi}
+                  <strong className="text-strand-data-deep">Even Better If:</strong> {fb.ebi}
                 </p>
 
                 {/* Green-Pen DIRT Improvement Loop */}
                 {fb.pupilResponseNote ? (
                   <div className="rounded-lg border border-emerald-300 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-950">
-                    <span className="font-extrabold text-[#0B6650]">My Green-Pen Fix: </span>
+                    <span className="font-extrabold text-strand-programming-deep">My Green-Pen Fix: </span>
                     {fb.pupilResponseNote}
                   </div>
                 ) : (
@@ -245,7 +245,7 @@ export function PupilAdaptiveFeedbackPanel({
                         }
                       }}
                       disabled={!(dirtDrafts[fb.id] ?? '').trim()}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#0F8B6D] px-3 py-1.5 text-[11px] font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-40 whitespace-nowrap"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-strand-programming px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-40 whitespace-nowrap"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       Show My Fix (+18 Points)
@@ -262,8 +262,8 @@ export function PupilAdaptiveFeedbackPanel({
       {commendations.length > 0 && (
         <section className="house-card-yellow rounded-2xl bg-white p-4 shadow-xs">
           <div className="flex items-center gap-2 mb-2">
-            <Award className="h-4 w-4 text-[#D98A16]" />
-            <h3 className="font-display text-sm font-extrabold text-[#111827]">
+            <Award className="h-4 w-4 text-strand-data" />
+            <h3 className="font-display text-sm font-extrabold text-ink-primary">
               Computing Lab Citizenship Commendations
             </h3>
           </div>
@@ -273,14 +273,14 @@ export function PupilAdaptiveFeedbackPanel({
               return (
                 <div
                   key={c.id}
-                  className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 text-xs space-y-1"
+                  className="rounded-xl border border-slate-200 bg-canvas p-3 text-xs space-y-1"
                 >
                   <span
-                    className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${meta.pillCls}`}
+                    className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-extrabold ${meta.pillCls}`}
                   >
                     {meta.shortLabel}
                   </span>
-                  <p className="font-bold text-[#111827]">{c.category}</p>
+                  <p className="font-bold text-ink-primary">{c.category}</p>
                   {c.comment && <p className="text-slate-600">{c.comment}</p>}
                 </div>
               );

@@ -271,10 +271,10 @@ export function SchemesAndQuestionsHub() {
           <HouseStyleIcon id="afl-grid" className="h-10 w-10 mt-0.5" />
           <div>
             <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-            <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
               Schemes of Work · Inspection Evidence · Question Bank · Inclusion
             </p>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-ink-primary">
               BSO / QNSA Schemes, Unplugged Kits &amp; Question Bank
             </h2>
           </div>
@@ -298,8 +298,8 @@ export function SchemesAndQuestionsHub() {
                 onClick={() => setSubTab(tab.id)}
                 className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
                   active
-                    ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                    : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-blue-50'
+                    ? 'border-strand-systems bg-strand-systems text-white'
+                    : 'border-slate-200 bg-canvas text-slate-700 hover:bg-blue-50'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -341,7 +341,7 @@ export function SchemesAndQuestionsHub() {
                 {coverageRows.map((row) => (
                   <tr key={row.stmt.code} className="hover:bg-slate-50">
                     <td className="px-3.5 py-2.5 whitespace-nowrap">
-                      <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#1E3A8A]">
+                      <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 font-mono text-xs font-extrabold text-[#1E3A8A]">
                         {row.stmt.code}
                       </span>
                       <div className="mt-1 font-bold text-slate-900">{row.stmt.title}</div>
@@ -351,7 +351,7 @@ export function SchemesAndQuestionsHub() {
                     </td>
                     <td className="px-3.5 py-2.5">
                       <div className="font-bold text-slate-800">{row.yearsCovered.join(' · ')}</div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-xs text-slate-500">
                         {row.matchedUnits.length} units mapped
                       </div>
                     </td>
@@ -383,10 +383,10 @@ export function SchemesAndQuestionsHub() {
             {(['Year 3', 'Year 4', 'Year 5', 'Year 6'] as const).map((yg) => {
               const yearUnits = activeUnits.filter((u) => u.yearGroup === yg);
               return (
-                <div key={yg} className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 space-y-2.5">
+                <div key={yg} className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-display text-sm font-extrabold text-[#111827]">{yg}</span>
-                    <span className="font-mono text-[10px] font-bold text-[#2554D4]">
+                    <span className="font-display text-sm font-extrabold text-ink-primary">{yg}</span>
+                    <span className="font-mono text-xs font-bold text-strand-systems">
                       {yearUnits.length} units
                     </span>
                   </div>
@@ -394,13 +394,13 @@ export function SchemesAndQuestionsHub() {
                     {yearUnits.map((u) => (
                       <div key={u.id} className="rounded-lg border border-slate-200 bg-white p-2.5 space-y-1.5">
                         <div className="text-xs font-extrabold text-slate-900 leading-snug">{u.title}</div>
-                        <div className="text-[10px] font-semibold text-slate-500">
+                        <div className="text-xs font-semibold text-slate-500">
                           {u.term} · {u.softwareTool}
                         </div>
                         <button
                           type="button"
                           onClick={() => handlePrintUnpluggedBackup(u)}
-                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-[10px] font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
                         >
                           <WifiOff className="h-3 w-3" />
                           Print Unplugged Kit (A4)
@@ -452,9 +452,9 @@ export function SchemesAndQuestionsHub() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-3 text-xs">
-            <div className="font-display text-sm font-extrabold text-[#111827] flex items-center gap-1.5">
-              <Plus className="h-4 w-4 text-[#2554D4]" />
+          <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-3 text-xs">
+            <div className="font-display text-sm font-extrabold text-ink-primary flex items-center gap-1.5">
+              <Plus className="h-4 w-4 text-strand-systems" />
               Author Custom Question (Bloom’s &amp; Misconception Tagged)
             </div>
             <input
@@ -540,26 +540,26 @@ export function SchemesAndQuestionsHub() {
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded bg-[#EEF3FF] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#1A3DA0]">
+                      <span className="rounded bg-strand-systems-tint px-1.5 py-0.5 font-mono text-xs font-bold text-strand-systems-deep">
                         {q.bloomLevel}
                       </span>
                       {q.misconceptionTag && (
-                        <span className="rounded bg-[#FFF8EB] px-1.5 py-0.5 text-[10px] font-bold text-[#9A5D0A]">
+                        <span className="rounded bg-strand-data-tint px-1.5 py-0.5 text-xs font-bold text-strand-data-deep">
                           Tag: {q.misconceptionTag}
                         </span>
                       )}
                     </div>
                     <p className="mt-1 font-bold text-slate-900">{q.prompt}</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Options: {q.options.join(' | ')} (Answer: {String.fromCharCode(65 + q.correctIndex)})
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => dataService.toggleCustomTeacherQuestion(effectiveQbLesson.id, q.id)}
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold ${
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-extrabold ${
                       q.active
-                        ? 'border-[#0F8B6D]/40 bg-[#ECFBF6] text-[#0B6650]'
+                        ? 'border-strand-programming/40 bg-strand-programming-tint text-strand-programming-deep'
                         : 'border-slate-300 bg-slate-100 text-slate-500'
                     }`}
                   >
@@ -575,9 +575,9 @@ export function SchemesAndQuestionsHub() {
       {/* TAB 4: PRIVATE TEACHER SEND / EAL / GREATER DEPTH PATHWAYS */}
       {subTab === 'pathways' && (
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D98A16]/40 bg-[#FFF8EB] p-3 text-xs text-[#9A5D0A]">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-data/40 bg-strand-data-tint p-3 text-xs text-strand-data-deep">
             <span className="inline-flex items-center gap-1.5 font-semibold">
-              <ShieldCheck className="h-4 w-4 text-[#D98A16] shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-strand-data shrink-0" />
               Private Teacher Inclusion Flags (never displayed to pupils). Use these to track SEND scaffolds, EAL Arabic Glossary support, and Greater Depth stretch.
             </span>
             <PrismSelect
@@ -603,16 +603,16 @@ export function SchemesAndQuestionsHub() {
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-slate-900 truncate">{s.displayName}</div>
-                    <div className="font-mono text-[10px] text-slate-500">
+                    <div className="font-mono text-xs text-slate-500">
                       {s.className} · {s.yearGroup} · {s.code}
                     </div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     {(
                       [
-                        { key: 'send' as const, label: 'SEND', activeCls: 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]' },
-                        { key: 'eal' as const, label: 'EAL', activeCls: 'border-[#2554D4] bg-[#EEF3FF] text-[#1A3DA0]' },
-                        { key: 'greaterDepth' as const, label: 'GD', activeCls: 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650]' },
+                        { key: 'send' as const, label: 'SEND', activeCls: 'border-strand-media bg-strand-media-tint text-strand-media-deep' },
+                        { key: 'eal' as const, label: 'EAL', activeCls: 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep' },
+                        { key: 'greaterDepth' as const, label: 'GD', activeCls: 'border-strand-programming bg-strand-programming-tint text-strand-programming-deep' },
                       ] as const
                     ).map((f) => {
                       const on = Boolean(flags[f.key]);
@@ -626,7 +626,7 @@ export function SchemesAndQuestionsHub() {
                               [f.key]: !on,
                             })
                           }
-                          className={`inline-flex items-center gap-0.5 rounded-lg border px-2 py-1 text-[10px] font-extrabold transition-colors ${
+                          className={`inline-flex items-center gap-0.5 rounded-lg border px-2 py-1 text-xs font-extrabold transition-colors ${
                             on ? f.activeCls : 'border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
                           }`}
                         >

@@ -108,7 +108,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
     return (
       <section className="studio-card p-5 text-xs text-slate-700">
         <div className="flex items-center gap-2 font-extrabold text-slate-900">
-          <Shield className="h-4 w-4 text-[#2554D4]" />
+          <Shield className="h-4 w-4 text-strand-systems" />
           Admin Governance Restricted
         </div>
         <p className="mt-1">
@@ -262,7 +262,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-xl border border-red-300 bg-[#FFF1EE] px-4 py-2.5 text-xs font-bold text-[#B2361F]">
+        <div className="rounded-xl border border-red-300 bg-strand-media-tint px-4 py-2.5 text-xs font-bold text-strand-media-deep">
           {errorMsg}
         </div>
       )}
@@ -271,11 +271,11 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
-              <Crown className="h-3 w-3 text-[#D98A16]" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+              <Crown className="h-3 w-3 text-strand-data" />
               School Staff &amp; Admin Governance
             </span>
-            <h3 className="mt-1 font-display text-lg font-extrabold text-[#111827]">
+            <h3 className="mt-1 font-display text-lg font-extrabold text-ink-primary">
               Manage Computing Teachers, Class Assignments &amp; Co-Admins
             </h3>
             <p className="text-xs text-slate-600">
@@ -298,17 +298,17 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
             <div
               key={staff.id}
               className={`rounded-xl border p-3.5 space-y-2.5 ${
-                staff.active ? 'border-slate-200 bg-[#F7F6F2]' : 'border-slate-200 bg-slate-100 opacity-70'
+                staff.active ? 'border-slate-200 bg-canvas' : 'border-slate-200 bg-slate-100 opacity-70'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="font-display text-sm font-extrabold text-[#111827] truncate">
+                    <span className="font-display text-sm font-extrabold text-ink-primary truncate">
                       {staff.displayName}
                     </span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                      className={`rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
                         staff.role === 'super_admin'
                           ? 'bg-amber-100 text-amber-900 border border-amber-300'
                           : staff.role === 'admin'
@@ -325,8 +325,8 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                             : staff.role.toUpperCase()}
                     </span>
                   </div>
-                  <div className="text-[11px] text-slate-600 truncate">{staff.email}</div>
-                  <div className="mt-1 text-[11px] font-semibold text-slate-700">
+                  <div className="text-xs text-slate-600 truncate">{staff.email}</div>
+                  <div className="mt-1 text-xs font-semibold text-slate-700">
                     Classes:{' '}
                     {staff.role === 'super_admin' || staff.role === 'admin'
                       ? 'All KS2 Classes (Full School Access)'
@@ -346,7 +346,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                         dataService.setStaffAccountRole(staff.id, 'admin', actorName);
                         flashNotice(`Assigned Co-Admin privileges to ${staff.displayName}.`);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
                     >
                       <Crown className="h-3 w-3" />
                       Assign as Admin
@@ -358,7 +358,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                         dataService.setStaffAccountRole(staff.id, 'teacher', actorName);
                         flashNotice(`Changed ${staff.displayName} back to Class Teacher.`);
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100"
                     >
                       <UserCheck className="h-3 w-3" />
                       Set as Class Teacher
@@ -373,7 +373,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                         `${staff.active ? 'Paused' : 'Restored'} access for ${staff.displayName}.`
                       );
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   >
                     <UserX className="h-3 w-3" />
                     {staff.active ? 'Disable Account' : 'Reactivate'}
@@ -452,7 +452,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
 
           {roleInput === 'teacher' && (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-700">
+              <div className="text-xs font-bold text-slate-700">
                 Assign Classes Managed by This Teacher:
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -465,7 +465,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       onClick={() => toggleClassPick(cls)}
                       className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                         picked
-                          ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                          ? 'border-strand-systems bg-strand-systems text-white'
                           : 'border-slate-300 bg-white text-slate-700 hover:bg-blue-50'
                       }`}
                     >
@@ -492,7 +492,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
-                <Moon className="h-4 w-4 text-[#D98A16]" />
+                <Moon className="h-4 w-4 text-strand-data" />
                 School-Wide Ramadan Timetable Control
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -516,8 +516,8 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                 bellSchedule.forceRamadanMode
-                  ? 'bg-[#D98A16] text-white shadow-xs'
-                  : 'border border-slate-300 bg-[#F7F6F2] text-slate-800 hover:bg-amber-50'
+                  ? 'bg-strand-data text-white shadow-xs'
+                  : 'border border-slate-300 bg-canvas text-slate-800 hover:bg-amber-50'
               }`}
             >
               {bellSchedule.forceRamadanMode ? 'Ramadan Mode: FORCED ON' : 'Force Ramadan Mode: OFF'}
@@ -560,7 +560,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
 
         <section className="studio-card p-5 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B6650]">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-strand-programming-deep">
               <FolderCog className="h-4 w-4" />
               Dedicated Google Drive Archive &amp; Backup
             </div>
@@ -568,7 +568,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
               href={DEDICATED_GOOGLE_DRIVE_ROOT_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
             >
               <ExternalLink className="h-3 w-3" />
               Open Google Drive Archive
@@ -591,7 +591,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   setBackingUp(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#0B6650] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-strand-programming px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-60"
             >
               <CloudUpload className="h-3.5 w-3.5" />
               {backingUp ? 'Backing Up to Drive…' : 'Backup Whole Website to Google Drive'}
@@ -618,7 +618,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
             </button>
           </div>
           {driveStatus?.serviceAccountEmail && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] text-emerald-950 flex items-center justify-between gap-2">
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-950 flex items-center justify-between gap-2">
               <div className="truncate">
                 <strong>Linked Service Account: </strong>
                 <span className="font-mono">{driveStatus.serviceAccountEmail}</span>
@@ -630,7 +630,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   setCopiedSa(true);
                   window.setTimeout(() => setCopiedSa(false), 2000);
                 }}
-                className="inline-flex items-center gap-1 rounded-md bg-white border border-emerald-300 px-2 py-1 text-[10px] font-bold text-emerald-900 shrink-0"
+                className="inline-flex items-center gap-1 rounded-md bg-white border border-emerald-300 px-2 py-1 text-xs font-bold text-emerald-900 shrink-0"
               >
                 {copiedSa ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                 {copiedSa ? 'Copied' : 'Copy'}
@@ -644,8 +644,8 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
       <section className="studio-card p-5 space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div>
-            <h4 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-[#2554D4]" />
+            <h4 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-strand-systems" />
               Admin Academic Calendar Editor (Terms 1–3)
             </h4>
             <p className="text-xs text-slate-600">
@@ -660,8 +660,8 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                 onClick={() => setSelectedTermFilter(t)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
                   selectedTermFilter === t
-                    ? 'bg-[#2554D4] text-white'
-                    : 'bg-[#F7F6F2] text-slate-700 hover:bg-blue-50'
+                    ? 'bg-strand-systems text-white'
+                    : 'bg-canvas text-slate-700 hover:bg-blue-50'
                 }`}
               >
                 {t}
@@ -704,18 +704,18 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                 {!isEditing ? (
                   <>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-extrabold text-[#111827]">{effectiveLabel}</span>
+                      <span className="font-extrabold text-ink-primary">{effectiveLabel}</span>
                       <button
                         type="button"
                         onClick={() => openWeekEditor(w)}
-                        className="text-[11px] font-bold text-[#2554D4] hover:underline"
+                        className="text-xs font-bold text-strand-systems hover:underline"
                       >
                         Edit Week
                       </button>
                     </div>
-                    <div className="font-mono text-[11px] text-slate-600">{effectiveRange}</div>
+                    <div className="font-mono text-xs text-slate-600">{effectiveRange}</div>
                     {effectiveEvent && (
-                      <div className="text-[11px] font-semibold text-slate-700">{effectiveEvent}</div>
+                      <div className="text-xs font-semibold text-slate-700">{effectiveEvent}</div>
                     )}
                   </>
                 ) : (
@@ -731,13 +731,13 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                         type="date"
                         value={weekDraft.startDate}
                         onChange={(e) => setWeekDraft((d) => ({ ...d, startDate: e.target.value }))}
-                        className="studio-input py-1 px-1.5 text-[11px]"
+                        className="studio-input py-1 px-1.5 text-xs"
                       />
                       <input
                         type="date"
                         value={weekDraft.endDate}
                         onChange={(e) => setWeekDraft((d) => ({ ...d, endDate: e.target.value }))}
-                        className="studio-input py-1 px-1.5 text-[11px]"
+                        className="studio-input py-1 px-1.5 text-xs"
                       />
                     </div>
                     <input
@@ -745,9 +745,9 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       value={weekDraft.specialEvent}
                       onChange={(e) => setWeekDraft((d) => ({ ...d, specialEvent: e.target.value }))}
                       placeholder="Special event or note"
-                      className="studio-input w-full py-1 px-2 text-[11px]"
+                      className="studio-input w-full py-1 px-2 text-xs"
                     />
-                    <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
                       <input
                         type="checkbox"
                         checked={weekDraft.isHoliday}
@@ -759,14 +759,14 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       <button
                         type="button"
                         onClick={() => setEditingWeekId(null)}
-                        className="rounded-lg border border-slate-300 px-2 py-1 text-[11px] font-bold"
+                        className="rounded-lg border border-slate-300 px-2 py-1 text-xs font-bold"
                       >
                         Cancel
                       </button>
                       <button
                         type="button"
                         onClick={handleSaveWeekOverride}
-                        className="rounded-lg bg-[#2554D4] px-2.5 py-1 text-[11px] font-bold text-white"
+                        className="rounded-lg bg-strand-systems px-2.5 py-1 text-xs font-bold text-white"
                       >
                         Save
                       </button>
@@ -782,8 +782,8 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
       {/* 4. GOOGLE DRIVE SAVED FILES LEDGER */}
       <section className="studio-card p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h4 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-            <CloudUpload className="h-4 w-4 text-[#0F8B6D]" />
+          <h4 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+            <CloudUpload className="h-4 w-4 text-strand-programming" />
             Saved Files &amp; Google Drive Sync History ({driveFiles.length})
           </h4>
         </div>
@@ -797,7 +797,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
               <div key={f.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="font-bold text-slate-900 truncate">{f.fileName}</div>
-                  <div className="text-[11px] text-slate-500">
+                  <div className="text-xs text-slate-500">
                     {f.category.toUpperCase()} · Saved by {f.savedBy} ·{' '}
                     {new Date(f.savedAt).toLocaleString('en-GB', {
                       day: '2-digit',
@@ -808,7 +808,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900 uppercase">
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-900 uppercase">
                     {f.driveTarget === 'both'
                       ? 'School + My Drive'
                       : f.driveTarget === 'school'
@@ -822,7 +822,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       href={f.schoolDriveLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#2554D4] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-strand-systems hover:underline"
                     >
                       School <ExternalLink className="h-3 w-3" />
                     </a>
@@ -832,7 +832,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       href={f.personalDriveLink}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0F8B6D] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-strand-programming hover:underline"
                     >
                       My Drive <ExternalLink className="h-3 w-3" />
                     </a>

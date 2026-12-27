@@ -110,14 +110,14 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
             <ClipboardCheck className="h-4 w-4" />
             <span>In-App Online Assessment Runner (Auto-Graded)</span>
           </div>
-          <h2 className="mt-0.5 font-display text-lg font-extrabold text-[#111827]">
+          <h2 className="mt-0.5 font-display text-lg font-extrabold text-ink-primary">
             Publish Timed Baseline &amp; End-of-Unit Online Assessments
           </h2>
-          <p className="text-xs text-[#475467]">
+          <p className="text-xs text-ink-secondary">
             Pupils complete timed checks directly in MyComputing. End-of-Unit scores feed straight into the 25-mark term gradebook and calculate Baseline → End-of-Unit Progress Delta automatically.
           </p>
         </div>
@@ -133,9 +133,9 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
       )}
 
       {/* Quick Publisher Controls */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 rounded-2xl border border-slate-200 bg-[#F7F6F2]/75 p-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 rounded-2xl border border-slate-200 bg-canvas/75 p-4">
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Year Group</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Year Group</label>
           <PrismSelect
             value={yearGroup}
             onChange={(e) => {
@@ -152,7 +152,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
           </PrismSelect>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Term</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Term</label>
           <PrismSelect
             value={term}
             onChange={(e) => setTerm(e.target.value as TermId)}
@@ -166,7 +166,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
           </PrismSelect>
         </div>
         <div className="sm:col-span-2">
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Unit</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Unit</label>
           <PrismSelect
             value={effectiveUnitId}
             onChange={(e) => setUnitId(e.target.value)}
@@ -180,7 +180,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
           </PrismSelect>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Assessment Type</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Assessment Type</label>
           <PrismSelect
             value={examKind}
             onChange={(e) => setExamKind(e.target.value as 'baseline' | 'end-of-unit')}
@@ -191,7 +191,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
           </PrismSelect>
         </div>
         <div>
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Target Class</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Target Class</label>
           <PrismSelect
             value={className}
             onChange={(e) => setClassName(e.target.value)}
@@ -208,7 +208,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
 
         <div className="sm:col-span-2 lg:col-span-6 flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-            <Clock className="h-4 w-4 text-[#2554D4]" />
+            <Clock className="h-4 w-4 text-strand-systems" />
             <span>Time limit:</span>
             {[10, 15, 20, 30].map((mins) => (
               <button
@@ -217,7 +217,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
                 onClick={() => setTimeLimitMinutes(mins)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-extrabold tabular-nums ${
                   timeLimitMinutes === mins
-                    ? 'bg-[#2554D4] text-white'
+                    ? 'bg-strand-systems text-white'
                     : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
@@ -229,7 +229,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
           <button
             type="button"
             onClick={handlePublishAutoExam}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#2554D4] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
+            className="inline-flex items-center gap-2 rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
           >
             <Plus className="h-4 w-4" />
             <span>Publish Online Assessment</span>
@@ -254,7 +254,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                        className={`rounded-md px-1.5 py-0.5 text-xs font-extrabold uppercase ${
                           ex.examKind === 'baseline'
                             ? 'bg-amber-50 text-amber-900 border border-amber-200'
                             : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
@@ -262,11 +262,11 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
                       >
                         {ex.examKind}
                       </span>
-                      <span className="font-display text-xs font-extrabold text-[#111827] truncate">
+                      <span className="font-display text-xs font-extrabold text-ink-primary truncate">
                         {ex.title}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                    <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
                       {ex.className ? `Class ${ex.className}` : ex.yearGroup} · {ex.questions.length} Qs ·{' '}
                       {ex.timeLimitMinutes}m · {count} completed
                     </p>
@@ -292,7 +292,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
 
       {/* Baseline -> End-of-Unit Progress Delta Table */}
       <div className="space-y-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#0B6650]">
+        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
           <TrendingUp className="h-4 w-4" />
           <span>Baseline → End-of-Unit Progress Delta ({progressDeltas.length} pupils)</span>
         </div>
@@ -303,7 +303,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F6F2] text-[11px] font-extrabold uppercase text-slate-600">
+              <thead className="bg-canvas text-xs font-extrabold uppercase text-slate-600">
                 <tr>
                   <th className="px-3 py-2">Pupil</th>
                   <th className="px-3 py-2">Class</th>
@@ -316,19 +316,19 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
               <tbody className="divide-y divide-slate-100 bg-white tabular-nums">
                 {progressDeltas.map((row) => (
                   <tr key={row.studentCode}>
-                    <td className="px-3 py-2 font-bold text-[#111827]">{row.studentName}</td>
+                    <td className="px-3 py-2 font-bold text-ink-primary">{row.studentName}</td>
                     <td className="px-3 py-2 text-slate-600">{row.className}</td>
                     <td className="px-3 py-2 font-mono font-bold text-slate-700">
                       {row.baselinePct !== null ? `${row.baselinePct}%` : '—'}
                     </td>
-                    <td className="px-3 py-2 font-mono font-bold text-[#1A3DA0]">
+                    <td className="px-3 py-2 font-mono font-bold text-strand-systems-deep">
                       {row.endOfUnitPct !== null ? `${row.endOfUnitPct}%` : '—'}
                     </td>
                     <td className="px-3 py-2 font-mono font-extrabold">
                       {row.deltaPct !== null ? (
                         <span
                           className={
-                            row.deltaPct >= 0 ? 'text-[#0B6650]' : 'text-[#B2361F]'
+                            row.deltaPct >= 0 ? 'text-strand-programming-deep' : 'text-strand-media-deep'
                           }
                         >
                           {row.deltaPct >= 0 ? `+${row.deltaPct}%` : `${row.deltaPct}%`}
@@ -337,7 +337,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
                         '—'
                       )}
                     </td>
-                    <td className="px-3 py-2 font-mono font-extrabold text-[#111827]">
+                    <td className="px-3 py-2 font-mono font-extrabold text-ink-primary">
                       {row.termMarkOutOf25 !== null ? `${row.termMarkOutOf25}/25` : '—'}
                     </td>
                   </tr>

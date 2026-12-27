@@ -161,25 +161,25 @@ function StrandRagTooltip({ active, payload, metricMode, snapshotMode }: CustomT
               {row.strand}
             </span>
           </div>
-          <p className="mt-0.5 text-[11px] text-slate-500">{row.sublabel}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{row.sublabel}</p>
         </div>
-        <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500 tabular-nums">
+        <span className="shrink-0 font-mono text-xs font-semibold text-slate-500 tabular-nums">
           {row.totalRatings} rating{row.totalRatings === 1 ? '' : 's'}
         </span>
       </div>
 
       {row.totalRatings === 0 ? (
-        <p className="mt-2.5 text-[11px] text-slate-500">
+        <p className="mt-2.5 text-xs text-slate-500">
           No ratings recorded for this strand in the selected filter.
         </p>
       ) : (
         <div className="mt-2.5 space-y-1.5 tabular-nums">
           <div className="flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#0F8B6D]" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-programming" aria-hidden="true" />
               Green (Got it!)
             </span>
-            <span className="font-mono font-bold text-[#0B6650]">
+            <span className="font-mono font-bold text-strand-programming-deep">
               {metricMode === 'percent'
                 ? `${row.greenPct}% (${row.greenCount})`
                 : `${row.greenCount} (${row.greenPct}%)`}
@@ -188,10 +188,10 @@ function StrandRagTooltip({ active, payload, metricMode, snapshotMode }: CustomT
 
           <div className="flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#D98A16]" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-data" aria-hidden="true" />
               Amber (Getting there)
             </span>
-            <span className="font-mono font-bold text-[#9A5D0A]">
+            <span className="font-mono font-bold text-strand-data-deep">
               {metricMode === 'percent'
                 ? `${row.amberPct}% (${row.amberCount})`
                 : `${row.amberCount} (${row.amberPct}%)`}
@@ -200,10 +200,10 @@ function StrandRagTooltip({ active, payload, metricMode, snapshotMode }: CustomT
 
           <div className="flex items-center justify-between gap-4">
             <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#E04E32]" aria-hidden="true" />
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-media" aria-hidden="true" />
               Red (Need help)
             </span>
-            <span className="font-mono font-bold text-[#B2361F]">
+            <span className="font-mono font-bold text-strand-media-deep">
               {metricMode === 'percent'
                 ? `${row.redPct}% (${row.redCount})`
                 : `${row.redCount} (${row.redPct}%)`}
@@ -212,13 +212,13 @@ function StrandRagTooltip({ active, payload, metricMode, snapshotMode }: CustomT
         </div>
       )}
 
-      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-2 text-[11px] text-slate-500 tabular-nums">
+      <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-2 text-xs text-slate-500 tabular-nums">
         <span>
           {row.pupilsRated} pupil{row.pupilsRated === 1 ? '' : 's'} · {row.unitCount} unit
           {row.unitCount === 1 ? '' : 's'}
         </span>
         {snapshotMode === 'current' && row.totalRatings > 0 && (
-          <span className="font-semibold text-[#9A5D0A]">{row.verifiedGreenCount} Verified</span>
+          <span className="font-semibold text-strand-data-deep">{row.verifiedGreenCount} Verified</span>
         )}
       </div>
     </div>
@@ -424,7 +424,7 @@ export function StrandRagBreakdownChart({
       {/* Header & Interactive Controls */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#2554D4]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-strand-systems">
             <Layers className="h-4 w-4 shrink-0" />
             <span>National Curriculum Strand Insights · {scopeLabel}</span>
           </div>
@@ -445,8 +445,8 @@ export function StrandRagBreakdownChart({
                 onClick={() => setScopeMode('filtered')}
                 className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                   scopeMode === 'filtered'
-                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                    : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                    ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint'
                 }`}
               >
                 Current Filter
@@ -456,8 +456,8 @@ export function StrandRagBreakdownChart({
                 onClick={() => setScopeMode('all')}
                 className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                   scopeMode === 'all'
-                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                    : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                    ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint'
                 }`}
               >
                 All KS2
@@ -472,8 +472,8 @@ export function StrandRagBreakdownChart({
               onClick={() => setSnapshotMode('current')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 snapshotMode === 'current'
-                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint'
               }`}
             >
               Current RAG
@@ -483,8 +483,8 @@ export function StrandRagBreakdownChart({
               onClick={() => setSnapshotMode('initial')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 snapshotMode === 'initial'
-                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint'
               }`}
             >
               Initial RAG
@@ -498,8 +498,8 @@ export function StrandRagBreakdownChart({
               onClick={() => setMetricMode('percent')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 metricMode === 'percent'
-                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint'
               }`}
             >
               % Share
@@ -509,8 +509,8 @@ export function StrandRagBreakdownChart({
               onClick={() => setMetricMode('count')}
               className={`rounded-lg border px-2.5 py-1 font-bold transition-colors whitespace-nowrap ${
                 metricMode === 'count'
-                  ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint'
               }`}
             >
               Ratings Count
@@ -549,7 +549,7 @@ export function StrandRagBreakdownChart({
 
       {/* Recharts Horizontal Stacked Bar Chart */}
       {strandStats.totalRatings === 0 ? (
-        <div className="house-placeholder-empty px-6 py-10 text-center text-sm font-medium text-[#475467] space-y-3">
+        <div className="house-placeholder-empty px-6 py-10 text-center text-sm font-medium text-ink-secondary space-y-3">
           <p>
             No RAG self-assessments recorded for <strong>{scopeLabel}</strong> yet.
           </p>
@@ -557,7 +557,7 @@ export function StrandRagBreakdownChart({
             <button
               type="button"
               onClick={() => setScopeMode('all')}
-              className="inline-flex items-center rounded-xl border border-[#2554D4]/40 bg-white px-3.5 py-1.5 text-xs font-bold text-[#1A3DA0] hover:bg-[#EEF3FF] transition-colors"
+              className="inline-flex items-center rounded-xl border border-strand-systems/40 bg-white px-3.5 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint transition-colors"
             >
               Show All KS2 · All Terms
             </button>
@@ -646,17 +646,17 @@ export function StrandRagBreakdownChart({
                 <div className="font-display text-xs font-extrabold text-slate-900 leading-snug">
                   {row.shortLabel}
                 </div>
-                <div className="mt-0.5 text-[11px] text-slate-500">
+                <div className="mt-0.5 text-xs text-slate-500">
                   {row.unitCount} unit{row.unitCount === 1 ? '' : 's'}
                 </div>
               </div>
-              <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500">
+              <span className="shrink-0 font-mono text-xs font-semibold text-slate-500">
                 {row.totalRatings} rated
               </span>
             </div>
 
             {row.totalRatings === 0 ? (
-              <div className="mt-2.5 text-[11px] text-slate-400">
+              <div className="mt-2.5 text-xs text-slate-400">
                 Not yet assessed in {effectiveTerm}
               </div>
             ) : (
@@ -668,29 +668,29 @@ export function StrandRagBreakdownChart({
                 >
                   {row.greenPct > 0 && (
                     <span
-                      className="h-full bg-[#0F8B6D]"
+                      className="h-full bg-strand-programming"
                       style={{ width: `${row.greenPct}%` }}
                     />
                   )}
                   {row.amberPct > 0 && (
                     <span
-                      className="h-full bg-[#D98A16]"
+                      className="h-full bg-strand-data"
                       style={{ width: `${row.amberPct}%` }}
                     />
                   )}
                   {row.redPct > 0 && (
-                    <span className="h-full bg-[#E04E32]" style={{ width: `${row.redPct}%` }} />
+                    <span className="h-full bg-strand-media" style={{ width: `${row.redPct}%` }} />
                   )}
                 </div>
 
-                <div className="mt-2 flex items-center justify-between gap-2 font-mono text-[11px] font-semibold">
+                <div className="mt-2 flex items-center justify-between gap-2 font-mono text-xs font-semibold">
                   <div className="flex items-center gap-2">
-                    <span className="text-[#0B6650]">{row.greenPct}%G</span>
-                    <span className="text-[#9A5D0A]">{row.amberPct}%A</span>
-                    <span className="text-[#B2361F]">{row.redPct}%R</span>
+                    <span className="text-strand-programming-deep">{row.greenPct}%G</span>
+                    <span className="text-strand-data-deep">{row.amberPct}%A</span>
+                    <span className="text-strand-media-deep">{row.redPct}%R</span>
                   </div>
                   {snapshotMode === 'current' && row.verifiedGreenCount > 0 && (
-                    <span className="text-[10px] font-bold text-[#9A5D0A]">
+                    <span className="text-xs font-bold text-strand-data-deep">
                       {row.verifiedGreenCount}✓
                     </span>
                   )}

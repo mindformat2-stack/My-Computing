@@ -34,7 +34,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       realToolName: 'BBC micro:bit v2 (MakeCode)',
       headerBg: 'bg-slate-900',
       headerText: 'text-white',
-      accentDot: 'bg-[#E04E32]',
+      accentDot: 'bg-strand-media',
       calloutBadge: 'Hardware PCB · 5×5 Red LEDs · Gold Pins 0, 1, 2, 3V, GND',
       diagramKind: 'microbit',
       labelledParts: [
@@ -104,7 +104,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       id: 'cad',
       chromeLabel: '3D CAD Workplane · Isometric Millimetre Grid',
       realToolName: 'Tinkercad-Style 3D Modelling Studio',
-      headerBg: 'bg-[#1A3DA0]',
+      headerBg: 'bg-strand-systems-deep',
       headerText: 'text-blue-50',
       accentDot: 'bg-blue-300',
       calloutBadge: 'Workplane (mm) · Solid & Hole Primitives · Group / Align',
@@ -140,7 +140,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       id: 'datalogger',
       chromeLabel: 'Handheld Digital Data Logger · Live Sensor Pod',
       realToolName: 'KS2 Science & Computing Data Logger',
-      headerBg: 'bg-[#0B6650]',
+      headerBg: 'bg-strand-programming-deep',
       headerText: 'text-emerald-50',
       accentDot: 'bg-emerald-300',
       calloutBadge: 'Light (lux) · Sound (dB) · Temperature (°C) · Timed Logging',
@@ -158,7 +158,7 @@ function resolveSimulatorTheme(unit: Unit): SimulatorVisualTheme {
       id: 'scratch',
       chromeLabel: 'Visual Block Programming Studio · Script & Stage',
       realToolName: unit.softwareTool || 'Scratch 3.0 / Logo Environment',
-      headerBg: 'bg-[#1A3DA0]',
+      headerBg: 'bg-strand-systems-deep',
       headerText: 'text-blue-50',
       accentDot: 'bg-amber-400',
       calloutBadge: 'Events · Motion · Control Loops · Variables · Live Stage',
@@ -310,14 +310,14 @@ export function RealWorldSimulatorFrame({ unit, children }: RealWorldSimulatorFr
             <div className="font-display text-xs sm:text-sm font-extrabold truncate">
               {theme.chromeLabel}
             </div>
-            <div className="font-mono text-[10px] opacity-80 truncate">{theme.calloutBadge}</div>
+            <div className="font-mono text-xs opacity-80 truncate">{theme.calloutBadge}</div>
           </div>
         </div>
 
         <button
           type="button"
           onClick={() => setShowGuide((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[11px] font-bold text-white transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1 text-xs font-bold text-white transition-colors whitespace-nowrap"
         >
           {showGuide ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
           {showGuide ? 'Hide Real-World Guide' : 'Real-World Parts & Aid'}
@@ -326,10 +326,10 @@ export function RealWorldSimulatorFrame({ unit, children }: RealWorldSimulatorFr
 
       {/* Collapsible Real-World Hardware / Interface Reference Diagram & Labelled Parts */}
       {showGuide && (
-        <div className="border-b border-slate-200 bg-[#F7F6F2] p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div className="border-b border-slate-200 bg-canvas p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-5 flex flex-col items-center gap-1.5">
             <RealWorldReferenceDiagram kind={theme.diagramKind} />
-            <span className="font-mono text-[10px] font-bold text-slate-500">
+            <span className="font-mono text-xs font-bold text-slate-500">
               Real-World Reference: {theme.realToolName}
             </span>
           </div>
@@ -344,8 +344,8 @@ export function RealWorldSimulatorFrame({ unit, children }: RealWorldSimulatorFr
                   key={item.part}
                   className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-0.5"
                 >
-                  <div className="font-extrabold text-[#111827]">{item.part}</div>
-                  <p className="text-[11px] text-slate-600 leading-snug">{item.role}</p>
+                  <div className="font-extrabold text-ink-primary">{item.part}</div>
+                  <p className="text-xs text-slate-600 leading-snug">{item.role}</p>
                 </div>
               ))}
             </div>

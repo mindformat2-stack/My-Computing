@@ -128,17 +128,17 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
   };
 
   return (
-    <section className="studio-card border-2 border-[#2554D4]/25 bg-white p-5 space-y-4">
+    <section className="studio-card border-2 border-strand-systems/25 bg-white p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-strand-systems text-white">
             <ShieldCheck className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               BSO / Ofsted Inclusion &amp; Cohort Disaggregation ({yearFilter})
             </h2>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Live practical attainment broken down by SEND, EAL, and Greater Depth support flags from pupil profiles.
             </p>
           </div>
@@ -156,7 +156,7 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
-            <tr className="border-b-2 border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
+            <tr className="border-b-2 border-slate-200 text-xs uppercase tracking-wide text-slate-500">
               <th className="py-2 pr-3 font-extrabold">Cohort Group</th>
               <th className="py-2 px-3 font-extrabold">Pupils</th>
               <th className="py-2 px-3 font-extrabold">Avg Practical (/25)</th>
@@ -168,11 +168,11 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
             {cohorts.map((c) => (
               <tr key={c.label} className="hover:bg-slate-50/80">
                 <td className="py-2.5 pr-3 font-bold text-slate-900 flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+                  <Users className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                   {c.label}
                 </td>
                 <td className="py-2.5 px-3 font-mono font-bold text-slate-700">{c.count}</td>
-                <td className="py-2.5 px-3 font-mono font-bold text-[#2554D4]">
+                <td className="py-2.5 px-3 font-mono font-bold text-strand-systems">
                   {c.count > 0 ? `${c.avgMark25} / 25` : '—'}
                 </td>
                 <td className="py-2.5 px-3">
@@ -191,7 +191,7 @@ export function BsoDeepDivePanel({ db, yearFilter }: BsoDeepDivePanelProps) {
         </table>
       </div>
 
-      <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+      <p className="text-xs text-slate-500 flex items-center gap-1.5">
         <FileCheck2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
         Tip: Tag pupils as SEND, EAL, or Greater Depth inside any Pupil Profile card to populate live cohort gap analysis automatically.
       </p>

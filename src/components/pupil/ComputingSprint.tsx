@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 
 interface ComputingSprintProps {
@@ -38,9 +39,10 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
   const [bestRunStreak, setBestRunStreak] = useState(0);
   const [flash, setFlash] = useState<'correct' | 'wrong' | null>(null);
 
-  // Build quick-fire sprint pool from the unit's Word Wall + Quiz questions
+  // Build quick-fire sprint pool from the unit's Word Wall + Shuffled Quiz questions
   const questionPool = useMemo<SprintItem[]>(() => {
     const items: SprintItem[] = [];
+    let lastCorrectSlot: number | undefined;
 
     // 1. Word Wall vocabulary questions
     if (unit.wordWall.length >= 3) {
@@ -48,24 +50,27 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
         const distractors = shuffle(
           unit.wordWall.filter((_, i) => i !== idx).map((w) => w.term)
         ).slice(0, 3);
-        const options = shuffle([entry.term, ...distractors]);
+        const shuf = shuffleQuestionOptions([entry.term, ...distractors], 0, lastCorrectSlot);
+        lastCorrectSlot = shuf.correctIndex;
         items.push({
           id: `ww-${idx}`,
           prompt: `Which computing term means: “${entry.definition}”`,
-          options,
-          correctIndex: options.indexOf(entry.term),
+          options: shuf.options,
+          correctIndex: shuf.correctIndex,
         });
       });
     }
 
-    // 2. Unit quiz questions
+    // 2. Unit quiz questions (always shuffled to prevent Option-A bias)
     unitLessons.forEach((l) => {
       l.gameData.filter(isQuizQuestion).forEach((q) => {
+        const shuf = shuffleQuestionOptions(q.options, q.correctIndex, lastCorrectSlot);
+        lastCorrectSlot = shuf.correctIndex;
         items.push({
           id: `lq-${q.id}`,
           prompt: q.prompt,
-          options: q.options,
-          correctIndex: q.correctIndex,
+          options: shuf.options,
+          correctIndex: shuf.correctIndex,
         });
       });
     });
@@ -158,7 +163,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
             <Flame className="h-5 w-5" />
           </div>
           <div>
-            <div className="text-xs font-semibold text-[#1A3DA0]">
+            <div className="text-xs font-semibold text-strand-systems-deep">
               Step 3 · Optional Fluency Bonus (Does not change your lesson score)
             </div>
             <h3 className="font-display text-base font-bold text-slate-900">
@@ -171,7 +176,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
           <div className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 px-3.5 py-1.5 text-xs tabular-nums">
             <span className="text-slate-500">
               Personal Best:{' '}
-              <strong className="font-mono text-[#1A3DA0]">{personalBest.bestSprintScore} pts</strong>
+              <strong className="font-mono text-strand-systems-deep">{personalBest.bestSprintScore} pts</strong>
             </span>
             <span className="text-slate-300">·</span>
             <span className="text-slate-500">
@@ -215,12 +220,12 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                       key={entry.id}
                       className={`flex items-center justify-between rounded-lg px-3 py-1.5 text-xs ${
                         entry.studentCode === student.code
-                          ? 'bg-[#EEF3FF] border border-blue-200 font-semibold text-[#1A3DA0]'
+                          ? 'bg-strand-systems-tint border border-blue-200 font-semibold text-strand-systems-deep'
                           : 'bg-white border border-slate-200/80 text-slate-700'
                       }`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] font-bold text-slate-400">
+                        <span className="font-mono text-xs font-bold text-slate-400">
                           #{idx + 1}
                         </span>
                         <span>{entry.displayName}</span>
@@ -262,7 +267,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                 flash === 'correct'
                   ? 'border-emerald-400 bg-emerald-50'
                   : flash === 'wrong'
-                    ? 'border-red-300 bg-[#FFF1EE]'
+                    ? 'border-red-300 bg-strand-media-tint'
                     : 'border-slate-200 bg-white'
               }`}
             >
@@ -277,7 +282,7 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
                   key={`${activeItem.id}-${idx}`}
                   type="button"
                   onClick={() => handleAnswer(idx)}
-                  className="rounded-xl border-2 border-slate-400 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-900 shadow-xs hover:border-[#1A3DA0] hover:bg-[#EEF3FF] active:scale-[0.98] transition-all"
+                  className="rounded-xl border-2 border-slate-400 bg-slate-50 px-4 py-3 text-left text-sm font-bold text-slate-900 shadow-xs hover:border-strand-systems-deep hover:bg-strand-systems-tint active:scale-[0.98] transition-all"
                 >
                   {opt}
                 </button>

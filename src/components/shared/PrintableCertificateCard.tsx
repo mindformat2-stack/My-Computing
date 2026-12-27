@@ -58,40 +58,40 @@ export function PrintableCertificateCard({
       data-cert-band={spec.attainmentBand || ''}
       data-cert-ref={spec.certificateRef || ''}
       data-cert-metrics={hasMetrics ? JSON.stringify(spec.progressMetrics) : ''}
-      className={`print-certificate-page relative overflow-hidden rounded-2xl border-2 border-[#1A3DA0]/25 bg-[#F7F6F2] text-[#111827] shadow-sm ${
+      className={`print-certificate-page hs-doc-header hs-doc-footer relative overflow-hidden rounded-2xl border-2 border-strand-systems-deep/25 bg-canvas text-ink-primary shadow-sm ${
         compactPreview ? 'p-3 sm:p-4' : 'p-4 sm:p-6'
       }`}
     >
       {/* Pure White Formal Diploma Sheet with Deep Cobalt Navy Outer Frame */}
-      <div className="relative overflow-hidden rounded-lg border-[3px] border-[#1A3DA0] bg-white shadow-xs">
+      <div className="relative overflow-hidden rounded-lg border-[3px] border-strand-systems-deep bg-white shadow-xs">
         {/* Full-Width Four-Strand Crown Ribbon */}
         <div className="grid grid-cols-4 h-2 w-full" aria-hidden="true">
-          <span className="bg-[#2554D4]" />
-          <span className="bg-[#E04E32]" />
-          <span className="bg-[#0F8B6D]" />
-          <span className="bg-[#D98A16]" />
+          <span className="bg-strand-systems" />
+          <span className="bg-strand-media" />
+          <span className="bg-strand-programming" />
+          <span className="bg-strand-data" />
         </div>
 
         {/* Double Formal Gold Inner Border Frame */}
         <div className={compactPreview ? 'p-3 sm:p-5' : 'p-4 sm:p-6'}>
-          <div className="relative border-2 border-[#D98A16]/85 p-1.5">
+          <div className="relative border-2 border-strand-data/85 p-1.5">
             <div className="relative border border-slate-300/80 bg-white px-5 py-6 sm:px-9 sm:py-7">
               {/* Four-Strand Formal Corner Ornaments */}
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1.5 left-1.5 h-5 w-5 border-t-[3px] border-l-[3px] border-[#2554D4]"
+                className="pointer-events-none absolute top-1.5 left-1.5 h-5 w-5 border-t-[3px] border-l-[3px] border-strand-systems"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-1.5 right-1.5 h-5 w-5 border-t-[3px] border-r-[3px] border-[#E04E32]"
+                className="pointer-events-none absolute top-1.5 right-1.5 h-5 w-5 border-t-[3px] border-r-[3px] border-strand-media"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-1.5 left-1.5 h-5 w-5 border-b-[3px] border-l-[3px] border-[#0F8B6D]"
+                className="pointer-events-none absolute bottom-1.5 left-1.5 h-5 w-5 border-b-[3px] border-l-[3px] border-strand-programming"
               />
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute right-1.5 bottom-1.5 h-5 w-5 border-r-[3px] border-b-[3px] border-[#D98A16]"
+                className="pointer-events-none absolute right-1.5 bottom-1.5 h-5 w-5 border-r-[3px] border-b-[3px] border-strand-data"
               />
 
               {/* Top Register: MyComputing Emblem | Centred Official Crest | Cohort & Year */}
@@ -99,10 +99,10 @@ export function PrintableCertificateCard({
                 <div className="flex items-center justify-center gap-2.5 sm:justify-start min-w-0">
                   <LogicPrismLogo size="sm" />
                   <div className="min-w-0 text-left">
-                    <span className="block font-display text-sm font-extrabold tracking-tight text-[#111827]">
+                    <span className="block font-display text-sm font-extrabold tracking-tight text-ink-primary">
                       {SCHOOL_INFO.platformName}
                     </span>
-                    <span className="block font-mono text-[9.5px] font-bold tracking-wider text-[#475467] uppercase">
+                    <span className="block font-mono text-xs font-bold tracking-wider text-ink-secondary uppercase">
                       Think · Code · Create
                     </span>
                   </div>
@@ -110,7 +110,7 @@ export function PrintableCertificateCard({
 
                 {/* Centred Official School Crest */}
                 <div className="flex items-center justify-center gap-3">
-                  <span className="hidden h-px flex-1 bg-[#D98A16]/70 sm:block" aria-hidden="true" />
+                  <span className="hidden h-px flex-1 bg-strand-data/70 sm:block" aria-hidden="true" />
                   <div className="flex h-16 w-16 shrink-0 items-center justify-center">
                     {!sealFailed ? (
                       <img
@@ -120,18 +120,18 @@ export function PrintableCertificateCard({
                         className="h-full w-full object-contain drop-shadow-[0_2px_4px_rgba(17,24,39,0.12)]"
                       />
                     ) : (
-                      <Award className="h-10 w-10 text-[#D98A16]" />
+                      <Award className="h-10 w-10 text-strand-data" />
                     )}
                   </div>
-                  <span className="hidden h-px flex-1 bg-[#D98A16]/70 sm:block" aria-hidden="true" />
+                  <span className="hidden h-px flex-1 bg-strand-data/70 sm:block" aria-hidden="true" />
                 </div>
 
                 <div className="text-center sm:text-right">
-                  <p className="font-mono text-[11px] font-bold tracking-wider text-[#1A3DA0] uppercase tabular-nums">
+                  <p className="font-mono text-xs font-bold tracking-wider text-strand-systems-deep uppercase tabular-nums">
                     {spec.yearGroup}
                     {spec.className ? ` · Class ${spec.className}` : ''}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] font-medium text-[#475467]">
+                  <p className="mt-0.5 font-mono text-xs font-medium text-ink-secondary">
                     {spec.certificateRef || 'Academic Year 2026–2027'}
                   </p>
                 </div>
@@ -139,51 +139,51 @@ export function PrintableCertificateCard({
 
               {/* Ceremonial School & Diploma Masthead */}
               <div className="mt-3 text-center">
-                <p className="text-[11px] font-extrabold tracking-[0.16em] text-[#1A3DA0] uppercase">
+                <p className="text-xs font-extrabold tracking-[0.16em] text-strand-systems-deep uppercase">
                   {SCHOOL_INFO.schoolName} · Doha, Qatar
                 </p>
-                <p className="mt-0.5 font-mono text-[10px] font-bold tracking-[0.14em] text-[#475467] uppercase">
+                <p className="mt-0.5 font-mono text-xs font-bold tracking-[0.14em] text-ink-secondary uppercase">
                   Key Stage 2 Computing Department
                 </p>
                 <h2
-                  className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-wide text-[#111827] uppercase"
+                  className="mt-2.5 text-2xl sm:text-3xl font-bold tracking-wide text-ink-primary uppercase"
                   style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                 >
                   {formalHeading}
                 </h2>
                 <div className="mx-auto mt-2 flex max-w-xs items-center justify-center gap-2" aria-hidden="true">
-                  <span className="h-[1.5px] flex-1 bg-[#D98A16]" />
-                  <span className="h-2 w-2 rotate-45 bg-[#1A3DA0]" />
-                  <span className="h-[1.5px] flex-1 bg-[#D98A16]" />
+                  <span className="h-[1.5px] flex-1 bg-strand-data" />
+                  <span className="h-2 w-2 rotate-45 bg-strand-systems-deep" />
+                  <span className="h-[1.5px] flex-1 bg-strand-data" />
                 </div>
               </div>
 
               {/* Recipient Presentation Block */}
               <div className="mt-4 text-center space-y-2.5">
                 <p
-                  className="text-base italic text-[#475467]"
+                  className="text-base italic text-ink-secondary"
                   style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                 >
                   This certificate is proudly presented to
                 </p>
 
-                <div className="inline-block max-w-full border-b-2 border-[#D98A16] px-4 pb-1">
+                <div className="inline-block max-w-full border-b-2 border-strand-data px-4 pb-1">
                   <h3
-                    className="text-3xl sm:text-4xl font-bold tracking-tight text-[#1A3DA0] leading-tight break-words"
+                    className="text-3xl sm:text-4xl font-bold tracking-tight text-strand-systems-deep leading-tight break-words"
                     style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                   >
                     {spec.recipientName}
                   </h3>
                 </div>
 
-                <p className="text-xs font-extrabold tracking-wide text-[#0B6650]">
+                <p className="text-xs font-extrabold tracking-wide text-strand-programming-deep">
                   {spec.yearGroup}
                   {spec.className ? ` · Class ${spec.className}` : ''}
                   {spec.attainmentBand ? ` · Attainment Band: ${spec.attainmentBand}` : ''}
                 </p>
 
                 <div className="pt-1">
-                  <span className="inline-block rounded-lg border border-[#2554D4]/50 bg-[#EEF3FF] px-4 py-1.5 font-display text-sm sm:text-base font-extrabold text-[#1A3DA0]">
+                  <span className="inline-block rounded-lg border border-strand-systems/50 bg-strand-systems-tint px-4 py-1.5 font-display text-sm sm:text-base font-extrabold text-strand-systems-deep">
                     {spec.awardTitle}
                   </span>
                 </div>
@@ -208,17 +208,17 @@ export function PrintableCertificateCard({
                     {spec.progressMetrics.slice(0, 6).map((m) => {
                       const valCls =
                         m.accent === 'emerald'
-                          ? 'text-[#0B6650]'
+                          ? 'text-strand-programming-deep'
                           : m.accent === 'marigold'
-                            ? 'text-[#9A5D0A]'
+                            ? 'text-strand-data-deep'
                             : m.accent === 'vermilion'
-                              ? 'text-[#B2361F]'
+                              ? 'text-strand-media-deep'
                               : m.accent === 'cobalt'
-                                ? 'text-[#1A3DA0]'
-                                : 'text-[#111827]';
+                                ? 'text-strand-systems-deep'
+                                : 'text-ink-primary';
                       return (
                         <div key={m.label} className="min-w-0">
-                          <div className="bg-[#EEF3FF] px-2 py-1.5 text-[10px] font-extrabold text-[#1A3DA0] border-b border-blue-200 truncate">
+                          <div className="bg-strand-systems-tint px-2 py-1.5 text-xs font-extrabold text-strand-systems-deep border-b border-blue-200 truncate">
                             {m.label}
                           </div>
                           <div className={`bg-white px-2 py-2 font-mono text-sm font-black tabular-nums ${valCls}`}>
@@ -232,7 +232,7 @@ export function PrintableCertificateCard({
               ) : (
                 <div className="mt-4 space-y-2.5">
                   {spec.metaLine && (
-                    <p className="text-center font-mono text-[11px] font-bold text-[#475467] tabular-nums">
+                    <p className="text-center font-mono text-xs font-bold text-ink-secondary tabular-nums">
                       {spec.metaLine}
                     </p>
                   )}
@@ -240,14 +240,14 @@ export function PrintableCertificateCard({
                     {Object.values(STRAND_PALETTE).map((strand) => (
                       <div
                         key={strand.name}
-                        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-[#F7F6F2] px-2.5 py-1.5 min-w-0"
+                        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-canvas px-2.5 py-1.5 min-w-0"
                       >
                         <span
                           className="h-2.5 w-2.5 rounded-[3px] shrink-0"
                           style={{ backgroundColor: strand.hex }}
                           aria-hidden="true"
                         />
-                        <span className="text-[10px] font-bold text-[#111827] truncate">
+                        <span className="text-xs font-bold text-ink-primary truncate">
                           {strand.name}
                         </span>
                       </div>
@@ -260,33 +260,33 @@ export function PrintableCertificateCard({
               <div className="mt-6 grid grid-cols-1 items-center gap-5 border-t border-slate-200 pt-5 sm:grid-cols-3">
                 <div className="text-center">
                   <p
-                    className="text-2xl font-bold italic text-[#111827] leading-none"
+                    className="text-2xl font-bold italic text-ink-primary leading-none"
                     style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                   >
                     {signerName}
                   </p>
-                  <div className="mx-auto mt-1.5 h-px w-40 bg-[#1A3DA0]/70" />
-                  <p className="mt-1.5 text-xs font-extrabold text-[#111827]">{signerName}</p>
-                  <p className="font-mono text-[10px] text-[#475467]">{signerRole}</p>
+                  <div className="mx-auto mt-1.5 h-px w-40 bg-strand-systems-deep/70" />
+                  <p className="mt-1.5 text-xs font-extrabold text-ink-primary">{signerName}</p>
+                  <p className="font-mono text-xs text-ink-secondary">{signerRole}</p>
                 </div>
 
                 {/* Official Gold Embossed Department Seal */}
                 <div className="flex justify-center">
-                  <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full border-[3px] border-[#D98A16] bg-[#FFF8EB] p-1 text-center shadow-xs">
-                    <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-[#1A3DA0]/70 px-1.5">
-                      <span className="font-mono text-[7px] font-bold uppercase tracking-wider text-[#9A5D0A]">
+                  <div className="flex h-24 w-24 flex-col items-center justify-center rounded-full border-[3px] border-strand-data bg-strand-data-tint p-1 text-center shadow-xs">
+                    <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-strand-systems-deep/70 px-1.5">
+                      <span className="font-mono text-[9px] font-bold uppercase tracking-wider text-strand-data-deep leading-tight">
                         Official Seal
                       </span>
                       <span
-                        className="mt-0.5 text-[10px] font-bold text-[#1A3DA0] leading-tight"
+                        className="mt-0.5 text-xs font-bold text-strand-systems-deep leading-tight"
                         style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                       >
                         NIS WEST BAY
                       </span>
-                      <span className="text-[7px] font-extrabold text-[#0B6650] uppercase tracking-wide">
+                      <span className="text-[9px] font-extrabold text-strand-programming-deep uppercase tracking-wide leading-tight">
                         KS2 Computing
                       </span>
-                      <span className="font-mono text-[7px] font-bold text-[#9A5D0A]">
+                      <span className="font-mono text-[9px] font-bold text-strand-data-deep leading-tight">
                         2026–2027
                       </span>
                     </div>
@@ -295,19 +295,19 @@ export function PrintableCertificateCard({
 
                 <div className="text-center">
                   <p
-                    className="text-lg font-bold text-[#111827] leading-none tabular-nums"
+                    className="text-lg font-bold text-ink-primary leading-none tabular-nums"
                     style={{ fontFamily: "'Cormorant Garamond', Georgia, serif" }}
                   >
                     {spec.dateLabel}
                   </p>
-                  <div className="mx-auto mt-2 h-px w-40 bg-[#1A3DA0]/70" />
-                  <p className="mt-1.5 text-xs font-extrabold text-[#111827]">Date Awarded</p>
-                  <p className="font-mono text-[10px] text-[#475467]">Academic Year 2026–2027</p>
+                  <div className="mx-auto mt-2 h-px w-40 bg-strand-systems-deep/70" />
+                  <p className="mt-1.5 text-xs font-extrabold text-ink-primary">Date Awarded</p>
+                  <p className="font-mono text-xs text-ink-secondary">Academic Year 2026–2027</p>
                 </div>
               </div>
 
               {/* Archival Micro-Footer */}
-              <p className="mt-4 text-center text-[9.5px] font-medium text-slate-500">
+              <p className="mt-4 text-center text-xs font-medium text-slate-500">
                 {SCHOOL_INFO.schoolName} · mycomputing.ai.studio · {IP_COPYRIGHT.shortNotice}
               </p>
             </div>
