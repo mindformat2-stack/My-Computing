@@ -140,7 +140,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
               Captured {new Date(snap.capturedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
             </span>
           </div>
-          <span className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
+          <span className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-bold text-strand-systems-deep">
             {archivedCount} Pupils Archived
           </span>
         </div>
@@ -153,7 +153,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
               <div className="font-extrabold text-ink-primary">{c.yearGroup}</div>
               <div className="text-xs text-slate-600">{c.pupilCount} pupils</div>
               <div className="mt-1.5 flex items-center justify-between text-xs">
-                <span className="text-[#1E3A8A] font-bold">Exp+ {c.expectedPlusPct}%</span>
+                <span className="text-strand-systems-deep font-bold">Exp+ {c.expectedPlusPct}%</span>
                 <span className="text-strand-programming-deep font-bold">GD {c.greaterDepthPct}%</span>
               </div>
             </div>
@@ -222,7 +222,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
 
               <div className="space-y-1.5 text-xs">
                 <div>
-                  <div className="flex justify-between font-bold text-[#1E3A8A]">
+                  <div className="flex justify-between font-bold text-strand-systems-deep">
                     <span>Expected+</span>
                     <span>{m.expectedPlusPct}%</span>
                   </div>
@@ -248,7 +248,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
               </div>
 
               <div className="grid grid-cols-3 gap-1 border-t border-slate-100 pt-2 text-center text-xs">
-                <div className="rounded bg-blue-50/70 py-1 font-bold text-[#1E3A8A]">CS {m.csPct}%</div>
+                <div className="rounded bg-blue-50/70 py-1 font-bold text-strand-systems-deep">CS {m.csPct}%</div>
                 <div className="rounded bg-red-50/70 py-1 font-bold text-strand-media-deep">IT {m.itPct}%</div>
                 <div className="rounded bg-emerald-50/70 py-1 font-bold text-strand-programming-deep">DL {m.dlPct}%</div>
               </div>
@@ -284,7 +284,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
             </h4>
             <div className="relative w-full sm:w-64">
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={pupilSearch}
                 onChange={(e) => setPupilSearch(e.target.value)}
@@ -310,7 +310,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
                   {p.points.map((pt, idx) => (
                     <span
                       key={`${pt.yearLabel}-${idx}`}
-                      className="rounded-md border border-blue-200 bg-white px-2 py-0.5 text-xs font-bold text-[#1E3A8A]"
+                      className="rounded-md border border-blue-200 bg-white px-2 py-0.5 text-xs font-bold text-strand-systems-deep"
                     >
                       {pt.yearLabel} ({pt.yearGroup}):{' '}
                       {pt.meanMarkOutOf25 !== null ? `${pt.meanMarkOutOf25}/25` : `${pt.greenPct}% Green`}

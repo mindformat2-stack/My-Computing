@@ -583,8 +583,7 @@ export function PixelForge3DViewport({
     renderer.domElement.style.width = '100%';
     renderer.domElement.style.height = '100%';
     renderer.domElement.style.cursor = 'pointer';
-    container.innerHTML = '';
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     // Scene + Atmosphere + RoomEnvironment PBR reflections
     const scene = new THREE.Scene();
@@ -1036,7 +1035,7 @@ export function PixelForge3DViewport({
     <div
       ref={mountRef}
       aria-label="Pixel Forge Racer 3D Arena — click or tap any tile to drive"
-      className="h-full w-full select-none overflow-hidden rounded-2xl bg-[#070D1D]"
+      className="h-full w-full select-none overflow-hidden rounded-2xl bg-arcade-stage"
     />
   );
 }

@@ -578,7 +578,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
               setResetConfirmText('');
               setConfirmReset(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-300 bg-strand-media-tint px-4 py-2 text-xs font-semibold text-strand-media-deep hover:bg-[#FFE1DA] transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-red-300 bg-strand-media-tint px-4 py-2 text-xs font-semibold text-strand-media-deep hover:bg-strand-media-tint transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Clean Slate

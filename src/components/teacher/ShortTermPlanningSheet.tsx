@@ -209,7 +209,7 @@ export function ShortTermPlanningSheet({
               <p className="text-slate-800 leading-relaxed">{teacherBrief.exemplarGoodLooksLike}</p>
             </div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-1">
-              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
                 Key Vocabulary ({teacherBrief.keyVocab.length})
               </p>
               <ul className="space-y-1 text-slate-800">
@@ -403,7 +403,7 @@ export function ShortTermPlanningSheet({
               alt="Newton International School West Bay Crest"
               className="h-12 w-12 shrink-0 object-contain"
             />
-            <span className="glass-chip rounded-full px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="glass-chip rounded-full px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
               Official STP
             </span>
             <img
@@ -472,7 +472,7 @@ export function ShortTermPlanningSheet({
             <div className="border-b sm:border-b-0 sm:border-r border-slate-400 px-3 py-2">
               <span className="font-bold text-slate-700">Subject: </span>
               {isEditing ? (
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={draft.subject}
                   onChange={(e) => handleFieldChange('subject', e.target.value)}
@@ -499,7 +499,7 @@ export function ShortTermPlanningSheet({
             <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
               <span className="font-bold text-slate-700 shrink-0">Topic:</span>
               {isEditing ? (
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={draft.topic}
                   onChange={(e) => handleFieldChange('topic', e.target.value)}
@@ -514,7 +514,7 @@ export function ShortTermPlanningSheet({
               <div>
                 <span className="font-bold text-slate-700">Newton Value: </span>
                 {isEditing ? (
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={draft.newtonValue}
                     onChange={(e) => handleFieldChange('newtonValue', e.target.value)}
@@ -527,7 +527,7 @@ export function ShortTermPlanningSheet({
               <div>
                 <span className="font-bold text-slate-700">British Value: </span>
                 {isEditing ? (
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={draft.britishValue}
                     onChange={(e) => handleFieldChange('britishValue', e.target.value)}
@@ -540,7 +540,7 @@ export function ShortTermPlanningSheet({
               <div>
                 <span className="font-bold text-slate-700">Qatar Identity and Values: </span>
                 {isEditing ? (
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={draft.qatarIdentityValue}
                     onChange={(e) => handleFieldChange('qatarIdentityValue', e.target.value)}
@@ -553,7 +553,7 @@ export function ShortTermPlanningSheet({
               <div>
                 <span className="font-bold text-slate-700">Character Education focus: </span>
                 {isEditing ? (
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={draft.characterEducationFocus}
                     onChange={(e) => handleFieldChange('characterEducationFocus', e.target.value)}
@@ -669,7 +669,7 @@ export function ShortTermPlanningSheet({
                           href={safeHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-semibold text-strand-systems-deep hover:bg-[#DCE6FF] transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-semibold text-strand-systems-deep hover:bg-strand-systems-tint transition-colors"
                         >
                           <span>{res.label}</span>
                           <ExternalLink className="h-3 w-3" />

@@ -421,6 +421,79 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           </div>
         </section>
 
+        {/* This Week in Computing — Bilingual Parent Weekly Digest Hero */}
+        <section
+          aria-label={lang === 'ar' ? 'ملخص الأسبوع في الحوسبة' : 'This Week in Computing Digest'}
+          className={`${cardCls} overflow-hidden border-strand-systems/25 bg-strand-systems-tint/45 p-4 sm:p-5 space-y-3`}
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-0.5 min-w-0">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                {lang === 'ar' ? 'ملخص هذا الأسبوع في الحوسبة' : 'This Week in Computing · Family Digest'}
+              </p>
+              <h2 className="font-display text-base sm:text-lg font-black text-ink-primary leading-snug">
+                {activeLesson
+                  ? lang === 'ar'
+                    ? `الدرس الحالي: ${activeLesson.title}`
+                    : `Current Lesson: Lesson ${activeLesson.lessonNumber} — ${activeLesson.title}`
+                  : activeUnit
+                    ? activeUnit.title
+                    : t.thisWeek}
+              </h2>
+            </div>
+            <SpeechButton
+              text={
+                lang === 'ar'
+                  ? `ملخص الأسبوع: يدرس ${student.displayName} ${activeLesson?.title ?? activeUnit?.title ?? 'الحوسبة'}. سؤال للنقاش في المنزل: ${familyMission.promptAr || t.homeTips[0]}`
+                  : `This week in Computing, ${student.displayName} is exploring ${activeLesson?.title ?? activeUnit?.title ?? 'Computing'}. Home conversation starter: ${familyMission.promptEn || t.homeTips[0]}`
+              }
+              label={lang === 'ar' ? 'استمع لملخص الأسبوع' : 'Listen to weekly digest'}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div className="rounded-xl border border-slate-200/90 bg-white p-3 space-y-1">
+              <div className="font-bold text-slate-500">
+                {lang === 'ar' ? 'مسار التقدم الحالي' : 'Term Trajectory'}
+              </div>
+              <div className="font-display text-base font-black text-strand-systems-deep tabular-nums">
+                {stats.quizPct > 0 ? `${stats.quizPct}%` : `${stats.greenPct}%`}{' '}
+                <span className="text-xs font-bold text-slate-600">
+                  {stats.quizPct > 0
+                    ? lang === 'ar'
+                      ? 'متوسط الاختبارات'
+                      : 'quiz avg'
+                    : lang === 'ar'
+                      ? 'أهداف متقنة'
+                      : 'secure RAG'}
+                </span>
+              </div>
+            </div>
+            <div className="rounded-xl border border-slate-200/90 bg-white p-3 space-y-1">
+              <div className="font-bold text-slate-500">
+                {lang === 'ar' ? 'أبرز إنجاز مؤخراً' : 'Recent Highlight'}
+              </div>
+              <div className="font-bold text-ink-primary leading-snug">
+                {stats.awards[0]
+                  ? stats.awards[0].title
+                  : stats.submissions[0]
+                    ? `${stats.submissions.length} ${lang === 'ar' ? 'أعمال في ملف الإنجاز' : 'portfolio items saved'}`
+                    : lang === 'ar'
+                      ? `${stats.greens} هدفاً متقناً هذا الفصل`
+                      : `${stats.greens} secure objectives this term`}
+              </div>
+            </div>
+            <div className="rounded-xl border border-strand-programming/30 bg-emerald-50/70 p-3 space-y-1">
+              <div className="font-bold text-strand-programming-deep">
+                {lang === 'ar' ? 'سؤال نقاش منزلي (دقيقتان)' : '2-Minute Home Question'}
+              </div>
+              <div className="font-semibold text-ink-primary leading-snug">
+                {lang === 'ar' ? familyMission.promptAr || t.homeTips[0] : familyMission.promptEn || t.homeTips[0]}
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Opt-In Parent-Safe Classroom Support Summary (NEVER exposes private staff SEND notes) */}
         {stats.safeAdjustments.length > 0 && (
           <section className="studio-card p-5 space-y-2.5 border-indigo-200 bg-indigo-50/40">
@@ -505,7 +578,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                       <span>{new Date(notice.publishedAt).toLocaleDateString()}</span>
                     </div>
                     <h3 className="text-sm font-extrabold text-ink-primary">{heading}</h3>
-                    <p className="text-xs leading-relaxed text-[#374151]">{body}</p>
+                    <p className="text-xs leading-relaxed text-slate-700">{body}</p>
                   </article>
                 );
               })}
@@ -630,7 +703,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                   size="sm"
                 />
               </div>
-              <p className="text-xs sm:text-sm leading-relaxed text-[#1F2937]">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-800">
                 {lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
               </p>
               {familyMission.keywords.length > 0 && (
@@ -638,7 +711,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                   {familyMission.keywords.map((kw) => (
                     <span
                       key={kw.en}
-                      className="rounded-full border border-strand-systems/25 bg-white px-2.5 py-0.5 text-xs font-bold text-[#1E3A8A]"
+                      className="rounded-full border border-strand-systems/25 bg-white px-2.5 py-0.5 text-xs font-bold text-strand-systems-deep"
                     >
                       {lang === 'ar' ? `${kw.ar} (${kw.en})` : `${kw.en} · ${kw.ar}`}
                     </span>
@@ -647,7 +720,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               )}
             </div>
 
-            <div className="rounded-xl border border-amber-200/70 bg-amber-50/50 px-3.5 py-2.5 text-xs font-medium text-[#374151]">
+            <div className="rounded-xl border border-amber-200/70 bg-amber-50/50 px-3.5 py-2.5 text-xs font-medium text-slate-700">
               {t.homeTips[2]}
             </div>
           </section>
@@ -678,7 +751,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               </div>
             ) : (
               <div className="space-y-2.5">
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={parentName}
                   onChange={(e) => setParentName(e.target.value)}

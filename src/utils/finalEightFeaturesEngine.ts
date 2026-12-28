@@ -347,9 +347,34 @@ export const PEER_CRITIQUE_STAR_STEMS: CritiqueStemOption[] = [
 
 export const PEER_CRITIQUE_WISH_STEMS: CritiqueStemOption[] = [
   {
+    id: 'wish-debug-edge-case',
+    label: 'Debug Tip: Test an edge case (like score = 0 or a wrong key) to verify your code handles it.',
+    strandTag: 'Debugging',
+  },
+  {
+    id: 'wish-debug-naming',
+    label: 'Debug Tip: Give variables or sprites clear names so another coder can trace your script.',
+    strandTag: 'Variables',
+  },
+  {
+    id: 'wish-debug-condition',
+    label: 'Debug Tip: Check your IF–THEN condition order so both branches trigger when expected.',
+    strandTag: 'Selection',
+  },
+  {
     id: 'wish-add-comment',
-    label: 'Wish: Next time, you could explain one step with a short label or comment.',
+    label: 'Debug Tip: Explain one tricky step with a short label or code comment.',
     strandTag: 'Clarity',
+  },
+  {
+    id: 'wish-use-repeat',
+    label: 'Debug Tip: See if a repeat loop could replace repeated blocks and make your code shorter.',
+    strandTag: 'Efficiency',
+  },
+  {
+    id: 'wish-check-contrast',
+    label: 'Debug Tip: Check text contrast and spacing so every label is easy to read.',
+    strandTag: 'Design',
   },
   {
     id: 'wish-try-stretch',
@@ -357,21 +382,13 @@ export const PEER_CRITIQUE_WISH_STEMS: CritiqueStemOption[] = [
     strandTag: 'Challenge',
   },
   {
-    id: 'wish-use-repeat',
-    label: 'Wish: Next time, see if a repeat loop could make your code even shorter.',
-    strandTag: 'Efficiency',
-  },
-  {
-    id: 'wish-check-contrast',
-    label: 'Wish: Next time, check text contrast so every label is super easy to read.',
-    strandTag: 'Design',
-  },
-  {
     id: 'wish-add-sound-motion',
     label: 'Wish: Next time, you could add a subtle sound effect or motion trigger.',
     strandTag: 'Polish',
   },
 ];
+
+export const PEER_CRITIQUE_DEBUG_TIP_STEMS = PEER_CRITIQUE_WISH_STEMS;
 
 const VALID_STAR_IDS = new Set(PEER_CRITIQUE_STAR_STEMS.map((s) => s.id));
 const VALID_WISH_IDS = new Set(PEER_CRITIQUE_WISH_STEMS.map((s) => s.id));
@@ -588,35 +605,52 @@ export function buildPrintableSkillPassportHtml(db: AfLDatabase, student: Studen
     .join('');
 
   return `
-    <div style="border:2px solid #2554D4;border-radius:12px;padding:18px;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
-        <div>
-          <p style="margin:0;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#2554D4;">KS2 Computing Skill Passport</p>
-          <h2 style="margin:4px 0 0;font-size:20px;font-weight:800;color:#0f172a;">${escapePrintHtml(student.displayName)}</h2>
-          <p style="margin:2px 0 0;font-size:12px;color:#475569;">${escapePrintHtml(student.className)} (${escapePrintHtml(student.yearGroup)}) · ${escapePrintHtml(schoolName)}</p>
-        </div>
-        <div style="text-align:right;background:#eef4ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 14px;">
-          <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:#1d4ed8;">Overall Mastery Tier</div>
-          <div style="font-size:20px;font-weight:800;color:#0f172a;">${escapePrintHtml(passport.overallTier)} (${passport.overallScorePct}%)</div>
-        </div>
+    <div style="border:2px solid #1E3A8A;border-radius:12px;overflow:hidden;background:#ffffff;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;">
+        <div style="background:#2554D4;"></div>
+        <div style="background:#E04E32;"></div>
+        <div style="background:#0F8B6D;"></div>
+        <div style="background:#D98A16;"></div>
       </div>
+      <div style="padding:16px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
+          <div>
+            <p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#2554D4;">KS2 Computing Skill Passport · Academic Year 2026–2027</p>
+            <h2 style="margin:4px 0 0;font-family:'Bricolage Grotesque','Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800;color:#111827;">${escapePrintHtml(student.displayName)}</h2>
+            <p style="margin:2px 0 0;font-size:12px;color:#475467;">Class ${escapePrintHtml(student.className)} (${escapePrintHtml(student.yearGroup)}) · ${escapePrintHtml(schoolName)}</p>
+          </div>
+          <div style="text-align:right;background:#EEF3FF;border:1.5px solid #2554D4;border-radius:10px;padding:8px 14px;">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:800;text-transform:uppercase;color:#1E3A8A;">Overall Mastery Tier</div>
+            <div style="font-family:'Bricolage Grotesque','Plus Jakarta Sans',sans-serif;font-size:19px;font-weight:800;color:#111827;">${escapePrintHtml(passport.overallTier)} (${passport.overallScorePct}%)</div>
+          </div>
+        </div>
 
-      <table class="hs-table">
-        <thead>
-          <tr>
-            <th>KS2 Strand</th>
-            <th>Tier</th>
-            <th style="text-align:right;">Progress</th>
-            <th>Evidence Highlights</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
+        <table class="hs-table">
+          <thead>
+            <tr>
+              <th>KS2 Strand</th>
+              <th>Tier</th>
+              <th style="text-align:right;">Progress</th>
+              <th>Evidence Highlights</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
 
-      <div style="margin-top:14px;display:flex;gap:12px;font-size:12px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">
-        <div><strong>Touch-Typing Best:</strong> ${passport.typingBestWpm} WPM</div>
-        <div><strong>E-Safety Lab License:</strong> ${passport.esafetyLicensed ? 'Active' : 'Pending'}</div>
-        <div><strong>Verified Green Outcomes:</strong> ${passport.verifiedGreenCount}</div>
+        <div class="hs-meta-strip" style="margin-top:12px;margin-bottom:0;">
+          <div class="hs-meta-cell">
+            <span class="hs-meta-label">Touch-Typing Best</span>
+            <span class="hs-meta-val">${passport.typingBestWpm} WPM</span>
+          </div>
+          <div class="hs-meta-cell">
+            <span class="hs-meta-label">E-Safety Lab License</span>
+            <span class="hs-meta-val">${passport.esafetyLicensed ? 'Active' : 'Pending'}</span>
+          </div>
+          <div class="hs-meta-cell">
+            <span class="hs-meta-label">Verified Green Outcomes</span>
+            <span class="hs-meta-val">${passport.verifiedGreenCount}</span>
+          </div>
+        </div>
       </div>
     </div>`;
 }

@@ -724,7 +724,7 @@ export function PacketDashGame({
               <span className="font-mono text-xs font-black uppercase leading-tight text-white">
                 {firewallArmed ? 'TRAP' : 'CORE'}
               </span>
-              <span className="font-mono text-[10px] font-bold text-amber-200/90">[SPACE]</span>
+              <span className="font-mono text-xs font-bold text-amber-200/90">[SPACE]</span>
             </button>
           </div>
 

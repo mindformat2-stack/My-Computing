@@ -5,10 +5,6 @@ import {
   buildHouseStyleWatermarkHtml,
   HOUSE_STYLE_TOKENS,
 } from './ipProtection';
-import {
-  exportWhitePaperPdfFromHtml,
-  exportWhitePaperPdfFromNode,
-} from './whitePdfPrinter';
 
 /**
  * Resilient printing utility that works reliably inside modals, mobile browsers,
@@ -77,7 +73,9 @@ export function buildStandaloneHtml(options: {
     showWatermark = true,
   } = options;
   const stylesBlock = includeAppStyles ? collectDocumentStyles() : '';
+  const isCertificateDoc = bodyContent.includes('print-certificate-page');
   const pageOrientation = landscape ? 'A4 landscape' : 'A4 portrait';
+  const pageMargin = isCertificateDoc ? '8mm' : '10mm';
 
   return `<!DOCTYPE html>
 <html lang="en" style="color-scheme: only light; background-color: #ffffff; color: #0f172a;">
@@ -94,7 +92,7 @@ export function buildStandaloneHtml(options: {
   <style>
     @page {
       size: ${pageOrientation};
-      margin: 10mm;
+      margin: ${pageMargin};
     }
 
     ${buildHouseStylePrintCss()}
@@ -141,14 +139,15 @@ export function buildStandaloneHtml(options: {
       display: none !important;
     }
 
-    /* Force light white-paper surfaces even if the device has Dark Theme / Force Dark enabled */
+    /* Force light white-paper surfaces even if the device has Dark Theme / Force Dark enabled
+       while preserving the warm archival paper mat on formal House-Style certificates */
     .studio-card,
     .studio-card-interactive,
     .studio-panel,
     .print-home-pack,
     .print-report-page,
     .print-sheet-wrapper,
-    article,
+    article:not(.print-certificate-page),
     section,
     main,
     aside {
@@ -176,7 +175,7 @@ export function buildStandaloneHtml(options: {
       color: #0f172a !important;
     }
 
-    /* Keep small numbered step circles & key badges crisp */
+    /* Keep small numbered step circles & key badges crisp in official NIS West Bay Royal Navy */
     .print-step-num {
       display: inline-flex;
       align-items: center;
@@ -184,7 +183,7 @@ export function buildStandaloneHtml(options: {
       width: 22px;
       height: 22px;
       border-radius: 999px;
-      background: #312e81 !important;
+      background: #1E3A8A !important;
       color: #ffffff !important;
       font-weight: 700;
       font-size: 11px;
@@ -258,20 +257,21 @@ export function buildStandaloneHtml(options: {
     }
 
     .print-only-header {
-      border-bottom: 2px solid #1e1b4b;
+      border-bottom: 2px solid #1E3A8A;
       padding-bottom: 8px;
       margin-bottom: 12px;
     }
     .print-only-header h1 {
       margin: 0;
+      font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
       font-size: 19px;
       font-weight: 800;
-      color: #0f172a;
+      color: #111827;
     }
     .print-only-header p {
       margin: 3px 0 0;
       font-size: 12px;
-      color: #475569;
+      color: #475467;
     }
     .print-card {
       border: 1px solid #cbd5e1;
@@ -279,27 +279,29 @@ export function buildStandaloneHtml(options: {
       padding: 10px 12px;
       margin-bottom: 10px;
       background: #ffffff !important;
-      color: #0f172a !important;
+      color: #111827 !important;
       break-inside: auto;
       page-break-inside: auto;
     }
     .print-note {
-      border: 1px solid #c7d2fe;
-      background: #eef2ff !important;
+      border: 1px solid #BFDBFE;
+      border-left: 4px solid #2554D4;
+      background: #EEF3FF !important;
       border-radius: 8px;
       padding: 8px 12px;
       margin-bottom: 10px;
       font-size: 13px;
-      color: #1e1b4b !important;
+      color: #1E3A8A !important;
     }
     .print-tip {
-      border: 1px solid #a7f3d0;
-      background: #ecfdf5 !important;
+      border: 1px solid #A7F3D0;
+      border-left: 4px solid #0F8B6D;
+      background: #ECFBF6 !important;
       border-radius: 8px;
       padding: 8px 12px;
       margin-top: 10px;
       font-size: 13px;
-      color: #064e3b !important;
+      color: #065F46 !important;
     }
     .print-steps {
       list-style: none;
@@ -316,7 +318,7 @@ export function buildStandaloneHtml(options: {
       margin-bottom: 6px;
       font-size: 13px;
       background: #ffffff !important;
-      color: #0f172a !important;
+      color: #111827 !important;
       break-inside: avoid;
       page-break-inside: avoid;
     }
@@ -329,7 +331,7 @@ export function buildStandaloneHtml(options: {
       border-bottom: 1px dashed #cbd5e1;
     }
     .print-toolbar button {
-      background: #312e81;
+      background: #2554D4;
       color: #ffffff;
       border: none;
       border-radius: 8px;
@@ -366,9 +368,9 @@ export function buildStandaloneHtml(options: {
     }
   </style>
 </head>
-<body style="color-scheme: only light; background-color: #ffffff; color: #0f172a;">
-  ${showWatermark && !bodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
-  <div class="print-container" style="position:relative;z-index:1;">
+<body style="color-scheme: only light; background-color: #ffffff; color: #111827;">
+  ${showWatermark && !isCertificateDoc && !bodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
+  <div class="print-container hs-body" style="position:relative;z-index:1;">
     ${
       /hs-doc-header|nis-stp-page|print-certificate-page|print-report-page/.test(bodyContent)
         ? ''
@@ -514,20 +516,6 @@ export function shouldForceWhitePdfExport(userAgentOverride?: string): boolean {
  * When strictPrintOnly is true, strictly prints and NEVER triggers a download.
  */
 export function printHtmlDocument(options: PrintDocumentOptions): void {
-  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
-    try {
-      exportWhitePaperPdfFromHtml(options.bodyHtml, {
-        title: options.title,
-        subtitle: options.subtitle,
-        landscape: options.landscape,
-        showWatermark: options.showWatermark,
-      });
-      return;
-    } catch {
-      // Fall back to iframe print below if PDF generation encounters an issue
-    }
-  }
-
   const fullHtml = buildStandaloneHtml({
     title: options.title,
     subtitle: options.subtitle,
@@ -537,6 +525,23 @@ export function printHtmlDocument(options: PrintDocumentOptions): void {
     landscape: options.landscape,
     showWatermark: options.showWatermark ?? true,
   });
+
+  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
+    void import('./whitePdfPrinter')
+      .then(({ exportWhitePaperPdfFromHtml }) => {
+        exportWhitePaperPdfFromHtml(options.bodyHtml, {
+          title: options.title,
+          subtitle: options.subtitle,
+          landscape: options.landscape,
+          showWatermark: options.showWatermark,
+        });
+      })
+      .catch(() => {
+        triggerIframePrint(fullHtml, options.title, false);
+      });
+    return;
+  }
+
   triggerIframePrint(fullHtml, options.title, Boolean(options.strictPrintOnly));
 }
 
@@ -555,20 +560,6 @@ export function printDomElement(
       // Ignore if unavailable
     }
     return;
-  }
-
-  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
-    try {
-      exportWhitePaperPdfFromNode(element, {
-        title: options.title,
-        subtitle: options.subtitle,
-        landscape: options.landscape,
-        showWatermark: options.showWatermark,
-      });
-      return;
-    } catch {
-      // Fall back to iframe print below if PDF generation encounters an issue
-    }
   }
 
   const clone = element.cloneNode(true) as HTMLElement;
@@ -601,6 +592,23 @@ export function printDomElement(
     landscape: options.landscape,
     showWatermark: options.showWatermark ?? true,
   });
+
+  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
+    void import('./whitePdfPrinter')
+      .then(({ exportWhitePaperPdfFromNode }) => {
+        exportWhitePaperPdfFromNode(element, {
+          title: options.title,
+          subtitle: options.subtitle,
+          landscape: options.landscape,
+          showWatermark: options.showWatermark,
+        });
+      })
+      .catch(() => {
+        triggerIframePrint(fullHtml, options.title, false);
+      });
+    return;
+  }
+
   triggerIframePrint(fullHtml, options.title, Boolean(options.strictPrintOnly));
 }
 

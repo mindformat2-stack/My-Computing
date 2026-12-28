@@ -253,7 +253,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
         <div className="space-y-4">
           {parsedItems.quizzes.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
-              <div className="font-display text-sm font-extrabold text-[#1E3A8A] inline-flex items-center gap-1.5">
+              <div className="font-display text-sm font-extrabold text-strand-systems-deep inline-flex items-center gap-1.5">
                 <KeyRound className="h-4 w-4" />
                 Verification Quiz Answers ({parsedItems.quizzes.length})
               </div>
@@ -317,7 +317,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
 
           {parsedItems.sequences.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
-              <div className="font-display text-sm font-extrabold text-[#1E3A8A]">
+              <div className="font-display text-sm font-extrabold text-strand-systems-deep">
                 Sequence Builder Correct Order ({parsedItems.sequences.length})
               </div>
               {parsedItems.sequences.map((s) => (
@@ -337,7 +337,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {parsons && (
               <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 text-xs space-y-2">
-                <div className="font-display text-sm font-extrabold text-[#1E3A8A] inline-flex items-center gap-1.5">
+                <div className="font-display text-sm font-extrabold text-strand-systems-deep inline-flex items-center gap-1.5">
                   <BookOpenCheck className="h-4 w-4" />
                   Unit Parsons Puzzle Order — {parsons.title}
                 </div>

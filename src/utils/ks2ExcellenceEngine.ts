@@ -15,6 +15,7 @@ import type {
 } from '../types/afl';
 import { getVisibleSchoolStudents } from './aflHelpers';
 import { computeDfeCoverageMatrix } from './interventionAndCoverageEngine';
+import { buildHouseStyleCertificateHtml, HOUSE_STYLE_TOKENS } from './ipProtection';
 import { escapePrintHtml } from './printHelper';
 import { SCHOOL_INFO } from '../components/shared/SchoolBrandMark';
 
@@ -922,7 +923,7 @@ export function buildUnpluggedCardsPrintHtml(): string {
     (card) => `
       <div style="border:1.5px solid #cbd5e1;border-radius:10px;padding:10px 12px;break-inside:avoid;page-break-inside:avoid;background:#ffffff;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <span style="font-size:10px;font-weight:700;color:#4338ca;text-transform:uppercase;">${escapePrintHtml(card.pillar)}</span>
+          <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;color:#2554D4;text-transform:uppercase;">${escapePrintHtml(card.pillar)}</span>
           <span style="font-size:10px;font-weight:700;color:#475569;">${escapePrintHtml(card.yearGroup)} · ${escapePrintHtml(card.duration)}</span>
         </div>
         <h3 style="margin:0 0 4px;font-size:13px;font-weight:800;color:#0f172a;">${escapePrintHtml(card.title)}</h3>
@@ -1631,64 +1632,78 @@ export function buildTransitionPassportHtml(
       const pageBreak = idx < students.length - 1 ? 'page-break-after:always;break-after:page;' : '';
 
       return `
-        <div style="${pageBreak}padding:10px 0;">
-          <div style="border:2px solid #1e1b4b;border-radius:12px;padding:16px 18px;background:#ffffff;">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
-              <div>
-                <div style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#4338ca;">KS2 &rarr; KS3 Secondary Handover Document</div>
-                <h2 style="margin:3px 0 0;font-size:20px;font-weight:800;color:#0f172a;">${escapePrintHtml(student.displayName)}</h2>
-                <div style="font-size:12px;color:#475569;margin-top:2px;">Class ${escapePrintHtml(student.className)} · ${escapePrintHtml(student.yearGroup)} · Academic Year ${escapePrintHtml(academicYear)}</div>
-              </div>
-              <div style="text-align:right;font-size:11px;color:#334155;">
-                <div style="font-weight:800;color:#1e1b4b;">${escapePrintHtml(SCHOOL_INFO.schoolName)}</div>
-                <div>Prepared by: ${escapePrintHtml(preparedBy)}</div>
-              </div>
+        <div style="${pageBreak}padding:8px 0;">
+          <div style="border:2px solid #1E3A8A;border-radius:12px;overflow:hidden;background:#ffffff;">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;">
+              <div style="background:${HOUSE_STYLE_TOKENS.cobalt};"></div>
+              <div style="background:${HOUSE_STYLE_TOKENS.vermilion};"></div>
+              <div style="background:${HOUSE_STYLE_TOKENS.emerald};"></div>
+              <div style="background:${HOUSE_STYLE_TOKENS.marigold};"></div>
             </div>
-
-            <div style="padding:10px 12px;border-radius:8px;background:#eef2ff;border:1px solid #c7d2fe;margin-bottom:12px;">
-              <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#4338ca;">KS3 Computing Readiness Band</div>
-              <div style="font-size:14px;font-weight:800;color:#1e1b4b;margin-top:2px;">${escapePrintHtml(s.ks3ReadinessBand)}</div>
-            </div>
-
-            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;">
-              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;">
-                <div style="font-size:10px;color:#64748b;font-weight:700;">KS2 Mastery</div>
-                <div style="font-size:18px;font-weight:800;color:#0f172a;">${s.masteryPct}%</div>
-                <div style="font-size:10px;color:#059669;">${s.greenCount} Green</div>
+            <div style="padding:16px 18px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:10px;margin-bottom:12px;">
+                <div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#2554D4;">KS2 &rarr; KS3 Secondary Handover Document</div>
+                  <h2 style="margin:3px 0 0;font-family:'Bricolage Grotesque','Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800;color:#111827;">${escapePrintHtml(student.displayName)}</h2>
+                  <div style="font-size:12px;color:#475467;margin-top:2px;">Class ${escapePrintHtml(student.className)} · ${escapePrintHtml(student.yearGroup)} · Academic Year ${escapePrintHtml(academicYear)}</div>
+                </div>
+                <div style="text-align:right;font-size:11px;color:#334155;">
+                  <div style="font-weight:800;color:#1E3A8A;">${escapePrintHtml(SCHOOL_INFO.schoolName)}</div>
+                  <div>Prepared by: ${escapePrintHtml(preparedBy)}</div>
+                </div>
               </div>
-              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;">
-                <div style="font-size:10px;color:#64748b;font-weight:700;">Touch-Typing</div>
-                <div style="font-size:18px;font-weight:800;color:#0f172a;">${s.typingBestWpm} WPM</div>
-                <div style="font-size:10px;color:#475569;">Personal Best</div>
-              </div>
-              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;">
-                <div style="font-size:10px;color:#64748b;font-weight:700;">Bebras CT</div>
-                <div style="font-size:18px;font-weight:800;color:#0f172a;">${s.bebrasSolved}/12</div>
-                <div style="font-size:10px;color:#475569;">Puzzles Solved</div>
-              </div>
-              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:8px;text-align:center;">
-                <div style="font-size:10px;color:#64748b;font-weight:700;">Citizenship</div>
-                <div style="font-size:13px;font-weight:800;color:#0f172a;margin-top:4px;">${s.isDigitalLeader ? 'Digital Leader' : s.esafetyLicensed ? 'E-Safety Licensed' : 'KS2 Completed'}</div>
-              </div>
-            </div>
 
-            <h3 style="font-size:12px;margin:0 0 6px;color:#0f172a;">DfE National Curriculum Strand Attainment</h3>
-            <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px;">
-              <tbody>
-                ${s.strandScores
-                  .map(
-                    (st) => `<tr>
-                      <td style="border:1px solid #cbd5e1;padding:6px 8px;font-weight:700;">${escapePrintHtml(st.strand)}</td>
-                      <td style="border:1px solid #cbd5e1;padding:6px 8px;width:110px;text-align:right;font-weight:800;color:#1e1b4b;">${st.pct}% Secure</td>
-                    </tr>`
-                  )
-                  .join('')}
-              </tbody>
-            </table>
+              <div class="hs-callout-cobalt" style="margin-bottom:12px;">
+                <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:700;text-transform:uppercase;color:#2554D4;">KS3 Computing Readiness Band</div>
+                <div style="font-family:'Bricolage Grotesque','Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:800;color:#1E3A8A;margin-top:2px;">${escapePrintHtml(s.ks3ReadinessBand)}</div>
+              </div>
 
-            <h3 style="font-size:12px;margin:0 0 6px;color:#0f172a;">Primary Teacher Handover Note for Year 7 Computing Lead</h3>
-            <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#f8fafc;font-size:12px;color:#1e293b;line-height:1.5;">
-              ${escapePrintHtml(handoverNote)}
+              <div class="hs-kpi-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:12px;">
+                <div class="hs-kpi-card" style="text-align:center;border-left-color:#2554D4;">
+                  <div class="hs-kpi-card-label">KS2 Mastery</div>
+                  <div class="hs-kpi-card-value">${s.masteryPct}%</div>
+                  <div style="font-size:10px;font-weight:700;color:#0F8B6D;">${s.greenCount} Green</div>
+                </div>
+                <div class="hs-kpi-card" style="text-align:center;border-left-color:#E04E32;">
+                  <div class="hs-kpi-card-label">Touch-Typing</div>
+                  <div class="hs-kpi-card-value">${s.typingBestWpm} WPM</div>
+                  <div style="font-size:10px;color:#475467;">Personal Best</div>
+                </div>
+                <div class="hs-kpi-card" style="text-align:center;border-left-color:#0F8B6D;">
+                  <div class="hs-kpi-card-label">Bebras CT</div>
+                  <div class="hs-kpi-card-value">${s.bebrasSolved}/12</div>
+                  <div style="font-size:10px;color:#475467;">Puzzles Solved</div>
+                </div>
+                <div class="hs-kpi-card" style="text-align:center;border-left-color:#D98A16;">
+                  <div class="hs-kpi-card-label">Citizenship</div>
+                  <div style="font-size:13px;font-weight:800;color:#111827;margin-top:4px;">${s.isDigitalLeader ? 'Digital Leader' : s.esafetyLicensed ? 'E-Safety Licensed' : 'KS2 Completed'}</div>
+                </div>
+              </div>
+
+              <h3 class="hs-section-title">DfE National Curriculum Strand Attainment</h3>
+              <table class="hs-table" style="margin-bottom:12px;">
+                <thead>
+                  <tr>
+                    <th>National Curriculum Strand</th>
+                    <th style="width:120px;text-align:right;">Attainment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${s.strandScores
+                    .map(
+                      (st) => `<tr>
+                        <td style="font-weight:700;">${escapePrintHtml(st.strand)}</td>
+                        <td style="width:120px;text-align:right;font-family:'IBM Plex Mono',monospace;font-weight:800;color:#1E3A8A;">${st.pct}% Secure</td>
+                      </tr>`
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+
+              <h3 class="hs-section-title">Primary Teacher Handover Note for Year 7 Computing Lead</h3>
+              <div style="border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px;background:#F7F6F2;font-size:12px;color:#111827;line-height:1.5;">
+                ${escapePrintHtml(handoverNote)}
+              </div>
             </div>
           </div>
         </div>
@@ -1706,13 +1721,21 @@ export function buildDigitalLeaderLanyardHtml(leaders: DigitalLeaderRecord[]): s
   const cards = activeLeaders
     .map(
       (l) => `
-      <div style="border:2px solid #312e81;border-radius:14px;padding:14px;text-align:center;break-inside:avoid;page-break-inside:avoid;background:#ffffff;">
-        <div style="font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#4338ca;">${escapePrintHtml(SCHOOL_INFO.shortSchoolName)}</div>
-        <div style="margin:6px auto;display:inline-block;padding:3px 10px;border-radius:999px;background:#eef2ff;color:#312e81;font-size:10px;font-weight:800;">COMPUTING AMBASSADOR</div>
-        <div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:6px;">${escapePrintHtml(l.studentName || '')}</div>
-        <div style="font-size:12px;font-weight:700;color:#475569;">Class ${escapePrintHtml(l.className || '')} · ${escapePrintHtml(l.roleTitle || 'Digital Leader')}</div>
-        <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:10px;color:#64748b;">
-          Helping classmates debug, stay safe online, and care for our Computing Lab.
+      <div style="border:2px solid #1E3A8A;border-radius:14px;overflow:hidden;text-align:center;break-inside:avoid;page-break-inside:avoid;background:#ffffff;">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;">
+          <div style="background:${HOUSE_STYLE_TOKENS.cobalt};"></div>
+          <div style="background:${HOUSE_STYLE_TOKENS.vermilion};"></div>
+          <div style="background:${HOUSE_STYLE_TOKENS.emerald};"></div>
+          <div style="background:${HOUSE_STYLE_TOKENS.marigold};"></div>
+        </div>
+        <div style="padding:14px;">
+          <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#1E3A8A;">${escapePrintHtml(SCHOOL_INFO.shortSchoolName)} · KS2 Computing</div>
+          <div style="margin:6px auto;display:inline-block;padding:3px 10px;border-radius:6px;background:#EEF3FF;border:1px solid #2554D4;color:#1E3A8A;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:800;">COMPUTING AMBASSADOR</div>
+          <div style="font-family:'Bricolage Grotesque','Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800;color:#111827;margin-top:6px;">${escapePrintHtml(l.studentName || '')}</div>
+          <div style="font-size:12px;font-weight:700;color:#0F8B6D;">Class ${escapePrintHtml(l.className || '')} · ${escapePrintHtml(l.roleTitle || 'Digital Leader')}</div>
+          <div style="margin-top:10px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:10px;color:#475467;">
+            Helping classmates debug, stay safe online, and care for our Computing Lab.
+          </div>
         </div>
       </div>
     `
@@ -1786,37 +1809,35 @@ export function buildParentCertificateHtml(params: {
   typingBestWpm: number;
   bebrasSolved: number;
   esafetyLicensed: boolean;
+  signedBy?: string;
 }): string {
-  return `
-    <div style="border:6px double #312e81;border-radius:16px;padding:24px 28px;text-align:center;background:#ffffff;">
-      <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#4338ca;">${escapePrintHtml(SCHOOL_INFO.schoolName)}</div>
-      <h1 style="margin:10px 0 4px;font-size:26px;font-weight:800;color:#1e1b4b;">KS2 Computing Skill Passport &amp; Achievement Certificate</h1>
-      <p style="margin:0 0 16px;font-size:13px;color:#475569;">Presented proudly to</p>
-      <div style="font-size:28px;font-weight:800;color:#0f172a;margin-bottom:4px;">${escapePrintHtml(params.studentName)}</div>
-      <div style="font-size:13px;font-weight:700;color:#4338ca;margin-bottom:18px;">Class ${escapePrintHtml(params.className)} · ${escapePrintHtml(params.yearGroup)}</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;">
-        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
-          <div style="font-size:10px;font-weight:700;color:#64748b;">MASTERY</div>
-          <div style="font-size:20px;font-weight:800;color:#059669;">${params.masteryPct}%</div>
-        </div>
-        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
-          <div style="font-size:10px;font-weight:700;color:#64748b;">GREEN SKILLS</div>
-          <div style="font-size:20px;font-weight:800;color:#1e1b4b;">${params.greenCount}</div>
-        </div>
-        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
-          <div style="font-size:10px;font-weight:700;color:#64748b;">TYPING BEST</div>
-          <div style="font-size:20px;font-weight:800;color:#2563eb;">${params.typingBestWpm} WPM</div>
-        </div>
-        <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
-          <div style="font-size:10px;font-weight:700;color:#64748b;">E-SAFETY</div>
-          <div style="font-size:15px;font-weight:800;color:#0f766e;margin-top:4px;">${params.esafetyLicensed ? 'Licensed' : 'In Progress'}</div>
-        </div>
-      </div>
-      <p style="font-size:12px;color:#334155;margin:0;">
-        Recognising dedication to Computer Science, Digital Creativity, Computational Thinking (${params.bebrasSolved} Bebras puzzles), and Safe Digital Citizenship.
-      </p>
-    </div>
-  `;
+  const dateLabel = new Date().toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  return buildHouseStyleCertificateHtml({
+    recipientName: params.studentName,
+    className: params.className,
+    yearGroup: params.yearGroup,
+    categoryLabel: 'KS2 Computing Skill Passport & Achievement Certificate',
+    awardTitle: 'KS2 Computing Excellence & Digital Citizenship',
+    citation: `Recognising dedication to Computer Science, Digital Creativity, Computational Thinking (${params.bebrasSolved} Bebras puzzles), and Safe Digital Citizenship.`,
+    dateLabel,
+    signedBy: params.signedBy || SCHOOL_INFO.teacherName,
+    roleTitle: 'KS2 Computing Specialist',
+    progressMetrics: [
+      { label: 'Mastery', value: `${params.masteryPct}%`, accent: 'emerald' },
+      { label: 'Green Skills', value: `${params.greenCount}`, accent: 'cobalt' },
+      { label: 'Typing Best', value: `${params.typingBestWpm} WPM`, accent: 'marigold' },
+      { label: 'Bebras CT', value: `${params.bebrasSolved}/12`, accent: 'vermilion' },
+      {
+        label: 'E-Safety',
+        value: params.esafetyLicensed ? 'Licensed' : 'In Progress',
+        accent: 'emerald',
+      },
+    ],
+  });
 }
 
 export function getVisibleYear6Students(db: AfLDatabase): Student[] {

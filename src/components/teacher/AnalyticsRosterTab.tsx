@@ -743,7 +743,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
               <button
                 type="button"
                 onClick={handleDownloadPupilTemplate}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-strand-systems-tint px-3 py-1.5 text-xs font-semibold text-strand-systems-deep hover:bg-[#DCE6FF] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-strand-systems-tint px-3 py-1.5 text-xs font-semibold text-strand-systems-deep hover:bg-strand-systems-tint transition-colors"
               >
                 <Download className="h-3.5 w-3.5" />
                 Download CSV Template
@@ -955,7 +955,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         }}
                         className={`h-8 w-24 rounded-lg border px-2 font-mono text-xs font-bold focus:border-strand-systems focus:outline-none ${
                           assignedPc
-                            ? 'border-strand-systems/45 bg-strand-systems/8 text-[#1B3FA8]'
+                            ? 'border-strand-systems/45 bg-strand-systems/8 text-strand-systems-deep'
                             : 'border-slate-200 bg-slate-50 text-slate-600'
                         }`}
                       >
@@ -1101,7 +1101,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                         <div className="font-display text-xs font-extrabold tracking-tight text-slate-900 leading-tight whitespace-nowrap">
                           Newton International School West Bay
                         </div>
-                        <div className="text-[9px] font-semibold text-slate-500 leading-tight">
+                        <div className="text-xs font-semibold text-slate-600 leading-tight">
                           MyComputing · Mr. Mohammed Omar
                         </div>
                       </div>
@@ -1117,7 +1117,7 @@ export function AnalyticsRosterTab({ onOpenStudentProfile }: AnalyticsRosterTabP
                     <div className="print-code-box rounded-lg border border-slate-300 bg-slate-50 py-2 font-mono text-2xl font-bold tracking-[0.2em] text-strand-systems-deep">
                       {pupil.code}
                     </div>
-                    <div className="mt-2 text-[9px] text-slate-400">
+                    <div className="mt-2 text-xs text-slate-500">
                       ✂ Cut along dashed line · Keep in Computing book
                     </div>
                   </div>

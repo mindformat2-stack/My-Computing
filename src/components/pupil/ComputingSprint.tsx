@@ -1,6 +1,6 @@
 import { Award, Flame, Play, RotateCcw, Timer, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
 import { shuffleQuestionOptions } from '../../utils/answerShuffle';
@@ -29,7 +29,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintProps) {
-  const db = useAfLDatabase();
+  const sprintScores = useAfLSelector((d) => d.sprintScores);
   const [phase, setPhase] = useState<'idle' | 'running' | 'finished'>('idle');
   const [timeLeft, setTimeLeft] = useState(60);
   const [deck, setDeck] = useState<SprintItem[]>([]);
@@ -80,17 +80,17 @@ export function ComputingSprint({ student, unit, unitLessons }: ComputingSprintP
 
   const personalBest = useMemo(
     () =>
-      db.sprintScores.find((s) => s.studentCode === student.code && s.unitId === unit.id),
-    [db.sprintScores, student.code, unit.id]
+      sprintScores.find((s) => s.studentCode === student.code && s.unitId === unit.id),
+    [sprintScores, student.code, unit.id]
   );
 
   const classSprintWall = useMemo(
     () =>
-      db.sprintScores
+      sprintScores
         .filter((s) => s.className === student.className && s.unitId === unit.id)
         .sort((a, b) => b.bestSprintScore - a.bestSprintScore)
         .slice(0, 5),
-    [db.sprintScores, student.className, unit.id]
+    [sprintScores, student.className, unit.id]
   );
 
   // Countdown tick while running

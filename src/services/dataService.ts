@@ -15,7 +15,7 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   getEffectiveTermContext,
   getScheduleKey,
@@ -38,7 +38,11 @@ import {
   signInTeacherWithGoogle,
   signOutTeacherGoogle,
 } from '../firebase';
-import { apiClient } from './apiClient';
+import {
+  apiClient,
+  type ServerDirectMessageRecord,
+  type ServerPupilProgressRecord,
+} from './apiClient';
 import type {
   AfLDatabase,
   BirdRarity,
@@ -233,6 +237,7 @@ import {
   deepStripUndefinedValue,
   mergeByKey,
   mergePupilGamification,
+  mergeSafeguardingAlerts,
   mergeScheduleFromCloud,
   reconcileCloudList,
   sanitiseScheduleForCloudDoc,
@@ -2926,6 +2931,22 @@ class AfLDataService {
       });
     }
 
+    if (typeof window !== 'undefined') {
+      void apiClient
+        .sendPupilMessageToServer({
+          id: msg.id,
+          studentCode: msg.studentCode,
+          studentName: msg.studentName,
+          className: msg.className,
+          ...(msg.lessonId ? { lessonId: msg.lessonId } : {}),
+          text: msg.body,
+          createdAt: msg.createdAt,
+        })
+        .catch(() => {
+          // Offline queue handles retry automatically
+        });
+    }
+
     return msg;
   }
 
@@ -2979,6 +3000,22 @@ class AfLDataService {
       directMessages: [msg, ...existingMsgs].slice(0, 400),
       notifications: [studentAlert, ...existingNotifs].slice(0, 250),
     });
+
+    if (typeof window !== 'undefined') {
+      void apiClient
+        .sendTeacherReplyToServer({
+          id: msg.id,
+          studentCode: msg.studentCode,
+          studentName: msg.studentName,
+          className: msg.className,
+          ...(msg.lessonId ? { lessonId: msg.lessonId } : {}),
+          text: msg.body,
+          createdAt: msg.createdAt,
+        })
+        .catch(() => {
+          // Offline queue handles retry automatically
+        });
+    }
     return msg;
   }
 
@@ -2988,6 +3025,27 @@ class AfLDataService {
     let changed = false;
     const next = existing.map((m) => {
       if (m.studentCode === studentCode && !m.readByTeacher) {
+        changed = true;
+        return { ...m, readByTeacher: true };
+      }
+      return m;
+    });
+    if (!changed) return;
+    this.persistSchedule({
+      ...db.settings.schedule,
+      directMessages: next,
+    });
+    if (typeof window !== 'undefined') {
+      void apiClient.markTeacherThreadReadOnServer(studentCode).catch(() => {});
+    }
+  }
+
+  public markAllThreadsReadByTeacher(): void {
+    const db = this.load();
+    const existing = db.settings.schedule.directMessages ?? [];
+    let changed = false;
+    const next = existing.map((m) => {
+      if (m.sender === 'student' && !m.readByTeacher) {
         changed = true;
         return { ...m, readByTeacher: true };
       }
@@ -3058,9 +3116,13 @@ class AfLDataService {
   public dismissNotification(notificationId: string): void {
     const db = this.load();
     const existing = db.settings.schedule.notifications ?? [];
+    const dismissed = Array.from(
+      new Set([...(db.settings.schedule.dismissedNotificationIds ?? []), notificationId])
+    ).slice(-200);
     this.persistSchedule({
       ...db.settings.schedule,
       notifications: existing.filter((n) => n.id !== notificationId),
+      dismissedNotificationIds: dismissed,
     });
   }
 
@@ -5599,6 +5661,27 @@ class AfLDataService {
     };
     this.savePupilGamification(studentCode, nextState);
 
+    if (typeof window !== 'undefined') {
+      const db = this.load();
+      const matchedStudent = db.students.find((s) => s.code === studentCode);
+      const matchedLesson = db.lessons.find((l) => l.id === lessonId);
+      const highestStep = Math.max(clampedStep, ...nextCompleted);
+      void apiClient
+        .syncPupilProgress({
+          studentCode,
+          ...(matchedStudent
+            ? { studentName: matchedStudent.displayName, className: matchedStudent.className }
+            : {}),
+          lessonId,
+          ...(matchedLesson?.unitId ? { unitId: matchedLesson.unitId } : {}),
+          highestStep,
+          quizPassed: Boolean(nextLessonProgress.checkInDone),
+        })
+        .catch(() => {
+          // Offline queue handles retry automatically
+        });
+    }
+
     if (clampedStep === 6 && !current.journeyCompletedAt) {
       return this.awardActivityReward(studentCode, {
         activityKey: `journey_complete_${lessonId}`,
@@ -5609,6 +5692,72 @@ class AfLDataService {
       }).nextState;
     }
 
+    return nextState;
+  }
+
+  public saveProofOfMakingChecks(
+    studentCode: string,
+    lessonId: string,
+    checks: { built: boolean; tested: boolean }
+  ): PupilGamificationState {
+    const prev = this.getPupilGamification(studentCode);
+    const current = prev.lessonStepsCompleted?.[lessonId] ?? {};
+    const nextState: PupilGamificationState = {
+      ...prev,
+      lessonStepsCompleted: {
+        ...(prev.lessonStepsCompleted ?? {}),
+        [lessonId]: {
+          ...current,
+          proofOfMakingBuilt: checks.built,
+          proofOfMakingTested: checks.tested,
+        },
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+    return nextState;
+  }
+
+  public flagLessonForTeacherCheckIn(
+    studentCode: string,
+    lessonId: string,
+    lessonTitle: string
+  ): PupilGamificationState {
+    const prev = this.getPupilGamification(studentCode);
+    const current = prev.lessonStepsCompleted?.[lessonId] ?? {};
+    const nextState: PupilGamificationState = {
+      ...prev,
+      lessonStepsCompleted: {
+        ...(prev.lessonStepsCompleted ?? {}),
+        [lessonId]: {
+          ...current,
+          teacherCheckInFlagged: true,
+        },
+      },
+      updatedAt: new Date().toISOString(),
+    };
+    this.savePupilGamification(studentCode, nextState);
+
+    const db = this.load();
+    const student = db.students.find((s) => s.code === studentCode);
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const dedupeId = `checkin_flag_${studentCode}_${lessonId}`;
+    if (!existingNotifs.some((n) => n.id === dedupeId)) {
+      const notif: AppNotification = {
+        id: dedupeId,
+        audience: 'teacher',
+        kind: 'silent-hand',
+        title: `Quick Check-In Requested · ${student?.displayName ?? studentCode} (${student?.className ?? ''})`,
+        body: `Completed 2 quiz attempts on "${lessonTitle}" and unlocked Lesson Complete with a gentle Teacher Check-In flag.`,
+        createdAt: new Date().toISOString(),
+        lessonId,
+        studentCode,
+        readByIds: [],
+      };
+      this.updateScheduleSettings({
+        notifications: [notif, ...existingNotifs].slice(0, 160),
+      });
+    }
     return nextState;
   }
 
@@ -7365,6 +7514,9 @@ class AfLDataService {
     fileDriveId?: string;
     voiceNoteDataUrl?: string;
     voiceNoteDurationSec?: number;
+    voiceNoteDriveUrl?: string;
+    voiceNoteDriveId?: string;
+    voiceNoteFileName?: string;
     rubricChecks?: { logic?: boolean; debugging?: boolean; craft?: boolean };
   }): PupilWorkSubmission {
     const db = this.load();
@@ -7414,6 +7566,12 @@ class AfLDataService {
       Number.isFinite(params.voiceNoteDurationSec)
         ? Math.max(0, Math.min(25, Math.round(params.voiceNoteDurationSec)))
         : undefined;
+    const safeVoiceDriveUrl =
+      params.voiceNoteDriveUrl && /^https:\/\//.test(params.voiceNoteDriveUrl.trim())
+        ? params.voiceNoteDriveUrl.trim().slice(0, 500)
+        : undefined;
+    const safeVoiceDriveId = params.voiceNoteDriveId?.trim().slice(0, 160) || undefined;
+    const safeVoiceFileName = params.voiceNoteFileName?.trim().slice(0, 160) || undefined;
     const safeRubricChecks = params.rubricChecks
       ? {
           logic: Boolean(params.rubricChecks.logic),
@@ -7441,6 +7599,9 @@ class AfLDataService {
       ...(safeFileDriveId ? { fileDriveId: safeFileDriveId } : {}),
       ...(safeVoiceNote ? { voiceNoteDataUrl: safeVoiceNote } : {}),
       ...(safeVoiceDuration !== undefined ? { voiceNoteDurationSec: safeVoiceDuration } : {}),
+      ...(safeVoiceDriveUrl ? { voiceNoteDriveUrl: safeVoiceDriveUrl } : {}),
+      ...(safeVoiceDriveId ? { voiceNoteDriveId: safeVoiceDriveId } : {}),
+      ...(safeVoiceFileName ? { voiceNoteFileName: safeVoiceFileName } : {}),
       ...(safeRubricChecks ? { rubricChecks: safeRubricChecks } : {}),
       submittedAt: now,
     };
@@ -7683,11 +7844,14 @@ class AfLDataService {
       params.severity === 'tier2_dsl_urgent'
         ? [
             {
-              id: `ntf_dsl_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              id: `ntf_dsl_${alert.id}`,
               audience: 'teacher',
-              kind: 'silent-hand',
-              title: `DSL Safeguarding Check — ${alert.studentName} (${alert.className})`,
-              body: `${alert.reasons[0] ?? 'Pastoral phrase flagged'} (${alert.source}). Review privately in DSL Log.`.slice(
+              kind: 'safeguarding',
+              title:
+                params.source === 'pupil-worry'
+                  ? `Student Concern — ${alert.studentName} (${alert.className})`
+                  : `DSL Safeguarding Check — ${alert.studentName} (${alert.className})`,
+              body: `${alert.redactedExcerpt || alert.reasons[0] || 'Pastoral phrase flagged'}`.slice(
                 0,
                 180
               ),
@@ -7711,6 +7875,27 @@ class AfLDataService {
       {}
     );
 
+    // Relay urgent student-triggered safeguarding flags across devices via server API
+    // (pupil-worry reports are awaited directly in PupilReportWorryModal for delivery confirmation)
+    if (params.severity === 'tier2_dsl_urgent' && params.source !== 'pupil-worry') {
+      void apiClient
+        .submitPupilConcern({
+          id: alert.id,
+          studentCode: alert.studentCode,
+          studentName: alert.studentName,
+          className: alert.className,
+          categoryLabel: alert.reasons[0] || 'Safeguarding alert',
+          source: alert.source,
+          severity: alert.severity,
+          reasons: alert.reasons,
+          redactedExcerpt: alert.redactedExcerpt,
+          createdAt: alert.createdAt,
+        })
+        .catch(() => {
+          // Best-effort relay when offline
+        });
+    }
+
     this.logPlatformActivity({
       actorRole: 'student',
       actorName: alert.studentName,
@@ -7726,6 +7911,242 @@ class AfLDataService {
     return alert;
   }
 
+  /**
+   * Ingests server-delivered or real-time SSE student safeguarding concerns into the
+   * teacher's local database and raises unread safeguarding notifications for new items.
+   */
+  public ingestServerSafeguardingAlerts(alerts: SafeguardingAlert[]): number {
+    if (!Array.isArray(alerts) || alerts.length === 0) return 0;
+    const db = this.load();
+    const existingAlerts = db.settings.schedule.safeguardingAlerts ?? [];
+    const existingIds = new Set(existingAlerts.map((a) => a.id));
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const existingNotifIds = new Set(existingNotifs.map((n) => n.id));
+    const dismissedIds = new Set(db.settings.schedule.dismissedNotificationIds ?? []);
+
+    const mergedAlerts = mergeSafeguardingAlerts(existingAlerts, alerts, 150);
+    const addedNotifs: AppNotification[] = [];
+    let newlyAddedUnreviewed = 0;
+
+    for (const incoming of alerts) {
+      if (!incoming?.id || !incoming.studentCode) continue;
+      const isNewAlert = !existingIds.has(incoming.id);
+      if (isNewAlert && !incoming.reviewedByDslAt) {
+        newlyAddedUnreviewed += 1;
+      }
+      const notifId = `ntf_dsl_${incoming.id}`;
+      if (
+        !incoming.reviewedByDslAt &&
+        !existingNotifIds.has(notifId) &&
+        !dismissedIds.has(notifId)
+      ) {
+        existingNotifIds.add(notifId);
+        addedNotifs.push({
+          id: notifId,
+          audience: 'teacher',
+          kind: 'safeguarding',
+          title:
+            incoming.source === 'pupil-worry'
+              ? `Student Concern — ${incoming.studentName} (${incoming.className})`
+              : `DSL Safeguarding Check — ${incoming.studentName} (${incoming.className})`,
+          body: (incoming.redactedExcerpt || incoming.reasons?.[0] || 'Student raised a concern').slice(
+            0,
+            180
+          ),
+          createdAt: incoming.createdAt || new Date().toISOString(),
+          studentCode: incoming.studentCode,
+          readByIds: [],
+        });
+      }
+    }
+
+    const alertsChanged =
+      mergedAlerts.length !== existingAlerts.length ||
+      mergedAlerts.some((a, i) => {
+        const prev = existingAlerts[i];
+        return (
+          !prev ||
+          prev.id !== a.id ||
+          prev.reviewedByDslAt !== a.reviewedByDslAt ||
+          prev.dslNote !== a.dslNote
+        );
+      });
+
+    if (!alertsChanged && addedNotifs.length === 0) return 0;
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      safeguardingAlerts: mergedAlerts,
+      notifications:
+        addedNotifs.length > 0
+          ? [...addedNotifs, ...existingNotifs].slice(0, 250)
+          : existingNotifs,
+    });
+    return newlyAddedUnreviewed;
+  }
+
+  /**
+   * Merges cross-device 1-to-1 direct messages fetched from the server (or pushed over SSE)
+   * into the local store so teacher replies and pupil questions sync across devices.
+   */
+  public ingestServerDirectMessages(
+    messages: ServerDirectMessageRecord[],
+    options?: { raiseTeacherNotif?: boolean }
+  ): number {
+    if (!Array.isArray(messages) || messages.length === 0) return 0;
+    const db = this.load();
+    const existingMsgs = db.settings.schedule.directMessages ?? [];
+    const byId = new Map<string, DirectMessage>(existingMsgs.map((m) => [m.id, m]));
+    const existingNotifs = db.settings.schedule.notifications ?? [];
+    const existingNotifIds = new Set(existingNotifs.map((n) => n.id));
+    const dismissedIds = new Set(db.settings.schedule.dismissedNotificationIds ?? []);
+    const addedNotifs: AppNotification[] = [];
+    let newlyAdded = 0;
+
+    for (const incoming of messages) {
+      if (!incoming?.id || !incoming.studentCode || !incoming.text) continue;
+      const prev = byId.get(incoming.id);
+      const student = db.students.find((s) => s.code === incoming.studentCode);
+      const lesson = incoming.lessonId ? db.lessons.find((l) => l.id === incoming.lessonId) : undefined;
+      if (prev) {
+        const nextReadTeacher = Boolean(prev.readByTeacher || incoming.readByTeacher);
+        const nextReadStudent = Boolean(prev.readByStudent || incoming.readByStudent);
+        if (nextReadTeacher !== prev.readByTeacher || nextReadStudent !== prev.readByStudent) {
+          byId.set(incoming.id, {
+            ...prev,
+            readByTeacher: nextReadTeacher,
+            readByStudent: nextReadStudent,
+          });
+          newlyAdded += 1;
+        }
+        continue;
+      }
+
+      const hydrated: DirectMessage = {
+        id: incoming.id,
+        studentCode: incoming.studentCode,
+        studentName: student?.displayName || incoming.studentName || incoming.studentCode,
+        className: student?.className || incoming.className || 'KS2',
+        yearGroup: student?.yearGroup || 'Year 4',
+        sender: incoming.sender === 'teacher' ? 'teacher' : 'student',
+        body: incoming.text.slice(0, 400),
+        ...(incoming.lessonId ? { lessonId: incoming.lessonId } : {}),
+        ...(lesson?.title ? { lessonTitle: lesson.title } : {}),
+        createdAt: incoming.createdAt || new Date().toISOString(),
+        readByTeacher: incoming.sender === 'teacher' ? true : Boolean(incoming.readByTeacher),
+        readByStudent: incoming.sender === 'student' ? true : Boolean(incoming.readByStudent),
+      };
+      byId.set(hydrated.id, hydrated);
+      newlyAdded += 1;
+
+      if (
+        options?.raiseTeacherNotif &&
+        hydrated.sender === 'student' &&
+        !hydrated.readByTeacher
+      ) {
+        const notifId = `ntf_msg_${hydrated.id}`;
+        if (!existingNotifIds.has(notifId) && !dismissedIds.has(notifId)) {
+          existingNotifIds.add(notifId);
+          addedNotifs.push({
+            id: notifId,
+            audience: 'teacher',
+            kind: 'student-message',
+            title: `Message from ${hydrated.studentName} (${hydrated.className})`,
+            body: hydrated.body.slice(0, 180),
+            createdAt: hydrated.createdAt,
+            ...(hydrated.lessonId ? { lessonId: hydrated.lessonId } : {}),
+            studentCode: hydrated.studentCode,
+            readByIds: [],
+          });
+        }
+      }
+    }
+
+    if (newlyAdded === 0 && addedNotifs.length === 0) return 0;
+
+    const mergedMsgs = Array.from(byId.values())
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+      .slice(0, 400);
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      directMessages: mergedMsgs,
+      notifications:
+        addedNotifs.length > 0
+          ? [...addedNotifs, ...existingNotifs].slice(0, 250)
+          : existingNotifs,
+    });
+    return newlyAdded;
+  }
+
+  /**
+   * Merges cross-device pupil lesson-pathway progress snapshots pushed from
+   * pupil devices into the teacher's local AfL database.
+   */
+  public ingestServerPupilProgress(records: ServerPupilProgressRecord[]): number {
+    if (!Array.isArray(records) || records.length === 0) return 0;
+    const db = this.load();
+    const existingGamification = { ...(db.settings.schedule.pupilGamification ?? {}) };
+    let changed = 0;
+
+    for (const rec of records) {
+      if (!rec?.studentCode || !rec.lessonId) continue;
+      const prevState = existingGamification[rec.studentCode] ?? this.getPupilGamification(rec.studentCode);
+      const prevLesson = prevState.lessonStepsCompleted?.[rec.lessonId] ?? {};
+      const prevHighest = Math.max(
+        prevLesson.currentJourneyStep ?? 0,
+        ...(prevLesson.completedJourneySteps ?? [])
+      );
+      const nextStep = Math.max(prevHighest, Math.max(0, Math.min(6, Math.round(rec.highestStep || 0))));
+      const nextCompleted = new Set<number>(prevLesson.completedJourneySteps ?? []);
+      if (nextStep >= 2) nextCompleted.add(1);
+      if (nextStep >= 3) nextCompleted.add(2);
+      if (nextStep >= 4) nextCompleted.add(3);
+      if (nextStep >= 5) nextCompleted.add(4);
+      if (rec.quizPassed || nextStep >= 6) {
+        nextCompleted.add(5);
+        if (nextStep >= 6) nextCompleted.add(6);
+      }
+
+      const prevCount = (prevLesson.completedJourneySteps ?? []).length;
+      const nextList = Array.from(nextCompleted).sort((a, b) => a - b);
+      const checkInDone = Boolean(prevLesson.checkInDone || rec.quizPassed || nextStep >= 6);
+
+      if (
+        nextStep > (prevLesson.currentJourneyStep ?? 0) ||
+        nextList.length > prevCount ||
+        checkInDone !== Boolean(prevLesson.checkInDone)
+      ) {
+        existingGamification[rec.studentCode] = {
+          ...prevState,
+          lessonStepsCompleted: {
+            ...(prevState.lessonStepsCompleted ?? {}),
+            [rec.lessonId]: {
+              ...prevLesson,
+              currentJourneyStep: Math.max(prevLesson.currentJourneyStep ?? 1, nextStep || 1),
+              completedJourneySteps: nextList,
+              ...(nextStep >= 3 ? { guideStudied: true, slidesViewed: true } : {}),
+              ...(nextStep >= 5 ? { objectivesRated: true } : {}),
+              ...(checkInDone
+                ? { checkInDone: true, journeyCompletedAt: prevLesson.journeyCompletedAt ?? rec.updatedAt }
+                : {}),
+            },
+          },
+          updatedAt: rec.updatedAt || new Date().toISOString(),
+        };
+        changed += 1;
+      }
+    }
+
+    if (changed === 0) return 0;
+
+    this.persistSchedule({
+      ...db.settings.schedule,
+      pupilGamification: existingGamification,
+    });
+    return changed;
+  }
+
   public markSafeguardingAlertReviewed(alertId: string, dslNote?: string): void {
     const db = this.load();
     const now = new Date().toISOString();
@@ -7739,9 +8160,16 @@ class AfLDataService {
       };
       return updatedAlert;
     });
+    const linkedNotifId = `ntf_dsl_${alertId}`;
+    const nextNotifs = (db.settings.schedule.notifications ?? []).map((n) =>
+      n.id === linkedNotifId && !n.readByIds.includes('teacher')
+        ? { ...n, readByIds: [...n.readByIds, 'teacher'] }
+        : n
+    );
     this.persistSchedule({
       ...db.settings.schedule,
       safeguardingAlerts: next,
+      notifications: nextNotifs,
     });
     if (updatedAlert) {
       const reviewed = updatedAlert as SafeguardingAlert;
@@ -7756,6 +8184,9 @@ class AfLDataService {
         }
       );
     }
+    void apiClient.reviewTeacherConcern(alertId, dslNote).catch(() => {
+      // Best-effort server review sync
+    });
   }
 
   public submitPupilDirtResponse(
@@ -9347,14 +9778,24 @@ class AfLDataService {
     mimeType: string;
     durationSec: number;
     audioDataUrl: string;
+    driveUrl?: string;
+    driveFileId?: string;
+    driveFolderName?: string;
   }): { ok: boolean; note?: VoiceNoteEntry; error?: string } {
     const allowedPrefixes = ['data:audio/webm', 'data:audio/mp4', 'data:audio/ogg', 'data:audio/mpeg', 'data:audio/wav'];
-    if (!allowedPrefixes.some((p) => input.audioDataUrl.startsWith(p))) {
+    const safeDriveUrl =
+      input.driveUrl && /^https:\/\//.test(input.driveUrl.trim())
+        ? input.driveUrl.trim().slice(0, 500)
+        : undefined;
+    const hasValidInlineAudio =
+      Boolean(input.audioDataUrl) &&
+      allowedPrefixes.some((p) => input.audioDataUrl.startsWith(p)) &&
+      input.audioDataUrl.length <= 320_000;
+    if (!hasValidInlineAudio && !safeDriveUrl) {
+      if (input.audioDataUrl && input.audioDataUrl.length > 320_000) {
+        return { ok: false, error: 'Voice clip exceeds 320 KB local limit. Please record a shorter clip.' };
+      }
       return { ok: false, error: 'Unsupported audio clip format.' };
-    }
-    // Keep total encoded clip strictly bounded <= 320 KB so Firestore extended doc stays well under 1 MiB
-    if (input.audioDataUrl.length > 320_000) {
-      return { ok: false, error: 'Voice clip exceeds 15-second / 320 KB limit. Please record a shorter clip.' };
     }
     const db = this.load();
     const note: VoiceNoteEntry = {
@@ -9366,8 +9807,11 @@ class AfLDataService {
       authorName: input.authorName.trim() || (input.authorRole === 'teacher' ? 'Teacher' : 'Pupil'),
       label: input.label.trim() || (input.authorRole === 'teacher' ? 'Teacher Voice Praise' : 'Pupil Reflection'),
       mimeType: input.mimeType || 'audio/webm',
-      durationSec: Math.max(1, Math.min(20, Math.round(input.durationSec))),
-      audioDataUrl: input.audioDataUrl,
+      durationSec: Math.max(1, Math.min(60, Math.round(input.durationSec))),
+      audioDataUrl: hasValidInlineAudio ? input.audioDataUrl : '',
+      ...(safeDriveUrl ? { driveUrl: safeDriveUrl } : {}),
+      ...(input.driveFileId ? { driveFileId: input.driveFileId.trim().slice(0, 160) } : {}),
+      ...(input.driveFolderName ? { driveFolderName: input.driveFolderName.trim().slice(0, 180) } : {}),
       createdAt: new Date().toISOString(),
     };
     // Keep most recent 20 voice notes so doc payload stays compact (< 650 KB max)
@@ -10139,8 +10583,35 @@ export function useAfLDatabase(): AfLDatabase {
   return useSyncExternalStore(subscribeAfLStore, getAfLSnapshot, getAfLSnapshot);
 }
 
-export function useAfLSelector<T>(selector: (db: AfLDatabase) => T): T {
-  const getSlice = () => selector(dataService.getSnapshot());
+export function useAfLSelector<T>(
+  selector: (db: AfLDatabase) => T,
+  isEqual: (a: T, b: T) => boolean = Object.is
+): T {
+  const selectorRef = useRef(selector);
+  const isEqualRef = useRef(isEqual);
+  selectorRef.current = selector;
+  isEqualRef.current = isEqual;
+
+  const cacheRef = useRef<{ hasValue: boolean; db: AfLDatabase | null; value: T }>({
+    hasValue: false,
+    db: null,
+    value: undefined as unknown as T,
+  });
+
+  const getSlice = () => {
+    const db = dataService.getSnapshot();
+    if (cacheRef.current.hasValue && cacheRef.current.db === db) {
+      return cacheRef.current.value;
+    }
+    const nextValue = selectorRef.current(db);
+    if (cacheRef.current.hasValue && isEqualRef.current(cacheRef.current.value, nextValue)) {
+      cacheRef.current.db = db;
+      return cacheRef.current.value;
+    }
+    cacheRef.current = { hasValue: true, db, value: nextValue };
+    return nextValue;
+  };
+
   return useSyncExternalStore(subscribeAfLStore, getSlice, getSlice);
 }
 

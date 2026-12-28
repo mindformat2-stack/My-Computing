@@ -17,6 +17,7 @@ import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { SchoolHouseId, Student, YearGroup } from '../../types/afl';
 import {
   buildDefaultClassPromotionRules,
+  computeRosterSyncLeavers,
   parseStudentTransferCsv,
   type ClassPromotionRule,
 } from '../../utils/classroomGovernance';
@@ -72,8 +73,9 @@ export function StudentOperationsPanel({
     Record<string, { targetClassName: string; targetYearGroup: YearGroup | 'Archive'; included: boolean }>
   >({});
 
-  // Bulk CSV state
+  // Bulk CSV / SIMS Roster Sync state
   const [csvText, setCsvText] = useState('');
+  const [archiveDetectedLeavers, setArchiveDetectedLeavers] = useState(false);
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -117,8 +119,11 @@ export function StudentOperationsPanel({
   }, [defaultPromotionRules, promotionEdits]);
 
   const csvParsed = useMemo(() => {
-    if (!csvText.trim()) return { rows: [], errors: [] };
-    return parseStudentTransferCsv(csvText, db.students);
+    if (!csvText.trim()) return { rows: [], errors: [], potentialLeavers: [] as Student[] };
+    const parsed = parseStudentTransferCsv(csvText, db.students);
+    const potentialLeavers =
+      parsed.errors.length === 0 ? computeRosterSyncLeavers(parsed.rows, db.students) : [];
+    return { ...parsed, potentialLeavers };
   }, [csvText, db.students]);
 
   const handleToggleSelect = (code: string) => {
@@ -246,9 +251,17 @@ export function StudentOperationsPanel({
   const handleApplyCsv = () => {
     if (csvParsed.rows.length === 0 || csvParsed.errors.length > 0) return;
     const result = dataService.applyBulkStudentCsv(csvParsed.rows);
+    let archivedLeavers = 0;
+    if (archiveDetectedLeavers && csvParsed.potentialLeavers.length > 0) {
+      archivedLeavers = dataService.archiveStudents(
+        csvParsed.potentialLeavers.map((s) => s.code),
+        false
+      );
+    }
     setCsvText('');
+    setArchiveDetectedLeavers(false);
     flash(
-      `CSV applied: ${result.addedCount} added, ${result.transferredCount} transferred, ${result.updatedCount} updated.`
+      `SIMS/CSV sync applied: ${result.addedCount} added, ${result.transferredCount} transferred, ${result.updatedCount} updated${archivedLeavers > 0 ? `, ${archivedLeavers} leavers archived` : ''}.`
     );
   };
 
@@ -312,7 +325,7 @@ export function StudentOperationsPanel({
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
                 <label className="relative flex-1 min-w-[180px]">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -360,11 +373,11 @@ export function StudentOperationsPanel({
                 onSubmit={handleAddStudent}
                 className="rounded-xl border border-strand-systems/30 bg-blue-50/50 p-4 space-y-3"
               >
-                <div className="font-display text-sm font-extrabold text-[#1E3A8A]">
+                <div className="font-display text-sm font-extrabold text-strand-systems-deep">
                   Enrol New KS2 Student (Auto-generates typo-proof login code)
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     required
                     value={newFirst}
@@ -372,7 +385,7 @@ export function StudentOperationsPanel({
                     placeholder="First name *"
                     className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900"
                   />
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={newLast}
                     onChange={(e) => setNewLast(e.target.value)}
@@ -397,7 +410,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     required
                     value={newClass}
@@ -416,7 +429,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={newCustomCode}
                     onChange={(e) => setNewCustomCode(e.target.value.toUpperCase())}
@@ -442,7 +455,7 @@ export function StudentOperationsPanel({
             {/* Bulk Action Bar */}
             {selectedCodes.length > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-strand-systems bg-strand-systems/5 px-4 py-3">
-                <span className="text-xs font-extrabold text-[#1E3A8A]">
+                <span className="text-xs font-extrabold text-strand-systems-deep">
                   {selectedCodes.length} student{selectedCodes.length === 1 ? '' : 's'} selected
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
@@ -458,7 +471,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={bulkTargetClass}
                     onChange={(e) => setBulkTargetClass(e.target.value.toUpperCase())}
@@ -514,7 +527,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={singleTargetClass}
                     onChange={(e) => setSingleTargetClass(e.target.value.toUpperCase())}
@@ -587,7 +600,7 @@ export function StudentOperationsPanel({
                             <span className="rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
                               {student.className} · {student.yearGroup}
                             </span>
-                            <span className="rounded-md bg-strand-systems-tint border border-blue-200 px-2 py-0.5 font-mono font-extrabold text-[#1E3A8A]">
+                            <span className="rounded-md bg-strand-systems-tint border border-blue-200 px-2 py-0.5 font-mono font-extrabold text-strand-systems-deep">
                               {student.code}
                             </span>
                             <span
@@ -608,7 +621,7 @@ export function StudentOperationsPanel({
                       <button
                         type="button"
                         onClick={() => onOpenStudentProfile(student.code)}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 text-xs font-extrabold text-[#1E3A8A]"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 text-xs font-extrabold text-strand-systems-deep"
                       >
                         Profile
                       </button>
@@ -738,7 +751,7 @@ export function StudentOperationsPanel({
                         <td className="px-3 py-2 font-semibold text-slate-700">
                           {student.className} · {student.yearGroup}
                         </td>
-                        <td className="px-3 py-2 font-mono font-bold text-[#1E3A8A]">
+                        <td className="px-3 py-2 font-mono font-bold text-strand-systems-deep">
                           {student.code}
                         </td>
                         <td className="px-3 py-2">
@@ -805,7 +818,7 @@ export function StudentOperationsPanel({
                                 type="button"
                                 onClick={() => setConfirmDeleteCode(student.code)}
                                 aria-label={`Remove ${student.displayName}`}
-                                className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-strand-media-tint p-1 text-strand-media-deep hover:bg-[#FFE1DA]"
+                                className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-strand-media-tint p-1 text-strand-media-deep hover:bg-strand-media-tint"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -874,7 +887,7 @@ export function StudentOperationsPanel({
                         {rule.sourceClassName}{' '}
                         <span className="font-semibold text-slate-500">({rule.sourceYearGroup})</span>
                       </td>
-                      <td className="px-3 py-2 font-mono font-bold text-[#1E3A8A]">
+                      <td className="px-3 py-2 font-mono font-bold text-strand-systems-deep">
                         {rule.studentCount}
                       </td>
                       <td className="px-3 py-2">
@@ -901,7 +914,7 @@ export function StudentOperationsPanel({
                         </PrismSelect>
                       </td>
                       <td className="px-3 py-2">
-                        <input
+                        <input aria-label="text input"
                           type="text"
                           disabled={rule.targetYearGroup === 'Archive'}
                           value={rule.targetClassName}
@@ -948,10 +961,10 @@ export function StudentOperationsPanel({
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
               <div className="text-xs text-slate-700 space-y-0.5">
                 <p className="font-extrabold text-slate-900">
-                  Bulk CSV Transfer &amp; Enrolment Format
+                  MIS / SIMS CSV Cohort Roster Sync &amp; Diff Preview
                 </p>
                 <p>
-                  Columns: <code className="font-mono text-[#1E3A8A]">code,firstName,lastName,className,yearGroup,houseTeam</code>. Matching an existing <code className="font-mono">code</code> transfers/updates the student cleanly; leaving <code className="font-mono">code</code> blank adds a new student.
+                  Auto-maps standard or SIMS headers (<code className="font-mono text-strand-systems-deep">code / UPN / Admission No</code>, <code className="font-mono">firstName / Forename</code>, <code className="font-mono">lastName / Surname</code>, <code className="font-mono">className / Reg Group</code>, <code className="font-mono">yearGroup / NC Year</code>, <code className="font-mono">house</code>) with dry-run diff preview before applying.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1010,9 +1023,41 @@ export function StudentOperationsPanel({
                     onClick={handleApplyCsv}
                     className="studio-btn-primary px-4 py-2 text-xs disabled:opacity-40"
                   >
-                    Apply {csvParsed.rows.filter((r) => r.action !== 'unchanged').length} Verified Changes
+                    Apply{' '}
+                    {csvParsed.rows.filter((r) => r.action !== 'unchanged').length +
+                      (archiveDetectedLeavers ? csvParsed.potentialLeavers.length : 0)}{' '}
+                    Verified Changes
                   </button>
                 </div>
+
+                {csvParsed.potentialLeavers.length > 0 && (
+                  <div className="rounded-xl border border-amber-300 bg-amber-50/80 p-3 text-xs text-amber-950 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-extrabold">
+                        Potential Leavers Diff ({csvParsed.potentialLeavers.length} active{' '}
+                        {csvParsed.potentialLeavers.length === 1 ? 'pupil' : 'pupils'} in covered classes absent from this CSV):
+                      </p>
+                      <label className="inline-flex items-center gap-2 font-bold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={archiveDetectedLeavers}
+                          onChange={(e) => setArchiveDetectedLeavers(e.target.checked)}
+                          className="h-4 w-4 rounded border-amber-400"
+                        />
+                        <span>Archive these leavers on apply (preserves AfL history)</span>
+                      </label>
+                    </div>
+                    <p className="text-xs text-amber-900">
+                      {csvParsed.potentialLeavers
+                        .slice(0, 12)
+                        .map((s) => `${s.displayName} (${s.className})`)
+                        .join(', ')}
+                      {csvParsed.potentialLeavers.length > 12
+                        ? ` +${csvParsed.potentialLeavers.length - 12} more`
+                        : ''}
+                    </p>
+                  </div>
+                )}
 
                 <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200">
                   <table className="w-full text-left text-xs">

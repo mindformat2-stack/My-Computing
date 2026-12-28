@@ -95,7 +95,7 @@ export function PupilAdaptiveFeedbackPanel({
     <div className="space-y-4">
       {rewardToast && (
         <div className="inline-flex items-center gap-2 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3.5 py-2 text-xs font-extrabold text-strand-programming-deep shadow-xs">
-          <Award className="h-4 w-4 text-strand-data" />
+          <Award className="h-4 w-4 text-strand-data-deep" />
           {rewardToast}
         </div>
       )}
@@ -201,7 +201,7 @@ export function PupilAdaptiveFeedbackPanel({
                         dataService.acknowledgeLessonFeedback(fb.id, student.code);
                         flashToast('Feedback checked! +10 Points & +12 XP for acting on teacher feedback.');
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
                       I Read &amp; Acted on My Feedback! (+10 Points)
@@ -223,7 +223,7 @@ export function PupilAdaptiveFeedbackPanel({
                   </div>
                 ) : (
                   <div className="pt-1 flex flex-col sm:flex-row gap-2">
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       maxLength={200}
                       value={dirtDrafts[fb.id] ?? ''}
@@ -262,7 +262,7 @@ export function PupilAdaptiveFeedbackPanel({
       {commendations.length > 0 && (
         <section className="house-card-yellow rounded-2xl bg-white p-4 shadow-xs">
           <div className="flex items-center gap-2 mb-2">
-            <Award className="h-4 w-4 text-strand-data" />
+            <Award className="h-4 w-4 text-strand-data-deep" />
             <h3 className="font-display text-sm font-extrabold text-ink-primary">
               Computing Lab Citizenship Commendations
             </h3>

@@ -398,7 +398,7 @@ export function SpeedMarkingWorkbench({
           <div className="border-b border-slate-200 p-3 space-y-2.5 bg-canvas/70">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
+              <input aria-label="search input"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -608,7 +608,7 @@ export function SpeedMarkingWorkbench({
                   <button
                     type="button"
                     onClick={() => handleRateAllObjectives('amber')}
-                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-data/45 bg-[#FFFBEB] px-3 py-2.5 text-sm font-extrabold text-[#92400E] transition-colors hover:bg-strand-data hover:text-white"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-data/45 bg-strand-data-tint px-3 py-2.5 text-sm font-extrabold text-strand-data-deep transition-colors hover:bg-strand-data hover:text-white"
                   >
                     <span className="font-mono text-xs opacity-75">[2]</span>
                     <span>~ Amber — Developing</span>
@@ -616,7 +616,7 @@ export function SpeedMarkingWorkbench({
                   <button
                     type="button"
                     onClick={() => handleRateAllObjectives('green')}
-                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-programming/45 bg-[#ECFDF5] px-3 py-2.5 text-sm font-extrabold text-strand-programming-deep transition-colors hover:bg-strand-programming hover:text-white"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-programming/45 bg-strand-programming-tint px-3 py-2.5 text-sm font-extrabold text-strand-programming-deep transition-colors hover:bg-strand-programming hover:text-white"
                   >
                     <span className="font-mono text-xs opacity-75">[3]</span>
                     <span>✓ Green — Secure</span>
@@ -652,7 +652,7 @@ export function SpeedMarkingWorkbench({
                                 : r === 'amber'
                                   ? selected
                                     ? 'bg-strand-data text-white border-strand-data'
-                                    : 'bg-white text-[#92400E] border-amber-200 hover:bg-amber-50'
+                                    : 'bg-white text-strand-data-deep border-amber-200 hover:bg-amber-50'
                                   : selected
                                     ? 'bg-strand-programming text-white border-strand-programming'
                                     : 'bg-white text-strand-programming-deep border-emerald-200 hover:bg-emerald-50';
@@ -872,7 +872,7 @@ export function SpeedMarkingWorkbench({
                     type="button"
                     onClick={handleSaveFeedback}
                     disabled={!wwwDraft.trim() && !ebiDraft.trim()}
-                    className="rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-[#1D44B2] disabled:opacity-40"
+                    className="rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-strand-systems-deep disabled:opacity-40"
                   >
                     Send Feedback to {activeRow.student.displayName.split(' ')[0]}
                   </button>

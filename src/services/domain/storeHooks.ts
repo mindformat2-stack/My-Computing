@@ -141,12 +141,26 @@ export function useUnreadTeacherInboxCount(): number {
 }
 
 export function useUnreadTeacherNoticesCount(): number {
+  return useAfLSelector((db) => {
+    const dismissed = new Set(db.settings.schedule.dismissedNotificationIds ?? []);
+    return (db.settings.schedule.notifications ?? []).filter(
+      (n) =>
+        n.audience === 'teacher' &&
+        !dismissed.has(n.id) &&
+        !n.readByIds.includes('teacher')
+    ).length;
+  });
+}
+
+export function useUnreviewedSafeguardingCount(): number {
   return useAfLSelector(
     (db) =>
-      (db.settings.schedule.notifications ?? []).filter(
-        (n) => n.audience === 'teacher' && !n.readByIds.includes('teacher')
-      ).length
+      (db.settings.schedule.safeguardingAlerts ?? []).filter((a) => !a.reviewedByDslAt).length
   );
+}
+
+export function useUiLayoutSettings() {
+  return useAfLSelector((db) => db.settings.schedule.uiLayoutSettings);
 }
 
 export function usePendingSubmissionsCount(): number {

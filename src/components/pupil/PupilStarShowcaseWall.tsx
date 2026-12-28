@@ -33,7 +33,7 @@ const STAMP_BUTTONS: Array<{
     id: 'clever-loop',
     label: 'Clever Loop!',
     icon: Repeat,
-    activeClass: 'border-blue-400 bg-strand-systems-tint text-[#1E3A8A]',
+    activeClass: 'border-blue-400 bg-strand-systems-tint text-strand-systems-deep',
   },
   {
     id: 'clear-design',
@@ -123,16 +123,16 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#C88A04]">
-            Teacher-Moderated Gallery · Guided Praise &amp; Two Stars &amp; a Wish
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+            Teacher-Moderated Gallery · Guided Praise &amp; Two Stars &amp; a Debug Tip
           </p>
           <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
-            <Star className="h-5 w-5 text-strand-data" />
+            <Star className="h-5 w-5 text-strand-data-deep" />
             Class {student.className} Star Showcase Wall
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
             Celebrate brilliant Computing projects chosen by your teacher! Tap a stamp or share a
-            guided Two Stars &amp; a Wish review using safe KS2 sentence stems.
+            guided Two Stars &amp; a Debug Tip review using safe KS2 technical sentence stems.
           </p>
         </div>
         <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900">
@@ -173,7 +173,7 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                       className="h-44 w-full object-cover bg-slate-100 border-b border-slate-200"
                     />
                   ) : (
-                    <div className="h-28 w-full bg-strand-systems-tint border-b border-slate-200 flex items-center justify-center text-sm font-extrabold text-[#1E3A8A]">
+                    <div className="h-28 w-full bg-strand-systems-tint border-b border-slate-200 flex items-center justify-center text-sm font-extrabold text-strand-systems-deep">
                       {item.toolName}
                     </div>
                   )}
@@ -248,10 +248,10 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                         onClick={() =>
                           setOpenCritiqueId(isBuilderOpen ? null : item.id)
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-strand-systems/30 bg-[#EEF4FF] px-2.5 py-1 text-xs font-bold text-[#1D44B2] hover:bg-[#E0EAFF]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-strand-systems/30 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#E0EAFF]"
                       >
                         <MessageSquareHeart className="h-3.5 w-3.5" />
-                        {isBuilderOpen ? 'Close Builder' : 'Two Stars & a Wish'}
+                        {isBuilderOpen ? 'Close Builder' : 'Two Stars & a Debug Tip'}
                       </button>
                     )}
                   </div>
@@ -270,11 +270,11 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
 
                   {/* Strictly Guided Dropdown Builder (Zero Free Text) */}
                   {isBuilderOpen && !hasCritiqued && (
-                    <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold uppercase tracking-wider text-[#1D44B2] flex items-center gap-1">
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep flex items-center gap-1">
                           <Sparkles className="h-3.5 w-3.5" />
-                          Pick Two Stars &amp; an Optional Wish
+                          Pick Two Stars &amp; an Optional Debug Tip
                         </span>
                       </div>
 
@@ -314,15 +314,15 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                         </label>
 
                         <label className="block space-y-1">
-                          <span className="text-xs font-bold text-[#1D44B2]">
-                            ✦ Wish (Optional kind next step)
+                          <span className="text-xs font-bold text-strand-systems-deep">
+                            ✦ Debug Tip (Optional constructive technical next step)
                           </span>
                           <PrismSelect
                             value={draft.wish}
                             onChange={(e) => updateDraft(item.id, { wish: e.target.value })}
                             className="w-full text-xs"
                           >
-                            <option value="">No wish needed — just two stars!</option>
+                            <option value="">No debug tip needed — just two stars!</option>
                             {PEER_CRITIQUE_WISH_STEMS.map((stem) => (
                               <option key={stem.id} value={stem.id}>
                                 {stem.label}
@@ -343,7 +343,7 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                         <button
                           type="button"
                           onClick={() => handleSubmitCritique(item.id)}
-                          className="rounded-lg bg-strand-systems px-3 py-1 text-xs font-bold text-white hover:bg-[#1D44B2]"
+                          className="rounded-lg bg-strand-systems px-3 py-1 text-xs font-bold text-white hover:bg-strand-systems-deep"
                         >
                           Share Review
                         </button>
@@ -357,7 +357,7 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                       {itemCritiques.slice(0, 3).map((critique) => (
                         <div
                           key={critique.id}
-                          className="rounded-lg border border-slate-200 bg-[#FAFAF8] px-2.5 py-2 text-xs space-y-1"
+                          className="rounded-lg border border-slate-200 bg-canvas px-2.5 py-2 text-xs space-y-1"
                         >
                           <div className="flex items-center justify-between text-xs font-bold text-slate-500">
                             <span>
@@ -374,7 +374,7 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                             {getCritiqueStemLabel(critique.star2StemId)}
                           </p>
                           {critique.wishStemId && (
-                            <p className="text-[#1D44B2]">
+                            <p className="text-strand-systems-deep">
                               <span className="font-bold">✦ Wish: </span>
                               {getCritiqueStemLabel(critique.wishStemId)}
                             </p>

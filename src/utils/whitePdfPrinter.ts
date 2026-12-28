@@ -422,7 +422,7 @@ class WhitePaperPdfWriter {
         fontSizePt: fontSize,
         lineHeightMm: lineH + 0.5,
         bold: true,
-        colorCss: level <= 2 ? '#1e1b4b' : '#0f172a',
+        colorCss: level <= 2 ? '#1E3A8A' : '#111827',
         align: 'auto',
       });
       if (rendered) {
@@ -543,7 +543,7 @@ class WhitePaperPdfWriter {
     const padX = 3.5;
     const padY = 3;
     const palette = {
-      indigo: { bg: [238, 242, 255], border: [165, 180, 252], fg: [30, 27, 75], fgCss: '#1e1b4b' },
+      indigo: { bg: [238, 243, 255], border: [191, 219, 254], fg: [30, 58, 138], fgCss: '#1E3A8A' },
       emerald: { bg: [236, 253, 245], border: [110, 231, 183], fg: [6, 78, 59], fgCss: '#064e3b' },
       amber: { bg: [255, 251, 235], border: [252, 211, 77], fg: [120, 53, 15], fgCss: '#78350f' },
       slate: { bg: [248, 250, 252], border: [203, 213, 225], fg: [15, 23, 42], fgCss: '#0f172a' },

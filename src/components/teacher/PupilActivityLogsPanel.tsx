@@ -201,8 +201,8 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
           <div className="mt-0.5 text-lg font-black text-emerald-950">{homeCount}</div>
         </div>
         <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3">
-          <div className="text-xs font-extrabold uppercase text-[#1E3A8A]">School Lab Logs</div>
-          <div className="mt-0.5 text-lg font-black text-[#1E3A8A]">{schoolCount}</div>
+          <div className="text-xs font-extrabold uppercase text-strand-systems-deep">School Lab Logs</div>
+          <div className="mt-0.5 text-lg font-black text-strand-systems-deep">{schoolCount}</div>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
           <div className="text-xs font-extrabold uppercase text-amber-900">E-Safety Pledges</div>
@@ -230,7 +230,7 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
         </div>
 
         <div className="flex items-center gap-2">
-          <input
+          <input aria-label="text input"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -241,7 +241,7 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
             <button
               type="button"
               onClick={() => dataService.clearPupilActivityLogs()}
-              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2.5 py-1 text-xs font-bold text-strand-media-deep hover:bg-[#FFE1DA]"
+              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2.5 py-1 text-xs font-bold text-strand-media-deep hover:bg-strand-media-tint"
             >
               <Trash2 className="h-3 w-3" />
               Clear Log
@@ -279,7 +279,7 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
                         <Home className="h-3 w-3" /> Home
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-extrabold text-strand-systems-deep">
                         <School className="h-3 w-3" /> School
                       </span>
                     )}

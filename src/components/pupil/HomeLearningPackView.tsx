@@ -365,7 +365,7 @@ export function HomeLearningPackView({
                           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold transition-colors ${
                             done
                               ? 'border-emerald-600 bg-emerald-500 text-white'
-                              : 'border-blue-300 bg-[#DCE6FF] text-strand-systems-deep'
+                              : 'border-blue-300 bg-strand-systems-tint text-strand-systems-deep'
                           }`}
                         >
                           {done ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
@@ -523,7 +523,7 @@ export function HomeLearningPackView({
                       onClick={() => setSelectedTier(tier.id)}
                       className={`min-h-[40px] sm:min-h-[34px] w-full rounded-lg border px-3 text-xs font-bold transition-colors whitespace-nowrap ${
                         selectedTier === tier.id
-                          ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
+                          ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
                           : 'border-transparent bg-white text-ink-primary hover:border-strand-systems/40'
                       }`}
                     >
@@ -549,7 +549,7 @@ export function HomeLearningPackView({
                         ? 'text-strand-systems'
                         : selectedTier === 'stretch'
                           ? 'text-strand-programming'
-                          : 'text-[#B4700C]'
+                          : 'text-strand-data-deep'
                     }`}
                   >
                     {selectedTier === 'support'
@@ -600,7 +600,7 @@ export function HomeLearningPackView({
                       : 'border-strand-data/45 bg-canvas'
                   }`}
                 >
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#B4700C]">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
                     Core Pathway
                   </p>
                   <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
@@ -763,8 +763,8 @@ export function HomeLearningPackView({
             {openHelpDrawer === 'fixes' && (
               <div className="space-y-4">
                 <section className="studio-card lesson-frame-marigold p-5 space-y-4">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-data">
-                    <HelpCircle className="h-4 w-4 text-strand-data" />
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-data-deep">
+                    <HelpCircle className="h-4 w-4 text-strand-data-deep" />
                     <span>Got Stuck? Quick Troubleshooting</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 items-stretch">
@@ -814,7 +814,7 @@ export function HomeLearningPackView({
                         className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-strand-systems hover:bg-strand-systems-tint/60 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-strand-systems-deep">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-strand-systems-tint text-strand-systems-deep">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
@@ -842,8 +842,8 @@ export function HomeLearningPackView({
       {!sequencedMode && activeCategory === 'rescue' && (
         <div className="space-y-4">
           <section className="studio-card lesson-frame-marigold p-5 space-y-4">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-data">
-              <HelpCircle className="h-4 w-4 text-strand-data" />
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-data-deep">
+              <HelpCircle className="h-4 w-4 text-strand-data-deep" />
               <span>Got Stuck? Quick Troubleshooting</span>
             </div>
             <h2 className="font-display text-lg font-bold text-ink-primary">
@@ -906,7 +906,7 @@ export function HomeLearningPackView({
                         className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-strand-systems hover:bg-strand-systems-tint/60 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-strand-systems-deep">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-strand-systems-tint text-strand-systems-deep">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">

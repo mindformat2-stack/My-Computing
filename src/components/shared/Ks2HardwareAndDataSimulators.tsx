@@ -46,7 +46,7 @@ export function InteractiveCrumblePhysicalLab() {
   return (
     <div className="space-y-4 rounded-2xl border-2 border-strand-programming/30 bg-emerald-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#065F46]">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-programming-deep">
           <Cpu className="h-4 w-4 text-strand-programming" />
           <span>Virtual Crumble Controller Workbench (Sparkle LED + DC Motor + Switch)</span>
         </div>
@@ -143,7 +143,7 @@ export function InteractiveCrumblePhysicalLab() {
               <button
                 type="button"
                 onClick={() => setDoForever((v) => !v)}
-                className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]"
+                className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-strand-systems-deep"
               >
                 Toggle Loop
               </button>
@@ -160,7 +160,7 @@ export function InteractiveCrumblePhysicalLab() {
             <div
               className={`rounded-lg px-2.5 py-1.5 ${
                 !switchPressed
-                  ? 'bg-[#FFE1DA] border border-red-400 text-strand-media-deep font-bold'
+                  ? 'bg-strand-media-tint border border-red-400 text-strand-media-deep font-bold'
                   : 'bg-slate-50 text-slate-600'
               }`}
             >
@@ -316,7 +316,7 @@ export function InteractiveDataLoggerLab() {
     <div className="space-y-4 rounded-2xl border-2 border-amber-300 bg-amber-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-          <Activity className="h-4 w-4 text-strand-data" />
+          <Activity className="h-4 w-4 text-strand-data-deep" />
           <span>Virtual Classroom Data Logger (No Physical Probe Needed)</span>
         </div>
         <div className="flex gap-1.5">
@@ -450,7 +450,7 @@ export function InteractiveBranchingTreeLab() {
     <div className="space-y-3 rounded-2xl border-2 border-amber-300 bg-amber-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-          <Database className="h-4 w-4 text-strand-data" />
+          <Database className="h-4 w-4 text-strand-data-deep" />
           <span>Interactive Branching Database Tree (Classify Qatar Wildlife in 2 Questions)</span>
         </div>
         <button
@@ -600,7 +600,7 @@ export function InteractiveFlatFileDatabaseLab() {
     <div className="space-y-4 rounded-2xl border-2 border-amber-300 bg-amber-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-amber-950">
-          <BarChart3 className="h-4 w-4 text-strand-data" />
+          <BarChart3 className="h-4 w-4 text-strand-data-deep" />
           <span>Flat-File Database Query &amp; Chart Studio (AND Filter + Sort)</span>
         </div>
         <span className="font-mono text-xs font-bold text-strand-systems">
@@ -772,7 +772,7 @@ export function InteractiveSpreadsheetFormulaLab() {
           value={totalFormula}
           onChange={(e) => setTotalFormula(e.target.value)}
           aria-label="Spreadsheet cell D6 formula"
-          className="flex-1 font-mono font-bold text-[#1E3A8A] focus:outline-none"
+          className="flex-1 font-mono font-bold text-strand-systems-deep focus:outline-none"
         />
       </div>
 
@@ -793,7 +793,7 @@ export function InteractiveSpreadsheetFormulaLab() {
                 <td className="px-2.5 py-1.5 text-slate-400">{idx + 2}</td>
                 <td className="px-2.5 py-1.5 font-sans font-semibold text-slate-900">{row.item}</td>
                 <td className="px-2.5 py-1.5">
-                  <input
+                  <input aria-label="number input"
                     type="number"
                     min={0}
                     max={50}
@@ -829,7 +829,7 @@ export function InteractiveSpreadsheetFormulaLab() {
 
       <p
         className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-          evaluated.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-[#FFE1DA] text-strand-media-deep'
+          evaluated.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-strand-media-tint text-strand-media-deep'
         }`}
       >
         {evaluated.msg}
@@ -870,7 +870,7 @@ export function InteractiveInternetTrustLab() {
   return (
     <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-blue-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#1E3A8A]">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep">
           <Globe className="h-4 w-4 text-strand-systems" />
           <span>World Wide Web &amp; Trustworthiness Inspector</span>
         </div>
@@ -917,7 +917,7 @@ export function InteractiveInternetTrustLab() {
           <button
             type="button"
             onClick={() => setVerdict(false)}
-            className="rounded-lg border border-red-400 bg-strand-media-tint px-3 py-1.5 font-extrabold text-strand-media-deep hover:bg-[#FFE1DA]"
+            className="rounded-lg border border-red-400 bg-strand-media-tint px-3 py-1.5 font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
           >
             Unreliable / Needs Fact-Check
           </button>
@@ -988,7 +988,7 @@ export function InteractiveSearchEngineLab() {
   return (
     <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-blue-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#1E3A8A]">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep">
           <Search className="h-4 w-4 text-strand-systems" />
           <span>Search Engine Crawler, Index &amp; PageRank Simulator</span>
         </div>
@@ -1003,7 +1003,7 @@ export function InteractiveSearchEngineLab() {
       </div>
 
       <div className="flex gap-2">
-        <input
+        <input aria-label="text input"
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -1028,13 +1028,13 @@ export function InteractiveSearchEngineLab() {
                     SPONSORED AD
                   </span>
                 )}
-                <span className="font-bold text-[#1E3A8A]">{page.title}</span>
+                <span className="font-bold text-strand-systems-deep">{page.title}</span>
               </div>
               <div className="mt-1 text-xs text-slate-500">
                 Indexed Keywords: {page.keywords.join(', ')}
               </div>
             </div>
-            <span className="rounded-lg bg-blue-50 border border-blue-200 px-2 py-1 font-mono text-xs font-bold text-[#1E3A8A]">
+            <span className="rounded-lg bg-blue-50 border border-blue-200 px-2 py-1 font-mono text-xs font-bold text-strand-systems-deep">
               Inbound Links: {page.inboundLinks}
             </span>
           </div>

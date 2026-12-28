@@ -89,7 +89,7 @@ export function RagChoiceButton({
       symbol: '✓',
       title: "I've got it!",
       badgeLabel: 'Green · Mastered',
-      idle: 'border-strand-programming/65 bg-strand-programming-tint text-ink-primary hover:border-strand-programming hover:bg-[#D5F5EB]',
+      idle: 'border-strand-programming/65 bg-strand-programming-tint text-ink-primary hover:border-strand-programming hover:bg-strand-programming-tint',
       active:
         'border-strand-programming-deep bg-strand-programming text-white ring-2 ring-strand-programming/35 ring-offset-2 ring-offset-white shadow-sm',
       circleIdle: 'bg-strand-programming text-white',

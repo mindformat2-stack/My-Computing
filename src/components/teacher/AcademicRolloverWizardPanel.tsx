@@ -146,7 +146,7 @@ export function AcademicRolloverWizardPanel({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1 text-xs">
               <span className="font-bold text-slate-700">Closing Academic Year</span>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={fromAcademicYear}
                 onChange={(e) => setFromAcademicYear(e.target.value)}
@@ -155,7 +155,7 @@ export function AcademicRolloverWizardPanel({
             </label>
             <label className="space-y-1 text-xs">
               <span className="font-bold text-slate-700">New Target Academic Year</span>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={toAcademicYear}
                 onChange={(e) => setToAcademicYear(e.target.value)}
@@ -226,11 +226,11 @@ export function AcademicRolloverWizardPanel({
                 {dryRun.totalArchivedYear6}
               </div>
             </div>
-            <div className="rounded-xl border border-blue-200 bg-[#EEF4FF] p-3">
-              <div className="font-mono text-xs font-bold uppercase text-[#1D44B2]">
+            <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-3">
+              <div className="font-mono text-xs font-bold uppercase text-strand-systems-deep">
                 New Year 3 Intake Slots
               </div>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={newYear3Input}
                 onChange={(e) => setNewYear3Input(e.target.value)}
@@ -275,7 +275,7 @@ export function AcademicRolloverWizardPanel({
                       {row.targetAction === 'archive-leaver' ? (
                         <span className="font-mono text-xs text-slate-400">Alumni Archive (Read-Only)</span>
                       ) : (
-                        <input
+                        <input aria-label="text input"
                           type="text"
                           value={customClassMap[row.sourceClass] ?? row.targetClass}
                           onChange={(e) =>
@@ -403,7 +403,7 @@ export function AcademicRolloverWizardPanel({
               <span className="font-bold">
                 Type <code className="rounded bg-white px-1.5 py-0.5 font-mono">{toAcademicYear}</code> to unlock Rollover:
               </span>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={confirmYearText}
                 onChange={(e) => setConfirmYearText(e.target.value)}

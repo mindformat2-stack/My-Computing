@@ -287,7 +287,7 @@ export function TeacherTimetableTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
               <CalendarClock className="h-3.5 w-3.5" />
               Teacher Timetable &amp; Bell Schedule ({activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Active' : 'Normal Active'})
             </span>
@@ -497,7 +497,7 @@ export function TeacherTimetableTab({
                                   </option>
                                 ))}
                               </PrismSelect>
-                              <input
+                              <input aria-label="text input"
                                 type="text"
                                 value={slotDraft.room}
                                 onChange={(e) =>
@@ -506,7 +506,7 @@ export function TeacherTimetableTab({
                                 placeholder="Room / Lab"
                                 className="studio-input w-full py-1 px-1.5 text-xs bg-white"
                               />
-                              <input
+                              <input aria-label="text input"
                                 type="text"
                                 value={slotDraft.note}
                                 onChange={(e) =>
@@ -538,7 +538,7 @@ export function TeacherTimetableTab({
                                 <button
                                   type="button"
                                   onClick={() => onJumpToClass?.(slot.className)}
-                                  className="font-display text-xs font-extrabold text-[#1E3A8A] hover:underline"
+                                  className="font-display text-xs font-extrabold text-strand-systems-deep hover:underline"
                                 >
                                   Class {slot.className}
                                 </button>
@@ -650,7 +650,7 @@ export function TeacherTimetableTab({
                   className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-extrabold text-white transition-colors ${
                     hasUnsavedTimings
                       ? 'bg-strand-programming hover:bg-strand-programming-deep shadow-sm ring-2 ring-emerald-300'
-                      : 'bg-strand-systems hover:bg-[#1E3A8A]'
+                      : 'bg-strand-systems hover:bg-strand-systems-deep'
                   }`}
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -683,7 +683,7 @@ export function TeacherTimetableTab({
           )}
 
           {!isAdmin && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-[#1E3A8A]">
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-strand-systems-deep">
               Viewing school bell timings in read-only mode. Only an Admin teacher can edit school timings or switch Ramadan mode.
             </div>
           )}
@@ -697,7 +697,7 @@ export function TeacherTimetableTab({
                 }`}
               >
                 <div className="sm:col-span-4">
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     disabled={!isAdmin}
                     value={p.label}
@@ -731,7 +731,7 @@ export function TeacherTimetableTab({
                   </PrismSelect>
                 </div>
                 <div className="sm:col-span-2">
-                  <input
+                  <input aria-label="time input"
                     type="time"
                     disabled={!isAdmin}
                     value={p.startTime}
@@ -747,7 +747,7 @@ export function TeacherTimetableTab({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <input
+                  <input aria-label="time input"
                     type="time"
                     disabled={!isAdmin}
                     value={p.endTime}

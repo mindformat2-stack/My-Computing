@@ -55,11 +55,49 @@ export interface LessonBlueprint {
   defaultResources?: LessonResourceLink[];
 }
 
+function stableOptionTargetSlot(seedKey: string, length: number): number {
+  if (length <= 1) return 0;
+  let hash = 2166136261;
+  for (let i = 0; i < seedKey.length; i += 1) {
+    hash ^= seedKey.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  // Murmur3 fmix32 avalanche so sequential lesson/item IDs distribute evenly across all slots
+  hash ^= hash >>> 16;
+  hash = Math.imul(hash, 0x85ebca6b);
+  hash ^= hash >>> 13;
+  hash = Math.imul(hash, 0xc2b2ae35);
+  hash ^= hash >>> 16;
+  return (hash >>> 0) % length;
+}
+
+function balanceOptionsPosition(
+  seedKey: string,
+  options: string[],
+  correctIndex: number
+): { options: string[]; correctIndex: number } {
+  if (options.length <= 1 || correctIndex < 0 || correctIndex >= options.length) {
+    return { options: [...options], correctIndex };
+  }
+  const targetSlot = stableOptionTargetSlot(seedKey, options.length);
+  if (targetSlot === correctIndex) {
+    return { options: [...options], correctIndex };
+  }
+  const rotated = [...options];
+  const [correctText] = rotated.splice(correctIndex, 1);
+  rotated.splice(targetSlot, 0, correctText);
+  return { options: rotated, correctIndex: targetSlot };
+}
+
 /**
  * Builds a complete, first-time-learner-friendly Lesson object with a full Home Learning Pack
  * and 4 ready-made assignable Teaching Aid cards tailored specifically to this lesson.
  */
 export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
+  const isUpperKs2 = bp.unitId.startsWith('y5-') || bp.unitId.startsWith('y6-');
+  const hasHigherOrderVerb = (text: string) =>
+    /\b(analy[sz]e|debug|evaluat|critiqu|justif|compar|verif|diagnos|optimis|refin)\w*/i.test(text);
+
   const balancedGameData: GameDataItem[] = bp.gameData.map((item, idx) => {
     if ('options' in item && 'correctIndex' in item) {
       const fullSet = FULL_OPTION_SET_OVERRIDES[`${bp.id}:Q${idx}`];
@@ -90,7 +128,91 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
     return item;
   });
 
-  const enrichedGameData = enrichLessonGameData(bp.id, bp.unitId, bp.gameType, balancedGameData);
+  const enrichedRawGameData = enrichLessonGameData(
+    bp.id,
+    bp.unitId,
+    bp.gameType,
+    balancedGameData,
+    {
+      title: bp.title,
+      learningObjective: bp.learningObjective,
+      stepByStep: bp.stepByStep,
+      workedExample: bp.workedExample,
+      rescueTips: bp.rescueTips,
+      misconceptions: bp.misconceptions,
+      quickTip: bp.quickTip,
+    }
+  );
+
+  // Deterministically balance raw correctIndex / correctReasonIndex across slots 0..3
+  // so source data has zero position bias even before runtime shuffling.
+  const positionedGameData: GameDataItem[] = enrichedRawGameData.map((item, idx) => {
+    if ('options' in item && 'correctIndex' in item) {
+      const balanced = balanceOptionsPosition(
+        `${bp.id}:item:${idx}:${item.id}`,
+        item.options,
+        item.correctIndex
+      );
+      return { ...item, options: balanced.options, correctIndex: balanced.correctIndex };
+    }
+    if ('reasonOptions' in item && 'correctReasonIndex' in item) {
+      const balanced = balanceOptionsPosition(
+        `${bp.id}:bug:${idx}:${item.id}`,
+        item.reasonOptions,
+        item.correctReasonIndex
+      );
+      return {
+        ...item,
+        reasonOptions: balanced.options,
+        correctReasonIndex: balanced.correctIndex,
+      };
+    }
+    return item;
+  });
+
+  // Upper KS2 (Years 5-6) cognitive depth guarantee: ensure every Year 5-6 check-in
+  // includes at least one Analyse / Debug / Evaluate / Verify prompt without altering option lengths.
+  const gameDataHasHigherOrder = positionedGameData.some((item) => {
+    if ('prompt' in item && typeof item.prompt === 'string') {
+      return hasHigherOrderVerb(item.prompt);
+    }
+    if ('right' in item && typeof item.right === 'string') {
+      return hasHigherOrderVerb(item.left) || hasHigherOrderVerb(item.right);
+    }
+    return false;
+  });
+
+  const enrichedGameData: GameDataItem[] =
+    isUpperKs2 && !gameDataHasHigherOrder && positionedGameData.length > 0
+      ? positionedGameData.map((item, idx) => {
+          if (idx !== positionedGameData.length - 1) return item;
+          if ('options' in item && 'prompt' in item) {
+            return {
+              ...item,
+              prompt: `Analyse and justify: ${item.prompt}`,
+            };
+          }
+          if ('codeLines' in item && 'prompt' in item) {
+            return {
+              ...item,
+              prompt: `Debug and evaluate: ${item.prompt}`,
+            };
+          }
+          if ('steps' in item && 'prompt' in item) {
+            return {
+              ...item,
+              prompt: `Analyse and verify the logical order: ${item.prompt}`,
+            };
+          }
+          if ('left' in item && 'right' in item) {
+            return {
+              ...item,
+              right: `Verify and apply: ${item.right}`,
+            };
+          }
+          return item;
+        })
+      : positionedGameData;
 
   const exFullSet = FULL_OPTION_SET_OVERRIDES[`${bp.id}:E`];
   const exOverride = exFullSet ? undefined : CONCISE_CORRECT_OPTION_OVERRIDES[`${bp.id}:E`];
@@ -109,10 +231,44 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
           }
         : bp.exceedingChallenge;
 
-  const finalExceeding = enrichExceedingChallenge(bp.unitId, balancedExceeding);
+  const enrichedExceeding = enrichExceedingChallenge(bp.unitId, balancedExceeding);
+  const balancedExPos = balanceOptionsPosition(
+    `${bp.id}:exceeding`,
+    enrichedExceeding.options,
+    enrichedExceeding.correctIndex
+  );
+  const finalExceeding: ExceedingChallenge = {
+    ...enrichedExceeding,
+    prompt:
+      isUpperKs2 && !hasHigherOrderVerb(enrichedExceeding.prompt)
+        ? `Evaluate and justify: ${enrichedExceeding.prompt}`
+        : enrichedExceeding.prompt,
+    options: balancedExPos.options,
+    correctIndex: balancedExPos.correctIndex,
+  };
   const resolvedBigIdea = YEAR3_SIMPLIFIED_BIG_IDEAS[bp.id] ?? bp.bigIdea;
   const resolvedVisualPreview = bp.visualPreview ?? UNIT_DEFAULT_VISUAL_PREVIEWS[bp.unitId];
   const resolvedTryAtHome = enrichTryAtHome(bp.tryAtHome);
+
+  // Upper KS2 (Years 5-6) Bloom's Analysis & Evaluation enrichment on the 3rd objective
+  // when a lesson doesn't yet explicitly include an Analyse/Evaluate/Debug criterion.
+  const resolvedObjectives = bp.objectives.map((text, idx) => {
+    if (
+      isUpperKs2 &&
+      idx === 2 &&
+      !bp.objectives.some(hasHigherOrderVerb) &&
+      !hasHigherOrderVerb(bp.learningObjective)
+    ) {
+      return {
+        id: `${bp.id}-o${idx + 1}`,
+        text: `${text.replace(/\.$/, '')} and evaluate how effectively it meets the task criteria.`,
+      };
+    }
+    return {
+      id: `${bp.id}-o${idx + 1}`,
+      text,
+    };
+  });
 
   return {
     id: bp.id,
@@ -120,10 +276,7 @@ export function buildBeginnerLesson(bp: LessonBlueprint): Lesson {
     lessonNumber: bp.lessonNumber,
     title: bp.title,
     learningObjective: bp.learningObjective,
-    objectives: bp.objectives.map((text, idx) => ({
-      id: `${bp.id}-o${idx + 1}`,
-      text,
-    })),
+    objectives: resolvedObjectives,
     gameType: bp.gameType,
     gameData: enrichedGameData,
     ...(resolvedVisualPreview ? { visualPreview: resolvedVisualPreview } : {}),

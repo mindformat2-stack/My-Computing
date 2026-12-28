@@ -28,8 +28,8 @@ const TIER_STYLES: Record<
   'core-independent': {
     border: 'border-blue-200',
     headerBg: 'bg-strand-systems-tint',
-    titleText: 'text-[#1E3A8A]',
-    badge: 'bg-blue-100 text-[#1E3A8A]',
+    titleText: 'text-strand-systems-deep',
+    badge: 'bg-blue-100 text-strand-systems-deep',
     icon: Compass,
   },
   'greater-depth-stretch': {

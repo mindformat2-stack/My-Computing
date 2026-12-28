@@ -816,7 +816,7 @@ export function CurriculumTab() {
                 </div>
                 <div className="sm:col-span-1">
                   <label className="block text-xs font-semibold text-slate-600">Unit Title</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={unitDraft.title}
                     onChange={(e) => setUnitDraft({ ...unitDraft, title: e.target.value })}
@@ -848,7 +848,7 @@ export function CurriculumTab() {
                 <div className="space-y-2">
                   {unitDraft.wordWall.map((w, idx) => (
                     <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-12 items-start">
-                      <input
+                      <input aria-label="Term"
                         type="text"
                         placeholder="Term"
                         value={w.term}
@@ -859,7 +859,7 @@ export function CurriculumTab() {
                         }}
                         className="sm:col-span-3 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-900"
                       />
-                      <input
+                      <input aria-label="Child-friendly definition"
                         type="text"
                         placeholder="Child-friendly definition"
                         value={w.definition}
@@ -901,7 +901,7 @@ export function CurriculumTab() {
                   <button
                     type="button"
                     onClick={() => handleDeleteLesson(lessonDraft.id)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-1.5 text-xs font-semibold text-strand-media-deep hover:bg-[#FFE1DA]"
+                    className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-1.5 text-xs font-semibold text-strand-media-deep hover:bg-strand-media-tint"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete
@@ -920,7 +920,7 @@ export function CurriculumTab() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-600">Lesson No.</label>
-                  <input
+                  <input aria-label="number input"
                     type="number"
                     min={1}
                     value={lessonDraft.lessonNumber}
@@ -935,7 +935,7 @@ export function CurriculumTab() {
                 </div>
                 <div className="sm:col-span-3">
                   <label className="block text-xs font-semibold text-slate-600">Lesson Title</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={lessonDraft.title}
                     onChange={(e) => setLessonDraft({ ...lessonDraft, title: e.target.value })}
@@ -948,7 +948,7 @@ export function CurriculumTab() {
                 <label className="block text-xs font-semibold text-slate-600">
                   Learning Objective
                 </label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={lessonDraft.learningObjective}
                   onChange={(e) =>
@@ -968,7 +968,7 @@ export function CurriculumTab() {
                     <span className="w-6 font-mono text-xs font-semibold text-slate-400">
                       0{idx + 1}
                     </span>
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={obj.text}
                       onChange={(e) => {
@@ -1096,7 +1096,7 @@ export function CurriculumTab() {
                         }
                         title="Mark as correct option"
                       />
-                      <input
+                      <input aria-label="text input"
                         type="text"
                         value={opt}
                         onChange={(e) => {
@@ -1115,7 +1115,7 @@ export function CurriculumTab() {
                     </div>
                   ))}
                 </div>
-                <input
+                <input aria-label="Explanation shown once completed…"
                   type="text"
                   placeholder="Explanation shown once completed…"
                   value={lessonDraft.exceedingChallenge.explanation}
@@ -1242,7 +1242,7 @@ function QuizEditor({
               Remove
             </button>
           </div>
-          <input
+          <input aria-label="text input"
             type="text"
             value={q.prompt}
             onChange={(e) => {
@@ -1265,7 +1265,7 @@ function QuizEditor({
                     onChange(next);
                   }}
                 />
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={opt}
                   onChange={(e) => {
@@ -1280,7 +1280,7 @@ function QuizEditor({
               </div>
             ))}
           </div>
-          <input
+          <input aria-label="Explanation feedback"
             type="text"
             placeholder="Explanation feedback"
             value={q.explanation}
@@ -1327,7 +1327,7 @@ function MatchEditor({
     <div className="space-y-2.5">
       {items.map((pair, idx) => (
         <div key={pair.id} className="grid grid-cols-1 gap-2 sm:grid-cols-12 items-center">
-          <input
+          <input aria-label="Left term / code block"
             type="text"
             placeholder="Left term / code block"
             value={pair.left}
@@ -1338,7 +1338,7 @@ function MatchEditor({
             }}
             className="sm:col-span-5 rounded-lg border border-slate-300 px-3 py-1.5 font-mono text-xs"
           />
-          <input
+          <input aria-label="Right matching meaning"
             type="text"
             placeholder="Right matching meaning"
             value={pair.right}
@@ -1393,7 +1393,7 @@ function BugEditor({
               Remove
             </button>
           </div>
-          <input
+          <input aria-label="text input"
             type="text"
             value={b.prompt}
             onChange={(e) => {
@@ -1424,7 +1424,7 @@ function BugEditor({
             />
             <div className="flex items-center gap-2 text-xs text-slate-600">
               <span>Buggy line number (1-indexed):</span>
-              <input
+              <input aria-label="number input"
                 type="number"
                 min={1}
                 max={Math.max(1, b.codeLines.length)}
@@ -1453,7 +1453,7 @@ function BugEditor({
                     onChange(next);
                   }}
                 />
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={r}
                   onChange={(e) => {
@@ -1468,7 +1468,7 @@ function BugEditor({
               </div>
             ))}
           </div>
-          <input
+          <input aria-label="Explanation shown after submission"
             type="text"
             placeholder="Explanation shown after submission"
             value={b.explanation}
@@ -1527,7 +1527,7 @@ function SequenceEditor({
               Remove
             </button>
           </div>
-          <input
+          <input aria-label="Sequence prompt…"
             type="text"
             placeholder="Sequence prompt…"
             value={seq.prompt}
@@ -1554,7 +1554,7 @@ function SequenceEditor({
               className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2.5 font-mono text-xs text-slate-900"
             />
           </div>
-          <input
+          <input aria-label="Optional progressive hint (shown if pupil clicks Need a Hint?)"
             type="text"
             placeholder="Optional progressive hint (shown if pupil clicks Need a Hint?)"
             value={seq.hint ?? ''}
@@ -1565,7 +1565,7 @@ function SequenceEditor({
             }}
             className="w-full rounded-lg border border-amber-200 bg-amber-50/50 px-3 py-1.5 text-xs text-slate-800"
           />
-          <input
+          <input aria-label="Explanation shown after checking order"
             type="text"
             placeholder="Explanation shown after checking order"
             value={seq.explanation}

@@ -371,7 +371,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
                   </div>
                   <div className="w-24 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs font-bold text-slate-700 text-right">
                     <div>{binaryStr}</div>
-                    <div className="text-[9px] text-slate-500">Dec: {decimalVal}</div>
+                    <div className="text-xs text-slate-600">Dec: {decimalVal}</div>
                   </div>
                 </div>
               );
@@ -460,7 +460,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
         </div>
         {badgeClaimed ? (
           <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-data bg-strand-data-tint px-3.5 py-2 text-xs font-extrabold text-strand-data-deep">
-            <Award className="h-4 w-4 text-strand-data" />
+            <Award className="h-4 w-4 text-strand-data-deep" />
             Online Safety Ambassador Earned!
           </span>
         ) : allSolved ? (
@@ -564,7 +564,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
             Invent a <strong>pretend practice passphrase</strong> (never type a real password!) like{' '}
             <code className="rounded bg-slate-100 px-1 font-mono">Falcon#Doha2027!</code>:
           </p>
-          <input
+          <input aria-label="text input"
             type="text"
             value={testPassphrase}
             onChange={(e) => {

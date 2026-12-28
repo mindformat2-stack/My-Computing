@@ -1,6 +1,8 @@
 import { Maximize2, Minimize2, Sparkles, Star, Trophy, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { AudioControlPill } from '../../shared/AudioControlPill';
+import { ErrorBoundary } from '../../shared/ErrorBoundary';
 import { GameTelemetryBar } from './GameTelemetryBar';
 
 export type GameWindowAccent = 'blue' | 'green' | 'yellow' | 'red';
@@ -64,6 +66,7 @@ export function GameChildWindow({
   const [isNativeFs, setIsNativeFs] = useState(false);
 
   const style = ACCENT_STYLE[accent];
+  useEscapeKey(true, onClose);
 
   useEffect(() => {
     const prevOverflow = document.body.style.overflow;
@@ -135,7 +138,7 @@ export function GameChildWindow({
                   {title}
                 </h2>
                 <span
-                  className={`hidden md:inline-flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-wider ${style.badgeBg} shrink-0`}
+                  className={`hidden md:inline-flex items-center gap-1 font-mono text-xs font-bold uppercase tracking-wider ${style.badgeBg} shrink-0`}
                 >
                   <Sparkles className="h-3 w-3" aria-hidden="true" />
                   Arcade
@@ -204,7 +207,7 @@ export function GameChildWindow({
         {/* Full-Viewport Game Stage Canvas */}
         <div className="flex-1 min-h-0 overflow-y-auto bg-[#060B18] px-2 sm:px-3.5 py-2 sm:py-2.5">
           <div className="mx-auto flex min-h-full w-full max-w-[1560px] flex-col">
-            {children}
+            <ErrorBoundary>{children}</ErrorBoundary>
           </div>
         </div>
       </div>

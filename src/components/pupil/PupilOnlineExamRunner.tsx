@@ -1,6 +1,6 @@
 import { CheckCircle2, ClipboardCheck, Clock, Play, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { OnlineExamAttempt, OnlineExamConfig, Student } from '../../types/afl';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { ModalDialog } from '../shared/ModalDialog';
@@ -14,7 +14,8 @@ export function PupilOnlineExamRunner({
   student,
   noTimers = false,
 }: PupilOnlineExamRunnerProps) {
-  const db = useAfLDatabase();
+  const publishedOnlineExams = useAfLSelector((d) => d.settings.schedule.publishedOnlineExams);
+  const onlineExamAttempts = useAfLSelector((d) => d.settings.schedule.onlineExamAttempts);
   const [activeExam, setActiveExam] = useState<OnlineExamConfig | null>(null);
   const [startedAt, setStartedAt] = useState<string>('');
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -22,23 +23,23 @@ export function PupilOnlineExamRunner({
   const [resultAttempt, setResultAttempt] = useState<OnlineExamAttempt | null>(null);
 
   const availableExams = useMemo(() => {
-    const all = db.settings.schedule.publishedOnlineExams ?? [];
+    const all = publishedOnlineExams ?? [];
     return all.filter(
       (ex) =>
         ex.active &&
         ex.yearGroup === student.yearGroup &&
         (!ex.className || ex.className === student.className)
     );
-  }, [db.settings.schedule.publishedOnlineExams, student.yearGroup, student.className]);
+  }, [publishedOnlineExams, student.yearGroup, student.className]);
 
   const myAttemptsByExamId = useMemo(() => {
     const map = new Map<string, OnlineExamAttempt>();
-    for (const att of db.settings.schedule.onlineExamAttempts ?? []) {
+    for (const att of onlineExamAttempts ?? []) {
       if (att.studentCode !== student.code) continue;
       if (!map.has(att.examId)) map.set(att.examId, att);
     }
     return map;
-  }, [db.settings.schedule.onlineExamAttempts, student.code]);
+  }, [onlineExamAttempts, student.code]);
 
   const handleSubmitExam = () => {
     if (!activeExam || resultAttempt) return;
@@ -120,7 +121,7 @@ export function PupilOnlineExamRunner({
                   <button
                     type="button"
                     onClick={() => startExam(ex)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                   >
                     <Play className="h-3.5 w-3.5" />
                     <span>Start</span>
@@ -160,7 +161,7 @@ export function PupilOnlineExamRunner({
             <button
               type="button"
               onClick={() => setActiveExam(null)}
-              className="rounded-xl bg-strand-systems px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#1D44B2]"
+              className="rounded-xl bg-strand-systems px-5 py-2.5 text-sm font-extrabold text-white hover:bg-strand-systems-deep"
             >
               Return to My Lesson
             </button>

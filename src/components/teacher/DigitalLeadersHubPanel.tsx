@@ -200,7 +200,7 @@ export function DigitalLeadersHubPanel({
             Weekly Ambassador Missions ({missions.filter((m) => m.status !== 'completed').length} Open)
           </div>
           <div className="space-y-2">
-            <input
+            <input aria-label="text input"
               type="text"
               value={missionTitle}
               onChange={(e) => setMissionTitle(e.target.value)}
@@ -208,7 +208,7 @@ export function DigitalLeadersHubPanel({
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900"
             />
             <div className="flex gap-2">
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={missionDesc}
                 onChange={(e) => setMissionDesc(e.target.value)}

@@ -516,7 +516,7 @@ export function PupilCodesDirectoryModal({
               <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary truncate">
                 Students &amp; Pupil Codes · Filter &amp; Print Centre
               </h2>
-              <p className="text-xs font-semibold text-[#1E3A8A] truncate">
+              <p className="text-xs font-semibold text-strand-systems-deep truncate">
                 Filter by Year Group and Class, select individual pupils, and print desk login cards or registers
               </p>
             </div>
@@ -575,7 +575,7 @@ export function PupilCodesDirectoryModal({
                 onClick={() => setIncludeQrCodes((prev) => !prev)}
                 className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   includeQrCodes
-                    ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]'
+                    ? 'border-strand-systems bg-blue-50 text-strand-systems-deep'
                     : 'border-slate-300 bg-slate-50 text-slate-600'
                 }`}
                 title="Toggle scannable QR quick-login codes on printable pupil cards"
@@ -587,7 +587,7 @@ export function PupilCodesDirectoryModal({
                 type="button"
                 disabled={targetStudents.length === 0}
                 onClick={() => void handlePrintLoginCards()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-[#1B3FA8] disabled:opacity-40 whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white shadow-xs hover:bg-strand-systems-deep disabled:opacity-40 whitespace-nowrap"
               >
                 <Printer className="h-3.5 w-3.5 shrink-0" />
                 <span>Print Login Cards ({targetStudents.length})</span>
@@ -596,7 +596,7 @@ export function PupilCodesDirectoryModal({
                 type="button"
                 disabled={targetStudents.length === 0}
                 onClick={handlePrintRegister}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-strand-programming bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-emerald-100 disabled:opacity-40 whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 border-strand-programming bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-strand-programming-deep hover:bg-emerald-100 disabled:opacity-40 whitespace-nowrap"
               >
                 <FileSpreadsheet className="h-3.5 w-3.5 shrink-0" />
                 <span>Print Register</span>
@@ -661,7 +661,7 @@ export function PupilCodesDirectoryModal({
           <div className="flex flex-col sm:flex-row sm:items-center gap-2">
             <div className="relative flex-1 min-w-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
+              <input aria-label="Search pupil name, class, or login code…"
                 type="search"
                 placeholder="Search pupil name, class, or login code…"
                 value={searchQuery}
@@ -685,7 +685,7 @@ export function PupilCodesDirectoryModal({
               <button
                 type="button"
                 onClick={selectAllFiltered}
-                className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 whitespace-nowrap"
               >
                 <CheckSquare className="h-3.5 w-3.5" />
                 Select Shown ({filteredStudents.length})
@@ -803,7 +803,7 @@ export function PupilCodesDirectoryModal({
                   {filteredStudents.length} pupils
                 </span>
                 {selectedFilteredCount > 0 && (
-                  <span className="rounded-lg bg-blue-100 px-2 py-0.5 font-mono text-xs font-extrabold text-[#1E3A8A]">
+                  <span className="rounded-lg bg-blue-100 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
                     {selectedFilteredCount} ticked for print
                   </span>
                 )}
@@ -854,7 +854,7 @@ export function PupilCodesDirectoryModal({
                             <p className="text-xs text-slate-600 truncate">
                               <span className="font-bold text-strand-programming">{pupil.className}</span> ·{' '}
                               {pupil.yearGroup} ·{' '}
-                              <span className="font-mono font-extrabold text-[#1E3A8A]">
+                              <span className="font-mono font-extrabold text-strand-systems-deep">
                                 {pupil.code}
                               </span>
                             </p>

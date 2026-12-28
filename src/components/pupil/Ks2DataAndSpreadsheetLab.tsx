@@ -8,7 +8,7 @@ import {
   Table2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import {
   evaluateSpreadsheetCell,
@@ -24,8 +24,9 @@ interface Ks2DataAndSpreadsheetLabProps {
 const CHART_COLOURS = ['#4F46E5', '#0EA5E9', '#10B981', '#F59E0B', '#EC4899'];
 
 export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabProps) {
-  const db = useAfLDatabase();
-  const progress = student ? db.settings.schedule.bebrasProgress?.[student.code] : undefined;
+  const progress = useAfLSelector((d) =>
+    student ? d.settings.schedule.bebrasProgress?.[student.code] : undefined
+  );
 
   const [labMode, setLabMode] = useState<'spreadsheet' | 'database'>('spreadsheet');
 
@@ -500,7 +501,7 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="relative">
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

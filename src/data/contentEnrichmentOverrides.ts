@@ -1325,37 +1325,115 @@ const LESSON_EXTRA_BUG: Record<string, Omit<BugQuestion, 'id'>> = {
   },
 };
 
+export interface LessonEnrichmentContext {
+  title: string;
+  learningObjective: string;
+  stepByStep: [string, string, string, string];
+  workedExample: { title: string; walkthrough: string; takeaway: string };
+  rescueTips: Array<{ problem: string; fix: string }>;
+  misconceptions: Array<{ misconception: string; quickFix: string }>;
+  quickTip: string;
+}
+
+function trimToSentenceCap(text: string, maxLen = 78): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= maxLen) return clean;
+  const cut = clean.slice(0, maxLen - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 36 ? cut.slice(0, lastSpace) : cut).replace(/[.,;:\-–]+$/, '')}…`;
+}
+
 export function enrichLessonGameData(
   lessonId: string,
   unitId: string,
   gameType: 'quiz' | 'match' | 'bug' | 'sequence',
-  items: GameDataItem[]
+  items: GameDataItem[],
+  ctx?: LessonEnrichmentContext
 ): GameDataItem[] {
-  if (gameType === 'sequence' && items.length === 1) {
-    const extra = LESSON_EXTRA_SEQUENCE[lessonId] ?? UNIT_EXTRA_SEQUENCE[unitId];
-    if (extra) {
-      return [
-        ...items,
-        {
+  const result: GameDataItem[] = [...items];
+  const isUpperKs2 = unitId.startsWith('y5-') || unitId.startsWith('y6-');
+
+  if (gameType === 'sequence') {
+    if (result.length === 1) {
+      const extra = LESSON_EXTRA_SEQUENCE[lessonId] ?? UNIT_EXTRA_SEQUENCE[unitId];
+      if (extra) {
+        result.push({
           id: `${lessonId}-seq-2`,
           ...extra,
-        },
-      ];
+        });
+      }
+    }
+    if (result.length < 3 && ctx && ctx.stepByStep.length === 4) {
+      const prompt = isUpperKs2
+        ? `Evaluate and order the complete workflow for "${ctx.title}" so every step builds cleanly:`
+        : `Put these 4 steps for "${ctx.title}" into the exact order from start to finish:`;
+      result.push({
+        id: `${lessonId}-seq-3`,
+        prompt,
+        steps: [...ctx.stepByStep],
+        hint: `Think about what you must set up first before testing your "${ctx.title}" work.`,
+        explanation: ctx.workedExample.takeaway || ctx.quickTip,
+      });
     }
   }
-  if (gameType === 'bug' && items.length === 1) {
-    const extra = LESSON_EXTRA_BUG[lessonId] ?? UNIT_EXTRA_BUG[unitId];
-    if (extra) {
-      return [
-        ...items,
-        {
+
+  if (gameType === 'bug') {
+    if (result.length === 1) {
+      const extra = LESSON_EXTRA_BUG[lessonId] ?? UNIT_EXTRA_BUG[unitId];
+      if (extra) {
+        result.push({
           id: `${lessonId}-bug-2`,
           ...extra,
-        },
-      ];
+        });
+      }
+    }
+    if (result.length < 3 && ctx) {
+      const misc = ctx.misconceptions[0];
+      const rescue = ctx.rescueTips[0];
+      const bugText = trimToSentenceCap(
+        misc?.misconception ?? rescue?.problem ?? 'Skip testing and leave the error unfixed',
+        72
+      );
+      const fixReason = trimToSentenceCap(
+        misc?.quickFix ?? rescue?.fix ?? ctx.workedExample.takeaway,
+        58
+      );
+      const unitDistractor = trimToSentenceCap(
+        FOURTH_OPTION_BY_UNIT[unitId] ?? 'Ignore the plan and clear the entire workspace straight away',
+        62
+      );
+      const step1 = trimToSentenceCap(ctx.stepByStep[0] ?? 'Plan the goal carefully', 66);
+      const step2 = trimToSentenceCap(ctx.stepByStep[1] ?? 'Build the first part neatly', 66);
+      const step4 = trimToSentenceCap(ctx.stepByStep[3] ?? 'Test and evaluate the finished work', 66);
+
+      const prompt = isUpperKs2
+        ? `Analyse and debug this "${ctx.title}" workflow — which line breaks the design criteria and why?`
+        : `Spot the mistake in this "${ctx.title}" plan and pick the best way to fix it:`;
+
+      result.push({
+        id: `${lessonId}-bug-3`,
+        prompt,
+        codeLines: [
+          `1. ${step1}`,
+          `2. ${step2}`,
+          `3. BUGGY STEP: ${bugText}`,
+          `4. ${step4}`,
+        ],
+        bugLineIndex: 2,
+        reasonOptions: [
+          fixReason,
+          'Step 1 should always be deleted before opening the new project',
+          'Testing on Step 4 prevents the software from saving your file',
+          unitDistractor,
+        ],
+        correctReasonIndex: 0,
+        hint: `Look closely at Step 3 and check: ${trimToSentenceCap(ctx.quickTip, 76)}`,
+        explanation: `${misc?.quickFix ?? rescue?.fix ?? ctx.workedExample.takeaway}`,
+      });
     }
   }
-  return items;
+
+  return result;
 }
 
 export function enrichExceedingChallenge(

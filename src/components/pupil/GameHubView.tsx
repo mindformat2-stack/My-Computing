@@ -11,7 +11,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type {
   AbilityTier,
   Lesson,
@@ -102,7 +102,8 @@ export function GameHubView({
   onLaunchGame,
   onGoToLessonStep,
 }: GameHubViewProps) {
-  const db = useAfLDatabase();
+  const teacherControls = useAfLSelector((d) => d.settings.schedule.teacherControls);
+  const weeklyBossQuest = useAfLSelector((d) => d.settings.schedule.weeklyBossQuest);
   const [localActiveGame, setLocalActiveGame] = useState<ActiveGameId>(null);
   const [previewBypass, setPreviewBypass] = useState(false);
   const [questToast, setQuestToast] = useState<string | null>(null);
@@ -117,8 +118,11 @@ export function GameHubView({
   };
 
   const controls = useMemo(
-    () => dataService.getEffectiveControlsForClass(student.className),
-    [db.settings.schedule.teacherControls, student.className]
+    () => {
+      void teacherControls;
+      return dataService.getEffectiveControlsForClass(student.className);
+    },
+    [teacherControls, student.className]
   );
 
   const questions = useMemo(
@@ -322,7 +326,7 @@ export function GameHubView({
         <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems-tint px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
+              <div className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems-tint px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep">
                 <Lock className="h-3.5 w-3.5" />
                 <span>Lesson First</span>
               </div>
@@ -373,8 +377,8 @@ export function GameHubView({
                       <span
                         className={`rounded-lg px-2 py-0.5 text-xs font-extrabold ${
                           s.done
-                            ? 'bg-strand-programming/12 text-[#065F46]'
-                            : 'bg-[#FEF3C7] text-[#92400E]'
+                            ? 'bg-strand-programming/12 text-strand-programming-deep'
+                            : 'bg-strand-data-tint text-strand-data-deep'
                         }`}
                       >
                         {s.done ? 'Done' : 'To Do'}
@@ -390,7 +394,7 @@ export function GameHubView({
                     <button
                       type="button"
                       onClick={() => onGoToLessonStep(s.id)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                     >
                       <span>{s.cta}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -435,8 +439,8 @@ export function GameHubView({
     );
   }
 
-  const rawWeeklyQuest = db.settings.schedule.weeklyBossQuest?.active
-    ? db.settings.schedule.weeklyBossQuest
+  const rawWeeklyQuest = weeklyBossQuest?.active
+    ? weeklyBossQuest
     : null;
   const weeklyQuest =
     rawWeeklyQuest && relevantGameIds.includes(rawWeeklyQuest.gameId as GameHubCardId)
@@ -697,7 +701,7 @@ export function GameHubView({
 
                 {isLockedByPractice ? (
                   <div className="p-3.5 space-y-2 border-t border-slate-200/60">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#1E3A8A]">
+                    <div className="flex items-center justify-between text-xs font-bold text-strand-systems-deep">
                       <span>Practise more to unlock</span>
                       <span className="font-mono tabular-nums">
                         {practicePoints}/{threshold} pts

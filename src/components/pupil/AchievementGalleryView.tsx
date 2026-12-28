@@ -286,7 +286,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
               <Trophy className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-black uppercase tracking-wider text-[#B45309]">
+              <div className="text-xs font-black uppercase tracking-wider text-strand-data-deep">
                 My Learning Portfolio
               </div>
               <h2 className="font-display text-lg sm:text-2xl font-black text-ink-primary leading-tight">
@@ -335,7 +335,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
             <div className="text-xs font-bold text-slate-700">Badges</div>
           </div>
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-center">
-            <div className="font-display text-xl font-black text-[#B45309]">
+            <div className="font-display text-xl font-black text-strand-data-deep">
               {certificates.length}
             </div>
             <div className="text-xs font-bold text-slate-700">Certificates</div>
@@ -347,7 +347,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
             <div className="text-xs font-bold text-slate-700">Shout-Outs</div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
-            <div className="font-display text-xl font-black text-[#1E3A8A]">
+            <div className="font-display text-xl font-black text-strand-systems-deep">
               {awardsProfile.xp}
             </div>
             <div className="text-xs font-bold text-slate-700">
@@ -386,7 +386,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
       {(filter === 'all' || filter === 'certificates') && (
         <section className="studio-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-strand-data" />
+            <Crown className="h-5 w-5 text-strand-data-deep" />
             <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               My Certificates
             </h3>

@@ -1,6 +1,6 @@
 import { Clock, Eye, EyeOff, Moon, Play } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import {
   formatCountdownMmSs,
   getActivePeriods,
@@ -16,10 +16,10 @@ interface LiveLessonCountdownBarProps {
 }
 
 const PHASE_META = {
-  starter: { label: 'Starter', cls: 'bg-blue-100 text-[#1E3A8A] border-blue-300' },
+  starter: { label: 'Starter', cls: 'bg-blue-100 text-strand-systems-deep border-blue-300' },
   main: { label: 'Main Activity', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
   plenary: { label: 'Plenary', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
-  'final-5': { label: 'Final 5 Min', cls: 'bg-[#FFE1DA] text-strand-media-deep border-red-300 animate-pulse' },
+  'final-5': { label: 'Final 5 Min', cls: 'bg-strand-media-tint text-strand-media-deep border-red-300 animate-pulse' },
   break: { label: 'Break', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
   'outside-hours': { label: 'Standby', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
 } as const;
@@ -30,7 +30,8 @@ export function LiveLessonCountdownBar({
   projector = false,
   onJumpToClass,
 }: LiveLessonCountdownBarProps) {
-  const db = useAfLDatabase();
+  const schoolBellSchedule = useAfLSelector((d) => d.settings.schedule.schoolBellSchedule);
+  const timetable = useAfLSelector((d) => d.settings.schedule.teacherTimetables?.[teacherId]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [previewPeriodId, setPreviewPeriodId] = useState<string | null>(null);
 
@@ -40,10 +41,9 @@ export function LiveLessonCountdownBar({
   }, []);
 
   const schedule = useMemo(
-    () => getEffectiveBellSchedule(db.settings.schedule.schoolBellSchedule),
-    [db.settings.schedule.schoolBellSchedule]
+    () => getEffectiveBellSchedule(schoolBellSchedule),
+    [schoolBellSchedule]
   );
-  const timetable = db.settings.schedule.teacherTimetables?.[teacherId];
   const showTimer = timetable?.showLiveTimer !== false;
 
   const status = useMemo(
@@ -62,7 +62,7 @@ export function LiveLessonCountdownBar({
         type="button"
         onClick={() => dataService.setShowLiveTimer(teacherId, true)}
         title="Show live lesson countdown timer"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-[#1E3A8A] transition-colors whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-strand-systems-deep transition-colors whitespace-nowrap"
       >
         <Eye className="h-3.5 w-3.5 text-strand-systems" />
         <span className="hidden sm:inline">Show Timer</span>
@@ -161,7 +161,7 @@ export function LiveLessonCountdownBar({
             <button
               type="button"
               onClick={() => onJumpToClass?.(status.activeSlot!.className)}
-              className="rounded bg-white/80 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-white"
+              className="rounded bg-white/80 px-1.5 py-0.5 text-xs font-extrabold text-strand-systems-deep hover:bg-white"
             >
               {status.activeSlot.className}
             </button>
@@ -184,7 +184,7 @@ export function LiveLessonCountdownBar({
                 setPreviewPeriodId((curr) => (curr ? null : activeLessonPeriods[0].id))
               }
               title="Preview countdown for Period 1"
-              className="inline-flex items-center gap-0.5 rounded bg-white/80 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-white"
+              className="inline-flex items-center gap-0.5 rounded bg-white/80 px-1.5 py-0.5 text-xs font-extrabold text-strand-systems-deep hover:bg-white"
             >
               <Play className="h-2.5 w-2.5" />
               Test

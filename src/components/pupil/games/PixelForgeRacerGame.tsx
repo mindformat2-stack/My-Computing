@@ -654,7 +654,7 @@ export function PixelForgeRacerGame({
 
   // 2D Fallback Grid (only rendered if WebGL is unavailable on device)
   const fallback2DGrid = (
-    <div className="flex h-full w-full items-center justify-center p-4 bg-[#070D1D]">
+    <div className="flex h-full w-full items-center justify-center p-4 bg-arcade-stage">
       <div className="w-full max-w-[520px] aspect-square grid grid-cols-6 gap-1.5 rounded-2xl border border-emerald-400/35 bg-slate-900/90 p-2.5">
         {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
           const x = idx % GRID_SIZE;
@@ -677,7 +677,7 @@ export function PixelForgeRacerGame({
                       : 'border-slate-700/80 bg-slate-950/75 hover:border-emerald-400/50'
               }`}
             >
-              <span className="pointer-events-none select-none absolute top-0.5 left-1 font-mono text-[9px] font-bold text-white/55">
+              <span className="pointer-events-none select-none absolute top-0.5 left-1 font-mono text-xs font-bold text-white/65">
                 {x},{y}
               </span>
               {isRover ? (
@@ -823,7 +823,7 @@ export function PixelForgeRacerGame({
 
       {/* Full-Viewport HD 3D Arena Stage */}
       <section
-        className={`relative flex-1 min-h-[440px] h-[clamp(440px,calc(100dvh-205px),760px)] overflow-hidden rounded-2xl border-2 bg-[#070D1D] text-white shadow-2xl transition-colors ${
+        className={`relative flex-1 min-h-[440px] h-[clamp(440px,calc(100dvh-205px),760px)] overflow-hidden rounded-2xl border-2 bg-arcade-stage text-white shadow-2xl transition-colors ${
           hitFlash ? 'border-rose-500' : 'border-emerald-400/45'
         }`}
       >

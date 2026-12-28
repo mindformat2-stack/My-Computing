@@ -248,7 +248,7 @@ export function ExtraResourceLinksPanel({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label className="space-y-1">
               <span className="font-bold text-slate-700">Title</span>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
@@ -257,7 +257,7 @@ export function ExtraResourceLinksPanel({
             </label>
             <label className="space-y-1">
               <span className="font-bold text-slate-700">URL / File Path</span>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={editUrl}
                 onChange={(e) => setEditUrl(e.target.value)}
@@ -547,7 +547,7 @@ export function ExtraResourceLinksPanel({
                       dataService.removeSchoolExtraResourceLink(item.id);
                       flashNotice(`Removed resource "${item.title}".`);
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2.5 py-1.5 text-xs font-bold text-strand-media-deep hover:bg-[#FFE1DA]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2.5 py-1.5 text-xs font-bold text-strand-media-deep hover:bg-strand-media-tint"
                   >
                     <Trash2 className="h-3 w-3" />
                     Remove

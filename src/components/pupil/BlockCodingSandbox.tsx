@@ -81,7 +81,7 @@ const PALETTE: Array<{ kind: BlockKind; label: string; defaultValue: number | st
   { kind: 'turn-right', label: 'Turn Right 90°', defaultValue: 90, tone: 'bg-strand-systems text-white' },
   { kind: 'turn-left', label: 'Turn Left 90°', defaultValue: 90, tone: 'bg-strand-systems-deep text-white' },
   { kind: 'repeat-start', label: 'Repeat 4x (Start)', defaultValue: 4, tone: 'bg-strand-data text-white' },
-  { kind: 'repeat-end', label: 'End Repeat', defaultValue: 0, tone: 'bg-[#B45309] text-white' },
+  { kind: 'repeat-end', label: 'End Repeat', defaultValue: 0, tone: 'bg-strand-data-deep text-white' },
   { kind: 'pen-color', label: 'Pen Colour', defaultValue: '#0F8B6D', tone: 'bg-strand-programming text-white' },
   { kind: 'say', label: 'Say Message', defaultValue: 'Hello KS2!', tone: 'bg-strand-media text-white' },
 ];
@@ -304,7 +304,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               onClick={() => setChallengeIdx(idx)}
               className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                 challengeIdx === idx
-                  ? 'border-[#1E3A8A] bg-strand-systems text-white'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -319,7 +319,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
         className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
           challengePassed
             ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-            : 'border-blue-200 bg-strand-systems-tint/70 text-[#1E3A8A]'
+            : 'border-blue-200 bg-strand-systems-tint/70 text-strand-systems-deep'
         }`}
       >
         <div>
@@ -393,7 +393,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                   blocks.map((block, idx) => (
                     <div
                       key={block.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-mono text-xs font-bold text-slate-400">
@@ -454,7 +454,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               </div>
 
               {/* Live Transpiled Python Preview (KS2 -> KS3 Bridge) */}
-              <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-2.5 text-slate-100">
+              <div className="rounded-lg border border-slate-800 bg-slate-900 p-2.5 text-slate-100">
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
                     <Terminal className="h-3 w-3" />
@@ -479,7 +479,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
             </div>
           </>
         ) : (
-          <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-[#0F172A] p-4 space-y-2.5 text-slate-100">
+          <div className="lg:col-span-7 rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-2.5 text-slate-100">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-mono text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
                 <Terminal className="h-4 w-4" />
@@ -522,7 +522,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
         )}
 
         {/* Column 3: Live Sprite Stage */}
-        <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
               3. Live Sprite Stage

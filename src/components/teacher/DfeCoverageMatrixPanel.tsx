@@ -56,8 +56,8 @@ export function DfeCoverageMatrixPanel() {
           <p className="font-mono text-xl font-black text-amber-950 mt-0.5">{partialCount}</p>
         </div>
         <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-3">
-          <p className="text-xs font-extrabold uppercase text-[#1E3A8A]">Mapped Lesson Touchpoints</p>
-          <p className="font-mono text-xl font-black text-[#1E3A8A] mt-0.5">{totalMappedLessons}</p>
+          <p className="text-xs font-extrabold uppercase text-strand-systems-deep">Mapped Lesson Touchpoints</p>
+          <p className="font-mono text-xl font-black text-strand-systems-deep mt-0.5">{totalMappedLessons}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-canvas p-3">
           <p className="text-xs font-extrabold uppercase text-slate-600">Audit Status</p>
@@ -71,7 +71,7 @@ export function DfeCoverageMatrixPanel() {
       {/* Matrix Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200">
         <table className="w-full text-left text-xs border-collapse">
-          <thead className="bg-[#0D1A3B] text-white text-xs font-extrabold uppercase tracking-wider">
+          <thead className="bg-arcade-surface text-white text-xs font-extrabold uppercase tracking-wider">
             <tr>
               <th className="px-3 py-2.5 w-24">Statement</th>
               <th className="px-3 py-2.5 min-w-[230px]">DfE KS2 Statutory Expectation</th>
@@ -91,7 +91,7 @@ export function DfeCoverageMatrixPanel() {
                   <span
                     className={`mt-1 inline-block rounded-md px-1.5 py-0.5 text-xs font-extrabold ${
                       row.statement.strand === 'CS'
-                        ? 'bg-blue-100 text-[#1E3A8A]'
+                        ? 'bg-blue-100 text-strand-systems-deep'
                         : row.statement.strand === 'IT'
                           ? 'bg-amber-100 text-amber-900'
                           : 'bg-emerald-100 text-emerald-900'

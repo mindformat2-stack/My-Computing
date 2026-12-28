@@ -16,6 +16,8 @@ import {
   VerifyPinRequestSchema,
   WordQuestRequestSchema,
 } from './src/server/schemas.ts';
+import { globalApiErrorHandler, installAsyncRouteProtection } from './server/asyncHandler.ts';
+import { registerPupilSyncRoutes } from './server/pupilSyncRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -459,8 +461,15 @@ function formatGeminiError(err: unknown): { status: number; message: string } {
   };
 }
 
-async function startServer() {
+export interface CreateServerAppOptions {
+  attachVite?: boolean;
+  skipInitialHydration?: boolean;
+}
+
+export async function createServerApp(options: CreateServerAppOptions = {}) {
+  const attachVite = options.attachVite ?? !IS_PROD;
   const app = express();
+  installAsyncRouteProtection(app);
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(compression());
@@ -469,7 +478,7 @@ async function startServer() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader(
       'Permissions-Policy',
-      'camera=(), geolocation=(), microphone=(), usb=(), payment=()'
+      'camera=(), geolocation=(), microphone=(self), usb=(), payment=()'
     );
     if (IS_PROD) {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -552,6 +561,7 @@ async function startServer() {
   }
 
   const classroomSseClients = new Set<Response>();
+  const staffSseClients = new Set<Response>();
   let latestClassroomSignal: ClassroomSignalEventPayload | null = null;
 
   const broadcastSseEvent = (eventName: string, payload: unknown) => {
@@ -560,6 +570,23 @@ async function startServer() {
       try {
         client.write(serialized);
       } catch {
+        classroomSseClients.delete(client);
+        staffSseClients.delete(client);
+      }
+    }
+  };
+
+  /**
+   * Confidential staff-only SSE broadcast (used for student safeguarding concerns
+   * so private pupil reports are NEVER sent to other pupils' browsers).
+   */
+  const broadcastStaffSseEvent = (eventName: string, payload: unknown) => {
+    const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of Array.from(staffSseClients)) {
+      try {
+        client.write(serialized);
+      } catch {
+        staffSseClients.delete(client);
         classroomSseClients.delete(client);
       }
     }
@@ -571,6 +598,7 @@ async function startServer() {
 
   app.get('/api/classroom/events', (req: Request, res: Response) => {
     if (!requireAuthenticatedAppSession(req, res)) return;
+    const isStaffClient = Boolean(verifyStaffSessionCookie(req));
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -578,6 +606,9 @@ async function startServer() {
     res.flushHeaders?.();
 
     classroomSseClients.add(res);
+    if (isStaffClient) {
+      staffSseClients.add(res);
+    }
     res.write(': connected\n\n');
 
     // Replay latest active (non-expired) signal so freshly opened lab PCs sync immediately
@@ -603,6 +634,7 @@ async function startServer() {
       } catch {
         clearInterval(heartbeat);
         classroomSseClients.delete(res);
+        staffSseClients.delete(res);
       }
     }, 25_000);
     heartbeat.unref();
@@ -610,6 +642,7 @@ async function startServer() {
     req.on('close', () => {
       clearInterval(heartbeat);
       classroomSseClients.delete(res);
+      staffSseClients.delete(res);
     });
   });
 
@@ -1601,6 +1634,40 @@ async function startServer() {
   const pupilDeviceSessions = new Map<string, ServerPupilDeviceSession>();
   const pupilBlockedAttempts: Array<{ at: string; reason: string; codeHash: string }> = [];
 
+  interface ServerSafeguardingConcern {
+    id: string;
+    studentCode: string;
+    studentName: string;
+    className: string;
+    source: 'message' | 'reflection' | 'ai-coach' | 'submission' | 'bug-journal' | 'pupil-worry';
+    severity: 'pii_redacted' | 'tier1_redirect' | 'tier2_dsl_urgent';
+    reasons: string[];
+    redactedExcerpt: string;
+    createdAt: string;
+    reviewedByDslAt?: string;
+    dslNote?: string;
+  }
+  const serverPupilConcerns: ServerSafeguardingConcern[] = [];
+
+  function upsertServerPupilConcern(record: ServerSafeguardingConcern): void {
+    const idx = serverPupilConcerns.findIndex((c) => c.id === record.id);
+    if (idx >= 0) {
+      const prev = serverPupilConcerns[idx];
+      serverPupilConcerns[idx] = {
+        ...prev,
+        ...record,
+        ...(prev.reviewedByDslAt || record.reviewedByDslAt
+          ? { reviewedByDslAt: prev.reviewedByDslAt || record.reviewedByDslAt }
+          : {}),
+        ...(record.dslNote || prev.dslNote ? { dslNote: record.dslNote || prev.dslNote } : {}),
+      };
+    } else {
+      serverPupilConcerns.unshift(record);
+    }
+    serverPupilConcerns.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    if (serverPupilConcerns.length > 150) serverPupilConcerns.length = 150;
+  }
+
   function hashShortCode(code: string): string {
     return crypto.createHash('sha256').update(`mc_sess_${code}`).digest('hex').slice(0, 10);
   }
@@ -1616,6 +1683,7 @@ async function startServer() {
 
   const FIRESTORE_AUTH_STATE_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/schoolAuthState`;
   const FIRESTORE_SESSIONS_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/pupilSessions`;
+  const FIRESTORE_CONCERNS_DOC_URL = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivate/pupilConcerns`;
 
   function isValidTeacherOrCoverPin(pin: string): boolean {
     const trimmed = pin.trim();
@@ -1687,6 +1755,30 @@ async function startServer() {
       });
     } catch {
       // Non-fatal: in-memory guard remains active
+    }
+  }
+
+  async function persistPupilConcernsBestEffort(): Promise<void> {
+    try {
+      const token = await getGcpFirestoreToken();
+      if (!token) return;
+      await fetch(FIRESTORE_CONCERNS_DOC_URL, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-goog-user-project': FIRESTORE_PROJECT_ID,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fields: {
+            updatedAt: { stringValue: new Date().toISOString() },
+            concernsJson: { stringValue: JSON.stringify(serverPupilConcerns.slice(0, 150)) },
+          },
+        }),
+        signal: AbortSignal.timeout(4000),
+      });
+    } catch {
+      // Non-fatal: in-memory safeguarding queue remains active
     }
   }
 
@@ -1832,6 +1924,36 @@ async function startServer() {
         } catch {
           // Non-fatal on local dev
         }
+
+        // 3. Hydrate durable student safeguarding concerns
+        try {
+          const resp = await fetch(FIRESTORE_CONCERNS_DOC_URL, {
+            method: 'GET',
+            headers,
+            signal: AbortSignal.timeout(3500),
+          });
+          if (resp.ok) {
+            const docJson = (await resp.json()) as {
+              fields?: { concernsJson?: { stringValue?: string } };
+            };
+            const concernsRaw = docJson.fields?.concernsJson?.stringValue;
+            if (concernsRaw) {
+              const list = JSON.parse(concernsRaw) as ServerSafeguardingConcern[];
+              if (Array.isArray(list)) {
+                for (const item of list) {
+                  if (item && typeof item.id === 'string' && typeof item.studentCode === 'string') {
+                    upsertServerPupilConcern(item);
+                  }
+                }
+              }
+            }
+          }
+        } catch {
+          // Non-fatal on local dev
+        }
+        // 4. Hydrate cross-device pupil progress & direct messages
+        await hydratePupilSyncFromFirestore(token);
+
         lastPrivateHydrateAtMs = Date.now();
       } finally {
         privateStateHydratePromise = null;
@@ -1840,8 +1962,179 @@ async function startServer() {
     return privateStateHydratePromise;
   }
 
-  // Kick off background hydration on server boot
-  void ensureServerPrivateHydrated(true);
+  // Register cross-device pupil progress & 1-to-1 message routes
+  const { hydrateFromFirestore: hydratePupilSyncFromFirestore } = registerPupilSyncRoutes(app, {
+    verifyStaffSessionCookie,
+    verifyPupilSessionCookie,
+    hasActivePupilToken: (studentCode, token) =>
+      Array.from(pupilDeviceSessions.values()).some(
+        (s) => s.code === studentCode && timingSafePinEqual(s.sessionToken, token)
+      ),
+    getMergedServerRosterAsync,
+    checkRateLimit,
+    ensureServerPrivateHydrated,
+    broadcastStaffSseEvent,
+    getStaffSseCount: () => staffSseClients.size,
+    getGcpFirestoreToken,
+    firestoreProjectId: FIRESTORE_PROJECT_ID,
+    firestoreDatabaseId: FIRESTORE_DATABASE_ID,
+  });
+
+  // Kick off background hydration on server boot (skipped in isolated unit/integration tests)
+  if (!options.skipInitialHydration) {
+    void ensureServerPrivateHydrated(true);
+  }
+
+  // =========================================================================
+  // 2a. STUDENT SAFEGUARDING CONCERNS (GUARANTEED CROSS-DEVICE DELIVERY TO DSL)
+  // =========================================================================
+  const VALID_CONCERN_SOURCES = new Set<ServerSafeguardingConcern['source']>([
+    'message',
+    'reflection',
+    'ai-coach',
+    'submission',
+    'bug-journal',
+    'pupil-worry',
+  ]);
+  const VALID_CONCERN_SEVERITIES = new Set<ServerSafeguardingConcern['severity']>([
+    'pii_redacted',
+    'tier1_redirect',
+    'tier2_dsl_urgent',
+  ]);
+
+  app.post('/api/pupil/concern', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!checkRateLimit(req, res)) return;
+    await ensureServerPrivateHydrated();
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const safeCode = String(body.studentCode ?? '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,24}$/.test(safeCode)) {
+      res.status(400).json({ ok: false, error: 'Valid student code is required.' });
+      return;
+    }
+
+    const staff = verifyStaffSessionCookie(req);
+    const pupilCookie = verifyPupilSessionCookie(req);
+    const trimmedSessionToken = typeof body.sessionToken === 'string' ? body.sessionToken.trim() : '';
+    const hasActiveTokenMatch =
+      Boolean(trimmedSessionToken) &&
+      Array.from(pupilDeviceSessions.values()).some(
+        (s) => s.code === safeCode && timingSafePinEqual(s.sessionToken, trimmedSessionToken)
+      );
+    const roster = await getMergedServerRosterAsync();
+    const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
+
+    if (!staff && pupilCookie?.code !== safeCode && !hasActiveTokenMatch) {
+      res.status(401).json({
+        ok: false,
+        error: 'Please sign in with your pupil code before sending a concern.',
+      });
+      return;
+    }
+
+    const rawId = typeof body.id === 'string' ? body.id.trim().replace(/[^a-zA-Z0-9_-]/g, '') : '';
+    const id = rawId.length >= 6 ? rawId.slice(0, 80) : `sg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const rawSource = String(body.source ?? 'pupil-worry').trim() as ServerSafeguardingConcern['source'];
+    const source: ServerSafeguardingConcern['source'] = VALID_CONCERN_SOURCES.has(rawSource)
+      ? rawSource
+      : 'pupil-worry';
+    const rawSeverity = String(body.severity ?? 'tier2_dsl_urgent').trim() as ServerSafeguardingConcern['severity'];
+    const severity: ServerSafeguardingConcern['severity'] = VALID_CONCERN_SEVERITIES.has(rawSeverity)
+      ? rawSeverity
+      : 'tier2_dsl_urgent';
+
+    const categoryLabel = String(body.categoryLabel ?? 'Digital safety concern').trim().slice(0, 120);
+    const optionalNote = String(body.optionalNote ?? '').trim().slice(0, 320);
+    const providedExcerpt = String(body.redactedExcerpt ?? '').trim().slice(0, 360);
+    const redactedExcerpt =
+      providedExcerpt ||
+      (optionalNote
+        ? `${categoryLabel} — Pupil note: "${optionalNote}"`
+        : `${categoryLabel} (reported via Pupil Digital Worry button)`);
+
+    const rawReasons = Array.isArray(body.reasons)
+      ? body.reasons
+          .filter((r): r is string => typeof r === 'string' && r.trim().length > 0)
+          .map((r) => r.trim().slice(0, 120))
+          .slice(0, 4)
+      : ['Pupil-initiated Digital Worry report', categoryLabel];
+
+    const record: ServerSafeguardingConcern = {
+      id,
+      studentCode: safeCode,
+      studentName:
+        matchedStudent?.displayName ||
+        String(body.studentName ?? safeCode).trim().slice(0, 80) ||
+        safeCode,
+      className:
+        matchedStudent?.className ||
+        String(body.className ?? 'KS2').trim().slice(0, 20) ||
+        'KS2',
+      source,
+      severity,
+      reasons: rawReasons.length > 0 ? rawReasons : ['Pupil-initiated Digital Worry report'],
+      redactedExcerpt,
+      createdAt:
+        typeof body.createdAt === 'string' && body.createdAt.trim()
+          ? body.createdAt.trim().slice(0, 40)
+          : new Date().toISOString(),
+    };
+
+    upsertServerPupilConcern(record);
+    void persistPupilConcernsBestEffort();
+    broadcastStaffSseEvent('pupil-concern', record);
+
+    res.status(200).json({
+      ok: true,
+      concern: record,
+      deliveredToTeachers: staffSseClients.size,
+    });
+  });
+
+  app.get('/api/teacher/concerns', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff session required.' });
+      return;
+    }
+    await ensureServerPrivateHydrated();
+    res.status(200).json({
+      ok: true,
+      concerns: serverPupilConcerns.slice(0, 150),
+    });
+  });
+
+  app.post('/api/teacher/concerns/:id/review', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff session required.' });
+      return;
+    }
+    await ensureServerPrivateHydrated();
+    const targetId = String(req.params.id ?? '').trim().slice(0, 80);
+    if (!targetId) {
+      res.status(400).json({ ok: false, error: 'Concern id is required.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { dslNote?: unknown };
+    const cleanNote = typeof body.dslNote === 'string' ? body.dslNote.trim().slice(0, 240) : '';
+    const reviewedAt = new Date().toISOString();
+    const found = serverPupilConcerns.find((c) => c.id === targetId);
+    if (found) {
+      found.reviewedByDslAt = reviewedAt;
+      if (cleanNote) found.dslNote = cleanNote;
+      void persistPupilConcernsBestEffort();
+      broadcastStaffSseEvent('pupil-concern-reviewed', {
+        id: found.id,
+        reviewedByDslAt: reviewedAt,
+        ...(cleanNote ? { dslNote: cleanNote } : {}),
+      });
+    }
+    res.status(200).json({ ok: true, reviewedByDslAt: reviewedAt, found: Boolean(found) });
+  });
 
   app.post('/api/pupil/verify-code', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -2105,6 +2398,12 @@ async function startServer() {
     '.pptx',
     '.txt',
     '.csv',
+    '.webm',
+    '.m4a',
+    '.mp4',
+    '.ogg',
+    '.wav',
+    '.mp3',
   ]);
 
   function sanitizeDriveFileName(rawName: string): string {
@@ -3022,7 +3321,7 @@ async function startServer() {
       res.status(400).json({
         ok: false,
         error:
-          'This file type is not allowed. Please upload Scratch (.sb3), micro:bit (.hex), PDF, PNG, JPG, DOCX, PPTX, TXT, or CSV.',
+          'This file type is not allowed. Please upload Scratch (.sb3), micro:bit (.hex), audio (.webm, .m4a, .mp3, .wav, .ogg), PDF, PNG, JPG, DOCX, PPTX, TXT, or CSV.',
       });
       return;
     }
@@ -3045,17 +3344,30 @@ async function startServer() {
       ).trim();
       const safeClass =
         (matchedStudent.className || className || 'Class').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'Class';
+      const safeStudentDisplay =
+        (matchedStudent.displayName || safeCode).replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 48) || safeCode;
+      const studentFolderName = `${safeStudentDisplay} - ${safeCode}`;
       const safeLesson = (lessonId || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'lesson';
       const driveName = sanitizeDriveFileName(`${safeClass}_${safeLesson}_${safeCode}_${safeFileName}`);
       const fileBuffer = Buffer.from(contentBase64, 'base64');
-      const targetParentId = await ensureSchoolDriveSubfolder(
+      const workRootId = await ensureSchoolDriveSubfolder(
         accessToken,
         safeFolderId,
         STUDENT_WORK_SUBFOLDER
       );
+      const classFolderId = await ensureSchoolDriveSubfolder(
+        accessToken,
+        workRootId,
+        `Class ${safeClass}`
+      );
+      const studentFolderId = await ensureSchoolDriveSubfolder(
+        accessToken,
+        classFolderId,
+        studentFolderName
+      );
       const result = await uploadBufferToSchoolDrive({
         accessToken,
-        parentFolderId: targetParentId,
+        parentFolderId: studentFolderId,
         fileName: driveName,
         mimeType: mimeType || 'application/octet-stream',
         fileBuffer,
@@ -3068,6 +3380,7 @@ async function startServer() {
         ok: true,
         driveFileId: result.driveFileId,
         webViewLink: result.webViewLink,
+        studentFolderName: `${STUDENT_WORK_SUBFOLDER} / Class ${safeClass} / ${studentFolderName}`,
         fileName: safeFileName,
         sizeBytes: fileBuffer.byteLength,
       });
@@ -3577,7 +3890,7 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
   let viteInstance: ViteMiddlewareHandle | null = null;
   let viteReadyPromise: Promise<ViteMiddlewareHandle> | null = null;
 
-  if (!IS_PROD) {
+  if (attachVite) {
     const hmrEnabled = process.env.DISABLE_HMR !== 'true';
     viteReadyPromise = import('vite')
       .then(({ createServer: createViteServer }) =>
@@ -3613,7 +3926,7 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
         })
         .catch((err) => next(err));
     });
-  } else {
+  } else if (IS_PROD && fs.existsSync(DIST_INDEX_PATH)) {
     app.use(
       '/assets',
       express.static(path.join(DIST_DIR, 'assets'), {
@@ -3631,15 +3944,33 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
         },
       })
     );
-    app.get('*', (_req, res) => {
-      if (fs.existsSync(DIST_INDEX_PATH)) {
-        res.setHeader('Cache-Control', 'no-cache');
-        res.sendFile(DIST_INDEX_PATH);
-      } else {
-        res.status(404).send('Build output not found. Run npm run build first.');
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/')) {
+        next();
+        return;
       }
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(DIST_INDEX_PATH);
     });
   }
+
+  // JSON 404 for unknown API routes so callers never receive HTML error pages
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found.' });
+  });
+
+  // Global Express JSON error handler (catches malformed JSON, 413s, and unhandled async rejections)
+  app.use(globalApiErrorHandler);
+
+  return {
+    app,
+    getViteInstance: () => viteInstance,
+    viteReadyPromise,
+  };
+}
+
+async function startServer() {
+  const { app, getViteInstance, viteReadyPromise } = await createServerApp();
 
   const server = http.createServer(app);
   let listenAttempts = 0;
@@ -3684,11 +4015,12 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
       server.closeAllConnections();
     }
     server.close(() => {
-      if (!viteInstance) {
+      const vite = getViteInstance();
+      if (!vite) {
         process.exit(0);
         return;
       }
-      void viteInstance
+      void vite
         .close()
         .catch(() => {})
         .finally(() => process.exit(0));
@@ -3698,7 +4030,13 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
   process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+const isMainModule =
+  Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isMainModule) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

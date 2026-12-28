@@ -538,7 +538,7 @@ export function MediumTermPlanSection({
                               lesson.id
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint whitespace-nowrap"
                         >
                           Open STP
                           <ArrowRight className="h-3 w-3" />
@@ -731,7 +731,7 @@ export function MediumTermPlanSection({
                         }
                         flashNotice(`Removed "${item.title}".`);
                       }}
-                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-[#FFE1DA]"
+                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-strand-media-tint"
                       title="Remove resource"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

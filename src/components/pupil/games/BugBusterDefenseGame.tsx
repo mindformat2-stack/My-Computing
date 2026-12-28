@@ -1105,7 +1105,7 @@ export function BugBusterDefenseGame({
               backgroundSize: '36px 36px',
             }}
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0D1A3B]/90 via-slate-950/65 to-slate-950/85" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-arcade-surface/90 via-slate-950/65 to-slate-950/85" />
 
           {/* Red Breach Flash Overlay */}
           {breachAlert && (
@@ -1130,7 +1130,7 @@ export function BugBusterDefenseGame({
                 : 'border-emerald-400 bg-gradient-to-r from-emerald-500/35 to-transparent'
             }`}
           >
-            <span className="-rotate-90 whitespace-nowrap font-mono text-[9px] font-black tracking-[0.25em] text-emerald-100 uppercase">
+            <span className="-rotate-90 whitespace-nowrap font-mono text-xs font-black tracking-[0.2em] text-emerald-100 uppercase">
               REACTOR CORE
             </span>
           </div>
@@ -1144,7 +1144,7 @@ export function BugBusterDefenseGame({
               return (
                 <div key={lane} className="relative h-36 sm:h-44 lg:h-48 w-full">
                   {/* Lane Label */}
-                  <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-[9px] font-extrabold uppercase tracking-wider text-emerald-300/70">
+                  <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-300/75">
                     Lane 0{lane + 1}
                   </span>
 
@@ -1180,7 +1180,7 @@ export function BugBusterDefenseGame({
                               level={tower.level}
                               hitFlash={tower.hitFlash}
                             />
-                            <span className="font-mono text-[9px] font-black text-white leading-none">
+                            <span className="font-mono text-xs font-black text-white leading-none">
                               Lv{tower.level} · {hpPct}%
                             </span>
                             <div className="mt-1 h-1.5 w-12 overflow-hidden rounded-full bg-slate-950/90">

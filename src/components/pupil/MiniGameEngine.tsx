@@ -36,6 +36,7 @@ import {
   isQuizQuestion,
   isSequenceQuestion,
 } from '../../utils/aflHelpers';
+import { announceToScreenReader } from '../shared/ScreenReaderAnnouncer';
 import { SpeechButton } from '../shared/SpeechButton';
 import { ComputingSprint } from './ComputingSprint';
 import { VisualCodePreview } from './VisualCodePreview';
@@ -302,6 +303,27 @@ export function MiniGameEngine({
                   key={`match-${lesson.id}-${playNonce}`}
                   pairs={matchPairs}
                   onComplete={handleFinishGame}
+                  onPairMissed={(missedPair, allPairs) => {
+                    const distractors = allPairs
+                      .filter((p) => p.id !== missedPair.id)
+                      .map((p) => p.right)
+                      .slice(0, 3);
+                    if (distractors.length === 0) return;
+                    const mixed = shuffleOptionsWithAnswer(
+                      [missedPair.right, ...distractors],
+                      0
+                    );
+                    dataService.recordBugJournalEntry({
+                      studentCode: student.code,
+                      unitId: unit.id,
+                      lessonId: lesson.id,
+                      lessonTitle: lesson.title,
+                      questionPrompt: `Match check: What does "${missedPair.left}" mean?`,
+                      options: mixed.options,
+                      correctIndex: mixed.correctIndex,
+                      explanation: `${missedPair.left} matches: ${missedPair.right}`,
+                    });
+                  }}
                 />
               )}
               {lesson.gameType === 'bug' && (
@@ -332,6 +354,21 @@ export function MiniGameEngine({
                   key={`seq-${lesson.id}-${playNonce}`}
                   questions={sequenceQuestions}
                   onComplete={handleFinishGame}
+                  onSequenceMissed={(missedSeq) => {
+                    if (missedSeq.steps.length < 2) return;
+                    const stepChoices = missedSeq.steps.slice(0, 4);
+                    const mixed = shuffleOptionsWithAnswer(stepChoices, 0);
+                    dataService.recordBugJournalEntry({
+                      studentCode: student.code,
+                      unitId: unit.id,
+                      lessonId: lesson.id,
+                      lessonTitle: lesson.title,
+                      questionPrompt: `Sequence check: Which step runs FIRST for "${missedSeq.prompt}"?`,
+                      options: mixed.options,
+                      correctIndex: mixed.correctIndex,
+                      explanation: `Correct order: ${missedSeq.steps.join(' → ')}. ${missedSeq.explanation}`,
+                    });
+                  }}
                 />
               )}
             </>
@@ -637,8 +674,10 @@ function LightningQuizRunner({
     if (answered) return;
     setAnswers((prev) => ({ ...prev, [index]: optIdx }));
     if (optIdx !== current.correctIndex) {
+      announceToScreenReader(`Not quite right. ${current.explanation}`, 'polite');
       onQuestionMissed?.(current);
     } else {
+      announceToScreenReader(`Correct answer! ${current.explanation}`, 'polite');
       setAutoAdvancePending(true);
     }
   };
@@ -699,13 +738,13 @@ function LightningQuizRunner({
                   setIndex(qIdx);
                 }}
                 aria-label={`Go to question ${qIdx + 1}`}
-                className={`flex h-7 min-w-[28px] items-center justify-center rounded-lg border-2 px-1.5 font-mono text-xs font-extrabold transition-all ${
+                className={`flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border-2 px-2 font-mono text-xs font-extrabold transition-all ${
                   isActive
                     ? 'border-strand-systems bg-strand-systems text-white shadow-xs scale-105'
                     : isAns
                       ? isRight
-                        ? 'border-strand-programming bg-emerald-50 text-[#065F46] hover:bg-emerald-100'
-                        : 'border-strand-media bg-strand-media-tint text-[#991B1B] hover:bg-[#FFE1DA]'
+                        ? 'border-strand-programming bg-emerald-50 text-strand-programming-deep hover:bg-emerald-100'
+                        : 'border-strand-media bg-strand-media-tint text-strand-media-deep hover:bg-strand-media-tint'
                       : canJump
                         ? 'border-slate-300 bg-white text-slate-700 hover:border-strand-systems'
                         : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
@@ -837,9 +876,11 @@ function LightningQuizRunner({
 function MatchUpRunner({
   pairs,
   onComplete,
+  onPairMissed,
 }: {
   pairs: MatchPair[];
   onComplete: (scorePct: number) => void;
+  onPairMissed?: (pair: MatchPair, allPairs: MatchPair[]) => void;
 }) {
   const [shuffledRight] = useState<MatchPair[]>(() => shuffleArray(pairs));
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
@@ -868,6 +909,10 @@ function MatchUpRunner({
         window.setTimeout(() => onComplete(accuracy), 350);
       }
     } else {
+      const missedPair = pairs.find((p) => p.id === selectedLeftId);
+      if (missedPair) {
+        onPairMissed?.(missedPair, pairs);
+      }
       setWrongFlash({ leftId: selectedLeftId, rightId: rightPairId });
       window.setTimeout(() => {
         setWrongFlash(null);
@@ -905,7 +950,7 @@ function MatchUpRunner({
             } else if (isWrong) {
               cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
             } else if (isSelected) {
-              cls = 'border-strand-systems-deep bg-[#DCE6FF] text-strand-systems-deep ring-2 ring-strand-systems-deep/20';
+              cls = 'border-strand-systems-deep bg-strand-systems-tint text-strand-systems-deep ring-2 ring-strand-systems-deep/20';
             }
 
             return (
@@ -1246,9 +1291,11 @@ function SpotTheBugRunner({
 function SequenceBuilderRunner({
   questions,
   onComplete,
+  onSequenceMissed,
 }: {
   questions: SequenceQuestion[];
   onComplete: (scorePct: number) => void;
+  onSequenceMissed?: (puzzle: SequenceQuestion) => void;
 }) {
   const [index, setIndex] = useState(0);
   const [earnedRatio, setEarnedRatio] = useState(0);
@@ -1265,6 +1312,7 @@ function SequenceBuilderRunner({
       puzzle={current}
       puzzleIndex={index}
       totalPuzzles={questions.length}
+      onSequenceMissed={onSequenceMissed}
       onFinishPuzzle={(ratio) => {
         const nextTotal = earnedRatio + ratio;
         if (index + 1 >= questions.length) {
@@ -1282,11 +1330,13 @@ function SequenceSinglePuzzle({
   puzzle,
   puzzleIndex,
   totalPuzzles,
+  onSequenceMissed,
   onFinishPuzzle,
 }: {
   puzzle: SequenceQuestion;
   puzzleIndex: number;
   totalPuzzles: number;
+  onSequenceMissed?: (puzzle: SequenceQuestion) => void;
   onFinishPuzzle: (accuracyRatio: number) => void;
 }) {
   const [orderedSteps, setOrderedSteps] = useState<string[]>(() =>
@@ -1354,7 +1404,7 @@ function SequenceSinglePuzzle({
           } else if (isWrongSpot) {
             cardCls = 'border-red-400 bg-strand-media-tint text-strand-media-deep';
           } else if (isSelected) {
-            cardCls = 'border-strand-systems-deep bg-[#DCE6FF] text-strand-systems-deep ring-2 ring-strand-systems-deep/20';
+            cardCls = 'border-strand-systems-deep bg-strand-systems-tint text-strand-systems-deep ring-2 ring-strand-systems-deep/20';
           }
 
           return (
@@ -1414,7 +1464,12 @@ function SequenceSinglePuzzle({
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => setSubmitted(true)}
+            onClick={() => {
+              if (!allCorrect) {
+                onSequenceMissed?.(puzzle);
+              }
+              setSubmitted(true);
+            }}
             className="studio-btn-primary"
           >
             <Play className="h-4 w-4" />

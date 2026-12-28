@@ -287,7 +287,7 @@ export function LongTermPlanSection({
             </div>
             {isEditingOverview ? (
               <div className="space-y-2">
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={draftConfig.academicYearLabel}
                   onChange={(e) =>
@@ -469,7 +469,7 @@ export function LongTermPlanSection({
             </label>
             <label className="space-y-1">
               <span className="font-bold text-slate-700">Assessment Focus</span>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={unitDraft.assessmentFocus ?? ''}
                 onChange={(e) =>
@@ -481,7 +481,7 @@ export function LongTermPlanSection({
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px] gap-2">
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Cross-Curricular Links</span>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={unitDraft.crossCurricular ?? ''}
                   onChange={(e) =>
@@ -492,7 +492,7 @@ export function LongTermPlanSection({
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Weeks</span>
-                <input
+                <input aria-label="number input"
                   type="number"
                   min={1}
                   max={12}
@@ -591,7 +591,7 @@ export function LongTermPlanSection({
                               <button
                                 type="button"
                                 onClick={() => onOpenUnitMtp(yg, term, cell.unit.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF]"
+                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint"
                               >
                                 <Layers className="h-3 w-3" />
                                 Open MTP
@@ -744,7 +744,7 @@ export function LongTermPlanSection({
                         }
                         flashNotice(`Removed "${item.title}".`);
                       }}
-                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-[#FFE1DA]"
+                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-strand-media-tint"
                       title="Remove resource"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

@@ -238,17 +238,67 @@ export function parseStudentTransferCsv(
   const firstCells = splitLine(lines[0]).map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ''));
   const hasHeader =
     firstCells.includes('firstname') ||
+    firstCells.includes('forename') ||
+    firstCells.includes('legalforename') ||
     firstCells.includes('classname') ||
+    firstCells.includes('reggroup') ||
+    firstCells.includes('registrationgroup') ||
     firstCells.includes('yeargroup') ||
-    firstCells.includes('code');
+    firstCells.includes('ncyear') ||
+    firstCells.includes('code') ||
+    firstCells.includes('upn') ||
+    firstCells.includes('admissionnumber');
 
   const startIdx = hasHeader ? 1 : 0;
   const colIdx = {
-    code: hasHeader ? firstCells.findIndex((c) => c === 'code' || c === 'passcode' || c === 'studentcode') : 0,
-    firstName: hasHeader ? firstCells.findIndex((c) => c === 'firstname' || c === 'first' || c === 'name') : 1,
-    lastName: hasHeader ? firstCells.findIndex((c) => c === 'lastname' || c === 'last' || c === 'surname') : 2,
-    className: hasHeader ? firstCells.findIndex((c) => c === 'classname' || c === 'class' || c === 'form') : 3,
-    yearGroup: hasHeader ? firstCells.findIndex((c) => c === 'yeargroup' || c === 'year') : 4,
+    code: hasHeader
+      ? firstCells.findIndex(
+          (c) =>
+            c === 'code' ||
+            c === 'passcode' ||
+            c === 'studentcode' ||
+            c === 'upn' ||
+            c === 'admissionnumber' ||
+            c === 'admissionno'
+        )
+      : 0,
+    firstName: hasHeader
+      ? firstCells.findIndex(
+          (c) =>
+            c === 'firstname' ||
+            c === 'first' ||
+            c === 'name' ||
+            c === 'forename' ||
+            c === 'legalforename' ||
+            c === 'preferredforename'
+        )
+      : 1,
+    lastName: hasHeader
+      ? firstCells.findIndex(
+          (c) =>
+            c === 'lastname' ||
+            c === 'last' ||
+            c === 'surname' ||
+            c === 'legalsurname' ||
+            c === 'familyname'
+        )
+      : 2,
+    className: hasHeader
+      ? firstCells.findIndex(
+          (c) =>
+            c === 'classname' ||
+            c === 'class' ||
+            c === 'form' ||
+            c === 'reggroup' ||
+            c === 'registrationgroup' ||
+            c === 'reg'
+        )
+      : 3,
+    yearGroup: hasHeader
+      ? firstCells.findIndex(
+          (c) => c === 'yeargroup' || c === 'year' || c === 'ncyear' || c === 'yeargrp'
+        )
+      : 4,
     houseTeam: hasHeader ? firstCells.findIndex((c) => c === 'houseteam' || c === 'house') : 5,
   };
 
@@ -341,6 +391,35 @@ export function parseStudentTransferCsv(
   }
 
   return { rows, errors };
+}
+
+/**
+ * Identifies active students in the classes covered by a SIMS/MIS CSV upload
+ * who are absent from the uploaded sheet (potential mid-term leavers), so
+ * teachers can review a diff preview before optionally archiving them.
+ */
+export function computeRosterSyncLeavers(
+  parsedRows: readonly ParsedStudentCsvRow[],
+  existingStudents: readonly Student[]
+): Student[] {
+  if (parsedRows.length === 0) return [];
+  const coveredClasses = new Set(parsedRows.map((r) => r.className.toUpperCase()));
+  const matchedCodes = new Set(
+    parsedRows.map((r) => (r.code ? sanitiseLoginCode(r.code) : '')).filter(Boolean)
+  );
+  const matchedNames = new Set(
+    parsedRows.map((r) => `${r.firstName.trim().toLowerCase()}::${r.className.toUpperCase()}`)
+  );
+
+  return existingStudents.filter((s) => {
+    if (!s.active) return false;
+    const cls = s.className.toUpperCase();
+    if (!coveredClasses.has(cls)) return false;
+    if (matchedCodes.has(sanitiseLoginCode(s.code))) return false;
+    const first = (s.firstName || s.displayName.split(' ')[0] || '').trim().toLowerCase();
+    if (matchedNames.has(`${first}::${cls}`)) return false;
+    return true;
+  });
 }
 
 export interface ClassPromotionRule {

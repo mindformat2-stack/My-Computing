@@ -9,7 +9,7 @@
         "schoolName": { "type": "string", "minLength": 1, "maxLength": 160 },
         "teacherName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "teacherPin": { "type": "string", "minLength": 4, "maxLength": 16, "description": "Sentinel 'server-managed' (or legacy 4-8 digit PIN); real PIN hashes are stored exclusively in serverPrivate/schoolAuthState." },
-        "schedule": { "type": "object", "description": "Weekly unlock state, term lesson ordering, longTermPlan (whole-year KS2 curriculum overview & unit overrides), mediumTermPlans (unit MTP overrides), shortTermPlans (lesson STP overrides), schoolExtraResourceLinks (universal uploaded files & web links across school/year/term/unit/lesson scopes), teacherControls, plenaryRace, pushedFocusSignal, homeModeSettings, and uiLayoutSettings." },
+        "schedule": { "type": "object", "description": "Weekly unlock state, term lesson ordering, longTermPlan, mediumTermPlans, shortTermPlans, schoolExtraResourceLinks, dismissedNotificationIds, unitBaselines, teacherControls, plenaryRace, pushedFocusSignal, homeModeSettings, and uiLayoutSettings (including designTheme, studentDesignTheme, teacherDesignTheme)." },
         "teacherProfile": { "type": "object", "description": "Teacher portrait thumbnail and basic classroom details (name, role, email, lab room, office hours, bio, pupil welcome message)." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

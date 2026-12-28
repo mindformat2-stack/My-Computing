@@ -258,7 +258,7 @@ export function ItHelpdeskAndAssetsPanel({
                   onClick={() => setStatusFilter(f)}
                   className={`rounded-lg border px-2.5 py-1 text-xs font-bold capitalize ${
                     statusFilter === f
-                      ? 'border-strand-systems bg-[#EEF4FF] text-[#1D44B2]'
+                      ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
                       : 'border-slate-200 bg-white text-slate-600'
                   }`}
                 >
@@ -313,7 +313,7 @@ export function ItHelpdeskAndAssetsPanel({
                     ))}
                   </PrismSelect>
                 ) : (
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={assetTag}
                     onChange={(e) => setAssetTag(e.target.value)}
@@ -352,7 +352,7 @@ export function ItHelpdeskAndAssetsPanel({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
+                <input aria-label="text input"
                   type="text"
                   required
                   value={issue}
@@ -360,7 +360,7 @@ export function ItHelpdeskAndAssetsPanel({
                   placeholder="Describe the hardware or software issue..."
                   className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-ink-primary"
                 />
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -486,7 +486,7 @@ export function ItHelpdeskAndAssetsPanel({
                   onSubmit={handleAddAsset}
                   className="grid grid-cols-1 sm:grid-cols-6 gap-2 rounded-xl border border-slate-200 bg-canvas p-3"
                 >
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     required
                     value={newAssetTag}
@@ -494,7 +494,7 @@ export function ItHelpdeskAndAssetsPanel({
                     placeholder="Tag (e.g. ROB-01)"
                     className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 font-mono text-xs"
                   />
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     required
                     value={newAssetName}
@@ -513,7 +513,7 @@ export function ItHelpdeskAndAssetsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input
+                  <input aria-label="number input"
                     type="number"
                     min={1}
                     max={100}

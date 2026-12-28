@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "mycomputing-ks2",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.6.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
-    "@types/three": "^0.188.0",
     "compression": "^1.8.2",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
@@ -38,6 +37,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.1.1",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",

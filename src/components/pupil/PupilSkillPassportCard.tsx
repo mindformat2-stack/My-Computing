@@ -14,7 +14,7 @@ const TIER_STYLE: Record<SkillPassportTier, { badge: string; bar: string }> = {
   Bronze: { badge: 'bg-amber-100 text-amber-900 border-amber-300', bar: 'bg-amber-600' },
   Silver: { badge: 'bg-slate-200 text-slate-900 border-slate-300', bar: 'bg-slate-500' },
   Gold: { badge: 'bg-yellow-100 text-yellow-950 border-yellow-400', bar: 'bg-yellow-500' },
-  Platinum: { badge: 'bg-[#EEF4FF] text-[#1D44B2] border-strand-systems/40', bar: 'bg-strand-systems' },
+  Platinum: { badge: 'bg-strand-systems-tint text-strand-systems-deep border-strand-systems/40', bar: 'bg-strand-systems' },
 };
 
 interface PupilSkillPassportCardProps {

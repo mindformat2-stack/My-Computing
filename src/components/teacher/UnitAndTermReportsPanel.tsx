@@ -387,7 +387,7 @@ export function UnitAndTermReportsPanel() {
           <button
             type="button"
             onClick={() => void handlePrintBilingualFridgeCard()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B8700D]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-data-deep"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Print Bilingual Fridge Card (EN + عربي)
@@ -395,7 +395,7 @@ export function UnitAndTermReportsPanel() {
 
           <a
             href={reportKind === 'unit' ? buildCustomUnitMailto() : buildCustomTermMailto()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
           >
             <Mail className="h-3.5 w-3.5" />
             Email Parent (Microsoft Outlook)

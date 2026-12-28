@@ -1,9 +1,8 @@
-import { Award, CheckCircle2, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Award, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { useEscapeKey } from '../../hooks/useEscapeKey';
-import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student } from '../../types/afl';
+import { ModalDialog } from '../shared/ModalDialog';
 
 const ACADEMIC_YEAR = '2026-2027';
 
@@ -50,8 +49,6 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
   const [signature, setSignature] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const closeModal = useCallback(() => setOpen(false), []);
-  useLockBodyScroll(open);
-  useEscapeKey(open, closeModal);
 
   const existingPledge = useMemo(
     () =>
@@ -125,7 +122,7 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
           </span>
         </div>
       ) : (
-        <div className="rounded-2xl border-2 border-strand-data/50 bg-[#FFFBEB] px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div className="rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-data text-white">
               <ShieldCheck className="h-5 w-5" />
@@ -153,37 +150,20 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
         </div>
       )}
 
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="esafety-pledge-title"
-          className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-xs"
-        >
-          <div className="my-auto w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-[#0D1A3B] px-5 py-4 text-white">
-              <div className="flex items-center gap-2.5">
-                <ShieldCheck className="h-5 w-5 text-emerald-300" />
-                <div>
-                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
-                    KS2 Acceptable Use &amp; E-Safety License · {ACADEMIC_YEAR}
-                  </p>
-                  <h2 id="esafety-pledge-title" className="font-display text-base font-black">
-                    NIS Computing Lab License Pledge
-                  </h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close E-Safety Pledge"
-                className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleComplete} className="p-5 space-y-5">
+      <ModalDialog
+        open={open}
+        onClose={closeModal}
+        title="NIS Computing Lab License Pledge"
+        subtitle={`KS2 Acceptable Use & E-Safety License · ${ACADEMIC_YEAR}`}
+        maxWidthClass="max-w-2xl"
+        headerAccent={
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-programming-tint text-strand-programming-deep">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+        }
+        bodyClassName="p-5 sm:p-6"
+      >
+            <form onSubmit={handleComplete} className="space-y-5">
               {/* Step 1: 5 Golden Rules */}
               <div className="space-y-2">
                 <h3 className="font-display text-sm font-extrabold text-ink-primary">
@@ -253,10 +233,15 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
 
               {/* Step 3: Digital Signature */}
               <div className="space-y-1.5">
-                <label className="block font-display text-sm font-extrabold text-ink-primary">
+                <label
+                  htmlFor="esafety-pledge-signature"
+                  className="block font-display text-sm font-extrabold text-ink-primary"
+                >
                   3. Sign Your Digital Pledge
                 </label>
                 <input
+                  id="esafety-pledge-signature"
+                  aria-label="Type your name to sign your digital pledge"
                   type="text"
                   value={signature}
                   onChange={(e) => setSignature(e.target.value)}
@@ -266,7 +251,10 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
               </div>
 
               {errorMsg && (
-                <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-900">
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-900"
+                >
                   {errorMsg}
                 </div>
               )}
@@ -274,23 +262,21 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
               <div className="flex items-center justify-end gap-2 border-t border-slate-200 pt-3">
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  onClick={closeModal}
+                  className="min-h-[44px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-strand-programming px-5 py-2 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-strand-programming px-5 py-2 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
                 >
                   <Award className="h-4 w-4" />
                   Unlock My Computing Lab License
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </ModalDialog>
     </>
   );
 }

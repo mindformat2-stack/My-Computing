@@ -11,6 +11,7 @@ import {
   Eye,
   Gamepad2,
   Hand,
+  HelpCircle,
   Home,
   Inbox,
   LayoutGrid,
@@ -22,12 +23,14 @@ import {
   Users,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { PushedFocusSignal, TeacherPlatformControls } from '../../types/afl';
 import { isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
+import { computeLiveClassMisconceptions } from '../../utils/misconceptionRadarEngine';
 import { resolveLiveRoomTimetableState } from '../../utils/timetableLessonResolver';
 import { PrismExpandable } from '../shared/PrismExpandable';
 import { PrismSelect } from '../shared/PrismSelect';
@@ -82,6 +85,23 @@ export function TeacherTodayDashboard({
   void db.settings.schedule.uiLayoutSettings;
   const isModern = dataService.getEffectiveDesignTheme('teacher') === 'modern';
   const [now, setNow] = useState<Date>(() => new Date());
+  const quickGuideStorageKey = `mycomputing_teacher_quickguide_v1_${teacherId}`;
+  const [quickGuideDismissed, setQuickGuideDismissed] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem(quickGuideStorageKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleQuickGuide = (dismissed: boolean) => {
+    setQuickGuideDismissed(dismissed);
+    try {
+      window.localStorage.setItem(quickGuideStorageKey, dismissed ? '1' : '0');
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(new Date()), 30_000);
@@ -147,6 +167,21 @@ export function TeacherTodayDashboard({
       setSelectedClass(allClasses[0]);
     }
   }, [allClasses, selectedClass, isFollowingTimetable, timetableState.timetableSuggestedClass]);
+
+  const misconceptionRadar = useMemo(
+    () => (selectedClass ? computeLiveClassMisconceptions(db, selectedClass, 3) : null),
+    [db, selectedClass]
+  );
+
+  const handleCopyPlenaryScript = async () => {
+    if (!misconceptionRadar) return;
+    try {
+      await navigator.clipboard.writeText(misconceptionRadar.whiteboardPlenaryScript);
+      onFlashToast(`Copied 60-second mini-plenary script for Class ${misconceptionRadar.className}.`);
+    } catch {
+      onFlashToast('Mini-plenary script ready on screen.');
+    }
+  };
 
   const handleSelectClass = (nextClass: string) => {
     setSelectedClass(nextClass);
@@ -378,7 +413,7 @@ export function TeacherTodayDashboard({
       <span>Live · {liveSlot.remainingMin}m left</span>
     </span>
   ) : nextSlot ? (
-    <span className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-strand-systems-deep whitespace-nowrap">
       <CalendarClock className="h-3 w-3 shrink-0" />
       <span>
         {nextSlot.isToday ? nextSlot.period.startTime : `${nextSlot.day} ${nextSlot.period.startTime}`}
@@ -442,7 +477,7 @@ export function TeacherTodayDashboard({
                 </p>
               )}
               {matchingTimetableSlot?.note && (
-                <p className="text-xs font-bold text-[#1E3A8A] mt-0.5">
+                <p className="text-xs font-bold text-strand-systems-deep mt-0.5">
                   Timetable note: {matchingTimetableSlot.note}
                 </p>
               )}
@@ -526,7 +561,7 @@ export function TeacherTodayDashboard({
         <button
           type="button"
           onClick={onOpenAssistant}
-          className="inline-flex min-h-[44px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 bg-blue-50 px-3.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+          className="inline-flex min-h-[44px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 bg-blue-50 px-3.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
         >
           <Bot className="h-3.5 w-3.5 text-strand-systems shrink-0" />
           <span>Teacher Assistant</span>
@@ -602,7 +637,7 @@ export function TeacherTodayDashboard({
             }}
             className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold ${
               quietModeEnabled
-                ? 'border-blue-400 bg-[#DCE6FF] text-strand-systems-deep'
+                ? 'border-blue-400 bg-strand-systems-tint text-strand-systems-deep'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -676,6 +711,105 @@ export function TeacherTodayDashboard({
 
   return (
     <div className="space-y-4 sm:space-y-5">
+      {/* Start Teaching in 60 Seconds — Dismissible Quick-Guide for Cover & New Staff */}
+      {!quickGuideDismissed ? (
+        <section
+          aria-label="Start teaching in 60 seconds quick guide"
+          className="rounded-2xl border border-strand-systems/25 bg-strand-systems-tint/60 p-3.5 sm:p-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-strand-systems text-white shrink-0">
+                <HelpCircle className="h-3.5 w-3.5" />
+              </span>
+              <div>
+                <h2 className="font-display text-sm font-black text-ink-primary leading-tight">
+                  Start Teaching in 60 Seconds
+                </h2>
+                <p className="text-xs font-medium text-slate-600">
+                  Three fast steps for daily lessons or cover classes — dismiss any time.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleToggleQuickGuide(true)}
+              className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems-deep"
+              aria-label="Dismiss 60-second quick guide"
+            >
+              <X className="h-3.5 w-3.5" />
+              <span>Dismiss</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('timetable')}
+              className="flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-white p-3 text-left transition-colors hover:border-strand-systems"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-systems-tint font-mono text-xs font-black text-strand-systems-deep">
+                1
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-extrabold text-ink-primary">
+                  Confirm Class &amp; Lesson
+                </span>
+                <span className="block text-xs text-slate-600 mt-0.5">
+                  {selectedClass
+                    ? `Class ${selectedClass} active · Check timetable`
+                    : 'Verify class & period on timetable'}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('resources')}
+              className="flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-white p-3 text-left transition-colors hover:border-strand-programming"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-programming-tint font-mono text-xs font-black text-strand-programming-deep">
+                2
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-extrabold text-ink-primary">
+                  Launch Projector Slides
+                </span>
+                <span className="block text-xs text-slate-600 mt-0.5">
+                  Open slide deck, demo script &amp; vocab
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('heatmap')}
+              className="flex items-start gap-2.5 rounded-xl border border-slate-200/90 bg-white p-3 text-left transition-colors hover:border-strand-data"
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-data-tint font-mono text-xs font-black text-strand-data-deep">
+                3
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-extrabold text-ink-primary">
+                  Open Live Heatmap &amp; Mark
+                </span>
+                <span className="block text-xs text-slate-600 mt-0.5">
+                  Track silent hands &amp; verify RAG greens
+                </span>
+              </span>
+            </button>
+          </div>
+        </section>
+      ) : (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => handleToggleQuickGuide(false)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-600 hover:border-strand-systems hover:text-strand-systems-deep"
+          >
+            <HelpCircle className="h-3.5 w-3.5 text-strand-systems" />
+            <span>Show 60-Second Quick Guide</span>
+          </button>
+        </div>
+      )}
+
       {isModern ? (
         <>
           {/* Calm 2-Tile Modern Bento Hero */}
@@ -756,7 +890,7 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="rounded-xl border border-red-200/80 bg-strand-media-tint/80 p-3 text-left hover:bg-[#FFE1DA] transition-colors"
+                  className="rounded-xl border border-red-200/80 bg-strand-media-tint/80 p-3 text-left hover:bg-strand-media-tint transition-colors"
                 >
                   <Hand className="h-4 w-4 text-strand-media-deep mb-1" />
                   <div className="font-display text-xl font-black text-strand-media-deep">{silentHands.length}</div>
@@ -768,7 +902,7 @@ export function TeacherTodayDashboard({
                   className="rounded-xl border border-blue-200/80 bg-blue-50/80 p-3 text-left hover:bg-blue-100 transition-colors"
                 >
                   <Inbox className="h-4 w-4 text-strand-systems mb-1" />
-                  <div className="font-display text-xl font-black text-[#1E3A8A]">{unreadMessages}</div>
+                  <div className="font-display text-xl font-black text-strand-systems-deep">{unreadMessages}</div>
                   <div className="text-xs font-bold text-blue-900 leading-tight">Messages</div>
                 </button>
                 <button
@@ -882,7 +1016,7 @@ export function TeacherTodayDashboard({
             <button
               type="button"
               onClick={() => onNavigateTab('heatmap')}
-              className="rounded-xl border border-red-200 bg-strand-media-tint/70 p-2.5 sm:p-3 text-left hover:bg-[#FFE1DA] transition-colors"
+              className="rounded-xl border border-red-200 bg-strand-media-tint/70 p-2.5 sm:p-3 text-left hover:bg-strand-media-tint transition-colors"
             >
               <Hand className="h-4 w-4 text-strand-media-deep mb-1" />
               <div className="font-display text-lg sm:text-xl font-black text-strand-media-deep">{silentHands.length}</div>
@@ -895,7 +1029,7 @@ export function TeacherTodayDashboard({
               className="rounded-xl border border-blue-200 bg-blue-50/70 p-2.5 sm:p-3 text-left hover:bg-blue-100 transition-colors"
             >
               <Inbox className="h-4 w-4 text-strand-systems mb-1" />
-              <div className="font-display text-lg sm:text-xl font-black text-[#1E3A8A]">{unreadMessages}</div>
+              <div className="font-display text-lg sm:text-xl font-black text-strand-systems-deep">{unreadMessages}</div>
               <div className="text-xs font-bold text-blue-900 leading-tight">Messages</div>
             </button>
 
@@ -975,7 +1109,7 @@ export function TeacherTodayDashboard({
               <div className="text-xs font-bold text-emerald-800 leading-tight">Secure</div>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5 sm:p-3 text-center">
-              <Users className="mx-auto h-4 w-4 text-[#B45309] mb-1" />
+              <Users className="mx-auto h-4 w-4 text-strand-data-deep mb-1" />
               <div className="font-display text-lg sm:text-2xl font-black text-amber-950 tabular-nums">
                 {classPulse.supportPct}%
               </div>
@@ -983,7 +1117,7 @@ export function TeacherTodayDashboard({
             </div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-2.5 sm:p-3 text-center">
               <BarChart3 className="mx-auto h-4 w-4 text-strand-systems mb-1" />
-              <div className="font-display text-lg sm:text-2xl font-black text-[#1E3A8A] tabular-nums">
+              <div className="font-display text-lg sm:text-2xl font-black text-strand-systems-deep tabular-nums">
                 {classPulse.submittedPct}%
               </div>
               <div className="text-xs font-bold text-blue-900 leading-tight">Submitted</div>
@@ -991,7 +1125,7 @@ export function TeacherTodayDashboard({
           </div>
 
           {/* Fair Equity Cold-Call Picker (Rosenshine Principle 3) */}
-          <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div className="min-w-0">
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                 Fair Cold-Call Picker · Called {calledCodes.length}/{classRoster.length}
@@ -1052,6 +1186,79 @@ export function TeacherTodayDashboard({
           )}
         </section>
       </div>
+
+      {/* 3b. Live Class Misconception Radar (60-Second Responsive Mini-Plenary) */}
+      {misconceptionRadar && (
+        <section
+          aria-label="Live Class Misconception Radar"
+          className="studio-card p-4 sm:p-5 space-y-3 border-l-4 border-l-strand-data"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+                Responsive Teaching · Live Bug Journal Radar
+              </p>
+              <h2 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
+                Live Class {misconceptionRadar.className} Misconception Radar
+              </h2>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-bold text-slate-700 tabular-nums">
+                {misconceptionRadar.openBugCount} open{' '}
+                {misconceptionRadar.openBugCount === 1 ? 'bug' : 'bugs'}
+              </span>
+              {misconceptionRadar.topClusters.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handleCopyPlenaryScript()}
+                  className="studio-btn-secondary min-h-[36px] px-3 text-xs"
+                >
+                  Copy 60s Mini-Plenary
+                </button>
+              )}
+            </div>
+          </div>
+
+          {misconceptionRadar.topClusters.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/50 px-3.5 py-2.5 text-xs font-semibold text-emerald-900">
+              No unresolved misconceptions logged in Class {misconceptionRadar.className} right now. As pupils complete checks and mini-games, shared sticking points appear here automatically for a 60-second whiteboard fix.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              {misconceptionRadar.topClusters.map((cluster, idx) => (
+                <article
+                  key={cluster.key}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="rounded-md bg-strand-data-tint border border-strand-data/30 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-data-deep">
+                      #{idx + 1} · {cluster.affectedPupilCount}{' '}
+                      {cluster.affectedPupilCount === 1 ? 'pupil' : 'pupils'} ({cluster.classSharePct}%)
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500 truncate">
+                      {cluster.lessonTitle}
+                    </span>
+                  </div>
+                  <p className="font-bold text-ink-primary leading-snug">
+                    {cluster.questionPrompt}
+                  </p>
+                  {cluster.correctAnswer && (
+                    <p className="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 font-semibold text-emerald-900">
+                      Model fix: {cluster.correctAnswer}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-600">
+                    Pupils: {cluster.affectedPupilNames.slice(0, 5).join(', ')}
+                    {cluster.affectedPupilNames.length > 5
+                      ? ` +${cluster.affectedPupilNames.length - 5}`
+                      : ''}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 4. Proactive Early-Warning & Intervention Radar */}
       <EarlyWarningRadarPanel

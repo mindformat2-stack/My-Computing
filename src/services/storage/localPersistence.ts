@@ -123,12 +123,20 @@ export class LocalPersistenceAdapter {
       }
 
       const current = currentSnapshot();
-      const idbHasMoreSnapshots =
-        (record.data.settings?.schedule?.pupilSubmissions ?? []).filter((s) => Boolean(s.snapshotDataUrl)).length >
-        (current.settings?.schedule?.pupilSubmissions ?? []).filter((s) => Boolean(s.snapshotDataUrl)).length;
+      const countRichMedia = (db: AfLDatabase) =>
+        (db.settings?.schedule?.pupilSubmissions ?? []).reduce(
+          (acc, s) => acc + (s.snapshotDataUrl ? 1 : 0) + (s.voiceNoteDataUrl ? 1 : 0),
+          0
+        );
+      const idbHasMoreMedia = countRichMedia(record.data) > countRichMedia(current);
 
-      // Hydrate when IndexedDB is newer than localStorage or holds unpruned snapshots lost to localStorage quota
-      if (record.updatedAt > localTs + 1500 || (idbHasMoreSnapshots && record.updatedAt >= localTs - 5000)) {
+      // Hydrate when IndexedDB is newer than localStorage, when localStorage was cleared/quota-empty,
+      // or when IndexedDB holds unpruned snapshots/voice notes evicted from the 5 MB localStorage cache.
+      if (
+        localTs === 0 ||
+        record.updatedAt > localTs + 1500 ||
+        (idbHasMoreMedia && record.updatedAt >= localTs - 5000)
+      ) {
         this.latestSnapshot = record.data;
         onHydrated(record.data);
       }
@@ -177,12 +185,23 @@ export class LocalPersistenceAdapter {
   }
 
   private pruneAndRetry(snapshot: AfLDatabase): AfLDatabase {
-    try {
+    const buildPruned = (stripAllMedia: boolean): AfLDatabase => {
       const trimmedSubmissions = (snapshot.settings.schedule.pupilSubmissions ?? []).map(
-        (sub, idx) => (idx >= 25 && sub.snapshotDataUrl ? { ...sub, snapshotDataUrl: undefined } : sub)
+        (sub, idx) => {
+          if (!stripAllMedia && idx < 20) return sub;
+          if (!sub.snapshotDataUrl && !sub.voiceNoteDataUrl) return sub;
+          return {
+            ...sub,
+            snapshotDataUrl: undefined,
+            voiceNoteDataUrl: undefined,
+          };
+        }
       );
-      const trimmedLogs = (snapshot.settings.schedule.platformActivityLog ?? []).slice(0, 80);
-      const pruned: AfLDatabase = {
+      const trimmedLogs = (snapshot.settings.schedule.platformActivityLog ?? []).slice(
+        0,
+        stripAllMedia ? 40 : 80
+      );
+      return {
         ...snapshot,
         settings: {
           ...snapshot.settings,
@@ -193,18 +212,32 @@ export class LocalPersistenceAdapter {
           },
         },
       };
-      this.latestSnapshot = pruned;
+    };
+
+    try {
+      const pruned = buildPruned(false);
       localStorage.setItem(this.storageKey, JSON.stringify(pruned));
       localStorage.setItem(LAST_WRITE_TS_KEY, String(Date.now()));
       this.quotaWarning = isIndexedDbAvailable()
-        ? 'Local quick-cache was compacted — full evidence snapshots remain safely stored in IndexedDB.'
-        : 'Local browser storage was nearly full — older work snapshots were pruned safely. Use Settings → Download JSON Backup regularly.';
-      return pruned;
+        ? 'Local quick-cache was compacted — full evidence snapshots and voice notes remain safely stored in IndexedDB.'
+        : 'Local browser storage was nearly full — older work media was pruned safely. Use Settings → Download JSON Backup regularly.';
+      // Keep full unpruned snapshot in memory/IndexedDB when IndexedDB is available
+      return isIndexedDbAvailable() ? snapshot : pruned;
     } catch {
-      this.quotaWarning = isIndexedDbAvailable()
-        ? 'Quick-cache quota reached — full state is safely backed up in IndexedDB.'
-        : 'Browser storage quota reached. Changes stay active in memory — please export a JSON backup or connect Cloud Sync.';
-      return snapshot;
+      try {
+        const compact = buildPruned(true);
+        localStorage.setItem(this.storageKey, JSON.stringify(compact));
+        localStorage.setItem(LAST_WRITE_TS_KEY, String(Date.now()));
+        this.quotaWarning = isIndexedDbAvailable()
+          ? 'Quick-cache quota reached — full state with media is safely backed up in IndexedDB.'
+          : 'Browser storage quota reached. Export a JSON backup or connect Cloud Sync.';
+        return isIndexedDbAvailable() ? snapshot : compact;
+      } catch {
+        this.quotaWarning = isIndexedDbAvailable()
+          ? 'Quick-cache quota reached — full state is safely backed up in IndexedDB.'
+          : 'Browser storage quota reached. Changes stay active in memory — please export a JSON backup or connect Cloud Sync.';
+        return snapshot;
+      }
     }
   }
 }

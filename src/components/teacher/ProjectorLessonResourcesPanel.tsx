@@ -430,7 +430,12 @@ export function ProjectorLessonResourcesPanel({
             <span>Use Fullscreen inside the deck for distraction-free board display.</span>
           </div>
           <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading lesson slides…" />}>
-            <LessonPresentationDeck lesson={activeLesson} unit={activeUnit} />
+            <LessonPresentationDeck
+              lesson={activeLesson}
+              unit={activeUnit}
+              finishLabel="Finish · Next Milestone"
+              onFinish={() => setActiveStep('demo-lab')}
+            />
           </Suspense>
         </div>
       )}

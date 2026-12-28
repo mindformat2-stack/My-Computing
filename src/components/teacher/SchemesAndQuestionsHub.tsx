@@ -341,7 +341,7 @@ export function SchemesAndQuestionsHub() {
                 {coverageRows.map((row) => (
                   <tr key={row.stmt.code} className="hover:bg-slate-50">
                     <td className="px-3.5 py-2.5 whitespace-nowrap">
-                      <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 font-mono text-xs font-extrabold text-[#1E3A8A]">
+                      <span className="rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
                         {row.stmt.code}
                       </span>
                       <div className="mt-1 font-bold text-slate-900">{row.stmt.title}</div>
@@ -400,7 +400,7 @@ export function SchemesAndQuestionsHub() {
                         <button
                           type="button"
                           onClick={() => handlePrintUnpluggedBackup(u)}
-                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
+                          className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
                         >
                           <WifiOff className="h-3 w-3" />
                           Print Unplugged Kit (A4)
@@ -457,7 +457,7 @@ export function SchemesAndQuestionsHub() {
               <Plus className="h-4 w-4 text-strand-systems" />
               Author Custom Question (Bloom’s &amp; Misconception Tagged)
             </div>
-            <input
+            <input aria-label="text input"
               type="text"
               value={newPrompt}
               onChange={(e) => setNewPrompt(e.target.value)}
@@ -465,21 +465,21 @@ export function SchemesAndQuestionsHub() {
               className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={newOptA}
                 onChange={(e) => setNewOptA(e.target.value)}
                 placeholder="Option A (Required)"
                 className="studio-input py-1.5 px-2.5 text-xs"
               />
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={newOptB}
                 onChange={(e) => setNewOptB(e.target.value)}
                 placeholder="Option B (Required)"
                 className="studio-input py-1.5 px-2.5 text-xs"
               />
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={newOptC}
                 onChange={(e) => setNewOptC(e.target.value)}
@@ -508,7 +508,7 @@ export function SchemesAndQuestionsHub() {
                   </option>
                 ))}
               </PrismSelect>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={newMisconception}
                 onChange={(e) => setNewMisconception(e.target.value)}
@@ -577,7 +577,7 @@ export function SchemesAndQuestionsHub() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-data/40 bg-strand-data-tint p-3 text-xs text-strand-data-deep">
             <span className="inline-flex items-center gap-1.5 font-semibold">
-              <ShieldCheck className="h-4 w-4 text-strand-data shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-strand-data-deep shrink-0" />
               Private Teacher Inclusion Flags (never displayed to pupils). Use these to track SEND scaffolds, EAL Arabic Glossary support, and Greater Depth stretch.
             </span>
             <PrismSelect

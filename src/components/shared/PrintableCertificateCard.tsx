@@ -120,7 +120,7 @@ export function PrintableCertificateCard({
                         className="h-full w-full object-contain drop-shadow-[0_2px_4px_rgba(17,24,39,0.12)]"
                       />
                     ) : (
-                      <Award className="h-10 w-10 text-strand-data" />
+                      <Award className="h-10 w-10 text-strand-data-deep" />
                     )}
                   </div>
                   <span className="hidden h-px flex-1 bg-strand-data/70 sm:block" aria-hidden="true" />

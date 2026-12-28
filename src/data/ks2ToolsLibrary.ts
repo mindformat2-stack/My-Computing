@@ -22,6 +22,17 @@ export type ComputingToolId =
   | 'makecode-microbit'
   | 'scratch-3';
 
+export type ToolAccountPolicy = 'no-login' | 'school-managed' | 'age-13-teacher-led';
+export type ToolAdStatus = 'ad-free' | 'ad-supported-supervise';
+
+export interface ToolSafetyMeta {
+  accountPolicy: ToolAccountPolicy;
+  adStatus: ToolAdStatus;
+  accountBadgeLabel: string;
+  adBadgeLabel: string;
+  safetySummary: string;
+}
+
 export interface ToolCommandCard {
   label: string;
   shortcutOrSyntax?: string;
@@ -1590,6 +1601,141 @@ export const KS2_TOOL_GUIDES: ComputingToolGuide[] = [
     searchKeywords: ['scratch', 'scratch 3', 'sprite', 'stage', 'sequence', 'events', 'loop', 'forever', 'repeat', 'selection', 'if then else', 'variable', 'score', 'quiz', 'year 3', 'year 4', 'year 5', 'year 6'],
   },
 ];
+
+export const KS2_TOOL_SAFETY_META: Record<ComputingToolId, ToolSafetyMeta> = {
+  'j2data-branch': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'No pupil account required · Runs safely in browser for branching trees.',
+  },
+  'canva-slides': {
+    accountPolicy: 'school-managed',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'School Account Only',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Use school Google Workspace (Slides) or teacher-managed Canva for Education.',
+  },
+  'turtle-logo': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'No account needed for Playground mode · Safe browser Logo interpreter.',
+  },
+  'data-logger': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Uses school sensor kit or offline tablet app without personal pupil accounts.',
+  },
+  'photopea-paintnet': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-supported-supervise',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Supported (Supervise)',
+    safetySummary:
+      'Photopea shows third-party web ads — supervise closely or use offline lab Paint.NET / Photos.',
+  },
+  'crumble-selection': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Offline school Crumble app in lab · Ad-free MakeCode simulator for home practice.',
+  },
+  'j2data-database': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'No pupil login required · Safe classroom flat-file database workspace.',
+  },
+  'google-drawings': {
+    accountPolicy: 'school-managed',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'School Account Only',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Uses managed school Google Workspace · Files stay private inside school Drive.',
+  },
+  'sheets-excel': {
+    accountPolicy: 'school-managed',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'School Account Only',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Uses managed school Google Sheets or Microsoft 365 Excel · Ad-free.',
+  },
+  'tinkercad-3d': {
+    accountPolicy: 'age-13-teacher-led',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'Age 13+ / Teacher Class Code',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary:
+      'Under-13 pupils MUST join using a Teacher Class Code & nickname — never personal email sign-up.',
+  },
+  'makecode-microbit': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'No account needed · Built-in browser simulator saves .hex files locally.',
+  },
+  'network-explorer': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'No pupil login required · Safe browser-based networks and web exploration.',
+  },
+  'stop-motion': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'No account needed · Saves animations directly to the classroom device.',
+  },
+  'audacity-audio': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'Offline Lab App',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Installed locally on computing lab PCs · Zero ads and no external login.',
+  },
+  'search-systems': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'Supervised Safe Search',
+    adBadgeLabel: 'Filter Sponsored Ads',
+    safetySummary: 'School SafeSearch filtered · Teach pupils to spot and skip “Sponsored” results.',
+  },
+  'video-editor': {
+    accountPolicy: 'school-managed',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'School Account / iPad App',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Use school Microsoft 365 Clipchamp or offline iPad iMovie · Ad-free.',
+  },
+  'google-sites': {
+    accountPolicy: 'school-managed',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'School Account Only',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'School Google Workspace · Restrict published sites to school domain only.',
+  },
+  'scratch-3': {
+    accountPolicy: 'no-login',
+    adStatus: 'ad-free',
+    accountBadgeLabel: 'No Login Required',
+    adBadgeLabel: 'Ad-Free',
+    safetySummary: 'Create and download .sb3 files without signing in · Ad-free MIT coding studio.',
+  },
+};
+
+export function getToolSafetyMeta(toolId: ComputingToolId): ToolSafetyMeta {
+  return KS2_TOOL_SAFETY_META[toolId];
+}
 
 export const KS2_TOOL_BY_ID: Record<ComputingToolId, ComputingToolGuide> = Object.fromEntries(
   KS2_TOOL_GUIDES.map((g) => [g.id, g])

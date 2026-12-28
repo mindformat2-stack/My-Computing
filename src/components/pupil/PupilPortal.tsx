@@ -43,6 +43,7 @@ import { useLessonAudio } from '../../hooks/useLessonAudio';
 import { useLiveClassroomStream } from '../../hooks/useLiveClassroomStream';
 import { useRewardQueue } from '../../hooks/useRewardQueue';
 import { useScrollToTop } from '../../hooks/useScrollToTop';
+import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   AssignedAid,
@@ -53,8 +54,9 @@ import type {
   TermId,
   VirtualPushedActivity,
 } from '../../types/afl';
-import { getPupilFirstName } from '../../utils/aflHelpers';
+import { getPupilFirstName, setGlobalSpeechRate } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
+import { computeCollaborativeClassGoal } from '../../utils/collaborativeClassGoalsEngine';
 import {
   isFocusSignalVisibleToPupil,
   resolveEffectiveOutOfHoursAccess,
@@ -243,6 +245,30 @@ export function PupilPortal({
     const id = window.setInterval(() => setLiveNow(new Date()), 60_000);
     return () => window.clearInterval(id);
   }, []);
+
+  // Cross-device sync: pull teacher replies for this pupil on mount, focus, and every 45s
+  useEffect(() => {
+    let active = true;
+    const pullMyMessages = () => {
+      void apiClient
+        .getPupilMessagesFromServer(student.code)
+        .then((res) => {
+          if (!active || !res.ok || !res.data?.messages?.length) return;
+          dataService.ingestServerDirectMessages(res.data.messages);
+        })
+        .catch(() => {
+          // Non-fatal offline fallback
+        });
+    };
+    pullMyMessages();
+    const intervalId = window.setInterval(pullMyMessages, 45_000);
+    window.addEventListener('focus', pullMyMessages);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', pullMyMessages);
+    };
+  }, [student.code]);
 
   const termContext = useMemo(
     () => getEffectiveTermContext(db.settings.schedule, liveNow),
@@ -465,9 +491,14 @@ export function PupilPortal({
       readingOverlay: liveStudent.profile?.accessibility?.readingOverlay ?? 'none',
       readingRuler: Boolean(liveStudent.profile?.accessibility?.readingRuler),
       extraTimeNoPressure: Boolean(liveStudent.profile?.accessibility?.extraTimeNoPressure),
+      speechRate: liveStudent.profile?.accessibility?.speechRate ?? 1,
     }),
     [liveStudent.profile?.accessibility, db.settings.schedule.teacherControls?.showArabicSupportDefault]
   );
+
+  useEffect(() => {
+    setGlobalSpeechRate(accessibilityPrefs.speechRate ?? 0.96);
+  }, [accessibilityPrefs.speechRate]);
 
   useEffect(() => {
     if (!accessibilityPrefs.readingRuler) return;
@@ -488,10 +519,15 @@ export function PupilPortal({
   };
 
   const toggleAccessibilityPref = (
-    key: Exclude<keyof PupilAccessibilityPrefs, 'readingOverlay'>
+    key: Exclude<keyof PupilAccessibilityPrefs, 'readingOverlay' | 'speechRate'>
   ) => {
     updateAccessibilityPrefs({ [key]: !accessibilityPrefs[key] });
   };
+
+  const classGoalSummary = useMemo(
+    () => computeCollaborativeClassGoal(db, liveStudent.className),
+    [db, liveStudent.className]
+  );
 
   const storeFocusSignal = db.settings.schedule.pushedFocusSignal ?? null;
   const sseLiveFocusSignal = useLiveClassroomStream(!isTeacherPreview);
@@ -1320,44 +1356,133 @@ export function PupilPortal({
   const combinedHelpBadge =
     unreadNotificationCount + (controls.allowStudentMessages ? unreadTeacherRepliesCount : 0);
 
-  const primaryHubs = [
-    {
-      id: 'learn' as const,
-      label: 'My Lesson',
-      icon: BookOpen,
-      active: isLearnHub,
-      activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
-      idleClass: 'border-strand-systems/25 bg-white text-ink-primary hover:bg-blue-50',
-      onClick: () => {
-        setActiveTab('pack');
-        setShowAccessibilityMenu(false);
-      },
-    },
-    {
-      id: 'play' as const,
-      label: 'Play & Create',
-      icon: Gamepad2,
-      active: isPlayHub,
-      activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
-      idleClass: 'border-strand-programming/30 bg-white text-ink-primary hover:bg-emerald-50',
-      onClick: () => {
-        setActiveTab('games');
-        setShowAccessibilityMenu(false);
-      },
-    },
-    {
-      id: 'rewards' as const,
-      label: 'My Rewards',
-      icon: Trophy,
-      active: isRewardsHub,
-      activeClass: 'border-strand-data bg-strand-data text-white shadow-sm',
-      idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
-      onClick: () => {
-        setActiveTab('gallery');
-        setShowAccessibilityMenu(false);
-      },
-    },
-  ] as const;
+  const isLowerKs2 =
+    liveStudent.yearGroup === 'Year 3' || liveStudent.yearGroup === 'Year 4';
+  const focusStorageKey = `mycomputing_ks2_focus_v1_${student.code}`;
+  const [lowerKs2FocusMode, setLowerKs2FocusMode] = useState<boolean>(() => {
+    try {
+      const saved = window.localStorage.getItem(focusStorageKey);
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+    } catch {
+      // Ignore storage restrictions
+    }
+    return isLowerKs2;
+  });
+  const [showMoreToolsDrawer, setShowMoreToolsDrawer] = useState(false);
+
+  const toggleLowerKs2FocusMode = () => {
+    setLowerKs2FocusMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(focusStorageKey, next ? '1' : '0');
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+    setShowMoreToolsDrawer(false);
+  };
+
+  const primaryHubs = lowerKs2FocusMode
+    ? [
+        {
+          id: 'learn' as const,
+          label: 'My Lesson',
+          icon: BookOpen,
+          active: activeTab === 'pack',
+          activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
+          idleClass: 'border-strand-systems/25 bg-white text-ink-primary hover:bg-blue-50',
+          onClick: () => {
+            setActiveTab('pack');
+            setShowAccessibilityMenu(false);
+            setShowMoreToolsDrawer(false);
+          },
+        },
+        {
+          id: 'play' as const,
+          label: 'Practice & Games',
+          icon: Gamepad2,
+          active: activeTab === 'games',
+          activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
+          idleClass: 'border-strand-programming/30 bg-white text-ink-primary hover:bg-emerald-50',
+          onClick: () => {
+            setActiveTab('games');
+            setShowAccessibilityMenu(false);
+            setShowMoreToolsDrawer(false);
+          },
+        },
+        {
+          id: 'wordwall' as const,
+          label: 'Word Wall',
+          icon: Sparkles,
+          active: activeTab === 'wordwall',
+          activeClass: 'border-strand-data bg-strand-data text-white shadow-sm',
+          idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
+          onClick: () => {
+            setActiveTab('wordwall');
+            setShowAccessibilityMenu(false);
+            setShowMoreToolsDrawer(false);
+          },
+        },
+        {
+          id: 'more' as const,
+          label: 'More Tools',
+          icon: Layers,
+          active:
+            showMoreToolsDrawer ||
+            activeTab === 'scratch' ||
+            activeTab === 'studio' ||
+            activeTab === 'journey' ||
+            activeTab === 'gallery' ||
+            activeTab === 'trophies' ||
+            activeTab === 'profile',
+          activeClass: 'border-ink-primary bg-ink-primary text-white shadow-sm',
+          idleClass: 'border-slate-300 bg-white text-ink-primary hover:bg-slate-50',
+          onClick: () => {
+            setShowMoreToolsDrawer((prev) => !prev);
+            setShowAccessibilityMenu(false);
+          },
+        },
+      ]
+    : [
+        {
+          id: 'learn' as const,
+          label: 'My Lesson',
+          icon: BookOpen,
+          active: isLearnHub,
+          activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
+          idleClass: 'border-strand-systems/25 bg-white text-ink-primary hover:bg-blue-50',
+          onClick: () => {
+            setActiveTab('pack');
+            setShowAccessibilityMenu(false);
+          },
+        },
+        {
+          id: 'play' as const,
+          label: 'Play & Create',
+          icon: Gamepad2,
+          active: isPlayHub,
+          activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
+          idleClass: 'border-strand-programming/30 bg-white text-ink-primary hover:bg-emerald-50',
+          onClick: () => {
+            setActiveTab('games');
+            setShowAccessibilityMenu(false);
+          },
+        },
+        {
+          id: 'rewards' as const,
+          label: 'My Rewards',
+          icon: Trophy,
+          active: isRewardsHub,
+          activeClass: 'border-strand-data bg-strand-data text-white shadow-sm',
+          idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
+          onClick: () => {
+            setActiveTab('gallery');
+            setShowAccessibilityMenu(false);
+          },
+        },
+      ];
 
   const activeAccessibilityCount =
     (accessibilityPrefs.readingFriendly ? 1 : 0) +
@@ -1449,25 +1574,47 @@ export function PupilPortal({
             aria-label="Primary pupil navigation"
             className="hidden lg:flex items-center gap-1.5"
           >
-            {primaryHubs.map((hub) => {
-              const Icon = hub.icon;
-              return (
-                <button
-                  key={hub.id}
-                  type="button"
-                  onClick={hub.onClick}
-                  className={`inline-flex studio-btn-sm items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
-                    hub.active ? hub.activeClass : hub.idleClass
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{hub.label}</span>
-                  {hub.id === 'play' && gamesLocked && (
-                    <Lock className="h-3 w-3 opacity-70 shrink-0" />
-                  )}
-                </button>
-              );
-            })}
+            <div role="tablist" aria-label="Pupil hubs" className="flex items-center gap-1.5">
+              {primaryHubs.map((hub, hubIdx) => {
+                const Icon = hub.icon;
+                return (
+                  <button
+                    key={hub.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={hub.active}
+                    tabIndex={hub.active ? 0 : -1}
+                    onKeyDown={(e) => {
+                      const total = primaryHubs.length;
+                      let nextIdx = -1;
+                      if (e.key === 'ArrowRight') nextIdx = (hubIdx + 1) % total;
+                      else if (e.key === 'ArrowLeft') nextIdx = (hubIdx - 1 + total) % total;
+                      else if (e.key === 'Home') nextIdx = 0;
+                      else if (e.key === 'End') nextIdx = total - 1;
+                      if (nextIdx >= 0) {
+                        e.preventDefault();
+                        primaryHubs[nextIdx]?.onClick();
+                        const siblings =
+                          e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                            '[role="tab"]'
+                          );
+                        siblings?.[nextIdx]?.focus();
+                      }
+                    }}
+                    onClick={hub.onClick}
+                    className={`inline-flex studio-btn-sm items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
+                      hub.active ? hub.activeClass : hub.idleClass
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{hub.label}</span>
+                    {hub.id === 'play' && gamesLocked && (
+                      <Lock className="h-3 w-3 opacity-70 shrink-0" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           </nav>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -1486,7 +1633,7 @@ export function PupilPortal({
               <HelpCircle className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Help</span>
               {combinedHelpBadge > 0 && (
-                <span className="absolute -top-1 -right-1 sm:static inline-flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full sm:rounded-md bg-strand-media px-1 font-mono text-[10px] sm:text-xs font-extrabold text-white shadow-xs">
+                <span className="absolute -top-1 -right-1 sm:static inline-flex h-5 min-w-[20px] items-center justify-center rounded-full sm:rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white shadow-xs">
                   {combinedHelpBadge > 9 ? '9+' : combinedHelpBadge}
                 </span>
               )}
@@ -1516,13 +1663,13 @@ export function PupilPortal({
                 title="Reading & Support (Aa)"
                 className={`relative studio-icon-btn studio-btn-sm border ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
-                    ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]'
+                    ? 'border-strand-systems bg-blue-50 text-strand-systems-deep'
                     : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems'
                 }`}
               >
                 <span>Aa</span>
                 {activeAccessibilityCount > 0 && (
-                  <span className="absolute -top-1 -right-1 sm:static inline-flex h-4 min-w-[16px] sm:h-5 sm:min-w-[20px] items-center justify-center rounded-full sm:rounded-md bg-strand-systems px-1 font-mono text-[10px] sm:text-xs font-extrabold text-white shadow-xs">
+                  <span className="absolute -top-1 -right-1 sm:static inline-flex h-5 min-w-[20px] items-center justify-center rounded-full sm:rounded-md bg-strand-systems px-1 font-mono text-xs font-extrabold text-white shadow-xs">
                     {activeAccessibilityCount}
                   </span>
                 )}
@@ -1646,9 +1793,9 @@ export function PupilPortal({
                                 {(
                                   [
                                     { id: 'none', label: 'Off', swatch: 'bg-white' },
-                                    { id: 'cream', label: 'Cream', swatch: 'bg-[#FFFBEB]' },
+                                    { id: 'cream', label: 'Cream', swatch: 'bg-strand-data-tint' },
                                     { id: 'soft-blue', label: 'Blue', swatch: 'bg-[#EFF6FF]' },
-                                    { id: 'soft-mint', label: 'Mint', swatch: 'bg-[#ECFDF5]' },
+                                    { id: 'soft-mint', label: 'Mint', swatch: 'bg-strand-programming-tint' },
                                   ] as const
                                 ).map((tint) => {
                                   const active = (accessibilityPrefs.readingOverlay ?? 'none') === tint.id;
@@ -1659,11 +1806,42 @@ export function PupilPortal({
                                       onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
                                       className={`min-h-[36px] whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-extrabold transition-all ${tint.swatch} ${
                                         active
-                                          ? 'border-strand-systems ring-2 ring-strand-systems/30 text-[#1E3A8A]'
+                                          ? 'border-strand-systems ring-2 ring-strand-systems/30 text-strand-systems-deep'
                                           : 'border-slate-300 text-slate-700'
                                       }`}
                                     >
                                       {tint.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            <div className="rounded-xl border border-slate-200/80 bg-white/70 p-2.5 space-y-1.5">
+                              <div className="text-xs font-extrabold text-slate-800">
+                                Voice Reading Speed (TTS)
+                              </div>
+                              <div className="grid grid-cols-3 gap-1.5">
+                                {(
+                                  [
+                                    { rate: 0.8 as const, label: '0.8× Slow' },
+                                    { rate: 1 as const, label: '1.0× Normal' },
+                                    { rate: 1.15 as const, label: '1.15× Fast' },
+                                  ] as const
+                                ).map((opt) => {
+                                  const active = (accessibilityPrefs.speechRate ?? 1) === opt.rate;
+                                  return (
+                                    <button
+                                      key={opt.rate}
+                                      type="button"
+                                      onClick={() => updateAccessibilityPrefs({ speechRate: opt.rate })}
+                                      className={`min-h-[36px] whitespace-nowrap rounded-lg border px-1.5 py-1 text-xs font-extrabold transition-all ${
+                                        active
+                                          ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep ring-2 ring-strand-systems/25'
+                                          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                                      }`}
+                                    >
+                                      {opt.label}
                                     </button>
                                   );
                                 })}
@@ -1763,7 +1941,7 @@ export function PupilPortal({
         <div
           role="status"
           aria-live="assertive"
-          className="no-print border-b-2 border-strand-systems-deep bg-[#0D1A3B] px-4 py-3 text-center text-white shadow-sm"
+          className="no-print border-b-2 border-strand-systems-deep bg-arcade-surface px-4 py-3 text-center text-white shadow-sm"
         >
           <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-wide">
             Eyes Front — Hands off keyboards &amp; listen to {teacherName}
@@ -1883,8 +2061,91 @@ export function PupilPortal({
           />
         )}
 
-        {/* Contextual Sub-Navigation (Equal-Width Grids on Mobile, Clean Pills on Desktop) */}
-        {isLearnHub && !accessibilityPrefs.calmFocusMode && (
+        {/* Lower KS2 Focus Layout: Calm More Tools Drawer & Mode Switch */}
+        {lowerKs2FocusMode && showMoreToolsDrawer && (
+          <section
+            aria-label="More Computing Tools"
+            className="mb-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 no-print"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-sm font-extrabold text-ink-primary">
+                  More Computing Tools &amp; Rewards
+                </h2>
+                <p className="text-xs text-ink-secondary">
+                  Calm Focus Layout is on for {liveStudent.yearGroup}. Open any extra tool below or switch to All Tools anytime.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={toggleLowerKs2FocusMode}
+                  className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
+                >
+                  Switch to All Tools
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMoreToolsDrawer(false)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100"
+                  aria-label="Close More Tools"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+              {[
+                { id: 'scratch' as const, label: 'Coding & Tools', icon: Layers },
+                { id: 'studio' as const, label: 'Creative Studio', icon: Palette },
+                { id: 'gallery' as const, label: 'My Rewards', icon: Trophy },
+                { id: 'journey' as const, label: 'Unit Journey', icon: Compass },
+                { id: 'profile' as const, label: 'My Profile', icon: Award },
+              ].map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      openSecondaryTab(item.id);
+                      setShowMoreToolsDrawer(false);
+                    }}
+                    className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      active
+                        ? 'border-strand-systems bg-strand-systems text-white'
+                        : 'border-slate-200 bg-canvas text-ink-primary hover:border-strand-systems hover:bg-strand-systems-tint'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Contextual Sub-Navigation (Streamlined in Lower KS2 Focus Layout, full segmented tabs otherwise) */}
+        {lowerKs2FocusMode && !accessibilityPrefs.calmFocusMode && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary no-print">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-ink-primary">Focus Layout ({liveStudent.yearGroup})</span>
+              <span aria-hidden="true">·</span>
+              <span>{pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}</span>
+            </div>
+            <button
+              type="button"
+              onClick={toggleLowerKs2FocusMode}
+              className="font-semibold text-strand-systems hover:underline whitespace-nowrap"
+            >
+              Show All Tabs
+            </button>
+          </div>
+        )}
+
+        {!lowerKs2FocusMode && isLearnHub && !accessibilityPrefs.calmFocusMode && (
           isModern ? (
             <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 no-print">
               <PrismSegmentedTabs
@@ -1901,10 +2162,19 @@ export function PupilPortal({
                 fullWidth
                 className="sm:w-auto sm:inline-flex"
               />
-              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white/75 px-3 py-1 font-mono text-xs font-bold text-strand-programming-deep backdrop-blur-md">
-                <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
-                {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
-              </span>
+              <div className="flex items-center gap-3 text-xs text-ink-secondary">
+                <span className="hidden md:inline-flex items-center gap-1.5 font-mono font-bold text-strand-programming-deep">
+                  <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
+                  {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
+                </span>
+                <button
+                  type="button"
+                  onClick={toggleLowerKs2FocusMode}
+                  className="font-semibold text-strand-systems hover:underline whitespace-nowrap"
+                >
+                  Simple Focus View
+                </button>
+              </div>
             </div>
           ) : (
             <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:px-2.5 shadow-2xs no-print">
@@ -2111,7 +2381,7 @@ export function PupilPortal({
               type="button"
               disabled={!controls.allowStudentMessages}
               onClick={() => setShowTeacherMessageModal(true)}
-              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3 sm:px-4 text-xs font-extrabold text-strand-programming-deep hover:bg-[#D5F5EB] disabled:opacity-50"
+              className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3 sm:px-4 text-xs font-extrabold text-strand-programming-deep hover:bg-strand-programming-tint disabled:opacity-50"
             >
               <MessageSquare className="h-4 w-4 text-strand-programming shrink-0" />
               <span className="truncate">
@@ -2145,12 +2415,12 @@ export function PupilPortal({
                   <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
                     {examLockdown?.examTitle || 'Computing Assessment in Progress'}
                   </h2>
-                  <p className="mt-0.5 text-xs font-medium text-[#1E3A8A]">
+                  <p className="mt-0.5 text-xs font-medium text-strand-systems-deep">
                     Games and the Study Helper are paused during your assessment. Follow {teacherName}’s instructions carefully.
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep">
                 <Lock className="h-3 w-3" />
                 Focus Mode Active
               </span>
@@ -2237,14 +2507,14 @@ export function PupilPortal({
                         Lesson {forcedLessonObj.lessonNumber}: {forcedLessonObj.title}
                       </h2>
                       {forcedLesson.teacherNote && (
-                        <p className="mt-0.5 text-xs font-semibold text-[#1E3A8A]">
+                        <p className="mt-0.5 text-xs font-semibold text-strand-systems-deep">
                           Note from your teacher: “{forcedLesson.teacherNote}”
                         </p>
                       )}
                     </div>
                   </div>
                   {forcedLesson.lockedToLesson && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep">
                       <Lock className="h-3 w-3" />
                       Focused on this lesson
                     </span>
@@ -2269,7 +2539,7 @@ export function PupilPortal({
                 className={`min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center sm:justify-start gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
                   showTodayExtras
                     ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
-                    : 'border-slate-200 bg-[#F8FAFC] text-slate-800 hover:bg-slate-100'
+                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100'
                 }`}
               >
                 <Sparkles className="h-4 w-4 text-strand-systems shrink-0" />
@@ -2289,7 +2559,7 @@ export function PupilPortal({
             </div>
 
             {showTodayExtras && (
-              <div className="space-y-3 rounded-2xl border border-slate-200 bg-[#F8FAFC] p-3 sm:p-4 no-print">
+              <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4 no-print">
                 <PupilDigitalLeaderBanner student={liveStudent} />
                 <PupilCatchUpBanner student={liveStudent} />
                 <PupilHomeworkCard student={liveStudent} />
@@ -2520,7 +2790,7 @@ export function PupilPortal({
                             }}
                             className={`flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border px-3 py-2 text-left transition-all ${
                               isSelected
-                                ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
+                                ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
                                 : isCurrent
                                   ? 'border-strand-systems bg-strand-systems/8 text-ink-primary hover:bg-strand-systems/14'
                                   : 'border-ink-primary/15 bg-white text-ink-primary hover:border-strand-systems'
@@ -2539,7 +2809,7 @@ export function PupilPortal({
                                 {hasAid && (
                                   <Gift
                                     className={`h-3.5 w-3.5 ${
-                                      isSelected ? 'text-amber-300' : 'text-strand-data'
+                                      isSelected ? 'text-amber-300' : 'text-strand-data-deep'
                                     }`}
                                   />
                                 )}
@@ -2664,6 +2934,21 @@ export function PupilPortal({
                             lesson={activeLesson}
                             unit={activeUnit}
                             weekLabel={activeSlot?.week.label}
+                            finishLabel="Finish & Continue"
+                            onFinish={() => {
+                              dataService.markLessonStepCompleted(
+                                liveStudent.code,
+                                activeLesson.id,
+                                'slidesViewed'
+                              );
+                              dataService.savePupilJourneyStep(
+                                liveStudent.code,
+                                activeLesson.id,
+                                3,
+                                2
+                              );
+                              setRequestedJourneyStep({ step: 3, nonce: Date.now() });
+                            }}
                           />
                         </Suspense>
                       ) : (
@@ -2794,7 +3079,7 @@ export function PupilPortal({
                                         {link.category}
                                       </span>
                                       {link.uploadedFileName && (
-                                        <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-xs font-bold text-[#1E3A8A] max-w-full truncate">
+                                        <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-xs font-bold text-strand-systems-deep max-w-full truncate">
                                           File: {link.uploadedFileName}
                                           {link.uploadedSizeBytes
                                             ? ` (${(link.uploadedSizeBytes / 1024).toFixed(0)} KB)`
@@ -2943,7 +3228,7 @@ export function PupilPortal({
                                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                                         needsHelp
                                           ? 'bg-strand-media text-white animate-pulse'
-                                          : 'bg-[#FFE1DA] text-strand-media-deep'
+                                          : 'bg-strand-media-tint text-strand-media-deep'
                                       }`}
                                     >
                                       <Hand className="h-3.5 w-3.5" />
@@ -2959,7 +3244,7 @@ export function PupilPortal({
                                     onClick={() => handleToggleSilentHand(objective.id, needsHelp)}
                                     className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap shrink-0 ${
                                       needsHelp
-                                        ? 'border border-red-300 bg-white text-strand-media-deep hover:bg-[#FFE1DA]'
+                                        ? 'border border-red-300 bg-white text-strand-media-deep hover:bg-strand-media-tint'
                                         : 'bg-strand-media text-white hover:bg-strand-media shadow-xs'
                                     }`}
                                   >
@@ -3213,6 +3498,59 @@ export function PupilPortal({
         {(activeTab === 'gallery' || activeTab === 'trophies') && (
           <div className="space-y-6">
             <PupilSkillPassportCard student={liveStudent} />
+
+            {/* Pro-Social Collaborative Class Computing Goal (Zero Individual Leaderboard) */}
+            <section
+              aria-label={`Class ${classGoalSummary.className} Collaborative Computing Goal`}
+              className="studio-card p-5 space-y-3 border-2 border-strand-programming/25 bg-gradient-to-br from-white via-white to-strand-programming-tint/50"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+                    Teamwork Milestone · No Individual Leaderboard
+                  </p>
+                  <h3 className="font-display text-lg font-extrabold text-ink-primary">
+                    Class {classGoalSummary.className} Collective Computing Goal
+                  </h3>
+                </div>
+                <span className="rounded-xl border border-strand-programming/30 bg-strand-programming-tint px-3 py-1 font-mono text-xs font-extrabold text-strand-programming-deep tabular-nums">
+                  {classGoalSummary.tierLabel} · {classGoalSummary.collectiveTotal} / {classGoalSummary.nextMilestone}
+                </span>
+              </div>
+
+              <div className="h-3 w-full overflow-hidden rounded-full bg-slate-200/80">
+                <div
+                  className="h-full rounded-full bg-strand-programming transition-all duration-500"
+                  style={{ width: `${classGoalSummary.progressPct}%` }}
+                />
+              </div>
+
+              <p className="text-xs sm:text-sm font-semibold text-ink-primary">
+                {classGoalSummary.encouragement}
+              </p>
+
+              <div className="grid grid-cols-3 gap-2.5 text-center tabular-nums">
+                <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <div className="font-display text-lg font-black text-strand-programming-deep">
+                    {classGoalSummary.bugsDebugged}
+                  </div>
+                  <div className="text-xs font-bold text-ink-secondary">Bugs Debugged</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <div className="font-display text-lg font-black text-strand-systems-deep">
+                    {classGoalSummary.masteryChecksCompleted}
+                  </div>
+                  <div className="text-xs font-bold text-ink-secondary">Mastery Checks</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <div className="font-display text-lg font-black text-strand-data-deep">
+                    {classGoalSummary.projectsShared}
+                  </div>
+                  <div className="text-xs font-bold text-ink-secondary">Projects Shared</div>
+                </div>
+              </div>
+            </section>
+
             <AchievementGalleryView student={liveStudent} />
             <PupilStarShowcaseWall student={liveStudent} />
           </div>
@@ -3479,21 +3817,47 @@ export function PupilPortal({
         </div>
       </footer>
 
-      {/* Thumb-Friendly Mobile & Tablet Fixed 3-Hub Bottom Dock */}
+      {/* Thumb-Friendly Mobile & Tablet Fixed Bottom Dock (3 or 4 Focus Hubs) */}
       {isModern ? (
         <nav
           aria-label="Pupil portal sections"
           className="lg:hidden fixed bottom-3 inset-x-3 z-40 pb-safe no-print"
         >
-          <div className="liquid-glass-dock mx-auto grid max-w-md grid-cols-3 gap-1.5 rounded-2xl p-1.5">
-            {primaryHubs.map((hub) => {
+          <div
+            role="tablist"
+            aria-label="Pupil mobile sections"
+            className={`liquid-glass-dock mx-auto grid max-w-md gap-1.5 rounded-2xl p-1.5 ${
+              primaryHubs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
+            }`}
+          >
+            {primaryHubs.map((hub, hubIdx) => {
               const Icon = hub.icon;
               return (
                 <button
                   key={hub.id}
                   type="button"
+                  role="tab"
+                  aria-selected={hub.active}
+                  tabIndex={hub.active ? 0 : -1}
+                  onKeyDown={(e) => {
+                    const total = primaryHubs.length;
+                    let nextIdx = -1;
+                    if (e.key === 'ArrowRight') nextIdx = (hubIdx + 1) % total;
+                    else if (e.key === 'ArrowLeft') nextIdx = (hubIdx - 1 + total) % total;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = total - 1;
+                    if (nextIdx >= 0) {
+                      e.preventDefault();
+                      primaryHubs[nextIdx]?.onClick();
+                      const siblings =
+                        e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                          '[role="tab"]'
+                        );
+                      siblings?.[nextIdx]?.focus();
+                    }
+                  }}
                   onClick={hub.onClick}
-                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-2 text-xs font-extrabold transition-all whitespace-nowrap ${
+                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl px-1.5 sm:px-2 text-xs font-extrabold transition-all whitespace-nowrap ${
                     hub.active
                       ? 'bg-strand-systems text-white shadow-sm'
                       : 'text-slate-700 hover:bg-white/70'
@@ -3511,15 +3875,41 @@ export function PupilPortal({
           aria-label="Pupil portal sections"
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md px-2.5 py-2 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.08)] no-print"
         >
-          <div className="mx-auto grid max-w-xl grid-cols-3 gap-2">
-            {primaryHubs.map((hub) => {
+          <div
+            role="tablist"
+            aria-label="Pupil mobile sections"
+            className={`mx-auto grid max-w-xl gap-2 ${
+              primaryHubs.length === 4 ? 'grid-cols-4' : 'grid-cols-3'
+            }`}
+          >
+            {primaryHubs.map((hub, hubIdx) => {
               const Icon = hub.icon;
               return (
                 <button
                   key={hub.id}
                   type="button"
+                  role="tab"
+                  aria-selected={hub.active}
+                  tabIndex={hub.active ? 0 : -1}
+                  onKeyDown={(e) => {
+                    const total = primaryHubs.length;
+                    let nextIdx = -1;
+                    if (e.key === 'ArrowRight') nextIdx = (hubIdx + 1) % total;
+                    else if (e.key === 'ArrowLeft') nextIdx = (hubIdx - 1 + total) % total;
+                    else if (e.key === 'Home') nextIdx = 0;
+                    else if (e.key === 'End') nextIdx = total - 1;
+                    if (nextIdx >= 0) {
+                      e.preventDefault();
+                      primaryHubs[nextIdx]?.onClick();
+                      const siblings =
+                        e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                          '[role="tab"]'
+                        );
+                      siblings?.[nextIdx]?.focus();
+                    }
+                  }}
                   onClick={hub.onClick}
-                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border-2 px-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                  className={`flex min-h-[50px] w-full flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 rounded-xl border-2 px-1.5 sm:px-2 text-xs font-extrabold transition-colors whitespace-nowrap ${
                     hub.active ? hub.activeClass : hub.idleClass
                   }`}
                 >

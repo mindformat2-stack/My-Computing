@@ -194,7 +194,7 @@ export function AvatarPhotoPicker({
                 }`}
               >
                 <span
-                  className={`flex h-5 w-5 items-center justify-center rounded text-[9px] font-extrabold ${preset.accentClass}`}
+                  className={`flex h-5 w-5 items-center justify-center rounded text-xs font-extrabold ${preset.accentClass}`}
                 >
                   {getInitials(name)}
                 </span>

@@ -68,7 +68,7 @@ export function PrismSegmentedTabs<T extends string>({
       data-custom-sfx="true"
       className={`prism-segmented-track ${equalGridCols} items-center gap-1 rounded-2xl border border-white/85 bg-white/60 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
-      {items.map((item) => {
+      {items.map((item, idx) => {
         const Icon = item.icon;
         const active = item.id === activeId;
         return (
@@ -77,6 +77,25 @@ export function PrismSegmentedTabs<T extends string>({
             type="button"
             role="tab"
             aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onKeyDown={(e) => {
+              let nextIdx = -1;
+              if (e.key === 'ArrowRight') nextIdx = (idx + 1) % items.length;
+              else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + items.length) % items.length;
+              else if (e.key === 'Home') nextIdx = 0;
+              else if (e.key === 'End') nextIdx = items.length - 1;
+              if (nextIdx >= 0) {
+                e.preventDefault();
+                const nextItem = items[nextIdx];
+                if (nextItem && nextItem.id !== activeId) {
+                  magicSoundFx.playTabSwitch();
+                  onChange(nextItem.id);
+                }
+                const parent = e.currentTarget.parentElement;
+                const siblingTabs = parent?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                siblingTabs?.[nextIdx]?.focus();
+              }
+            }}
             onClick={() => {
               if (!active) {
                 magicSoundFx.playTabSwitch();

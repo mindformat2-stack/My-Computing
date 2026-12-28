@@ -229,7 +229,7 @@ export function OnlineExamPublisherPanel({ teacherName }: OnlineExamPublisherPan
           <button
             type="button"
             onClick={handlePublishAutoExam}
-            className="inline-flex items-center gap-2 rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
+            className="inline-flex items-center gap-2 rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
           >
             <Plus className="h-4 w-4" />
             <span>Publish Online Assessment</span>

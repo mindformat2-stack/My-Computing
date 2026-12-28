@@ -262,7 +262,7 @@ export function LiveQuizArenaPanel({
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border-2 border-[#1E3A8A] bg-[#0D1A3B] text-white p-5 sm:p-6 space-y-5">
+        <div className="rounded-2xl border-2 border-strand-systems-deep bg-arcade-surface text-white p-5 sm:p-6 space-y-5">
           {/* Live Arena Projector Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
             <div>

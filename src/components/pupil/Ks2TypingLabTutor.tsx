@@ -1,6 +1,6 @@
 import { CheckCircle2, Keyboard, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Student, TypingTierId } from '../../types/afl';
 import {
   computeTypingMetrics,
@@ -30,10 +30,9 @@ interface Ks2TypingLabTutorProps {
 }
 
 export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps) {
-  const db = useAfLDatabase();
-  const savedProgress = student
-    ? db.settings.schedule.typingProgress?.[student.code]
-    : undefined;
+  const savedProgress = useAfLSelector((d) =>
+    student ? d.settings.schedule.typingProgress?.[student.code] : undefined
+  );
 
   const [selectedTier, setSelectedTier] = useState<TypingTierId>(() =>
     defaultTierForYear(yearGroup)
@@ -167,7 +166,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
                     onClick={() => resetDrill(d.id)}
                     className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold ${
                       activeDrill.id === d.id
-                        ? 'border-strand-systems bg-[#EEF4FF] text-[#1D44B2]'
+                        ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
@@ -189,8 +188,17 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
 
           {/* Live Prompt Ribbon */}
           <div
+            role="button"
+            tabIndex={0}
+            aria-label="Focus typing drill input"
             onClick={() => inputRef.current?.focus()}
-            className="cursor-text rounded-2xl border-2 border-strand-systems/25 bg-[#F8FAFC] p-5 font-mono text-lg sm:text-xl leading-relaxed tracking-wide select-none"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                inputRef.current?.focus();
+              }
+            }}
+            className="cursor-text rounded-2xl border-2 border-strand-systems/25 bg-slate-50 p-5 font-mono text-lg sm:text-xl leading-relaxed tracking-wide select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems"
           >
             {activeDrill.text.split('').map((ch, idx) => {
               let cls = 'text-slate-400';
@@ -201,7 +209,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
                     : 'text-white bg-strand-media rounded-xs';
               } else if (idx === typed.length) {
                 cls =
-                  'text-ink-primary bg-[#EEF4FF] border-b-2 border-strand-systems font-extrabold';
+                  'text-ink-primary bg-strand-systems-tint border-b-2 border-strand-systems font-extrabold';
               }
               return (
                 <span key={idx} className={cls}>
@@ -283,7 +291,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
                       key={key}
                       className={`flex h-8 w-8 sm:w-9 items-center justify-center rounded-lg border font-mono text-xs font-bold uppercase transition-all ${
                         isNext
-                          ? 'border-[#1D44B2] bg-strand-systems text-white scale-105 shadow-xs'
+                          ? 'border-strand-systems-deep bg-strand-systems text-white scale-105 shadow-xs'
                           : isHome
                             ? 'border-emerald-300 bg-emerald-50/70 text-ink-primary underline decoration-emerald-600'
                             : 'border-slate-200 bg-white text-slate-700'
@@ -299,7 +307,7 @@ export function Ks2TypingLabTutor({ student, yearGroup }: Ks2TypingLabTutorProps
               <div
                 className={`flex h-8 w-52 items-center justify-center rounded-lg border font-mono text-xs font-bold uppercase ${
                   nextExpectedChar === ' '
-                    ? 'border-[#1D44B2] bg-strand-systems text-white'
+                    ? 'border-strand-systems-deep bg-strand-systems text-white'
                     : 'border-slate-200 bg-white text-slate-500'
                 }`}
               >

@@ -488,12 +488,23 @@ service cloud.firestore {
 
     function isValidUiLayoutSettings(ul) {
       return ul is map
-        && ul.size() <= 4
-        && ul.keys().hasOnly(['teacherLayout', 'studentLayout', 'sidebarCollapsed', 'quickRailOpen'])
+        && ul.size() <= 7
+        && ul.keys().hasOnly([
+          'teacherLayout',
+          'studentLayout',
+          'sidebarCollapsed',
+          'quickRailOpen',
+          'designTheme',
+          'studentDesignTheme',
+          'teacherDesignTheme'
+        ])
         && (!('teacherLayout' in ul) || (ul.teacherLayout is string && ul.teacherLayout in ['studio-sidebar', 'classic']))
         && (!('studentLayout' in ul) || (ul.studentLayout is string && ul.studentLayout in ['mission-control', 'classic']))
         && (!('sidebarCollapsed' in ul) || ul.sidebarCollapsed is bool)
-        && (!('quickRailOpen' in ul) || ul.quickRailOpen is bool);
+        && (!('quickRailOpen' in ul) || ul.quickRailOpen is bool)
+        && (!('designTheme' in ul) || (ul.designTheme is string && ul.designTheme in ['classic', 'modern']))
+        && (!('studentDesignTheme' in ul) || (ul.studentDesignTheme is string && ul.studentDesignTheme in ['inherit', 'classic', 'modern']))
+        && (!('teacherDesignTheme' in ul) || (ul.teacherDesignTheme is string && ul.teacherDesignTheme in ['inherit', 'classic', 'modern']));
     }
 
     function isValidLongTermPlan(ltp) {
@@ -521,7 +532,7 @@ service cloud.firestore {
 
     function isValidSchedule(sc) {
       return sc is map
-        && sc.size() <= 64
+        && sc.size() <= 66
         && sc.keys().hasOnly([
           'activeTerm',
           'unlockMode',
@@ -538,6 +549,7 @@ service cloud.firestore {
           'termMarkOverrides',
           'directMessages',
           'notifications',
+          'dismissedNotificationIds',
           'allowStudentMessages',
           'lessonReflections',
           'starOfTheWeekHistory',
@@ -554,6 +566,7 @@ service cloud.firestore {
           'teacherAutoLockMinutes',
           'classroomFocusLight',
           'pushedFocusSignal',
+          'unitBaselines',
           'virtualClassroom',
           'plenaryRace',
           'customQuestionsByLesson',
@@ -643,7 +656,9 @@ service cloud.firestore {
         && (!('classHandoverNotes' in sc) || (sc.classHandoverNotes is map && sc.classHandoverNotes.size() <= 40))
         && (!('schoolExtraResourceLinks' in sc) || (sc.schoolExtraResourceLinks is list && sc.schoolExtraResourceLinks.size() <= 200))
         && (!('schoolExamTemplate' in sc) || sc.schoolExamTemplate == null || (sc.schoolExamTemplate is map && sc.schoolExamTemplate.size() <= 16))
-        && (!('schoolMarkSchemeTemplate' in sc) || sc.schoolMarkSchemeTemplate == null || (sc.schoolMarkSchemeTemplate is map && sc.schoolMarkSchemeTemplate.size() <= 16));
+        && (!('schoolMarkSchemeTemplate' in sc) || sc.schoolMarkSchemeTemplate == null || (sc.schoolMarkSchemeTemplate is map && sc.schoolMarkSchemeTemplate.size() <= 16))
+        && (!('dismissedNotificationIds' in sc) || (sc.dismissedNotificationIds is list && sc.dismissedNotificationIds.size() <= 250 && (sc.dismissedNotificationIds.size() == 0 || sc.dismissedNotificationIds[0] is string)))
+        && (!('unitBaselines' in sc) || (sc.unitBaselines is map && sc.unitBaselines.size() <= 1500));
     }
 
     function isValidExceedingChallenge(ec) {
@@ -1139,7 +1154,7 @@ service cloud.firestore {
       // 10. Pupil Work Submissions (1-Click Submit to Mr. Mohammed Omar)
       function isValidPupilSubmission(d) {
         return d is map
-          && d.size() <= 23
+          && d.size() <= 29
           && d.keys().hasAll([
             'id', 'studentCode', 'studentName', 'className', 'yearGroup',
             'unitId', 'lessonId', 'lessonTitle', 'toolName', 'reflection',
@@ -1149,8 +1164,9 @@ service cloud.firestore {
             'id', 'studentCode', 'studentName', 'className', 'yearGroup',
             'unitId', 'lessonId', 'lessonTitle', 'toolName', 'reflection',
             'snapshotDataUrl', 'fileName', 'fileMimeType', 'fileSizeBytes',
-            'fileDriveUrl', 'fileDriveId', 'submittedAt', 'verifiedByTeacher',
-            'teacherStarAwarded', 'teacherFeedbackSent',
+            'fileDriveUrl', 'fileDriveId', 'voiceNoteDataUrl', 'voiceNoteDurationSec',
+            'voiceNoteDriveUrl', 'voiceNoteDriveId', 'voiceNoteFileName', 'rubricChecks',
+            'submittedAt', 'verifiedByTeacher', 'teacherStarAwarded', 'teacherFeedbackSent',
             'ownerUid', 'createdAt', 'updatedAt'
           ])
           && isValidId(d.id)
@@ -1169,6 +1185,12 @@ service cloud.firestore {
           && (!('fileSizeBytes' in d) || d.fileSizeBytes == null || (d.fileSizeBytes is int && d.fileSizeBytes >= 0 && d.fileSizeBytes <= 15000000))
           && (!('fileDriveUrl' in d) || d.fileDriveUrl == null || (d.fileDriveUrl is string && d.fileDriveUrl.size() <= 500))
           && (!('fileDriveId' in d) || d.fileDriveId == null || (d.fileDriveId is string && d.fileDriveId.size() <= 160))
+          && (!('voiceNoteDataUrl' in d) || d.voiceNoteDataUrl == null || (d.voiceNoteDataUrl is string && d.voiceNoteDataUrl.size() <= 350000))
+          && (!('voiceNoteDurationSec' in d) || d.voiceNoteDurationSec == null || (d.voiceNoteDurationSec is number && d.voiceNoteDurationSec >= 0 && d.voiceNoteDurationSec <= 600))
+          && (!('voiceNoteDriveUrl' in d) || d.voiceNoteDriveUrl == null || (d.voiceNoteDriveUrl is string && d.voiceNoteDriveUrl.size() <= 500))
+          && (!('voiceNoteDriveId' in d) || d.voiceNoteDriveId == null || (d.voiceNoteDriveId is string && d.voiceNoteDriveId.size() <= 160))
+          && (!('voiceNoteFileName' in d) || d.voiceNoteFileName == null || (d.voiceNoteFileName is string && d.voiceNoteFileName.size() <= 160))
+          && (!('rubricChecks' in d) || d.rubricChecks == null || (d.rubricChecks is list && d.rubricChecks.size() <= 12 && (d.rubricChecks.size() == 0 || d.rubricChecks[0] is string)))
           && d.submittedAt is string && d.submittedAt.size() <= 40
           && (!('verifiedByTeacher' in d) || d.verifiedByTeacher == null || d.verifiedByTeacher is bool)
           && (!('teacherStarAwarded' in d) || d.teacherStarAwarded == null || d.teacherStarAwarded is bool)
@@ -1194,7 +1216,7 @@ service cloud.firestore {
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['verifiedByTeacher', 'teacherStarAwarded', 'teacherFeedbackSent', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['verifiedByTeacher', 'teacherStarAwarded', 'teacherFeedbackSent', 'rubricChecks', 'updatedAt']);
         allow delete: if isValidId(submissionId) && isSchoolOwner(schoolId);
       }
 

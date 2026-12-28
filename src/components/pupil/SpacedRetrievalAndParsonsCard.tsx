@@ -12,7 +12,7 @@ import {
   getPrimmTraceForUnit,
   getUnitParsonsPuzzle,
 } from '../../data/unitParsonsAndTraceBank';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Lesson, QuizQuestion, Student, Unit } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
 import { shuffleQuestionOptions } from '../../utils/answerShuffle';
@@ -33,18 +33,45 @@ export function SpacedRetrievalAndParsonsCard({
   activeLesson,
   restrictToCurrentLesson = false,
 }: Props) {
-  const db = useAfLDatabase();
-  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
+  const teacherProfile = useAfLSelector((s) => s.settings.teacherProfile);
+  const customQuestionsByLesson = useAfLSelector(
+    (s) => s.settings.schedule.customQuestionsByLesson
+  );
+  const bugJournalEntries = useAfLSelector((s) => s.settings.schedule.bugJournalEntries);
+  const allLessons = useAfLSelector((s) => s.lessons);
+  const liveTeacherName = sanitiseTeacherProfile(teacherProfile).displayName;
 
-  // 1. Spaced Retrieval Question ("Brain Boost") — strictly scoped to the active lesson/unit!
+  // 1. Spaced Retrieval Question ("Brain Boost") — Bug Journal first, then teacher challenge, then earlier unit lesson
   const retrievalItem = useMemo<{
     sourceLabel: string;
     prompt: string;
     options: string[];
     correctIndex: number;
     explanation: string;
+    bugId?: string;
   } | null>(() => {
-    const customList = (db.settings.schedule.customQuestionsByLesson?.[activeLesson.id] ?? []).filter(
+    // Priority 0: Pupil's own unresolved Bug Journal item in this unit/lesson
+    const matchingBug = (bugJournalEntries ?? [])
+      .filter((b) => {
+        if (b.studentCode !== student.code || b.fixedAt) return false;
+        if (restrictToCurrentLesson) return b.lessonId === activeLesson.id;
+        return b.unitId === activeUnit.id;
+      })
+      .sort((a, b) => b.missedAt.localeCompare(a.missedAt))[0];
+
+    if (matchingBug && matchingBug.options.length >= 2) {
+      const shuf = shuffleQuestionOptions(matchingBug.options, matchingBug.correctIndex);
+      return {
+        sourceLabel: `Bug Journal Retrieval · ${matchingBug.lessonTitle}`,
+        prompt: matchingBug.questionPrompt,
+        options: shuf.options,
+        correctIndex: shuf.correctIndex,
+        explanation: matchingBug.explanation,
+        bugId: matchingBug.id,
+      };
+    }
+
+    const customList = (customQuestionsByLesson?.[activeLesson.id] ?? []).filter(
       (q) => q.active
     );
     if (customList.length > 0) {
@@ -63,7 +90,7 @@ export function SpacedRetrievalAndParsonsCard({
 
     // Only flashback to earlier lessons in the SAME active unit when not strictly locked to one lesson
     if (!restrictToCurrentLesson) {
-      const earlierLessons = db.lessons
+      const earlierLessons = allLessons
         .filter((l) => l.unitId === activeUnit.id && l.lessonNumber < activeLesson.lessonNumber)
         .sort((a, b) => b.lessonNumber - a.lessonNumber);
 
@@ -97,8 +124,10 @@ export function SpacedRetrievalAndParsonsCard({
 
     return null;
   }, [
-    db.lessons,
-    db.settings.schedule.customQuestionsByLesson,
+    allLessons,
+    bugJournalEntries,
+    customQuestionsByLesson,
+    student.code,
     activeLesson,
     activeUnit,
     restrictToCurrentLesson,
@@ -188,6 +217,9 @@ export function SpacedRetrievalAndParsonsCard({
     setSelectedChoice(idx);
     if (idx === retrievalItem.correctIndex) {
       magicSoundFx.playSuccess();
+      if (retrievalItem.bugId) {
+        dataService.markBugJournalFixed(retrievalItem.bugId, student.code);
+      }
       dataService.awardActivityReward(student.code, {
         activityKey: `brain_boost_${activeLesson.id}`,
         label: `Brain Boost Retrieval (${activeLesson.title})`,

@@ -159,15 +159,15 @@ export function CinematicRewardModal({
         {/* ================= MODE 1: CLASS CHEST / REWARD REVEAL ================= */}
         {isChest && (
           <div className="p-6 sm:p-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-data bg-[#FEF3C7] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[#92400E]">
-              <Sparkles className="h-3.5 w-3.5 text-strand-data" />
+            <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-data bg-strand-data-tint px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+              <Sparkles className="h-3.5 w-3.5 text-strand-data-deep" />
               <span>{payload.badgeLabel}</span>
             </div>
 
             {/* Glowing Animated Chest Medallion */}
             <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
               <div className="animate-legendary-aura absolute inset-0 rounded-full bg-gradient-to-tr from-strand-data/45 via-[#FDE047]/60 to-strand-programming/40 blur-lg" />
-              <div className="animate-bird-hop relative flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-[#FDE047] bg-gradient-to-br from-[#F59E0B] via-strand-data to-[#B45309] text-white shadow-xl">
+              <div className="animate-bird-hop relative flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-[#FDE047] bg-gradient-to-br from-[#F59E0B] via-strand-data to-strand-data-deep text-white shadow-xl">
                 <Gift className="h-12 w-12 drop-shadow" />
               </div>
             </div>
@@ -184,17 +184,17 @@ export function CinematicRewardModal({
             {/* Loot Breakdown Grid */}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               {(payload.coins ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-data bg-[#FEF3C7] px-4 py-2.5 shadow-xs">
-                  <Coins className="h-5 w-5 text-strand-data" />
-                  <span className="font-mono text-lg font-black text-[#92400E]">
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-data bg-strand-data-tint px-4 py-2.5 shadow-xs">
+                  <Coins className="h-5 w-5 text-strand-data-deep" />
+                  <span className="font-mono text-lg font-black text-strand-data-deep">
                     +{payload.coins} Coins
                   </span>
                 </div>
               )}
               {(payload.gems ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-programming bg-[#D1FAE5] px-4 py-2.5 shadow-xs">
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-programming bg-strand-programming-tint px-4 py-2.5 shadow-xs">
                   <Gem className="h-5 w-5 text-strand-programming" />
-                  <span className="font-mono text-lg font-black text-[#065F46]">
+                  <span className="font-mono text-lg font-black text-strand-programming-deep">
                     +{payload.gems} Gems
                   </span>
                 </div>
@@ -202,7 +202,7 @@ export function CinematicRewardModal({
               {(payload.xp ?? 0) > 0 && (
                 <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-systems bg-[#DBEAFE] px-4 py-2.5 shadow-xs">
                   <Crown className="h-5 w-5 text-strand-systems" />
-                  <span className="font-mono text-lg font-black text-[#1E3A8A]">
+                  <span className="font-mono text-lg font-black text-strand-systems-deep">
                     +{payload.xp} XP
                   </span>
                 </div>
@@ -210,7 +210,7 @@ export function CinematicRewardModal({
               {(payload.fragments ?? 0) > 0 && (
                 <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-media bg-[#FEE2E2] px-4 py-2.5 shadow-xs">
                   <Sparkles className="h-5 w-5 text-strand-media" />
-                  <span className="font-mono text-lg font-black text-[#991B1B]">
+                  <span className="font-mono text-lg font-black text-strand-media-deep">
                     +{payload.fragments} Egg Piece{(payload.fragments ?? 0) > 1 ? 's' : ''}
                   </span>
                 </div>
@@ -234,7 +234,7 @@ export function CinematicRewardModal({
         {isTrade && (
           <div className="p-6 sm:p-7 space-y-5">
             <div className="text-center space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-programming bg-[#D1FAE5] px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-[#065F46]">
+              <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-programming bg-strand-programming-tint px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
                 <ArrowLeftRight className="h-3.5 w-3.5" />
                 <span>Class {payload.className} Trade Complete!</span>
               </div>
@@ -296,13 +296,13 @@ export function CinematicRewardModal({
             </div>
 
             {/* Fair Trade Bonus Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-strand-data/50 bg-[#FEF3C7]/60 px-4 py-3 text-xs font-extrabold text-[#92400E]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint/60 px-4 py-3 text-xs font-extrabold text-strand-data-deep">
               <span>Fair Trade Bonus Earned:</span>
               <div className="flex items-center gap-3 font-mono">
                 <span className="inline-flex items-center gap-1">
-                  <Coins className="h-4 w-4 text-strand-data" />+{payload.bonusCoins} Coins
+                  <Coins className="h-4 w-4 text-strand-data-deep" />+{payload.bonusCoins} Coins
                 </span>
-                <span className="inline-flex items-center gap-1 text-[#065F46]">
+                <span className="inline-flex items-center gap-1 text-strand-programming-deep">
                   <Gem className="h-4 w-4 text-strand-programming" />+{payload.bonusGems} Gem
                 </span>
                 <span className="text-strand-systems">

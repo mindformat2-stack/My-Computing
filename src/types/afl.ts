@@ -33,6 +33,7 @@ export interface PupilAccessibilityPrefs {
   readingOverlay?: 'none' | 'cream' | 'soft-blue' | 'soft-mint';
   readingRuler?: boolean;
   extraTimeNoPressure?: boolean;
+  speechRate?: 0.8 | 1 | 1.15;
 }
 
 export interface PeerKudosStamp {
@@ -395,6 +396,7 @@ export type NotificationKind =
   | 'help-pack'
   | 'award'
   | 'silent-hand'
+  | 'safeguarding'
   | 'announcement';
 
 export interface AppNotification {
@@ -505,6 +507,9 @@ export interface LessonUnlockProgress {
   objectivesRated?: boolean;
   checkInDone?: boolean;
   checkedGuideSteps?: number[];
+  proofOfMakingBuilt?: boolean;
+  proofOfMakingTested?: boolean;
+  teacherCheckInFlagged?: boolean;
   currentJourneyStep?: number;
   completedJourneySteps?: number[];
   journeyCompletedAt?: string;
@@ -842,6 +847,9 @@ export interface PupilWorkSubmission {
   fileDriveId?: string;
   voiceNoteDataUrl?: string;
   voiceNoteDurationSec?: number;
+  voiceNoteDriveUrl?: string;
+  voiceNoteDriveId?: string;
+  voiceNoteFileName?: string;
   rubricChecks?: { logic?: boolean; debugging?: boolean; craft?: boolean };
   submittedAt: string;
   verifiedByTeacher?: boolean;
@@ -1508,6 +1516,9 @@ export interface VoiceNoteEntry {
   mimeType: string;
   durationSec: number;
   audioDataUrl: string; // Strict <= 320 KB data:audio/...;base64,...
+  driveUrl?: string;
+  driveFileId?: string;
+  driveFolderName?: string;
   createdAt: string;
 }
 
@@ -1806,6 +1817,7 @@ export interface ScheduleSettings {
   termMarkOverrides?: Record<string, number>; // key: `${studentCode}::${term}` -> teacher-moderated practical term mark (0..25, no written exams)
   directMessages?: DirectMessage[]; // Private 1-to-1 Student <-> Teacher messages only (never peer-to-peer)
   notifications?: AppNotification[]; // Role-scoped notifications for teacher & individual students
+  dismissedNotificationIds?: string[]; // Tombstoned notification IDs so cloud sync never resurrects dismissed notices
   allowStudentMessages?: boolean; // Defaults to true; teacher can pause/enable student messaging anytime
   lessonReflections?: Record<string, LessonReflectionNote>; // Private teacher lesson notes & lab hardware issues
   starOfTheWeekHistory?: StarOfTheWeekRecord[]; // Official Computing Star of the Week winners per year group

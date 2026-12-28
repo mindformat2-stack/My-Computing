@@ -94,7 +94,7 @@ export function HomeModePanel({
     return (
       <section
         aria-label="Home Practice Mode Status"
-        className="mb-3 rounded-2xl border border-strand-programming/30 bg-gradient-to-r from-[#F7F3EA] via-[#FBF9F4] to-[#EDF7F4] px-3.5 py-2.5 shadow-2xs no-print"
+        className="mb-3 rounded-2xl border border-strand-programming/30 bg-gradient-to-r from-canvas via-canvas to-strand-programming-tint px-3.5 py-2.5 shadow-2xs no-print"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 min-w-0 text-xs">
@@ -118,7 +118,7 @@ export function HomeModePanel({
               <button
                 type="button"
                 onClick={() => setShowParentTip((v) => !v)}
-                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-50"
+                className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 text-xs font-bold text-strand-systems-deep hover:bg-blue-50"
               >
                 <CheckCircle2 className="h-3 w-3 text-strand-systems" />
                 <span>{showParentTip ? 'Hide Parent Tip' : 'Parent Tip'}</span>
@@ -142,7 +142,7 @@ export function HomeModePanel({
   return (
     <section
       aria-label="Home Practice Mode and E-Safety"
-      className="mb-4 rounded-2xl border-2 border-strand-programming/35 bg-gradient-to-br from-[#F7F3EA] via-[#FBF9F4] to-[#EDF7F4] p-4 sm:p-5 shadow-xs space-y-4 no-print"
+      className="mb-4 rounded-2xl border-2 border-strand-programming/35 bg-gradient-to-br from-canvas via-canvas to-strand-programming-tint p-4 sm:p-5 shadow-xs space-y-4 no-print"
     >
       {/* Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-strand-programming/20 pb-3">

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { LiveQuizArenaState, PushedFocusSignal } from '../types/afl';
+import type { LiveQuizArenaState, PushedFocusSignal, SafeguardingAlert } from '../types/afl';
 
 interface RawClassroomSignalEvent {
   mode?: string;
@@ -85,14 +85,18 @@ export interface LivePollVoteAlert {
 }
 
 /**
- * Teacher-side real-time SSE subscriber for instant Silent Hand help requests
- * and Live Class Exit Poll vote updates. Deduplicates repeat packets cleanly.
+ * Teacher-side real-time SSE subscriber for instant Silent Hand help requests,
+ * confidential Student Safeguarding Concerns, and Live Class Exit Poll vote updates.
+ * Deduplicates repeat packets cleanly.
  */
 export function useTeacherClassroomLiveAlerts(
   enabled: boolean,
   callbacks: {
     onSilentHand?: (alert: LiveSilentHandAlert) => void;
     onPollVote?: (vote: LivePollVoteAlert) => void;
+    onPupilConcern?: (concern: SafeguardingAlert) => void;
+    onPupilMessage?: (msg: import('../services/apiClient').ServerDirectMessageRecord) => void;
+    onPupilProgress?: (progress: import('../services/apiClient').ServerPupilProgressRecord) => void;
   }
 ): void {
   const callbacksRef = useRef(callbacks);
@@ -111,6 +115,8 @@ export function useTeacherClassroomLiveAlerts(
     }
 
     const recentHandKeys = new Set<string>();
+    const recentConcernIds = new Set<string>();
+    const recentMessageIds = new Set<string>();
 
     const handleSilentHand = (event: MessageEvent) => {
       try {
@@ -136,12 +142,58 @@ export function useTeacherClassroomLiveAlerts(
       }
     };
 
+    const handlePupilConcern = (event: MessageEvent) => {
+      try {
+        const parsed = JSON.parse(String(event.data || '{}')) as SafeguardingAlert;
+        if (!parsed.id || !parsed.studentCode) return;
+        if (recentConcernIds.has(parsed.id)) return;
+        recentConcernIds.add(parsed.id);
+        if (recentConcernIds.size > 150) recentConcernIds.clear();
+        callbacksRef.current.onPupilConcern?.(parsed);
+      } catch {
+        // Ignore malformed packet
+      }
+    };
+
+    const handlePupilMessage = (event: MessageEvent) => {
+      try {
+        const parsed = JSON.parse(
+          String(event.data || '{}')
+        ) as import('../services/apiClient').ServerDirectMessageRecord;
+        if (!parsed.id || !parsed.studentCode || !parsed.text) return;
+        if (recentMessageIds.has(parsed.id)) return;
+        recentMessageIds.add(parsed.id);
+        if (recentMessageIds.size > 200) recentMessageIds.clear();
+        callbacksRef.current.onPupilMessage?.(parsed);
+      } catch {
+        // Ignore malformed packet
+      }
+    };
+
+    const handlePupilProgress = (event: MessageEvent) => {
+      try {
+        const parsed = JSON.parse(
+          String(event.data || '{}')
+        ) as import('../services/apiClient').ServerPupilProgressRecord;
+        if (!parsed.studentCode || !parsed.lessonId) return;
+        callbacksRef.current.onPupilProgress?.(parsed);
+      } catch {
+        // Ignore malformed packet
+      }
+    };
+
     source.addEventListener('silent-hand', handleSilentHand as EventListener);
     source.addEventListener('exit-poll-vote', handlePollVote as EventListener);
+    source.addEventListener('pupil-concern', handlePupilConcern as EventListener);
+    source.addEventListener('pupil-message', handlePupilMessage as EventListener);
+    source.addEventListener('pupil-progress', handlePupilProgress as EventListener);
 
     return () => {
       source?.removeEventListener('silent-hand', handleSilentHand as EventListener);
       source?.removeEventListener('exit-poll-vote', handlePollVote as EventListener);
+      source?.removeEventListener('pupil-concern', handlePupilConcern as EventListener);
+      source?.removeEventListener('pupil-message', handlePupilMessage as EventListener);
+      source?.removeEventListener('pupil-progress', handlePupilProgress as EventListener);
       source?.close();
     };
   }, [enabled]);

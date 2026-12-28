@@ -67,7 +67,7 @@ export function GameTelemetryBar({
                 aria-hidden="true"
               />
             )}
-            <dt className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <dt className="font-mono text-xs font-bold uppercase tracking-wider text-slate-400">
               {item.label}
             </dt>
             <dd

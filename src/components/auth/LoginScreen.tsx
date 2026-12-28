@@ -1,4 +1,4 @@
-import { ArrowRight, Eye, EyeOff, Home, KeyRound, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Home, KeyRound, Lock, Mail, QrCode, ShieldCheck } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type FormEvent, useCallback, useState } from 'react';
 import {
@@ -33,6 +33,7 @@ import {
   SCHOOL_INFO,
   SchoolBrandMark,
 } from '../shared/SchoolBrandMark';
+import { PupilQrScannerModal } from './PupilQrScannerModal';
 
 interface LoginScreenProps {
   onPupilLogin: (student: Student) => void;
@@ -55,6 +56,7 @@ export function LoginScreen({
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
   const [showFamilyModal, setShowFamilyModal] = useState(false);
+  const [showQrScanner, setShowQrScanner] = useState(false);
   const [familyCodeInput, setFamilyCodeInput] = useState('');
   const [familyError, setFamilyError] = useState<string | null>(null);
   const [verifyingFamily, setVerifyingFamily] = useState(false);
@@ -529,7 +531,7 @@ export function LoginScreen({
             setCodeInput(e.target.value);
             if (loginError) setLoginError(null);
           }}
-          className="mt-1.5 w-full rounded-xl border border-ink-primary/15 bg-canvas/80 px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-[#6B7280] focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+          className="mt-1.5 w-full rounded-xl border border-ink-primary/15 bg-canvas/80 px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-slate-500 focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
           <span>Spaces and letter case are tidied automatically.</span>
@@ -542,7 +544,7 @@ export function LoginScreen({
       {loginError && (
         <div
           role="alert"
-          className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-4 py-3 text-sm text-[#9A2C16] space-y-2.5"
+          className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-4 py-3 text-sm text-strand-media-deep space-y-2.5"
         >
           <p className="font-semibold">{loginError}</p>
           {deviceBlockInfo && (
@@ -569,7 +571,7 @@ export function LoginScreen({
               </div>
               {unlockPinOpen && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <input
+                  <input aria-label="password input"
                     type="password"
                     inputMode="numeric"
                     autoComplete="off"
@@ -582,7 +584,7 @@ export function LoginScreen({
                   <button
                     type="button"
                     onClick={(e) => void handleTeacherUnlockDevice(e)}
-                    className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                    className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                   >
                     Unlock PC
                   </button>
@@ -598,10 +600,31 @@ export function LoginScreen({
         </div>
       )}
 
-      <button type="submit" className="studio-btn-primary w-full py-3 text-base">
-        Open My Lesson
-        <ArrowRight className="h-4 w-4" />
-      </button>
+      <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <button type="submit" className="studio-btn-primary sm:col-span-8 w-full min-h-[46px] py-3 text-base">
+          Open My Lesson
+          <ArrowRight className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowQrScanner(true)}
+          aria-label="Scan my Computing QR login card with camera"
+          className="studio-btn-secondary sm:col-span-4 w-full min-h-[46px] justify-center px-3 py-3 text-xs font-extrabold whitespace-nowrap"
+        >
+          <QrCode className="h-4 w-4 text-strand-systems shrink-0" />
+          <span>Scan QR Card</span>
+        </button>
+      </div>
+
+      <PupilQrScannerModal
+        open={showQrScanner}
+        onClose={() => setShowQrScanner(false)}
+        onCodeDetected={(detectedCode) => {
+          setShowQrScanner(false);
+          setCodeInput(detectedCode);
+          setLoginError(null);
+        }}
+      />
     </form>
   );
 
@@ -748,7 +771,7 @@ export function LoginScreen({
                   {familyError && (
                     <div
                       role="alert"
-                      className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16]"
+                      className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-strand-media-deep"
                     >
                       {familyError}
                     </div>
@@ -891,7 +914,7 @@ export function LoginScreen({
                       {pinError && (
                         <div
                           role="alert"
-                          className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16] space-y-2"
+                          className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-strand-media-deep space-y-2"
                         >
                           <p>{pinError}</p>
                           {needsEmailVerification && (
@@ -899,7 +922,7 @@ export function LoginScreen({
                               type="button"
                               disabled={resendingVerification}
                               onClick={() => void handleResendVerification()}
-                              className="inline-flex items-center gap-1.5 rounded-lg border border-[#9A2C16]/30 bg-white px-2.5 py-1 text-xs font-extrabold text-[#9A2C16] hover:bg-[#FFF5F3]"
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-strand-media-deep/30 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
                             >
                               {resendingVerification ? 'Sending verification link…' : 'Resend Verification Email'}
                             </button>
@@ -936,7 +959,7 @@ export function LoginScreen({
                             }}
                             className={`flex min-h-[50px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
                               selectedRole === r.id
-                                ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]'
+                                ? 'border-strand-systems bg-blue-50 text-strand-systems-deep'
                                 : 'border-slate-200 bg-canvas text-slate-700 hover:bg-white'
                             }`}
                           >
@@ -984,7 +1007,7 @@ export function LoginScreen({
                       {pinError && (
                         <div
                           role="alert"
-                          className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16]"
+                          className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-strand-media-deep"
                         >
                           {pinError}
                         </div>
@@ -1018,7 +1041,7 @@ export function LoginScreen({
 
         <footer className="border-t border-slate-200/50 bg-white/60 backdrop-blur-md py-3 px-4 text-center text-xs font-semibold text-ink-secondary">
           <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
-            <span className="font-bold text-[#1E3A8A]">{SCHOOL_INFO.schoolName}</span>
+            <span className="font-bold text-strand-systems-deep">{SCHOOL_INFO.schoolName}</span>
             <span className="hidden sm:inline text-ink-primary/25" aria-hidden="true">·</span>
             <span>© 2026–2027 Mohammed Omar. All Rights Reserved.</span>
           </div>
@@ -1230,7 +1253,7 @@ export function LoginScreen({
                       setCodeInput(e.target.value);
                       if (loginError) setLoginError(null);
                     }}
-                    className="mt-1.5 w-full rounded-xl border border-ink-primary/20 bg-canvas px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-[#6B7280] focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
+                    className="mt-1.5 w-full rounded-xl border border-ink-primary/20 bg-canvas px-3 sm:px-5 py-3.5 text-center font-mono text-lg sm:text-3xl font-bold uppercase tracking-[0.12em] sm:tracking-[0.22em] text-ink-primary placeholder:text-slate-500 focus:border-strand-systems focus:bg-white focus:outline-none focus:ring-2 focus:ring-strand-systems/15"
                   />
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-ink-secondary">
                     <span>Spaces and letter case are tidied automatically when you sign in.</span>
@@ -1243,7 +1266,7 @@ export function LoginScreen({
                 {loginError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-4 py-3 text-sm text-[#9A2C16] space-y-2.5"
+                    className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-4 py-3 text-sm text-strand-media-deep space-y-2.5"
                   >
                     <p className="font-semibold">{loginError}</p>
                     {deviceBlockInfo && (
@@ -1270,7 +1293,7 @@ export function LoginScreen({
                         </div>
                         {unlockPinOpen && (
                           <div className="flex flex-wrap items-center gap-2">
-                            <input
+                            <input aria-label="password input"
                               type="password"
                               inputMode="numeric"
                               autoComplete="off"
@@ -1283,7 +1306,7 @@ export function LoginScreen({
                             <button
                               type="button"
                               onClick={(e) => void handleTeacherUnlockDevice(e)}
-                              className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                              className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                             >
                               Unlock PC
                             </button>
@@ -1397,7 +1420,7 @@ export function LoginScreen({
 
       <footer className="border-t border-ink-primary/10 bg-white/85 py-3.5 px-4 text-center text-xs font-semibold text-ink-secondary">
         <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2">
-          <span className="font-bold text-[#1E3A8A]">{SCHOOL_INFO.schoolName}</span>
+          <span className="font-bold text-strand-systems-deep">{SCHOOL_INFO.schoolName}</span>
           <span className="hidden sm:inline text-ink-primary/25" aria-hidden="true">·</span>
           <span>© 2026–2027 Mohammed Omar. All Rights Reserved.</span>
         </div>
@@ -1522,7 +1545,7 @@ export function LoginScreen({
                 {pinError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16] space-y-2"
+                    className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-strand-media-deep space-y-2"
                   >
                     <p>{pinError}</p>
                     {needsEmailVerification && (
@@ -1530,7 +1553,7 @@ export function LoginScreen({
                         type="button"
                         disabled={resendingVerification}
                         onClick={() => void handleResendVerification()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#9A2C16]/30 bg-white px-2.5 py-1 text-xs font-extrabold text-[#9A2C16] hover:bg-[#FFF5F3]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-strand-media-deep/30 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
                       >
                         {resendingVerification ? 'Sending verification link…' : 'Resend Verification Email'}
                       </button>
@@ -1577,7 +1600,7 @@ export function LoginScreen({
                         }}
                         className={`rounded-xl border px-2 py-2 text-center transition-colors ${
                           selectedRole === r.id
-                            ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]'
+                            ? 'border-strand-systems bg-blue-50 text-strand-systems-deep'
                             : 'border-slate-200 bg-canvas text-slate-700 hover:bg-white'
                         }`}
                       >
@@ -1625,7 +1648,7 @@ export function LoginScreen({
                 {pinError && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-sm text-[#9A2C16]"
+                    className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-sm text-strand-media-deep"
                   >
                     {pinError}
                   </div>
@@ -1690,7 +1713,7 @@ export function LoginScreen({
           {familyError && (
             <div
               role="alert"
-              className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-[#9A2C16]"
+              className="rounded-xl border border-strand-media/40 bg-strand-media/10 px-3.5 py-2.5 text-xs font-semibold text-strand-media-deep"
             >
               {familyError}
             </div>

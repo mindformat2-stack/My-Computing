@@ -16,7 +16,7 @@ interface State {
 }
 
 export class ErrorBoundary extends Component<Props, State> {
-  public state: State = {
+  public override state: State = {
     hasError: false,
     message: '',
   };
@@ -28,13 +28,13 @@ export class ErrorBoundary extends Component<Props, State> {
     };
   }
 
-  public componentDidUpdate(prevProps: Props) {
+  public override componentDidUpdate(prevProps: Props) {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
       this.setState({ hasError: false, message: '' });
     }
   }
 
-  public componentDidCatch(error: Error, info: ErrorInfo) {
+  public override componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('MyComputing ErrorBoundary caught:', error, info);
   }
 
@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
     }
   };
 
-  public render() {
+  public override render() {
     if (this.state.hasError) {
       let friendlyDetail =
         'Something went wrong while updating your Computing session. Your local progress remains safely saved.';
@@ -65,7 +65,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="studio-card max-w-lg w-full p-8 text-center space-y-4">
             <div className="mx-auto flex items-center justify-center gap-3">
               <LogicPrismLogo size="sm" />
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-strand-data border border-ink-primary/12">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-strand-data-deep border border-ink-primary/12">
                 <AlertTriangle className="h-5 w-5" />
               </div>
             </div>

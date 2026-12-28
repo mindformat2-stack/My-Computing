@@ -288,7 +288,7 @@ export function ReportCommentsAndYearbookPanel() {
                       row.attainmentBand === 'Greater Depth'
                         ? 'bg-emerald-100 text-emerald-900'
                         : row.attainmentBand === 'Expected'
-                          ? 'bg-blue-100 text-[#1E3A8A]'
+                          ? 'bg-blue-100 text-strand-systems-deep'
                           : row.attainmentBand === 'Working Towards'
                             ? 'bg-amber-100 text-amber-900'
                             : 'bg-slate-100 text-slate-600'

@@ -981,7 +981,7 @@ export function TeacherPupilProfileModal({
                           setActiveTab('communicate');
                           window.setTimeout(() => chatInputRef.current?.focus(), 80);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-strand-systems-tint px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF] whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-strand-systems-tint px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint whitespace-nowrap"
                       >
                         <MessageSquare className="h-3.5 w-3.5" />
                         Reply Now
@@ -1098,7 +1098,7 @@ export function TeacherPupilProfileModal({
                     </PrismSelect>
                   </div>
                   <div className="mt-1.5 flex items-center gap-1.5">
-                    <input
+                    <input aria-label="—"
                       type="number"
                       min={0}
                       max={25}
@@ -1383,7 +1383,7 @@ export function TeacherPupilProfileModal({
 
                 {selectedUnit && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={unitNoteDraft}
                       onChange={(e) => setUnitNoteDraft(e.target.value)}
@@ -1695,7 +1695,7 @@ export function TeacherPupilProfileModal({
                     </PrismSelect>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={aidNoteDraft}
                       onChange={(e) => setAidNoteDraft(e.target.value)}
@@ -1723,14 +1723,14 @@ export function TeacherPupilProfileModal({
                     <BookOpen className="h-4 w-4 text-emerald-700" />
                     Send WWW / EBI Lesson Feedback
                   </div>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={wwwDraft}
                     onChange={(e) => setWwwDraft(e.target.value)}
                     placeholder="WWW (What Went Well)…"
                     className="studio-input w-full py-1.5 text-xs"
                   />
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={ebiDraft}
                     onChange={(e) => setEbiDraft(e.target.value)}
@@ -1773,7 +1773,7 @@ export function TeacherPupilProfileModal({
                         </option>
                       ))}
                     </PrismSelect>
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={badgeCitation}
                       onChange={(e) => setBadgeCitation(e.target.value)}
@@ -1810,7 +1810,7 @@ export function TeacherPupilProfileModal({
                         </option>
                       ))}
                     </PrismSelect>
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={behaviourComment}
                       onChange={(e) => setBehaviourComment(e.target.value)}

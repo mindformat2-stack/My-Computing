@@ -57,7 +57,7 @@ const FOCUS_PRESETS: FocusPreset[] = [
     shortLabel: 'Eyes Front',
     headline: 'TEACHER TALKING · EYES TO THE FRONT',
     subline: 'Hands off keyboards & mice — listen carefully to the demonstration.',
-    bannerClass: 'border-strand-systems-deep bg-[#0D1A3B] text-white',
+    bannerClass: 'border-strand-systems-deep bg-arcade-surface text-white',
     btnActiveClass: 'bg-strand-systems text-white border-strand-systems-deep',
   },
   {
@@ -534,7 +534,7 @@ export function ProjectorExitPollPanel({
             <label className="block text-xs font-bold text-slate-700 mb-1">
               Exit Question shown on Projector &amp; Pupil Portals
             </label>
-            <input
+            <input aria-label="text input"
               type="text"
               value={questionDraft}
               onChange={(e) => setQuestionDraft(e.target.value)}
@@ -551,7 +551,7 @@ export function ProjectorExitPollPanel({
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-strand-systems text-xs font-extrabold text-white">
                     {['A', 'B', 'C', 'D'][idx]}
                   </span>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={opt}
                     onChange={(e) => {
@@ -761,19 +761,19 @@ export function ProjectorHouseTallyPanel({
   return (
     <section className="rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-6">
       {/* Live Teacher Class Points Banner */}
-      <div className="rounded-2xl border-2 border-[#0057E7]/30 bg-blue-50/50 p-4 sm:p-5 space-y-3">
+      <div className="rounded-2xl border-2 border-strand-systems/30 bg-blue-50/50 p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0057E7] text-white shrink-0">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-strand-systems text-white shrink-0">
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#0057E7]">
+              <p className="text-xs font-bold uppercase tracking-wider text-strand-systems">
                 Teacher Class Points · Team Cup
               </p>
               <h3 className="font-display text-lg font-extrabold text-slate-950">
                 Class {selectedClass} —{' '}
-                <span className="font-mono text-[#0057E7] tabular-nums">
+                <span className="font-mono text-strand-systems tabular-nums">
                   {classPointsTotal} Class {classPointsTotal === 1 ? 'Point' : 'Points'}
                 </span>
               </h3>
@@ -786,7 +786,7 @@ export function ProjectorHouseTallyPanel({
                 key={pts}
                 type="button"
                 onClick={() => handleAwardClassPoints(pts)}
-                className="inline-flex items-center gap-1 rounded-xl bg-[#0057E7] px-3 py-2 text-xs font-extrabold text-white hover:bg-[#0044B8] transition-colors shadow-xs"
+                className="inline-flex items-center gap-1 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep transition-colors shadow-xs"
               >
                 <Sparkles className="h-3.5 w-3.5" />+{pts} Class {pts === 1 ? 'Pt' : 'Pts'}
               </button>
@@ -803,7 +803,7 @@ export function ProjectorHouseTallyPanel({
               onClick={() => setClassReason(preset)}
               className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                 classReason === preset
-                  ? 'border-[#0057E7] bg-[#0057E7] text-white'
+                  ? 'border-strand-systems bg-strand-systems text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -825,7 +825,7 @@ export function ProjectorHouseTallyPanel({
                 key={aw.id}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-0.5 font-semibold"
               >
-                <span className="font-mono font-extrabold text-[#0057E7]">+{aw.points}</span>
+                <span className="font-mono font-extrabold text-strand-systems">+{aw.points}</span>
                 <span>{aw.reason}</span>
               </span>
             ))}

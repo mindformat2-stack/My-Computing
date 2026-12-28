@@ -555,8 +555,8 @@ export function HeatmapTab({
           {/* Live Teacher Class Points Quick Awarder */}
           {selectedClass && (
             <div className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50/70 px-2 py-1">
-              <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
-              <span className="font-mono text-xs font-extrabold text-[#1E3A8A] tabular-nums pr-0.5">
+              <Trophy className="h-3.5 w-3.5 text-strand-systems" />
+              <span className="font-mono text-xs font-extrabold text-strand-systems-deep tabular-nums pr-0.5">
                 {selectedClass}: {db.settings.schedule.classPointsByClass?.[selectedClass] ?? 0} pts
               </span>
               {[1, 2].map((pts) => (
@@ -575,7 +575,7 @@ export function HeatmapTab({
                     });
                     magicSoundFx.playSpellMatch(2);
                   }}
-                  className="rounded-md bg-[#0057E7] px-1.5 py-0.5 text-xs font-extrabold text-white hover:bg-[#0044B8] transition-colors"
+                  className="rounded-md bg-strand-systems px-1.5 py-0.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep transition-colors"
                   title={`Award +${pts} Class ${pts === 1 ? 'Point' : 'Points'} to Class ${selectedClass}`}
                 >
                   +{pts}
@@ -1107,7 +1107,7 @@ export function HeatmapTab({
               );
               const gain = computeUnitLearningGainDelta(avgPre, classAggregates.overallGreenPct);
               return (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-programming/25 bg-[#F2FAF7] px-3.5 py-2 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-programming/25 bg-strand-programming-tint px-3.5 py-2 text-xs">
                   <div className="flex flex-wrap items-center gap-2 font-semibold text-strand-programming-deep">
                     <span className="rounded-md bg-strand-programming px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                       Pre → Post Gain
@@ -1118,7 +1118,7 @@ export function HeatmapTab({
                       {classBaselines.length === 1 ? '' : 's'})
                     </span>
                   </div>
-                  <span className="font-mono text-xs font-extrabold text-[#1E3A8A]">
+                  <span className="font-mono text-xs font-extrabold text-strand-systems-deep">
                     {gain.label}
                   </span>
                 </div>
@@ -1276,7 +1276,7 @@ export function HeatmapTab({
                                 className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-xs font-extrabold ${
                                   isDone
                                     ? 'bg-emerald-100 text-emerald-900 border border-emerald-200'
-                                    : 'bg-blue-50 text-[#1E3A8A] border border-blue-200'
+                                    : 'bg-blue-50 text-strand-systems-deep border border-blue-200'
                                 }`}
                                 title={
                                   isDone
@@ -1444,7 +1444,7 @@ export function HeatmapTab({
                             }
                             className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
                               teacherNote?.note || reflection
-                                ? 'border-blue-500 bg-[#DCE6FF] text-strand-systems-deep hover:bg-blue-200'
+                                ? 'border-blue-500 bg-strand-systems-tint text-strand-systems-deep hover:bg-blue-200'
                                 : 'border-slate-300 bg-slate-100 text-slate-800 hover:border-slate-600 hover:bg-slate-200'
                             }`}
                           >

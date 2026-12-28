@@ -13,7 +13,7 @@ const CATEGORY_META: Record<
 > = {
   announcement: {
     label: 'Department Update',
-    badgeClass: 'bg-blue-100 text-[#1E3A8A] border-blue-200',
+    badgeClass: 'bg-blue-100 text-strand-systems-deep border-blue-200',
   },
   assessment: {
     label: 'Assessment & Reports',
@@ -150,7 +150,7 @@ export function ParentNoticeboardPanel() {
             <label className="block text-xs font-extrabold text-slate-700">
               English Notice (Required)
             </label>
-            <input
+            <input aria-label="text input"
               type="text"
               required
               value={titleEn}
@@ -172,7 +172,7 @@ export function ParentNoticeboardPanel() {
             <label className="block text-xs font-extrabold text-slate-700">
               النسخة العربية (اختياري)
             </label>
-            <input
+            <input aria-label="text input"
               type="text"
               value={titleAr}
               onChange={(e) => setTitleAr(e.target.value)}
@@ -213,7 +213,7 @@ export function ParentNoticeboardPanel() {
                 <div className="space-y-1 flex-1 min-w-[240px]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {notice.pinned && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems-tint px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems-tint px-2 py-0.5 text-xs font-extrabold text-strand-systems-deep">
                         <Pin className="h-3 w-3" /> Pinned
                       </span>
                     )}

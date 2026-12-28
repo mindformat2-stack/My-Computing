@@ -35,6 +35,11 @@
   --color-strand-data: #d98a16;
   --color-strand-data-deep: #9a5d0a;
   --color-strand-data-tint: #fff8eb;
+
+  /* Specialised Stage & Institutional Accents */
+  --color-arcade-stage: #060b18;
+  --color-arcade-surface: #0d1a3b;
+  --color-qatar-maroon: #8a1538;
 }
 
 :root {

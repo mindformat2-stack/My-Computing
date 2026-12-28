@@ -22,7 +22,6 @@ import {
   computePupilAwardsProfile,
   TEACHER_AWARD_PRESETS,
 } from '../../utils/awardsAndLabHelpers';
-import { exportHouseStyleCertificatesPdf } from '../../utils/houseStyleCertificatePdf';
 import { buildHouseStyleCertificateHtml } from '../../utils/ipProtection';
 import {
   buildAnnualProgressCertificatePayload,
@@ -441,6 +440,9 @@ export function AwardsCertificatesTab() {
     if (certificatesToRender.length === 0 || isExportingBulk) return;
     setIsExportingBulk(true);
     try {
+      const { exportHouseStyleCertificatesPdf } = await import(
+        '../../utils/houseStyleCertificatePdf'
+      );
       await exportHouseStyleCertificatesPdf(certificatesToRender, certBaseFilename);
     } finally {
       setIsExportingBulk(false);
@@ -659,7 +661,7 @@ export function AwardsCertificatesTab() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Award Headline
                 </label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   maxLength={80}
                   value={awardTitle}
@@ -1126,7 +1128,7 @@ export function AwardsCertificatesTab() {
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Custom Formal Award Title
                     </label>
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       maxLength={80}
                       value={certCustomTitle}

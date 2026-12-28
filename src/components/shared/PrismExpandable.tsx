@@ -69,12 +69,12 @@ export function PrismExpandOrb({
     <span
       aria-hidden="true"
       className={`relative inline-flex shrink-0 items-center justify-center rounded-full border transition-all duration-200 ${dim} ${
-        open ? s.orbOpen : 'border-slate-300/80 bg-white/80 text-[#334155]'
+        open ? s.orbOpen : 'border-slate-300/80 bg-white/80 text-slate-700'
       }`}
     >
       <span
         className={`absolute h-[2px] ${barLen} rounded-full transition-colors ${
-          open ? s.orbBarOpen : 'bg-[#334155]'
+          open ? s.orbBarOpen : 'bg-slate-700'
         }`}
       />
       <motion.span
@@ -82,7 +82,7 @@ export function PrismExpandOrb({
         animate={{ rotate: open ? 90 : 0, scaleY: open ? 0 : 1, opacity: open ? 0 : 1 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         className={`absolute h-[2px] ${barLen} rotate-90 rounded-full transition-colors ${
-          open ? s.orbBarOpen : 'bg-[#334155]'
+          open ? s.orbBarOpen : 'bg-slate-700'
         }`}
       />
     </span>

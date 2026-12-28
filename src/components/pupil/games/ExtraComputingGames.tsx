@@ -727,7 +727,7 @@ export function AlgorithmMazeRunnerGame({
 
                       {/* Start Pad Marker */}
                       {isStart && !isBot && (
-                        <span className="font-mono text-[9px] font-extrabold text-amber-200/80">
+                        <span className="font-mono text-xs font-extrabold text-amber-200/80">
                           START
                         </span>
                       )}
@@ -831,7 +831,7 @@ export function AlgorithmMazeRunnerGame({
         <div className="lg:col-span-5 rounded-2xl border-2 border-slate-700 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 p-4 sm:p-5 text-white shadow-xl flex flex-col justify-between gap-4">
           <div className="space-y-4">
             {/* Mission Briefing Box */}
-            <div className="rounded-xl border border-blue-400/35 bg-[#0D1A3B]/50 p-3 space-y-1">
+            <div className="rounded-xl border border-blue-400/35 bg-arcade-surface/50 p-3 space-y-1">
               <p className="text-xs font-extrabold text-blue-300">Mission Clue</p>
               <p className="text-xs leading-relaxed text-slate-200">{level.hint}</p>
             </div>

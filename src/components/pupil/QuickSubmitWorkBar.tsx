@@ -1,6 +1,19 @@
-import { CheckCircle2, Mic, Paperclip, Send, Sparkles, Square, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  CloudUpload,
+  ExternalLink,
+  Loader2,
+  Mic,
+  MicOff,
+  Paperclip,
+  RotateCcw,
+  Send,
+  Sparkles,
+  Square,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import {
   SAFE_STUDENT_UPLOAD_EXTENSIONS,
   uploadPupilWorkFileToDrive,
@@ -11,7 +24,31 @@ import { getUnitSinglePointRubric } from '../../utils/pedagogyUpgradesEngine';
 import { PUPIL_REFLECTION_CHIPS } from '../../utils/phase4ClassroomEngine';
 
 const MAX_VOICE_NOTE_DATA_URL_LEN = 240_000;
-const MAX_VOICE_NOTE_SECONDS = 20;
+const MAX_VOICE_NOTE_SECONDS = 30;
+const METER_BARS = 14;
+
+function extensionForAudioMime(mime: string): string {
+  const lower = mime.toLowerCase();
+  if (lower.includes('mp4') || lower.includes('m4a')) return '.m4a';
+  if (lower.includes('ogg')) return '.ogg';
+  if (lower.includes('wav')) return '.wav';
+  if (lower.includes('mpeg') || lower.includes('mp3')) return '.mp3';
+  return '.webm';
+}
+
+function describeMicError(err: unknown): string {
+  const name = err instanceof DOMException || err instanceof Error ? err.name : '';
+  if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+    return 'Microphone permission was not granted. Click the microphone/lock icon in your browser address bar or enable Microphone in your operating system settings, then tap Record Audio again.';
+  }
+  if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+    return 'No microphone was found on this device. Connect a microphone or headset and try again.';
+  }
+  if (name === 'NotReadableError' || name === 'TrackStartError') {
+    return 'Your microphone is busy in another app. Close the other app and try again.';
+  }
+  return 'Could not start the microphone. Check your device microphone permission and try again.';
+}
 
 interface QuickSubmitWorkBarProps {
   student: Student;
@@ -30,17 +67,20 @@ export function QuickSubmitWorkBar({
   toolName,
   snapshotDataUrl,
 }: QuickSubmitWorkBarProps) {
-  const db = useAfLDatabase();
-  const teacherName = db.settings.teacherProfile?.displayName?.trim() || 'your teacher';
+  const teacherProfile = useAfLSelector((d) => d.settings.teacherProfile);
+  const units = useAfLSelector((d) => d.units);
+  const teacherName = teacherProfile?.displayName?.trim() || 'your teacher';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const meterFrameRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
   const startedAtRef = useRef<number>(0);
 
   const unit = useMemo(
-    () => db.units.find((u) => u.id === unitId) ?? null,
-    [db.units, unitId]
+    () => units.find((u) => u.id === unitId) ?? null,
+    [units, unitId]
   );
   const rubricCriteria = useMemo(() => getUnitSinglePointRubric(unit), [unit]);
 
@@ -51,23 +91,42 @@ export function QuickSubmitWorkBar({
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submittedAt, setSubmittedAt] = useState<string | null>(null);
+  const [lastUploadedAudioDriveUrl, setLastUploadedAudioDriveUrl] = useState<string | null>(null);
 
-  // Optional 20-second pupil voice explanation state
+  // Audio Recorder state with OS permission & Google Drive upload
   const canRecordAudio =
     typeof window !== 'undefined' &&
     typeof window.MediaRecorder !== 'undefined' &&
     Boolean(navigator.mediaDevices?.getUserMedia);
+  const [requestingMic, setRequestingMic] = useState(false);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [audioLevel, setAudioLevel] = useState(0);
+  const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null);
+  const [voiceMime, setVoiceMime] = useState<string>('audio/webm');
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState<string | null>(null);
   const [voiceNoteDataUrl, setVoiceNoteDataUrl] = useState<string | undefined>(undefined);
   const [voiceNoteDurationSec, setVoiceNoteDurationSec] = useState<number>(0);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+
+  const cleanupAudioMeter = () => {
+    if (meterFrameRef.current !== null) {
+      window.cancelAnimationFrame(meterFrameRef.current);
+      meterFrameRef.current = null;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    setAudioLevel(0);
+  };
 
   const stopRecordingCleanup = () => {
     if (timerRef.current !== null) {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
+    cleanupAudioMeter();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -88,6 +147,12 @@ export function QuickSubmitWorkBar({
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+    };
+  }, [voicePreviewUrl]);
+
   const stopVoiceRecording = () => {
     try {
       if (recorderRef.current && recorderRef.current.state !== 'inactive') {
@@ -98,22 +163,73 @@ export function QuickSubmitWorkBar({
     }
   };
 
+  const clearVoiceNote = () => {
+    if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+    setVoicePreviewUrl(null);
+    setVoiceBlob(null);
+    setVoiceNoteDataUrl(undefined);
+    setVoiceNoteDurationSec(0);
+    setVoiceError(null);
+  };
+
   const startVoiceRecording = async () => {
     setVoiceError(null);
+    setUploadNotice(null);
+    clearVoiceNote();
     if (!canRecordAudio) {
-      setVoiceError('Voice recording is not available in this browser.');
+      setVoiceError('Audio recording is not available in this browser.');
       return;
     }
+    setRequestingMic(true);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Requests microphone access directly from the browser / operating system
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       streamRef.current = stream;
-      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+
+      // Live audio level meter
+      try {
+        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtx) {
+          const ctx = new AudioCtx();
+          const source = ctx.createMediaStreamSource(stream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+          audioCtxRef.current = ctx;
+          const samples = new Uint8Array(analyser.frequencyBinCount);
+          const tick = () => {
+            analyser.getByteTimeDomainData(samples);
+            let sumSq = 0;
+            for (let i = 0; i < samples.length; i += 1) {
+              const norm = (samples[i] - 128) / 128;
+              sumSq += norm * norm;
+            }
+            setAudioLevel(Math.min(1, Math.sqrt(sumSq / samples.length) * 4.5));
+            meterFrameRef.current = window.requestAnimationFrame(tick);
+          };
+          meterFrameRef.current = window.requestAnimationFrame(tick);
+        }
+      } catch {
+        // Optional visual level meter
+      }
+
+      const preferredMime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
         ? 'audio/webm;codecs=opus'
         : MediaRecorder.isTypeSupported('audio/webm')
           ? 'audio/webm'
-          : '';
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 24_000 })
+          : MediaRecorder.isTypeSupported('audio/mp4')
+            ? 'audio/mp4'
+            : MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')
+              ? 'audio/ogg;codecs=opus'
+              : '';
+      const recorder = preferredMime
+        ? new MediaRecorder(stream, { mimeType: preferredMime, audioBitsPerSecond: 32_000 })
         : new MediaRecorder(stream);
       const chunks: Blob[] = [];
       recorder.ondataavailable = (ev) => {
@@ -124,21 +240,22 @@ export function QuickSubmitWorkBar({
           MAX_VOICE_NOTE_SECONDS,
           Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000))
         );
+        const resolvedMime = (recorder.mimeType || preferredMime || 'audio/webm').split(';')[0];
         stopRecordingCleanup();
-        const blob = new Blob(chunks, { type: mimeType || 'audio/webm' });
+        const blob = new Blob(chunks, { type: resolvedMime });
+        setVoiceBlob(blob);
+        setVoiceMime(resolvedMime);
+        setVoiceNoteDurationSec(elapsed);
+        setVoicePreviewUrl(URL.createObjectURL(blob));
+
         const reader = new FileReader();
         reader.onloadend = () => {
           const result = typeof reader.result === 'string' ? reader.result : '';
-          if (!result.startsWith('data:audio/')) {
-            setVoiceError('Could not save recording. Please try again.');
-            return;
+          if (result.startsWith('data:audio/') && result.length <= MAX_VOICE_NOTE_DATA_URL_LEN) {
+            setVoiceNoteDataUrl(result);
+          } else {
+            setVoiceNoteDataUrl(undefined);
           }
-          if (result.length > MAX_VOICE_NOTE_DATA_URL_LEN) {
-            setVoiceError('Recording was too large. Try a shorter clip (under 15 seconds).');
-            return;
-          }
-          setVoiceNoteDataUrl(result);
-          setVoiceNoteDurationSec(elapsed);
         };
         reader.readAsDataURL(blob);
       };
@@ -146,7 +263,7 @@ export function QuickSubmitWorkBar({
       setRecordSeconds(0);
       setRecording(true);
       recorderRef.current = recorder;
-      recorder.start();
+      recorder.start(250);
       timerRef.current = window.setInterval(() => {
         const sec = Math.round((Date.now() - startedAtRef.current) / 1000);
         setRecordSeconds(Math.min(MAX_VOICE_NOTE_SECONDS, sec));
@@ -154,16 +271,12 @@ export function QuickSubmitWorkBar({
           stopVoiceRecording();
         }
       }, 250);
-    } catch {
+    } catch (err) {
       stopRecordingCleanup();
-      setVoiceError('Microphone access was blocked. Allow microphone permission to record.');
+      setVoiceError(describeMicError(err));
+    } finally {
+      setRequestingMic(false);
     }
-  };
-
-  const clearVoiceNote = () => {
-    setVoiceNoteDataUrl(undefined);
-    setVoiceNoteDurationSec(0);
-    setVoiceError(null);
   };
 
   const clearFile = () => {
@@ -193,7 +306,9 @@ export function QuickSubmitWorkBar({
     if (submitting) return;
     setSubmitting(true);
     setFileError(null);
+    setVoiceError(null);
     setUploadNotice(null);
+    setLastUploadedAudioDriveUrl(null);
 
     let fileMeta: {
       fileName?: string;
@@ -202,6 +317,14 @@ export function QuickSubmitWorkBar({
       fileDriveUrl?: string;
       fileDriveId?: string;
     } = {};
+
+    let voiceDriveMeta: {
+      voiceNoteDriveUrl?: string;
+      voiceNoteDriveId?: string;
+      voiceNoteFileName?: string;
+    } = {};
+
+    const notices: string[] = [];
 
     try {
       if (selectedFile) {
@@ -219,15 +342,53 @@ export function QuickSubmitWorkBar({
             fileDriveUrl: uploaded.webViewLink,
             fileDriveId: uploaded.driveFileId,
           };
+          if (uploaded.studentFolderName) {
+            notices.push(`File uploaded to your Google Drive folder (${uploaded.studentFolderName}).`);
+          }
         } else if (uploaded.localFallback) {
           fileMeta = {
             fileName: uploaded.fileName,
             fileMimeType: uploaded.mimeType,
             fileSizeBytes: uploaded.sizeBytes,
           };
-          setUploadNotice('Sent your note and file name (Drive upload is available on the live school server).');
+          notices.push('Sent your note and file name (Drive upload is active on the live school server).');
         } else {
           setFileError(uploaded.error || 'Could not upload your file. Please try again.');
+          setSubmitting(false);
+          return;
+        }
+      }
+
+      // Upload recorded student audio directly to the student's work folder on Google Drive
+      if (voiceBlob) {
+        const ext = extensionForAudioMime(voiceMime);
+        const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const audioFileName = `voice-explanation_${stamp}${ext}`;
+        const audioFile = new File([voiceBlob], audioFileName, { type: voiceMime });
+        const uploadedAudio = await uploadPupilWorkFileToDrive({
+          file: audioFile,
+          studentCode: student.code,
+          className: student.className,
+          lessonId,
+        });
+        if (uploadedAudio.ok) {
+          voiceDriveMeta = {
+            voiceNoteDriveUrl: uploadedAudio.webViewLink,
+            voiceNoteDriveId: uploadedAudio.driveFileId,
+            voiceNoteFileName: uploadedAudio.fileName,
+          };
+          if (uploadedAudio.webViewLink) {
+            setLastUploadedAudioDriveUrl(uploadedAudio.webViewLink);
+          }
+          notices.push(
+            `Recorded audio uploaded to your Google Drive work folder${
+              uploadedAudio.studentFolderName ? ` (${uploadedAudio.studentFolderName})` : ''
+            }.`
+          );
+        } else if (uploadedAudio.localFallback) {
+          notices.push('Audio note attached locally (Google Drive upload is active on the live school server).');
+        } else if (!voiceNoteDataUrl) {
+          setVoiceError(uploadedAudio.error || 'Could not upload your audio recording. Please try again.');
           setSubmitting(false);
           return;
         }
@@ -244,9 +405,15 @@ export function QuickSubmitWorkBar({
         toolName,
         reflection,
         ...(snapshotDataUrl ? { snapshotDataUrl } : {}),
-        ...(voiceNoteDataUrl ? { voiceNoteDataUrl, voiceNoteDurationSec } : {}),
+        ...(voiceNoteDataUrl ? { voiceNoteDataUrl } : {}),
+        ...(voiceBlob ? { voiceNoteDurationSec } : {}),
+        ...voiceDriveMeta,
         ...fileMeta,
       });
+
+      if (notices.length > 0) {
+        setUploadNotice(notices.join(' '));
+      }
       setSubmittedAt(
         new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date())
       );
@@ -309,7 +476,7 @@ export function QuickSubmitWorkBar({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <input
+        <input aria-label="text input"
           type="text"
           value={customNote}
           onChange={(e) => setCustomNote(e.target.value)}
@@ -328,16 +495,26 @@ export function QuickSubmitWorkBar({
           <button
             type="button"
             onClick={() => (recording ? stopVoiceRecording() : void startVoiceRecording())}
-            disabled={submitting}
+            disabled={submitting || requestingMic}
             className={`inline-flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 min-h-[42px] ${
               recording
-                ? 'border-strand-media-deep bg-strand-media-deep text-white animate-pulse'
-                : 'border-strand-systems/30 bg-white text-[#1E3A8A] hover:bg-strand-systems-tint'
+                ? 'border-strand-media-deep bg-strand-media-deep text-white'
+                : 'border-strand-systems/35 bg-white text-strand-systems-deep hover:bg-strand-systems-tint'
             }`}
-            title="Record up to 20 seconds explaining your thinking"
+            title="Allow microphone access, record audio, and upload it to your Google Drive work folder"
           >
-            {recording ? <Square className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-            {recording ? `Stop (${recordSeconds}s / 20s)` : 'Voice Note (20s)'}
+            {requestingMic ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : recording ? (
+              <Square className="h-3.5 w-3.5 fill-current" />
+            ) : (
+              <Mic className="h-3.5 w-3.5" />
+            )}
+            {requestingMic
+              ? 'Allow Mic…'
+              : recording
+                ? `Stop (${recordSeconds}s / ${MAX_VOICE_NOTE_SECONDS}s)`
+                : 'Record Audio'}
           </button>
         )}
         <button
@@ -345,7 +522,7 @@ export function QuickSubmitWorkBar({
           onClick={() => fileInputRef.current?.click()}
           disabled={submitting}
           className="inline-flex items-center justify-center gap-1.5 rounded-xl border-2 border-emerald-300 bg-white px-3 py-2 text-xs font-extrabold text-emerald-900 hover:bg-emerald-50 transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
-          title="Attach Scratch (.sb3), micro:bit (.hex), PDF, photo, or document (max 5 MB)"
+          title="Attach Scratch (.sb3), micro:bit (.hex), audio, PDF, photo, or document (max 5 MB)"
         >
           <Paperclip className="h-3.5 w-3.5" />
           Attach File
@@ -357,15 +534,52 @@ export function QuickSubmitWorkBar({
           className="tap-bouncy inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-programming px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 min-h-[42px]"
         >
           <Send className="h-3.5 w-3.5" />
-          {submitting ? 'Sending...' : 'Send Work (+15 Score)'}
+          {submitting ? 'Uploading…' : 'Send Work (+15 Score)'}
         </button>
       </div>
 
-      {voiceNoteDataUrl && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-strand-systems/25 bg-white px-3 py-2 text-xs font-bold text-[#1E3A8A]">
-          <Mic className="h-3.5 w-3.5 text-strand-systems shrink-0" />
-          <span>Voice Explanation ({voiceNoteDurationSec}s)</span>
-          <audio controls src={voiceNoteDataUrl} className="h-8 max-w-[230px]" />
+      {/* Live Audio Recorder Deck */}
+      {recording && (
+        <div className="rounded-xl border-2 border-strand-media/45 bg-white p-3 space-y-2 shadow-2xs">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-2 font-extrabold text-strand-media-deep">
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-media animate-pulse" />
+              Recording Audio… Will upload to your Google Drive work folder
+            </span>
+            <span className="font-mono font-extrabold text-ink-primary tabular-nums">
+              {String(recordSeconds).padStart(2, '0')}s / {MAX_VOICE_NOTE_SECONDS}s
+            </span>
+          </div>
+          <div className="flex h-9 items-end justify-center gap-1 rounded-lg border border-slate-200 bg-canvas px-3 py-1">
+            {Array.from({ length: METER_BARS }).map((_, idx) => {
+              const centerBoost = 1 - Math.abs(idx - (METER_BARS - 1) / 2) / (METER_BARS / 1.8);
+              const barPct = Math.max(14, Math.min(100, Math.round(audioLevel * 115 * centerBoost + 14)));
+              return (
+                <span
+                  key={idx}
+                  className="w-1.5 rounded-full bg-strand-media transition-all duration-75"
+                  style={{ height: `${barPct}%` }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Recorded Audio Playback Preview */}
+      {voicePreviewUrl && !recording && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-strand-systems/30 bg-white px-3 py-2 text-xs font-bold text-strand-systems-deep">
+          <CloudUpload className="h-4 w-4 text-strand-systems shrink-0" />
+          <span>Audio Ready ({voiceNoteDurationSec}s · uploads to your Google Drive folder on Send)</span>
+          <audio controls src={voicePreviewUrl} className="h-8 max-w-[230px]" />
+          <button
+            type="button"
+            onClick={() => void startVoiceRecording()}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-canvas px-2 py-1 text-xs font-bold text-ink-secondary hover:bg-slate-100"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Re-record
+          </button>
           <button
             type="button"
             onClick={clearVoiceNote}
@@ -378,9 +592,13 @@ export function QuickSubmitWorkBar({
       )}
 
       {voiceError && (
-        <p className="rounded-lg border border-red-200 bg-strand-media-tint px-3 py-1.5 text-xs font-bold text-strand-media-deep">
-          {voiceError}
-        </p>
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-lg border border-red-200 bg-strand-media-tint px-3 py-2 text-xs font-bold text-strand-media-deep"
+        >
+          <MicOff className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>{voiceError}</span>
+        </div>
       )}
 
       {selectedFile && (
@@ -407,9 +625,20 @@ export function QuickSubmitWorkBar({
         </p>
       )}
       {uploadNotice && (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900">
-          {uploadNotice}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-strand-programming/35 bg-white px-3 py-2 text-xs font-bold text-strand-programming-deep">
+          <span>{uploadNotice}</span>
+          {lastUploadedAudioDriveUrl && (
+            <a
+              href={lastUploadedAudioDriveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md border border-strand-systems/30 bg-strand-systems-tint px-2 py-0.5 text-xs font-extrabold text-strand-systems-deep hover:underline"
+            >
+              <ExternalLink className="h-3 w-3" />
+              Open in Drive
+            </a>
+          )}
+        </div>
       )}
     </div>
   );

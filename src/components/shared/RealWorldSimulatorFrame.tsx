@@ -334,7 +334,7 @@ export function RealWorldSimulatorFrame({ unit, children }: RealWorldSimulatorFr
             </span>
           </div>
           <div className="lg:col-span-7 space-y-2">
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#1E3A8A]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-strand-systems-deep">
               <Info className="h-3.5 w-3.5" />
               Labelled Parts &amp; How the Real Thing Works
             </div>

@@ -155,7 +155,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-1 rounded-lg bg-white/92 px-2 py-0.5 text-xs font-extrabold text-ink-primary shadow-xs">
-                <Sparkles className="h-3 w-3 text-strand-data" />
+                <Sparkles className="h-3 w-3 text-strand-data-deep" />
                 {draft.saduBannerSvg ? 'Woven Sadu Banner' : equippedEffects.theme.name}
               </span>
               <span className="relative z-10 rounded-lg bg-black/45 px-2 py-0.5 font-mono text-xs font-bold text-white backdrop-blur-xs">
@@ -247,11 +247,11 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 <div className="text-xs font-semibold text-amber-900">My Pts</div>
               </div>
               <div className="rounded-lg bg-blue-50/80 border border-blue-200/80 py-1.5 px-1">
-                <div className="inline-flex items-center justify-center gap-1 font-mono text-base font-extrabold text-[#0057E7]">
-                  <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
+                <div className="inline-flex items-center justify-center gap-1 font-mono text-base font-extrabold text-strand-systems">
+                  <Trophy className="h-3.5 w-3.5 text-strand-systems" />
                   {db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0}
                 </div>
-                <div className="text-xs font-semibold text-[#1E3A8A]">
+                <div className="text-xs font-semibold text-strand-systems-deep">
                   Class {liveStudent.className}
                 </div>
               </div>
@@ -281,7 +281,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                     </span>
                   )}
                   {draft.aiFactCheckerEarned && (
-                    <span className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
+                    <span className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-xs font-bold text-strand-systems-deep">
                       ★ AI Fact-Checker
                     </span>
                   )}
@@ -332,9 +332,9 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
               (c) => c.className === liveStudent.className
             ).length > 0) && (
               <div className="border-t border-slate-200/80 pt-4 space-y-2">
-                <div className="flex items-center justify-between text-xs font-semibold text-[#0057E7]">
+                <div className="flex items-center justify-between text-xs font-semibold text-strand-systems">
                   <span className="inline-flex items-center gap-1.5">
-                    <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
+                    <Trophy className="h-3.5 w-3.5 text-strand-systems" />
                     Class {liveStudent.className} Team Points
                   </span>
                   <span className="font-mono text-xs font-bold text-slate-600">
@@ -351,7 +351,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                         className="flex items-center justify-between gap-2 rounded-lg border border-blue-200/70 bg-blue-50/50 px-2.5 py-1.5 text-xs"
                       >
                         <p className="font-semibold text-slate-800 truncate">{entry.reason}</p>
-                        <span className="shrink-0 rounded-md bg-[#0057E7] px-2 py-0.5 font-mono text-xs font-extrabold text-white">
+                        <span className="shrink-0 rounded-md bg-strand-systems px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                           +{entry.points}
                         </span>
                       </div>
@@ -442,7 +442,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   Hatch Magical Birds and trade in your Class {liveStudent.className} Market to unlock fancy House-Style themes, shimmering name styles, and 3D buttons!
                 </p>
               </div>
-              <span className="rounded-lg bg-amber-50 border border-strand-data/40 px-2.5 py-1 font-mono text-xs font-extrabold text-[#92400E]">
+              <span className="rounded-lg bg-amber-50 border border-strand-data/40 px-2.5 py-1 font-mono text-xs font-extrabold text-strand-data-deep">
                 {gamification.hatchedBirds.length} Birds · {gamification.tradesCompleted ?? 0} Swaps
               </span>
             </div>
@@ -498,7 +498,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
             {/* 2. Fancy Animated Name Effects */}
             <div className="space-y-2">
               <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-primary">
-                <Sparkles className="h-3.5 w-3.5 text-strand-data" />
+                <Sparkles className="h-3.5 w-3.5 text-strand-data-deep" />
                 Fancy Name Text Effects
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -526,7 +526,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                           {displayLabel}
                         </span>
                         {active ? (
-                          <Check className="h-3.5 w-3.5 text-strand-data shrink-0" />
+                          <Check className="h-3.5 w-3.5 text-strand-data-deep shrink-0" />
                         ) : !unlocked ? (
                           <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                         ) : null}

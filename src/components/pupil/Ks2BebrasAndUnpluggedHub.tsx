@@ -1,6 +1,6 @@
 import { CheckCircle2, Cpu, Layers, Printer, Puzzle, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import {
@@ -25,10 +25,10 @@ const PILLAR_LABELS: Array<{ id: 'all' | CtPillarId; label: string }> = [
 ];
 
 export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubProps) {
-  const db = useAfLDatabase();
+  const bebrasProgress = useAfLSelector((d) => d.settings.schedule.bebrasProgress);
   const savedSolved = useMemo(
-    () => new Set(student ? db.settings.schedule.bebrasProgress?.[student.code]?.solvedPuzzleIds ?? [] : []),
-    [db.settings.schedule.bebrasProgress, student]
+    () => new Set(student ? bebrasProgress?.[student.code]?.solvedPuzzleIds ?? [] : []),
+    [bebrasProgress, student]
   );
 
   const [mode, setMode] = useState<'bebras' | 'unplugged'>('bebras');
