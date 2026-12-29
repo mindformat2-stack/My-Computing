@@ -481,7 +481,7 @@ export function BehaviourAndFeedbackHub() {
                         <button
                           type="button"
                           onClick={() => handleSendSmartReply(msg)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#1E44B3]"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-1.5 text-xs font-bold text-white hover:bg-strand-systems-deep"
                         >
                           <Send className="h-3.5 w-3.5" />
                           Send Custom Reply
@@ -716,7 +716,7 @@ export function BehaviourAndFeedbackHub() {
                             onClick={() =>
                               dataService.markBehaviourParentNotified(rec.id, 'outlook')
                             }
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-2.5 py-1 text-xs font-bold text-white hover:bg-[#1E44B3]"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-2.5 py-1 text-xs font-bold text-white hover:bg-strand-systems-deep"
                           >
                             <Mail className="h-3.5 w-3.5" />
                             Email Parent (Microsoft Outlook)

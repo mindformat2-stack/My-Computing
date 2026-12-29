@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { BugJournalEntry, Lesson, Student } from '../../types/afl';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import {
   buildSpacedRetrievalStarter,
   type StarterWarmupQuestion,
@@ -53,7 +54,20 @@ export function PupilLabStarterAndBugJournal({
       ),
     [db.settings.schedule.bugJournalEntries, student.code]
   );
-  const openBugs = useMemo(() => allMyBugs.filter((b) => !b.fixedAt), [allMyBugs]);
+  const openBugs = useMemo(() => {
+    let lastCorrect: number | undefined;
+    return allMyBugs
+      .filter((b) => !b.fixedAt)
+      .map((b) => {
+        const shuf = shuffleQuestionOptions(b.options, b.correctIndex, lastCorrect);
+        lastCorrect = shuf.correctIndex;
+        return {
+          ...b,
+          options: shuf.options,
+          correctIndex: shuf.correctIndex,
+        };
+      });
+  }, [allMyBugs]);
   const fixedBugsCount = allMyBugs.length - openBugs.length;
 
   const [internalPanel, setInternalPanel] = useState<'starter' | 'bugs' | null>(null);
@@ -252,7 +266,7 @@ export function PupilLabStarterAndBugJournal({
           <div
             className={`flex items-center justify-between gap-2 rounded-2xl border px-3.5 py-2 shadow-2xs ${
               openBugs.length > 0
-                ? 'border-strand-media/40 bg-[#FFF5F2]'
+                ? 'border-strand-media/40 bg-strand-media-tint'
                 : 'border-slate-200 bg-white'
             }`}
           >
@@ -274,7 +288,7 @@ export function PupilLabStarterAndBugJournal({
                   <span
                     className={`rounded-full px-2 py-0.5 font-mono text-xs font-extrabold ${
                       openBugs.length > 0
-                        ? 'bg-strand-media/15 text-[#9A2E1A]'
+                        ? 'bg-strand-media/15 text-strand-media-deep'
                         : 'bg-emerald-100 text-strand-programming-deep'
                     }`}
                   >
@@ -297,7 +311,7 @@ export function PupilLabStarterAndBugJournal({
               onClick={() => setActivePanel(journalOpen ? null : 'bugs')}
               className={`shrink-0 inline-flex min-h-[40px] items-center gap-1 rounded-xl px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                 openBugs.length > 0
-                  ? 'bg-strand-media text-white hover:bg-[#B83921]'
+                  ? 'bg-strand-media text-white hover:bg-strand-media-deep'
                   : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -330,7 +344,7 @@ export function PupilLabStarterAndBugJournal({
                 <span
                   className={`inline-flex items-center gap-1 rounded-xl px-3 py-1 font-mono text-xs font-extrabold ${
                     starterSecondsLeft <= 15
-                      ? 'bg-[#FFE1DA] text-strand-media-deep animate-pulse'
+                      ? 'bg-strand-media-tint text-strand-media-deep animate-pulse'
                       : 'bg-strand-systems-tint text-strand-systems-deep'
                   }`}
                 >

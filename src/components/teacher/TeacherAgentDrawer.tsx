@@ -229,7 +229,7 @@ export function TeacherAgentDrawer({
                     key={q}
                     type="button"
                     onClick={() => handleSend(q)}
-                    className="rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100 transition-colors text-left"
+                    className="rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-blue-100 transition-colors text-left"
                   >
                     {q}
                   </button>
@@ -251,7 +251,7 @@ export function TeacherAgentDrawer({
                     {msg.copyableOutput && (
                       <div className="rounded-xl border border-slate-200 bg-white p-2.5 space-y-2 text-ink-primary">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-extrabold text-xs text-[#1E3A8A]">
+                          <span className="font-extrabold text-xs text-strand-systems-deep">
                             {msg.copyableOutput.title}
                           </span>
                           <button
@@ -276,11 +276,11 @@ export function TeacherAgentDrawer({
                     {msg.proposedAction && (
                       <div className="rounded-xl border-2 border-strand-systems/30 bg-white p-3 space-y-2 text-ink-primary">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 font-extrabold text-[#1E3A8A]">
+                          <span className="inline-flex items-center gap-1 font-extrabold text-strand-systems-deep">
                             <ShieldCheck className="h-3.5 w-3.5 text-strand-systems" />
                             Proposed Task: {msg.proposedAction.title}
                           </span>
-                          <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-xs font-bold text-[#1E3A8A]">
+                          <span className="rounded bg-blue-50 px-1.5 py-0.5 font-mono text-xs font-bold text-strand-systems-deep">
                             {msg.proposedAction.impactLabel}
                           </span>
                         </div>
@@ -387,7 +387,7 @@ export function TeacherAgentDrawer({
                               );
                               setExecutedFixIds((prev) => ({ ...prev, [finding.id]: res.message }));
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                           >
                             <Play className="h-3 w-3" />
                             Run Agent Fix: {finding.proposedFix.title}
@@ -436,7 +436,7 @@ export function TeacherAgentDrawer({
         {/* Chat Input Bar */}
         {subTab === 'chat' && (
           <form onSubmit={handleSubmit} className="border-t border-slate-200 bg-white p-3 flex gap-2">
-            <input
+            <input aria-label="text input"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}

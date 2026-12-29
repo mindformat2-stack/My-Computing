@@ -535,6 +535,8 @@ export function printDigitalComputingPassports(params: {
       students.length === 1
         ? `Digital Computing Passport — ${students[0].displayName}`
         : `Digital Computing Passports (${students.length} pupils)`,
+    subtitle: 'Newton International School West Bay · KS2 Computing Portfolio & Mastery Record',
+    documentType: 'Digital Computing Passport',
     bodyHtml: `<style>${styles}</style>${pagesHtml}`,
     omitDefaultHeader: true,
     strictPrintOnly: true,

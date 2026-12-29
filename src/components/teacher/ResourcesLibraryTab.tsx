@@ -579,7 +579,7 @@ export function ResourcesLibraryTab({
           <div className="space-y-2.5 pt-1">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
+              <input aria-label="search input"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -858,7 +858,7 @@ export function ResourcesLibraryTab({
                   className="rounded-xl border-2 border-slate-200 bg-slate-50 p-4 flex flex-col justify-between gap-3 hover:border-blue-500 hover:bg-strand-systems-tint/40 transition-colors"
                 >
                   <div>
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[#DCE6FF] px-2 py-0.5 text-xs font-bold text-strand-systems-deep">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems-tint px-2 py-0.5 text-xs font-bold text-strand-systems-deep">
                       <Calendar className="h-3 w-3" />
                       {docItem.tag}
                     </span>
@@ -1106,7 +1106,7 @@ export function ResourcesLibraryTab({
               <form onSubmit={handleAddCustomLink} className="space-y-3 text-xs">
                 <label className="block space-y-1">
                   <span className="font-bold text-slate-700">Resource Title</span>
-                  <input
+                  <input aria-label="e.g. Week 2 Scratch Starter Project"
                     type="text"
                     required
                     placeholder="e.g. Week 2 Scratch Starter Project"
@@ -1118,7 +1118,7 @@ export function ResourcesLibraryTab({
 
                 <label className="block space-y-1">
                   <span className="font-bold text-slate-700">Resource URL</span>
-                  <input
+                  <input aria-label="https://docs.google.com/presentation/..."
                     type="text"
                     required
                     placeholder="https://docs.google.com/presentation/..."
@@ -1145,7 +1145,7 @@ export function ResourcesLibraryTab({
                   </label>
                   <label className="space-y-1">
                     <span className="font-bold text-slate-700">Note (Optional)</span>
-                    <input
+                    <input aria-label="Short hint…"
                       type="text"
                       placeholder="Short hint…"
                       value={linkNote}
@@ -1225,7 +1225,7 @@ export function ResourcesLibraryTab({
                           dataService.removeLessonResourceLink(lesson.id, link.id);
                           showToast('Removed custom resource link.');
                         }}
-                        className="rounded-lg p-1.5 text-strand-media hover:bg-[#FFE1DA]"
+                        className="rounded-lg p-1.5 text-strand-media hover:bg-strand-media-tint"
                         title="Remove link"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

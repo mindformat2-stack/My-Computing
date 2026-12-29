@@ -50,6 +50,14 @@ import { YearGroupRagChart } from './YearGroupRagChart';
 import { PrismSelect } from '../shared/PrismSelect';
 import { OfficialGradingSummaryStrip } from './OfficialGradingSummaryStrip';
 import { ReportCommentsAndYearbookPanel } from './ReportCommentsAndYearbookPanel';
+import { computeUnitValueAddedDeltas } from '../../utils/valueAddedProgressEngine';
+import { computeKs2StrandMastery } from '../../utils/strandMasteryEngine';
+import {
+  buildKs2SpiralProgressionMap,
+  KS2_MODERATION_BENCHMARKS,
+  SPIRAL_YEAR_GROUPS,
+} from '../../utils/spiralProgressionEngine';
+import { buildBsoGovernorExecutiveSummary } from '../../utils/bsoExecutiveSummaryEngine';
 
 type ReportViewMode = 'slt' | 'dossier' | 'bulk' | 'unit-term';
 
@@ -418,6 +426,43 @@ export function SltReportsTab() {
     };
   }, [activeStudents, db.units, db.gameScores, db.assessments, db.teacherNotes, db.settings.schedule.termMarkOverrides, selectedYear, selectedTerm]);
 
+  const valueAddedReport = useMemo(
+    () =>
+      computeUnitValueAddedDeltas(db, {
+        yearGroup: selectedYear,
+        term: selectedTerm,
+      }),
+    [db, selectedYear, selectedTerm]
+  );
+
+  const strandMasteryReport = useMemo(
+    () =>
+      computeKs2StrandMastery(db, {
+        yearGroup: selectedYear,
+        term: selectedTerm,
+      }),
+    [db, selectedYear, selectedTerm]
+  );
+
+  const spiralProgressionRows = useMemo(() => buildKs2SpiralProgressionMap(db), [db]);
+
+  const bsoExecutiveSummary = useMemo(
+    () =>
+      buildBsoGovernorExecutiveSummary({
+        schoolName: SCHOOL_INFO.schoolName,
+        scopeLabel: `${selectedYear} · ${selectedTerm}`,
+        dateLabel: formattedDate,
+        totalPupils: sltData.totalPupils,
+        meanMark25: sltData.overallMeanMark25,
+        expectedPlusPct: sltData.expectedPlusPct,
+        greaterDepthPct: sltData.greaterDepthPct,
+        strandMastery: strandMasteryReport,
+        valueAddedAvgDeltaPct: valueAddedReport.avgDeltaPct,
+        valueAddedImprovedPct: valueAddedReport.improvedPct,
+      }),
+    [selectedYear, selectedTerm, formattedDate, sltData, strandMasteryReport, valueAddedReport]
+  );
+
   // ============================================================================
   // MODE B: INDIVIDUAL PUPIL PROGRESS DOSSIER CALCULATIONS
   // ============================================================================
@@ -707,8 +752,25 @@ export function SltReportsTab() {
           </button>
           <button
             type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(bsoExecutiveSummary);
+                flashAdminNotice(
+                  `Copied BSO / Governor Executive Summary (${selectedYear} · ${selectedTerm}) to clipboard.`
+                );
+              } catch {
+                flashAdminNotice('Executive Summary generated — clipboard access blocked by browser.');
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-strand-systems/35 bg-strand-systems-tint px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-blue-100 transition-colors whitespace-nowrap"
+          >
+            <Copy className="h-3.5 w-3.5" />
+            Copy BSO / Governor Summary
+          </button>
+          <button
+            type="button"
             onClick={() => setShowDigestModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-blue-100 transition-colors whitespace-nowrap"
           >
             <Mail className="h-3.5 w-3.5" />
             Friday Parent Digest
@@ -741,7 +803,7 @@ export function SltReportsTab() {
                 termLabel: selectedTerm === 'All Terms' ? '2026–2027' : `${selectedTerm} · 2026–2027`,
               });
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-strand-systems-tint px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-strand-systems-tint px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint transition-colors whitespace-nowrap"
           >
             <BookOpen className="h-3.5 w-3.5" />
             {mode === 'dossier' && selectedPupil
@@ -863,6 +925,399 @@ export function SltReportsTab() {
             db={db}
             yearFilter={selectedYear === 'All KS2' ? 'All' : selectedYear}
           />
+
+          {/* Value-Added Progress Delta: Lesson 1 Pre-Baseline -> Post-Unit Mastery */}
+          <section className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  Value-Added Progress Delta (Pre-Unit Baseline → Post-Unit Mastery)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Paired comparison of Lesson 1 Start-of-Unit Baseline Checks against End-of-Unit Mastery Scores for BSO/Ofsted impact evidence.
+                </p>
+              </div>
+              {valueAddedReport.avgDeltaPct !== null && (
+                <div className="flex flex-wrap items-center gap-3 tabular-nums text-xs">
+                  <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700">
+                    Pre Avg: <strong className="font-mono text-slate-900">{valueAddedReport.avgPrePct}%</strong>
+                  </span>
+                  <span className="rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 font-semibold text-strand-systems-deep">
+                    Post Avg: <strong className="font-mono">{valueAddedReport.avgPostPct}%</strong>
+                  </span>
+                  <span
+                    className={`rounded-lg border px-2.5 py-1 font-extrabold font-mono ${
+                      valueAddedReport.avgDeltaPct > 0
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                        : valueAddedReport.avgDeltaPct < 0
+                          ? 'border-red-300 bg-strand-media-tint text-strand-media-deep'
+                          : 'border-slate-300 bg-white text-slate-700'
+                    }`}
+                  >
+                    Net Gain: {valueAddedReport.avgDeltaPct > 0 ? '+' : ''}
+                    {valueAddedReport.avgDeltaPct}% ({valueAddedReport.improvedPct}% improved)
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {valueAddedReport.units.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-slate-300 bg-white p-4 text-xs text-slate-600 leading-relaxed">
+                No paired Pre-Baseline + Post-Unit records match this filter yet. As pupils complete their 3-minute{' '}
+                <strong>Lesson 1 Start-of-Unit Baseline Check</strong> and finish their unit mastery checks, whole-school value-added progress deltas populate here automatically.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {valueAddedReport.units.slice(0, 8).map((row) => (
+                  <div
+                    key={row.unitId}
+                    className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 truncate">
+                          {row.yearGroup} · {row.unitTitle}
+                        </div>
+                        <div className="text-xs text-slate-500">
+                          {row.term} · {row.matchedCount}{' '}
+                          {row.matchedCount === 1 ? 'paired pupil' : 'paired pupils'} · {row.improvedPct}% improved
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-md border px-2 py-0.5 font-mono text-xs font-extrabold ${
+                          row.avgDeltaPct > 0
+                            ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
+                            : row.avgDeltaPct < 0
+                              ? 'border-red-300 bg-strand-media-tint text-strand-media-deep'
+                              : 'border-slate-300 bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {row.avgDeltaPct > 0 ? `+${row.avgDeltaPct}%` : `${row.avgDeltaPct}%`}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5 tabular-nums">
+                      <div className="flex items-center gap-2">
+                        <span className="w-16 shrink-0 font-semibold text-slate-600">Pre-Test</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-slate-400"
+                            style={{ width: `${row.avgPrePct}%` }}
+                          />
+                        </div>
+                        <span className="w-10 text-right font-mono font-bold text-slate-700">
+                          {row.avgPrePct}%
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-16 shrink-0 font-semibold text-strand-systems-deep">Post-Unit</span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
+                          <div
+                            className="h-full rounded-full bg-strand-programming"
+                            style={{ width: `${row.avgPostPct}%` }}
+                          />
+                        </div>
+                        <span className="w-10 text-right font-mono font-extrabold text-strand-programming-deep">
+                          {row.avgPostPct}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* KS2 4-Strand Mastery Radar & Curriculum Balance Profile */}
+          <section
+            aria-label="KS2 Strand Mastery Radar"
+            className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-bold text-slate-900">
+                  KS2 4-Strand Mastery Radar (DfE &amp; NCCE Curriculum Profile)
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Compares mean quiz attainment and secure Green RAG rates across all four Computing strands for {selectedYear} ({selectedTerm}).
+                </p>
+              </div>
+              {strandMasteryReport.hasEvidence && (
+                <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                  <span className="rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 font-bold text-strand-systems-deep">
+                    Composite Mastery: <strong className="font-mono">{strandMasteryReport.overallMasteryPct}%</strong>
+                  </span>
+                  {strandMasteryReport.strongestStrand && (
+                    <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-900">
+                      Strongest: {strandMasteryReport.strongestStrand.shortLabel}
+                    </span>
+                  )}
+                  {strandMasteryReport.focusStrand &&
+                    strandMasteryReport.focusStrand.strand !==
+                      strandMasteryReport.strongestStrand?.strand && (
+                      <span className="rounded-lg border border-amber-200 bg-strand-data-tint px-2.5 py-1 font-bold text-strand-data-deep">
+                        Focus Priority: {strandMasteryReport.focusStrand.shortLabel}
+                      </span>
+                    )}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+              {/* Zero-dependency, print-ready 4-axis SVG Radar */}
+              <div className="lg:col-span-5 flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-canvas/70 p-3">
+                {(() => {
+                  const cx = 140;
+                  const cy = 120;
+                  const maxR = 76;
+                  const angles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+                  const pt = (idx: number, pct: number) => {
+                    const r = (Math.max(0, Math.min(100, pct)) / 100) * maxR;
+                    return `${(cx + r * Math.cos(angles[idx])).toFixed(1)},${(cy + r * Math.sin(angles[idx])).toFixed(1)}`;
+                  };
+                  const quizPoints = strandMasteryReport.strands
+                    .map((s, idx) => pt(idx, s.avgQuizPct ?? 0))
+                    .join(' ');
+                  const greenPoints = strandMasteryReport.strands
+                    .map((s, idx) => pt(idx, s.greenRatePct ?? 0))
+                    .join(' ');
+                  const labelPos = [
+                    { x: cx, y: cy - maxR - 14, anchor: 'middle' as const },
+                    { x: cx + maxR + 10, y: cy + 4, anchor: 'start' as const },
+                    { x: cx, y: cy + maxR + 20, anchor: 'middle' as const },
+                    { x: cx - maxR - 10, y: cy + 4, anchor: 'end' as const },
+                  ];
+                  return (
+                    <svg
+                      viewBox="0 0 280 240"
+                      className="w-full max-w-[300px] h-auto"
+                      role="img"
+                      aria-label={`KS2 4-Strand Mastery Radar showing ${strandMasteryReport.strands
+                        .map((s) => `${s.shortLabel} ${s.masteryIndexPct}%`)
+                        .join(', ')}`}
+                    >
+                      {[25, 50, 75, 100].map((ring) => (
+                        <polygon
+                          key={ring}
+                          points={[0, 1, 2, 3].map((i) => pt(i, ring)).join(' ')}
+                          fill="none"
+                          stroke="#CBD5E1"
+                          strokeWidth={ring === 100 ? 1.4 : 0.9}
+                          strokeDasharray={ring === 100 ? undefined : '3 3'}
+                        />
+                      ))}
+                      {[0, 1, 2, 3].map((i) => (
+                        <line
+                          key={i}
+                          x1={cx}
+                          y1={cy}
+                          x2={cx + maxR * Math.cos(angles[i])}
+                          y2={cy + maxR * Math.sin(angles[i])}
+                          stroke="#CBD5E1"
+                          strokeWidth="1"
+                        />
+                      ))}
+                      {strandMasteryReport.hasEvidence && (
+                        <>
+                          <polygon
+                            points={greenPoints}
+                            fill="rgba(15, 139, 109, 0.16)"
+                            stroke="#0F8B6D"
+                            strokeWidth="2"
+                            strokeDasharray="4 2"
+                          />
+                          <polygon
+                            points={quizPoints}
+                            fill="rgba(37, 84, 212, 0.20)"
+                            stroke="#2554D4"
+                            strokeWidth="2.2"
+                          />
+                        </>
+                      )}
+                      {strandMasteryReport.strands.map((s, idx) => (
+                        <text
+                          key={s.strand}
+                          x={labelPos[idx].x}
+                          y={labelPos[idx].y}
+                          textAnchor={labelPos[idx].anchor}
+                          fontSize="10.5"
+                          fontWeight="700"
+                          fill="#1E293B"
+                        >
+                          {s.shortLabel}
+                        </text>
+                      ))}
+                    </svg>
+                  );
+                })()}
+                <div className="mt-1 flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-slate-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-strand-systems" />
+                    Quiz Mean %
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-strand-programming" />
+                    Green RAG %
+                  </span>
+                </div>
+              </div>
+
+              {/* 4-Strand Tabular Breakdown */}
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {strandMasteryReport.strands.map((row) => (
+                  <div
+                    key={row.strand}
+                    className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: row.colorHex }}
+                          />
+                          <span className="truncate">{row.strand}</span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          {row.unitCount} units · {row.lessonCount} lessons
+                        </p>
+                      </div>
+                      <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-xs font-extrabold text-slate-900 tabular-nums shrink-0">
+                        {row.masteryIndexPct}%
+                      </span>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${row.masteryIndexPct}%`,
+                          backgroundColor: row.colorHex,
+                        }}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 tabular-nums">
+                      <span>
+                        Quiz: <strong className="font-mono text-slate-900">{row.avgQuizPct !== null ? `${row.avgQuizPct}%` : '—'}</strong> ({row.quizSubmissions})
+                      </span>
+                      <span>
+                        Green RAG: <strong className="font-mono text-slate-900">{row.greenRatePct !== null ? `${row.greenRatePct}%` : '—'}</strong> ({row.assessedRecords})
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Termly Cross-Year Spiral Progression Map (Y3 -> Y6) */}
+          <section
+            aria-label="KS2 Cross-Year Spiral Progression Map"
+            className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5"
+          >
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900">
+                KS2 Cross-Year Spiral Progression Map (Year 3 → Year 6)
+              </h2>
+              <p className="text-xs text-slate-600">
+                Inspect how each National Curriculum Computing strand spirals from Year 3 foundations to Year 6 mastery alongside live cohort quiz means.
+              </p>
+            </div>
+
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-100/80 font-bold text-slate-700">
+                    <th className="px-3.5 py-2.5 w-52">Strand &amp; Spiral Thread</th>
+                    {SPIRAL_YEAR_GROUPS.map((yg) => (
+                      <th key={yg} className="px-3 py-2.5">
+                        {yg}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 align-top">
+                  {spiralProgressionRows.map((row) => (
+                    <tr key={row.strand} className="hover:bg-slate-50/50">
+                      <td className="px-3.5 py-3">
+                        <div className="font-extrabold text-slate-900">{row.strand}</div>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                          {row.spiralNarrative}
+                        </p>
+                      </td>
+                      {SPIRAL_YEAR_GROUPS.map((yg) => {
+                        const cell = row.cells[yg];
+                        return (
+                          <td key={yg} className="px-3 py-3 space-y-1.5">
+                            {cell.units.map((u) => (
+                              <div
+                                key={u.id}
+                                className="rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1.5"
+                              >
+                                <div className="font-bold text-slate-900 leading-snug">{u.title}</div>
+                                <div className="text-xs font-semibold text-slate-500">
+                                  {u.term}
+                                  {u.topKeywords.length > 0 ? ` · ${u.topKeywords.join(', ')}` : ''}
+                                </div>
+                              </div>
+                            ))}
+                            <div className="font-mono text-xs font-bold text-strand-systems-deep tabular-nums">
+                              {cell.avgQuizPct !== null
+                                ? `Cohort Mean: ${cell.avgQuizPct}% (${cell.assessedPupils} pupils)`
+                                : 'No cohort evidence yet'}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* KS2 Teacher Moderation Exemplar Benchmarks */}
+          <section
+            aria-label="KS2 Teacher Moderation Exemplar Benchmarks"
+            className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5"
+          >
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900">
+                KS2 Teacher Moderation Exemplar Benchmarks (WT / EXS / GDS)
+              </h2>
+              <p className="text-xs text-slate-600">
+                Standardised cross-class moderation criteria anchoring Working Towards, Expected, and Greater Depth judgements per strand.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {KS2_MODERATION_BENCHMARKS.map((bm) => (
+                <article
+                  key={bm.strand}
+                  className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2 text-xs"
+                >
+                  <h3 className="font-display text-sm font-extrabold text-slate-900">
+                    {bm.strand}
+                  </h3>
+                  <div className="space-y-1.5 leading-relaxed">
+                    <p>
+                      <span className="font-extrabold text-strand-data-deep">Working Towards: </span>
+                      <span className="text-slate-700">{bm.workingTowards}</span>
+                    </p>
+                    <p>
+                      <span className="font-extrabold text-strand-systems-deep">Expected: </span>
+                      <span className="text-slate-700">{bm.expected}</span>
+                    </p>
+                    <p>
+                      <span className="font-extrabold text-strand-programming-deep">Greater Depth: </span>
+                      <span className="text-slate-700">{bm.greaterDepth}</span>
+                    </p>
+                    <p className="rounded-lg border border-slate-200 bg-canvas px-2.5 py-1.5 text-slate-600">
+                      <strong className="text-slate-800">Moderation Evidence:</strong> {bm.evidenceExamples}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
 
           {/* Cohort Attainment & Term 1 -> Term 2 Progression Table */}
           <section className="space-y-3">
@@ -1390,7 +1845,7 @@ export function SltReportsTab() {
               </label>
 
               <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 text-xs">
-                <div className="font-bold text-[#1E3A8A]">Subject Line:</div>
+                <div className="font-bold text-strand-systems-deep">Subject Line:</div>
                 <div className="mt-0.5 font-semibold text-slate-900">{fridayDigest.subject}</div>
               </div>
 

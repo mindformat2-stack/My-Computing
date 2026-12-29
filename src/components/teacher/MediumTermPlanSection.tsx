@@ -258,10 +258,10 @@ export function MediumTermPlanSection({
               <button
                 type="button"
                 onClick={handlePrintAllTermMtps}
-                className="studio-btn-secondary text-xs px-3 py-2"
+                className="studio-btn-secondary studio-btn-sm text-xs"
               >
-                <Layers className="h-3.5 w-3.5" />
-                Print All {selectedTerm} MTPs
+                <Layers className="h-3.5 w-3.5 shrink-0" />
+                <span>Print All {selectedTerm} MTPs</span>
               </button>
             )}
 
@@ -272,7 +272,7 @@ export function MediumTermPlanSection({
               savedBy={teacherProfile.displayName}
               fileName={`NIS_MTP_${activeUnit.yearGroup.replace(/\s+/g, '')}_${activeUnit.term.replace(/\s+/g, '')}_${activeUnit.title.replace(/[^A-Za-z0-9_-]+/g, '_').slice(0, 40)}.html`}
               getContent={() =>
-                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><title>Medium Term Plan — ${activeUnit.title}</title><style>${buildHouseStylePrintCss({ landscape: true })}</style></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;"><div class="print-container">${buildMediumTermPlanPrintHtml(mtp, teacherProfile.displayName)}</div></body></html>`
+                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><meta name="color-scheme" content="only light" /><title>Medium Term Plan — ${activeUnit.title}</title><style>@page{size:A4 landscape;margin:10mm;}${buildHouseStylePrintCss()}</style></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildMediumTermPlanPrintHtml(mtp, teacherProfile.displayName)}</body></html>`
               }
             />
           </div>
@@ -538,7 +538,7 @@ export function MediumTermPlanSection({
                               lesson.id
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF] whitespace-nowrap"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint whitespace-nowrap"
                         >
                           Open STP
                           <ArrowRight className="h-3 w-3" />
@@ -731,7 +731,7 @@ export function MediumTermPlanSection({
                         }
                         flashNotice(`Removed "${item.title}".`);
                       }}
-                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-[#FFE1DA]"
+                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-strand-media-tint"
                       title="Remove resource"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

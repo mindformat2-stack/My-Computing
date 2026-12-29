@@ -71,7 +71,7 @@ export function ExamGeneratorTab({
   const [unitId, setUnitId] = useState<string>(yearUnits[0]?.id ?? '');
   const effectiveUnitId = yearUnits.some((u) => u.id === unitId) ? unitId : yearUnits[0]?.id ?? '';
 
-  const [examType, setExamType] = useState<'theoretical' | 'practical' | 'combined'>('combined');
+  const [examType, setExamType] = useState<'theoretical' | 'practical' | 'combined'>('practical');
   const [tier, setTier] = useState<'foundation' | 'core' | 'stretch' | 'mixed'>('core');
   const [durationMinutes, setDurationMinutes] = useState<number>(45);
   const [questionTypes, setQuestionTypes] = useState<ExamQuestionTypesSelection>(
@@ -195,7 +195,7 @@ export function ExamGeneratorTab({
           <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-extrabold text-[#1E3A8A]">1. Whole-School Exam Paper Template</p>
+                <p className="font-extrabold text-strand-systems-deep">1. Whole-School Exam Paper Template</p>
                 <p className="text-xs text-slate-600">
                   Active:{' '}
                   <span className="font-bold text-slate-900">
@@ -311,15 +311,15 @@ export function ExamGeneratorTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
               <FileCheck2 className="h-3.5 w-3.5" />
-              Standalone Practical &amp; Theoretical Exam Builder
+              Practical Lab Rubrics &amp; Optional Formative Revision Papers
             </span>
             <h2 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
-              Generate Practical &amp; Theoretical KS2 Computing Exams
+              KS2 Practical Lab Assessments &amp; Knowledge Checks
             </h2>
             <p className="text-xs text-slate-600">
-              Build curriculum-aligned theoretical papers, timed practical lab exams, and confidential mark schemes — saved to Google Drive &amp; downloadable as PDF or Word. (Term Markbook remains 100% practical /25.)
+              Official NIS West Bay Term Markbook is 100% Continuous Practical Assessment (/25). Generate timed practical lab rubrics by default, or optional non-weighted formative knowledge checks &amp; revision papers — saved to Google Drive as PDF or Word.
             </p>
           </div>
         </div>
@@ -389,14 +389,14 @@ export function ExamGeneratorTab({
 
           {scope === 'year' && (
             <div className="lg:col-span-2 flex items-end">
-              <div className="w-full rounded-xl border border-blue-200 bg-blue-50/50 px-3 py-2 text-xs font-bold text-[#1E3A8A]">
+              <div className="w-full rounded-xl border border-blue-200 bg-blue-50/50 px-3 py-2 text-xs font-bold text-strand-systems-deep">
                 Samples across all 6 {yearGroup} Computing units
               </div>
             </div>
           )}
 
           <div>
-            <label className="block font-bold text-slate-700 mb-1">Exam Type</label>
+            <label className="block font-bold text-slate-700 mb-1">Assessment Mode</label>
             <PrismSelect
               value={examType}
               onChange={(e) =>
@@ -404,9 +404,9 @@ export function ExamGeneratorTab({
               }
               className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
             >
-              <option value="combined">Combined (Theory + Practical)</option>
-              <option value="theoretical">Theoretical Only</option>
-              <option value="practical">Practical Lab Only</option>
+              <option value="practical">Practical Lab Rubric (Official /25 Policy)</option>
+              <option value="combined">Combined Revision (Practical + Optional Knowledge Check)</option>
+              <option value="theoretical">Formative Knowledge Check Only (Non-Weighted)</option>
             </PrismSelect>
           </div>
 
@@ -425,7 +425,7 @@ export function ExamGeneratorTab({
                 <option value="stretch">Greater Depth</option>
                 <option value="mixed">Mixed</option>
               </PrismSelect>
-              <input
+              <input aria-label="number input"
                 type="number"
                 min={15}
                 max={90}
@@ -619,7 +619,7 @@ export function ExamGeneratorTab({
               <button
                 type="button"
                 onClick={() => handleDownloadWord(previewMode)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-blue-100"
               >
                 <Download className="h-3.5 w-3.5" />
                 Word (.doc)
@@ -683,7 +683,7 @@ export function ExamGeneratorTab({
               <>
                 {activeExam.theoreticalQuestions.length > 0 && (
                   <div className="space-y-2.5">
-                    <h4 className="font-display text-sm font-extrabold text-[#1E3A8A]">
+                    <h4 className="font-display text-sm font-extrabold text-strand-systems-deep">
                       Section A: Theoretical Knowledge ({activeExam.theoreticalQuestions.reduce((s, q) => s + q.marks, 0)} Marks)
                     </h4>
                     {activeExam.theoreticalQuestions.map((q, idx) => (
@@ -770,7 +770,7 @@ export function ExamGeneratorTab({
                             {r.criterion} (/{r.maxMarks})
                           </div>
                           <div className="text-xs text-amber-900">{r.emerging}</div>
-                          <div className="text-xs text-[#1E3A8A]">{r.expected}</div>
+                          <div className="text-xs text-strand-systems-deep">{r.expected}</div>
                           <div className="text-xs text-emerald-900">{r.greaterDepth}</div>
                         </div>
                       ))}
@@ -809,7 +809,7 @@ export function ExamGeneratorTab({
                   <button
                     type="button"
                     onClick={() => setActiveExam(ex)}
-                    className="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#1E3A8A]"
+                    className="rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs font-bold text-strand-systems-deep"
                   >
                     Open
                   </button>

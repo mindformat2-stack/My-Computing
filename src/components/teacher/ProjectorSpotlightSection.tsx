@@ -770,7 +770,7 @@ export function ProjectorSpotlightSection({
                 </h3>
               </div>
               <div className="flex items-center gap-2">
-                <span className="rounded-lg bg-[#DCE6FF] px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep">
+                <span className="rounded-lg bg-strand-systems-tint px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep">
                   {activeCustomQuestion ? 'Teacher Question' : currentQuestion.category}
                 </span>
                 {!activeCustomQuestion && (
@@ -820,7 +820,7 @@ export function ProjectorSpotlightSection({
             {/* Optional Custom Teacher Question Input */}
             {showCustomInput && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-white p-3">
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={customDraft}
                   onChange={(e) => setCustomDraft(e.target.value)}

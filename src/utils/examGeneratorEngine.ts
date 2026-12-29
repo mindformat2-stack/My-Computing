@@ -104,42 +104,118 @@ export interface GenerateExamParams {
   createdBy: string;
 }
 
-const ESAFETY_SCENARIOS_BY_YEAR: Record<
-  YearGroup,
-  { prompt: string; modelAnswer: string; variants: string[]; misconception: string }
-> = {
-  'Year 3': {
-    prompt:
-      'E-Safety Scenario: While working on a Computing activity at home, a pop-up asks for your full name, school name, and home address to win a free tablet. State TWO safe actions you must take immediately.',
-    modelAnswer:
-      '1 mark: Do NOT type or share any personal information and close the pop-up. 1 mark: Tell a trusted adult (parent, carer, or teacher) straight away.',
-    variants: ['Close the window/tab', 'Keep personal info private', 'Report to parent/teacher'],
-    misconception: 'Pupils may think typing just a first name or school name is harmless.',
-  },
-  'Year 4': {
-    prompt:
-      'Digital Citizenship Scenario: A classmate copies an image from the internet for their Computing project without checking if it is free to reuse. Explain ONE copyright rule they should follow and ONE way to credit the creator.',
-    modelAnswer:
-      '1 mark: Only use copyright-free / Creative Commons images or obtain permission. 1 mark: Write an attribution/credit naming the creator or website source.',
-    variants: ['Use Creative Commons / royalty-free media', 'Ask permission', 'Add source link/creator name'],
-    misconception: 'Pupils often believe anything found on Google Images is automatically free to reuse.',
-  },
-  'Year 5': {
-    prompt:
-      'Online Safety Scenario: You receive an email claiming your school account will be locked unless you click a shortened link and enter your password. Explain TWO clues that show this could be a phishing scam and what you should do.',
-    modelAnswer:
-      '1 mark: Urgent threat language + suspicious/shortened link asking for a password. 1 mark: Do not click or reply — report it to a trusted adult or IT teacher.',
-    variants: ['Urgency/fear tactic', 'Unknown sender or HTTP/short link', 'Never share password; report to adult'],
-    misconception: 'Pupils may check only the logo in the email rather than the link URL and sender address.',
-  },
-  'Year 6': {
-    prompt:
-      'Cybersecurity & AI Literacy Scenario: A webpage you are researching uses http:// (not https://) and shows a surprising science claim with no author or date. Explain TWO checks you should carry out before using or trusting this site.',
-    modelAnswer:
-      '1 mark: Check connection security (avoid entering data on unencrypted HTTP sites). 1 mark: Verify the claim across two reliable sources and check author/date/bias.',
-    variants: ['HTTPS padlock/encryption check', 'Cross-check with BBC Bitesize or trusted encyclopaedia', 'Check author credentials & date'],
-    misconception: 'Pupils sometimes assume HTTPS guarantees the information itself is factually true rather than just encrypted in transit.',
-  },
+interface EsafetyScenarioItem {
+  prompt: string;
+  modelAnswer: string;
+  variants: string[];
+  misconception: string;
+}
+
+const ESAFETY_SCENARIOS_BY_YEAR: Record<YearGroup, [EsafetyScenarioItem, EsafetyScenarioItem, EsafetyScenarioItem]> = {
+  'Year 3': [
+    {
+      prompt:
+        'E-Safety Scenario (Term 1 · Privacy): While working on a Computing activity at home, a pop-up asks for your full name, school name, and home address to win a free tablet. State TWO safe actions you must take immediately.',
+      modelAnswer:
+        '1 mark: Do NOT type or share any personal information and close the pop-up. 1 mark: Tell a trusted adult (parent, carer, or teacher) straight away.',
+      variants: ['Close the window/tab', 'Keep personal info private', 'Report to parent/teacher'],
+      misconception: 'Pupils may think typing just a first name or school name is harmless.',
+    },
+    {
+      prompt:
+        'E-Safety Scenario (Term 2 · Online Kindness): In a class game chat, someone sends an unkind message teasing a pupil’s avatar. State TWO kind, responsible steps you should take.',
+      modelAnswer:
+        '1 mark: Do not reply with unkind words or join in. 1 mark: Support your classmate kindly and tell a trusted adult or teacher.',
+      variants: ['Do not retaliate', 'Support friend kindly', 'Tell a trusted adult / report'],
+      misconception: 'Pupils sometimes think replying angrily back solves online unkindness.',
+    },
+    {
+      prompt:
+        'E-Safety Scenario (Term 3 · Healthy Tech Balance): A friend says they stayed up past midnight playing tablet games and now feel too tired for school. Give TWO healthy screen-time habits they should follow.',
+      modelAnswer:
+        '1 mark: Switch off screens at least 30–60 minutes before bedtime and keep tablets out of the bedroom. 1 mark: Balance screen time with outdoor play, sleep, and family time.',
+      variants: ['Screen-free bedtime routine', 'Take regular eye/movement breaks', 'Balance digital and offline play'],
+      misconception: 'Pupils may think bright screens help them relax right before sleep.',
+    },
+  ],
+  'Year 4': [
+    {
+      prompt:
+        'Digital Citizenship Scenario (Term 1 · Reliability): A classmate finds a website claiming "camels can fly across Doha at night" and wants to put it in their Science poster. State TWO checks to test whether the webpage is reliable.',
+      modelAnswer:
+        '1 mark: Check who wrote/published the site (trusted author/organisation vs unknown blog). 1 mark: Cross-check the claim on at least one other reliable encyclopaedia or educational site.',
+      variants: ['Check author/URL credibility', 'Verify on a second trusted source', 'Check publication date'],
+      misconception: 'Pupils often think anything published neatly on a website must be factual.',
+    },
+    {
+      prompt:
+        'Digital Citizenship Scenario (Term 2 · Copyright): A classmate copies an image from the internet for their Computing project without checking if it is free to reuse. Explain ONE copyright rule they should follow and ONE way to credit the creator.',
+      modelAnswer:
+        '1 mark: Only use copyright-free / Creative Commons images or obtain permission. 1 mark: Write an attribution/credit naming the creator or website source.',
+      variants: ['Use Creative Commons / royalty-free media', 'Ask permission', 'Add source link/creator name'],
+      misconception: 'Pupils often believe anything found on Google Images is automatically free to reuse.',
+    },
+    {
+      prompt:
+        'Digital Citizenship Scenario (Term 3 · Edited Photos): You see an advert online showing a snack that looks twice as big and bright as the real snack in shops. Explain ONE tool used to alter photos and WHY we should think critically about online images.',
+      modelAnswer:
+        '1 mark: Tools such as recolouring, cloning, cropping, or compositing can change photos. 1 mark: Advertisers alter images to persuade viewers, so online photos do not always reflect reality.',
+      variants: ['Crop/recolour/retouch/clone', 'Photos can be staged or edited to persuade', 'Do not compare real life to edited media'],
+      misconception: 'Pupils may assume photographs always show unedited real-world truth.',
+    },
+  ],
+  'Year 5': [
+    {
+      prompt:
+        'Online Safety Scenario (Term 1 · Search & Ads): When researching desert habitats, the very first search result says "Sponsored" and tries to sell safari tickets instead of giving facts. Explain WHY it appears at the top and ONE way to find a better source.',
+      modelAnswer:
+        '1 mark: Sponsored results are paid advertisements, not ranked highest for accuracy. 1 mark: Scroll past ads to organic educational/museum sites and use specific keywords.',
+      variants: ['Paid advert slot', 'Scroll to organic trusted domain (.edu/.org/BBC)', 'Refine search keywords'],
+      misconception: 'Pupils frequently assume result #1 is chosen by teachers or is automatically the most accurate.',
+    },
+    {
+      prompt:
+        'Online Safety Scenario (Term 2 · Phishing): You receive an email claiming your school account will be locked unless you click a shortened link and enter your password. Explain TWO clues that show this could be a phishing scam and what you should do.',
+      modelAnswer:
+        '1 mark: Urgent threat language + suspicious/shortened link asking for a password. 1 mark: Do not click or reply — report it to a trusted adult or IT teacher.',
+      variants: ['Urgency/fear tactic', 'Unknown sender or HTTP/short link', 'Never share password; report to adult'],
+      misconception: 'Pupils may check only the logo in the email rather than the link URL and sender address.',
+    },
+    {
+      prompt:
+        'Online Safety Scenario (Term 3 · Consent & Video): Before filming a group documentary in the playground, one pupil asks not to appear on camera. Explain ONE privacy rule you must respect and ONE practical filming solution.',
+      modelAnswer:
+        '1 mark: Always ask for and respect consent—never film or upload anyone who says no. 1 mark: Give them a key behind-the-camera role (director, narrator, storyboarder, or editor).',
+      variants: ['Respect permission/consent', 'Offer off-camera production role', 'Blur or frame away from non-consenting peers'],
+      misconception: 'Pupils may think public school areas do not require classmate consent before filming.',
+    },
+  ],
+  'Year 6': [
+    {
+      prompt:
+        'Cybersecurity & Cloud Scenario (Term 1 · Digital Footprint): Your team shares a cloud slides document for a Year 6 project. Explain ONE safe permission setting to choose and ONE reason why your digital footprint matters.',
+      modelAnswer:
+        '1 mark: Share only with named classmates/teacher (never "Anyone on the internet can edit") and omit personal contact details. 1 mark: Online posts and files can be copied permanently and shape your future reputation.',
+      variants: ['Restrict edit access to group/school', 'Avoid public personal data', 'Digital footprint can be permanent'],
+      misconception: 'Pupils may think deleting a file immediately erases copies others already viewed or downloaded.',
+    },
+    {
+      prompt:
+        'Cybersecurity & AI Literacy Scenario (Term 2 · Verification): A webpage you are researching uses http:// (not https://) and shows a surprising science claim with no author or date. Explain TWO checks you should carry out before using or trusting this site.',
+      modelAnswer:
+        '1 mark: Check connection security (avoid entering data on unencrypted HTTP sites). 1 mark: Verify the claim across two reliable sources and check author/date/bias.',
+      variants: ['HTTPS padlock/encryption check', 'Cross-check with BBC Bitesize or trusted encyclopaedia', 'Check author credentials & date'],
+      misconception: 'Pupils sometimes assume HTTPS guarantees the information itself is factually true rather than just encrypted in transit.',
+    },
+    {
+      prompt:
+        'Cybersecurity & Passwords Scenario (Term 3 · Strong Authentication): A pupil uses "football123" for their school email, coding site, and game account. Identify TWO security risks with this habit and ONE way to fix it.',
+      modelAnswer:
+        '1 mark: Short dictionary words/numbers are easy to guess, and reusing one password puts every account at risk if one leaks. 1 mark: Use unique passphrases (3 random words + symbols/numbers) and never share them.',
+      variants: ['Dictionary/common password risk', 'Password reuse across sites', 'Unique 3-random-word passphrase'],
+      misconception: 'Pupils often think adding "123" to a common word makes a password strong.',
+    },
+  ],
 };
 
 function buildPracticalBriefForUnits(
@@ -462,9 +538,10 @@ export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
       }
     }
 
-    // 7. E-Safety & Digital Citizenship Scenario
+    // 7. E-Safety & Digital Citizenship Scenario (term-distinct per year group)
     if (qTypes.scenario) {
-      const sc = ESAFETY_SCENARIOS_BY_YEAR[yearGroup];
+      const termIdx = term === 'Term 1' ? 0 : term === 'Term 2' ? 1 : term === 'Term 3' ? 2 : 0;
+      const sc = ESAFETY_SCENARIOS_BY_YEAR[yearGroup][termIdx] ?? ESAFETY_SCENARIOS_BY_YEAR[yearGroup][0];
       theoreticalQuestions.push({
         id: `ex_esafety_${Date.now()}_${theoreticalQuestions.length}`,
         section: 'scenario',
@@ -761,7 +838,7 @@ export function wrapAsWordDoc(title: string, innerHtml: string): string {
       });
   const wrappedFooter = hasFooter ? '' : buildHouseStyleFooterHtml();
   return `<!DOCTYPE html>
-<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="en">
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" lang="en" style="color-scheme:only light;background:#ffffff;color:#0f172a;">
 <head>
 <meta charset="utf-8" />
 <title>${escapePrintHtml(title)}</title>

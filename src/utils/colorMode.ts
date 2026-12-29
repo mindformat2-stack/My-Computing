@@ -1,44 +1,61 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-export type ColorModePreference = 'auto' | 'light' | 'dark';
-export type ResolvedColorMode = 'light' | 'dark';
+export type ColorModePreference = 'auto' | 'dark' | 'light';
+export type EffectiveColorMode = 'light' | 'dark';
 
-const STORAGE_KEY = 'mycomputing_color_mode_v1';
-const EVENT_NAME = 'mycomputing:color-mode-change';
+const STORAGE_KEY = 'mycomputing.colorMode.v1';
+const CHANGE_EVENT = 'mycomputing:color-mode-change';
+
+function getSystemPrefersDark(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
 
 export function getColorModePreference(): ColorModePreference {
   if (typeof window === 'undefined') return 'auto';
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw === 'light' || raw === 'dark' || raw === 'auto') return raw;
+    const stored = window.localStorage.getItem(STORAGE_KEY);
+    if (stored === 'dark' || stored === 'light' || stored === 'auto') {
+      return stored;
+    }
   } catch {
-    // Ignore storage access errors (private browsing)
+    // Ignore restricted storage environments
   }
   return 'auto';
 }
 
-export function resolveColorMode(pref: ColorModePreference): ResolvedColorMode {
-  if (pref === 'light' || pref === 'dark') return pref;
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-  return 'light';
+export function resolveEffectiveColorMode(pref: ColorModePreference): EffectiveColorMode {
+  if (pref === 'dark') return 'dark';
+  if (pref === 'light') return 'light';
+  return getSystemPrefersDark() ? 'dark' : 'light';
 }
 
-function applyDocumentColorMode(resolved: ResolvedColorMode): void {
-  if (typeof document === 'undefined') return;
-  document.documentElement.dataset.colorMode = resolved;
+export function applyColorModeToDocument(pref: ColorModePreference): EffectiveColorMode {
+  const effective = resolveEffectiveColorMode(pref);
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement;
+    root.dataset.colorMode = effective;
+    root.dataset.colorModePref = pref;
+    root.style.colorScheme = effective;
+  }
+  return effective;
 }
 
-export function setColorModePreference(pref: ColorModePreference): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, pref);
-  } catch {
-    // Ignore storage access errors
+export function setColorModePreference(pref: ColorModePreference): EffectiveColorMode {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, pref);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
   }
-  applyDocumentColorMode(resolveColorMode(pref));
-  window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail: pref }));
+  const effective = applyColorModeToDocument(pref);
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(CHANGE_EVENT, { detail: { pref, effective } }));
+  }
+  return effective;
 }
 
 export function cycleColorModePreference(current: ColorModePreference): ColorModePreference {
@@ -47,73 +64,82 @@ export function cycleColorModePreference(current: ColorModePreference): ColorMod
   return 'auto';
 }
 
-/**
- * React hook exposing the active Light / Dark / Auto color mode preference
- * and the resolved `'light' | 'dark'` mode, kept synced with `document.documentElement.dataset.colorMode`
- * and OS `prefers-color-scheme` changes.
- */
+export function initColorMode(): EffectiveColorMode {
+  return applyColorModeToDocument(getColorModePreference());
+}
+
 export function useColorMode(): {
   preference: ColorModePreference;
-  resolvedColorMode: ResolvedColorMode;
+  effectiveMode: EffectiveColorMode;
+  isDark: boolean;
   setPreference: (pref: ColorModePreference) => void;
-  cyclePreference: () => void;
+  cycleMode: () => void;
 } {
-  const [preference, setPrefState] = useState<ColorModePreference>(() =>
+  const [preference, setPreferenceState] = useState<ColorModePreference>(() =>
     getColorModePreference()
   );
-  const [resolvedColorMode, setResolved] = useState<ResolvedColorMode>(() =>
-    resolveColorMode(getColorModePreference())
+  const [effectiveMode, setEffectiveMode] = useState<EffectiveColorMode>(() =>
+    applyColorModeToDocument(getColorModePreference())
   );
 
   useEffect(() => {
-    const sync = (nextPref?: ColorModePreference) => {
-      const pref = nextPref ?? getColorModePreference();
-      const resolved = resolveColorMode(pref);
-      setPrefState(pref);
-      setResolved(resolved);
-      applyDocumentColorMode(resolved);
+    const sync = () => {
+      const pref = getColorModePreference();
+      setPreferenceState(pref);
+      setEffectiveMode(applyColorModeToDocument(pref));
     };
 
-    sync();
-
-    const onCustom = (ev: Event) => {
-      const detail = (ev as CustomEvent<ColorModePreference>).detail;
-      sync(detail);
-    };
-
-    const mql =
+    const media =
       typeof window !== 'undefined' && typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-color-scheme: dark)')
         : null;
-    const onMedia = () => sync();
 
-    window.addEventListener(EVENT_NAME, onCustom);
-    window.addEventListener('storage', onMedia);
-    if (mql) {
-      if (typeof mql.addEventListener === 'function') {
-        mql.addEventListener('change', onMedia);
-      } else {
-        mql.addListener(onMedia);
+    const handleMediaChange = () => {
+      if (getColorModePreference() === 'auto') {
+        setEffectiveMode(applyColorModeToDocument('auto'));
+      }
+    };
+
+    window.addEventListener(CHANGE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    if (media) {
+      if (typeof media.addEventListener === 'function') {
+        media.addEventListener('change', handleMediaChange);
+      } else if (typeof media.addListener === 'function') {
+        media.addListener(handleMediaChange);
       }
     }
 
+    sync();
+
     return () => {
-      window.removeEventListener(EVENT_NAME, onCustom);
-      window.removeEventListener('storage', onMedia);
-      if (mql) {
-        if (typeof mql.removeEventListener === 'function') {
-          mql.removeEventListener('change', onMedia);
-        } else {
-          mql.removeListener(onMedia);
+      window.removeEventListener(CHANGE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+      if (media) {
+        if (typeof media.removeEventListener === 'function') {
+          media.removeEventListener('change', handleMediaChange);
+        } else if (typeof media.removeListener === 'function') {
+          media.removeListener(handleMediaChange);
         }
       }
     };
   }, []);
 
+  const setPreference = useCallback((pref: ColorModePreference) => {
+    setPreferenceState(pref);
+    setEffectiveMode(setColorModePreference(pref));
+  }, []);
+
+  const cycleMode = useCallback(() => {
+    const next = cycleColorModePreference(getColorModePreference());
+    setPreference(next);
+  }, [setPreference]);
+
   return {
     preference,
-    resolvedColorMode,
-    setPreference: setColorModePreference,
-    cyclePreference: () => setColorModePreference(cycleColorModePreference(preference)),
+    effectiveMode,
+    isDark: effectiveMode === 'dark',
+    setPreference,
+    cycleMode,
   };
 }

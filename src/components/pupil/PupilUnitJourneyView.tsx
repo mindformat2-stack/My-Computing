@@ -288,12 +288,12 @@ export function PupilUnitJourneyView({
                     <span aria-hidden="true">·</span>
                     <span>{getGameTypeLabel(lesson.gameType)}</span>
                     {isLessonDone ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-[#065F46]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-strand-programming-deep">
                         <CheckCircle2 className="h-3 w-3" />
                         Completed
                       </span>
                     ) : isSlotUnlocked ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-[#92400E]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-strand-data-deep">
                         In Progress
                       </span>
                     ) : (
@@ -335,7 +335,7 @@ export function PupilUnitJourneyView({
                       <button
                         type="button"
                         onClick={() => openMaterial('checkin')}
-                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-programming/35 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-[#065F46] hover:bg-emerald-100 transition-colors"
+                        className="inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-programming/35 bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-strand-programming-deep hover:bg-emerald-100 transition-colors"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         Check-In

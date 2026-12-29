@@ -87,8 +87,8 @@ export function ESafetyCompliancePanel() {
           </p>
         </div>
         <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-3.5">
-          <p className="text-xs font-extrabold uppercase text-[#1E3A8A]">Compliance Rate</p>
-          <p className="font-mono text-2xl font-black text-[#1E3A8A] mt-0.5">{pct}%</p>
+          <p className="text-xs font-extrabold uppercase text-strand-systems-deep">Compliance Rate</p>
+          <p className="font-mono text-2xl font-black text-strand-systems-deep mt-0.5">{pct}%</p>
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5">
           <p className="text-xs font-extrabold uppercase text-amber-900">Pending Signatures</p>
@@ -104,7 +104,7 @@ export function ESafetyCompliancePanel() {
       ) : (
         <div className="rounded-xl border border-slate-200 bg-canvas p-3.5 space-y-2">
           <p className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-            <ShieldAlert className="h-3.5 w-3.5 text-strand-data" />
+            <ShieldAlert className="h-3.5 w-3.5 text-strand-data-deep" />
             Awaiting E-Safety Pledge ({unlicensed.length})
           </p>
           <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">

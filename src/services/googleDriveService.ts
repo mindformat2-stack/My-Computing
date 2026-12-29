@@ -290,6 +290,12 @@ export const SAFE_STUDENT_UPLOAD_EXTENSIONS = [
   '.pptx',
   '.txt',
   '.csv',
+  '.webm',
+  '.m4a',
+  '.mp4',
+  '.ogg',
+  '.wav',
+  '.mp3',
 ] as const;
 
 export const SAFE_TEACHER_UPLOAD_EXTENSIONS = [
@@ -598,6 +604,7 @@ export async function uploadPupilWorkFileToDrive(params: {
   localFallback?: boolean;
   driveFileId?: string;
   webViewLink?: string;
+  studentFolderName?: string;
   fileName: string;
   mimeType: string;
   sizeBytes: number;
@@ -638,6 +645,7 @@ export async function uploadPupilWorkFileToDrive(params: {
     ok: true,
     driveFileId: resp.data.driveFileId,
     webViewLink: resp.data.webViewLink,
+    studentFolderName: resp.data.studentFolderName,
     fileName: resp.data.fileName || params.file.name,
     mimeType,
     sizeBytes: resp.data.sizeBytes ?? params.file.size,

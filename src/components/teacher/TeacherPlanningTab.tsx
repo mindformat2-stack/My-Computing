@@ -891,7 +891,7 @@ export function TeacherPlanningTab({
                           slot.status === 'current'
                             ? 'bg-emerald-100 text-emerald-900'
                             : slot.status === 'unlocked'
-                              ? 'bg-[#DCE6FF] text-strand-systems-deep'
+                              ? 'bg-strand-systems-tint text-strand-systems-deep'
                               : 'bg-slate-200 text-slate-700'
                         }`}
                       >
@@ -1039,7 +1039,7 @@ export function TeacherPlanningTab({
                       <button
                         type="button"
                         onClick={handleActivateForAllYearClasses}
-                        className="h-8 rounded-lg border border-blue-300 bg-strand-systems-tint px-2.5 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF] whitespace-nowrap"
+                        className="h-8 rounded-lg border border-blue-300 bg-strand-systems-tint px-2.5 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint whitespace-nowrap"
                       >
                         All {selectedYear}
                       </button>
@@ -1121,7 +1121,7 @@ export function TeacherPlanningTab({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <label className="space-y-1 text-xs">
                         <span className="font-bold text-slate-700">Lesson Title</span>
-                        <input
+                        <input aria-label="text input"
                           type="text"
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
@@ -1130,7 +1130,7 @@ export function TeacherPlanningTab({
                       </label>
                       <label className="space-y-1 text-xs">
                         <span className="font-bold text-slate-700">Learning Objective (WALT)</span>
-                        <input
+                        <input aria-label="text input"
                           type="text"
                           value={editObjective}
                           onChange={(e) => setEditObjective(e.target.value)}
@@ -1146,10 +1146,10 @@ export function TeacherPlanningTab({
                       <div className="grid grid-cols-1 gap-2">
                         {editObjectivesList.map((txt, idx) => (
                           <div key={idx} className="flex items-center gap-2">
-                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#DCE6FF] text-xs font-extrabold text-strand-systems-deep">
+                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-systems-tint text-xs font-extrabold text-strand-systems-deep">
                               {idx + 1}
                             </span>
-                            <input
+                            <input aria-label="text input"
                               type="text"
                               value={txt}
                               onChange={(e) => {
@@ -1324,7 +1324,7 @@ export function TeacherPlanningTab({
                         </div>
                       </div>
 
-                      <input
+                      <input aria-label="Optional custom note from Mr. Mohammed Omar (leave blank to use default "
                         type="text"
                         placeholder="Optional custom note from Mr. Mohammed Omar (leave blank to use default tip)…"
                         value={aidNoteDraft}

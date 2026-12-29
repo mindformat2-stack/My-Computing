@@ -127,7 +127,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
         </div>
         <div className="md:col-span-5">
           <label className="block text-xs font-bold text-slate-600 mb-1">Homework Title</label>
-          <input
+          <input aria-label="text input"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -137,7 +137,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
         </div>
         <div className="md:col-span-4">
           <label className="block text-xs font-bold text-slate-600 mb-1">Due Date</label>
-          <input
+          <input aria-label="date input"
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
@@ -145,7 +145,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
           />
         </div>
         <div className="md:col-span-9">
-          <input
+          <input aria-label="text input"
             type="text"
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
@@ -158,7 +158,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
             type="button"
             onClick={handleCreate}
             disabled={!title.trim()}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2] disabled:opacity-40"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
             <span>Assign Homework</span>

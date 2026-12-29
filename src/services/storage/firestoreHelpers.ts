@@ -1,4 +1,11 @@
-import type { AdaptiveRagPack, PupilGamificationState, ScheduleSettings } from '../../types/afl';
+import type {
+  AdaptiveRagPack,
+  AppNotification,
+  DirectMessage,
+  PupilGamificationState,
+  SafeguardingAlert,
+  ScheduleSettings,
+} from '../../types/afl';
 
 /**
  * Pure Firestore document transformation & merge utilities.
@@ -230,6 +237,116 @@ export function mergePupilGamification(
 }
 
 /**
+ * Monotonic merge for notifications so once a teacher or student reads or dismisses
+ * a notification locally, a stale cloud snapshot can never flip it back to unread.
+ */
+export function mergeNotifications(
+  localNotifications: readonly AppNotification[] = [],
+  cloudNotifications: readonly AppNotification[] = [],
+  dismissedIds: ReadonlySet<string> = new Set(),
+  maxItems = 250
+): AppNotification[] {
+  const byId = new Map<string, AppNotification>();
+
+  const upsert = (notif: AppNotification) => {
+    if (!notif || !notif.id || dismissedIds.has(notif.id)) return;
+    const prev = byId.get(notif.id);
+    if (!prev) {
+      byId.set(notif.id, {
+        ...notif,
+        readByIds: Array.from(new Set(notif.readByIds ?? [])),
+      });
+      return;
+    }
+    const readUnion = Array.from(new Set([...(prev.readByIds ?? []), ...(notif.readByIds ?? [])]));
+    const prevTime = Date.parse(prev.createdAt || '') || 0;
+    const nextTime = Date.parse(notif.createdAt || '') || 0;
+    const winner = nextTime >= prevTime ? notif : prev;
+    byId.set(notif.id, {
+      ...winner,
+      readByIds: readUnion,
+    });
+  };
+
+  for (const n of cloudNotifications) upsert(n);
+  for (const n of localNotifications) upsert(n);
+
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+    .slice(0, maxItems);
+}
+
+/**
+ * Monotonic merge for 1-to-1 direct messages so readByTeacher / readByStudent flags
+ * never revert from true back to false when a cloud snapshot arrives.
+ */
+export function mergeDirectMessages(
+  localMessages: readonly DirectMessage[] = [],
+  cloudMessages: readonly DirectMessage[] = [],
+  maxItems = 400
+): DirectMessage[] {
+  const byId = new Map<string, DirectMessage>();
+
+  const upsert = (msg: DirectMessage) => {
+    if (!msg || !msg.id) return;
+    const prev = byId.get(msg.id);
+    if (!prev) {
+      byId.set(msg.id, msg);
+      return;
+    }
+    byId.set(msg.id, {
+      ...prev,
+      ...msg,
+      readByTeacher: Boolean(prev.readByTeacher || msg.readByTeacher),
+      readByStudent: Boolean(prev.readByStudent || msg.readByStudent),
+    });
+  };
+
+  for (const m of cloudMessages) upsert(m);
+  for (const m of localMessages) upsert(m);
+
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+    .slice(0, maxItems);
+}
+
+/**
+ * Monotonic merge for safeguarding alerts so pupil concerns delivered via server/SSE
+ * or locally never vanish on cloud sync and DSL review timestamps are preserved.
+ */
+export function mergeSafeguardingAlerts(
+  localAlerts: readonly SafeguardingAlert[] = [],
+  cloudAlerts: readonly SafeguardingAlert[] = [],
+  maxItems = 150
+): SafeguardingAlert[] {
+  const byId = new Map<string, SafeguardingAlert>();
+
+  const upsert = (alert: SafeguardingAlert) => {
+    if (!alert || !alert.id) return;
+    const prev = byId.get(alert.id);
+    if (!prev) {
+      byId.set(alert.id, alert);
+      return;
+    }
+    const reviewedByDslAt = prev.reviewedByDslAt || alert.reviewedByDslAt;
+    const dslNote = alert.dslNote || prev.dslNote;
+    byId.set(alert.id, {
+      ...prev,
+      ...alert,
+      ...(reviewedByDslAt ? { reviewedByDslAt } : {}),
+      ...(dslNote ? { dslNote } : {}),
+    });
+  };
+
+  for (const a of cloudAlerts) upsert(a);
+  for (const a of localAlerts) upsert(a);
+
+  return Array.from(byId.values())
+    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+    .slice(0, maxItems);
+}
+
+/**
  * Non-destructive merge of a cloud schools/{uid}.schedule snapshot onto the current local schedule.
  * Preserves subcollection-backed lists/maps, freshly generated adaptiveRagPacks,
  * and newer pupilGamification entries so stale snapshots or failed cloud writes never cause
@@ -240,6 +357,14 @@ export function mergeScheduleFromCloud(
   localSchedule: ScheduleSettings,
   cloudSchedule: Partial<ScheduleSettings>
 ): ScheduleSettings {
+  const mergedDismissedIds = Array.from(
+    new Set([
+      ...(localSchedule.dismissedNotificationIds ?? []),
+      ...(cloudSchedule.dismissedNotificationIds ?? []),
+    ])
+  ).slice(-200);
+  const dismissedSet = new Set(mergedDismissedIds);
+
   return {
     ...defaults,
     ...localSchedule,
@@ -250,7 +375,10 @@ export function mergeScheduleFromCloud(
     lessonFeedback: cloudSchedule.lessonFeedback ?? localSchedule.lessonFeedback ?? [],
     labObservations: cloudSchedule.labObservations ?? localSchedule.labObservations ?? [],
     bugJournalEntries: cloudSchedule.bugJournalEntries ?? localSchedule.bugJournalEntries ?? [],
-    safeguardingAlerts: cloudSchedule.safeguardingAlerts ?? localSchedule.safeguardingAlerts ?? [],
+    safeguardingAlerts: mergeSafeguardingAlerts(
+      localSchedule.safeguardingAlerts ?? [],
+      cloudSchedule.safeguardingAlerts ?? []
+    ),
     staffAccounts: cloudSchedule.staffAccounts ?? localSchedule.staffAccounts ?? [],
     savedExams: cloudSchedule.savedExams ?? localSchedule.savedExams ?? [],
     actionPlans: cloudSchedule.actionPlans ?? localSchedule.actionPlans ?? [],
@@ -292,6 +420,17 @@ export function mergeScheduleFromCloud(
     bebrasProgress: cloudSchedule.bebrasProgress ?? localSchedule.bebrasProgress ?? {},
     crossCurricularMaps:
       cloudSchedule.crossCurricularMaps ?? localSchedule.crossCurricularMaps ?? {},
+    // Monotonic read/dismissed merge so notifications & inbox messages never flip back to unread
+    dismissedNotificationIds: mergedDismissedIds,
+    notifications: mergeNotifications(
+      localSchedule.notifications ?? [],
+      cloudSchedule.notifications ?? [],
+      dismissedSet
+    ),
+    directMessages: mergeDirectMessages(
+      localSchedule.directMessages ?? [],
+      cloudSchedule.directMessages ?? []
+    ),
     // Non-destructive merge for pupil-triggered schedule maps/lists
     adaptiveRagPacks: mergeAdaptiveRagPacks(
       localSchedule.adaptiveRagPacks ?? [],

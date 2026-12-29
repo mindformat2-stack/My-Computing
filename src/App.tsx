@@ -4,18 +4,19 @@
  */
 
 import { MotionConfig } from 'motion/react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
 import { StageReveal } from './components/shared/MotionPrimitives';
+import { ScreenReaderAnnouncer } from './components/shared/ScreenReaderAnnouncer';
 import { SereneAuroraBackground } from './components/shared/SereneAuroraBackground';
 import { useAppRouter } from './hooks/useAppRouter';
 import { usePlatformSoundEffects } from './hooks/usePlatformSoundEffects';
 import { useScrollToTop } from './hooks/useScrollToTop';
-import { dataService, useAfLDatabase } from './services/dataService';
+import { dataService, useAfLSelector } from './services/dataService';
 import { useActivePupil } from './services/domain';
-import { useColorMode } from './utils/colorMode';
+import { initOfflineSyncQueueAutoFlush } from './services/storage/offlineSyncQueue';
 
 const PupilPortal = lazy(() =>
   import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }))
@@ -50,8 +51,12 @@ export default function App() {
     logout,
   } = useAppRouter();
 
-  const db = useAfLDatabase();
-  void db.settings.schedule.uiLayoutSettings;
+  useEffect(() => {
+    initOfflineSyncQueueAutoFlush();
+  }, []);
+
+  const uiLayoutSettings = useAfLSelector((db) => db.settings.schedule.uiLayoutSettings);
+  void uiLayoutSettings;
   const effectiveDesignTheme = dataService.getEffectiveDesignTheme(
     route.kind === 'teacher'
       ? 'teacher'
@@ -68,7 +73,6 @@ export default function App() {
 
   const preferReducedMotion = Boolean(activePupil?.profile?.accessibility?.reducedMotion);
   const preferHighContrast = Boolean(activePupil?.profile?.accessibility?.highContrast);
-  const { resolvedColorMode } = useColorMode();
 
   const stageKey =
     route.kind === 'pupil'
@@ -98,9 +102,11 @@ export default function App() {
 
     if (route.kind === 'parent' && activePupil) {
       return (
-        <Suspense fallback={LOADING_FALLBACK}>
-          <ParentPortalView student={activePupil} onExit={() => logout()} />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={LOADING_FALLBACK}>
+            <ParentPortalView student={activePupil} onExit={() => logout()} />
+          </Suspense>
+        </ErrorBoundary>
       );
     }
 
@@ -141,15 +147,14 @@ export default function App() {
       <ErrorBoundary>
         <div
           data-design-theme={effectiveDesignTheme}
-          data-color-mode={resolvedColorMode}
           data-high-contrast={preferHighContrast ? 'true' : undefined}
           className="relative z-0 min-h-screen isolate"
         >
+          <ScreenReaderAnnouncer />
           <SereneAuroraBackground
             reducedMotion={preferReducedMotion}
             highContrast={preferHighContrast}
             hideGrid={effectiveDesignTheme === 'modern'}
-            colorMode={resolvedColorMode}
           />
           <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
         </div>

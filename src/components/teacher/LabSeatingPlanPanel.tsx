@@ -448,7 +448,7 @@ export function LabSeatingPlanPanel({
               onClick={() => setYearFilter(yr)}
               className={`h-9 w-full rounded-xl border px-2 text-xs font-semibold transition-colors whitespace-nowrap truncate ${
                 yearFilter === yr
-                  ? 'border-[#1B3FA8] bg-strand-systems text-white'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white'
                   : 'border-ink-primary/12 bg-canvas text-ink-primary hover:border-strand-systems/50'
               }`}
             >
@@ -472,7 +472,7 @@ export function LabSeatingPlanPanel({
                 }}
                 className={`flex flex-col items-center justify-center rounded-xl border px-2.5 py-2 transition-all ${
                   active
-                    ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
+                    ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
                     : complete
                       ? 'border-strand-programming/40 bg-strand-programming/8 text-ink-primary hover:border-strand-programming'
                       : 'border-ink-primary/12 bg-white text-ink-primary hover:border-strand-systems/50 hover:bg-canvas'
@@ -532,7 +532,7 @@ export function LabSeatingPlanPanel({
                 onClick={() => setShowAfLOverlay((prev) => !prev)}
                 className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
                   showAfLOverlay
-                    ? 'border-strand-programming bg-emerald-50 text-[#065F46]'
+                    ? 'border-strand-programming bg-emerald-50 text-strand-programming-deep'
                     : 'border-ink-primary/15 bg-canvas text-ink-secondary hover:bg-white'
                 }`}
               >
@@ -606,7 +606,7 @@ export function LabSeatingPlanPanel({
           )}
 
           {swapSourcePc !== null && (
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-strand-systems/40 bg-strand-systems/10 px-3.5 py-2 text-xs font-semibold text-[#1B3FA8] no-print">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-strand-systems/40 bg-strand-systems/10 px-3.5 py-2 text-xs font-semibold text-strand-systems-deep no-print">
               <span>
                 Swap Mode: Click the Swap button on any other PC to swap seats with{' '}
                 <strong>PC {String(swapSourcePc).padStart(2, '0')}</strong>.
@@ -717,7 +717,7 @@ export function LabSeatingPlanPanel({
                 </div>
                 <a
                   href={outlookItMailto}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep whitespace-nowrap shrink-0"
                 >
                   <Mail className="h-3.5 w-3.5" />
                   Email School IT (Outlook)
@@ -726,7 +726,7 @@ export function LabSeatingPlanPanel({
             )}
 
             {/* Front of Lab Banner */}
-            <div className="rounded-xl border border-[#1B3FA8] bg-ink-primary px-4 py-2.5 text-center text-white">
+            <div className="rounded-xl border border-strand-systems-deep bg-ink-primary px-4 py-2.5 text-center text-white">
               <p className="font-display text-xs sm:text-sm font-extrabold tracking-wide uppercase">
                 Front of Computing Lab · Interactive Whiteboard &amp; Teacher Desk ({SCHOOL_INFO.teacherName})
               </p>
@@ -894,7 +894,7 @@ export function LabSeatingPlanPanel({
 
                           {pcFault && faultPickerPc !== pcNumber && (
                             <div className="mt-1 rounded-md bg-strand-data-tint border border-strand-data px-1.5 py-0.5 text-xs font-extrabold text-strand-data-deep flex items-center gap-1">
-                              <AlertTriangle className="h-3 w-3 shrink-0 text-strand-data" />
+                              <AlertTriangle className="h-3 w-3 shrink-0 text-strand-data-deep" />
                               <span className="truncate">{pcFault.issue}</span>
                             </div>
                           )}
@@ -925,7 +925,7 @@ export function LabSeatingPlanPanel({
                                         return (
                                           <span
                                             title={tip}
-                                            className="no-print rounded border border-amber-300 bg-amber-100 px-1 py-0.2 font-mono text-xs font-extrabold text-amber-950"
+                                            className="no-print rounded border border-amber-300 bg-amber-100 px-1 py-0.5 font-mono text-xs font-extrabold text-amber-950"
                                           >
                                             {badge}
                                           </span>
@@ -933,9 +933,9 @@ export function LabSeatingPlanPanel({
                                       })()}
                                     {liveStatus?.worstRag && (
                                       <span
-                                        className={`no-print rounded px-1.5 py-0.2 text-xs font-extrabold uppercase ${
+                                        className={`no-print rounded px-1.5 py-0.5 text-xs font-extrabold uppercase ${
                                           liveStatus.worstRag === 'red'
-                                            ? 'bg-[#FFE1DA] text-strand-media-deep'
+                                            ? 'bg-strand-media-tint text-strand-media-deep'
                                             : liveStatus.worstRag === 'amber'
                                               ? 'bg-amber-100 text-amber-900'
                                               : 'bg-emerald-100 text-emerald-800'
@@ -1070,7 +1070,7 @@ export function LabSeatingPlanPanel({
                           }}
                           className={`h-9 w-36 shrink-0 rounded-lg border px-2.5 font-mono text-xs font-bold focus:border-strand-systems focus:outline-none ${
                             currentPc
-                              ? 'border-strand-systems/45 bg-strand-systems/8 text-[#1B3FA8]'
+                              ? 'border-strand-systems/45 bg-strand-systems/8 text-strand-systems-deep'
                               : 'border-ink-primary/18 bg-canvas text-ink-secondary'
                           }`}
                         >

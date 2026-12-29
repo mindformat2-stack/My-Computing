@@ -123,7 +123,7 @@ export function LiveLabCockpitPanel({
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 font-mono text-xs font-extrabold text-strand-systems-deep hover:bg-[#DCE6FF]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 font-mono text-xs font-extrabold text-strand-systems-deep hover:bg-strand-systems-tint"
             title="Start or pause the global Lab Timer"
           >
             <Clock className="h-3.5 w-3.5" />
@@ -136,7 +136,7 @@ export function LiveLabCockpitPanel({
         <div
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-extrabold ${
             silentHandsCount > 0
-              ? 'border-strand-media bg-strand-media-tint text-[#9A2E1A] animate-pulse'
+              ? 'border-strand-media bg-strand-media-tint text-strand-media-deep animate-pulse'
               : 'border-emerald-200 bg-emerald-50 text-strand-programming-deep'
           }`}
         >
@@ -209,7 +209,7 @@ export function LiveLabCockpitPanel({
                         <span
                           key={obj.id}
                           title={`Obj ${idx + 1}: ${rec?.currentRating ?? 'Not rated'}`}
-                          className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-xs font-black text-white ${dotCls}`}
+                          className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-xs font-black text-white ${dotCls}`}
                         >
                           {idx + 1}
                         </span>
@@ -434,7 +434,7 @@ export function MarkingGalleryAndGroupsPanel({
                   </p>
                   {sub.voiceNoteDataUrl && sub.voiceNoteDataUrl.startsWith('data:audio/') && (
                     <div className="rounded-xl border border-strand-systems/25 bg-blue-50/50 p-2 space-y-1">
-                      <span className="block text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+                      <span className="block text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
                         Pupil Voice Explanation{sub.voiceNoteDurationSec ? ` · ${sub.voiceNoteDurationSec}s` : ''}
                       </span>
                       <audio controls src={sub.voiceNoteDataUrl} className="h-8 w-full" />
@@ -469,7 +469,7 @@ export function MarkingGalleryAndGroupsPanel({
                   </div>
                   {(sub.fileName || sub.fileDriveUrl) && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs">
-                      <span className="font-bold text-[#1E3A8A] truncate min-w-0">
+                      <span className="font-bold text-strand-systems-deep truncate min-w-0">
                         📎 {sub.fileName || 'Attached File'}
                         {sub.fileSizeBytes
                           ? ` (${(sub.fileSizeBytes / 1024).toFixed(0)} KB)`
@@ -516,7 +516,7 @@ export function MarkingGalleryAndGroupsPanel({
                     className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors ${
                       sub.teacherStarAwarded
                         ? 'bg-amber-100 text-amber-800 cursor-default'
-                        : 'bg-strand-data text-white hover:bg-[#B8700D]'
+                        : 'bg-strand-data text-white hover:bg-strand-data-deep'
                     }`}
                   >
                     <Award className="h-3 w-3" />
@@ -560,7 +560,7 @@ export function MarkingGalleryAndGroupsPanel({
             <button
               type="button"
               onClick={handleAssignGuidedScaffold}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-strand-media px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B83921] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-strand-media px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-media-deep transition-colors"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Assign Group Scaffold to Guided ({diffGroups.guidedSupport.length})
@@ -570,9 +570,9 @@ export function MarkingGalleryAndGroupsPanel({
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
           {/* Group 1: Guided Support */}
-          <div className="rounded-2xl border-2 border-strand-media/35 bg-[#FFF5F2] p-4 space-y-2.5">
+          <div className="rounded-2xl border-2 border-strand-media/35 bg-strand-media-tint p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-display text-sm font-extrabold text-[#9A2E1A]">
+              <span className="font-display text-sm font-extrabold text-strand-media-deep">
                 1. Guided Support
               </span>
               <span className="rounded-full bg-strand-media px-2 py-0.5 font-mono text-xs font-extrabold text-white">
@@ -592,7 +592,7 @@ export function MarkingGalleryAndGroupsPanel({
                     className="rounded-xl border border-red-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
-                    <span className="font-mono text-xs font-bold text-[#9A2E1A] shrink-0">
+                    <span className="font-mono text-xs font-bold text-strand-media-deep shrink-0">
                       {m.reason}
                     </span>
                   </div>

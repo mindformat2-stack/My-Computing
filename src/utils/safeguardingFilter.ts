@@ -21,7 +21,7 @@ export interface SafeguardingCheckResult {
 
 const TIER2_DSL_PATTERNS: Array<{ re: RegExp; reason: string }> = [
   {
-    re: /\b(hurt\s+myself|kill\s+myself|want\s+to\s+die|end\s+my\s+life|self[\s-]*harm|scared\s+at\s+home|hits?\s+me|beats?\s+me|unsafe\s+at\s+home|nobody\s+loves\s+me)\b/i,
+    re: /\b(hurt\s+myself|kill\s+myself|want\s+to\s+die|end\s+my\s+life|self[\s-]*harm|scared\s+at\s+home|hits?\s+me|beats?\s+me|unsafe\s+at\s+home|nobody\s+loves\s+me|touched\s+me\s+inappropriately)\b/i,
     reason: 'Urgent pastoral / safeguarding disclosure detected — alert DSL privately',
   },
   {
@@ -29,8 +29,8 @@ const TIER2_DSL_PATTERNS: Array<{ re: RegExp; reason: string }> = [
     reason: 'Peer bullying / welfare concern detected — notify teacher & pastoral lead',
   },
   {
-    // Arabic pastoral / bullying / distress indicators
-    re: /(أؤذي\s*نفسي|اؤذي\s*نفسي|أقتل\s*نفسي|تنمر|يتنمر|يضربني|خائف\s*في\s*البيت|أخاف\s*في\s*البيت)/,
+    // MSA & Gulf Arabic pastoral / bullying / distress indicators (KCSIE / BSO aligned)
+    re: /(أؤذي\s*نفسي|اؤذي\s*نفسي|أذى\s*نفسي|أقتل\s*نفسي|أريد\s*أن\s*أموت|أبي\s*أموت|بدي\s*أموت|تنمر|يتنمر|يتنمرون|يضربني|بيضربني|يضربوني|حد\s*يضربني|خائف\s*في\s*البيت|خايف\s*في\s*البيت|خايفة\s*في\s*البيت|أخاف\s*في\s*البيت|ما\s*أقدر\s*أرجع\s*البيت|محد\s*يحبني|يهددني|يهددوني|يخوفني|أحد\s*يلمسني)/,
     reason: 'Arabic pastoral / safeguarding phrase detected — notify DSL privately',
   },
 ];
@@ -41,8 +41,8 @@ const TIER1_UNKIND_PATTERNS: Array<{ re: RegExp; reason: string }> = [
     reason: 'Unkind classroom language detected',
   },
   {
-    // Arabic unkind classroom words
-    re: /(غبي|أحمق|اخرس|أكرهك|فاشل|قبيح)/,
+    // MSA & Gulf Arabic unkind classroom words
+    re: /(غبي|أحمق|اخرس|أكرهك|فاشل|قبيح|حمار|تافه|انقلع|سخيف|مقرف)/,
     reason: 'Arabic unkind classroom language detected',
   },
 ];
@@ -50,7 +50,26 @@ const TIER1_UNKIND_PATTERNS: Array<{ re: RegExp; reason: string }> = [
 const EMAIL_RE = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 // 11-digit Qatar QID (starts with 2 or 3, e.g., 29512345678 / 30912345678)
 const QATAR_QID_RE = /\b[23]\d{10}\b/g;
-const PHONE_RE = /(?:\+?\d[\d\s-]{6,14}\d)/g;
+const PHONE_CANDIDATE_RE = /(?:\+?\d[\d\s-]{6,14}\d)/g;
+
+const ISO_OR_CALENDAR_DATE_RE =
+  /^(?:(?:19|20)\d{2}[-/](?:0?[1-9]|1[0-2])[-/](?:0?[1-9]|[12]\d|3[01])|(?:0?[1-9]|[12]\d|3[01])[-/](?:0?[1-9]|1[0-2])[-/](?:19|20)\d{2}|(?:19|20)\d{2}\s*-\s*(?:19|20)\d{2})$/;
+
+function isExemptComputingNumber(match: string): boolean {
+  const trimmedMatch = match.trim();
+  // Exempt ISO dates (2026-09-06), UK/Qatar dates (06-09-2026), and academic year ranges (2026-2027)
+  if (ISO_OR_CALENDAR_DATE_RE.test(trimmedMatch)) {
+    return true;
+  }
+  // Exempt Computing binary sequences (only 0, 1, and spaces; at least 8 bits; no + or -)
+  if (/^[01\s]+$/.test(trimmedMatch)) {
+    const bitCount = trimmedMatch.replace(/\s+/g, '').length;
+    if (bitCount >= 8) {
+      return true;
+    }
+  }
+  return false;
+}
 
 export function runSafeguardingTextCheck(rawText: string): SafeguardingCheckResult {
   const trimmed = rawText.trim();
@@ -69,21 +88,30 @@ export function runSafeguardingTextCheck(rawText: string): SafeguardingCheckResu
   let severity: SafeguardingSeverity = 'none';
   let urgentDsl = false;
 
-  if (EMAIL_RE.test(safeText)) {
+  const afterEmail = safeText.replace(EMAIL_RE, '[email hidden for safety]');
+  if (afterEmail !== safeText) {
     reasons.push('Personal email address redacted for online safety');
-    safeText = safeText.replace(EMAIL_RE, '[email hidden for safety]');
+    safeText = afterEmail;
     severity = 'pii_redacted';
   }
 
-  if (QATAR_QID_RE.test(safeText)) {
+  const afterQid = safeText.replace(QATAR_QID_RE, '[ID hidden for safety]');
+  if (afterQid !== safeText) {
     reasons.push('Qatar ID (QID) number redacted for online safety');
-    safeText = safeText.replace(QATAR_QID_RE, '[ID hidden for safety]');
+    safeText = afterQid;
     severity = 'pii_redacted';
   }
 
-  if (PHONE_RE.test(safeText)) {
+  let phoneRedacted = false;
+  safeText = safeText.replace(PHONE_CANDIDATE_RE, (candidate) => {
+    if (isExemptComputingNumber(candidate)) {
+      return candidate;
+    }
+    phoneRedacted = true;
+    return '[number hidden for safety]';
+  });
+  if (phoneRedacted) {
     reasons.push('Phone number redacted for online safety');
-    safeText = safeText.replace(PHONE_RE, '[number hidden for safety]');
     severity = 'pii_redacted';
   }
 

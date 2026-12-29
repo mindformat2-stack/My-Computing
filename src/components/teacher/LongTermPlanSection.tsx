@@ -229,10 +229,10 @@ export function LongTermPlanSection({
             <button
               type="button"
               onClick={handlePrintWholeYear}
-              className="studio-btn-secondary text-xs px-3 py-2"
+              className="studio-btn-secondary studio-btn-sm text-xs"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Print Whole-Year LTP
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span>Print Whole-Year LTP</span>
             </button>
             <SaveToDriveButton
               compact
@@ -241,17 +241,17 @@ export function LongTermPlanSection({
               savedBy={teacherProfile.displayName}
               fileName={`NIS_KS2_Long_Term_Plan_${ltp.config.academicYearLabel.replace(/[^A-Za-z0-9_-]+/g, '_')}.html`}
               getContent={() =>
-                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><title>KS2 Computing Long Term Plan</title><style>${buildHouseStylePrintCss({ landscape: true })}</style></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;"><div class="print-container">${buildLongTermPlanPrintHtml(ltp, teacherProfile.displayName)}</div></body></html>`
+                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><meta name="color-scheme" content="only light" /><title>KS2 Computing Long Term Plan</title><style>@page{size:A4 landscape;margin:10mm;}${buildHouseStylePrintCss()}</style></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildLongTermPlanPrintHtml(ltp, teacherProfile.displayName)}</body></html>`
               }
             />
             {ltp.isEdited && (
               <button
                 type="button"
                 onClick={handleResetLtp}
-                className="studio-btn-secondary text-xs px-2.5 py-2"
+                className="studio-btn-secondary studio-btn-sm text-xs"
                 title="Reset Long Term Plan edits back to curriculum defaults"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5 shrink-0" />
               </button>
             )}
           </div>
@@ -287,7 +287,7 @@ export function LongTermPlanSection({
             </div>
             {isEditingOverview ? (
               <div className="space-y-2">
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={draftConfig.academicYearLabel}
                   onChange={(e) =>
@@ -469,7 +469,7 @@ export function LongTermPlanSection({
             </label>
             <label className="space-y-1">
               <span className="font-bold text-slate-700">Assessment Focus</span>
-              <input
+              <input aria-label="text input"
                 type="text"
                 value={unitDraft.assessmentFocus ?? ''}
                 onChange={(e) =>
@@ -481,7 +481,7 @@ export function LongTermPlanSection({
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px] gap-2">
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Cross-Curricular Links</span>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={unitDraft.crossCurricular ?? ''}
                   onChange={(e) =>
@@ -492,7 +492,7 @@ export function LongTermPlanSection({
               </label>
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Weeks</span>
-                <input
+                <input aria-label="number input"
                   type="number"
                   min={1}
                   max={12}
@@ -591,7 +591,7 @@ export function LongTermPlanSection({
                               <button
                                 type="button"
                                 onClick={() => onOpenUnitMtp(yg, term, cell.unit.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF]"
+                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint"
                               >
                                 <Layers className="h-3 w-3" />
                                 Open MTP
@@ -744,7 +744,7 @@ export function LongTermPlanSection({
                         }
                         flashNotice(`Removed "${item.title}".`);
                       }}
-                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-[#FFE1DA]"
+                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-strand-media-tint"
                       title="Remove resource"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

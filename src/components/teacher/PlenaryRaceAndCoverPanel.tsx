@@ -348,7 +348,7 @@ export function PlenaryRaceAndCoverPanel() {
             <div>
               <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
               <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-data-tint border border-strand-data/35 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
-                <Trophy className="h-3 w-3 text-strand-data" />
+                <Trophy className="h-3 w-3 text-strand-data-deep" />
                 Live House-Team Plenary Race &amp; 4-House Computing Cup
               </span>
               <h3 className="mt-1 font-display text-lg font-extrabold text-ink-primary">

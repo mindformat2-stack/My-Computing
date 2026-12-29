@@ -33,6 +33,7 @@ export interface PupilAccessibilityPrefs {
   readingOverlay?: 'none' | 'cream' | 'soft-blue' | 'soft-mint';
   readingRuler?: boolean;
   extraTimeNoPressure?: boolean;
+  speechRate?: 0.8 | 1 | 1.15;
 }
 
 export interface PeerKudosStamp {
@@ -205,6 +206,39 @@ export type VisualPreview =
         role: 'device' | 'switch' | 'router' | 'server' | 'wap';
       }>;
       highlightPacket?: string;
+    }
+  | {
+      kind: 'html';
+      title: string;
+      caption?: string;
+      codeLines: string[];
+      renderedHeading: string;
+      renderedBody: string;
+      linkLabel?: string;
+    }
+  | {
+      kind: 'microbit';
+      title: string;
+      caption?: string;
+      /** 5x5 grid of 0/1 LED states */
+      ledMatrix: number[][];
+      sensorBadge: string;
+      codeSnippet: string[];
+    }
+  | {
+      kind: 'database';
+      title: string;
+      caption?: string;
+      queryLabel: string;
+      columns: string[];
+      rows: Array<{ cells: string[]; matched?: boolean }>;
+    }
+  | {
+      kind: 'media';
+      title: string;
+      caption?: string;
+      mode: 'storyboard' | 'waveform' | 'vector' | 'cad3d' | 'layout';
+      frames: Array<{ label: string; detail: string; badge?: string }>;
     };
 
 export interface ExceedingChallenge {
@@ -366,6 +400,7 @@ export type NotificationKind =
   | 'help-pack'
   | 'award'
   | 'silent-hand'
+  | 'safeguarding'
   | 'announcement';
 
 export interface AppNotification {
@@ -476,6 +511,9 @@ export interface LessonUnlockProgress {
   objectivesRated?: boolean;
   checkInDone?: boolean;
   checkedGuideSteps?: number[];
+  proofOfMakingBuilt?: boolean;
+  proofOfMakingTested?: boolean;
+  teacherCheckInFlagged?: boolean;
   currentJourneyStep?: number;
   completedJourneySteps?: number[];
   journeyCompletedAt?: string;
@@ -814,6 +852,9 @@ export interface PupilWorkSubmission {
   fileDriveId?: string;
   voiceNoteDataUrl?: string;
   voiceNoteDurationSec?: number;
+  voiceNoteDriveUrl?: string;
+  voiceNoteDriveId?: string;
+  voiceNoteFileName?: string;
   rubricChecks?: { logic?: boolean; debugging?: boolean; craft?: boolean };
   submittedAt: string;
   verifiedByTeacher?: boolean;
@@ -1530,6 +1571,9 @@ export interface VoiceNoteEntry {
   mimeType: string;
   durationSec: number;
   audioDataUrl: string; // Strict <= 320 KB data:audio/...;base64,...
+  driveUrl?: string;
+  driveFileId?: string;
+  driveFolderName?: string;
   createdAt: string;
 }
 
@@ -1830,6 +1874,7 @@ export interface ScheduleSettings {
   termEffortOverrides?: Record<string, SchoolEffortCode>; // key: `${studentCode}::${term}` -> official school Effort 1..5 override
   directMessages?: DirectMessage[]; // Private 1-to-1 Student <-> Teacher messages only (never peer-to-peer)
   notifications?: AppNotification[]; // Role-scoped notifications for teacher & individual students
+  dismissedNotificationIds?: string[]; // Tombstoned notification IDs so cloud sync never resurrects dismissed notices
   allowStudentMessages?: boolean; // Defaults to true; teacher can pause/enable student messaging anytime
   lessonReflections?: Record<string, LessonReflectionNote>; // Private teacher lesson notes & lab hardware issues
   starOfTheWeekHistory?: StarOfTheWeekRecord[]; // Official Computing Star of the Week winners per year group

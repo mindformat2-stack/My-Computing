@@ -279,7 +279,7 @@ export function UkcisConnectedWorldPanel({
             <label className="block text-xs font-bold text-slate-600 mb-1">
               Baseline Check-In (%)
             </label>
-            <input
+            <input aria-label="number input"
               type="number"
               min={0}
               max={100}
@@ -293,7 +293,7 @@ export function UkcisConnectedWorldPanel({
             <label className="block text-xs font-bold text-slate-600 mb-1">
               Endpoint Check-In (%)
             </label>
-            <input
+            <input aria-label="number input"
               type="number"
               min={0}
               max={100}
@@ -329,7 +329,7 @@ export function UkcisConnectedWorldPanel({
             <label className="block text-xs font-bold text-slate-600 mb-1">
               Evidence / Impact Note
             </label>
-            <input
+            <input aria-label="text input"
               type="text"
               maxLength={280}
               value={noteDraft}

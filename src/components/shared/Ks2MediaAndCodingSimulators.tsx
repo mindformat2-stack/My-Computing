@@ -68,7 +68,7 @@ export function InteractiveDesktopPublishingLab() {
         <div className="lg:col-span-5 space-y-2.5 text-xs">
           <div>
             <label className="block font-bold text-slate-700 mb-1">Poster Headline</label>
-            <input
+            <input aria-label="text input"
               type="text"
               maxLength={46}
               value={headline}
@@ -94,7 +94,7 @@ export function InteractiveDesktopPublishingLab() {
                 type="button"
                 onClick={() => setFontStyle(f)}
                 className={`rounded-md border px-2 py-1 text-xs font-bold capitalize ${
-                  fontStyle === f ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]' : 'border-slate-200 bg-white'
+                  fontStyle === f ? 'border-strand-systems bg-blue-50 text-strand-systems-deep' : 'border-slate-200 bg-white'
                 }`}
               >
                 {f}
@@ -464,7 +464,7 @@ export function InteractiveVectorCanvasLab() {
                     setShapes((prev) => [...prev, { ...selected, id, x: Math.min(280, selected.x + 18), y: Math.min(125, selected.y + 12) }]);
                     setSelectedId(id);
                   }}
-                  className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-[#1E3A8A]"
+                  className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 font-bold text-strand-systems-deep"
                 >
                   <Copy className="h-3 w-3 inline mr-1" />Duplicate
                 </button>
@@ -1044,7 +1044,7 @@ export function InteractiveSelectionQuizLab() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center text-xs">
         <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
           <div className="font-bold text-slate-800">Question: What is the capital of Qatar?</div>
-          <input
+          <input aria-label="text input"
             type="text"
             value={answerInput}
             onChange={(e) => setAnswerInput(e.target.value)}
@@ -1067,7 +1067,7 @@ export function InteractiveSelectionQuizLab() {
 
         <div
           className={`rounded-xl border-2 p-3 transition-all ${
-            !isTrue ? 'border-red-500 bg-[#FFE1DA] text-strand-media-deep shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-400'
+            !isTrue ? 'border-red-500 bg-strand-media-tint text-strand-media-deep shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-400'
           }`}
         >
           <div className="font-mono text-xs font-extrabold">ELSE (FALSE BRANCH)</div>

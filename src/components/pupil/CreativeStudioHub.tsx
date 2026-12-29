@@ -205,7 +205,7 @@ const PACKET_DECK: NetworkPacketCard[] = [
   {
     id: 'pkt-1',
     label: 'HTTPS Lesson Slides',
-    detail: 'Encrypted request to https://mycomputing.ai.studio',
+    detail: 'Encrypted request to https://www.bbc.co.uk/bitesize/computing',
     destination: 'web',
     isThreat: false,
   },
@@ -868,7 +868,7 @@ export function CreativeStudioHub({
               Minerals: {unearthedMinerals.length}/8
             </span>
             {profile.aiFactCheckerEarned && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-strand-systems bg-blue-50 px-3 py-1.5 text-[#1E3A8A]">
+              <span className="inline-flex items-center gap-1 rounded-xl border border-strand-systems bg-blue-50 px-3 py-1.5 text-strand-systems-deep">
                 <Award className="h-3.5 w-3.5" />
                 AI Fact-Checker
               </span>
@@ -897,8 +897,8 @@ export function CreativeStudioHub({
                   label: 'Digital Sadu Loom',
                   desc: 'Weave Qatari geometric banners with REPEAT loops.',
                   badge: 'Qatar Heritage',
-                  accent: 'border-[#8A1538]/35 bg-[#FFF5F7] text-[#8A1538]',
-                  iconBg: 'bg-[#8A1538] text-white',
+                  accent: 'border-qatar-maroon/35 bg-[#FFF5F7] text-qatar-maroon',
+                  iconBg: 'bg-qatar-maroon text-white',
                   icon: Layers,
                 },
                 {
@@ -960,7 +960,7 @@ export function CreativeStudioHub({
                   label: 'Cyber Escape Room',
                   desc: 'Solve 5 digital safety puzzles to unlock the vault.',
                   badge: profile.cyberSafetyAmbassadorEarned ? 'Ambassador ✓' : 'E-Safety',
-                  accent: 'border-strand-media/35 bg-[#FFF5F2] text-[#9A2E1A]',
+                  accent: 'border-strand-media/35 bg-strand-media-tint text-strand-media-deep',
                   iconBg: 'bg-strand-media text-white',
                   icon: ShieldCheck,
                 },
@@ -1098,7 +1098,7 @@ export function CreativeStudioHub({
           )}
 
           {/* Live Loom Preview */}
-          <div className="overflow-hidden rounded-2xl border-2 border-[#8A1538]/35 bg-[#FAF7F0] p-3 shadow-inner">
+          <div className="overflow-hidden rounded-2xl border-2 border-qatar-maroon/35 bg-[#FAF7F0] p-3 shadow-inner">
             <img
               src={saduDataUrl}
               alt="Woven Digital Sadu Pattern preview"
@@ -1156,7 +1156,7 @@ export function CreativeStudioHub({
                     onClick={() => setSaduMotif(m.id)}
                     className={`rounded-lg border px-2 py-1.5 text-xs font-bold ${
                       saduMotif === m.id
-                        ? 'border-[#8A1538] bg-[#8A1538] text-white'
+                        ? 'border-qatar-maroon bg-qatar-maroon text-white'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
@@ -1231,7 +1231,7 @@ export function CreativeStudioHub({
           ================================================================== */}
       {activeSubTab === 'quest2027' && (
         <section className="studio-card overflow-hidden">
-          <div className="bg-gradient-to-r from-[#8A1538] via-[#1E3A8A] to-strand-programming p-6 text-white space-y-3">
+          <div className="bg-gradient-to-r from-[#8A1538] via-strand-systems-deep to-strand-programming p-6 text-white space-y-3">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 font-mono text-xs font-bold uppercase tracking-wider">
               <Trophy className="h-3.5 w-3.5 text-amber-300" />
               2027 Competition Corner · NIS West Bay
@@ -1357,7 +1357,7 @@ export function CreativeStudioHub({
               </p>
             </div>
             <div className="flex items-center gap-2 font-mono text-xs font-extrabold">
-              <span className="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-[#1E3A8A]">
+              <span className="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-strand-systems-deep">
                 Score: {packetScore}
               </span>
               <span className="rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1 text-amber-900">
@@ -1407,7 +1407,7 @@ export function CreativeStudioHub({
                   onClick={() => handleRoutePacket('web')}
                   className="rounded-xl border-2 border-strand-systems bg-white p-3.5 text-center hover:bg-blue-50 transition-colors"
                 >
-                  <div className="font-display text-sm font-extrabold text-[#1E3A8A]">Web Server</div>
+                  <div className="font-display text-sm font-extrabold text-strand-systems-deep">Web Server</div>
                   <div className="mt-0.5 text-xs text-slate-500">Safe HTTPS Sites</div>
                 </button>
                 <button
@@ -1415,7 +1415,7 @@ export function CreativeStudioHub({
                   onClick={() => handleRoutePacket('switch')}
                   className="rounded-xl border-2 border-strand-programming bg-white p-3.5 text-center hover:bg-emerald-50 transition-colors"
                 >
-                  <div className="font-display text-sm font-extrabold text-[#065F46]">School Switch</div>
+                  <div className="font-display text-sm font-extrabold text-strand-programming-deep">School Switch</div>
                   <div className="mt-0.5 text-xs text-slate-500">Lab PC-to-PC</div>
                 </button>
                 <button
@@ -1429,7 +1429,7 @@ export function CreativeStudioHub({
                 <button
                   type="button"
                   onClick={() => handleRoutePacket('firewall')}
-                  className="rounded-xl border-2 border-strand-media bg-strand-media-tint p-3.5 text-center hover:bg-[#FFE1DA] transition-colors"
+                  className="rounded-xl border-2 border-strand-media bg-strand-media-tint p-3.5 text-center hover:bg-strand-media-tint transition-colors"
                 >
                   <div className="inline-flex items-center justify-center gap-1 font-display text-sm font-extrabold text-strand-media-deep">
                     <ShieldAlert className="h-4 w-4" />
@@ -1567,7 +1567,7 @@ export function CreativeStudioHub({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs font-extrabold text-strand-systems mb-1">1. Role</label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={promptRole}
                   onChange={(e) => setPromptRole(e.target.value)}
@@ -1576,7 +1576,7 @@ export function CreativeStudioHub({
               </div>
               <div>
                 <label className="block text-xs font-extrabold text-strand-programming mb-1">2. Task</label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={promptTask}
                   onChange={(e) => setPromptTask(e.target.value)}
@@ -1584,8 +1584,8 @@ export function CreativeStudioHub({
                 />
               </div>
               <div>
-                <label className="block text-xs font-extrabold text-strand-data mb-1">3. Audience</label>
-                <input
+                <label className="block text-xs font-extrabold text-strand-data-deep mb-1">3. Audience</label>
+                <input aria-label="text input"
                   type="text"
                   value={promptAudience}
                   onChange={(e) => setPromptAudience(e.target.value)}
@@ -1594,7 +1594,7 @@ export function CreativeStudioHub({
               </div>
               <div>
                 <label className="block text-xs font-extrabold text-strand-media mb-1">4. Constraint</label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={promptConstraint}
                   onChange={(e) => setPromptConstraint(e.target.value)}
@@ -1633,7 +1633,7 @@ export function CreativeStudioHub({
                   AI sometimes invents confident-sounding mistakes called <strong>hallucinations</strong>. Score 5/6 or higher to earn your AI Fact-Checker Badge!
                 </p>
               </div>
-              <span className="rounded-xl border border-strand-systems/30 bg-blue-50 px-3 py-1.5 font-mono text-xs font-extrabold text-[#1E3A8A]">
+              <span className="rounded-xl border border-strand-systems/30 bg-blue-50 px-3 py-1.5 font-mono text-xs font-extrabold text-strand-systems-deep">
                 Verified: {factCorrectCount} / {AI_FACT_CLAIMS.length}
               </span>
             </div>
@@ -1839,7 +1839,7 @@ export function CreativeStudioHub({
                       key={k.id}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-strand-data/45 bg-strand-data-tint px-3 py-1.5 text-xs font-bold text-strand-data-deep"
                     >
-                      <Star className="h-3.5 w-3.5 shrink-0 fill-strand-data text-strand-data" />
+                      <Star className="h-3.5 w-3.5 shrink-0 fill-strand-data text-strand-data-deep" />
                       <span>{k.stampId}</span>
                       <span className="font-normal text-strand-data-deep/80">from {k.fromFirstName}</span>
                     </span>

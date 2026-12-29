@@ -49,7 +49,39 @@ export function buildSpacedRetrievalStarter(
   const activeUnit = ctx.unit;
   const activeLessonNum = ctx.lesson?.lessonNumber ?? 1;
 
-  // Prefer earlier lessons in the active unit first, then other units in the same year group
+  const picked: StarterWarmupQuestion[] = [];
+  const seenPrompts = new Set<string>();
+
+  // 1. Prioritize individual pupil's unresolved Bug Journal entries (high-value spaced retrieval)
+  const openBugs = (db.settings.schedule.bugJournalEntries ?? [])
+    .filter((b) => b.studentCode === student.code && !b.fixedAt)
+    .sort((a, b) => b.missedAt.localeCompare(a.missedAt));
+
+  for (const bug of openBugs) {
+    if (picked.length >= 2) break;
+    if (seenPrompts.has(bug.questionPrompt) || !Array.isArray(bug.options) || bug.options.length < 2) {
+      continue;
+    }
+    seenPrompts.add(bug.questionPrompt);
+    const rawOpts = bug.options.slice(0, 4);
+    const rawCorrect = Math.min(bug.correctIndex, Math.max(0, rawOpts.length - 1));
+    const shuf = deterministicShuffleOptions(`starter_bug_${bug.id}`, rawOpts, rawCorrect);
+    picked.push({
+      id: `starter_bug_${bug.id}`,
+      sourceLabel: `Bug Journal Recall · ${bug.lessonTitle}`,
+      prompt: bug.questionPrompt,
+      options: shuf.options,
+      correctIndex: shuf.correctIndex,
+      explanation: bug.explanation,
+    });
+  }
+
+  // 2. Prioritize lessons where the pupil scored < 75%, then earlier lessons in active unit, then year group
+  const lowScoreLessonIds = new Set(
+    db.gameScores
+      .filter((g) => g.studentCode === student.code && g.bestScorePct < 75)
+      .map((g) => g.lessonId)
+  );
   const unitLessons = activeUnit
     ? db.lessons
         .filter((l) => l.unitId === activeUnit.id)
@@ -62,10 +94,11 @@ export function buildSpacedRetrievalStarter(
   const yearOtherLessons = db.lessons.filter(
     (l) => yearUnitIds.has(l.unitId) && l.unitId !== activeUnit?.id
   );
+  const lowScoreLessons = [...earlierLessons, ...yearOtherLessons].filter((l) =>
+    lowScoreLessonIds.has(l.id)
+  );
 
-  const orderedPool = [...earlierLessons, ...unitLessons, ...yearOtherLessons];
-  const picked: StarterWarmupQuestion[] = [];
-  const seenPrompts = new Set<string>();
+  const orderedPool = [...lowScoreLessons, ...earlierLessons, ...unitLessons, ...yearOtherLessons];
 
   for (const lesson of orderedPool) {
     if (picked.length >= 3) break;
@@ -82,7 +115,9 @@ export function buildSpacedRetrievalStarter(
       const shuf = deterministicShuffleOptions(`starter_${lesson.id}_${q.id}`, rawOpts, rawCorrect);
       picked.push({
         id: `starter_${lesson.id}_${q.id}`,
-        sourceLabel: `Recall · L${lesson.lessonNumber} (${lesson.title})`,
+        sourceLabel: lowScoreLessonIds.has(lesson.id)
+          ? `Boost Recall · L${lesson.lessonNumber} (${lesson.title})`
+          : `Recall · L${lesson.lessonNumber} (${lesson.title})`,
         prompt: q.prompt,
         options: shuf.options,
         correctIndex: shuf.correctIndex,

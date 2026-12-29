@@ -137,14 +137,17 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
     }
 
     return `
-      <div>
-        <div class="hs-meta-strip">
-          <span><strong>Classification:</strong> <span style="color:#B2361F;font-weight:800;">Confidential · Staff Answer Key Only</span></span>
-          <span><strong>Year Group:</strong> ${escapePrintHtml(activeUnit.yearGroup)}</span>
-          <span><strong>Unit:</strong> ${escapePrintHtml(activeUnit.title)}</span>
-          <span><strong>Lesson ${activeLesson.lessonNumber}:</strong> ${escapePrintHtml(activeLesson.title)}</span>
+      <div class="hs-body">
+        <div class="hs-callout-vermilion">
+          <strong>Confidential · Staff Answer Key Only</strong> — For Computing Department moderation &amp; live marking (not shown to pupils).
         </div>
-        ${sections.join('<hr />')}
+        <div class="hs-meta-strip">
+          <div class="hs-meta-cell"><span class="hs-meta-label">Year Group</span><span class="hs-meta-val">${escapePrintHtml(activeUnit.yearGroup)}</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Unit</span><span class="hs-meta-val">${escapePrintHtml(activeUnit.title)}</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Lesson</span><span class="hs-meta-val">Lesson ${activeLesson.lessonNumber}: ${escapePrintHtml(activeLesson.title)}</span></div>
+          <div class="hs-meta-cell"><span class="hs-meta-label">Prepared By</span><span class="hs-meta-val">${escapePrintHtml(teacherName)}</span></div>
+        </div>
+        ${sections.join('<hr style="margin:14px 0;border:none;border-top:1px solid #cbd5e1;"/>')}
       </div>
     `;
   };
@@ -170,16 +173,16 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
             type="button"
             onClick={() =>
               printHtmlDocument({
-                documentType: 'Confidential Teacher Answer Key',
-                title: `${activeUnit?.title ?? 'Unit'} — Lesson ${activeLesson?.lessonNumber ?? 1} Answer Key`,
-                subtitle: `${activeUnit?.yearGroup ?? 'KS2'} · ${activeLesson?.title ?? ''} (Not Shown to Pupils)`,
+                title: `Answer Key — ${activeUnit?.title ?? 'Unit'} (Lesson ${activeLesson?.lessonNumber ?? 1})`,
+                subtitle: `${activeUnit?.yearGroup ?? 'KS2'} · ${activeLesson?.title ?? ''}`,
+                documentType: 'Confidential Staff Answer Key',
                 bodyHtml: buildPrintableAnswerKeyHtml(),
               })
             }
-            className="studio-btn-primary studio-btn-sm"
+            className="studio-btn-primary studio-btn-sm text-xs"
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print Answer Key
+            <Printer className="h-3.5 w-3.5 shrink-0" />
+            <span>Print Answer Key</span>
           </button>
           <SaveToDriveButton
             fileName={`Teacher_Answer_Key_${activeUnit?.id ?? 'unit'}_L${activeLesson?.lessonNumber ?? 1}.html`}
@@ -250,7 +253,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
         <div className="space-y-4">
           {parsedItems.quizzes.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
-              <div className="font-display text-sm font-extrabold text-[#1E3A8A] inline-flex items-center gap-1.5">
+              <div className="font-display text-sm font-extrabold text-strand-systems-deep inline-flex items-center gap-1.5">
                 <KeyRound className="h-4 w-4" />
                 Verification Quiz Answers ({parsedItems.quizzes.length})
               </div>
@@ -314,7 +317,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
 
           {parsedItems.sequences.length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2.5">
-              <div className="font-display text-sm font-extrabold text-[#1E3A8A]">
+              <div className="font-display text-sm font-extrabold text-strand-systems-deep">
                 Sequence Builder Correct Order ({parsedItems.sequences.length})
               </div>
               {parsedItems.sequences.map((s) => (
@@ -334,7 +337,7 @@ export function TeacherAnswerKeysPanel({ teacherName = 'Teacher' }: TeacherAnswe
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {parsons && (
               <div className="rounded-xl border border-blue-200 bg-blue-50/40 p-4 text-xs space-y-2">
-                <div className="font-display text-sm font-extrabold text-[#1E3A8A] inline-flex items-center gap-1.5">
+                <div className="font-display text-sm font-extrabold text-strand-systems-deep inline-flex items-center gap-1.5">
                   <BookOpenCheck className="h-4 w-4" />
                   Unit Parsons Puzzle Order — {parsons.title}
                 </div>

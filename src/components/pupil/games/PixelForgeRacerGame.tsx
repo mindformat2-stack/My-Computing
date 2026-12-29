@@ -3,12 +3,18 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Camera,
+  Clock,
   Cpu,
   Flame,
   Heart,
+  HelpCircle,
   Pause,
   Play,
   RotateCcw,
+  ShieldAlert,
+  Sparkles,
+  Star,
   Trophy,
 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -16,20 +22,34 @@ import { dataService } from '../../../services/dataService';
 import type { Student } from '../../../types/afl';
 import { magicSoundFx } from '../../../utils/magicSoundFx';
 import { CelebrationBurst } from '../../shared/MotionPrimitives';
-import { CinematicVfxCanvas } from '../CinematicVfxCanvas';
 import {
   FloatingScorePopups,
-  type FloatingScorePopupItem,
   GameOverlayCard,
   GameTelemetryBar,
+  type HowToPlayGuide,
+  type ScorePopupItem,
 } from './GameTelemetryBar';
+import {
+  PixelForge3DViewport,
+  type ForgeBurstEvent,
+  type ForgeCameraMode,
+} from './PixelForge3DViewport';
 
-interface PixelToken {
+/**
+ * Pixel Forge Racer — HD 3D Realistic Live Arcade (IF/ELSE Selection & Coordinates)
+ * © 2026–2027 Mohammed Omar. All Rights Reserved.
+ */
+
+const GRID_SIZE = 6;
+
+type TokenColor = 'cobalt' | 'emerald' | 'marigold' | 'vermilion';
+
+export interface ForgeToken {
   id: number;
   x: number;
   y: number;
-  value: number;
-  color: 'cobalt' | 'emerald' | 'marigold' | 'vermilion';
+  color: TokenColor;
+  num: number;
 }
 
 interface GlitchDrone {
@@ -40,219 +60,304 @@ interface GlitchDrone {
   dy: number;
 }
 
-interface SelectionRule {
-  label: string;
-  check: (t: PixelToken) => boolean;
+export interface SelectionRule {
+  id: string;
+  codeText: string;
+  plainHint: string;
+  test: (t: ForgeToken) => boolean;
 }
 
-interface PixelForgeRacerGameProps {
-  student: Student;
-  bestScore?: number;
-  mainTotalScore?: number;
-  onBack: () => void;
-}
-
-const GRID_SIZE = 6;
+const COLOR_STYLE: Record<
+  TokenColor,
+  { label: string; bg: string; border: string; text: string }
+> = {
+  cobalt: {
+    label: 'BLUE',
+    bg: 'bg-strand-systems',
+    border: 'border-sky-300',
+    text: 'text-white',
+  },
+  emerald: {
+    label: 'GREEN',
+    bg: 'bg-strand-programming',
+    border: 'border-emerald-300',
+    text: 'text-white',
+  },
+  marigold: {
+    label: 'YELLOW',
+    bg: 'bg-strand-data',
+    border: 'border-amber-200',
+    text: 'text-white',
+  },
+  vermilion: {
+    label: 'RED',
+    bg: 'bg-strand-media',
+    border: 'border-rose-300',
+    text: 'text-white',
+  },
+};
 
 export const LOWER_RULES: SelectionRule[] = [
-  { label: 'IF colour = EMERALD', check: (t) => t.color === 'emerald' },
-  { label: 'IF number > 10', check: (t) => t.value > 10 },
-  { label: 'IF colour = COBALT', check: (t) => t.color === 'cobalt' },
-  { label: 'IF number < 10', check: (t) => t.value < 10 },
+  {
+    id: 'color-green',
+    codeText: 'IF (color == GREEN)',
+    plainHint: 'Collect any GREEN tile',
+    test: (t) => t.color === 'emerald',
+  },
+  {
+    id: 'color-blue',
+    codeText: 'IF (color == BLUE)',
+    plainHint: 'Collect any BLUE tile',
+    test: (t) => t.color === 'cobalt',
+  },
+  {
+    id: 'color-yellow',
+    codeText: 'IF (color == YELLOW)',
+    plainHint: 'Collect any YELLOW tile',
+    test: (t) => t.color === 'marigold',
+  },
+  {
+    id: 'even-num',
+    codeText: 'IF (number is EVEN)',
+    plainHint: 'Collect 2, 4, 6, 8, 10 or 12',
+    test: (t) => t.num % 2 === 0,
+  },
+  {
+    id: 'gt-6',
+    codeText: 'IF (number > 6)',
+    plainHint: 'Collect any tile bigger than 6',
+    test: (t) => t.num > 6,
+  },
+  {
+    id: 'x-right',
+    codeText: 'IF (x >= 3)',
+    plainHint: 'Collect any tile in columns 3, 4, or 5',
+    test: (t) => t.x >= 3,
+  },
 ];
 
 export const UPPER_RULES: SelectionRule[] = [
-  { label: 'IF number is EVEN AND >= 8', check: (t) => t.value % 2 === 0 && t.value >= 8 },
-  { label: 'IF x >= 3 AND y <= 3', check: (t) => t.x >= 3 && t.y <= 3 },
-  { label: 'IF colour = MARIGOLD OR EMERALD', check: (t) => t.color === 'marigold' || t.color === 'emerald' },
-  { label: 'IF number is ODD AND > 5', check: (t) => t.value % 2 === 1 && t.value > 5 },
+  ...LOWER_RULES,
+  {
+    id: 'green-and-even',
+    codeText: 'IF (color == GREEN AND number is EVEN)',
+    plainHint: 'Must be GREEN and an EVEN number',
+    test: (t) => t.color === 'emerald' && t.num % 2 === 0,
+  },
+  {
+    id: 'blue-or-gt8',
+    codeText: 'IF (color == BLUE OR number > 8)',
+    plainHint: 'Either BLUE or bigger than 8',
+    test: (t) => t.color === 'cobalt' || t.num > 8,
+  },
+  {
+    id: 'not-red-and-odd',
+    codeText: 'IF (NOT RED AND number is ODD)',
+    plainHint: 'Any non-RED tile with an ODD number',
+    test: (t) => t.color !== 'vermilion' && t.num % 2 === 1,
+  },
+  {
+    id: 'top-half-even',
+    codeText: 'IF (y <= 2 AND number is EVEN)',
+    plainHint: 'Rows 0, 1, or 2 AND an EVEN number',
+    test: (t) => t.y <= 2 && t.num % 2 === 0,
+  },
 ];
 
-const TOKEN_STYLE: Record<PixelToken['color'], string> = {
-  cobalt: 'border-sky-300 bg-gradient-to-br from-[#3B82F6] to-[#1E3A8A] text-white shadow-[0_0_18px_rgba(59,130,246,0.75)]',
-  emerald: 'border-emerald-200 bg-gradient-to-br from-[#10B981] to-[#065F46] text-white shadow-[0_0_18px_rgba(16,185,129,0.75)]',
-  marigold: 'border-amber-200 bg-gradient-to-br from-[#F59E0B] to-[#92400E] text-white shadow-[0_0_18px_rgba(245,158,11,0.75)]',
-  vermilion: 'border-rose-200 bg-gradient-to-br from-[#F43F5E] to-[#9F1239] text-white shadow-[0_0_18px_rgba(244,63,94,0.75)]',
+const PIXEL_FORGE_HOW_TO_PLAY: HowToPlayGuide = {
+  goal: 'Read the live IF rule at the top and drive your 3D Cyber Rover onto glowing data cubes that make the rule TRUE before the 60-second timer runs out.',
+  controls: [
+    'Arrow Keys / WASD: Drive Rover',
+    'Click / Tap 3D Tile: Steer Toward It',
+    'Camera Button: 3D Chase / Tactical',
+    'P or Esc: Pause Anytime',
+  ],
+  tip: 'Check the coordinates etched onto every floor tile (x, y) and dodge hovering red Glitch Drones!',
 };
 
-const COLORS: PixelToken['color'][] = ['cobalt', 'emerald', 'marigold', 'vermilion'];
-
+/**
+ * Generates a playable 6x6 token layout guaranteed to contain at least 2 matching
+ * TRUE tiles and 3 distractor FALSE tiles so every round is fair and verifiable.
+ */
 export function buildPixelForgeTokenSet(
-  activeRule: SelectionRule,
-  exclude: { x: number; y: number },
-  allocateId: () => number,
-  rng: () => number = Math.random
-): PixelToken[] {
-  const used = new Set<string>([`${exclude.x},${exclude.y}`]);
-  const list: PixelToken[] = [];
+  rule: SelectionRule,
+  rover: { x: number; y: number },
+  startId: number
+): ForgeToken[] {
+  const colors: TokenColor[] = ['cobalt', 'emerald', 'marigold', 'vermilion'];
+  const used = new Set<string>([`${rover.x},${rover.y}`]);
+  const tokens: ForgeToken[] = [];
+  let id = startId;
 
-  const availableCells: Array<{ x: number; y: number }> = [];
-  for (let x = 0; x < GRID_SIZE; x++) {
-    for (let y = 0; y < GRID_SIZE; y++) {
-      if (!used.has(`${x},${y}`)) {
-        availableCells.push({ x, y });
+  const tryAdd = (wantMatch: boolean) => {
+    for (let attempt = 0; attempt < 90; attempt++) {
+      const x = Math.floor(Math.random() * GRID_SIZE);
+      const y = Math.floor(Math.random() * GRID_SIZE);
+      const key = `${x},${y}`;
+      if (used.has(key)) continue;
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      const num = 1 + Math.floor(Math.random() * 12);
+      const candidate: ForgeToken = { id: id++, x, y, color, num };
+      if (rule.test(candidate) === wantMatch) {
+        used.add(key);
+        tokens.push(candidate);
+        return true;
       }
     }
-  }
-  for (let i = availableCells.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [availableCells[i], availableCells[j]] = [availableCells[j], availableCells[i]];
-  }
-
-  const findMatchingTokenForCell = (cell: { x: number; y: number }): PixelToken | null => {
-    const startColor = Math.floor(rng() * COLORS.length);
-    const startVal = Math.floor(rng() * 19);
-    for (let ci = 0; ci < COLORS.length; ci++) {
-      const color = COLORS[(startColor + ci) % COLORS.length];
-      for (let vi = 0; vi < 19; vi++) {
-        const value = ((startVal + vi) % 19) + 1;
-        const candidate: PixelToken = { id: 0, x: cell.x, y: cell.y, value, color };
-        if (activeRule.check(candidate)) {
-          return { ...candidate, id: allocateId() };
-        }
-      }
-    }
-    return null;
+    return false;
   };
 
-  let matchesPlaced = 0;
-  for (let i = 0; i < availableCells.length && matchesPlaced < 2; i++) {
-    const cell = availableCells[i];
-    const key = `${cell.x},${cell.y}`;
-    if (used.has(key)) continue;
-    const matchToken = findMatchingTokenForCell(cell);
-    if (matchToken) {
-      used.add(key);
-      list.push(matchToken);
-      matchesPlaced++;
-    }
-  }
-
-  for (let i = 0; i < availableCells.length && list.length < 6; i++) {
-    const cell = availableCells[i];
-    const key = `${cell.x},${cell.y}`;
-    if (used.has(key)) continue;
-    used.add(key);
-    const color = COLORS[Math.floor(rng() * COLORS.length)];
-    const value = Math.floor(rng() * 19) + 1;
-    list.push({ id: allocateId(), x: cell.x, y: cell.y, value, color });
-  }
-
-  return list;
+  tryAdd(true);
+  tryAdd(true);
+  tryAdd(true);
+  tryAdd(false);
+  tryAdd(false);
+  tryAdd(false);
+  return tokens;
 }
 
-function CyberRoverSprite({ deg }: { deg: number }) {
+type FacingDir = 'up' | 'down' | 'left' | 'right';
+
+/**
+ * Graceful 2D fallback SVG sprite for Cyber Rover when WebGL is unavailable.
+ */
+function CyberRoverSvg({ dir }: { dir: FacingDir }) {
+  const rotate =
+    dir === 'right'
+      ? 'rotate(90deg)'
+      : dir === 'down'
+        ? 'rotate(180deg)'
+        : dir === 'left'
+          ? 'rotate(-90deg)'
+          : 'rotate(0deg)';
   return (
-    <div
-      className="h-[80%] w-[80%] transition-transform duration-150 drop-shadow-[0_0_14px_rgba(56,189,248,0.85)]"
-      style={{ transform: `rotate(${deg}deg)` }}
+    <svg
+      viewBox="0 0 64 64"
+      className="h-10 w-10 sm:h-12 sm:w-12 drop-shadow-[0_0_12px_rgba(56,189,248,0.85)] transition-transform duration-150"
+      style={{ transform: rotate }}
+      aria-hidden="true"
     >
-      <svg viewBox="0 0 48 48" className="h-full w-full" aria-hidden="true">
-        <rect x="6" y="8" width="8" height="32" rx="3" fill="#334155" stroke="#93C5FD" strokeWidth="1.4" />
-        <rect x="34" y="8" width="8" height="32" rx="3" fill="#334155" stroke="#93C5FD" strokeWidth="1.4" />
-        <rect x="12" y="10" width="24" height="28" rx="7" fill="#1D4ED8" stroke="#E0F2FE" strokeWidth="2" />
-        <polygon points="24,4 30,13 18,13" fill="#FACC15" />
-        <rect x="16" y="15" width="16" height="9" rx="3" fill="#38BDF8" />
-        <circle cx="24" cy="30" r="4" fill="#34D399" />
-      </svg>
-    </div>
+      <rect x="6" y="14" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
+      <rect x="49" y="14" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
+      <rect x="6" y="36" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
+      <rect x="49" y="36" width="9" height="16" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.5" />
+      <path d="M16 14 L32 6 L48 14 L46 52 L18 52 Z" fill="#1E3A8A" stroke="#7DD3FC" strokeWidth="2.5" />
+      <path d="M22 20 L32 14 L42 20 L40 34 L24 34 Z" fill="#38BDF8" fillOpacity="0.85" />
+      <circle cx="24" cy="12" r="2.6" fill="#FEF08A" />
+      <circle cx="40" cy="12" r="2.6" fill="#FEF08A" />
+      <rect x="26" y="52" width="12" height="6" rx="2" fill="#34D399" />
+    </svg>
   );
 }
 
-function GlitchDroneSprite() {
+function GlitchDroneSvg() {
   return (
-    <div className="h-[78%] w-[78%] relative drop-shadow-[0_0_14px_rgba(244,63,94,0.85)]">
-      <svg viewBox="0 0 48 48" className="h-full w-full" aria-hidden="true">
-        <g className="arcade-slow-spin" style={{ transformOrigin: '24px 24px' }}>
-          <line x1="6" y1="6" x2="42" y2="42" stroke="#FB7185" strokeWidth="3.5" strokeLinecap="round" />
-          <line x1="42" y1="6" x2="6" y2="42" stroke="#FB7185" strokeWidth="3.5" strokeLinecap="round" />
-        </g>
-        <circle cx="24" cy="24" r="11" fill="#B91C1C" stroke="#FECDD3" strokeWidth="2" />
-        <circle cx="24" cy="24" r="4.5" fill="#FEF08A" />
-        <circle cx="24" cy="24" r="2" fill="#0F172A" />
-      </svg>
-    </div>
+    <svg
+      viewBox="0 0 64 64"
+      className="h-10 w-10 sm:h-11 sm:w-11 arcade-hover-bob drop-shadow-[0_0_12px_rgba(244,63,94,0.9)]"
+      aria-hidden="true"
+    >
+      <circle cx="14" cy="16" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
+      <circle cx="50" cy="16" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
+      <circle cx="14" cy="48" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
+      <circle cx="50" cy="48" r="8" fill="#4C0519" stroke="#FB7185" strokeWidth="2" />
+      <polygon points="32,12 48,32 32,52 16,32" fill="#9F1239" stroke="#FDA4AF" strokeWidth="2.5" />
+      <circle cx="32" cy="32" r="7" fill="#FEF08A" />
+      <circle cx="32" cy="32" r="3" fill="#9F1239" />
+    </svg>
   );
 }
 
 export function PixelForgeRacerGame({
   student,
   bestScore = 0,
-  mainTotalScore: _mainTotalScore = 0,
+  mainTotalScore = 0,
   onBack,
-}: PixelForgeRacerGameProps) {
-  const isUpperKs2 = student.yearGroup === 'Year 5' || student.yearGroup === 'Year 6';
-  const rules = isUpperKs2 ? UPPER_RULES : LOWER_RULES;
+}: {
+  student: Student;
+  bestScore?: number;
+  mainTotalScore?: number;
+  onBack: () => void;
+}) {
+  const isUpper = student.yearGroup === 'Year 5' || student.yearGroup === 'Year 6';
+  const rulePool = isUpper ? UPPER_RULES : LOWER_RULES;
 
+  const [started, setStarted] = useState(false);
   const [running, setRunning] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [gameOver, setGameOver] = useState(false);
-  const [botPos, setBotPos] = useState<{ x: number; y: number }>({ x: 1, y: 4 });
-  const [botDeg, setBotDeg] = useState(0);
-  const [tokens, setTokens] = useState<PixelToken[]>([]);
-  const [drones, setDrones] = useState<GlitchDrone[]>([]);
-  const [ruleIdx, setRuleIdx] = useState(0);
-  const [capturesInRule, setCapturesInRule] = useState(0);
+  const [cameraMode, setCameraMode] = useState<ForgeCameraMode>('chase');
   const [score, setScore] = useState(0);
+  const [liveBest, setLiveBest] = useState(bestScore);
+  const [hearts, setHearts] = useState(3);
   const [streak, setStreak] = useState(0);
-  const [shields, setShields] = useState(3);
-  const [timeLeft, setTimeLeft] = useState(75);
-  const [popups, setPopups] = useState<FloatingScorePopupItem[]>([]);
-  const [statusNote, setStatusNote] = useState('Steer the Cyber Rover with Arrow Keys, WASD, tap tiles, or the D-pad!');
-  const [vfxBurst, setVfxBurst] = useState(0);
-  const [confettiKey, setConfettiKey] = useState(0);
+  const [collected, setCollected] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(60);
+  const [ruleIdx, setRuleIdx] = useState(0);
+  const [rover, setRover] = useState({ x: 2, y: 2 });
+  const [roverDir, setRoverDir] = useState<FacingDir>('up');
+  const [tokens, setTokens] = useState<ForgeToken[]>(() =>
+    buildPixelForgeTokenSet(rulePool[0], { x: 2, y: 2 }, 1)
+  );
+  const [drones, setDrones] = useState<GlitchDrone[]>([
+    { id: 1, x: 0, y: 0, dx: 1, dy: 0 },
+    { id: 2, x: 5, y: 5, dx: -1, dy: 0 },
+  ]);
+  const [statusMsg, setStatusMsg] = useState(
+    'Drive onto glowing 3D cubes matching the live IF rule!'
+  );
   const [hitFlash, setHitFlash] = useState(false);
+  const [burstEvent, setBurstEvent] = useState<ForgeBurstEvent | null>(null);
+  const [confettiKey, setConfettiKey] = useState(0);
+  const [popups, setPopups] = useState<ScorePopupItem[]>([]);
 
-  const botRef = useRef({ x: 1, y: 4 });
-  const tokensRef = useRef<PixelToken[]>([]);
-  const dronesRef = useRef<GlitchDrone[]>([]);
-  const ruleIdxRef = useRef(0);
-  const capturesRef = useRef(0);
-  const scoreRef = useRef(0);
-  const streakRef = useRef(0);
-  const shieldsRef = useRef(3);
-  const nextIdRef = useRef(1);
+  const nextTokenIdRef = useRef(200);
+  const burstNonceRef = useRef(1);
   const popupIdRef = useRef(1);
-  const runningRef = useRef(false);
-  const pausedRef = useRef(false);
-  const scoreSavedRef = useRef(false);
+  const roverRef = useRef(rover);
+  const tokensRef = useRef(tokens);
+  const dronesRef = useRef(drones);
+  const ruleRef = useRef(rulePool[ruleIdx]);
+  const scoreRef = useRef(score);
+  const heartsRef = useRef(hearts);
+  const streakRef = useRef(streak);
 
-  const liveBest = Math.max(bestScore, score);
-  const isNewRecord = gameOver && score > 0 && score > bestScore;
-  const currentRule = rules[ruleIdx];
+  roverRef.current = rover;
+  tokensRef.current = tokens;
+  dronesRef.current = drones;
+  ruleRef.current = rulePool[ruleIdx];
+  scoreRef.current = score;
+  heartsRef.current = hearts;
+  streakRef.current = streak;
 
   const pushPopup = useCallback(
-    (text: string, x: number, y: number, tone: FloatingScorePopupItem['tone'] = 'amber') => {
+    (text: string, x: number, y: number, tone: ScorePopupItem['tone'] = 'emerald') => {
       const id = popupIdRef.current++;
-      const xPct = ((x + 0.5) / GRID_SIZE) * 100;
-      const yPct = ((y + 0.5) / GRID_SIZE) * 100;
-      setPopups((prev) => [...prev.slice(-4), { id, text, xPct, yPct, tone }]);
+      setPopups((prev) => [...prev.slice(-6), { id, text, x, y, tone }]);
       window.setTimeout(() => {
         setPopups((prev) => prev.filter((p) => p.id !== id));
-      }, 850);
+      }, 900);
     },
     []
   );
 
-  const spawnTokenSet = useCallback(
-    (activeRule: SelectionRule, exclude: { x: number; y: number }) =>
-      buildPixelForgeTokenSet(activeRule, exclude, () => nextIdRef.current++),
-    []
-  );
+  const emitBurst = useCallback((x: number, y: number, tone: ForgeBurstEvent['tone']) => {
+    setBurstEvent({ nonce: burstNonceRef.current++, x, y, tone });
+  }, []);
 
-  const saveScore = useCallback(
-    (finalScore: number, celebrated: boolean) => {
-      if (scoreSavedRef.current) return;
-      scoreSavedRef.current = true;
-      const coins = Math.max(12, Math.round(finalScore / 10));
+  const persistScore = useCallback(
+    (finalScore: number, victory: boolean) => {
+      const rewardBonus = Math.max(8, Math.floor(finalScore / 10));
       dataService.recordMiniGameReward(
         student.code,
         'pixelRacer',
         finalScore,
-        coins,
-        finalScore >= 180 ? 1 : 0
+        rewardBonus,
+        victory ? 1 : 0
       );
-      if (celebrated) {
+      setLiveBest((b) => Math.max(b, finalScore));
+      if (victory || finalScore >= 100) {
         setConfettiKey((k) => k + 1);
         magicSoundFx.playVictoryFanfare();
       }
@@ -260,482 +365,625 @@ export function PixelForgeRacerGame({
     [student.code]
   );
 
+  const advanceRule = useCallback(
+    (currentRover: { x: number; y: number }, nextIdx: number) => {
+      const wrapped = nextIdx % rulePool.length;
+      setRuleIdx(wrapped);
+      const nextRule = rulePool[wrapped];
+      ruleRef.current = nextRule;
+      const freshTokens = buildPixelForgeTokenSet(
+        nextRule,
+        currentRover,
+        nextTokenIdRef.current
+      );
+      nextTokenIdRef.current += 20;
+      setTokens(freshTokens);
+      tokensRef.current = freshTokens;
+    },
+    [rulePool]
+  );
+
+  const startOrRestart = () => {
+    const startRover = { x: 2, y: 2 };
+    const startRule = rulePool[0];
+    const startTokens = buildPixelForgeTokenSet(startRule, startRover, 1);
+    nextTokenIdRef.current = 50;
+
+    setStarted(true);
+    setRunning(true);
+    setPaused(false);
+    setShowHowToPlay(false);
+    setGameOver(false);
+    setScore(0);
+    setHearts(3);
+    setStreak(0);
+    setCollected(0);
+    setTimeLeft(60);
+    setRuleIdx(0);
+    setRover(startRover);
+    setRoverDir('up');
+    setTokens(startTokens);
+    setDrones([
+      { id: 1, x: 0, y: 0, dx: 1, dy: 0 },
+      { id: 2, x: 5, y: 5, dx: -1, dy: 0 },
+    ]);
+    setStatusMsg('LIVE 3D RACE! Grab glowing cubes where the IF rule is TRUE!');
+    magicSoundFx.playTap();
+  };
+
   const togglePause = useCallback(() => {
-    if (!runningRef.current) return;
-    setPaused((prev) => {
-      const next = !prev;
-      pausedRef.current = next;
+    if (!started || gameOver) return;
+    setPaused((p) => {
+      const next = !p;
+      if (!next) setShowHowToPlay(false);
       return next;
     });
-  }, []);
+    magicSoundFx.playTap();
+  }, [started, gameOver]);
 
-  const startOrRestart = useCallback(() => {
-    magicSoundFx.playWaveClear();
-    scoreSavedRef.current = false;
-    pausedRef.current = false;
-    const startBot = { x: 1, y: 4 };
-    const startRule = rules[0];
-    const initTokens = spawnTokenSet(startRule, startBot);
-    const initDrones: GlitchDrone[] = isUpperKs2
-      ? [
-          { id: 1, x: 4, y: 1, dx: -1, dy: 0 },
-          { id: 2, x: 2, y: 2, dx: 0, dy: 1 },
-        ]
-      : [{ id: 1, x: 4, y: 1, dx: -1, dy: 0 }];
+  const openHowToPlay = useCallback(() => {
+    if (started && !gameOver) {
+      setPaused(true);
+    }
+    setShowHowToPlay(true);
+    magicSoundFx.playTap();
+  }, [started, gameOver]);
 
-    botRef.current = startBot;
-    tokensRef.current = initTokens;
-    dronesRef.current = initDrones;
-    ruleIdxRef.current = 0;
-    capturesRef.current = 0;
-    scoreRef.current = 0;
-    streakRef.current = 0;
-    shieldsRef.current = 3;
-    runningRef.current = true;
+  const closeHowToPlay = useCallback(() => {
+    setShowHowToPlay(false);
+    if (started && !gameOver) {
+      setPaused(false);
+    }
+    magicSoundFx.playTap();
+  }, [started, gameOver]);
 
-    setBotPos(startBot);
-    setBotDeg(0);
-    setTokens(initTokens);
-    setDrones(initDrones);
-    setPopups([]);
-    setRuleIdx(0);
-    setCapturesInRule(0);
-    setScore(0);
-    setStreak(0);
-    setShields(3);
-    setTimeLeft(75);
-    setHitFlash(false);
-    setPaused(false);
-    setGameOver(false);
-    setRunning(true);
-    setStatusNote(`Live Rule: ${startRule.label} — Collect matching tiles & dodge drones!`);
-  }, [isUpperKs2, rules, spawnTokenSet]);
-
-  const moveBot = useCallback(
+  const moveRover = useCallback(
     (dx: number, dy: number) => {
-      if (!runningRef.current || pausedRef.current) return;
-      if (dy < 0) setBotDeg(0);
-      else if (dx > 0) setBotDeg(90);
-      else if (dy > 0) setBotDeg(180);
-      else if (dx < 0) setBotDeg(270);
+      if (!running || paused || gameOver) return;
+      if (dx > 0) setRoverDir('right');
+      else if (dx < 0) setRoverDir('left');
+      else if (dy > 0) setRoverDir('down');
+      else if (dy < 0) setRoverDir('up');
 
-      const next = {
-        x: Math.max(0, Math.min(GRID_SIZE - 1, botRef.current.x + dx)),
-        y: Math.max(0, Math.min(GRID_SIZE - 1, botRef.current.y + dy)),
-      };
-      if (next.x === botRef.current.x && next.y === botRef.current.y) return;
-      botRef.current = next;
-      setBotPos(next);
+      const cur = roverRef.current;
+      const nx = Math.max(0, Math.min(GRID_SIZE - 1, cur.x + dx));
+      const ny = Math.max(0, Math.min(GRID_SIZE - 1, cur.y + dy));
+      if (nx === cur.x && ny === cur.y) return;
+
+      const nextPos = { x: nx, y: ny };
+      roverRef.current = nextPos;
+      setRover(nextPos);
       magicSoundFx.playTap();
 
-      if (dronesRef.current.some((d) => d.x === next.x && d.y === next.y)) {
-        shieldsRef.current = Math.max(0, shieldsRef.current - 1);
+      const popX = ((nx + 0.5) / GRID_SIZE) * 76 + 12;
+      const popY = ((ny + 0.5) / GRID_SIZE) * 68 + 16;
+
+      // Check drone collision
+      const hitDrone = dronesRef.current.some((d) => d.x === nx && d.y === ny);
+      if (hitDrone) {
+        const nextHearts = Math.max(0, heartsRef.current - 1);
+        heartsRef.current = nextHearts;
+        setHearts(nextHearts);
         streakRef.current = 0;
-        setShields(shieldsRef.current);
         setStreak(0);
         setHitFlash(true);
-        pushPopup('DRONE HIT!', next.x, next.y, 'rose');
-        window.setTimeout(() => setHitFlash(false), 260);
+        window.setTimeout(() => setHitFlash(false), 320);
+        emitBurst(nx, ny, 'rose');
         magicSoundFx.playShieldHit();
-        setStatusNote('Glitch Drone hit! Watch their patrol lane.');
-        if (shieldsRef.current <= 0) {
-          runningRef.current = false;
+        pushPopup('DRONE HIT! -1 ♥', popX, popY, 'rose');
+        setStatusMsg('Hit by a Glitch Drone! Watch their patrol lane.');
+        if (nextHearts <= 0) {
           setRunning(false);
           setGameOver(true);
-          saveScore(scoreRef.current, false);
+          persistScore(scoreRef.current, false);
         }
         return;
       }
 
-      const hitToken = tokensRef.current.find((t) => t.x === next.x && t.y === next.y);
+      // Check token pickup
+      const hitToken = tokensRef.current.find((t) => t.x === nx && t.y === ny);
       if (!hitToken) return;
-      const activeRule = rules[ruleIdxRef.current];
-      const ok = activeRule.check(hitToken);
 
-      if (ok) {
+      const isMatch = ruleRef.current.test(hitToken);
+      const remaining = tokensRef.current.filter((t) => t.id !== hitToken.id);
+      tokensRef.current = remaining;
+      setTokens(remaining);
+
+      if (isMatch) {
         const nextStreak = streakRef.current + 1;
-        const pts = 30 + Math.min(nextStreak, 6) * 5;
         streakRef.current = nextStreak;
-        scoreRef.current += pts;
-        capturesRef.current += 1;
         setStreak(nextStreak);
-        setScore(scoreRef.current);
-        setVfxBurst((b) => b + 1);
+        const pts = 25 + Math.min(nextStreak, 5) * 5;
+        const nextScore = scoreRef.current + pts;
+        scoreRef.current = nextScore;
+        setScore(nextScore);
+        setCollected((c) => c + 1);
+        emitBurst(nx, ny, nextStreak >= 3 ? 'amber' : 'emerald');
+        magicSoundFx.playComboRise(nextStreak);
         pushPopup(
-          capturesRef.current >= 4 ? `RULE CLEAR +${pts}!` : `+${pts}`,
-          next.x,
-          next.y,
-          capturesRef.current >= 4 ? 'amber' : 'emerald'
+          nextStreak >= 3 ? `+${pts} · ×${nextStreak}` : `+${pts} TRUE!`,
+          popX,
+          popY,
+          nextStreak >= 3 ? 'amber' : 'emerald'
         );
-        if (nextStreak >= 3) magicSoundFx.playComboRise(nextStreak);
-        else magicSoundFx.playPacketRoute();
+        setStatusMsg(
+          `TRUE! (${hitToken.x},${hitToken.y}) ${COLOR_STYLE[hitToken.color].label} ${hitToken.num} matched (+${pts} pts)`
+        );
 
-        if (capturesRef.current >= 4) {
-          const nextRuleIdx = (ruleIdxRef.current + 1) % rules.length;
-          ruleIdxRef.current = nextRuleIdx;
-          capturesRef.current = 0;
-          setRuleIdx(nextRuleIdx);
-          setCapturesInRule(0);
-          const nextSet = spawnTokenSet(rules[nextRuleIdx], next);
-          tokensRef.current = nextSet;
-          setTokens(nextSet);
-          setStatusNote(`NEW RULE: ${rules[nextRuleIdx].label}! (+${pts} pts)`);
+        const anyLeft = remaining.some((t) => ruleRef.current.test(t));
+        if (!anyLeft) {
           magicSoundFx.playWaveClear();
-        } else {
-          setCapturesInRule(capturesRef.current);
-          const remaining = tokensRef.current.filter((t) => t.id !== hitToken.id);
-          const stillMatching = remaining.filter((t) => activeRule.check(t)).length;
-          const nextSet = stillMatching === 0 ? spawnTokenSet(activeRule, next) : remaining;
-          tokensRef.current = nextSet;
-          setTokens(nextSet);
-          setStatusNote(`TRUE match! +${pts} pts (${capturesRef.current}/4 to next rule)`);
+          setStatusMsg('Rule cleared! Loading next IF condition…');
+          advanceRule(nextPos, ruleIdx + 1);
         }
       } else {
+        const nextHearts = Math.max(0, heartsRef.current - 1);
+        heartsRef.current = nextHearts;
+        setHearts(nextHearts);
         streakRef.current = 0;
-        shieldsRef.current = Math.max(0, shieldsRef.current - 1);
         setStreak(0);
-        setShields(shieldsRef.current);
         setHitFlash(true);
-        pushPopup('FALSE!', next.x, next.y, 'rose');
-        window.setTimeout(() => setHitFlash(false), 260);
+        window.setTimeout(() => setHitFlash(false), 320);
+        emitBurst(nx, ny, 'rose');
         magicSoundFx.playShieldHit();
-        tokensRef.current = tokensRef.current.filter((t) => t.id !== hitToken.id);
-        setTokens([...tokensRef.current]);
-        setStatusNote(`FALSE! That tile broke "${activeRule.label}".`);
-        if (shieldsRef.current <= 0) {
-          runningRef.current = false;
+        pushPopup('FALSE! -1 ♥', popX, popY, 'rose');
+        setStatusMsg(
+          `FALSE! That cube (${COLOR_STYLE[hitToken.color].label} ${hitToken.num}) did not match ${ruleRef.current.codeText}.`
+        );
+        if (nextHearts <= 0) {
           setRunning(false);
           setGameOver(true);
-          saveScore(scoreRef.current, false);
+          persistScore(scoreRef.current, false);
         }
       }
     },
-    [rules, saveScore, spawnTokenSet, pushPopup]
+    [running, paused, gameOver, ruleIdx, advanceRule, persistScore, pushPopup, emitBurst]
   );
 
+  const handleTileTap = useCallback(
+    (gx: number, gy: number) => {
+      if (!running || paused || gameOver) return;
+      const cur = roverRef.current;
+      const dx = gx - cur.x;
+      const dy = gy - cur.y;
+      if (dx === 0 && dy === 0) return;
+      if (Math.abs(dx) >= Math.abs(dy)) moveRover(Math.sign(dx), 0);
+      else moveRover(0, Math.sign(dy));
+    },
+    [running, paused, gameOver, moveRover]
+  );
+
+  // Keyboard controls (Arrows / WASD / P / Esc)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!runningRef.current) return;
       if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-        e.preventDefault();
-        togglePause();
+        if (showHowToPlay) {
+          e.preventDefault();
+          closeHowToPlay();
+          return;
+        }
+        if (started && !gameOver) {
+          e.preventDefault();
+          togglePause();
+        }
         return;
       }
-      if (pausedRef.current) return;
+      if (!running || paused || gameOver) return;
       if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
         e.preventDefault();
-        moveBot(0, -1);
+        moveRover(0, -1);
       } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
         e.preventDefault();
-        moveBot(0, 1);
+        moveRover(0, 1);
       } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
         e.preventDefault();
-        moveBot(-1, 0);
+        moveRover(-1, 0);
       } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
         e.preventDefault();
-        moveBot(1, 0);
+        moveRover(1, 0);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [moveBot, togglePause]);
+  }, [running, paused, started, gameOver, showHowToPlay, moveRover, togglePause, closeHowToPlay]);
 
+  // Countdown timer
   useEffect(() => {
-    if (!running || gameOver || timeLeft > 0) return;
-    runningRef.current = false;
-    setRunning(false);
-    setGameOver(true);
-    saveScore(scoreRef.current, scoreRef.current >= 120);
-  }, [gameOver, running, saveScore, timeLeft]);
-
-  useEffect(() => {
-    if (!running || gameOver || paused) return;
-    const secTimer = window.setInterval(() => {
-      setTimeLeft((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-
-    const droneTimer = window.setInterval(() => {
-      if (!runningRef.current || pausedRef.current) return;
-      const moved = dronesRef.current.map((d) => {
-        let nx = d.x + d.dx;
-        let ny = d.y + d.dy;
-        let ndx = d.dx;
-        let ndy = d.dy;
-        if (nx < 0 || nx >= GRID_SIZE) {
-          ndx = -d.dx;
-          nx = Math.max(0, Math.min(GRID_SIZE - 1, d.x + ndx));
-        }
-        if (ny < 0 || ny >= GRID_SIZE) {
-          ndy = -d.dy;
-          ny = Math.max(0, Math.min(GRID_SIZE - 1, d.y + ndy));
-        }
-        return { ...d, x: nx, y: ny, dx: ndx, dy: ndy };
-      });
-      dronesRef.current = moved;
-      setDrones(moved);
-
-      if (moved.some((d) => d.x === botRef.current.x && d.y === botRef.current.y)) {
-        shieldsRef.current = Math.max(0, shieldsRef.current - 1);
-        streakRef.current = 0;
-        setShields(shieldsRef.current);
-        setStreak(0);
-        setHitFlash(true);
-        pushPopup('BUMPED!', botRef.current.x, botRef.current.y, 'rose');
-        window.setTimeout(() => setHitFlash(false), 260);
-        magicSoundFx.playShieldHit();
-        setStatusNote('A roving Glitch Drone bumped you! Keep moving.');
-        if (shieldsRef.current <= 0) {
-          runningRef.current = false;
+    if (!running || paused || gameOver) return;
+    const t = window.setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
           setRunning(false);
           setGameOver(true);
-          saveScore(scoreRef.current, false);
+          persistScore(scoreRef.current, true);
+          return 0;
         }
-      }
-    }, isUpperKs2 ? 850 : 1200);
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [running, paused, gameOver, persistScore]);
 
-    return () => {
-      window.clearInterval(secTimer);
-      window.clearInterval(droneTimer);
-    };
-  }, [running, gameOver, paused, isUpperKs2, saveScore, pushPopup]);
+  // Glitch Drone patrol loop
+  useEffect(() => {
+    if (!running || paused || gameOver) return;
+    const t = window.setInterval(() => {
+      setDrones((prev) => {
+        const next = prev.map((d) => {
+          let nx = d.x + d.dx;
+          let ny = d.y + d.dy;
+          let ndx = d.dx;
+          let ndy = d.dy;
+          if (nx < 0 || nx >= GRID_SIZE) {
+            ndx = -d.dx;
+            nx = Math.max(0, Math.min(GRID_SIZE - 1, d.x + ndx));
+          }
+          if (ny < 0 || ny >= GRID_SIZE) {
+            ndy = -d.dy;
+            ny = Math.max(0, Math.min(GRID_SIZE - 1, d.y + ndy));
+          }
+          return { ...d, x: nx, y: ny, dx: ndx, dy: ndy };
+        });
+        dronesRef.current = next;
+
+        const r = roverRef.current;
+        if (next.some((d) => d.x === r.x && d.y === r.y)) {
+          const nextHearts = Math.max(0, heartsRef.current - 1);
+          heartsRef.current = nextHearts;
+          setHearts(nextHearts);
+          streakRef.current = 0;
+          setStreak(0);
+          setHitFlash(true);
+          window.setTimeout(() => setHitFlash(false), 320);
+          emitBurst(r.x, r.y, 'rose');
+          magicSoundFx.playShieldHit();
+          setStatusMsg('Glitch Drone caught the Cyber Rover! Keep moving!');
+          if (nextHearts <= 0) {
+            setRunning(false);
+            setGameOver(true);
+            persistScore(scoreRef.current, false);
+          }
+        }
+        return next;
+      });
+    }, 1050);
+    return () => window.clearInterval(t);
+  }, [running, paused, gameOver, persistScore, emitBurst]);
+
+  const activeRule = rulePool[ruleIdx];
+
+  // 2D Fallback Grid (only rendered if WebGL is unavailable on device)
+  const fallback2DGrid = (
+    <div className="flex h-full w-full items-center justify-center p-4 bg-arcade-stage">
+      <div className="w-full max-w-[520px] aspect-square grid grid-cols-6 gap-1.5 rounded-2xl border border-emerald-400/35 bg-slate-900/90 p-2.5">
+        {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
+          const x = idx % GRID_SIZE;
+          const y = Math.floor(idx / GRID_SIZE);
+          const isRover = rover.x === x && rover.y === y;
+          const drone = drones.find((d) => d.x === x && d.y === y);
+          const token = tokens.find((t) => t.x === x && t.y === y);
+          return (
+            <button
+              key={`${x}-${y}`}
+              type="button"
+              onClick={() => handleTileTap(x, y)}
+              className={`relative flex flex-col items-center justify-center rounded-xl border transition-all ${
+                isRover
+                  ? 'border-sky-300 bg-sky-900/80 shadow-[0_0_16px_rgba(56,189,248,0.65)]'
+                  : drone
+                    ? 'border-rose-400 bg-rose-950/90'
+                    : token
+                      ? `${COLOR_STYLE[token.color].border} ${COLOR_STYLE[token.color].bg}`
+                      : 'border-slate-700/80 bg-slate-950/75 hover:border-emerald-400/50'
+              }`}
+            >
+              <span className="pointer-events-none select-none absolute top-0.5 left-1 font-mono text-xs font-bold text-white/65">
+                {x},{y}
+              </span>
+              {isRover ? (
+                <CyberRoverSvg dir={roverDir} />
+              ) : drone ? (
+                <GlitchDroneSvg />
+              ) : token ? (
+                <span className="font-mono text-lg font-black text-white">{token.num}</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="flex flex-col gap-2.5 flex-1 relative" data-custom-sfx="true">
+    <div className="flex flex-1 flex-col gap-2.5 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Compact Single-Row Control & Non-Interactive Telemetry Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-[#0B1426] px-3 py-2 text-white">
-        <div className="flex items-center gap-2">
+      {/* Compact Single Tactical Command Bar — Leaves Maximum Screen Space for 3D Arena */}
+      <section className="rounded-2xl border border-emerald-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Arcade</span>
+            <span>Hub</span>
           </button>
-          <button
-            type="button"
-            disabled={!running || gameOver}
-            onClick={togglePause}
-            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white disabled:opacity-40"
-          >
-            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-            <span>{paused ? 'Resume' : 'Pause'}</span>
-          </button>
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/35 px-2.5 py-1 font-mono text-xs font-extrabold text-emerald-300 shrink-0">
+            <Cpu className="h-3.5 w-3.5" />
+            3D HD · IF/ELSE
+          </span>
         </div>
 
         <GameTelemetryBar
-          tone="dark"
           compact
           items={[
-            { label: 'Time', value: `${timeLeft}s`, accent: timeLeft <= 15 ? 'rose' : 'amber' },
             {
-              label: 'Shields',
+              label: 'Time',
+              value: `${timeLeft}s`,
+              tone: timeLeft <= 12 ? 'rose' : 'amber',
+              icon: <Clock className="h-3.5 w-3.5 text-amber-300" />,
+            },
+            {
+              label: 'Hearts',
+              tone: 'rose',
               value: (
                 <span className="inline-flex items-center gap-0.5">
                   {Array.from({ length: 3 }).map((_, i) => (
                     <Heart
                       key={i}
                       className={`h-3.5 w-3.5 ${
-                        i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
+                        i < hearts ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
                       }`}
                     />
                   ))}
                 </span>
               ),
-              accent: 'rose',
             },
-            { label: 'Score', value: score, accent: 'emerald' },
-            { label: 'Best', value: liveBest, accent: 'amber', icon: <Trophy className="h-3 w-3 text-amber-300" /> },
-            ...(streak >= 2
-              ? [{ label: 'Combo', value: `×${streak}`, accent: 'amber' as const, icon: <Flame className="h-3 w-3 text-amber-300" /> }]
-              : []),
-            { label: 'Rule', value: `${capturesInRule}/4`, accent: 'blue', hideOnMobile: true },
+            {
+              label: 'Score',
+              value: streak >= 2 ? `${score} (×${streak})` : score,
+              tone: 'emerald',
+              icon:
+                streak >= 2 ? (
+                  <Flame className="h-3.5 w-3.5 text-amber-300" />
+                ) : (
+                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
+                ),
+            },
+            {
+              label: 'Best',
+              value: liveBest,
+              tone: 'amber',
+              hideBelowSm: true,
+            },
+            {
+              label: 'Total',
+              value: mainTotalScore,
+              tone: 'blue',
+              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              hideBelowSm: true,
+            },
           ]}
         />
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setCameraMode((m) => (m === 'chase' ? 'tactical' : 'chase'))}
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-sky-400/35 bg-sky-500/15 px-2.5 text-xs font-extrabold text-sky-200 hover:bg-sky-500/25"
+            title="Switch between 3D Studio Chase camera and 3D Overhead Tactical view"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">
+              {cameraMode === 'chase' ? '3D Chase' : '3D Overhead'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openHowToPlay}
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">How to Play</span>
+          </button>
+
+          {started && !gameOver && (
+            <button
+              type="button"
+              onClick={togglePause}
+              className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20"
+            >
+              {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{paused ? 'Resume' : 'Pause'}</span>
+            </button>
+          )}
+        </div>
+      </section>
+
+      {/* Active IF Selection Rule Banner — Compact High-Contrast Telemetry */}
+      <div className="rounded-xl border border-emerald-400/45 bg-slate-950 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-white">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+          <span className="rounded-md bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 font-mono text-xs font-black uppercase text-emerald-300 shrink-0">
+            LIVE RULE
+          </span>
+          <span className="font-mono text-sm sm:text-base font-black text-white">
+            {activeRule.codeText}
+          </span>
+          <span className="text-xs font-bold text-amber-200">— {activeRule.plainHint}</span>
+        </div>
+        <div className="flex items-center gap-3 text-xs font-mono text-sky-200 shrink-0">
+          <span>
+            Rover: ({rover.x}, {rover.y})
+          </span>
+          <span className="hidden md:inline text-slate-300 truncate max-w-xs">{statusMsg}</span>
+        </div>
       </div>
 
-      {/* Main Arena */}
+      {/* Full-Viewport HD 3D Arena Stage */}
       <section
-        className={`relative flex-1 flex flex-col gap-3 overflow-hidden rounded-2xl border-2 bg-[#070E1F] p-3 sm:p-4 text-white shadow-2xl ${
+        className={`relative flex-1 min-h-[440px] h-[clamp(440px,calc(100dvh-205px),760px)] overflow-hidden rounded-2xl border-2 bg-arcade-stage text-white shadow-2xl transition-colors ${
           hitFlash ? 'border-rose-500' : 'border-emerald-400/45'
         }`}
       >
-        <CinematicVfxCanvas
-          mode="ambient"
-          burstNonce={vfxBurst}
-          colors={['#FACC15', '#34D399', '#38BDF8', '#FB7185']}
-          className="pointer-events-none absolute inset-0 z-20"
+        <PixelForge3DViewport
+          gridSize={GRID_SIZE}
+          rover={rover}
+          roverDir={roverDir}
+          tokens={tokens}
+          drones={drones}
+          cameraMode={cameraMode}
+          hitFlash={hitFlash}
+          burstEvent={burstEvent}
+          onTileTap={handleTileTap}
+          fallback2D={fallback2DGrid}
         />
 
-        {/* Active IF Rule Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/50 bg-gradient-to-r from-[#0F2047] to-slate-900 px-3.5 py-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <Cpu className="h-4 w-4 text-amber-300 shrink-0" />
-            <span className="font-mono text-xs sm:text-sm font-black text-amber-200 break-words">
-              {currentRule.label}
-            </span>
-          </div>
-          <span className="font-mono text-xs font-bold text-emerald-200 tabular-nums pointer-events-none">
-            Rover ({botPos.x}, {botPos.y}) · {capturesInRule}/4 to next rule
-          </span>
-        </div>
+        <FloatingScorePopups popups={popups} />
 
-        <p className="text-center text-xs font-medium text-slate-200">{statusNote}</p>
-
-        {/* Responsive Coordinate PCB Board + Side-by-Side Tactile D-Pad */}
-        <div className="flex-1 grid grid-cols-1 md:grid-cols-[1fr_190px] gap-4 items-center">
-          <div className="relative mx-auto w-full max-w-[min(58vh,500px)] aspect-square rounded-2xl border-2 border-sky-400/45 bg-[radial-gradient(circle_at_50%_50%,rgba(15,139,109,0.12),rgba(2,6,23,0.96))] p-2 sm:p-2.5 shadow-[0_0_40px_rgba(16,185,129,0.18)]">
-            <FloatingScorePopups items={popups} />
-
-            <div className="grid h-full w-full grid-cols-6 grid-rows-6 gap-1.5">
-              {Array.from({ length: GRID_SIZE * GRID_SIZE }).map((_, idx) => {
-                const x = idx % GRID_SIZE;
-                const y = Math.floor(idx / GRID_SIZE);
-                const isBot = botPos.x === x && botPos.y === y;
-                const token = tokens.find((t) => t.x === x && t.y === y);
-                const drone = drones.find((d) => d.x === x && d.y === y);
-
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      if (!runningRef.current || pausedRef.current) return;
-                      const stepX = x > botRef.current.x ? 1 : x < botRef.current.x ? -1 : 0;
-                      const stepY = y > botRef.current.y ? 1 : y < botRef.current.y ? -1 : 0;
-                      if (Math.abs(x - botRef.current.x) >= Math.abs(y - botRef.current.y)) {
-                        moveBot(stepX, 0);
-                      } else {
-                        moveBot(0, stepY);
-                      }
-                    }}
-                    className={`relative flex items-center justify-center rounded-xl border transition-colors select-none ${
-                      isBot
-                        ? 'border-sky-300/80 bg-sky-500/15'
-                        : 'border-slate-700/75 bg-slate-950/80 hover:border-sky-400/60'
-                    }`}
-                    aria-label={`Grid cell ${x},${y}`}
-                  >
-                    <span className="pointer-events-none absolute top-0.5 left-1 font-mono text-xs font-semibold text-slate-300/75">
-                      {x},{y}
-                    </span>
-
-                    {isBot ? (
-                      <CyberRoverSprite deg={botDeg} />
-                    ) : drone ? (
-                      <GlitchDroneSprite />
-                    ) : token ? (
-                      <div
-                        className={`flex h-[74%] w-[74%] items-center justify-center rounded-xl border-2 font-mono text-xs sm:text-sm font-black transition-transform hover:scale-105 ${TOKEN_STYLE[token.color]}`}
-                      >
-                        {token.value}
-                      </div>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-
-            {!running && !gameOver && (
-              <GameOverlayCard
-                badge="Selection (IF / ELSE) & Coordinates"
-                title="Pixel Forge Racer"
-                icon={<Cpu className="h-6 w-6 text-emerald-300" />}
-                accent="emerald"
-                description="Steer the Cyber Rover with Arrow Keys, WASD, tap tiles, or the D-pad. Grab only chips where the IF rule is TRUE and dodge Glitch Drones!"
-                primaryLabel="Start Game"
-                primaryIcon={<Play className="h-4 w-4" />}
-                onPrimary={startOrRestart}
-                secondaryLabel="Back to Games"
-                onSecondary={onBack}
-              />
-            )}
-
-            {paused && !gameOver && (
-              <GameOverlayCard
-                badge="Game Paused"
-                title="Race Paused"
-                icon={<Pause className="h-6 w-6 text-amber-300" />}
-                accent="amber"
-                stats={[
-                  { label: 'Score', value: score, accent: 'emerald' },
-                  { label: 'Time', value: `${timeLeft}s`, accent: 'amber' },
-                ]}
-                description="Press P, Escape, or tap Resume to keep collecting matching data chips."
-                primaryLabel="Resume"
-                primaryIcon={<Play className="h-4 w-4" />}
-                onPrimary={togglePause}
-                secondaryLabel="Restart"
-                onSecondary={startOrRestart}
-              />
-            )}
-
-            {gameOver && (
-              <GameOverlayCard
-                badge={isNewRecord ? 'New Personal Best!' : 'Round Complete'}
-                title={`Final Score: ${score} pts`}
-                icon={<Trophy className="h-6 w-6 text-amber-300" />}
-                accent="emerald"
-                stats={[
-                  { label: 'Score', value: score, accent: 'emerald' },
-                  { label: 'Best', value: liveBest, accent: 'amber' },
-                ]}
-                description="Your best Pixel Forge Racer score is saved to your Computing profile."
-                primaryLabel="Play Again"
-                primaryIcon={<RotateCcw className="h-4 w-4" />}
-                onPrimary={startOrRestart}
-                secondaryLabel="Back to Games"
-                onSecondary={onBack}
-              />
-            )}
-          </div>
-
-          {/* Tactile iPad / Touch D-Pad */}
-          <div className="flex flex-col items-center gap-2 rounded-2xl border border-white/10 bg-slate-950/60 p-4">
-            <p className="font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
-              Rover Controls
-            </p>
+        {/* Compact Solid-Surface Floating Touch D-Pad (No backdrop-blur over WebGL) */}
+        <div className="absolute bottom-3 right-3 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-white/15 bg-slate-950/92 p-2 shadow-xl">
+          <button
+            type="button"
+            onClick={() => moveRover(0, -1)}
+            aria-label="Drive Up"
+            className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </button>
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => moveBot(0, -1)}
-              className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-strand-systems active:scale-95 transition-colors"
-              aria-label="Move Up"
+              onClick={() => moveRover(-1, 0)}
+              aria-label="Drive Left"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
             >
-              <ArrowUp className="h-5 w-5" />
+              <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => moveBot(-1, 0)}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-strand-systems active:scale-95 transition-colors"
-                aria-label="Move Left"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => moveBot(0, 1)}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-strand-systems active:scale-95 transition-colors"
-                aria-label="Move Down"
-              >
-                <ArrowDown className="h-5 w-5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => moveBot(1, 0)}
-                className="flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-400/60 bg-slate-800 text-white hover:bg-strand-systems active:scale-95 transition-colors"
-                aria-label="Move Right"
-              >
-                <ArrowRight className="h-5 w-5" />
-              </button>
-            </div>
-            <p className="text-xs text-center text-slate-300 leading-snug">
-              Arrow keys, WASD, tap grid tiles, or D-pad.
-            </p>
+            <button
+              type="button"
+              onClick={() => moveRover(0, 1)}
+              aria-label="Drive Down"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => moveRover(1, 0)}
+              aria-label="Drive Right"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-400/50 bg-sky-500/25 text-white hover:bg-sky-500/40 active:scale-95"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </button>
           </div>
         </div>
+
+        {/* Compact Color & Drone Key (Bottom-Left, solid dark surface, pointer-events-none) */}
+        <div className="pointer-events-none select-none absolute bottom-3 left-3 z-20 hidden sm:flex items-center gap-2 rounded-xl border border-white/15 bg-slate-950/92 px-3 py-1.5 text-xs font-bold text-slate-200">
+          <ShieldAlert className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+          <span>Dodge Red Drones · Tap any 3D tile or use WASD / Arrows</span>
+        </div>
+
+        {/* Start / How to Play / Pause / Game Over Overlay */}
+        {(!started || paused || showHowToPlay || gameOver) && (
+          <GameOverlayCard
+            eyebrow={
+              showHowToPlay
+                ? 'Game Guide'
+                : gameOver
+                  ? hearts > 0
+                    ? 'Time Up · Great Driving!'
+                    : 'Rover Shield Depleted'
+                  : paused
+                    ? 'Game Paused'
+                    : '3D Mission Briefing'
+            }
+            title={
+              showHowToPlay
+                ? 'Pixel Forge Racer 3D'
+                : gameOver
+                  ? `Score: ${score} pts`
+                  : paused
+                    ? 'Cyber Rover Standing By'
+                    : 'Pixel Forge Racer 3D'
+            }
+            description={
+              showHowToPlay
+                ? 'Pilot your 3D metallic Cyber Rover across the robotics courtyard and collect glowing data cubes that match the live IF statement.'
+                : gameOver
+                  ? `Collected ${collected} TRUE data cubes across the 3D arena! Best score (${liveBest}) saved.`
+                  : paused
+                    ? 'Press P, Esc, or Resume to keep racing across the 3D forge.'
+                    : 'Drive your 3D Cyber Rover to grab glowing data cubes where the IF rule is TRUE — and dodge red Glitch Drones!'
+            }
+            accent={gameOver ? (hearts > 0 ? 'emerald' : 'rose') : paused ? 'amber' : 'emerald'}
+            icon={
+              showHowToPlay ? (
+                <HelpCircle className="h-7 w-7 text-sky-300" />
+              ) : (
+                <Sparkles className="h-7 w-7 text-emerald-300" />
+              )
+            }
+            howToPlay={!gameOver && (!started || showHowToPlay) ? PIXEL_FORGE_HOW_TO_PLAY : undefined}
+            stats={
+              gameOver
+                ? [
+                    { label: 'TRUE Cubes', value: collected, tone: 'emerald' },
+                    { label: 'Best', value: liveBest, tone: 'amber' },
+                  ]
+                : undefined
+            }
+          >
+            {showHowToPlay ? (
+              started && !gameOver ? (
+                <button
+                  type="button"
+                  onClick={closeHowToPlay}
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>Resume 3D Race</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={startOrRestart}
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>Start 3D Race</span>
+                </button>
+              )
+            ) : paused ? (
+              <button
+                type="button"
+                onClick={togglePause}
+                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+              >
+                <Play className="h-4 w-4" />
+                <span>Resume Race</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={startOrRestart}
+                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+              >
+                {gameOver ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                <span>{gameOver ? 'Race Again' : 'Launch 3D Race'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onBack}
+              className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+            >
+              Back to Hub
+            </button>
+          </GameOverlayCard>
+        )}
       </section>
     </div>
   );

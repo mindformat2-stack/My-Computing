@@ -1,6 +1,6 @@
 import { CalendarClock, CheckCircle2, ClipboardList, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 
@@ -9,22 +9,22 @@ interface PupilHomeworkCardProps {
 }
 
 export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
-  const db = useAfLDatabase();
+  const homeworkAssignments = useAfLSelector((d) => d.settings.schedule.homeworkAssignments);
   const [draftNoteById, setDraftNoteById] = useState<Record<string, string>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const classHomeworks = useMemo(
     () =>
-      (db.settings.schedule.homeworkAssignments ?? [])
+      (homeworkAssignments ?? [])
         .filter((h) => h.className === student.className)
         .slice(0, 4),
-    [db.settings.schedule.homeworkAssignments, student.className]
+    [homeworkAssignments, student.className]
   );
 
   if (classHomeworks.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-strand-data/35 bg-[#FFFBEB]/80 p-4 space-y-2.5">
+    <section className="rounded-2xl border border-strand-data/35 bg-strand-data-tint/80 p-4 space-y-2.5">
       <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
         <ClipboardList className="h-4 w-4" />
         <span>My Computing Homework ({classHomeworks.length})</span>
@@ -76,7 +76,7 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
                     <button
                       type="button"
                       onClick={() => setExpandedId(isOpen ? null : hw.id)}
-                      className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
+                      className="rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                     >
                       {isOpen ? 'Close' : 'Turn In'}
                     </button>
@@ -86,7 +86,7 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
 
               {isOpen && !mySub && (
                 <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={draftNoteById[hw.id] ?? ''}
                     onChange={(e) =>

@@ -5,10 +5,6 @@ import {
   buildHouseStyleWatermarkHtml,
   HOUSE_STYLE_TOKENS,
 } from './ipProtection';
-import {
-  exportWhitePaperPdfFromHtml,
-  exportWhitePaperPdfFromNode,
-} from './whitePdfPrinter';
 
 /**
  * Resilient printing utility that works reliably inside modals, mobile browsers,
@@ -83,6 +79,7 @@ export function buildStandaloneHtml(options: {
     omitDefaultHeader = false,
   } = options;
   const stylesBlock = includeAppStyles ? collectDocumentStyles() : '';
+  const isCertificateDoc = bodyContent.includes('print-certificate-page');
   const hasOwnHeader =
     omitDefaultHeader ||
     /hs-doc-header|nis-stp-page|print-certificate-page|print-report-page/.test(bodyContent);
@@ -225,9 +222,9 @@ export function buildStandaloneHtml(options: {
     }
   </style>
 </head>
-<body style="color-scheme: only light; background-color: #ffffff; color: #0f172a;">
-  ${showWatermark && !bodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
-  <div class="print-container" style="position:relative;z-index:1;">
+<body style="color-scheme: only light; background-color: #ffffff; color: #111827;">
+  ${showWatermark && !isCertificateDoc && !bodyContent.includes('hs-doc-watermark') ? buildHouseStyleWatermarkHtml() : ''}
+  <div class="print-container hs-body" style="position:relative;z-index:1;">
     ${
       hasOwnHeader
         ? ''
@@ -373,20 +370,6 @@ export function shouldForceWhitePdfExport(userAgentOverride?: string): boolean {
  * When strictPrintOnly is true, strictly prints and NEVER triggers a download.
  */
 export function printHtmlDocument(options: PrintDocumentOptions): void {
-  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
-    try {
-      exportWhitePaperPdfFromHtml(options.bodyHtml, {
-        title: options.title,
-        subtitle: options.subtitle,
-        landscape: options.landscape,
-        showWatermark: options.showWatermark,
-      });
-      return;
-    } catch {
-      // Fall back to iframe print below if PDF generation encounters an issue
-    }
-  }
-
   const fullHtml = buildStandaloneHtml({
     title: options.title,
     subtitle: options.subtitle,
@@ -397,6 +380,23 @@ export function printHtmlDocument(options: PrintDocumentOptions): void {
     showWatermark: options.showWatermark ?? true,
     omitDefaultHeader: options.omitDefaultHeader,
   });
+
+  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
+    void import('./whitePdfPrinter')
+      .then(({ exportWhitePaperPdfFromHtml }) => {
+        exportWhitePaperPdfFromHtml(options.bodyHtml, {
+          title: options.title,
+          subtitle: options.subtitle,
+          landscape: options.landscape,
+          showWatermark: options.showWatermark,
+        });
+      })
+      .catch(() => {
+        triggerIframePrint(fullHtml, options.title, false);
+      });
+    return;
+  }
+
   triggerIframePrint(fullHtml, options.title, Boolean(options.strictPrintOnly));
 }
 
@@ -415,20 +415,6 @@ export function printDomElement(
       // Ignore if unavailable
     }
     return;
-  }
-
-  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
-    try {
-      exportWhitePaperPdfFromNode(element, {
-        title: options.title,
-        subtitle: options.subtitle,
-        landscape: options.landscape,
-        showWatermark: options.showWatermark,
-      });
-      return;
-    } catch {
-      // Fall back to iframe print below if PDF generation encounters an issue
-    }
   }
 
   const clone = element.cloneNode(true) as HTMLElement;
@@ -477,6 +463,23 @@ export function printDomElement(
     showWatermark: options.showWatermark ?? true,
     omitDefaultHeader: options.omitDefaultHeader,
   });
+
+  if (!options.strictPrintOnly && shouldForceWhitePdfExport()) {
+    void import('./whitePdfPrinter')
+      .then(({ exportWhitePaperPdfFromNode }) => {
+        exportWhitePaperPdfFromNode(element, {
+          title: options.title,
+          subtitle: options.subtitle,
+          landscape: options.landscape,
+          showWatermark: options.showWatermark,
+        });
+      })
+      .catch(() => {
+        triggerIframePrint(fullHtml, options.title, false);
+      });
+    return;
+  }
+
   triggerIframePrint(fullHtml, options.title, Boolean(options.strictPrintOnly));
 }
 

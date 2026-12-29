@@ -241,7 +241,7 @@ export function UnifiedStudentsHubTab({
               type="button"
               onClick={() => void handleReloadRoster()}
               disabled={reloadingRoster}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 disabled:opacity-60"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 disabled:opacity-60"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${reloadingRoster ? 'animate-spin' : ''}`} />
               <span>{reloadingRoster ? 'Loading…' : 'Reload School Roster'}</span>
@@ -318,7 +318,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('roster')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'roster'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -330,7 +330,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('manage')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'manage'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -342,7 +342,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('send')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'send'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -354,7 +354,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('transition')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'transition'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -371,7 +371,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('codes')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'codes'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -383,7 +383,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('seating')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'seating'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -400,7 +400,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('behaviour')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'behaviour'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -412,7 +412,7 @@ export function UnifiedStudentsHubTab({
               onClick={() => setSubTab('stars')}
               className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
                 subTab === 'stars'
-                  ? 'border-[#1E3A8A] bg-blue-50 text-[#1E3A8A]'
+                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
                   : 'border-slate-200 bg-white text-slate-600'
               }`}
             >
@@ -470,7 +470,7 @@ export function UnifiedStudentsHubTab({
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <label className="relative block sm:col-span-2">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={codeSearch}
                   onChange={(e) => setCodeSearch(e.target.value)}
@@ -509,7 +509,7 @@ export function UnifiedStudentsHubTab({
                         Class {student.className} · {student.yearGroup}
                       </p>
                     </div>
-                    <span className="shrink-0 inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs font-extrabold text-[#1E3A8A]">
+                    <span className="shrink-0 inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
                       {student.code}
                     </span>
                   </div>
@@ -563,7 +563,7 @@ export function UnifiedStudentsHubTab({
                         {student.className} · {student.yearGroup}
                       </td>
                       <td className="px-3 py-2">
-                        <span className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono font-extrabold text-[#1E3A8A]">
+                        <span className="inline-flex rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono font-extrabold text-strand-systems-deep">
                           {student.code}
                         </span>
                       </td>

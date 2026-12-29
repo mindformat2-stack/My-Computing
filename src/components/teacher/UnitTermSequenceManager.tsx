@@ -145,7 +145,7 @@ export function UnitTermSequenceManager() {
                                 style={{ backgroundColor: strandHex }}
                                 aria-hidden="true"
                               />
-                              <span className="font-mono text-[#1E3A8A]">#{idx + 1}</span>
+                              <span className="font-mono text-strand-systems-deep">#{idx + 1}</span>
                               <span aria-hidden="true">·</span>
                               <span className="truncate">{lessonCount} lessons</span>
                             </div>

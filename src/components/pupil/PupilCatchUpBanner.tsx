@@ -1,6 +1,6 @@
 import { CheckCircle2, Clock, Sparkles, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Lesson, Student } from '../../types/afl';
 
 interface PupilCatchUpBannerProps {
@@ -8,26 +8,28 @@ interface PupilCatchUpBannerProps {
 }
 
 export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
-  const db = useAfLDatabase();
+  const catchUpCompletions = useAfLSelector((d) => d.settings.schedule.catchUpCompletions);
+  const assessments = useAfLSelector((d) => d.assessments);
+  const lessons = useAfLSelector((d) => d.lessons);
   const [activeMissionLesson, setActiveMissionLesson] = useState<Lesson | null>(null);
   const [stepChecked, setStepChecked] = useState<[boolean, boolean]>([false, false]);
   const [doneNotice, setDoneNotice] = useState<string | null>(null);
 
   const missedLessons = useMemo(() => {
     const completedSet = new Set(
-      (db.settings.schedule.catchUpCompletions ?? [])
+      (catchUpCompletions ?? [])
         .filter((c) => c.studentCode === student.code)
         .map((c) => c.lessonId)
     );
     const absentLessonIds = new Set(
-      db.assessments
+      assessments
         .filter((a) => a.studentCode === student.code && a.absent && !completedSet.has(a.lessonId))
         .map((a) => a.lessonId)
     );
-    return db.lessons
+    return lessons
       .filter((l) => absentLessonIds.has(l.id))
       .sort((a, b) => a.lessonNumber - b.lessonNumber);
-  }, [db.assessments, db.lessons, db.settings.schedule.catchUpCompletions, student.code]);
+  }, [assessments, lessons, catchUpCompletions, student.code]);
 
   if (missedLessons.length === 0 && !doneNotice) return null;
 
@@ -87,7 +89,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     setActiveMissionLesson(lesson);
                     setStepChecked([false, false]);
                   }}
-                  className="shrink-0 rounded-lg bg-strand-data px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#B45309]"
+                  className="shrink-0 rounded-lg bg-strand-data px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-data-deep"
                 >
                   Start 5-Min Mission
                 </button>
@@ -127,7 +129,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
 
             <div className="p-5 space-y-4 text-xs">
               <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 p-3.5 space-y-1.5">
-                <div className="font-extrabold text-[#1E3A8A]">What the class learned:</div>
+                <div className="font-extrabold text-strand-systems-deep">What the class learned:</div>
                 <p className="text-slate-700 leading-relaxed">
                   {activeMissionLesson.homePack?.bigIdea ||
                     activeMissionLesson.learningObjective ||
@@ -135,7 +137,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     'Review the main objective and key steps from this lesson.'}
                 </p>
                 {activeMissionLesson.homePack?.stepByStep && activeMissionLesson.homePack.stepByStep.length > 0 && (
-                  <ul className="list-disc pl-4 space-y-1 text-xs text-[#1E3A8A] pt-1">
+                  <ul className="list-disc pl-4 space-y-1 text-xs text-strand-systems-deep pt-1">
                     {activeMissionLesson.homePack.stepByStep.slice(0, 3).map((step, i) => (
                       <li key={i}>{step}</li>
                     ))}

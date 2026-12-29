@@ -261,6 +261,47 @@ export interface DfeCoverageRow {
 
 const KS2_YEARS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
+/**
+ * Authoritative Teach Computing (NCCE) / UK DfE KS2 statutory mapping for all 24 seeded units.
+ * Prevents false-positive coverage inflation (e.g., Stop-Frame Animation or 3D Modelling
+ * claiming Computer Networks or Selection & Variables) during BSO / Ofsted inspection audits.
+ */
+export const UNIT_DFE_STATUTORY_MAP: Record<string, DfeStatementDefinition['code'][]> = {
+  // Year 3
+  'y3-u1-connecting': ['DfE-KS2-2', 'DfE-KS2-4', 'DfE-KS2-6', 'DfE-KS2-7'],
+  'y3-u2-animation': ['DfE-KS2-6', 'DfE-KS2-7'],
+  'y3-u3-sequencing': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3'],
+  'y3-u4-branching': ['DfE-KS2-6', 'DfE-KS2-7'],
+  'y3-u5-dtp': ['DfE-KS2-6', 'DfE-KS2-7'],
+  'y3-u6-events': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3'],
+  // Year 4
+  'y4-u1-internet': ['DfE-KS2-4', 'DfE-KS2-5', 'DfE-KS2-7'],
+  'y4-u2-audio': ['DfE-KS2-6', 'DfE-KS2-7'],
+  'y4-u3-logo': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3'],
+  'y4-u4-datalogging': ['DfE-KS2-2', 'DfE-KS2-6'],
+  'y4-u5-photo': ['DfE-KS2-6', 'DfE-KS2-7'],
+  'y4-u6-rep-games': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3'],
+  // Year 5
+  'y5-u1-systems': ['DfE-KS2-4', 'DfE-KS2-5', 'DfE-KS2-7'],
+  'y5-u2-video': ['DfE-KS2-6', 'DfE-KS2-7'],
+  'y5-u3-physical': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3'],
+  'y5-u4-flatfile': ['DfE-KS2-5', 'DfE-KS2-6', 'DfE-KS2-7'],
+  'y5-u5-vector': ['DfE-KS2-6'],
+  'y5-u6-quizzes': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3', 'DfE-KS2-7'],
+  // Year 6
+  'y6-u1-communication': ['DfE-KS2-4', 'DfE-KS2-5', 'DfE-KS2-7'],
+  'y6-u2-webpage': ['DfE-KS2-5', 'DfE-KS2-6', 'DfE-KS2-7'],
+  'y6-u3-variables': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3'],
+  'y6-u4-spreadsheets': ['DfE-KS2-6', 'DfE-KS2-7'],
+  'y6-u5-3dmodelling': ['DfE-KS2-6'],
+  'y6-u6-sensing': ['DfE-KS2-1', 'DfE-KS2-2', 'DfE-KS2-3'],
+};
+
+function matchesWholeWordKeyword(haystack: string, keyword: string): boolean {
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i').test(haystack);
+}
+
 export function computeDfeCoverageMatrix(db: AfLDatabase): DfeCoverageRow[] {
   const activeUnits = db.units.filter((u) => !u.isArchived);
 
@@ -275,27 +316,35 @@ export function computeDfeCoverageMatrix(db: AfLDatabase): DfeCoverageRow[] {
 
     for (const unit of activeUnits) {
       const unitLessons = db.lessons.filter((l) => l.unitId === unit.id);
-      const haystack = [
-        unit.title,
-        unit.strand,
-        ...unitLessons.map((l) =>
-          [
-            l.title,
-            l.learningObjective ?? '',
-            l.quickTip ?? '',
-            ...l.objectives.map((o) => o.text),
-          ].join(' ')
-        ),
-      ]
-        .join(' ')
-        .toLowerCase();
+      const explicitCodes = UNIT_DFE_STATUTORY_MAP[unit.id];
+      let matched = false;
 
-      const keywordHit = statement.keywords.some((kw) => haystack.includes(kw));
-      const strandFallback =
-        (statement.code === 'DfE-KS2-7' && unit.strand === 'DL') ||
-        (statement.code === 'DfE-KS2-6' && unit.strand === 'IT');
+      if (explicitCodes) {
+        matched = explicitCodes.includes(statement.code);
+      } else {
+        // Fallback for custom teacher-authored units using whole-word boundary matching
+        const haystack = [
+          unit.title,
+          unit.strand,
+          ...unitLessons.map((l) =>
+            [
+              l.title,
+              l.learningObjective ?? '',
+              ...l.objectives.map((o) => o.text),
+            ].join(' ')
+          ),
+        ]
+          .join(' ')
+          .toLowerCase();
 
-      if (keywordHit || strandFallback) {
+        const keywordHit = statement.keywords.some((kw) => matchesWholeWordKeyword(haystack, kw));
+        const strandFallback =
+          (statement.code === 'DfE-KS2-7' && unit.strand === 'DL') ||
+          (statement.code === 'DfE-KS2-6' && unit.strand === 'IT');
+        matched = keywordHit || strandFallback;
+      }
+
+      if (matched) {
         if (!byYear[unit.yearGroup].includes(unit.title)) {
           byYear[unit.yearGroup].push(unit.title);
         }

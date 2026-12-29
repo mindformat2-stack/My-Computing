@@ -70,7 +70,7 @@ export function PWAInstallButton({ compact = false, className = '' }: PWAInstall
           <button
             type="button"
             onClick={() => setShowIosGuide(false)}
-            className="rounded-xl bg-strand-systems px-4 py-2 text-sm font-bold text-white hover:bg-[#1D44B2]"
+            className="rounded-xl bg-strand-systems px-4 py-2 text-sm font-bold text-white hover:bg-strand-systems-deep"
           >
             Got it
           </button>

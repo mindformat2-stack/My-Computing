@@ -313,7 +313,11 @@ test('firestore.rules isValidPupilSubmission permits the 5 optional Google Drive
   const match = rulesText.match(/function isValidPupilSubmission\(d\)\s*\{[\s\S]*?\n\s*\}/);
   assert.ok(match, 'isValidPupilSubmission function must exist in firestore.rules');
   const body = match[0];
-  assert.ok(body.includes('d.size() <= 23'), 'isValidPupilSubmission max size must allow 23 keys');
+  const sizeMatch = body.match(/d\.size\(\)\s*<=\s*(\d+)/);
+  assert.ok(
+    sizeMatch && Number(sizeMatch[1]) >= 23,
+    'isValidPupilSubmission max size must allow at least 23 keys'
+  );
   for (const key of ['fileName', 'fileMimeType', 'fileSizeBytes', 'fileDriveUrl', 'fileDriveId']) {
     assert.ok(body.includes(`'${key}'`), `isValidPupilSubmission must permit ${key}`);
   }

@@ -122,7 +122,7 @@ export function PupilVirtualClassroomBar({
                 <span className="rounded-md bg-[#009E49] px-2 py-0.5 text-white">
                   WRIGHT: {plenaryRace!.houseScores?.Wright ?? 0}
                 </span>
-                <span className="rounded-md bg-[#0057E7] px-2 py-0.5 text-white">
+                <span className="rounded-md bg-strand-systems px-2 py-0.5 text-white">
                   EDISON: {plenaryRace!.houseScores?.Edison ?? 0}
                 </span>
                 <span className="rounded-md bg-[#D61C24] px-2 py-0.5 text-white">
@@ -182,7 +182,7 @@ export function PupilVirtualClassroomBar({
       {isTargeted && session && (
     <section
       aria-label="Live Virtual Classroom"
-      className="no-print border-b-2 border-strand-programming bg-gradient-to-r from-[#EFF6FF] via-white to-[#ECFDF5] shadow-xs"
+      className="no-print border-b-2 border-strand-programming bg-gradient-to-r from-[#EFF6FF] via-white to-strand-programming-tint shadow-xs"
     >
       <div className="mx-auto max-w-6xl px-3 sm:px-5 py-2.5 space-y-3">
         {/* Compact Top Strip: Live Badge + Session Title + Teams Link + Ready/Hint Pulse */}
@@ -203,7 +203,7 @@ export function PupilVirtualClassroomBar({
                 href={session.meetingUrl!.trim()}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#1B3FA8] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep transition-colors"
               >
                 <Video className="h-3.5 w-3.5" />
                 Join Online Call
@@ -230,7 +230,7 @@ export function PupilVirtualClassroomBar({
               className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
                 myStatus === 'needs-hint'
                   ? 'border-strand-media bg-strand-media text-white shadow-xs'
-                  : 'border-red-300 bg-strand-media-tint text-strand-media-deep hover:bg-[#FFE1DA]'
+                  : 'border-red-300 bg-strand-media-tint text-strand-media-deep hover:bg-strand-media-tint'
               }`}
             >
               <Hand className="h-3.5 w-3.5" />

@@ -10,7 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import {
   KS2_AI_MISSIONS,
@@ -42,8 +42,9 @@ function buildStarterExamples(missionId: string): AiTrainingExample[] {
  * Teaches supervised learning, labelled training data, confidence scores, and Data Bias.
  */
 export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
-  const db = useAfLDatabase();
-  const progress = student ? db.settings.schedule.bebrasProgress?.[student.code] : undefined;
+  const progress = useAfLSelector((d) =>
+    student ? d.settings.schedule.bebrasProgress?.[student.code] : undefined
+  );
 
   const [missionId, setMissionId] = useState<string>(KS2_AI_MISSIONS[0].id);
   const [examplesByMission, setExamplesByMission] = useState<
@@ -284,7 +285,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                   </div>
 
                   <div className="flex gap-1.5">
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={newExampleByLabel[label.id] ?? ''}
                       onChange={(e) =>
@@ -329,7 +330,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
           </div>
 
           <div className="space-y-2">
-            <input
+            <input aria-label="text input"
               type="text"
               value={testInput}
               onChange={(e) => setTestInput(e.target.value)}

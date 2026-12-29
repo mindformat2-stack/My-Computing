@@ -130,13 +130,83 @@ export function getStepReasoningBridge(stepIndex: number): StepReasoningBridge {
   };
 }
 
+export const MASTERY_QUIZ_PASS_PCT = 60;
+export const MASTERY_MAX_RETRY_BEFORE_SEN_FALLBACK = 2;
+
+export interface QuizMasteryGateResult {
+  passedMastery: boolean;
+  unlockedByTeacherCheckIn: boolean;
+  canUnlockStep6: boolean;
+  needsPowerUpReview: boolean;
+  senFallbackEligible: boolean;
+  passThresholdPct: number;
+}
+
+/**
+ * Evaluates whether a pupil has achieved the 60% mastery threshold on the mandatory
+ * Step 5 Knowledge Check, or unlocked Step 6 via the inclusive 2-attempt Teacher Check-In fallback.
+ */
+export function evaluateQuizMasteryGate(params: {
+  quizBestPct?: number;
+  quizAttempts?: number;
+  teacherCheckInFlagged?: boolean;
+  legacyCheckInDone?: boolean;
+}): QuizMasteryGateResult {
+  const { quizBestPct, quizAttempts = 0, teacherCheckInFlagged = false, legacyCheckInDone = false } =
+    params;
+
+  if (typeof quizBestPct === 'number') {
+    const passedMastery = quizBestPct >= MASTERY_QUIZ_PASS_PCT;
+    const unlockedByTeacherCheckIn = !passedMastery && Boolean(teacherCheckInFlagged);
+    return {
+      passedMastery,
+      unlockedByTeacherCheckIn,
+      canUnlockStep6: passedMastery || unlockedByTeacherCheckIn,
+      needsPowerUpReview: !passedMastery,
+      senFallbackEligible: !passedMastery && quizAttempts >= MASTERY_MAX_RETRY_BEFORE_SEN_FALLBACK,
+      passThresholdPct: MASTERY_QUIZ_PASS_PCT,
+    };
+  }
+
+  if (legacyCheckInDone) {
+    return {
+      passedMastery: true,
+      unlockedByTeacherCheckIn: false,
+      canUnlockStep6: true,
+      needsPowerUpReview: false,
+      senFallbackEligible: false,
+      passThresholdPct: MASTERY_QUIZ_PASS_PCT,
+    };
+  }
+
+  return {
+    passedMastery: false,
+    unlockedByTeacherCheckIn: false,
+    canUnlockStep6: false,
+    needsPowerUpReview: false,
+    senFallbackEligible: false,
+    passThresholdPct: MASTERY_QUIZ_PASS_PCT,
+  };
+}
+
 export function getMaxAllowedStepIndex(params: {
   guidedStepPacing?: string;
   isHomeMode: boolean;
   completedSteps: number[];
   requireStepOrder: boolean;
+  quizCompleted?: boolean;
+  quizBestPct?: number;
+  teacherCheckInFlagged?: boolean;
 }): number {
-  const { guidedStepPacing, isHomeMode, completedSteps, requireStepOrder } = params;
+  const {
+    guidedStepPacing,
+    isHomeMode,
+    completedSteps,
+    requireStepOrder,
+    quizCompleted,
+    quizBestPct,
+    teacherCheckInFlagged,
+  } = params;
 
   let teacherCap = 6;
   if (!isHomeMode && guidedStepPacing) {
@@ -146,13 +216,23 @@ export function getMaxAllowedStepIndex(params: {
     }
   }
 
+  // End-of-lesson quiz (Step 5) is strictly mandatory before Step 6 (Lesson Complete) unlocks,
+  // and requires >= 60% mastery (or inclusive Teacher Check-In unlock after 2 attempts) when a numeric score exists.
+  const hasQuizDone =
+    typeof quizBestPct === 'number'
+      ? quizBestPct >= MASTERY_QUIZ_PASS_PCT || Boolean(teacherCheckInFlagged)
+      : typeof quizCompleted === 'boolean'
+        ? quizCompleted
+        : completedSteps.includes(5);
+  const quizGateCap = hasQuizDone ? 6 : 5;
+
   if (!requireStepOrder) {
-    return teacherCap;
+    return Math.min(teacherCap, quizGateCap);
   }
 
   const maxCompleted = completedSteps.length > 0 ? Math.max(...completedSteps) : 0;
   const sequentialCap = Math.max(1, Math.min(6, maxCompleted + 1));
-  return Math.min(teacherCap, sequentialCap);
+  return Math.min(teacherCap, sequentialCap, quizGateCap);
 }
 
 export interface LessonCompletionMessage {

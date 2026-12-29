@@ -16,7 +16,6 @@ import {
 import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { ActionPlanEvaluation, ActionPlanItem, TermId, YearGroup } from '../../types/afl';
-import { exportHouseStyleCertificatesPdf } from '../../utils/houseStyleCertificatePdf';
 import {
   buildAnnualProgressCertificatePayload,
   buildPrintableActionPlanHtml,
@@ -461,7 +460,7 @@ export function KpiAndActionPlanTab({
                       k.status === 'exceeding'
                         ? 'bg-emerald-50 text-emerald-900'
                         : k.status === 'on-track'
-                          ? 'bg-blue-50 text-[#1E3A8A]'
+                          ? 'bg-blue-50 text-strand-systems-deep'
                           : 'bg-strand-media-tint text-strand-media-deep'
                     }`}
                   >
@@ -499,7 +498,7 @@ export function KpiAndActionPlanTab({
                     <strong className="text-ink-primary">Value-Added Learning Gain (Pre → Post):</strong>{' '}
                     Pre-unit diagnostic baseline tracking is active. Scores appear automatically once pupils complete Lesson 1’s optional Start-of-Unit Check.
                   </span>
-                  <span className="rounded-full bg-strand-systems-tint px-2.5 py-0.5 font-mono text-xs font-extrabold text-[#1E3A8A]">
+                  <span className="rounded-full bg-strand-systems-tint px-2.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
                     Baseline Active
                   </span>
                 </div>
@@ -523,7 +522,7 @@ export function KpiAndActionPlanTab({
                 : avgPre;
             const gain = computeUnitLearningGainDelta(avgPre, avgPost);
             return (
-              <div className="rounded-xl border border-strand-programming/30 bg-[#F2FAF7] px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+              <div className="rounded-xl border border-strand-programming/30 bg-strand-programming-tint px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
                 <div className="text-strand-programming-deep">
                   <strong className="text-ink-primary">Value-Added Learning Gain (Pre → Post):</strong>{' '}
                   {baselineRecords.length} baseline check{baselineRecords.length === 1 ? '' : 's'} recorded · Average{' '}
@@ -586,7 +585,7 @@ export function KpiAndActionPlanTab({
                       <span className="rounded bg-emerald-100 px-2 py-0.5 text-emerald-900">
                         {p.greenPct}% Green
                       </span>
-                      <span className="rounded bg-blue-100 px-2 py-0.5 text-[#1E3A8A]">
+                      <span className="rounded bg-blue-100 px-2 py-0.5 text-strand-systems-deep">
                         {p.quizAvgPct}% Quiz
                       </span>
                     </div>
@@ -623,7 +622,7 @@ export function KpiAndActionPlanTab({
                       <td className="border border-slate-200 px-2 py-1.5 text-center font-mono">
                         {c.pupilCount}
                       </td>
-                      <td className="border border-slate-200 px-2 py-1.5 text-center font-mono font-extrabold text-[#1E3A8A]">
+                      <td className="border border-slate-200 px-2 py-1.5 text-center font-mono font-extrabold text-strand-systems-deep">
                         {c.expectedPlusPct}%
                       </td>
                       <td className="border border-slate-200 px-2 py-1.5 text-center font-mono text-emerald-800">
@@ -667,9 +666,12 @@ export function KpiAndActionPlanTab({
                   const payloads = sortedRows.map((row) =>
                     buildAnnualProgressCertificatePayload(row, teacherName)
                   );
-                  void exportHouseStyleCertificatesPdf(
-                    payloads,
-                    `NIS-West-Bay-Annual-Certificates-${yearFilter.replace(/\s+/g, '-')}`
+                  void import('../../utils/houseStyleCertificatePdf').then(
+                    ({ exportHouseStyleCertificatesPdf }) =>
+                      exportHouseStyleCertificatesPdf(
+                        payloads,
+                        `NIS-West-Bay-Annual-Certificates-${yearFilter.replace(/\s+/g, '-')}`
+                      )
                   );
                 }}
                 className="studio-btn-accent text-xs px-3.5 py-2 disabled:opacity-50"
@@ -712,7 +714,7 @@ export function KpiAndActionPlanTab({
                     <td className="border border-slate-200 px-2.5 py-2 text-center font-mono">
                       {row.term3Mark !== null ? row.term3Mark : '—'}
                     </td>
-                    <td className="border border-slate-200 px-2.5 py-2 text-center font-mono font-extrabold text-[#1E3A8A]">
+                    <td className="border border-slate-200 px-2.5 py-2 text-center font-mono font-extrabold text-strand-systems-deep">
                       {row.overallMark !== null ? `${row.overallMark}/25` : '—'}
                     </td>
                     <td className="border border-slate-200 px-2.5 py-2 text-center font-mono font-bold">
@@ -729,8 +731,8 @@ export function KpiAndActionPlanTab({
                           row.trajectory === 'improving'
                             ? 'bg-emerald-100 text-emerald-900'
                             : row.trajectory === 'needs-support'
-                              ? 'bg-[#FFE1DA] text-strand-media-deep'
-                              : 'bg-blue-50 text-[#1E3A8A]'
+                              ? 'bg-strand-media-tint text-strand-media-deep'
+                              : 'bg-blue-50 text-strand-systems-deep'
                         }`}
                       >
                         {row.trajectory}
@@ -793,7 +795,7 @@ export function KpiAndActionPlanTab({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div className="lg:col-span-2">
                   <label className="block font-bold text-slate-700 mb-1">Action Plan Priority / Goal</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={planTitle}
                     onChange={(e) => setPlanTitle(e.target.value)}
@@ -820,7 +822,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">School Development Plan (SDP) Link</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={planSdpPriority}
                     onChange={(e) => setPlanSdpPriority(e.target.value)}
@@ -848,13 +850,13 @@ export function KpiAndActionPlanTab({
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Target KPI &amp; Review Date</label>
                   <div className="flex gap-1.5">
-                    <input
+                    <input aria-label="number input"
                       type="number"
                       value={planTargetVal}
                       onChange={(e) => setPlanTargetVal(Number(e.target.value) || 85)}
                       className="studio-input w-20 py-1.5 px-2 text-xs font-mono text-center"
                     />
-                    <input
+                    <input aria-label="date input"
                       type="date"
                       value={planTargetDate}
                       onChange={(e) => setPlanTargetDate(e.target.value)}
@@ -864,7 +866,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Subject Lead / Owner</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={planOwner}
                     onChange={(e) => setPlanOwner(e.target.value)}
@@ -873,7 +875,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">SLT / Governor Sign-Off</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={planSltSignOff}
                     onChange={(e) => setPlanSltSignOff(e.target.value)}
@@ -886,7 +888,7 @@ export function KpiAndActionPlanTab({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Starting Point &amp; Audit Evidence</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={planStartingEvidence}
                     onChange={(e) => setPlanStartingEvidence(e.target.value)}
@@ -896,7 +898,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">SMART Success Criteria (Pupil Impact)</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={planCriteria}
                     onChange={(e) => setPlanCriteria(e.target.value)}
@@ -906,7 +908,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">CPD, Time &amp; Budget Resources</label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={planCpdBudget}
                     onChange={(e) => setPlanCpdBudget(e.target.value)}
@@ -989,7 +991,7 @@ export function KpiAndActionPlanTab({
                           <h4 className="font-display text-base font-extrabold text-ink-primary">
                             {plan.title}
                           </h4>
-                          <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-extrabold uppercase text-[#1E3A8A]">
+                          <span className="rounded-full bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-extrabold uppercase text-strand-systems-deep">
                             {plan.scope} · {plan.yearGroup}
                           </span>
                           <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold uppercase text-strand-programming-deep">
@@ -1085,7 +1087,7 @@ export function KpiAndActionPlanTab({
                       <div className="space-y-2">
                         <div className="font-bold text-slate-700">Running Evidence Log</div>
                         <div className="flex gap-2">
-                          <input
+                          <input aria-label="text input"
                             type="text"
                             value={evidenceInput[plan.id] ?? ''}
                             onChange={(e) =>
@@ -1146,7 +1148,7 @@ export function KpiAndActionPlanTab({
 
                     {isEvaluating && (
                       <div className="rounded-xl border-2 border-strand-systems bg-blue-50/40 p-4 space-y-3">
-                        <div className="font-display text-sm font-extrabold text-[#1E3A8A]">
+                        <div className="font-display text-sm font-extrabold text-strand-systems-deep">
                           Evaluate Action Plan Impact
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1154,7 +1156,7 @@ export function KpiAndActionPlanTab({
                             <label className="block font-bold text-slate-700 mb-1">
                               Final Achieved KPI ({plan.unitSuffix})
                             </label>
-                            <input
+                            <input aria-label="number input"
                               type="number"
                               value={evalForm.finalKpiValue}
                               onChange={(e) =>

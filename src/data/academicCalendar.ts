@@ -53,6 +53,9 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     startDate: '2026-09-13',
     endDate: '2026-09-24',
     dateRangeLabel: 'Sun 13 – Thu 24 Sep 2026',
+    teachingDays: 10,
+    pacingGuidance:
+      'Extended 2-week (10-day) Term 1 window. Use the extra session for guided practical consolidation, debugging practice, and EAL vocabulary retrieval.',
   },
   {
     id: 'T1-W04',
@@ -62,6 +65,9 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     startDate: '2026-09-27',
     endDate: '2026-10-08',
     dateRangeLabel: 'Sun 27 Sep – Thu 8 Oct 2026',
+    teachingDays: 10,
+    pacingGuidance:
+      'Extended 2-week (10-day) Term 1 window. Deepen practical artefact builds, verify RAG check-ins, and support absent-pupil catch-up before Unit 1 showcase.',
   },
   {
     id: 'T1-W05',
@@ -139,6 +145,9 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     endDate: '2026-12-10',
     dateRangeLabel: 'Sun 29 Nov – Thu 10 Dec 2026',
     specialEvent: 'Term 1 Practical Moderation (3–13 Dec · /25 Term Mark · No Written Exam)',
+    teachingDays: 10,
+    pacingGuidance:
+      'Extended 2-week (10-day) moderation window. Complete Unit 2 practical builds, moderate /25 continuous lab marks, and capture portfolio evidence.',
   },
   {
     id: 'T1-W12',
@@ -207,7 +216,7 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     startDate: '2027-02-07',
     endDate: '2027-02-11',
     dateRangeLabel: 'Sun 7 – Thu 11 Feb 2027',
-    specialEvent: 'School Sports Day (9 Feb) · Mid-Term Schedule',
+    specialEvent: 'Ramadan Begins (Sun 7 Feb) · Qatar National Sports Day (Tue 9 Feb) · Ramadan Timetable',
   },
   {
     id: 'T2-W07',
@@ -217,7 +226,7 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     startDate: '2027-02-14',
     endDate: '2027-02-18',
     dateRangeLabel: 'Sun 14 – Thu 18 Feb 2027',
-    specialEvent: 'Unit 4 Launch · Adjusted Timetable',
+    specialEvent: 'Unit 4 Launch · Ramadan Timetable (35-min periods)',
   },
   {
     id: 'T2-W08',
@@ -241,12 +250,12 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     id: 'T2-BREAK-EID',
     term: 'Term 2',
     teachingWeekNumber: null,
-    label: 'Spring Mid-Term Break',
+    label: 'Eid Al Fitr Break',
     startDate: '2027-03-07',
     endDate: '2027-03-11',
     dateRangeLabel: 'Sun 7 – Thu 11 Mar 2027',
     isHoliday: true,
-    specialEvent: 'School Holiday — Lessons pause automatically',
+    specialEvent: 'Eid Al Fitr School Holiday — Lessons pause automatically',
   },
   {
     id: 'T2-W10',
@@ -276,7 +285,7 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     startDate: '2027-03-28',
     endDate: '2027-03-30',
     dateRangeLabel: 'Sun 28 – Tue 30 Mar 2027',
-    specialEvent: 'School Holiday (28 Mar) · End of Term 2 (30 Mar)',
+    specialEvent: 'Western Holiday (Sun 28 Mar) · End of Term 2 (Tue 30 Mar)',
     isCompressedWeek: true,
     teachingDays: 2,
     pacingGuidance:
@@ -344,12 +353,12 @@ export const ACADEMIC_CALENDAR_WEEKS: AcademicCalendarWeek[] = [
     id: 'T3-BREAK-ADHA',
     term: 'Term 3',
     teachingWeekNumber: null,
-    label: 'Term 3 Mid-Term Break',
+    label: 'Eid Al Adha Break',
     startDate: '2027-05-16',
     endDate: '2027-05-20',
     dateRangeLabel: 'Sun 16 – Thu 20 May 2027',
     isHoliday: true,
-    specialEvent: 'School Holiday — Lessons pause automatically',
+    specialEvent: 'Eid Al Adha School Holiday — Lessons pause automatically',
   },
   {
     id: 'T3-W07',
@@ -465,8 +474,8 @@ export function formatLocalDateTimeLabel(date: Date = new Date()): string {
 /**
  * Returns the effective reference date string (YYYY-MM-DD) used for automatic academic calendar scheduling.
  * Uses local system date & time unless the teacher has explicitly set a preview date.
- * If today is before Term 1 starts (6 Sep 2026) and no simulated date is set, defaults cleanly to
- * Term 1 Week 1 ('2026-09-06').
+ * If today is before Term 1 starts (30 Aug 2026) and no simulated date is set, defaults cleanly to
+ * Term 1 Week 1 ('2026-08-30').
  */
 export function getEffectiveReferenceDate(
   schedule: ScheduleSettings,

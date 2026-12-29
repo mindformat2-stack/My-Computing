@@ -143,6 +143,7 @@ export function buildHouseStyleFooterHtml(extraRight?: string): string {
   `;
 }
 
+
 /**
  * Generates a single-page A4 landscape formal House-Style Certificate HTML document matching
  * PrintableCertificateCard.tsx & houseStyleCertificatePdf.ts (double Cobalt/Gold border,
@@ -181,14 +182,14 @@ export function buildHouseStyleCertificateHtml(spec: {
   const metricsHtml =
     hasMetrics && spec.progressMetrics
       ? `
-        <table style="width:100%;max-width:740px;margin:18px auto 0;border-collapse:collapse;border:1px solid #BFCFEE;font-size:12px;">
+        <table class="hs-cert-table" style="width:100%;max-width:740px;margin:12px auto 0;border-collapse:collapse;border:1px solid #BFCFEE;font-size:11.5px;">
           <thead>
             <tr style="background:#EEF3FF;">
               ${spec.progressMetrics
                 .slice(0, 6)
                 .map(
                   (m) =>
-                    `<th style="padding:7px 8px;border:1px solid #BFCFEE;color:#1A3DA0;font-weight:800;text-align:center;">${escapeBrandHtml(m.label)}</th>`
+                    `<th style="padding:6px 8px;border:1px solid #BFCFEE;background:#EEF3FF;color:#1A3DA0;font-weight:800;text-align:center;">${escapeBrandHtml(m.label)}</th>`
                 )
                 .join('')}
             </tr>
@@ -208,7 +209,7 @@ export function buildHouseStyleCertificateHtml(spec: {
                           : m.accent === 'cobalt'
                             ? '#1A3DA0'
                             : '#111827';
-                  return `<td style="padding:9px 8px;border:1px solid #BFCFEE;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:800;color:${color};background:#FFFFFF;">${escapeBrandHtml(m.value)}</td>`;
+                  return `<td style="padding:7px 8px;border:1px solid #BFCFEE;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:13.5px;font-weight:800;color:${color};background:#FFFFFF;">${escapeBrandHtml(m.value)}</td>`;
                 })
                 .join('')}
             </tr>
@@ -218,10 +219,10 @@ export function buildHouseStyleCertificateHtml(spec: {
       : `
         ${
           spec.metaLine
-            ? `<div style="margin-top:10px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;color:#475467;">${escapeBrandHtml(spec.metaLine)}</div>`
+            ? `<div style="margin-top:8px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:700;color:#475467;">${escapeBrandHtml(spec.metaLine)}</div>`
             : ''
         }
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:740px;margin:14px auto 0;">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:740px;margin:11px auto 0;">
           ${[
             ['Systems & Networks', HOUSE_STYLE_TOKENS.cobalt],
             ['Creating Media', HOUSE_STYLE_TOKENS.vermilion],
@@ -230,7 +231,7 @@ export function buildHouseStyleCertificateHtml(spec: {
           ]
             .map(
               ([label, color]) => `
-                <div style="display:flex;align-items:center;gap:6px;background:#F7F6F2;border:1px solid rgba(17,24,39,0.1);border-radius:7px;padding:6px 8px;font-size:10px;font-weight:700;color:#111827;">
+                <div style="display:flex;align-items:center;gap:6px;background:#F7F6F2;border:1px solid rgba(17,24,39,0.1);border-radius:7px;padding:5px 8px;font-size:10px;font-weight:700;color:#111827;">
                   <span style="width:9px;height:9px;border-radius:2px;background:${color};flex-shrink:0;"></span>
                   <span>${label}</span>
                 </div>
@@ -256,89 +257,89 @@ export function buildHouseStyleCertificateHtml(spec: {
       data-cert-band="${escapeBrandHtml(spec.attainmentBand || '')}"
       data-cert-ref="${escapeBrandHtml(spec.certificateRef || '')}"
       data-cert-metrics="${metricsAttr}"
-      style="max-width:1020px;margin:0 auto;padding:18px;background:#F7F6F2;border:1.5px solid rgba(26,61,160,0.25);border-radius:14px;color:#111827;font-family:'Plus Jakarta Sans',Arial,sans-serif;page-break-inside:avoid;break-inside:avoid;"
+      style="max-width:1010px;margin:0 auto;padding:12px;background:#F7F6F2;border:1.5px solid rgba(26,61,160,0.25);border-radius:12px;color:#111827;font-family:'Plus Jakarta Sans',Arial,sans-serif;page-break-inside:avoid;break-inside:avoid;"
     >
       <div style="border:3px solid #1A3DA0;border-radius:8px;overflow:hidden;background:#FFFFFF;">
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);height:8px;width:100%;">
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);height:7px;width:100%;">
           <div style="background:${HOUSE_STYLE_TOKENS.cobalt};"></div>
           <div style="background:${HOUSE_STYLE_TOKENS.vermilion};"></div>
           <div style="background:${HOUSE_STYLE_TOKENS.emerald};"></div>
           <div style="background:${HOUSE_STYLE_TOKENS.marigold};"></div>
         </div>
-        <div style="padding:18px 22px;background:#FFFFFF;">
-          <div style="border:2px solid ${HOUSE_STYLE_TOKENS.marigold};padding:6px;">
-            <div style="position:relative;border:1px solid #CBD5E1;padding:24px 30px;background:#FFFFFF;">
-              <span style="position:absolute;top:6px;left:6px;width:20px;height:20px;border-top:3px solid ${HOUSE_STYLE_TOKENS.cobalt};border-left:3px solid ${HOUSE_STYLE_TOKENS.cobalt};"></span>
-              <span style="position:absolute;top:6px;right:6px;width:20px;height:20px;border-top:3px solid ${HOUSE_STYLE_TOKENS.vermilion};border-right:3px solid ${HOUSE_STYLE_TOKENS.vermilion};"></span>
-              <span style="position:absolute;bottom:6px;left:6px;width:20px;height:20px;border-bottom:3px solid ${HOUSE_STYLE_TOKENS.emerald};border-left:3px solid ${HOUSE_STYLE_TOKENS.emerald};"></span>
-              <span style="position:absolute;bottom:6px;right:6px;width:20px;height:20px;border-bottom:3px solid ${HOUSE_STYLE_TOKENS.marigold};border-right:3px solid ${HOUSE_STYLE_TOKENS.marigold};"></span>
+        <div style="padding:12px 16px;background:#FFFFFF;">
+          <div style="border:2px solid ${HOUSE_STYLE_TOKENS.marigold};padding:5px;">
+            <div style="position:relative;border:1px solid #CBD5E1;padding:16px 24px;background:#FFFFFF;">
+              <span style="position:absolute;top:5px;left:5px;width:18px;height:18px;border-top:3px solid ${HOUSE_STYLE_TOKENS.cobalt};border-left:3px solid ${HOUSE_STYLE_TOKENS.cobalt};"></span>
+              <span style="position:absolute;top:5px;right:5px;width:18px;height:18px;border-top:3px solid ${HOUSE_STYLE_TOKENS.vermilion};border-right:3px solid ${HOUSE_STYLE_TOKENS.vermilion};"></span>
+              <span style="position:absolute;bottom:5px;left:5px;width:18px;height:18px;border-bottom:3px solid ${HOUSE_STYLE_TOKENS.emerald};border-left:3px solid ${HOUSE_STYLE_TOKENS.emerald};"></span>
+              <span style="position:absolute;bottom:5px;right:5px;width:18px;height:18px;border-bottom:3px solid ${HOUSE_STYLE_TOKENS.marigold};border-right:3px solid ${HOUSE_STYLE_TOKENS.marigold};"></span>
 
-              <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;">
-                <div style="display:flex;align-items:center;gap:10px;">
-                  <img src="${logoUrl}" alt="MyComputing Emblem" style="width:42px;height:42px;object-fit:contain;" />
+              <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;">
+                <div style="display:flex;align-items:center;gap:9px;">
+                  <img src="${logoUrl}" alt="MyComputing Emblem" style="width:36px;height:36px;object-fit:contain;" />
                   <div>
-                    <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:15px;font-weight:800;color:#111827;">MyComputing</div>
-                    <div style="font-family:'IBM Plex Mono',monospace;font-size:9px;font-weight:700;color:#475467;">THINK · CODE · CREATE</div>
+                    <div style="font-family:'Bricolage Grotesque',sans-serif;font-size:14px;font-weight:800;color:#111827;">MyComputing</div>
+                    <div style="font-family:'IBM Plex Mono',monospace;font-size:8.5px;font-weight:700;color:#475467;">THINK · CODE · CREATE</div>
                   </div>
                 </div>
                 <div style="text-align:center;">
-                  <img src="${crestUrl}" alt="NIS West Bay Official Crest" style="width:68px;height:68px;object-fit:contain;margin:0 auto;display:block;" />
+                  <img src="${crestUrl}" alt="NIS West Bay Official Crest" style="width:56px;height:56px;object-fit:contain;margin:0 auto;display:block;" />
                 </div>
                 <div style="text-align:right;">
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:800;text-transform:uppercase;color:#1A3DA0;">${escapeBrandHtml(spec.yearGroup)}${spec.className ? ` · Class ${escapeBrandHtml(spec.className)}` : ''}</div>
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#475467;margin-top:2px;">${escapeBrandHtml(spec.certificateRef || 'Academic Year 2026–2027')}</div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:10.5px;font-weight:800;text-transform:uppercase;color:#1A3DA0;">${escapeBrandHtml(spec.yearGroup)}${spec.className ? ` · Class ${escapeBrandHtml(spec.className)}` : ''}</div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#475467;margin-top:2px;">${escapeBrandHtml(spec.certificateRef || 'Academic Year 2026–2027')}</div>
                 </div>
               </div>
 
-              <div style="text-align:center;margin-top:10px;">
-                <div style="font-size:11px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#1A3DA0;">${escapeBrandHtml(HOUSE_STYLE_TOKENS.schoolName)} · Doha, Qatar</div>
-                <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#475467;margin-top:3px;">Key Stage 2 Computing Department</div>
-                <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#111827;margin:10px 0 6px;line-height:1.15;">${escapeBrandHtml(formalHeading)}</h1>
-                <div style="height:2px;width:210px;background:${HOUSE_STYLE_TOKENS.marigold};margin:0 auto;"></div>
+              <div style="text-align:center;margin-top:8px;">
+                <div style="font-size:10.5px;font-weight:800;letter-spacing:0.16em;text-transform:uppercase;color:#1A3DA0;">${escapeBrandHtml(HOUSE_STYLE_TOKENS.schoolName)} · Doha, Qatar</div>
+                <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#475467;margin-top:2px;">Key Stage 2 Computing Department</div>
+                <h1 style="font-family:'Cormorant Garamond',Georgia,serif;font-size:29px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:#111827;margin:7px 0 5px;line-height:1.12;">${escapeBrandHtml(formalHeading)}</h1>
+                <div style="height:2px;width:200px;background:${HOUSE_STYLE_TOKENS.marigold};margin:0 auto;"></div>
               </div>
 
-              <div style="text-align:center;margin-top:16px;">
-                <div style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:16px;color:#475467;">This certificate is proudly presented to</div>
-                <div style="display:inline-block;border-bottom:2px solid ${HOUSE_STYLE_TOKENS.marigold};padding:0 18px 4px;margin:6px 0 8px;">
-                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:38px;font-weight:700;color:#1A3DA0;line-height:1.12;">${escapeBrandHtml(spec.recipientName)}</div>
+              <div style="text-align:center;margin-top:11px;">
+                <div style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:15px;color:#475467;">This certificate is proudly presented to</div>
+                <div style="display:inline-block;border-bottom:2px solid ${HOUSE_STYLE_TOKENS.marigold};padding:0 16px 3px;margin:4px 0 6px;">
+                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;font-weight:700;color:#1A3DA0;line-height:1.1;">${escapeBrandHtml(spec.recipientName)}</div>
                 </div>
-                <div style="font-size:12px;font-weight:800;color:#0B6650;">
+                <div style="font-size:11.5px;font-weight:800;color:#0B6650;">
                   ${escapeBrandHtml(spec.yearGroup)}${spec.className ? ` · Class ${escapeBrandHtml(spec.className)}` : ''}${spec.attainmentBand ? ` · Attainment Band: ${escapeBrandHtml(spec.attainmentBand)}` : ''}
                 </div>
-                <div style="margin-top:10px;">
-                  <span style="display:inline-block;background:#EEF3FF;border:1px solid #2554D4;border-radius:8px;padding:6px 18px;font-family:'Bricolage Grotesque',sans-serif;font-size:16px;font-weight:800;color:#1A3DA0;">${escapeBrandHtml(spec.awardTitle)}</span>
+                <div style="margin-top:8px;">
+                  <span style="display:inline-block;background:#EEF3FF;border:1px solid #2554D4;border-radius:8px;padding:5px 16px;font-family:'Bricolage Grotesque',sans-serif;font-size:15px;font-weight:800;color:#1A3DA0;">${escapeBrandHtml(spec.awardTitle)}</span>
                 </div>
-                <p style="max-width:720px;margin:12px auto 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:16px;line-height:1.45;color:#1E293B;">${escapeBrandHtml(spec.citation)}</p>
+                <p style="max-width:720px;margin:9px auto 0;font-family:'Cormorant Garamond',Georgia,serif;font-size:15px;line-height:1.4;color:#1E293B;">${escapeBrandHtml(spec.citation)}</p>
               </div>
 
               ${metricsHtml}
 
-              <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;border-top:1px solid #CBD5E1;margin-top:22px;padding-top:16px;font-size:11px;">
+              <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;border-top:1px solid #CBD5E1;margin-top:14px;padding-top:12px;font-size:10.5px;">
                 <div style="text-align:center;">
-                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:24px;font-weight:700;color:#111827;line-height:1;">${escapeBrandHtml(spec.signedBy)}</div>
-                  <div style="height:1px;width:165px;background:#1A3DA0;margin:6px auto 5px;"></div>
+                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:22px;font-weight:700;color:#111827;line-height:1;">${escapeBrandHtml(spec.signedBy)}</div>
+                  <div style="height:1px;width:160px;background:#1A3DA0;margin:5px auto 4px;"></div>
                   <div style="font-weight:800;color:#111827;">${escapeBrandHtml(spec.signedBy)}</div>
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#475467;">${escapeBrandHtml(roleTitle)}</div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#475467;">${escapeBrandHtml(roleTitle)}</div>
                 </div>
 
-                <div style="width:88px;height:88px;border-radius:999px;border:3px solid ${HOUSE_STYLE_TOKENS.marigold};background:#FFF8EB;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;">
+                <div style="width:76px;height:76px;border-radius:999px;border:3px solid ${HOUSE_STYLE_TOKENS.marigold};background:#FFF8EB;padding:3px;display:flex;align-items:center;justify-content:center;text-align:center;">
                   <div style="width:100%;height:100%;border-radius:999px;border:1px solid #1A3DA0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:7px;font-weight:700;color:#9A5D0A;text-transform:uppercase;">Official Seal</span>
-                    <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:10px;font-weight:700;color:#1A3DA0;line-height:1.1;margin-top:2px;">NIS WEST BAY</span>
-                    <span style="font-size:7px;font-weight:800;color:#0B6650;text-transform:uppercase;">KS2 Computing</span>
-                    <span style="font-family:'IBM Plex Mono',monospace;font-size:7px;font-weight:700;color:#9A5D0A;">2026–2027</span>
+                    <span style="font-family:'IBM Plex Mono',monospace;font-size:6.5px;font-weight:700;color:#9A5D0A;text-transform:uppercase;">Official Seal</span>
+                    <span style="font-family:'Cormorant Garamond',Georgia,serif;font-size:9.5px;font-weight:700;color:#1A3DA0;line-height:1.1;margin-top:1px;">NIS WEST BAY</span>
+                    <span style="font-size:6.5px;font-weight:800;color:#0B6650;text-transform:uppercase;">KS2 Computing</span>
+                    <span style="font-family:'IBM Plex Mono',monospace;font-size:6.5px;font-weight:700;color:#9A5D0A;">2026–2027</span>
                   </div>
                 </div>
 
                 <div style="text-align:center;">
-                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:18px;font-weight:700;color:#111827;line-height:1;">${escapeBrandHtml(spec.dateLabel)}</div>
-                  <div style="height:1px;width:165px;background:#1A3DA0;margin:8px auto 5px;"></div>
+                  <div style="font-family:'Cormorant Garamond',Georgia,serif;font-size:17px;font-weight:700;color:#111827;line-height:1;">${escapeBrandHtml(spec.dateLabel)}</div>
+                  <div style="height:1px;width:160px;background:#1A3DA0;margin:6px auto 4px;"></div>
                   <div style="font-weight:800;color:#111827;">Date Awarded</div>
-                  <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#475467;">Academic Year 2026–2027</div>
+                  <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:#475467;">Academic Year 2026–2027</div>
                 </div>
               </div>
 
-              <div style="margin-top:14px;text-align:center;font-size:8.5px;color:#64748B;font-weight:600;">
+              <div style="margin-top:10px;text-align:center;font-size:8.5px;color:#64748B;font-weight:600;">
                 ${escapeBrandHtml(IP_COPYRIGHT.printFooter)}
               </div>
             </div>

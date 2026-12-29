@@ -4,7 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="supported-color-schemes" content="light dark" />
     <meta name="theme-color" content="#2554D4" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#090F1E" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -35,16 +34,33 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Cormorant+Garamond:ital,wght@0,600;1,700&family=IBM+Plex+Mono:wght@500;600;700&family=Lexend:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=IBM+Plex+Mono:wght@500;600;700&family=Lexend:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('mycomputing.colorMode.v1') || 'auto';
+          var isDark =
+            pref === 'dark' ||
+            (pref === 'auto' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var mode = isDark ? 'dark' : 'light';
+          document.documentElement.dataset.colorMode = mode;
+          document.documentElement.dataset.colorModePref = pref;
+          document.documentElement.style.colorScheme = mode;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body class="bg-canvas text-ink-primary antialiased selection:bg-amber-200 selection:text-ink-primary">
     <div id="root">
       <style>
         .mc-boot { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.12), transparent 48%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.11), transparent 48%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.09), transparent 44%), #F7F6F2; }
+        [data-color-mode='dark'] .mc-boot { background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.24), transparent 50%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.2), transparent 50%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.15), transparent 45%), #090F1E; }
         @media (prefers-color-scheme: dark) {
-          .mc-boot { background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.24), transparent 48%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.2), transparent 48%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.14), transparent 44%), #090F1E; }
+          html:not([data-color-mode='light']) .mc-boot { background: radial-gradient(circle at 22% 18%, rgba(37,84,212,0.24), transparent 50%), radial-gradient(circle at 78% 82%, rgba(15,139,109,0.2), transparent 50%), radial-gradient(circle at 80% 18%, rgba(217,138,22,0.15), transparent 45%), #090F1E; }
         }
         .mc-boot-logo { width: 136px; height: 136px; overflow: visible; }
         .mc-b-petal { animation: mcBootBloom 2.2s cubic-bezier(0.37, 0, 0.25, 1) infinite; transform-box: view-box; }

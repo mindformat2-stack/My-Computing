@@ -21,7 +21,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import presentationCoverImg from '../../assets/images/presentation_studio_cover_1796897208248.jpg';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
-import { useAfLDatabase } from '../../services/dataService';
+import { useAfLSelector } from '../../services/dataService';
 import {
   type AiLessonSlidesDeck,
   type AiPresentationSlide,
@@ -45,6 +45,8 @@ interface LessonPresentationDeckProps {
   weekLabel?: string;
   compact?: boolean;
   onAssignPresentationAid?: () => void;
+  onFinish?: () => void;
+  finishLabel?: string;
 }
 
 /** Validates external URLs safely (http/https only) and derives an embeddable URL for Google Slides / Canva */
@@ -231,9 +233,11 @@ export function LessonPresentationDeck({
   weekLabel,
   compact = false,
   onAssignPresentationAid,
+  onFinish,
+  finishLabel = 'Finish',
 }: LessonPresentationDeckProps) {
-  const db = useAfLDatabase();
-  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
+  const teacherProfile = useAfLSelector((d) => d.settings.teacherProfile);
+  const liveTeacherName = sanitiseTeacherProfile(teacherProfile).displayName;
   const builtInDeck = useMemo(
     () => buildBuiltInDeck(lesson, unit, weekLabel),
     [lesson, unit, weekLabel]
@@ -257,8 +261,20 @@ export function LessonPresentationDeck({
   const [voicePlaying, setVoicePlaying] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
 
-  // Embedded teacher slide viewer state
+  // Embedded teacher slide viewer state + X-Frame-Options timeout fallback
   const [activeEmbedResId, setActiveEmbedResId] = useState<string | null>(null);
+  const [embedLoaded, setEmbedLoaded] = useState(false);
+  const [embedTimedOut, setEmbedTimedOut] = useState(false);
+
+  useEffect(() => {
+    setEmbedLoaded(false);
+    setEmbedTimedOut(false);
+    if (!activeEmbedResId) return;
+    const timer = window.setTimeout(() => {
+      setEmbedTimedOut(true);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [activeEmbedResId]);
 
   const teacherSlideResources: LessonResourceLink[] = useMemo(
     () => (lesson.homePack?.externalResources ?? []).filter((r) => r.kind === 'slides'),
@@ -409,13 +425,13 @@ export function LessonPresentationDeck({
       case 'hero':
         return {
           bar: 'bg-strand-systems-deep',
-          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
+          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
           icon: Presentation,
         };
       case 'concept':
         return {
           bar: 'bg-strand-systems',
-          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
+          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
           icon: Compass,
         };
       case 'steps':
@@ -427,7 +443,7 @@ export function LessonPresentationDeck({
       case 'example':
         return {
           bar: 'bg-strand-systems',
-          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
+          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
           icon: Lightbulb,
         };
       case 'detective':
@@ -439,7 +455,7 @@ export function LessonPresentationDeck({
       default:
         return {
           bar: 'bg-strand-systems',
-          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
+          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
           icon: Sparkles,
         };
     }
@@ -625,7 +641,7 @@ export function LessonPresentationDeck({
                 className="absolute inset-0 h-full w-full object-cover opacity-90"
               />
             ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#0D1A3B] via-strand-systems-deep to-slate-900" />
+              <div className="absolute inset-0 bg-gradient-to-br from-arcade-surface via-strand-systems-deep to-slate-900" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/15" />
             <div className="relative z-10 w-full p-5 sm:p-6 text-white">
@@ -862,15 +878,33 @@ export function LessonPresentationDeck({
           })}
         </div>
 
-        <button
-          type="button"
-          disabled={slideIdx >= slides.length - 1}
-          onClick={() => navigateToSlide((i) => Math.min(slides.length - 1, i + 1))}
-          className="studio-btn-primary text-xs px-3.5 py-2"
-        >
-          Next Slide
-          <ChevronRight className="h-4 w-4" />
-        </button>
+        {slideIdx >= slides.length - 1 ? (
+          <button
+            type="button"
+            onClick={() => {
+              stopAiStudioAudio();
+              setIsFullscreen(false);
+              if (onFinish) {
+                onFinish();
+              } else {
+                navigateToSlide(0);
+              }
+            }}
+            className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-strand-programming px-4 py-2 text-xs font-extrabold text-white shadow-xs transition-colors hover:bg-strand-programming-deep"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{onFinish ? finishLabel : 'Finish'}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => navigateToSlide((i) => Math.min(slides.length - 1, i + 1))}
+            className="studio-btn-primary text-xs px-3.5 py-2"
+          >
+            Next Slide
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        )}
       </div>
     </div>
   );
@@ -883,7 +917,7 @@ export function LessonPresentationDeck({
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 sm:p-6 backdrop-blur-xs"
           onClick={() => setIsFullscreen(false)}
         >
-          <div className="h-full w-full flex items-center justify-center" role="presentation" onClick={(e) => e.stopPropagation()}>
+          <div className="h-full w-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
             {deckContent}
           </div>
         </div>
@@ -917,7 +951,7 @@ export function LessonPresentationDeck({
                   className="rounded-xl border-2 border-slate-300 bg-white p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DCE6FF] text-strand-systems-deep">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint text-strand-systems-deep">
                       <Presentation className="h-4.5 w-4.5" />
                     </div>
                     <div className="min-w-0">
@@ -963,26 +997,71 @@ export function LessonPresentationDeck({
           {activeEmbedResId && (() => {
             const chosen = teacherSlideResources.find((r) => r.id === activeEmbedResId);
             if (!chosen) return null;
-            const { embedUrl } = getSafePresentationEmbedUrl(chosen.url);
-            if (!embedUrl) return null;
+            const { safeHref, embedUrl } = getSafePresentationEmbedUrl(chosen.url);
+            if (!embedUrl || !safeHref) return null;
             return (
               <div className="overflow-hidden rounded-2xl border-2 border-blue-300 bg-slate-900 shadow-md">
-                <div className="flex items-center justify-between bg-[#0D1A3B] px-4 py-2 text-xs text-white">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-950 px-4 py-2 text-xs text-white">
                   <span className="font-bold truncate">{chosen.title}</span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveEmbedResId(null)}
-                    className="rounded-lg border border-white/30 px-2.5 py-1 text-xs font-bold hover:bg-white/10"
-                  >
-                    Close Viewer
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <a
+                      href={safeHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-white/30 px-2.5 py-1 text-xs font-bold hover:bg-white/10"
+                    >
+                      Open in New Tab
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setActiveEmbedResId(null)}
+                      className="rounded-lg border border-white/30 px-2.5 py-1 text-xs font-bold hover:bg-white/10"
+                    >
+                      Close Viewer
+                    </button>
+                  </div>
                 </div>
-                <div className="aspect-video w-full bg-slate-950">
+
+                {embedTimedOut && !embedLoaded && (
+                  <div
+                    role="status"
+                    className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950"
+                  >
+                    <div className="flex items-center gap-2 font-semibold">
+                      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
+                      <span>
+                        Slide preview blocked by the external host or loading slowly? Open it directly in a new tab.
+                      </span>
+                    </div>
+                    <a
+                      href={safeHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="studio-btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
+                    >
+                      Open Presentation in New Tab
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                )}
+
+                <div className="relative aspect-video w-full bg-slate-950">
+                  {!embedLoaded && !embedTimedOut && (
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center gap-2 text-xs font-semibold text-slate-300">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Loading presentation preview…</span>
+                    </div>
+                  )}
                   <iframe
                     src={embedUrl}
                     title={chosen.title}
-                    className="h-full w-full border-0"
+                    className="relative z-10 h-full w-full border-0"
                     allowFullScreen
+                    onLoad={() => {
+                      setEmbedLoaded(true);
+                      setEmbedTimedOut(false);
+                    }}
                     sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
                   />
                 </div>

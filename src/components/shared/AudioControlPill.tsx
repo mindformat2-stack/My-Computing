@@ -166,19 +166,21 @@ export function AudioControlPill({
                 : `Volume ${volPct}%`
         }`}
         title="Sound & Volume Controls"
-        className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 transition-all whitespace-nowrap ${
-          compact ? 'min-h-[36px] text-xs' : 'min-h-[40px] text-xs'
-        } font-extrabold ${
+        className={`${
+          compact
+            ? 'h-10 w-10 px-0 sm:h-9 sm:w-auto sm:px-2.5'
+            : 'studio-btn-md px-3'
+        } inline-flex items-center justify-center gap-1.5 rounded-xl border text-xs transition-all active:scale-[0.97] whitespace-nowrap font-extrabold shrink-0 ${
           isDark
             ? isMuted
               ? 'border-white/25 bg-white/10 text-slate-200 hover:bg-white/20'
               : 'border-emerald-300/60 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30'
             : isMuted
-              ? 'border-slate-300/80 bg-white/65 text-slate-600 hover:bg-white/85 backdrop-blur-md'
-              : 'border-strand-systems/30 bg-white/75 text-[#1E3A8A] hover:bg-white/95 backdrop-blur-md shadow-xs'
+              ? 'border-slate-300/80 bg-white/70 text-slate-600 hover:bg-white backdrop-blur-md'
+              : 'border-strand-systems/30 bg-white/80 text-strand-systems-deep hover:bg-white backdrop-blur-md shadow-xs'
         }`}
       >
-        <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+        <Icon className="h-4 w-4 shrink-0" />
         <span className="hidden sm:inline font-mono tabular-nums">
           {teacherSilent ? 'Lab' : !enabled ? 'Off' : userMuted ? 'Mute' : `${volPct}%`}
         </span>
@@ -221,8 +223,8 @@ export function AudioControlPill({
                     }`}
                   />
 
-                  {/* Inner Liquid Glass Pro Card (unlayered position:relative stays safely inside fixed outer wrapper) */}
-                  <div className="liquid-glass-pro overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-strand-systems/30 bg-white/95 p-3.5 text-left text-ink-primary shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-3" style={{ backdropFilter: 'blur(30px) saturate(190%)', WebkitBackdropFilter: 'blur(30px) saturate(190%)' }}>
+                  {/* Inner Liquid Glass Pro Card (theme-aware light & dark surface) */}
+                  <div className="liquid-glass-pro overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-strand-systems/30 bg-white/94 p-3.5 text-left text-ink-primary shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-3">
                     <div className="relative z-10 flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-display text-sm font-extrabold text-ink-primary leading-tight">
@@ -285,7 +287,7 @@ export function AudioControlPill({
                         className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors disabled:opacity-45 ${
                           userMuted
                             ? 'border-amber-400 bg-amber-50/90 text-amber-900'
-                            : 'border-strand-systems/30 bg-white/80 text-[#1E3A8A]'
+                            : 'border-strand-systems/30 bg-white/80 text-strand-systems-deep'
                         }`}
                       >
                         {userMuted ? (
@@ -350,7 +352,7 @@ export function AudioControlPill({
                       type="button"
                       disabled={isMuted}
                       onClick={() => magicSoundFx.playVolumePreview()}
-                      className="relative z-10 inline-flex w-full min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 bg-blue-50/80 px-3 py-1.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 transition-colors disabled:opacity-45"
+                      className="studio-btn-md relative z-10 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-strand-systems/25 bg-blue-50/80 px-3 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 transition-colors disabled:opacity-45"
                     >
                       <Sparkles className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                       <span>Preview Calm Chime</span>

@@ -12,7 +12,7 @@ export const YEAR6_UNITS: Unit[] = [
     title: 'Unit 3 · Variables in Games (Scratch)',
     isArchived: false,
     wordWall: [
-      { term: 'Variable', definition: 'A named storage box in a computer’s memory that holds one value (like Score or Timer) which can change while a programme runs.' },
+      { term: 'Variable', definition: 'A named storage box in a computer’s memory that holds one value (like Score or Timer) which can change while a program runs.' },
       { term: 'Set Variable', definition: 'Replaces the value inside a variable with an exact new number (e.g., `set Score to 0` at game start).' },
       { term: 'Change Variable', definition: 'Adds or subtracts from the current value inside a variable (e.g., `change Score by 1` or `-1`).' },
       { term: 'Initialisation', definition: 'Resetting all variables (Score = 0, Lives = 3, Timer = 30) on the Green Flag so every game starts fairly.' },
@@ -77,7 +77,7 @@ export const YEAR6_UNITS: Unit[] = [
       { term: 'Simulator', definition: 'An interactive virtual micro:bit inside MakeCode that lets you test tilts, shakes, and buttons right in your browser.' },
       { term: 'Selection (If / Else If)', definition: 'Checking multiple ordered conditions in sequence (e.g., Compass North, East, South, West).' },
       { term: 'Compass Bearing', definition: 'A numeric angle from 0° to 359° showing which real-world direction the micro:bit points.' },
-      { term: 'Step Counter', definition: 'A wearable fitness programme that uses `on shake` + a `steps` variable to count movement.' },
+      { term: 'Step Counter', definition: 'A wearable fitness program that uses `on shake` + a `steps` variable to count movement.' },
       { term: 'Threshold', definition: 'A boundary number in a condition (such as `temperature > 30` or `steps >= 100`) that triggers an alert.' },
       { term: 'Firmware / Hex File', definition: 'The compiled code file downloaded onto a real micro:bit over USB.' },
     ],

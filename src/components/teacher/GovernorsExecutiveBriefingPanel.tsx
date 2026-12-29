@@ -144,7 +144,7 @@ export function GovernorsExecutiveBriefingPanel({
 
       {/* 4 Live Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
           <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>Expected+ Attainment</span>
             <TrendingUp className="h-4 w-4 text-emerald-600" />
@@ -158,7 +158,7 @@ export function GovernorsExecutiveBriefingPanel({
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
           <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>DfE KS2 Coverage</span>
             <CheckCircle2 className="h-4 w-4 text-strand-systems" />
@@ -172,7 +172,7 @@ export function GovernorsExecutiveBriefingPanel({
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
           <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>E-Safety Compliance</span>
             <ShieldCheck className="h-4 w-4 text-emerald-700" />
@@ -185,7 +185,7 @@ export function GovernorsExecutiveBriefingPanel({
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
+        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
           <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>Lab Readiness</span>
             <HardDrive className="h-4 w-4 text-amber-600" />

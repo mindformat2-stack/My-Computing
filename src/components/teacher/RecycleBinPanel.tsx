@@ -10,7 +10,7 @@ import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { RecycleBinItemType } from '../../types/afl';
 
 const TYPE_LABELS: Record<RecycleBinItemType, { label: string; cls: string }> = {
-  lesson: { label: 'Lesson', cls: 'bg-blue-50 text-[#1E3A8A] border-blue-200' },
+  lesson: { label: 'Lesson', cls: 'bg-blue-50 text-strand-systems-deep border-blue-200' },
   resource: { label: 'Resource', cls: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
   homework: { label: 'Homework', cls: 'bg-amber-50 text-amber-900 border-amber-200' },
   showcase: { label: 'Showcase', cls: 'bg-purple-50 text-purple-900 border-purple-200' },

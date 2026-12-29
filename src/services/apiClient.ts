@@ -1,4 +1,6 @@
-import type { Student, TeacherRole } from '../types/afl';
+import type { SafeguardingAlert, Student, TeacherRole } from '../types/afl';
+import { getStoredPupilSessionToken } from '../utils/pupilSessionGuard';
+import { enqueueOfflineApiPost } from './storage/offlineSyncQueue';
 
 /**
  * High-level typed HTTP client for MyComputing backend API routes.
@@ -284,6 +286,7 @@ export const apiClient = {
       localFallback?: boolean;
       driveFileId?: string;
       webViewLink?: string;
+      studentFolderName?: string;
       fileName?: string;
       sizeBytes?: number;
       error?: string;
@@ -425,4 +428,278 @@ export const apiClient = {
       error?: string;
     }>('/api/classroom/quiz-answer', params);
   },
+
+  async submitPupilConcern(params: {
+    id?: string;
+    studentCode: string;
+    studentName: string;
+    className: string;
+    categoryLabel: string;
+    optionalNote?: string;
+    source?: SafeguardingAlert['source'];
+    severity?: SafeguardingAlert['severity'];
+    reasons?: string[];
+    redactedExcerpt?: string;
+    createdAt?: string;
+    sessionToken?: string;
+  }) {
+    const payload = {
+      ...params,
+      sessionToken: params.sessionToken ?? getStoredPupilSessionToken() ?? undefined,
+    };
+    try {
+      const res = await postApiJson<{
+        ok: boolean;
+        concern?: SafeguardingAlert;
+        deliveredToTeachers?: number;
+        error?: string;
+      }>('/api/pupil/concern', payload);
+      if (!res.ok && res.status >= 500) {
+        enqueueOfflineApiPost('/api/pupil/concern', payload as Record<string, unknown>);
+      }
+      return res;
+    } catch {
+      enqueueOfflineApiPost('/api/pupil/concern', payload as Record<string, unknown>);
+      return { ok: false, status: 0, error: 'Offline — queued for delivery when online.' };
+    }
+  },
+
+  async getTeacherConcerns(): Promise<
+    ApiResult<{ ok: boolean; concerns: SafeguardingAlert[]; error?: string }>
+  > {
+    const resp = await fetch('/api/teacher/concerns', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      concerns: SafeguardingAlert[];
+      error?: string;
+    };
+    if (!resp.ok) {
+      return {
+        ok: false,
+        status: resp.status,
+        error: payload.error || `Request failed (${resp.status})`,
+      };
+    }
+    return {
+      ok: true,
+      status: resp.status,
+      data: {
+        ok: true,
+        concerns: Array.isArray(payload.concerns) ? payload.concerns : [],
+      },
+    };
+  },
+
+  reviewTeacherConcern(alertId: string, dslNote?: string) {
+    return postApiJson<{ ok: boolean; reviewedByDslAt?: string; found?: boolean; error?: string }>(
+      `/api/teacher/concerns/${encodeURIComponent(alertId)}/review`,
+      { ...(dslNote ? { dslNote } : {}) }
+    );
+  },
+
+  async syncPupilProgress(params: {
+    studentCode: string;
+    studentName?: string;
+    className?: string;
+    lessonId: string;
+    unitId?: string;
+    highestStep?: number;
+    rag?: 'red' | 'amber' | 'green';
+    quizScore?: number;
+    quizPassed?: boolean;
+    gameScore?: { gameId: string; score: number; maxScore: number };
+    sessionToken?: string;
+  }) {
+    const payload = {
+      ...params,
+      sessionToken: params.sessionToken ?? getStoredPupilSessionToken() ?? undefined,
+    };
+    try {
+      const res = await postApiJson<{
+        ok: boolean;
+        progress?: ServerPupilProgressRecord;
+        deliveredToTeachers?: number;
+        error?: string;
+      }>('/api/pupil/progress', payload);
+      if (!res.ok && res.status >= 500) {
+        enqueueOfflineApiPost('/api/pupil/progress', payload as Record<string, unknown>);
+      }
+      return res;
+    } catch {
+      enqueueOfflineApiPost('/api/pupil/progress', payload as Record<string, unknown>);
+      return { ok: false, status: 0, error: 'Offline — progress queued.' };
+    }
+  },
+
+  async getTeacherPupilProgress(params?: {
+    className?: string;
+    lessonId?: string;
+  }): Promise<ApiResult<{ ok: boolean; records: ServerPupilProgressRecord[]; error?: string }>> {
+    const qs = new URLSearchParams();
+    if (params?.className) qs.set('className', params.className);
+    if (params?.lessonId) qs.set('lessonId', params.lessonId);
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    const resp = await fetch(`/api/teacher/pupil-progress${query}`, {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      records?: ServerPupilProgressRecord[];
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return {
+      ok: true,
+      status: resp.status,
+      data: { ok: true, records: Array.isArray(payload.records) ? payload.records : [] },
+    };
+  },
+
+  async sendPupilMessageToServer(params: {
+    id?: string;
+    studentCode: string;
+    studentName?: string;
+    className?: string;
+    lessonId?: string;
+    text: string;
+    createdAt?: string;
+    sessionToken?: string;
+  }) {
+    const payload = {
+      ...params,
+      sessionToken: params.sessionToken ?? getStoredPupilSessionToken() ?? undefined,
+    };
+    try {
+      const res = await postApiJson<{
+        ok: boolean;
+        message?: ServerDirectMessageRecord;
+        deliveredToTeachers?: number;
+        error?: string;
+      }>('/api/pupil/messages', payload);
+      if (!res.ok && res.status >= 500) {
+        enqueueOfflineApiPost('/api/pupil/messages', payload as Record<string, unknown>);
+      }
+      return res;
+    } catch {
+      enqueueOfflineApiPost('/api/pupil/messages', payload as Record<string, unknown>);
+      return { ok: false, status: 0, error: 'Offline — message queued.' };
+    }
+  },
+
+  async getPupilMessagesFromServer(
+    studentCode: string
+  ): Promise<ApiResult<{ ok: boolean; messages: ServerDirectMessageRecord[]; error?: string }>> {
+    const token = getStoredPupilSessionToken();
+    const resp = await fetch(`/api/pupil/messages?studentCode=${encodeURIComponent(studentCode)}`, {
+      method: 'GET',
+      headers: token ? { 'x-pupil-session-token': token } : undefined,
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      messages?: ServerDirectMessageRecord[];
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return {
+      ok: true,
+      status: resp.status,
+      data: { ok: true, messages: Array.isArray(payload.messages) ? payload.messages : [] },
+    };
+  },
+
+  async getTeacherMessagesFromServer(): Promise<
+    ApiResult<{ ok: boolean; messages: ServerDirectMessageRecord[]; error?: string }>
+  > {
+    const resp = await fetch('/api/teacher/messages', {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      messages?: ServerDirectMessageRecord[];
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return {
+      ok: true,
+      status: resp.status,
+      data: { ok: true, messages: Array.isArray(payload.messages) ? payload.messages : [] },
+    };
+  },
+
+  async sendTeacherReplyToServer(params: {
+    id?: string;
+    studentCode: string;
+    studentName?: string;
+    className?: string;
+    lessonId?: string;
+    text: string;
+    createdAt?: string;
+  }) {
+    try {
+      const res = await postApiJson<{
+        ok: boolean;
+        message?: ServerDirectMessageRecord;
+        error?: string;
+      }>('/api/teacher/messages/reply', params);
+      if (!res.ok && res.status >= 500) {
+        enqueueOfflineApiPost('/api/teacher/messages/reply', params as Record<string, unknown>);
+      }
+      return res;
+    } catch {
+      enqueueOfflineApiPost('/api/teacher/messages/reply', params as Record<string, unknown>);
+      return { ok: false, status: 0, error: 'Offline — reply queued.' };
+    }
+  },
+
+  markTeacherThreadReadOnServer(studentCode: string) {
+    return postApiJson<{ ok: boolean; updated?: number; error?: string }>(
+      '/api/teacher/messages/mark-read',
+      { studentCode }
+    );
+  },
 };
+
+export interface ServerPupilProgressRecord {
+  key: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  lessonId: string;
+  unitId?: string;
+  highestStep: number;
+  rag?: 'red' | 'amber' | 'green';
+  quizScore?: number;
+  quizPassed?: boolean;
+  gameScore?: {
+    gameId: string;
+    score: number;
+    maxScore: number;
+    updatedAt: string;
+  };
+  updatedAt: string;
+}
+
+export interface ServerDirectMessageRecord {
+  id: string;
+  studentCode: string;
+  studentName: string;
+  className: string;
+  lessonId?: string;
+  sender: 'student' | 'teacher';
+  text: string;
+  createdAt: string;
+  readByTeacher?: boolean;
+  readByStudent?: boolean;
+}

@@ -160,7 +160,7 @@ export function SchoolBackupRestorePanel() {
         {preview && preview.valid && preview.counts && (
           <div className="rounded-xl border border-blue-200 bg-white p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-[#1E3A8A]">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep">
                 <ShieldCheck className="h-4 w-4 text-strand-programming" />
                 Schema Validated: {fileName} ({preview.schoolName})
               </div>
@@ -197,7 +197,7 @@ export function SchoolBackupRestorePanel() {
                     <tr key={lbl}>
                       <td className="px-2.5 py-1.5 font-bold text-slate-800">{lbl}</td>
                       <td className="px-2.5 py-1.5 font-mono text-slate-600">{cur}</td>
-                      <td className="px-2.5 py-1.5 font-mono font-extrabold text-[#1E3A8A]">{nxt}</td>
+                      <td className="px-2.5 py-1.5 font-mono font-extrabold text-strand-systems-deep">{nxt}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -43,8 +43,8 @@ const QUADRANT_META: Record<
   'resilient-strong': {
     label: 'Resilient Strong',
     shortDesc: 'Missed lessons yet Attainment ≥65% — check strand vocab',
-    cardClass: 'border-blue-300 bg-[#EEF4FF] text-[#1D44B2]',
-    badgeClass: 'border-blue-300 bg-[#E0EAFF] text-[#1D44B2]',
+    cardClass: 'border-blue-300 bg-strand-systems-tint text-strand-systems-deep',
+    badgeClass: 'border-blue-300 bg-[#E0EAFF] text-strand-systems-deep',
     icon: Sparkles,
   },
   'on-track': {

@@ -310,7 +310,7 @@ export function InteractiveVocabularyExplorer({
                 title={hideInSpell ? `Mystery term #${idx + 1} — forge it to reveal!` : w.term}
                 className={`relative h-10 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap overflow-hidden ${
                   active
-                    ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
+                    ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
                     : isDone
                       ? 'border-strand-programming/45 bg-strand-programming/10 text-strand-programming-deep hover:border-strand-programming'
                       : 'border-ink-primary/15 bg-white text-ink-primary hover:border-strand-systems hover:bg-canvas'
@@ -468,7 +468,7 @@ export function InteractiveVocabularyExplorer({
                           );
                         })()}
                         <div className="rounded-xl border border-ink-primary/12 bg-white/90 backdrop-blur-[2px] px-3.5 py-2.5 text-xs text-ink-secondary flex items-start gap-2">
-                          <Lightbulb className="h-4 w-4 text-strand-data shrink-0 mt-0.5" />
+                          <Lightbulb className="h-4 w-4 text-strand-data-deep shrink-0 mt-0.5" />
                           <div className="min-w-0">
                             <strong className="text-ink-primary">Spot It in Action: </strong>
                             {buildContextPrompt(activeWord, unit)}
@@ -542,7 +542,7 @@ export function InteractiveVocabularyExplorer({
                   </>
                 ) : (
                   <>
-                    <Star className="h-3.5 w-3.5 shrink-0 text-strand-data" />
+                    <Star className="h-3.5 w-3.5 shrink-0 text-strand-data-deep" />
                     <span className="truncate">I Know This!</span>
                   </>
                 )}
@@ -1078,7 +1078,7 @@ function ExplorerAllCardsGrid({
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                     className={`relative h-full min-h-[172px] rounded-xl border-2 p-4 flex flex-col justify-between gap-2 overflow-hidden transition-colors shadow-xs ${
                       isDone
-                        ? 'border-strand-programming/55 bg-gradient-to-br from-[#FFFFFF] via-[#F2FBF7] to-[#E2F6EE]'
+                        ? 'border-strand-programming/55 bg-gradient-to-br from-white via-[#F2FBF7] to-[#E2F6EE]'
                         : `${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass}`
                     }`}
                   >
@@ -1102,7 +1102,7 @@ function ExplorerAllCardsGrid({
                           className={`rounded-lg p-1.5 transition-colors ${
                             isDone
                               ? 'bg-strand-programming text-white'
-                              : 'bg-white/85 text-ink-secondary hover:bg-strand-data/20 hover:text-strand-data'
+                              : 'bg-white/85 text-ink-secondary hover:bg-strand-data/20 hover:text-strand-data-deep'
                           }`}
                         >
                           <Star className={`h-3.5 w-3.5 ${isDone ? 'fill-white' : ''}`} />

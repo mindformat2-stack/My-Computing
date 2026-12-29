@@ -233,7 +233,7 @@ export function LuxuryClassroomTimerPanel({
   const gradId = `luxe-ring-${timer.activePreset.minutes}-${compact ? 'sm' : 'lg'}`;
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-strand-data/45 bg-gradient-to-br from-[#0D1A3B] via-[#13265A] to-[#0A142E] text-white shadow-2xl">
+    <div className="relative overflow-hidden rounded-3xl border border-strand-data/45 bg-gradient-to-br from-arcade-surface via-[#13265A] to-[#0A142E] text-white shadow-2xl">
       {/* Subtle House-Style Ambient Glow */}
       <div
         aria-hidden="true"

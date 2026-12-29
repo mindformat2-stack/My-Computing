@@ -230,7 +230,7 @@ export function CrossCurricularIntentPanel({
                     })}
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2">
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={draftSummary}
                       onChange={(e) => setDraftSummary(e.target.value)}

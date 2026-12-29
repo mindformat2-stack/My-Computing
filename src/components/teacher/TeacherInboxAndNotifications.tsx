@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Search,
   Send,
+  ShieldAlert,
   Trash2,
   User,
   X,
@@ -43,6 +44,8 @@ interface TeacherMessagesModalProps {
   onClose: () => void;
   initialStudentCode?: string | null;
   onOpenStudentProfile?: (studentCode: string) => void;
+  onOpenNotifications?: () => void;
+  unreadNotificationsCount?: number;
 }
 
 export function TeacherMessagesModal({
@@ -50,6 +53,8 @@ export function TeacherMessagesModal({
   onClose,
   initialStudentCode,
   onOpenStudentProfile,
+  onOpenNotifications,
+  unreadNotificationsCount = 0,
 }: TeacherMessagesModalProps) {
   const db = useAfLDatabase();
   useLockBodyScroll(open);
@@ -136,9 +141,15 @@ export function TeacherMessagesModal({
 
   useEffect(() => {
     if (!open || initialStudentCode) return;
-    if (!selectedStudentCode && threads.length > 0) {
-      setSelectedStudentCode(threads[0].studentCode);
-      dataService.markThreadReadByTeacher(threads[0].studentCode);
+    if (threads.length === 0) return;
+    const firstUnread = threads.find((t) => t.unreadCount > 0);
+    if (!selectedStudentCode) {
+      const targetCode = firstUnread?.studentCode ?? threads[0].studentCode;
+      setSelectedStudentCode(targetCode);
+      dataService.markThreadReadByTeacher(targetCode);
+    } else if (firstUnread && !threads.some((t) => t.studentCode === selectedStudentCode && t.unreadCount > 0)) {
+      setSelectedStudentCode(firstUnread.studentCode);
+      dataService.markThreadReadByTeacher(firstUnread.studentCode);
     }
   }, [open, initialStudentCode, selectedStudentCode, threads]);
 
@@ -154,6 +165,22 @@ export function TeacherMessagesModal({
       .slice()
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }, [allMessages, selectedStudentCode]);
+
+  const totalUnreadMessages = useMemo(
+    () => allMessages.filter((m) => m.sender === 'student' && !m.readByTeacher).length,
+    [allMessages]
+  );
+
+  // Always clear unread flag for the currently visible thread when opened or when a new message arrives
+  useEffect(() => {
+    if (!open || !selectedStudentCode) return;
+    const hasUnreadInActive = activeThreadMessages.some(
+      (m) => m.sender === 'student' && !m.readByTeacher
+    );
+    if (hasUnreadInActive) {
+      dataService.markThreadReadByTeacher(selectedStudentCode);
+    }
+  }, [open, selectedStudentCode, activeThreadMessages]);
 
   useEffect(() => {
     if (!open || !selectedStudentCode) return;
@@ -207,7 +234,7 @@ export function TeacherMessagesModal({
     >
       <div
         className="studio-card flex h-[92dvh] sm:h-[86vh] max-h-[820px] w-full max-w-5xl flex-col overflow-hidden"
-        role="presentation" onClick={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Top Bar */}
         <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-strand-systems-tint/75 px-4 py-2.5">
@@ -218,7 +245,32 @@ export function TeacherMessagesModal({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {totalUnreadMessages > 0 && (
+              <button
+                type="button"
+                onClick={() => dataService.markAllThreadsReadByTeacher()}
+                className="studio-btn-secondary px-2.5 py-1 text-xs"
+              >
+                <CheckCheck className="h-3.5 w-3.5" />
+                Mark all read
+              </button>
+            )}
+            {onOpenNotifications && (
+              <button
+                type="button"
+                onClick={onOpenNotifications}
+                className="studio-btn-secondary px-2.5 py-1 text-xs"
+              >
+                <Bell className="h-3.5 w-3.5" />
+                Alerts
+                {unreadNotificationsCount > 0 && (
+                  <span className="rounded-full bg-strand-media px-1.5 py-0.5 text-xs font-extrabold text-white">
+                    {unreadNotificationsCount}
+                  </span>
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => dataService.setAllowStudentMessages(!allowStudentMessages)}
@@ -252,7 +304,7 @@ export function TeacherMessagesModal({
             <div className="shrink-0 p-2.5 space-y-2 border-b border-slate-200">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
+                <input aria-label="search input"
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -368,7 +420,7 @@ export function TeacherMessagesModal({
                       <ArrowLeft className="h-3.5 w-3.5" />
                       Inbox
                     </button>
-                    <div className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DCE6FF] text-strand-systems-deep">
+                    <div className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-strand-systems-tint text-strand-systems-deep">
                       <User className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -497,6 +549,9 @@ interface TeacherNotificationsModalProps {
   onOpenStudentThread: (studentCode: string) => void;
   onOpenStudentProfile: (studentCode: string, focusLessonId?: string) => void;
   onOpenHeatmap: () => void;
+  onOpenMessages?: () => void;
+  unreadMessagesCount?: number;
+  onOpenSafeguarding?: () => void;
 }
 
 export function TeacherNotificationsModal({
@@ -505,6 +560,9 @@ export function TeacherNotificationsModal({
   onOpenStudentThread,
   onOpenStudentProfile,
   onOpenHeatmap,
+  onOpenMessages,
+  unreadMessagesCount = 0,
+  onOpenSafeguarding,
 }: TeacherNotificationsModalProps) {
   const db = useAfLDatabase();
   useLockBodyScroll(open);
@@ -515,6 +573,7 @@ export function TeacherNotificationsModal({
   const [noticeTitle, setNoticeTitle] = useState('');
   const [noticeBody, setNoticeBody] = useState('');
   const [sentNoticeMsg, setSentNoticeMsg] = useState<string | null>(null);
+  const [freshlyOpenedIds, setFreshlyOpenedIds] = useState<string[]>([]);
 
   const teacherNotifications = useMemo(() => {
     const all = db.settings.schedule.notifications ?? [];
@@ -525,6 +584,19 @@ export function TeacherNotificationsModal({
     () => teacherNotifications.filter((n) => !n.readByIds.includes('teacher')).map((n) => n.id),
     [teacherNotifications]
   );
+
+  // Automatically clear the unread notification badge as soon as the teacher opens the Alerts tab,
+  // while keeping freshlyOpenedIds highlighted during the current open session.
+  useEffect(() => {
+    if (!open) {
+      setFreshlyOpenedIds([]);
+      return;
+    }
+    if (tab === 'alerts' && unreadIds.length > 0) {
+      setFreshlyOpenedIds((prev) => Array.from(new Set([...prev, ...unreadIds])));
+      dataService.markAllNotificationsRead('teacher', unreadIds);
+    }
+  }, [open, tab, unreadIds]);
 
   const allClasses = useMemo(() => {
     const set = new Set<string>();
@@ -561,9 +633,20 @@ export function TeacherNotificationsModal({
 
   if (!open) return null;
 
+  const isSafeguardingNotif = (notif: AppNotification) =>
+    notif.kind === 'safeguarding' ||
+    notif.id.startsWith('ntf_dsl_') ||
+    notif.title.toLowerCase().includes('safeguarding') ||
+    notif.title.toLowerCase().includes('concern') ||
+    notif.title.toLowerCase().includes('worry');
+
   const handleOpenAlert = (notif: AppNotification) => {
     dataService.markNotificationRead(notif.id, 'teacher');
     onClose();
+    if (isSafeguardingNotif(notif) && onOpenSafeguarding) {
+      onOpenSafeguarding();
+      return;
+    }
     const resolvedStudentCode =
       notif.studentCode ||
       db.students.find((s) => notif.title.toLowerCase().includes(s.displayName.toLowerCase()))?.code;
@@ -608,7 +691,7 @@ export function TeacherNotificationsModal({
     >
       <div
         className="studio-card flex max-h-[90dvh] sm:max-h-[86vh] w-full max-w-xl flex-col overflow-hidden"
-        role="presentation" onClick={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -629,14 +712,14 @@ export function TeacherNotificationsModal({
 
         {/* Sub-Tabs */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 bg-white">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setTab('alerts')}
               className={tab === 'alerts' ? 'studio-tab-active text-xs px-3 py-1.5' : 'studio-tab-inactive text-xs px-3 py-1.5'}
             >
               <Bell className="h-3.5 w-3.5" />
-              Alerts ({unreadIds.length})
+              Alerts ({teacherNotifications.length})
             </button>
             <button
               type="button"
@@ -646,6 +729,21 @@ export function TeacherNotificationsModal({
               <Megaphone className="h-3.5 w-3.5" />
               Send Notice
             </button>
+            {onOpenMessages && (
+              <button
+                type="button"
+                onClick={onOpenMessages}
+                className="studio-tab-inactive text-xs px-3 py-1.5"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                Messages
+                {unreadMessagesCount > 0 && (
+                  <span className="rounded-full bg-strand-media px-1.5 py-0.5 text-xs font-extrabold text-white">
+                    {unreadMessagesCount}
+                  </span>
+                )}
+              </button>
+            )}
           </div>
           {tab === 'alerts' && unreadIds.length > 0 && (
             <button
@@ -669,15 +767,23 @@ export function TeacherNotificationsModal({
             ) : (
               <div className="space-y-2.5">
                 {teacherNotifications.map((notif) => {
-                  const isUnread = !notif.readByIds.includes('teacher');
-                  const Icon = notif.kind === 'silent-hand' ? Hand : MessageSquare;
+                  const isSafeguarding = isSafeguardingNotif(notif);
+                  const isUnreadOrFresh =
+                    !notif.readByIds.includes('teacher') || freshlyOpenedIds.includes(notif.id);
+                  const Icon = isSafeguarding
+                    ? ShieldAlert
+                    : notif.kind === 'silent-hand'
+                      ? Hand
+                      : MessageSquare;
                   return (
                     <div
                       key={notif.id}
                       className={`rounded-xl border p-3 flex items-start justify-between gap-2.5 ${
-                        isUnread
-                          ? 'border-blue-300 bg-strand-systems-tint/70'
-                          : 'border-slate-200 bg-white'
+                        isSafeguarding
+                          ? 'border-strand-media/50 bg-strand-media-tint/80'
+                          : isUnreadOrFresh
+                            ? 'border-blue-300 bg-strand-systems-tint/70'
+                            : 'border-slate-200 bg-white'
                       }`}
                     >
                       <button
@@ -687,9 +793,9 @@ export function TeacherNotificationsModal({
                       >
                         <div
                           className={`rounded-lg p-2 shrink-0 ${
-                            notif.kind === 'silent-hand'
-                              ? 'bg-[#FFE1DA] text-strand-media-deep'
-                              : 'bg-[#DCE6FF] text-strand-systems-deep'
+                            isSafeguarding || notif.kind === 'silent-hand'
+                              ? 'bg-strand-media-tint text-strand-media-deep border border-strand-media/20'
+                              : 'bg-strand-systems-tint text-strand-systems-deep'
                           }`}
                         >
                           <Icon className="h-4 w-4" />
@@ -699,23 +805,34 @@ export function TeacherNotificationsModal({
                             <p className="text-xs font-extrabold text-slate-900 truncate">
                               {notif.title}
                             </p>
-                            {isUnread && (
+                            {isSafeguarding ? (
+                              <span className="rounded bg-strand-media px-1.5 py-0.5 text-xs font-bold text-white shrink-0">
+                                Concern
+                              </span>
+                            ) : isUnreadOrFresh ? (
                               <span className="rounded bg-strand-systems px-1.5 py-0.5 text-xs font-bold text-white shrink-0">
                                 New
                               </span>
-                            )}
+                            ) : null}
                           </div>
                           <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{notif.body}</p>
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                             <span>{formatShortTime(notif.createdAt)}</span>
-                            {notif.kind === 'silent-hand' && (
+                            {isSafeguarding ? (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="font-bold text-strand-media-deep">
+                                  Click to open DSL Safeguarding Log
+                                </span>
+                              </>
+                            ) : notif.kind === 'silent-hand' ? (
                               <>
                                 <span aria-hidden="true">·</span>
                                 <span className="font-bold text-strand-media-deep">
                                   Click to open pupil profile &amp; check need
                                 </span>
                               </>
-                            )}
+                            ) : null}
                           </div>
                         </div>
                       </button>
@@ -803,7 +920,7 @@ export function TeacherNotificationsModal({
 
               <label className="block space-y-1">
                 <span className="font-bold text-slate-700">Title</span>
-                <input
+                <input aria-label="e.g. Week 5 Practical Checkpoint"
                   type="text"
                   required
                   maxLength={90}

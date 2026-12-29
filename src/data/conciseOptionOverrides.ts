@@ -6,8 +6,8 @@
  */
 export const CONCISE_CORRECT_OPTION_OVERRIDES: Record<string, string> = {
   // ===== Year 3 Unit 1 =====
-  'y3-u1-l1:E': 'The tablet, as it runs programmes',
-  'y3-u1-l2:Q2': 'It can run many different programmes',
+  'y3-u1-l1:E': 'The tablet, as it runs programs',
+  'y3-u1-l2:Q2': 'It can run many different programs',
   'y3-u1-l2:Q3': 'Both input and output',
   'y3-u1-l2:E': 'Scanner = input; speaker & screen = outputs',
   'y3-u1-l3:Q0': 'The Undo button',
@@ -602,5 +602,61 @@ export const FULL_OPTION_SET_OVERRIDES: Record<string, string[]> = {
     'Clicking, scrolling, and double-taps',
     'Turning monitors and lamps off daily',
   ],
+  // ===== Audit Balanced Length Overrides (9 Flagged MCQs) =====
+  'y3-u3-l2:Q0': [
+    'when space pressed',
+    'move 10 steps right',
+    'switch to backdrop',
+    'hide current sprite',
+  ],
+  'y3-u5-l3:Q1': [
+    'A box marking where content goes',
+    'A button that turns off a screen',
+    'A secret login password setting',
+    'A broken pixel in a photo file',
+  ],
+  'y4-u1-l5:Q2': [
+    'You do — you are the creator',
+    'The computer mouse company',
+    'The classroom Wi-Fi router',
+    'Nobody owns digital artwork',
+  ],
+  'y4-u2-l6:Q1': [
+    'desert_discoveries_4B.mp3',
+    'asdfghjkl_final_v99_2.mp3',
+    'untitled_recording_01.mp3',
+    'audio_clip_1234567890.mp3',
+  ],
+  'y4-u4-l3:Q0': [
+    'Every 1 minute (15 readings)',
+    'Every 24 hours (1 reading)',
+    'Every 1 year (annual log)',
+    'Never take any readings',
+  ],
+  'y5-u3-l3:Q2': [
+    'Which LED colour looks prettiest?',
+    'Play a loud celebratory melody',
+    'Is push-button A pressed now?',
+    'Draw a spinning fairground ride',
+  ],
+  'y6-u3-l4:Q0': [
+    'Name, start value, and change rule',
+    'Only the brand of the lab monitor',
+    'Random passwords for every player',
+    'Only the background text colour',
+  ],
+  'y6-u5-l4:Q0': [
+    'Tall pot for pens; short for rubbers',
+    '3D tools only permit two fixed sizes',
+    'To use up extra 3D printer filament',
+    'So tall pencils tip out of the tray',
+  ],
+  'y6-u6-l3:Q0': [
+    'Accelerometer',
+    'Audio speaker',
+    'Charging port',
+    'Keyboard keys',
+  ],
 };
+
 

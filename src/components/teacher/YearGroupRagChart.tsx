@@ -311,7 +311,7 @@ export function YearGroupRagChart({
             <span className="font-mono text-xl font-extrabold text-strand-data-deep">
               {chartStats.ks2AmberPct}%
             </span>
-            <span className="font-mono text-xs text-strand-data">{chartStats.ks2Amber} ratings</span>
+            <span className="font-mono text-xs text-strand-data-deep">{chartStats.ks2Amber} ratings</span>
           </div>
         </div>
         <div className="rounded-xl border border-strand-media/35 bg-strand-media-tint px-3.5 py-2.5">

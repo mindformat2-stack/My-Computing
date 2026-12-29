@@ -58,7 +58,7 @@ export function PrintableCertificateCard({
       data-cert-band={spec.attainmentBand || ''}
       data-cert-ref={spec.certificateRef || ''}
       data-cert-metrics={hasMetrics ? JSON.stringify(spec.progressMetrics) : ''}
-      className={`print-certificate-page relative overflow-hidden rounded-2xl border-2 border-strand-systems-deep/25 bg-canvas text-ink-primary shadow-sm ${
+      className={`print-certificate-page hs-doc-header hs-doc-footer relative overflow-hidden rounded-2xl border-2 border-strand-systems-deep/25 bg-canvas text-ink-primary shadow-sm ${
         compactPreview ? 'p-3 sm:p-4' : 'p-4 sm:p-6'
       }`}
     >
@@ -120,7 +120,7 @@ export function PrintableCertificateCard({
                         className="h-full w-full object-contain drop-shadow-[0_2px_4px_rgba(17,24,39,0.12)]"
                       />
                     ) : (
-                      <Award className="h-10 w-10 text-strand-data" />
+                      <Award className="h-10 w-10 text-strand-data-deep" />
                     )}
                   </div>
                   <span className="hidden h-px flex-1 bg-strand-data/70 sm:block" aria-hidden="true" />

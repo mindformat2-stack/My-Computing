@@ -1,8 +1,9 @@
-import { BookOpen, Layers, Lock, RotateCw, Search } from 'lucide-react';
+import { BookOpen, CheckCircle2, Headphones, Layers, Lock, RotateCw, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { lookupArabicComputingTerm } from '../../data/arabicComputingGlossary';
 import type { Lesson, Student, TermId, Unit } from '../../types/afl';
+import { announceToScreenReader } from '../shared/ScreenReaderAnnouncer';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 import { getUnitFlipCardTheme, UnitFlipCardBackdrop } from '../shared/UnitFlipCardBackdrop';
@@ -43,8 +44,39 @@ export function PupilWordWallView({
   onBackToLesson,
 }: PupilWordWallViewProps) {
   const [flashcardMode, setFlashcardMode] = useState(false);
+  const [audioDrillMode, setAudioDrillMode] = useState(false);
+  const [drillIndex, setDrillIndex] = useState(0);
+  const [drillScore, setDrillScore] = useState(0);
+  const [drillPicked, setDrillPicked] = useState<string | null>(null);
   const [flippedTerms, setFlippedTerms] = useState<Record<string, boolean>>({});
   const [wordSearch, setWordSearch] = useState('');
+
+  useEffect(() => {
+    setDrillIndex(0);
+    setDrillScore(0);
+    setDrillPicked(null);
+  }, [displayedUnit.id]);
+
+  const drillRounds = useMemo(() => {
+    const words = displayedUnit.wordWall ?? [];
+    if (words.length < 2) return [];
+    return words.map((entry, idx) => {
+      const distractors = words
+        .filter((w) => w.term !== entry.term)
+        .sort((a, b) => ((a.term.length + idx) % 5) - ((b.term.length + idx) % 5))
+        .slice(0, 3)
+        .map((w) => w.term);
+      const slot = (idx * 3 + entry.term.length) % (distractors.length + 1);
+      const options = [...distractors];
+      options.splice(slot, 0, entry.term);
+      return {
+        term: entry.term,
+        definition: entry.definition,
+        arabic: lookupArabicComputingTerm(entry.term)?.arabic,
+        options,
+      };
+    });
+  }, [displayedUnit]);
 
   const filteredWordWall = useMemo(() => {
     const q = wordSearch.trim().toLowerCase();
@@ -160,34 +192,192 @@ export function PupilWordWallView({
       {true && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setFlashcardMode((m) => !m);
-                setFlippedTerms({});
-              }}
-              className={
-                flashcardMode
-                  ? 'studio-btn-primary text-xs px-3.5 py-2'
-                  : 'studio-btn-secondary text-xs px-3.5 py-2'
-              }
-            >
-              <Layers className="h-3.5 w-3.5" />
-              {flashcardMode ? 'Exit Flashcard Practice' : 'Flashcard Practice'}
-            </button>
-            <div className="relative flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                placeholder="Search computing words…"
-                value={wordSearch}
-                onChange={(e) => setWordSearch(e.target.value)}
-                className="studio-input w-full pl-10 bg-white"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setAudioDrillMode(false);
+                  setFlashcardMode((m) => !m);
+                  setFlippedTerms({});
+                }}
+                className={
+                  flashcardMode && !audioDrillMode
+                    ? 'studio-btn-primary text-xs px-3.5 py-2'
+                    : 'studio-btn-secondary text-xs px-3.5 py-2'
+                }
+              >
+                <Layers className="h-3.5 w-3.5" />
+                {flashcardMode && !audioDrillMode ? 'Exit Flashcard Practice' : 'Flashcard Practice'}
+              </button>
+              {drillRounds.length >= 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFlashcardMode(false);
+                    setAudioDrillMode((m) => !m);
+                    setDrillIndex(0);
+                    setDrillScore(0);
+                    setDrillPicked(null);
+                  }}
+                  className={
+                    audioDrillMode
+                      ? 'studio-btn-primary text-xs px-3.5 py-2'
+                      : 'studio-btn-secondary text-xs px-3.5 py-2'
+                  }
+                >
+                  <Headphones className="h-3.5 w-3.5" />
+                  {audioDrillMode ? 'Exit Audio-Match Drill' : 'Audio-Match Drill'}
+                </button>
+              )}
             </div>
+            {!audioDrillMode && (
+              <div className="relative flex-1 sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  aria-label="Search computing words…"
+                  type="search"
+                  placeholder="Search computing words…"
+                  value={wordSearch}
+                  onChange={(e) => setWordSearch(e.target.value)}
+                  className="studio-input w-full pl-10 bg-white"
+                />
+              </div>
+            )}
           </div>
 
-          {filteredWordWall.length === 0 ? (
+          {audioDrillMode && drillRounds.length >= 2 ? (
+            (() => {
+              const finished = drillIndex >= drillRounds.length;
+              if (finished) {
+                return (
+                  <section
+                    aria-label="Audio-Match Vocabulary Drill Complete"
+                    className="studio-card p-6 sm:p-8 text-center space-y-3 border-2 border-strand-programming/30 bg-emerald-50/40"
+                  >
+                    <CheckCircle2 className="mx-auto h-10 w-10 text-strand-programming" />
+                    <h2 className="font-display text-xl font-black text-ink-primary">
+                      Audio-Match Complete: {drillScore} / {drillRounds.length}
+                    </h2>
+                    <p className="text-sm text-ink-secondary max-w-md mx-auto">
+                      Brilliant Computing vocabulary practice for {displayedUnit.title}!
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrillIndex(0);
+                          setDrillScore(0);
+                          setDrillPicked(null);
+                        }}
+                        className="studio-btn-primary min-h-[44px] px-5 text-xs"
+                      >
+                        <RotateCw className="h-3.5 w-3.5" />
+                        Play Again
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAudioDrillMode(false)}
+                        className="studio-btn-secondary min-h-[44px] px-4 text-xs"
+                      >
+                        Back to Word Wall
+                      </button>
+                    </div>
+                  </section>
+                );
+              }
+              const round = drillRounds[drillIndex];
+              const isRight = drillPicked === round.term;
+              return (
+                <section
+                  aria-label="Audio-Match Vocabulary Drill"
+                  className="studio-card p-5 sm:p-6 space-y-4 border-2 border-strand-systems/25"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-lg bg-strand-systems-tint border border-strand-systems/25 px-2.5 py-1 font-mono text-xs font-extrabold text-strand-systems-deep tabular-nums">
+                      Word {drillIndex + 1} of {drillRounds.length} · Score {drillScore}
+                    </span>
+                    <SpeechButton
+                      text={round.definition}
+                      label="Hear definition read aloud"
+                      size="md"
+                    />
+                  </div>
+                  <div className="rounded-2xl border border-slate-200 bg-canvas p-4 space-y-1.5">
+                    <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
+                      Which Computing word matches this meaning?
+                    </p>
+                    <p className="font-sans text-base sm:text-lg font-bold text-ink-primary leading-relaxed">
+                      “{round.definition}”
+                    </p>
+                    {showArabicGlossary && round.arabic && (
+                      <p
+                        dir="rtl"
+                        lang="ar"
+                        className="inline-block rounded-lg bg-strand-programming-tint px-2.5 py-1 text-xs font-bold text-strand-programming-deep"
+                      >
+                        تلميح بالعربية: {round.arabic}
+                      </p>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {round.options.map((opt) => {
+                      const picked = drillPicked === opt;
+                      const style = drillPicked
+                        ? opt === round.term
+                          ? 'border-strand-programming bg-emerald-50 text-emerald-950 font-extrabold'
+                          : picked
+                            ? 'border-strand-media bg-strand-media-tint text-strand-media-deep'
+                            : 'border-slate-200 bg-slate-50 text-slate-400'
+                        : 'border-slate-200 bg-white text-ink-primary hover:border-strand-systems hover:bg-strand-systems-tint/40';
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          disabled={Boolean(drillPicked)}
+                          onClick={() => {
+                            setDrillPicked(opt);
+                            const correct = opt === round.term;
+                            if (correct) setDrillScore((s) => s + 1);
+                            announceToScreenReader(
+                              correct
+                                ? `Correct! ${round.term} matches that definition.`
+                                : `Not quite. The matching Computing word is ${round.term}.`
+                            );
+                          }}
+                          className={`min-h-[48px] rounded-xl border-2 px-4 py-2.5 text-left font-display text-sm font-bold transition-colors ${style}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {drillPicked && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                      <p
+                        className={`text-xs sm:text-sm font-bold ${
+                          isRight ? 'text-emerald-800' : 'text-strand-data-deep'
+                        }`}
+                      >
+                        {isRight
+                          ? `Spot on! “${round.term}” is the exact Computing word.`
+                          : `Good try — the exact Computing word is “${round.term}”.`}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDrillIndex((i) => i + 1);
+                          setDrillPicked(null);
+                        }}
+                        className="studio-btn-primary min-h-[42px] px-4 text-xs"
+                      >
+                        {drillIndex + 1 === drillRounds.length ? 'See My Score' : 'Next Word →'}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              );
+            })()
+          ) : filteredWordWall.length === 0 ? (
             <div className="studio-card p-10 text-center">
               <BookOpen className="mx-auto h-8 w-8 text-slate-300" />
               <p className="mt-3 text-sm font-medium text-slate-700">

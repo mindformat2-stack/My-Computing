@@ -60,9 +60,13 @@ test('Bilingual Arabic Computing Glossary matches core KS2 Computing terms', () 
   assert.ok(algo);
   assert.equal(algo.arabic, 'خوارزمية');
 
-  const loop = lookupArabicComputingTerm('Count-Controlled Loop');
+  const loop = lookupArabicComputingTerm('Loop');
   assert.ok(loop);
   assert.equal(loop.arabic, 'حلقة تكرار');
+
+  const countLoop = lookupArabicComputingTerm('Count-Controlled Loop');
+  assert.ok(countLoop);
+  assert.equal(countLoop.arabic, 'حلقة تكرار محددة العدد');
 });
 
 test('sanitiseStudentProfile preserves accessibility, Arabic glossary, and portfolio snapshots', () => {

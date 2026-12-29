@@ -4,13 +4,14 @@ import {
   Bug,
   Crosshair,
   HeartPulse,
-  Info,
+  HelpCircle,
   Pause,
   Play,
   RotateCcw,
   Shield,
   ShieldAlert,
   Sparkles,
+  Star,
   Trophy,
   Wrench,
   Zap,
@@ -30,28 +31,67 @@ import {
 import { magicSoundFx } from '../../../utils/magicSoundFx';
 import { CelebrationBurst } from '../../shared/MotionPrimitives';
 import { CinematicVfxCanvas } from '../CinematicVfxCanvas';
-import { GameTelemetryBar } from './GameTelemetryBar';
+import {
+  FloatingScorePopups,
+  GameOverlayCard,
+  GameTelemetryBar,
+  type HowToPlayGuide,
+  type ScorePopupItem,
+} from './GameTelemetryBar';
 
-function TurretSpriteSvg({ kind, hitFlash }: { kind: 'laser' | 'firewall'; hitFlash?: boolean }) {
-  const isLaser = kind === 'laser';
-  const accent = hitFlash ? '#FB7185' : isLaser ? '#38BDF8' : '#34D399';
-  const deep = hitFlash ? '#881337' : isLaser ? '#1E3A8A' : '#065F46';
+const BUG_BUSTER_HOW_TO_PLAY: HowToPlayGuide = {
+  goal: 'Stop incoming Cyber-Flies from breaching the Reactor Core on the left across 4 escalating waves.',
+  controls: [
+    'Tap Glowing Pads: Deploy or Repair Turret',
+    'Tap Any Bug: Fire Direct Plasma Zap',
+    'Keys 1 & 2: Pick Laser / Shield Piercer',
+    'Space: Fire EMP Pulse · P: Pause',
+  ],
+  tip: 'Use Shield Piercer turrets against armoured Cobalt & Crimson flies, and click Recharge +45⚡ to answer a quick Computing question for Energy and turret healing!',
+};
+
+function TurretSpriteSvg({
+  kind,
+  level,
+  hitFlash,
+}: {
+  kind: 'laser' | 'firewall';
+  level: number;
+  hitFlash?: boolean;
+}) {
+  const isPiercer = kind === 'firewall';
+  const primary = hitFlash ? '#FB7185' : isPiercer ? '#38BDF8' : '#34D399';
+  const deep = isPiercer ? '#1E3A8A' : '#065F46';
   return (
-    <svg viewBox="0 0 56 44" className="h-10 w-12 shrink-0 drop-shadow-[0_0_8px_rgba(56,189,248,0.45)]" aria-hidden="true">
-      <rect x="4" y="28" width="28" height="10" rx="4" fill="#1E293B" stroke={accent} strokeWidth="2" />
-      <circle cx="18" cy="22" r="10" fill={deep} stroke={accent} strokeWidth="2.2" />
-      {isLaser ? (
+    <svg viewBox="0 0 64 64" className="h-11 w-11 shrink-0 drop-shadow-[0_0_10px_rgba(56,189,248,0.55)]" aria-hidden="true">
+      {/* Base octagonal turret mount */}
+      <polygon
+        points="16,14 42,14 48,22 48,42 42,50 16,50 10,42 10,22"
+        fill={deep}
+        stroke={primary}
+        strokeWidth="2.5"
+      />
+      {/* Twin Plasma or Shield-Piercer barrels */}
+      {isPiercer ? (
         <>
-          <rect x="24" y="18" width="26" height="8" rx="3" fill="#0F172A" stroke="#38BDF8" strokeWidth="2" />
-          <circle cx="50" cy="22" r="3.5" fill="#7DD3FC" />
+          <rect x="38" y="21" width="21" height="6" rx="2.5" fill={primary} />
+          <rect x="38" y="37" width="21" height="6" rx="2.5" fill={primary} />
+          <rect x="44" y="28" width="17" height="8" rx="3" fill="#E0F2FE" />
         </>
       ) : (
         <>
-          <polygon points="24,11 42,22 24,33" fill="#0F8B6D" stroke="#A7F3D0" strokeWidth="2" />
-          <rect x="38" y="18" width="12" height="8" rx="2" fill="#34D399" />
+          <rect x="38" y="25" width="23" height="14" rx="4" fill={primary} />
+          <rect x="44" y="29" width="16" height="6" rx="2" fill="#ECFDF5" />
         </>
       )}
-      <circle cx="18" cy="22" r="4" fill={accent} />
+      {/* Reactor core dome */}
+      <circle cx="28" cy="32" r="11" fill="#060B18" stroke={primary} strokeWidth="2.4" />
+      <circle cx="28" cy="32" r="5.5" fill={primary} />
+      <circle cx="28" cy="32" r="2.2" fill="#FFFFFF" />
+      {/* Level pips */}
+      {Array.from({ length: Math.min(3, level) }).map((_, i) => (
+        <circle key={i} cx={20 + i * 8} cy="19" r="2" fill="#FDE047" />
+      ))}
     </svg>
   );
 }
@@ -272,6 +312,7 @@ export function BugBusterDefenseGame({
   onBack,
 }: BugBusterDefenseGameProps) {
   const [running, setRunning] = useState(false);
+  const [showHowToPlay, setShowHowToPlay] = useState(false);
   const [gameOver, setGameOver] = useState(false);
   const [coreHp, setCoreHp] = useState(6);
   const maxCoreHp = 6;
@@ -280,14 +321,19 @@ export function BugBusterDefenseGame({
   const [bugsZapped, setBugsZapped] = useState(0);
   const [turretsLost, setTurretsLost] = useState(0);
   const [score, setScore] = useState(0);
+  const [popups, setPopups] = useState<ScorePopupItem[]>([]);
+  const popupIdRef = useRef(1);
+  const pushPopup = (text: string, x: number, y: number, tone: ScorePopupItem['tone'] = 'emerald') => {
+    const id = popupIdRef.current++;
+    setPopups((prev) => [...prev.slice(-5), { id, text, x, y, tone }]);
+    window.setTimeout(() => {
+      setPopups((prev) => prev.filter((item) => item.id !== id));
+    }, 850);
+  };
   const [bestScore, setBestScore] = useState(() => {
     const saved = gamification.gameHighScores?.bugBuster ?? 0;
     return saved > 0 ? saved : 0;
   });
-  const [coinsEarned, setCoinsEarned] = useState(0);
-  void coinsEarned;
-  void mainTotalScore;
-  const [fieldGuideOpen, setFieldGuideOpen] = useState(false);
   const [selectedKind, setSelectedKind] = useState<'laser' | 'firewall'>('laser');
   const [towers, setTowers] = useState<Tower[]>([
     { id: 1, lane: 1, col: 0, level: 1, kind: 'laser', hp: 75, maxHp: 75 },
@@ -379,7 +425,6 @@ export function BugBusterDefenseGame({
     setBugsZapped(0);
     setTurretsLost(0);
     setScore(0);
-    setCoinsEarned(0);
     setBreachAlert(null);
     setGameOver(false);
     setRunning(true);
@@ -582,7 +627,6 @@ export function BugBusterDefenseGame({
           return updated;
         });
         setScore((s) => s + scoreThisTick);
-        setCoinsEarned((c) => c + coinsThisTick);
         setEnergy((e) => Math.min(180, e + killedThisTick * 5));
         dataService.recordGamifiedCorrectAnswer(student.code, {
           bonusCoins: coinsThisTick,
@@ -708,7 +752,6 @@ export function BugBusterDefenseGame({
       magicSoundFx.playVictoryFanfare();
       setEnergy((e) => Math.min(180, e + 45));
       setScore((s) => s + 30);
-      setCoinsEarned((c) => c + 15);
       // Bonus: Restore +15 HP to all surviving turrets!
       setTowers((prev) => {
         const healed = prev.map((t) => ({ ...t, hp: Math.min(t.maxHp, t.hp + 15) }));
@@ -776,7 +819,6 @@ export function BugBusterDefenseGame({
         return ns;
       });
       setEnergy((e) => Math.min(180, e + 6));
-      setCoinsEarned((c) => c + cfg.coinValue);
       setStatusBanner(`Direct Blast! ${cfg.name} destroyed (+${bonus} pts, +6 Energy)`);
       magicSoundFx.playComboRise(Math.min(8, nextCombo));
     } else {
@@ -807,7 +849,6 @@ export function BugBusterDefenseGame({
         defeated++;
         const cfg = CYBER_FLY_TYPES[b.flyTier];
         setScore((s) => s + cfg.scoreValue);
-        setCoinsEarned((c) => c + cfg.coinValue);
       } else {
         survivors.push({ ...b, hp: hpAfter, x: Math.min(95, b.x + 14), shieldFlashing: true });
       }
@@ -822,93 +863,118 @@ export function BugBusterDefenseGame({
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
+    const onSpace = (e: KeyboardEvent) => {
+      if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !gameOver && !quizOpen && (running || bugs.length > 0)) {
+        e.preventDefault();
+        setRunning((r) => !r);
+        return;
+      }
+      if (e.key === '1' && !quizOpen) {
+        setSelectedKind('laser');
+        return;
+      }
+      if (e.key === '2' && !quizOpen) {
+        setSelectedKind('firewall');
+        return;
+      }
       if (e.code === 'Space' && running && !gameOver && !quizOpen) {
         e.preventDefault();
         triggerEmpWave();
-      } else if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !gameOver && !quizOpen && (running || bugs.length > 0)) {
-        e.preventDefault();
-        setRunning((r) => !r);
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onSpace);
+    return () => window.removeEventListener('keydown', onSpace);
   });
 
   const corePct = Math.round((coreHp / maxCoreHp) * 100);
 
   return (
-    <div className="flex flex-col gap-2.5 flex-1" data-custom-sfx="true">
+    <div className="flex flex-1 flex-col gap-2.5" data-custom-sfx="true">
       <CelebrationBurst triggerKey={burstKey} />
 
-      {/* Compact Single-Row Control & Non-Interactive Telemetry Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/30 bg-[#0B1426] px-3 py-2 text-white">
-        <div className="flex items-center gap-2">
+      {/* Compact Cyber-Command Top HUD (Maximizes Battlefield Viewport) */}
+      <section className="rounded-2xl border border-emerald-400/35 bg-slate-950/95 px-3 py-2 text-white flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-2.5 text-xs font-extrabold text-white hover:bg-white/20 shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Arcade</span>
+            <span>Hub</span>
           </button>
-          <button
-            type="button"
-            disabled={gameOver || (!running && bugs.length === 0)}
-            onClick={() => setRunning((r) => !r)}
-            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white disabled:opacity-40"
+          <span
+            className={`pointer-events-none select-none rounded-lg border px-2 py-0.5 font-mono text-xs font-extrabold shrink-0 ${stageInfo.badgeClass}`}
           >
-            {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span>{running ? 'Pause' : 'Resume'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setFieldGuideOpen((v) => !v)}
-            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-          >
-            <Info className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{fieldGuideOpen ? 'Hide Guide' : 'Enemy Guide'}</span>
-          </button>
+            {stageInfo.label}
+          </span>
         </div>
 
         <GameTelemetryBar
-          tone="dark"
           compact
           items={[
-            { label: 'Wave', value: stageInfo.label.replace(/^Wave \d+ · /, `W${wave} `), accent: 'blue' },
+            {
+              label: 'Score',
+              value: score,
+              tone: 'emerald',
+              icon: <Trophy className="h-3.5 w-3.5 text-amber-300" />,
+            },
+            {
+              label: 'Best',
+              value: bestScore,
+              tone: 'amber',
+            },
             {
               label: 'Energy',
-              value: `${energy}`,
-              accent: 'amber',
-              icon: <Zap className="h-3 w-3 text-amber-300" />,
+              value: `${energy}⚡`,
+              tone: 'amber',
+              icon: <Zap className="h-3.5 w-3.5 text-amber-300" />,
             },
-            { label: 'Score', value: score, accent: 'emerald' },
-            { label: 'Best', value: bestScore, accent: 'amber', icon: <Trophy className="h-3 w-3 text-amber-300" /> },
-            { label: 'Zapped', value: bugsZapped, accent: 'neutral', hideOnMobile: true },
+            {
+              label: 'Total',
+              value: mainTotalScore,
+              tone: 'blue',
+              icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
+              hideBelowSm: true,
+            },
           ]}
         />
-      </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (running) setRunning(false);
+              setShowHowToPlay(true);
+            }}
+            className="studio-btn-sm inline-flex items-center gap-1.5 rounded-lg border border-amber-400/35 bg-amber-500/15 px-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/25"
+          >
+            <HelpCircle className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">How to Play</span>
+          </button>
+        </div>
+      </section>
 
       {/* Main Futuristic Tactical Arena */}
-      <section className="flex-1 flex flex-col gap-2.5 rounded-2xl border-2 border-emerald-400/45 bg-[#070E1F] p-3 sm:p-4 text-white">
-        {/* Tactical Reactor Bar + Uniform 40px Weapon Action Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+      <section className="house-card-emerald bg-slate-950 p-3 sm:p-4 space-y-3 text-white flex-1 flex flex-col">
+        {/* Tactical Status + Controls Strip */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
           {/* Reactor Core Health Bar */}
-          <div className="lg:col-span-3 rounded-xl border border-emerald-500/35 bg-slate-900/90 px-3 py-2 space-y-1">
+          <div className="lg:col-span-4 rounded-2xl border border-strand-programming/45 bg-slate-900/90 p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs font-extrabold">
               <span className="inline-flex items-center gap-1.5 text-emerald-200">
-                <HeartPulse className={`h-3.5 w-3.5 ${coreHp <= 2 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'}`} />
-                Core Shield
+                <HeartPulse className={`h-4 w-4 ${coreHp <= 2 ? 'text-strand-media animate-pulse' : 'text-strand-programming'}`} />
+                Reactor Core Shield
               </span>
               <span
                 className={`font-mono tabular-nums ${
-                  coreHp <= 2 ? 'text-rose-300' : coreHp <= 4 ? 'text-amber-300' : 'text-emerald-300'
+                  coreHp <= 2 ? 'text-rose-400' : coreHp <= 4 ? 'text-amber-300' : 'text-emerald-300'
                 }`}
               >
                 {coreHp}/{maxCoreHp} ({corePct}%)
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800 border border-white/10">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800 border border-white/10">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   coreHp <= 2
@@ -922,42 +988,42 @@ export function BugBusterDefenseGame({
             </div>
           </div>
 
-          {/* Pure Clickable Turret & Special Buttons (Uniform 40px Height) */}
-          <div className="lg:col-span-9 flex flex-wrap items-center justify-between gap-2">
-            <div className="studio-btn-row">
+          {/* Turret Build Selector + Energy Recharge */}
+          <div className="lg:col-span-8 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setSelectedKind('laser')}
-                className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-all whitespace-nowrap ${
+                className={`studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                   selectedKind === 'laser'
-                    ? 'border-sky-300 bg-[#1D46B8] text-white shadow-[0_0_16px_rgba(56,189,248,0.4)]'
-                    : 'border-slate-600 bg-slate-900 text-slate-200 hover:border-sky-400'
+                    ? 'border-strand-programming bg-strand-programming-deep text-white shadow-[0_0_16px_rgba(15,139,109,0.45)]'
+                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-emerald-400'
                 }`}
               >
-                <Crosshair className="h-3.5 w-3.5 text-sky-300" />
-                Plasma Laser (30⚡)
+                <Crosshair className="h-3.5 w-3.5 text-emerald-300" />
+                1. Plasma Laser (30⚡)
               </button>
 
               <button
                 type="button"
                 onClick={() => setSelectedKind('firewall')}
-                className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-all whitespace-nowrap ${
+                className={`studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-all ${
                   selectedKind === 'firewall'
-                    ? 'border-emerald-300 bg-strand-programming-deep text-white shadow-[0_0_16px_rgba(15,139,109,0.4)]'
-                    : 'border-slate-600 bg-slate-900 text-slate-200 hover:border-emerald-400'
+                    ? 'border-strand-systems bg-strand-systems-deep text-white shadow-[0_0_16px_rgba(37,84,212,0.45)]'
+                    : 'border-slate-600 bg-slate-900 text-slate-100 hover:border-sky-400'
                 }`}
               >
-                <Shield className="h-3.5 w-3.5 text-emerald-300" />
-                Shield Piercer (35⚡)
+                <Shield className="h-3.5 w-3.5 text-sky-300" />
+                2. Shield Piercer (35⚡)
               </button>
             </div>
 
-            <div className="studio-btn-row">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={!running || gameOver || empCooldown > 0}
                 onClick={triggerEmpWave}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-blue-400/70 bg-strand-systems-deep px-3 text-xs font-extrabold text-white hover:bg-strand-systems disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-400 whitespace-nowrap"
+                className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-systems bg-strand-systems-deep px-3 text-xs font-extrabold text-white hover:bg-strand-systems disabled:border-slate-700 disabled:bg-slate-800 disabled:text-slate-300 disabled:opacity-80"
                 title="Fire EMP Wave (Spacebar) to stun & push back all bugs"
               >
                 <Zap className="h-3.5 w-3.5 text-amber-300" />
@@ -967,19 +1033,29 @@ export function BugBusterDefenseGame({
                 type="button"
                 disabled={gameOver}
                 onClick={openEnergyQuiz}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-amber-300/80 bg-strand-data px-3 text-xs font-extrabold text-slate-950 hover:bg-amber-400 disabled:opacity-45 whitespace-nowrap"
+                className="aaa-bevel-btn aaa-btn-gold studio-btn-sm px-3.5 text-xs"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Recharge +45⚡ &amp; Heal</span>
               </button>
-              {!running && !gameOver && bugs.length === 0 && (
+              {!running && !gameOver && bugs.length === 0 ? (
                 <button
                   type="button"
                   onClick={resetBattle}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-emerald-300/80 bg-strand-programming px-4 text-xs font-extrabold text-white hover:bg-emerald-500 whitespace-nowrap"
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-sm px-4 text-xs"
                 >
                   <Play className="h-3.5 w-3.5" />
                   <span>Start Defence</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setRunning((r) => !r)}
+                  disabled={gameOver}
+                  className="studio-btn-sm inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3 text-xs font-extrabold text-slate-200 hover:bg-slate-700"
+                >
+                  {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{running ? 'Pause' : 'Resume'}</span>
                 </button>
               )}
             </div>
@@ -988,28 +1064,28 @@ export function BugBusterDefenseGame({
 
         {/* Status / Breach Warning Banner */}
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors ${
             breachAlert
-              ? 'border-rose-500 bg-strand-media/30 text-rose-100 animate-pulse'
+              ? 'border-red-500 bg-strand-media/30 text-red-100 animate-pulse'
               : 'border-emerald-500/30 bg-slate-900/80 text-emerald-100'
           }`}
         >
-          <span className="inline-flex items-center gap-2 min-w-0">
+          <span className="inline-flex items-center gap-2">
             {breachAlert ? (
-              <ShieldAlert className="h-4 w-4 text-rose-300 shrink-0" />
+              <ShieldAlert className="h-4 w-4 text-red-300 shrink-0" />
             ) : (
               <Wrench className="h-4 w-4 text-emerald-300 shrink-0" />
             )}
-            <span className="truncate">{breachAlert || statusBanner}</span>
+            <span>{breachAlert || statusBanner}</span>
           </span>
-          <span className="font-mono text-xs text-slate-300 shrink-0 tabular-nums">
-            Turrets Lost: {turretsLost}
+          <span className="font-mono text-xs text-slate-400">
+            Zapped: {bugsZapped} · Turrets Lost: {turretsLost}
           </span>
         </div>
 
         {/* Futuristic 3-Lane Cyber-Fortress Combat Stage */}
         <div
-          className={`relative flex-1 min-h-[340px] lg:min-h-[420px] flex flex-col overflow-hidden rounded-2xl border-2 select-none shadow-[0_0_40px_rgba(37,84,212,0.3)] ${
+          className={`relative overflow-hidden rounded-2xl border-2 select-none shadow-[0_0_40px_rgba(37,84,212,0.3)] ${
             breachAlert ? 'border-red-500' : 'border-emerald-400/50'
           } ${hitShake ? 'animate-egg-shake-3' : ''}`}
         >
@@ -1029,7 +1105,7 @@ export function BugBusterDefenseGame({
               backgroundSize: '36px 36px',
             }}
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0D1A3B]/90 via-slate-950/65 to-slate-950/85" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-arcade-surface/90 via-slate-950/65 to-slate-950/85" />
 
           {/* Red Breach Flash Overlay */}
           {breachAlert && (
@@ -1043,6 +1119,7 @@ export function BugBusterDefenseGame({
             colors={['#38BDF8', '#34D399', '#FBBF24', '#F43F5E']}
             className="absolute inset-0 z-20"
           />
+          <FloatingScorePopups popups={popups} />
 
           {/* Left Reactor Core Energy Barrier */}
           <div
@@ -1053,21 +1130,21 @@ export function BugBusterDefenseGame({
                 : 'border-emerald-400 bg-gradient-to-r from-emerald-500/35 to-transparent'
             }`}
           >
-            <span className="-rotate-90 whitespace-nowrap font-mono text-xs font-black tracking-[0.25em] text-emerald-100 uppercase">
+            <span className="-rotate-90 whitespace-nowrap font-mono text-xs font-black tracking-[0.2em] text-emerald-100 uppercase">
               REACTOR CORE
             </span>
           </div>
 
           {/* 3 Neon Defence Lanes */}
-          <div className="relative z-10 flex-1 flex flex-col divide-y divide-emerald-400/25 pl-8">
+          <div className="relative z-10 divide-y divide-emerald-400/25 pl-8">
             {[0, 1, 2].map((lane) => {
               const laneBugs = bugs.filter((b) => b.lane === lane);
               const laneBeams = laserBeams.filter((b) => b.lane === lane);
               const laneStingers = stingerShots.filter((s) => s.lane === lane);
               return (
-                <div key={lane} className="relative flex-1 min-h-[112px] w-full">
+                <div key={lane} className="relative h-36 sm:h-44 lg:h-48 w-full">
                   {/* Lane Label */}
-                  <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-300/70">
+                  <span className="pointer-events-none absolute left-2 top-1.5 font-mono text-xs font-extrabold uppercase tracking-wider text-emerald-300/75">
                     Lane 0{lane + 1}
                   </span>
 
@@ -1098,7 +1175,11 @@ export function BugBusterDefenseGame({
                       >
                         {tower ? (
                           <>
-                            <TurretSpriteSvg kind={tower.kind} hitFlash={tower.hitFlash} />
+                            <TurretSpriteSvg
+                              kind={tower.kind}
+                              level={tower.level}
+                              hitFlash={tower.hitFlash}
+                            />
                             <span className="font-mono text-xs font-black text-white leading-none">
                               Lv{tower.level} · {hpPct}%
                             </span>
@@ -1160,19 +1241,21 @@ export function BugBusterDefenseGame({
                       <button
                         key={bug.id}
                         type="button"
-                        onClick={() => handleManualZapBug(bug.id)}
+                        onClick={() => {
+                          handleManualZapBug(bug.id);
+                          pushPopup('ZAP!', Math.max(12, Math.min(90, bug.x)), lane === 0 ? 18 : lane === 1 ? 50 : 82, 'amber');
+                        }}
                         style={{
                           left: `${Math.max(4, Math.min(95, bug.x))}%`,
                           transition: 'left 290ms linear',
-                          animationDelay: `${(bug.id % 5) * 0.35}s`,
                         }}
-                        title={`Tap/Click to blast ${cfg.name} (${cfg.resistLabel})!`}
-                        className="pointer-events-auto cursor-crosshair arcade-hover-bob absolute top-1/2 flex flex-col items-center active:scale-90 focus:outline-none z-20"
+                        title={`Tap/Click to blast ${cfg.name}!`}
+                        className="pointer-events-auto cursor-crosshair absolute top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center active:scale-90 focus:outline-none z-20"
                       >
                         <span
                           className={`mb-0.5 rounded px-1.5 py-0.5 font-mono text-xs font-black uppercase shadow ${cfg.badgeClass}`}
                         >
-                          {cfg.difficultyLabel}
+                          {cfg.difficultyLabel} · {cfg.resistLabel}
                         </span>
                         <div
                           style={{ boxShadow: cfg.glowStyle }}
@@ -1204,122 +1287,149 @@ export function BugBusterDefenseGame({
             })}
           </div>
 
-          {/* Start Overlay */}
-          {!running && !gameOver && bugs.length === 0 && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/72 p-4 backdrop-blur-xs">
-              <div className="max-w-md rounded-3xl border-2 border-emerald-400 bg-slate-900/95 p-6 text-center space-y-4 shadow-2xl">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/20 border border-emerald-400 text-emerald-300">
-                  <Bug className="h-8 w-8" />
-                </div>
-                <h3 className="font-display text-2xl font-black text-white">
-                  Defend the Cyber Fortress!
-                </h3>
-                <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed">
-                  Click glowing pads to deploy turrets. Watch out: cyber-flies shoot EMP bolts to destroy your turrets! Click damaged turrets to repair/upgrade, and answer Computing questions to recharge Energy.
-                </p>
+          {/* Start / How to Play Overlay */}
+          {(showHowToPlay || (!running && !gameOver && bugs.length === 0)) && (
+            <GameOverlayCard
+              eyebrow={showHowToPlay ? 'Game Guide' : 'Mission Briefing'}
+              title="Defend the Cyber Fortress!"
+              description="Stop glitch bugs before they reach your Reactor Core by combining auto-turrets, direct blasts, and Computing energy recharges."
+              accent="emerald"
+              icon={
+                showHowToPlay ? (
+                  <HelpCircle className="h-7 w-7 text-sky-300" />
+                ) : (
+                  <Bug className="h-7 w-7 text-emerald-300" />
+                )
+              }
+              howToPlay={BUG_BUSTER_HOW_TO_PLAY}
+            >
+              {showHowToPlay && bugs.length > 0 && !gameOver ? (
                 <button
                   type="button"
-                  onClick={resetBattle}
-                  className="aaa-bevel-btn aaa-btn-green w-full py-3 text-sm"
+                  onClick={() => {
+                    setShowHowToPlay(false);
+                    setRunning(true);
+                  }}
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+                >
+                  <Play className="h-4 w-4" />
+                  <span>Resume Defence</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowHowToPlay(false);
+                    resetBattle();
+                  }}
+                  className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
                 >
                   <Play className="h-4 w-4" />
                   <span>Launch Wave 1 Defence!</span>
                 </button>
-              </div>
-            </div>
+              )}
+              <button
+                type="button"
+                onClick={onBack}
+                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+              >
+                Back to Hub
+              </button>
+            </GameOverlayCard>
+          )}
+
+          {/* Pause Overlay */}
+          {!showHowToPlay && !running && !gameOver && bugs.length > 0 && !quizOpen && (
+            <GameOverlayCard
+              eyebrow="Game Paused"
+              title="Fortress Defences Holding"
+              description="Press P, Esc, or Resume Defence to continue fighting off incoming cyber-flies."
+              accent="amber"
+              icon={<Pause className="h-8 w-8 text-amber-300" />}
+            >
+              <button
+                type="button"
+                onClick={() => setRunning(true)}
+                className="aaa-bevel-btn aaa-btn-green studio-btn-lg px-6 text-sm"
+              >
+                <Play className="h-4 w-4" />
+                <span>Resume Defence</span>
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+              >
+                Back to Hub
+              </button>
+            </GameOverlayCard>
           )}
 
           {/* REAL GAME OVER — DEFENCE BREACHED CINEMATIC OVERLAY */}
           {gameOver && (
-            <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#4A1208]/88 p-4 backdrop-blur-sm">
-              <div className="max-w-md w-full rounded-3xl border-[3px] border-red-500 bg-slate-950/95 p-6 text-center space-y-4 shadow-[0_0_60px_rgba(244,63,94,0.6)]">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-strand-media/20 border-2 border-red-400 text-red-400">
-                  <AlertTriangle className="h-8 w-8" />
-                </div>
-                <div>
-                  <p className="font-mono text-xs font-black uppercase tracking-[0.2em] text-red-400">
-                    Reactor Core Breached · 0% Integrity
-                  </p>
-                  <h3 className="mt-1 font-display text-2xl sm:text-3xl font-black text-white">
-                    Defence Overwhelmed!
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-                  <div className="rounded-xl border border-slate-700 bg-slate-900 p-2.5">
-                    <div className="text-lg font-black text-emerald-300">{score}</div>
-                    <div className="text-xs text-slate-400">Game Score</div>
-                  </div>
-                  <div className="rounded-xl border border-slate-700 bg-slate-900 p-2.5">
-                    <div className="text-lg font-black text-emerald-300">{bugsZapped}</div>
-                    <div className="text-xs text-slate-400">Flies Zapped</div>
-                  </div>
-                  <div className="rounded-xl border border-slate-700 bg-slate-900 p-2.5">
-                    <div className="text-lg font-black text-amber-300">Wave {wave}</div>
-                    <div className="text-xs text-slate-400">Reached</div>
-                  </div>
-                </div>
-
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Tip: Use <strong>Shield Piercer</strong> turrets against Cobalt &amp; Crimson flies, and tap <strong>Recharge +45⚡ &amp; Heal</strong> to keep your turrets alive!
-                </p>
-
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={resetBattle}
-                    className="aaa-bevel-btn aaa-btn-gold px-6 py-2.5 text-sm"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>Defend Again!</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="rounded-xl border border-slate-600 bg-slate-800 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-slate-700"
-                  >
-                    Back to Game Hub
-                  </button>
-                </div>
-              </div>
-            </div>
+            <GameOverlayCard
+              eyebrow="Reactor Core Breached · 0% Integrity"
+              title="Defence Overwhelmed!"
+              description="Tip: Use Shield Piercer turrets against Cobalt & Crimson flies, and tap Recharge +45⚡ & Heal to keep your turrets alive!"
+              accent="rose"
+              icon={<AlertTriangle className="h-8 w-8 text-rose-400" />}
+              stats={[
+                { label: 'Score', value: score, tone: 'emerald' },
+                { label: 'Zapped', value: bugsZapped, tone: 'blue' },
+                { label: 'Wave', value: `Wave ${wave}`, tone: 'amber' },
+              ]}
+            >
+              <button
+                type="button"
+                onClick={resetBattle}
+                className="aaa-bevel-btn aaa-btn-gold studio-btn-lg px-6 text-sm"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Defend Again!</span>
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="studio-btn-lg rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-extrabold text-white hover:bg-white/20"
+              >
+                Back to Hub
+              </button>
+            </GameOverlayCard>
           )}
         </div>
 
-        {/* Collapsible Cyber-Fly Intelligence Codex (keeps arena full-screen by default) */}
-        {fieldGuideOpen && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1">
-            {(['scout', 'volt', 'armour', 'boss'] as const).map((tier) => {
-              const cfg = CYBER_FLY_TYPES[tier];
-              return (
+        {/* Cyber-Fly Intelligence Codex (Easy -> Hard -> Boss) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1">
+          {(['scout', 'volt', 'armour', 'boss'] as const).map((tier) => {
+            const cfg = CYBER_FLY_TYPES[tier];
+            return (
+              <div
+                key={tier}
+                className="flex items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/90 p-2.5 min-w-0"
+              >
                 <div
-                  key={tier}
-                  className="flex items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-900/95 p-2.5 min-w-0"
+                  className={`h-10 w-10 shrink-0 rounded-full border-2 p-0.5 ${cfg.borderClass}`}
                 >
-                  <div
-                    className={`h-10 w-10 shrink-0 rounded-full border-2 p-0.5 ${cfg.borderClass}`}
-                  >
-                    <img
-                      src={BUG_BUSTER_GLITCH_BUG}
-                      alt={cfg.name}
-                      style={{ filter: cfg.imgFilter }}
-                      className="h-full w-full rounded-full object-cover"
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-extrabold text-white">{cfg.name}</span>
-                    </div>
-                    <p className="text-xs font-bold text-emerald-300 truncate">
-                      {cfg.difficultyLabel} · {cfg.resistLabel}
-                    </p>
-                    <p className="text-xs text-slate-300 truncate">{cfg.attackStyleLabel}</p>
-                  </div>
+                  <img
+                    src={BUG_BUSTER_GLITCH_BUG}
+                    alt={cfg.name}
+                    style={{ filter: cfg.imgFilter }}
+                    className="h-full w-full rounded-full object-cover"
+                  />
                 </div>
-              );
-            })}
-          </div>
-        )}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="truncate text-xs font-extrabold text-white">{cfg.name}</span>
+                  </div>
+                  <p className="text-xs font-bold text-emerald-300 truncate">
+                    {cfg.difficultyLabel} · {cfg.resistLabel}
+                  </p>
+                  <p className="text-xs text-slate-400 truncate">{cfg.attackStyleLabel}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* Computing Energy Recharge Modal */}

@@ -98,13 +98,25 @@ export function getPreferredBritishVoice(): SpeechSynthesisVoice | null {
   return anyEn ?? null;
 }
 
+let globalSpeechRate = 0.96;
+
+export function setGlobalSpeechRate(rate: number): void {
+  if (Number.isFinite(rate) && rate >= 0.6 && rate <= 1.5) {
+    globalSpeechRate = rate;
+  }
+}
+
+export function getGlobalSpeechRate(): number {
+  return globalSpeechRate;
+}
+
 export function speakBritishText(text: string, onEnd?: () => void): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-GB';
-    utterance.rate = 0.96;
+    utterance.rate = globalSpeechRate;
     utterance.pitch = 1;
     const voice = getPreferredBritishVoice();
     if (voice) utterance.voice = voice;

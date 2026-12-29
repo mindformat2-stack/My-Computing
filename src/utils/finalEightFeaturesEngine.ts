@@ -135,6 +135,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     targetWpm: 15,
   },
   {
+    id: 'y3-home-3',
+    tier: 'y3-homerow',
+    tierLabel: 'Tier 1 · Home Row (Year 3)',
+    yearTarget: 'Year 3',
+    title: 'Top Row Reach (E R T I O)',
+    focusKeys: 'E R T  I O U',
+    text: 'tree sprite code note sort file edit save test data tree',
+    targetWpm: 15,
+  },
+  {
+    id: 'y3-home-4',
+    tier: 'y3-homerow',
+    tierLabel: 'Tier 1 · Home Row (Year 3)',
+    yearTarget: 'Year 3',
+    title: 'Year 3 Computing Mini-Phrases',
+    focusKeys: 'Home + Top Row Fluency',
+    text: 'input starts the device and output shows the bright screen',
+    targetWpm: 16,
+  },
+  {
     id: 'y4-vocab-1',
     tier: 'y4-vocab',
     tierLabel: 'Tier 2 · Computing Words (Year 4)',
@@ -153,6 +173,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     focusKeys: 'All Letter Keys',
     text: 'sequence repeat forever variable condition event broadcast costume stage',
     targetWpm: 20,
+  },
+  {
+    id: 'y4-vocab-3',
+    tier: 'y4-vocab',
+    tierLabel: 'Tier 2 · Computing Words (Year 4)',
+    yearTarget: 'Year 4',
+    title: 'Logo & Audio Studio Words',
+    focusKeys: 'Precision & Rhythm',
+    text: 'turtle forward right angle polygon podcast waveform track volume export',
+    targetWpm: 20,
+  },
+  {
+    id: 'y4-vocab-4',
+    tier: 'y4-vocab',
+    tierLabel: 'Tier 2 · Computing Words (Year 4)',
+    yearTarget: 'Year 4',
+    title: 'Data Logging & Web Fluency',
+    focusKeys: 'Bottom Row (Z X C V B N M)',
+    text: 'router browser website reliability interval lux decibel graph backup copy',
+    targetWpm: 22,
   },
   {
     id: 'y5-sent-1',
@@ -175,6 +215,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     targetWpm: 26,
   },
   {
+    id: 'y5-sent-3',
+    tier: 'y5-sentences',
+    tierLabel: 'Tier 3 · Digital Fluency (Year 5)',
+    yearTarget: 'Year 5',
+    title: 'Search Engines & Databases',
+    focusKeys: 'Capitals, Hyphens & Logic',
+    text: 'Web crawlers build a fast search index, while AND filters narrow flat-file database records.',
+    targetWpm: 26,
+  },
+  {
+    id: 'y5-sent-4',
+    tier: 'y5-sentences',
+    tierLabel: 'Tier 3 · Digital Fluency (Year 5)',
+    yearTarget: 'Year 5',
+    title: 'Vector Layers & Selection',
+    focusKeys: 'Full Keyboard Speed',
+    text: 'Grouped vector shapes scale cleanly without blur, and selection checks conditions using IF and ELSE.',
+    targetWpm: 28,
+  },
+  {
     id: 'y6-py-1',
     tier: 'y6-python',
     tierLabel: 'Tier 4 · Python & Coding Symbols (Year 6)',
@@ -193,6 +253,26 @@ export const TYPING_DRILLS: TypingDrill[] = [
     focusKeys: '= > : " "',
     text: 'score = 10; if score >= 8: print("Great debugging!")',
     targetWpm: 24,
+  },
+  {
+    id: 'y6-py-3',
+    tier: 'y6-python',
+    tierLabel: 'Tier 4 · Python & Coding Symbols (Year 6)',
+    yearTarget: 'Year 6',
+    title: 'Spreadsheet Formulas',
+    focusKeys: '= ( ) : * Uppercase',
+    text: '=SUM(D2:D8) =AVERAGE(B2:B6) =B2*C2',
+    targetWpm: 24,
+  },
+  {
+    id: 'y6-py-4',
+    tier: 'y6-python',
+    tierLabel: 'Tier 4 · Python & Coding Symbols (Year 6)',
+    yearTarget: 'Year 6',
+    title: 'Semantic HTML Tags',
+    focusKeys: '< > / = " "',
+    text: '<h1>Doha Eco-Club</h1> <a href="about.html">Learn More</a>',
+    targetWpm: 25,
   },
 ];
 
@@ -267,9 +347,34 @@ export const PEER_CRITIQUE_STAR_STEMS: CritiqueStemOption[] = [
 
 export const PEER_CRITIQUE_WISH_STEMS: CritiqueStemOption[] = [
   {
+    id: 'wish-debug-edge-case',
+    label: 'Debug Tip: Test an edge case (like score = 0 or a wrong key) to verify your code handles it.',
+    strandTag: 'Debugging',
+  },
+  {
+    id: 'wish-debug-naming',
+    label: 'Debug Tip: Give variables or sprites clear names so another coder can trace your script.',
+    strandTag: 'Variables',
+  },
+  {
+    id: 'wish-debug-condition',
+    label: 'Debug Tip: Check your IF–THEN condition order so both branches trigger when expected.',
+    strandTag: 'Selection',
+  },
+  {
     id: 'wish-add-comment',
-    label: 'Wish: Next time, you could explain one step with a short label or comment.',
+    label: 'Debug Tip: Explain one tricky step with a short label or code comment.',
     strandTag: 'Clarity',
+  },
+  {
+    id: 'wish-use-repeat',
+    label: 'Debug Tip: See if a repeat loop could replace repeated blocks and make your code shorter.',
+    strandTag: 'Efficiency',
+  },
+  {
+    id: 'wish-check-contrast',
+    label: 'Debug Tip: Check text contrast and spacing so every label is easy to read.',
+    strandTag: 'Design',
   },
   {
     id: 'wish-try-stretch',
@@ -277,21 +382,13 @@ export const PEER_CRITIQUE_WISH_STEMS: CritiqueStemOption[] = [
     strandTag: 'Challenge',
   },
   {
-    id: 'wish-use-repeat',
-    label: 'Wish: Next time, see if a repeat loop could make your code even shorter.',
-    strandTag: 'Efficiency',
-  },
-  {
-    id: 'wish-check-contrast',
-    label: 'Wish: Next time, check text contrast so every label is super easy to read.',
-    strandTag: 'Design',
-  },
-  {
     id: 'wish-add-sound-motion',
     label: 'Wish: Next time, you could add a subtle sound effect or motion trigger.',
     strandTag: 'Polish',
   },
 ];
+
+export const PEER_CRITIQUE_DEBUG_TIP_STEMS = PEER_CRITIQUE_WISH_STEMS;
 
 const VALID_STAR_IDS = new Set(PEER_CRITIQUE_STAR_STEMS.map((s) => s.id));
 const VALID_WISH_IDS = new Set(PEER_CRITIQUE_WISH_STEMS.map((s) => s.id));
@@ -508,35 +605,52 @@ export function buildPrintableSkillPassportHtml(db: AfLDatabase, student: Studen
     .join('');
 
   return `
-    <div class="hs-section" style="border-top:4px solid #2554D4;">
-      <div class="hs-meta-strip" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <div>
-          <div style="font-size:9px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#2554D4;">KS2 Computing Skill Passport</div>
-          <div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:1px;">${escapePrintHtml(student.displayName)}</div>
-          <div style="font-size:10px;color:#475569;">${escapePrintHtml(student.className)} (${escapePrintHtml(student.yearGroup)}) · ${escapePrintHtml(schoolName)}</div>
-        </div>
-        <div style="text-align:right;background:#eef4ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 12px;">
-          <div style="font-size:8.5px;font-weight:800;text-transform:uppercase;color:#1d4ed8;">Overall Mastery Tier</div>
-          <div style="font-size:15px;font-weight:800;color:#0f172a;font-family:'IBM Plex Mono',monospace;">${escapePrintHtml(passport.overallTier)} (${passport.overallScorePct}%)</div>
-        </div>
+    <div style="border:2px solid #1E3A8A;border-radius:12px;overflow:hidden;background:#ffffff;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;">
+        <div style="background:#2554D4;"></div>
+        <div style="background:#E04E32;"></div>
+        <div style="background:#0F8B6D;"></div>
+        <div style="background:#D98A16;"></div>
       </div>
+      <div style="padding:16px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
+          <div>
+            <p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#2554D4;">KS2 Computing Skill Passport · Academic Year 2026–2027</p>
+            <h2 style="margin:4px 0 0;font-family:'Bricolage Grotesque','Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800;color:#111827;">${escapePrintHtml(student.displayName)}</h2>
+            <p style="margin:2px 0 0;font-size:12px;color:#475467;">Class ${escapePrintHtml(student.className)} (${escapePrintHtml(student.yearGroup)}) · ${escapePrintHtml(schoolName)}</p>
+          </div>
+          <div style="text-align:right;background:#EEF3FF;border:1.5px solid #2554D4;border-radius:10px;padding:8px 14px;">
+            <div style="font-family:'IBM Plex Mono',monospace;font-size:9.5px;font-weight:800;text-transform:uppercase;color:#1E3A8A;">Overall Mastery Tier</div>
+            <div style="font-family:'Bricolage Grotesque','Plus Jakarta Sans',sans-serif;font-size:19px;font-weight:800;color:#111827;">${escapePrintHtml(passport.overallTier)} (${passport.overallScorePct}%)</div>
+          </div>
+        </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>KS2 Strand</th>
-            <th>Tier</th>
-            <th style="text-align:right;">Progress</th>
-            <th>Evidence Highlights</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>
+        <table class="hs-table">
+          <thead>
+            <tr>
+              <th>KS2 Strand</th>
+              <th>Tier</th>
+              <th style="text-align:right;">Progress</th>
+              <th>Evidence Highlights</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
 
-      <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:14px;font-size:10.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;">
-        <div><strong>Touch-Typing Best:</strong> ${passport.typingBestWpm} WPM</div>
-        <div><strong>E-Safety Lab License:</strong> ${passport.esafetyLicensed ? 'Active' : 'Pending'}</div>
-        <div><strong>Verified Green Outcomes:</strong> ${passport.verifiedGreenCount}</div>
+        <div class="hs-meta-strip" style="margin-top:12px;margin-bottom:0;">
+          <div class="hs-meta-cell">
+            <span class="hs-meta-label">Touch-Typing Best</span>
+            <span class="hs-meta-val">${passport.typingBestWpm} WPM</span>
+          </div>
+          <div class="hs-meta-cell">
+            <span class="hs-meta-label">E-Safety Lab License</span>
+            <span class="hs-meta-val">${passport.esafetyLicensed ? 'Active' : 'Pending'}</span>
+          </div>
+          <div class="hs-meta-cell">
+            <span class="hs-meta-label">Verified Green Outcomes</span>
+            <span class="hs-meta-val">${passport.verifiedGreenCount}</span>
+          </div>
+        </div>
       </div>
     </div>`;
 }
@@ -886,14 +1000,14 @@ export function buildPrintableItSupportSheetHtml(
       </div>
       <div class="print-card">
         <h3 style="margin:0 0 8px;font-size:13px;font-weight:800;">Active Open / In-Progress Tickets (${activeTickets.length})</h3>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <table class="hs-table">
           <thead>
-            <tr style="background:#f8fafc;text-align:left;">
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Asset</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Category</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Issue Details</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Priority</th>
-              <th style="padding:7px 8px;border-bottom:2px solid #cbd5e1;">Status</th>
+            <tr>
+              <th>Asset</th>
+              <th>Category</th>
+              <th>Issue Details</th>
+              <th>Priority</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>${ticketRows}</tbody>
@@ -1248,14 +1362,14 @@ export function buildGovernorsBriefingHtml(
 
       <div class="print-card" style="margin-top:10px;">
         <h3 style="margin:0 0 8px;font-size:13px;font-weight:800;">KS2 Cohort Attainment &amp; E-Safety Breakdown</h3>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+        <table class="hs-table">
           <thead>
-            <tr style="background:#f8fafc;text-align:left;">
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;">Year Group</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Pupils</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Expected+</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Greater Depth</th>
-              <th style="padding:7px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">E-Safety License</th>
+            <tr>
+              <th>Year Group</th>
+              <th style="text-align:right;">Pupils</th>
+              <th style="text-align:right;">Expected+</th>
+              <th style="text-align:right;">Greater Depth</th>
+              <th style="text-align:right;">E-Safety License</th>
             </tr>
           </thead>
           <tbody>${yearRows}</tbody>

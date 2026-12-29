@@ -59,15 +59,27 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('firebase')) return 'vendor-firebase';
-              if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
-              if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
-              if (id.includes('motion')) return 'vendor-motion';
-              if (id.includes('lucide-react')) return 'vendor-icons';
-              if (id.includes('react')) return 'vendor-react';
+            if (id.includes('vite/preload-helper') || id.includes('\0vite/')) {
+              return 'vendor-runtime';
             }
-            if (id.includes('/src/data/curriculum')) return 'data-curriculum';
+            if (id.includes('node_modules')) {
+              // Pin React core runtime (including CJS proxy IDs) so lazy chunks never absorb require_react
+              if (
+                /[\\/]node_modules[\\/](?:react|react-dom|scheduler)(?:[\\/]|$)/.test(id)
+              ) {
+                return 'vendor-react';
+              }
+              if (/[\\/]node_modules[\\/]three[\\/]/.test(id)) return 'vendor-three';
+              if (/[\\/]node_modules[\\/](?:firebase|@firebase)[\\/]/.test(id)) return 'vendor-firebase';
+              if (/[\\/]node_modules[\\/](?:motion|framer-motion)[\\/]/.test(id)) return 'vendor-motion';
+              if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return 'vendor-icons';
+            }
+            if (id.includes('/src/data/curriculumY3')) return 'data-curriculum-y3';
+            if (id.includes('/src/data/curriculumY4')) return 'data-curriculum-y4';
+            if (id.includes('/src/data/curriculumY5')) return 'data-curriculum-y5';
+            if (id.includes('/src/data/curriculumY6')) return 'data-curriculum-y6';
+            if (id.includes('/src/data/curriculumTerm1')) return 'data-curriculum-term1';
+            if (id.includes('/src/data/nisStudents')) return 'data-nis-students';
             if (
               id.includes('/src/data/scratchVisualLibrary') ||
               id.includes('/src/data/ks2ToolsLibrary')

@@ -270,7 +270,7 @@ export function ClassroomLabMagicTab({
     <div className="space-y-6">
       {/* Top Hero & Class Selector Bar (Hidden on Print) */}
       <section className="studio-card overflow-hidden no-print">
-        <div className="relative min-h-[104px] w-full overflow-hidden bg-[#0D1A3B]">
+        <div className="relative min-h-[104px] w-full overflow-hidden bg-arcade-surface">
           {!bannerFailed && (
             <img
               src={LAB_BANNER_SRC}
@@ -280,7 +280,7 @@ export function ClassroomLabMagicTab({
               className="absolute inset-0 h-full w-full object-cover opacity-45"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-[#0D1A3B]/80 to-slate-950/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-arcade-surface/80 to-slate-950/55" />
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-5 py-4">
             <div className="min-w-0">
               <p className="text-xs font-bold text-amber-300">
@@ -544,7 +544,7 @@ export function ClassroomLabMagicTab({
           )}
 
           {/* Front of Lab: Interactive Whiteboard + Teacher Desk */}
-          <div className="rounded-xl border-2 border-strand-systems-deep bg-[#0D1A3B] px-4 py-2.5 text-center text-white">
+          <div className="rounded-xl border-2 border-strand-systems-deep bg-arcade-surface px-4 py-2.5 text-center text-white">
             <p className="font-display text-sm font-extrabold tracking-wide">
               FRONT OF LAB · INTERACTIVE WHITEBOARD &amp; MR. MOHAMMED OMAR’S TEACHER DESK
             </p>
@@ -566,7 +566,7 @@ export function ClassroomLabMagicTab({
                       const isSelected = swapFirstIdx === globalIdx;
 
                       const zoneBorder = isSelected
-                        ? 'border-strand-systems-deep bg-[#DCE6FF] ring-2 ring-strand-systems-deep'
+                        ? 'border-strand-systems-deep bg-strand-systems-tint ring-2 ring-strand-systems-deep'
                         : st.needsHelp
                           ? 'border-red-500 bg-strand-media-tint'
                           : st.zone === 'support'
@@ -689,7 +689,7 @@ export function ClassroomLabMagicTab({
           </div>
 
           {/* Big Whiteboard Winner Display */}
-          <div className="rounded-2xl border-2 border-strand-systems-deep bg-gradient-to-br from-[#0D1A3B] via-strand-systems-deep to-slate-900 p-8 sm:p-12 text-center text-white shadow-md">
+          <div className="rounded-2xl border-2 border-strand-systems-deep bg-gradient-to-br from-arcade-surface via-strand-systems-deep to-slate-900 p-8 sm:p-12 text-center text-white shadow-md">
             <p className="text-xs font-bold tracking-widest text-amber-300 uppercase">
               {isSpinning
                 ? 'Choosing a Computing Star...'
@@ -756,7 +756,7 @@ export function ClassroomLabMagicTab({
       {/* ===================================================================== */}
       {subTab === 'celebration' && (
         <section className="space-y-6 no-print">
-          <div className="rounded-2xl border-2 border-strand-systems-deep bg-gradient-to-r from-[#0D1A3B] via-strand-systems-deep to-strand-systems-deep p-6 text-white shadow-md">
+          <div className="rounded-2xl border-2 border-strand-systems-deep bg-gradient-to-r from-arcade-surface via-strand-systems-deep to-strand-systems-deep p-6 text-white shadow-md">
             <p className="text-xs font-bold text-amber-300">
               {SCHOOL_INFO.schoolName} · Class {selectedClass} Weekly Spotlight
             </p>

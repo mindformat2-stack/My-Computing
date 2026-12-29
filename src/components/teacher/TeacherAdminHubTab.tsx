@@ -32,11 +32,6 @@ import type {
   TermId,
   YearGroup,
 } from '../../types/afl';
-import {
-  exportClassLoginCardsPdf,
-  exportStarOfTheWeekCertificatePdf,
-  exportTermPupilSummaryPdf,
-} from '../../utils/adminPdfExports';
 import { computePupilTermMarkOutOf25 } from '../../utils/aflHelpers';
 import { computePupilAwardsProfile } from '../../utils/awardsAndLabHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
@@ -501,8 +496,9 @@ export function TeacherAdminHubTab() {
     };
   }, [reportStudent, reportTerm, db]);
 
-  const handleDownloadTermReportPdf = () => {
+  const handleDownloadTermReportPdf = async () => {
     if (!reportStudent || !reportSummaryData) return;
+    const { exportTermPupilSummaryPdf } = await import('../../utils/adminPdfExports');
     exportTermPupilSummaryPdf({
       schoolName: teacherProfile.schoolName,
       teacherName: teacherProfile.displayName,
@@ -898,13 +894,16 @@ export function TeacherAdminHubTab() {
                         {crowned && (
                           <button
                             type="button"
-                            onClick={() =>
-                              exportStarOfTheWeekCertificatePdf({
-                                schoolName: teacherProfile.schoolName,
-                                teacherName: teacherProfile.displayName,
-                                record: crowned,
-                              })
-                            }
+                            onClick={() => {
+                              void import('../../utils/adminPdfExports').then(
+                                ({ exportStarOfTheWeekCertificatePdf }) =>
+                                  exportStarOfTheWeekCertificatePdf({
+                                    schoolName: teacherProfile.schoolName,
+                                    teacherName: teacherProfile.displayName,
+                                    record: crowned,
+                                  })
+                              );
+                            }}
                             className="studio-btn-secondary text-xs px-3 py-2"
                           >
                             <Printer className="h-3.5 w-3.5 text-strand-systems-deep" />
@@ -955,13 +954,16 @@ export function TeacherAdminHubTab() {
                         <td className="px-4 py-2.5 text-right whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() =>
-                              exportStarOfTheWeekCertificatePdf({
-                                schoolName: teacherProfile.schoolName,
-                                teacherName: teacherProfile.displayName,
-                                record: rec,
-                              })
-                            }
+                            onClick={() => {
+                              void import('../../utils/adminPdfExports').then(
+                                ({ exportStarOfTheWeekCertificatePdf }) =>
+                                  exportStarOfTheWeekCertificatePdf({
+                                    schoolName: teacherProfile.schoolName,
+                                    teacherName: teacherProfile.displayName,
+                                    record: rec,
+                                  })
+                              );
+                            }}
                             className="studio-btn-secondary text-xs px-2.5 py-1"
                           >
                             <Printer className="h-3 w-3" />
@@ -985,7 +987,7 @@ export function TeacherAdminHubTab() {
           <div className="studio-card p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[#0057E7]" />
+                <Users className="h-4 w-4 text-strand-systems" />
                 <div>
                   <h2 className="font-display text-base font-extrabold text-slate-900">
                     Award Teacher Class Points
@@ -1000,7 +1002,7 @@ export function TeacherAdminHubTab() {
                   type="checkbox"
                   checked={alsoAwardPupilsWithClassPts}
                   onChange={(e) => setAlsoAwardPupilsWithClassPts(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#0057E7]"
+                  className="h-4 w-4 rounded border-slate-300 text-strand-systems"
                 />
                 Also add to every pupil’s individual points
               </label>
@@ -1036,7 +1038,7 @@ export function TeacherAdminHubTab() {
               </div>
               <div className="sm:col-span-5">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Reason</label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={bonusReason}
                   onChange={(e) => setBonusReason(e.target.value)}
@@ -1144,7 +1146,7 @@ export function TeacherAdminHubTab() {
                         </td>
                         <td className="px-4 py-2.5 text-slate-600">{row.yearGroup}</td>
                         <td className="px-4 py-2.5 text-right">
-                          <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono font-extrabold text-[#0057E7]">
+                          <span className="inline-flex items-center gap-1 rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono font-extrabold text-strand-systems">
                             <Trophy className="h-3 w-3" />
                             {row.teacherClassPts}
                           </span>
@@ -1168,7 +1170,7 @@ export function TeacherAdminHubTab() {
                                 );
                               }
                             }}
-                            className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-[#0057E7] hover:bg-[#0057E7] hover:text-white transition-colors"
+                            className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-strand-systems hover:bg-strand-systems hover:text-white transition-colors"
                           >
                             +1
                           </button>
@@ -1203,7 +1205,7 @@ export function TeacherAdminHubTab() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="font-bold text-slate-950">Class {aw.className}</span>
-                          <span className="rounded bg-[#0057E7] px-1.5 py-0.5 font-mono text-xs font-extrabold text-white">
+                          <span className="rounded bg-strand-systems px-1.5 py-0.5 font-mono text-xs font-extrabold text-white">
                             +{aw.points}
                           </span>
                         </div>
@@ -1352,7 +1354,7 @@ export function TeacherAdminHubTab() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={resetTermLabel}
                   onChange={(e) => setResetTermLabel(e.target.value)}
@@ -1567,13 +1569,15 @@ export function TeacherAdminHubTab() {
               type="button"
               disabled={cardsStudents.length === 0}
               onClick={() => {
-                exportClassLoginCardsPdf({
-                  schoolName: teacherProfile.schoolName,
-                  teacherName: teacherProfile.displayName,
-                  className: cardsClass,
-                  students: cardsStudents,
+                void import('../../utils/adminPdfExports').then(({ exportClassLoginCardsPdf }) => {
+                  exportClassLoginCardsPdf({
+                    schoolName: teacherProfile.schoolName,
+                    teacherName: teacherProfile.displayName,
+                    className: cardsClass,
+                    students: cardsStudents,
+                  });
+                  flashNotice(`Downloaded white Login Cards PDF for Class ${cardsClass}.`);
                 });
-                flashNotice(`Downloaded white Login Cards PDF for Class ${cardsClass}.`);
               }}
               className="studio-btn-primary text-xs px-4 py-2.5"
             >
@@ -1670,7 +1674,7 @@ export function TeacherAdminHubTab() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Optional Lab / PC Hardware Issue
                 </label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   maxLength={200}
                   value={refLabIssue}

@@ -146,7 +146,7 @@ export function Year3OnlineSafetyCharter({
             className="absolute inset-0 h-full w-full object-cover"
           />
         ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-strand-programming-deep via-strand-systems-deep to-[#0D1A3B]" />
+          <div className="absolute inset-0 bg-gradient-to-br from-strand-programming-deep via-strand-systems-deep to-arcade-surface" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-slate-950/10" />
 

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { createSeedDatabase } from '../../data/seedData';
+import type { Assessment } from '../../types/afl';
 import {
   buildCoverTeacherPackHtml,
   buildGovernorsBriefingHtml,
@@ -154,58 +155,39 @@ test('Attendance vs. Attainment Correlation separates Attendance Gaps from Conce
   const [sAttend, sConcept, sStrong] = db.students.slice(0, 3);
   const lessons = db.lessons.slice(0, 4);
 
+  const makeAssessment = (
+    id: string,
+    studentCode: string,
+    className: string,
+    lessonIndex: number,
+    rating: Assessment['currentRating'],
+    absent: boolean
+  ): Assessment => ({
+    id,
+    studentCode,
+    className,
+    unitId: lessons[lessonIndex].unitId,
+    lessonId: lessons[lessonIndex].id,
+    objectiveId: lessons[lessonIndex].objectives[0]?.id ?? `${lessons[lessonIndex].id}_obj1`,
+    initialRating: rating,
+    currentRating: rating,
+    verifiedGreen: rating === 'green',
+    needsHelp: false,
+    absent,
+    reflection: '',
+    updatedAt: new Date().toISOString(),
+  });
+
   db.assessments = [
     // sAttend: 2/3 absent (33% attendance) + low present score (red=20) => attendance-gap
-    {
-      id: 'a1',
-      studentCode: sAttend.code,
-      lessonId: lessons[0].id,
-      currentRating: 'red',
-      absent: true,
-      updatedAt: new Date().toISOString(),
-    } as any,
-    {
-      id: 'a2',
-      studentCode: sAttend.code,
-      lessonId: lessons[1].id,
-      currentRating: 'red',
-      absent: true,
-      updatedAt: new Date().toISOString(),
-    } as any,
-    {
-      id: 'a3',
-      studentCode: sAttend.code,
-      lessonId: lessons[2].id,
-      currentRating: 'red',
-      absent: false,
-      updatedAt: new Date().toISOString(),
-    } as any,
+    makeAssessment('a1', sAttend.code, sAttend.className, 0, 'red', true),
+    makeAssessment('a2', sAttend.code, sAttend.className, 1, 'red', true),
+    makeAssessment('a3', sAttend.code, sAttend.className, 2, 'red', false),
     // sConcept: 100% attendance + low score => conceptual-gap
-    {
-      id: 'c1',
-      studentCode: sConcept.code,
-      lessonId: lessons[0].id,
-      currentRating: 'red',
-      absent: false,
-      updatedAt: new Date().toISOString(),
-    } as any,
-    {
-      id: 'c2',
-      studentCode: sConcept.code,
-      lessonId: lessons[1].id,
-      currentRating: 'amber',
-      absent: false,
-      updatedAt: new Date().toISOString(),
-    } as any,
+    makeAssessment('c1', sConcept.code, sConcept.className, 0, 'red', false),
+    makeAssessment('c2', sConcept.code, sConcept.className, 1, 'amber', false),
     // sStrong: 100% attendance + green => on-track
-    {
-      id: 'g1',
-      studentCode: sStrong.code,
-      lessonId: lessons[0].id,
-      currentRating: 'green',
-      absent: false,
-      updatedAt: new Date().toISOString(),
-    } as any,
+    makeAssessment('g1', sStrong.code, sStrong.className, 0, 'green', false),
   ];
 
   const summary = computeAttendanceAttainmentCorrelation(db);

@@ -1,9 +1,15 @@
-const CACHE_NAME = 'mycomputing-shell-v7';
+const CACHE_NAME = 'mycomputing-shell-v8';
 const FONT_CACHE_NAME = 'mycomputing-fonts-v1';
 
 // Match Vite content-hashed immutable bundles such as /assets/index-Ab12Cd34.js or .css
 const HASHED_BUNDLE_RE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(js|css|woff2?)$/i;
-const PRECACHE_URLS = ['/', '/manifest.webmanifest', '/pwa-192x192.png', '/pwa-512x512.png'];
+const PRECACHE_URLS = [
+  '/',
+  '/offline.html',
+  '/manifest.webmanifest',
+  '/pwa-192x192.png',
+  '/pwa-512x512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -81,7 +87,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/pwa-') ||
     url.pathname === '/apple-touch-icon.png' ||
-    url.pathname === '/manifest.webmanifest'
+    url.pathname === '/manifest.webmanifest' ||
+    url.pathname === '/offline.html'
   ) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
@@ -101,7 +108,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Network-first with fresh shell update + cached fallback for navigations
+  // 4. Network-first with fresh shell update + cached shell or /offline.html fallback
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
@@ -112,7 +119,9 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match('/'))
+        .catch(() =>
+          caches.match('/').then((shell) => shell || caches.match('/offline.html'))
+        )
     );
   }
 });

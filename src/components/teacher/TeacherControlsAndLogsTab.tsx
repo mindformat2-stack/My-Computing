@@ -483,7 +483,7 @@ export function TeacherControlsAndLogsTab({
               type="button"
               disabled={backupBusy}
               onClick={handleBackupWholeSite}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep disabled:opacity-60"
             >
               <CloudUpload className="h-3.5 w-3.5" />
               <span>{backupBusy ? 'Backing Up…' : 'Backup to Google Drive'}</span>
@@ -551,7 +551,7 @@ export function TeacherControlsAndLogsTab({
                 className={`min-h-[44px] flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
                   active
                     ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
-                    : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:bg-white hover:border-strand-systems/40'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white hover:border-strand-systems/40'
                 }`}
               >
                 <span className="truncate">{sec.label}</span>
@@ -571,7 +571,7 @@ export function TeacherControlsAndLogsTab({
 
         {/* Universal Edit-Everything Platform Customiser (Classroom Controls view) */}
         {activeSection === 'controls' && isAdmin && (
-          <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-4">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sliders className="h-4 w-4 text-strand-systems" />
@@ -579,7 +579,7 @@ export function TeacherControlsAndLogsTab({
                   Edit Website Settings &amp; Jump to Any Editor
                 </h2>
               </div>
-              <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
+              <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-bold text-strand-systems-deep">
                 {activeForcedClassEntries.length + activeForcedYearEntries.length} Focus Lessons ·{' '}
                 {activityLogs.length} Events
               </span>
@@ -590,7 +590,7 @@ export function TeacherControlsAndLogsTab({
                 <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
                   Lead Teacher Name
                 </span>
-                <input
+                <input aria-label="text input"
                   type="text"
                   value={draftTeacherName}
                   onChange={(e) => setDraftTeacherName(e.target.value)}
@@ -604,7 +604,7 @@ export function TeacherControlsAndLogsTab({
                   Teacher Role Title
                 </span>
                 <div className="flex gap-1.5">
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     value={draftRoleTitle}
                     onChange={(e) => setDraftRoleTitle(e.target.value)}
@@ -808,7 +808,7 @@ export function TeacherControlsAndLogsTab({
                   </p>
                 </div>
               </div>
-              <span className="rounded-full border border-strand-systems/25 bg-strand-systems-tint px-3 py-1 font-mono text-xs font-extrabold text-[#1E3A8A]">
+              <span className="rounded-full border border-strand-systems/25 bg-strand-systems-tint px-3 py-1 font-mono text-xs font-extrabold text-strand-systems-deep">
                 Active: {activeDesignTheme === 'modern' ? '2026 Bento Glass' : 'Classic Daylight'}
               </span>
             </div>
@@ -1140,7 +1140,7 @@ export function TeacherControlsAndLogsTab({
               />
               <span>Lock pupils to this lesson only (hides week switcher and past terms)</span>
             </label>
-            <input
+            <input aria-label="text input"
               type="text"
               value={forceNote}
               onChange={(e) => setForceNote(e.target.value)}
@@ -1296,7 +1296,7 @@ export function TeacherControlsAndLogsTab({
 
         <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
           <div>
-            <p className="text-xs font-extrabold text-[#1E3A8A]">
+            <p className="text-xs font-extrabold text-strand-systems-deep">
               Live Lesson Step Pacing (School Mode)
             </p>
             <p className="text-xs text-slate-600">
@@ -1515,7 +1515,7 @@ export function TeacherControlsAndLogsTab({
       <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-2.5">
-            <Crown className="h-5 w-5 text-strand-data" />
+            <Crown className="h-5 w-5 text-strand-data-deep" />
             <div>
               <h2 className="font-display text-lg font-extrabold text-ink-primary">
                 3. Unit Rare &amp; Legendary Birds · Golden Sparks
@@ -1578,7 +1578,7 @@ export function TeacherControlsAndLogsTab({
             <div className="flex flex-wrap items-center gap-2">
               <label className="text-xs font-bold text-slate-700">
                 Super Rare:
-                <input
+                <input aria-label="number input"
                   type="number"
                   min={0}
                   max={10}
@@ -1589,7 +1589,7 @@ export function TeacherControlsAndLogsTab({
               </label>
               <label className="text-xs font-bold text-slate-700">
                 Legendary:
-                <input
+                <input aria-label="number input"
                   type="number"
                   min={0}
                   max={5}
@@ -1633,7 +1633,7 @@ export function TeacherControlsAndLogsTab({
         <div className="space-y-2.5">
           <div className="relative max-w-xs">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
+            <input aria-label="text input"
               type="text"
               value={sparkSearch}
               onChange={(e) => setSparkSearch(e.target.value)}
@@ -1757,7 +1757,7 @@ export function TeacherControlsAndLogsTab({
                 type="button"
                 onClick={() => setConfirmClearLog(true)}
                 disabled={activityLogs.length === 0}
-                className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-1.5 text-xs font-extrabold text-strand-media-deep hover:bg-[#FFE1DA] disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-strand-media-tint px-3 py-1.5 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Clear Log
@@ -1790,7 +1790,7 @@ export function TeacherControlsAndLogsTab({
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
+            <input aria-label="text input"
               type="text"
               value={logSearch}
               onChange={(e) => setLogSearch(e.target.value)}

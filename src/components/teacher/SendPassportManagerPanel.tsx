@@ -165,7 +165,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
+            <input aria-label="text input"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -244,7 +244,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                       onClick={() => loadStudentForEdit(s.code)}
                       className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors ${
                         active
-                          ? 'bg-[#EEF4FF] ring-1 ring-inset ring-strand-systems/25'
+                          ? 'bg-strand-systems-tint ring-1 ring-inset ring-strand-systems/25'
                           : 'bg-white hover:bg-slate-50'
                       }`}
                     >
@@ -376,7 +376,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                           title={st.classroomTip}
                           className={`rounded-xl border px-2.5 py-2 text-left text-xs transition-colors ${
                             checked
-                              ? 'border-strand-systems bg-[#EEF4FF] text-[#1D44B2] font-bold'
+                              ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep font-bold'
                               : 'border-slate-200 bg-canvas/70 text-slate-700 hover:bg-white'
                           }`}
                         >

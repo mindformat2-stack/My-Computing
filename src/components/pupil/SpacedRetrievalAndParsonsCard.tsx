@@ -12,7 +12,7 @@ import {
   getPrimmTraceForUnit,
   getUnitParsonsPuzzle,
 } from '../../data/unitParsonsAndTraceBank';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Lesson, QuizQuestion, Student, Unit } from '../../types/afl';
 import { isQuizQuestion } from '../../utils/aflHelpers';
 import { shuffleQuestionOptions } from '../../utils/answerShuffle';
@@ -33,18 +33,45 @@ export function SpacedRetrievalAndParsonsCard({
   activeLesson,
   restrictToCurrentLesson = false,
 }: Props) {
-  const db = useAfLDatabase();
-  const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
+  const teacherProfile = useAfLSelector((s) => s.settings.teacherProfile);
+  const customQuestionsByLesson = useAfLSelector(
+    (s) => s.settings.schedule.customQuestionsByLesson
+  );
+  const bugJournalEntries = useAfLSelector((s) => s.settings.schedule.bugJournalEntries);
+  const allLessons = useAfLSelector((s) => s.lessons);
+  const liveTeacherName = sanitiseTeacherProfile(teacherProfile).displayName;
 
-  // 1. Spaced Retrieval Question ("Brain Boost") — strictly scoped to the active lesson/unit!
+  // 1. Spaced Retrieval Question ("Brain Boost") — Bug Journal first, then teacher challenge, then earlier unit lesson
   const retrievalItem = useMemo<{
     sourceLabel: string;
     prompt: string;
     options: string[];
     correctIndex: number;
     explanation: string;
+    bugId?: string;
   } | null>(() => {
-    const customList = (db.settings.schedule.customQuestionsByLesson?.[activeLesson.id] ?? []).filter(
+    // Priority 0: Pupil's own unresolved Bug Journal item in this unit/lesson
+    const matchingBug = (bugJournalEntries ?? [])
+      .filter((b) => {
+        if (b.studentCode !== student.code || b.fixedAt) return false;
+        if (restrictToCurrentLesson) return b.lessonId === activeLesson.id;
+        return b.unitId === activeUnit.id;
+      })
+      .sort((a, b) => b.missedAt.localeCompare(a.missedAt))[0];
+
+    if (matchingBug && matchingBug.options.length >= 2) {
+      const shuf = shuffleQuestionOptions(matchingBug.options, matchingBug.correctIndex);
+      return {
+        sourceLabel: `Bug Journal Retrieval · ${matchingBug.lessonTitle}`,
+        prompt: matchingBug.questionPrompt,
+        options: shuf.options,
+        correctIndex: shuf.correctIndex,
+        explanation: matchingBug.explanation,
+        bugId: matchingBug.id,
+      };
+    }
+
+    const customList = (customQuestionsByLesson?.[activeLesson.id] ?? []).filter(
       (q) => q.active
     );
     if (customList.length > 0) {
@@ -63,7 +90,7 @@ export function SpacedRetrievalAndParsonsCard({
 
     // Only flashback to earlier lessons in the SAME active unit when not strictly locked to one lesson
     if (!restrictToCurrentLesson) {
-      const earlierLessons = db.lessons
+      const earlierLessons = allLessons
         .filter((l) => l.unitId === activeUnit.id && l.lessonNumber < activeLesson.lessonNumber)
         .sort((a, b) => b.lessonNumber - a.lessonNumber);
 
@@ -97,8 +124,10 @@ export function SpacedRetrievalAndParsonsCard({
 
     return null;
   }, [
-    db.lessons,
-    db.settings.schedule.customQuestionsByLesson,
+    allLessons,
+    bugJournalEntries,
+    customQuestionsByLesson,
+    student.code,
     activeLesson,
     activeUnit,
     restrictToCurrentLesson,
@@ -107,17 +136,36 @@ export function SpacedRetrievalAndParsonsCard({
 
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
 
-  // 2. Unit-Aligned Parsons Block Ordering challenge (24 unique KS2 unit puzzles!)
+  // 2. Unit-Aligned Parsons Block Ordering challenge (24 unique KS2 unit puzzles + Y5-Y6 distractors)
   const parsonsSpec = useMemo(
     () => getUnitParsonsPuzzle(activeUnit, student.yearGroup),
     [activeUnit, student.yearGroup]
   );
-  const [orderIds, setOrderIds] = useState<string[]>(() =>
-    parsonsSpec.scrambledOrder.map((idx) => parsonsSpec.ordered[idx].id)
+  const allParsonsSteps = useMemo(
+    () =>
+      parsonsSpec.distractor
+        ? [...parsonsSpec.ordered, parsonsSpec.distractor]
+        : parsonsSpec.ordered,
+    [parsonsSpec]
   );
-  const [parsonsResult, setParsonsResult] = useState<'idle' | 'correct' | 'try-again'>('idle');
+  const buildInitialOrder = useMemo(
+    () => () => {
+      const base = parsonsSpec.scrambledOrder.map((idx) => parsonsSpec.ordered[idx].id);
+      if (parsonsSpec.distractor) {
+        // Insert distractor at index 2 so it never sits predictably first or last
+        base.splice(2, 0, parsonsSpec.distractor.id);
+      }
+      return base;
+    },
+    [parsonsSpec]
+  );
 
-  // 3. PRIMM Variable Trace Table challenge (Year 5 & Year 6 programming/data units)
+  const [orderIds, setOrderIds] = useState<string[]>(() => buildInitialOrder());
+  const [excludedIds, setExcludedIds] = useState<string[]>([]);
+  const [parsonsResult, setParsonsResult] = useState<'idle' | 'correct' | 'try-again'>('idle');
+  const [parsonsHint, setParsonsHint] = useState<string | null>(null);
+
+  // 3. PRIMM Predict / Variable Trace Table challenge (All 24 KS2 units!)
   const rawTrace = useMemo(() => getPrimmTraceForUnit(activeUnit.id), [activeUnit.id]);
   const traceChallenge = useMemo(() => {
     if (!rawTrace) return null;
@@ -136,9 +184,11 @@ export function SpacedRetrievalAndParsonsCard({
   }, [activeLesson.id]);
 
   useEffect(() => {
-    setOrderIds(parsonsSpec.scrambledOrder.map((idx) => parsonsSpec.ordered[idx].id));
+    setOrderIds(buildInitialOrder());
+    setExcludedIds([]);
     setParsonsResult('idle');
-  }, [activeUnit.id, activeLesson.id, parsonsSpec]);
+    setParsonsHint(null);
+  }, [activeUnit.id, activeLesson.id, buildInitialOrder]);
 
   const moveBlock = (index: number, delta: -1 | 1) => {
     const target = index + delta;
@@ -150,6 +200,16 @@ export function SpacedRetrievalAndParsonsCard({
       return next;
     });
     setParsonsResult('idle');
+    setParsonsHint(null);
+  };
+
+  const toggleExcludeBlock = (id: string) => {
+    magicSoundFx.playTap();
+    setExcludedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+    setParsonsResult('idle');
+    setParsonsHint(null);
   };
 
   const handleChooseRetrieval = (idx: number) => {
@@ -157,6 +217,9 @@ export function SpacedRetrievalAndParsonsCard({
     setSelectedChoice(idx);
     if (idx === retrievalItem.correctIndex) {
       magicSoundFx.playSuccess();
+      if (retrievalItem.bugId) {
+        dataService.markBugJournalFixed(retrievalItem.bugId, student.code);
+      }
       dataService.awardActivityReward(student.code, {
         activityKey: `brain_boost_${activeLesson.id}`,
         label: `Brain Boost Retrieval (${activeLesson.title})`,
@@ -188,9 +251,18 @@ export function SpacedRetrievalAndParsonsCard({
 
   const checkParsonsOrder = () => {
     const expected = parsonsSpec.ordered.map((s) => s.id);
-    const matches = orderIds.every((id, i) => id === expected[i]);
+    const activeIds = orderIds.filter((id) => !excludedIds.includes(id));
+    const hasDistractor = Boolean(parsonsSpec.distractor);
+    const distractorExcluded =
+      !hasDistractor || excludedIds.includes(parsonsSpec.distractor!.id);
+    const matches =
+      distractorExcluded &&
+      activeIds.length === expected.length &&
+      activeIds.every((id, i) => id === expected[i]);
+
     setParsonsResult(matches ? 'correct' : 'try-again');
     if (matches) {
+      setParsonsHint(null);
       magicSoundFx.playSuccess();
       dataService.awardActivityReward(student.code, {
         activityKey: `parsons_${activeUnit.id}_${activeLesson.id}`,
@@ -200,13 +272,22 @@ export function SpacedRetrievalAndParsonsCard({
         xpBonus: 15,
       });
     } else {
+      if (hasDistractor && !distractorExcluded) {
+        setParsonsHint('Spot the 1 buggy distractor block and click "Exclude" first!');
+      } else if (hasDistractor && activeIds.length !== expected.length) {
+        setParsonsHint(`Keep exactly ${expected.length} valid blocks and exclude only the 1 distractor.`);
+      } else {
+        setParsonsHint('Almost there — check which step must happen first!');
+      }
       magicSoundFx.playGentleMiss();
     }
   };
 
   const resetParsons = () => {
-    setOrderIds(parsonsSpec.scrambledOrder.map((idx) => parsonsSpec.ordered[idx].id));
+    setOrderIds(buildInitialOrder());
+    setExcludedIds([]);
     setParsonsResult('idle');
+    setParsonsHint(null);
   };
 
   return (
@@ -300,43 +381,66 @@ export function SpacedRetrievalAndParsonsCard({
           </div>
 
           <div className="space-y-1.5">
-            {orderIds.map((id, idx) => {
-              const step = parsonsSpec.ordered.find((s) => s.id === id);
-              if (!step) return null;
-              return (
-                <div
-                  key={id}
-                  className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-xs font-mono font-bold ${step.tone}`}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/80 text-xs font-black text-slate-800">
-                      {idx + 1}
-                    </span>
-                    <span className="break-words leading-snug">{step.label}</span>
+            {(() => {
+              let activeRank = 0;
+              return orderIds.map((id, idx) => {
+                const step = allParsonsSteps.find((s) => s.id === id);
+                if (!step) return null;
+                const isExcluded = excludedIds.includes(id);
+                if (!isExcluded) activeRank += 1;
+                return (
+                  <div
+                    key={id}
+                    className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-xs font-mono font-bold transition-colors ${
+                      isExcluded
+                        ? 'border-dashed border-slate-300 bg-slate-100/70 text-slate-400 line-through'
+                        : step.tone
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/90 text-xs font-black text-slate-800 border border-slate-200">
+                        {isExcluded ? '×' : activeRank}
+                      </span>
+                      <span className="break-words leading-snug">{step.label}</span>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {parsonsSpec.distractor && (
+                        <button
+                          type="button"
+                          onClick={() => toggleExcludeBlock(id)}
+                          aria-label={isExcluded ? 'Restore block' : 'Exclude distractor block'}
+                          className={`rounded-lg border px-2 py-1 text-xs font-sans font-bold transition-colors ${
+                            isExcluded
+                              ? 'border-indigo-300 bg-indigo-50 text-indigo-800 hover:bg-indigo-100 no-underline'
+                              : 'border-slate-300 bg-white text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700'
+                          }`}
+                        >
+                          {isExcluded ? 'Keep' : 'Exclude'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveBlock(idx, -1)}
+                        aria-label="Move block up"
+                        className="rounded-lg bg-white/80 p-1.5 text-slate-800 hover:bg-white disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === orderIds.length - 1}
+                        onClick={() => moveBlock(idx, 1)}
+                        aria-label="Move block down"
+                        className="rounded-lg bg-white/80 p-1.5 text-slate-800 hover:bg-white disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      disabled={idx === 0}
-                      onClick={() => moveBlock(idx, -1)}
-                      aria-label="Move block up"
-                      className="rounded-lg bg-white/80 p-1.5 text-slate-800 hover:bg-white disabled:opacity-30"
-                    >
-                      <ArrowUp className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === orderIds.length - 1}
-                      onClick={() => moveBlock(idx, 1)}
-                      aria-label="Move block down"
-                      className="rounded-lg bg-white/80 p-1.5 text-slate-800 hover:bg-white disabled:opacity-30"
-                    >
-                      <ArrowDown className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              });
+            })()}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -350,12 +454,14 @@ export function SpacedRetrievalAndParsonsCard({
             {parsonsResult === 'correct' && (
               <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-700">
                 <CheckCircle2 className="h-4 w-4" />
-                Spot on! Your steps run in the exact right order.
+                {parsonsSpec.distractor
+                  ? 'Spot on! Buggy distractor excluded and all 4 steps in exact order.'
+                  : 'Spot on! Your steps run in the exact right order.'}
               </span>
             )}
             {parsonsResult === 'try-again' && (
               <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-800">
-                Almost there — check which step must happen first!
+                {parsonsHint ?? 'Almost there — check which step must happen first!'}
               </span>
             )}
           </div>

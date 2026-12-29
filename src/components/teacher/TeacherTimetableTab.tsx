@@ -436,6 +436,10 @@ export function TeacherTimetableTab({
           </thead>
           <tbody>${rows}${afterSchoolRows}</tbody>
         </table>
+        <div class="hs-sig-row">
+          <div class="hs-sig-box"><span class="hs-sig-label">Prepared By</span><span class="hs-sig-line">${escapePrintHtml(teacherName)}</span></div>
+          <div class="hs-sig-box"><span class="hs-sig-label">Cover Teacher Sign-Off</span><span class="hs-sig-line"></span></div>
+        </div>
       </div>
     `;
   };
@@ -446,7 +450,7 @@ export function TeacherTimetableTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
               <CalendarClock className="h-3.5 w-3.5" />
               Teacher Timetable &amp; Bell Schedule ({activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Active' : 'Normal Active'})
             </span>
@@ -458,7 +462,7 @@ export function TeacherTimetableTab({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="studio-btn-row">
             <button
               type="button"
               onClick={() => dataService.setShowLiveTimer(teacherId, !myTimetable.showLiveTimer)}
@@ -466,8 +470,8 @@ export function TeacherTimetableTab({
             >
               {myTimetable.showLiveTimer !== false ? (
                 <>
-                  <EyeOff className="h-3.5 w-3.5 text-slate-600" />
-                  Hide Top-Bar Timer
+                  <EyeOff className="h-3.5 w-3.5 text-slate-600 shrink-0" />
+                  <span>Hide Top-Bar Timer</span>
                 </>
               ) : (
                 <>
@@ -490,8 +494,8 @@ export function TeacherTimetableTab({
               }
               className="studio-btn-secondary studio-btn-sm"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Print Today’s Cover Pack
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span>Print Today’s Cover Pack</span>
             </button>
 
             <SaveToDriveButton
@@ -644,8 +648,8 @@ export function TeacherTimetableTab({
                 onClick={() => setSubTab(t.id)}
                 className={
                   subTab === t.id
-                    ? 'studio-tab-active text-xs px-3.5 py-2'
-                    : 'studio-tab-inactive text-xs px-3.5 py-2'
+                    ? 'studio-tab-active studio-btn-md text-xs'
+                    : 'studio-tab-inactive studio-btn-md text-xs'
                 }
               >
                 {t.label}
@@ -855,7 +859,7 @@ export function TeacherTimetableTab({
                         <button
                           type="button"
                           onClick={() => openSlotEditor(mobileDay, period.id)}
-                          className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1.5 text-right font-extrabold text-[#1E3A8A] dark:text-blue-200"
+                          className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1.5 text-right font-extrabold text-strand-systems-deep dark:text-blue-200"
                         >
                           <div>{slot.className}</div>
                           <div className="text-xs font-semibold opacity-80">{slot.room || 'Lab'}</div>
@@ -1053,6 +1057,7 @@ export function TeacherTimetableTab({
                                 </PrismSelect>
                                 <input
                                   type="text"
+                                  aria-label="Classroom or lab room"
                                   value={slotDraft.room}
                                   onChange={(e) =>
                                     setSlotDraft((d) => ({ ...d, room: e.target.value }))
@@ -1062,6 +1067,7 @@ export function TeacherTimetableTab({
                                 />
                                 <input
                                   type="text"
+                                  aria-label="Period note"
                                   value={slotDraft.note}
                                   onChange={(e) =>
                                     setSlotDraft((d) => ({ ...d, note: e.target.value }))
@@ -1092,7 +1098,7 @@ export function TeacherTimetableTab({
                                   <button
                                     type="button"
                                     onClick={() => onJumpToClass?.(slot.className)}
-                                    className="font-display text-xs font-extrabold text-[#1E3A8A] dark:text-blue-200 hover:underline"
+                                    className="font-display text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:underline"
                                   >
                                     Class {slot.className}
                                   </button>
@@ -1285,7 +1291,7 @@ export function TeacherTimetableTab({
                   className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-extrabold text-white transition-colors ${
                     hasUnsavedTimings
                       ? 'bg-strand-programming hover:bg-strand-programming-deep shadow-sm ring-2 ring-emerald-300'
-                      : 'bg-strand-systems hover:bg-[#1E3A8A]'
+                      : 'bg-strand-systems hover:bg-strand-systems-deep'
                   }`}
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -1318,7 +1324,7 @@ export function TeacherTimetableTab({
           )}
 
           {!isAdmin && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-[#1E3A8A]">
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs font-semibold text-strand-systems-deep">
               Viewing school bell timings in read-only mode. Only an Admin teacher can edit school timings or switch Ramadan mode.
             </div>
           )}
@@ -1332,7 +1338,7 @@ export function TeacherTimetableTab({
                 }`}
               >
                 <div className="sm:col-span-4">
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     disabled={!isAdmin}
                     value={p.label}
@@ -1367,7 +1373,7 @@ export function TeacherTimetableTab({
                   </PrismSelect>
                 </div>
                 <div className="sm:col-span-2">
-                  <input
+                  <input aria-label="time input"
                     type="time"
                     disabled={!isAdmin}
                     value={p.startTime}
@@ -1383,7 +1389,7 @@ export function TeacherTimetableTab({
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <input
+                  <input aria-label="time input"
                     type="time"
                     disabled={!isAdmin}
                     value={p.endTime}
@@ -1435,7 +1441,8 @@ export function TeacherTimetableTab({
                   <input
                     type="text"
                     disabled={!isAdmin}
-                    value={draftZoneLabels[z] ?? ''}
+                    aria-label={`Outdoor Zone ${z} label`}
+                      value={draftZoneLabels[z] ?? ''}
                     onChange={(e) => {
                       setDraftZoneLabels((prev) => ({ ...prev, [z]: e.target.value }));
                       setHasUnsavedTimings(true);

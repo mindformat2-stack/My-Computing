@@ -7,7 +7,9 @@ import {
   CheckCircle2,
   Gamepad2,
   Home,
+  Lightbulb,
   Lock,
+  RotateCcw,
   Sparkles,
   Target,
   Volume2,
@@ -15,18 +17,25 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { buildUnitPreBaselineQuestions } from '../../utils/pedagogyUpgradesEngine';
 import {
   buildLessonCompletionEncouragement,
+  evaluateQuizMasteryGate,
   getMaxAllowedStepIndex,
   getStepReasoningBridge,
+  MASTERY_QUIZ_PASS_PCT,
   SEQUENCED_LESSON_STEPS,
 } from '../../utils/sequencedLearningEngine';
+import {
+  buildBilingualGlossaryMicroCards,
+  buildInterleavedSpiralWarmUp,
+} from '../../utils/spiralWarmUpEngine';
 import { PrismExpandable } from '../shared/PrismExpandable';
 import { FourStrandBar } from '../shared/SchoolBrandMark';
+import { SpeechButton } from '../shared/SpeechButton';
 
 const EAL_STEP_LABELS: Record<number, string> = {
   1: 'Warm-Up',
@@ -35,6 +44,15 @@ const EAL_STEP_LABELS: Record<number, string> = {
   4: 'Check Yourself',
   5: 'Quiz',
   6: 'Finished',
+};
+
+const MOBILE_STEP_LABELS: Record<number, string> = {
+  1: 'Start',
+  2: 'Learn',
+  3: 'Try',
+  4: 'Check',
+  5: 'Quiz',
+  6: 'Done',
 };
 
 interface SequencedLessonJourneyProps {
@@ -101,18 +119,47 @@ export function SequencedLessonJourney({
   step4ConfidenceSlot,
   step5QuizAndReflectSlot,
 }: SequencedLessonJourneyProps) {
-  const db = useAfLDatabase();
+  const existingBaseline = useAfLSelector(
+    (s) => s.settings.schedule.unitBaselines?.[`${student.code}::${unit.id}`]
+  );
+  const allUnits = useAfLSelector((s) => s.units);
+  const allLessons = useAfLSelector((s) => s.lessons);
+  const savedProgress = useAfLSelector(
+    (s) => s.settings.schedule.pupilGamification?.[student.code]?.lessonStepsCompleted?.[lesson.id]
+  );
+  const gameScoreRow = useAfLSelector((s) =>
+    s.gameScores.find((g) => g.studentCode === student.code && g.lessonId === lesson.id)
+  );
+  const allBugEntries = useAfLSelector((s) => s.settings.schedule.bugJournalEntries);
+
+  const spiralWarmUpQuestions = useMemo(
+    () =>
+      buildInterleavedSpiralWarmUp({
+        units: allUnits,
+        lessons: allLessons,
+        bugJournalEntries: allBugEntries,
+        studentCode: student.code,
+        unit,
+        lesson,
+      }),
+    [allUnits, allLessons, allBugEntries, student.code, unit, lesson]
+  );
+  const [spiralOpen, setSpiralOpen] = useState(false);
+  const [spiralAnswers, setSpiralAnswers] = useState<Record<string, number>>({});
+
+  const bilingualMicroCards = useMemo(() => buildBilingualGlossaryMicroCards(unit, 4), [unit]);
+
+  useEffect(() => {
+    setSpiralAnswers({});
+    setSpiralOpen(false);
+  }, [lesson.id]);
+
   const topAnchorRef = useRef<HTMLDivElement | null>(null);
   const firstName = getPupilFirstName(student);
 
-  // Pre-Unit Baseline Check state (Lesson 1 only, optional 3-minute diagnostic)
-  const existingBaseline = useMemo(
-    () => db.settings.schedule.unitBaselines?.[`${student.code}::${unit.id}`],
-    [db.settings.schedule.unitBaselines, student.code, unit.id]
-  );
   const unitLessons = useMemo(
-    () => db.lessons.filter((l) => l.unitId === unit.id),
-    [db.lessons, unit.id]
+    () => allLessons.filter((l) => l.unitId === unit.id),
+    [allLessons, unit.id]
   );
   const baselineQuestions = useMemo(
     () => (lesson.lessonNumber === 1 ? buildUnitPreBaselineQuestions(unit, unitLessons) : []),
@@ -136,30 +183,101 @@ export function SequencedLessonJourney({
     setBaselineOpen(false);
   };
 
-  const savedProgress = useMemo(() => {
-    const gam = db.settings.schedule.pupilGamification?.[student.code];
-    return gam?.lessonStepsCompleted?.[lesson.id] ?? {};
-  }, [db.settings.schedule.pupilGamification, student.code, lesson.id]);
+  const resolvedSavedProgress = savedProgress ?? {};
+  const effectiveQuizPct =
+    typeof quizBestPct === 'number' ? quizBestPct : gameScoreRow?.bestScorePct;
+  const quizAttempts = gameScoreRow?.attempts ?? 0;
+
+  const masteryGate = useMemo(
+    () =>
+      evaluateQuizMasteryGate({
+        quizBestPct: effectiveQuizPct,
+        quizAttempts,
+        teacherCheckInFlagged: Boolean(resolvedSavedProgress.teacherCheckInFlagged),
+        legacyCheckInDone: Boolean(resolvedSavedProgress.checkInDone),
+      }),
+    [
+      effectiveQuizPct,
+      quizAttempts,
+      resolvedSavedProgress.teacherCheckInFlagged,
+      resolvedSavedProgress.checkInDone,
+    ]
+  );
+
+  const hasCompletedQuiz = masteryGate.canUnlockStep6;
+
+  // Step 3 Proof-of-Making micro-checklist state (persisted per lesson)
+  const proofBuilt = Boolean(resolvedSavedProgress.proofOfMakingBuilt);
+  const proofTested = Boolean(resolvedSavedProgress.proofOfMakingTested);
+  const proofOfMakingDone = proofBuilt && proofTested;
+
+  // Upper KS2 Worked-Example Fade (Sweller Cognitive Load Fading for Year 5-6 Lessons 4-6)
+  const isUpperKs2FadeEligible =
+    (unit.yearGroup === 'Year 5' || unit.yearGroup === 'Year 6') && lesson.lessonNumber >= 4;
+  const [workedExampleFaded, setWorkedExampleFaded] = useState(false);
+
+  // Optional Step 3 Metacognitive Skill Pride chip (persisted per pupil + lesson)
+  const skillPrideStorageKey = `mycomputing_skill_pride_v1_${student.code}_${lesson.id}`;
+  const [selectedSkillPride, setSelectedSkillPride] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem(skillPrideStorageKey) ?? '';
+    } catch {
+      return '';
+    }
+  });
+  const handleSelectSkillPride = (label: string) => {
+    const next = selectedSkillPride === label ? '' : label;
+    setSelectedSkillPride(next);
+    try {
+      if (next) window.localStorage.setItem(skillPrideStorageKey, next);
+      else window.localStorage.removeItem(skillPrideStorageKey);
+    } catch {
+      // Ignore storage restrictions
+    }
+  };
+
+  useEffect(() => {
+    setWorkedExampleFaded(false);
+    try {
+      setSelectedSkillPride(window.localStorage.getItem(skillPrideStorageKey) ?? '');
+    } catch {
+      setSelectedSkillPride('');
+    }
+  }, [lesson.id, skillPrideStorageKey]);
+
+  const lessonMissedBugs = useMemo(
+    () =>
+      (allBugEntries ?? [])
+        .filter((b) => b.studentCode === student.code && b.lessonId === lesson.id && !b.fixedAt)
+        .slice(0, 2),
+    [allBugEntries, student.code, lesson.id]
+  );
 
   const completedSteps = useMemo(() => {
     const set = new Set<number>(
-      Array.isArray(savedProgress.completedJourneySteps) ? savedProgress.completedJourneySteps : []
+      Array.isArray(resolvedSavedProgress.completedJourneySteps)
+        ? resolvedSavedProgress.completedJourneySteps
+        : []
     );
-    if (savedProgress.guideStudied || savedProgress.slidesViewed) {
+    if (resolvedSavedProgress.guideStudied || resolvedSavedProgress.slidesViewed) {
       set.add(1);
       set.add(2);
     }
-    if (savedProgress.objectivesRated || miniGameUnlocked) {
+    if (resolvedSavedProgress.objectivesRated || miniGameUnlocked) {
       set.add(4);
     }
-    if (savedProgress.checkInDone || typeof quizBestPct === 'number') {
+    if (hasCompletedQuiz) {
       set.add(5);
+    } else {
+      // Never allow Step 5 or Step 6 to appear complete without achieving mastery (or Teacher Check-In unlock)
+      set.delete(5);
+      set.delete(6);
     }
-    if (savedProgress.journeyCompletedAt) {
+    if (resolvedSavedProgress.journeyCompletedAt && hasCompletedQuiz) {
       for (let i = 1; i <= 6; i += 1) set.add(i);
     }
     return Array.from(set).sort((a, b) => a - b);
-  }, [savedProgress, miniGameUnlocked, quizBestPct]);
+  }, [resolvedSavedProgress, miniGameUnlocked, hasCompletedQuiz]);
 
   const maxAllowedStep = useMemo(
     () =>
@@ -168,12 +286,23 @@ export function SequencedLessonJourney({
         isHomeMode,
         completedSteps,
         requireStepOrder,
+        quizCompleted: hasCompletedQuiz,
+        quizBestPct: effectiveQuizPct,
+        teacherCheckInFlagged: Boolean(resolvedSavedProgress.teacherCheckInFlagged),
       }),
-    [guidedStepPacing, isHomeMode, completedSteps, requireStepOrder]
+    [
+      guidedStepPacing,
+      isHomeMode,
+      completedSteps,
+      requireStepOrder,
+      hasCompletedQuiz,
+      effectiveQuizPct,
+      resolvedSavedProgress.teacherCheckInFlagged,
+    ]
   );
 
   const [currentStep, setCurrentStep] = useState<number>(() => {
-    const saved = savedProgress.currentJourneyStep ?? 1;
+    const saved = resolvedSavedProgress.currentJourneyStep ?? 1;
     return Math.max(1, Math.min(saved, maxAllowedStep));
   });
   const [stepDirection, setStepDirection] = useState<1 | -1>(1);
@@ -209,8 +338,10 @@ export function SequencedLessonJourney({
 
   const goToStep = (nextStep: number, markCompleted?: number) => {
     const safeTarget = Math.max(1, Math.min(6, nextStep));
+    // End-of-lesson quiz is strictly mandatory before advancing to Step 6
+    if (safeTarget === 6 && !hasCompletedQuiz) return;
     const effectiveCompleted =
-      typeof markCompleted === 'number'
+      typeof markCompleted === 'number' && (markCompleted !== 5 || hasCompletedQuiz)
         ? Array.from(new Set([...completedSteps, markCompleted]))
         : completedSteps;
     const nextCap = getMaxAllowedStepIndex({
@@ -218,6 +349,9 @@ export function SequencedLessonJourney({
       isHomeMode,
       completedSteps: effectiveCompleted,
       requireStepOrder,
+      quizCompleted: hasCompletedQuiz,
+      quizBestPct: effectiveQuizPct,
+      teacherCheckInFlagged: Boolean(resolvedSavedProgress.teacherCheckInFlagged),
     });
     if (safeTarget > nextCap) return;
     setStepDirection(safeTarget >= currentStep ? 1 : -1);
@@ -263,7 +397,7 @@ export function SequencedLessonJourney({
           {/* Top Metadata Row */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
-              <span className="rounded-md bg-strand-systems-tint border border-strand-systems/25 px-2 py-0.5 font-mono text-[#1E3A8A]">
+              <span className="rounded-md bg-strand-systems-tint border border-strand-systems/25 px-2 py-0.5 font-mono text-strand-systems-deep">
                 {unit.yearGroup} · {weekLabel ?? `Lesson ${lesson.lessonNumber}`}
               </span>
               {!isModern && (
@@ -278,34 +412,40 @@ export function SequencedLessonJourney({
                 </span>
               )}
               {isHomeMode && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-strand-data-tint border border-strand-data/40 px-2 py-0.5 text-[#92400E]">
+                <span className="inline-flex items-center gap-1 rounded-md bg-strand-data-tint border border-strand-data/40 px-2 py-0.5 text-strand-data-deep">
                   <Home className="h-3 w-3" />
                   {isModern ? 'Home Mode' : 'Home Mode · Self-Paced'}
                 </span>
               )}
             </div>
 
-            <div className="no-print flex flex-wrap items-center gap-1.5">
+            <div
+              className={`no-print w-full sm:w-auto gap-2 sm:gap-1.5 ${
+                onOpenWeekSwitcher
+                  ? 'grid grid-cols-3 sm:flex sm:items-center'
+                  : 'grid grid-cols-2 sm:flex sm:items-center'
+              }`}
+            >
               <button
                 type="button"
                 onClick={onToggleAudio}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                className={`inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   lessonAudioPlaying
-                    ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
+                    ? 'border-strand-systems-deep bg-strand-systems-deep text-white'
                     : 'border-ink-primary/15 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
                 }`}
               >
                 {lessonAudioPlaying ? (
-                  <VolumeX className="h-3.5 w-3.5" />
+                  <VolumeX className="h-3.5 w-3.5 shrink-0" />
                 ) : (
-                  <Volume2 className="h-3.5 w-3.5 text-strand-systems" />
+                  <Volume2 className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                 )}
                 <span>{lessonAudioPlaying ? 'Stop' : 'Listen'}</span>
               </button>
               <button
                 type="button"
                 onClick={onToggleAudioRate}
-                className="inline-flex min-h-[36px] items-center rounded-lg border border-ink-primary/12 bg-white px-2 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas"
+                className="inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-lg border border-ink-primary/12 bg-white px-2.5 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas whitespace-nowrap"
                 title="Switch reading speed"
               >
                 {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
@@ -314,9 +454,9 @@ export function SequencedLessonJourney({
                 <button
                   type="button"
                   onClick={onOpenWeekSwitcher}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems"
+                  className="inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl sm:rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems whitespace-nowrap"
                 >
-                  <span>Change Week</span>
+                  <span className="truncate">Week</span>
                 </button>
               )}
             </div>
@@ -330,7 +470,7 @@ export function SequencedLessonJourney({
               </h1>
               {!isModern && (
                 <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
-                  <span className="font-bold text-[#1E3A8A]">Current Stage: </span>
+                  <span className="font-bold text-strand-systems-deep">Current Stage: </span>
                   Step {activeStepMeta.index} of 6 — {activeStepMeta.title}
                   <span className="hidden sm:inline text-ink-secondary/75">
                     {' '}({activeStepMeta.pedagogyTag})
@@ -340,7 +480,7 @@ export function SequencedLessonJourney({
             </div>
             {!isModern && (
               <div className="shrink-0 text-left sm:text-right">
-                <span className="font-mono text-xs font-extrabold text-[#1E3A8A] tabular-nums">
+                <span className="font-mono text-xs font-extrabold text-strand-systems-deep tabular-nums">
                   {progressPct}% complete
                 </span>
                 <div className="mt-1 h-2 w-full sm:w-40 overflow-hidden rounded-full bg-canvas border border-ink-primary/10">
@@ -364,7 +504,7 @@ export function SequencedLessonJourney({
             aria-label="3D lesson learning pathway"
             className="no-print border-t border-ink-primary/10 pt-3.5"
           >
-            <div className="pathway-3d-stage w-full pt-5 pb-2.5">
+            <div className="pathway-3d-stage w-full pt-6 pb-2.5">
               <div className="pathway-3d-deck relative w-full rounded-2xl px-1.5 sm:px-4 pt-5 pb-3.5">
                 {/* Luminous Continuous 3D Rail linking Centers of Steps 1..6 */}
                 <div
@@ -378,7 +518,7 @@ export function SequencedLessonJourney({
                 </div>
 
                 {/* All 6 Steps Side-by-Side — Full Pathway Always Visible */}
-                <div className="relative z-10 grid grid-cols-6 w-full gap-0.5 sm:gap-2">
+                <div className="relative z-10 grid grid-cols-6 w-full gap-1 sm:gap-2">
                   {SEQUENCED_LESSON_STEPS.map((step) => {
                     const isCurrent = currentStep === step.index;
                     const isDone = completedSteps.includes(step.index) && !isCurrent;
@@ -405,7 +545,7 @@ export function SequencedLessonJourney({
                         {isCurrent && (
                           <span
                             aria-hidden="true"
-                            className="pathway-here-float pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
+                            className="pathway-here-float pointer-events-none absolute -top-5 sm:-top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
                           >
                             Here
                           </span>
@@ -432,12 +572,12 @@ export function SequencedLessonJourney({
                           <span
                             className={`pathway-node-3d relative z-10 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 font-mono text-xs sm:text-sm font-black transition-all duration-200 ${
                               isCurrent
-                                ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-[#3B6EF6] via-strand-systems to-[#1E3A8A] text-white'
+                                ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-[#3B6EF6] via-strand-systems to-strand-systems-deep text-white'
                                 : isDone
                                   ? 'border-white bg-gradient-to-b from-[#16A37F] to-strand-programming text-white group-hover:-translate-y-0.5'
                                   : isLocked
-                                    ? 'border-[#CBD5E1] bg-gradient-to-b from-[#F8FAFC] to-[#E2E8F0] text-[#64748B]'
-                                    : 'border-strand-systems/40 bg-gradient-to-b from-white to-strand-systems-tint text-[#1E3A8A] group-hover:-translate-y-0.5 group-hover:border-strand-systems'
+                                    ? 'border-[#CBD5E1] bg-gradient-to-b from-slate-50 to-[#E2E8F0] text-slate-500'
+                                    : 'border-strand-systems/40 bg-gradient-to-b from-white to-strand-systems-tint text-strand-systems-deep group-hover:-translate-y-0.5 group-hover:border-strand-systems'
                             }`}
                           >
                             {/* Glossy 3D Ceramic Specular Highlight */}
@@ -459,9 +599,9 @@ export function SequencedLessonJourney({
                         <span
                           className={`hidden sm:block w-full truncate font-display text-xs font-extrabold leading-tight ${
                             isCurrent
-                              ? 'text-[#1E3A8A]'
+                              ? 'text-strand-systems-deep'
                               : isDone
-                                ? 'text-[#065F46]'
+                                ? 'text-strand-programming-deep'
                                 : 'text-ink-secondary'
                           }`}
                         >
@@ -470,17 +610,17 @@ export function SequencedLessonJourney({
                         <span
                           className={`sm:hidden w-full truncate font-display text-xs font-extrabold leading-tight ${
                             isCurrent
-                              ? 'text-[#1E3A8A]'
+                              ? 'text-strand-systems-deep'
                               : isDone
-                                ? 'text-[#065F46]'
+                                ? 'text-strand-programming-deep'
                                 : 'text-ink-secondary'
                           }`}
                         >
-                          {isModern ? (EAL_STEP_LABELS[step.index] ?? step.mobileLabel) : step.mobileLabel}
+                          {MOBILE_STEP_LABELS[step.index] ?? step.mobileLabel}
                         </span>
 
                         {isTeacherLocked && !isCurrent && (
-                          <span className="hidden sm:inline font-mono text-xs font-bold uppercase text-[#92400E]">
+                          <span className="hidden sm:inline font-mono text-xs font-bold uppercase text-strand-data-deep">
                             Paused
                           </span>
                         )}
@@ -500,7 +640,7 @@ export function SequencedLessonJourney({
       {/* Connected Logical Reasoning Bridge (Classic mode only) */}
       {!isModern && currentStep < 6 && (
         <div
-          className="no-print rounded-2xl border bg-[#FFFFFF]/95 px-4 py-3 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+          className="no-print rounded-2xl border bg-white/95 px-4 py-3 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
           style={{
             borderColor: `${activeStepMeta.accentHex}38`,
             borderLeftWidth: '5px',
@@ -547,7 +687,7 @@ export function SequencedLessonJourney({
           <div className="space-y-4">
             <section className={isModern ? 'modern-bento-tile p-5 sm:p-6 space-y-4' : 'studio-card lesson-frame-cobalt p-5 sm:p-6 space-y-4'}>
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint text-[#1E3A8A] border border-strand-systems/25">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint text-strand-systems-deep border border-strand-systems/25">
                   <Target className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
@@ -572,7 +712,7 @@ export function SequencedLessonJourney({
                   <div className="space-y-3 pt-1">
                     {lesson.homePack?.bigIdea && (
                       <div className="rounded-xl border border-strand-systems/15 bg-canvas p-3.5">
-                        <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A] mb-1">
+                        <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep mb-1">
                           Big Idea
                         </p>
                         <p className="font-sans text-sm text-ink-primary leading-relaxed">
@@ -590,7 +730,7 @@ export function SequencedLessonJourney({
                             key={obj.id}
                             className="flex items-start gap-2.5 rounded-xl border border-ink-primary/10 bg-canvas/70 px-3 py-2 font-sans text-sm font-medium text-ink-primary"
                           >
-                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] font-mono text-xs font-extrabold text-white">
+                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-strand-systems-deep font-mono text-xs font-extrabold text-white">
                               {idx + 1}
                             </span>
                             <span className="leading-relaxed">{obj.text}</span>
@@ -604,7 +744,7 @@ export function SequencedLessonJourney({
                 <>
                   {lesson.homePack?.bigIdea && (
                     <div className="rounded-xl border border-strand-systems/15 bg-canvas p-4">
-                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A] mb-1">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep mb-1">
                         Big Idea
                       </p>
                       <p className="font-sans text-sm text-ink-primary leading-relaxed">
@@ -623,7 +763,7 @@ export function SequencedLessonJourney({
                           key={obj.id}
                           className="flex items-start gap-3 rounded-xl border border-ink-primary/10 bg-canvas/70 px-3.5 py-2.5 font-sans text-sm font-medium text-ink-primary"
                         >
-                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] font-mono text-xs font-extrabold text-white">
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-systems-deep font-mono text-xs font-extrabold text-white">
                             {idx + 1}
                           </span>
                           <span className="leading-relaxed">{obj.text}</span>
@@ -636,7 +776,7 @@ export function SequencedLessonJourney({
 
               {/* Optional 3-Min Pre-Unit Baseline Check (Lesson 1) */}
               {lesson.lessonNumber === 1 && baselineQuestions.length > 0 && (
-                <div className="rounded-xl border border-strand-programming/25 bg-[#F2FAF7]/80 p-3.5 space-y-2.5 no-print">
+                <div className="rounded-xl border border-strand-programming/25 bg-strand-programming-tint/80 p-3.5 space-y-2.5 no-print">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
@@ -695,11 +835,119 @@ export function SequencedLessonJourney({
                             (q) => typeof baselineAnswers[q.id] !== 'number'
                           )}
                           onClick={handleSubmitBaseline}
-                          className="rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-systems disabled:opacity-50"
+                          className="rounded-lg bg-strand-systems-deep px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-systems disabled:opacity-50"
                         >
                           Save My Starting Score
                         </button>
                       </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Interleaved 3-Question Weekly Spiral Warm-Up (Bug Journal + Prior Unit + Today's Hook) */}
+              {spiralWarmUpQuestions.length > 0 && (
+                <div
+                  aria-label="Weekly Spiral Warm-Up"
+                  className="rounded-xl border border-strand-systems/25 bg-strand-systems-tint/65 p-3.5 space-y-2.5 no-print"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                        Weekly Spiral Warm-Up ({spiralWarmUpQuestions.length} Interleaved Checks · 2 min)
+                      </p>
+                      <p className="text-xs text-ink-primary font-semibold">
+                        1 Bug Journal Recall · 1 Previous Unit Concept · 1 Today’s Lesson Hook
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSpiralOpen((v) => !v)}
+                      className="rounded-lg bg-strand-systems px-3 py-1.5 min-h-[36px] text-xs font-extrabold text-white hover:bg-strand-systems-deep"
+                    >
+                      {spiralOpen
+                        ? 'Hide Spiral Warm-Up'
+                        : Object.keys(spiralAnswers).length === spiralWarmUpQuestions.length
+                          ? 'Review Spiral Score'
+                          : 'Start 2-Min Warm-Up'}
+                    </button>
+                  </div>
+
+                  {spiralOpen && (
+                    <div className="space-y-3 pt-2 border-t border-strand-systems/20">
+                      {spiralWarmUpQuestions.map((q, qi) => {
+                        const chosen = spiralAnswers[q.id];
+                        const answered = typeof chosen === 'number';
+                        const isRight = chosen === q.correctIndex;
+                        return (
+                          <div
+                            key={q.id}
+                            className="rounded-xl border border-slate-200 bg-white p-3 space-y-2"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="rounded-md bg-strand-systems-tint border border-strand-systems/25 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
+                                Q{qi + 1} · {q.badgeLabel}
+                              </span>
+                              <SpeechButton
+                                text={q.prompt}
+                                label={`Read warm-up question ${qi + 1} aloud`}
+                                size="sm"
+                              />
+                            </div>
+                            <p className="text-xs sm:text-sm font-bold text-ink-primary">
+                              {q.prompt}
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {q.options.map((opt, oi) => {
+                                const isPicked = chosen === oi;
+                                const highlightClass = answered
+                                  ? oi === q.correctIndex
+                                    ? 'border-strand-programming bg-emerald-50 text-emerald-950 font-bold'
+                                    : isPicked
+                                      ? 'border-strand-media bg-strand-media-tint text-strand-media-deep'
+                                      : 'border-slate-200 bg-slate-50 text-slate-500'
+                                  : 'border-slate-200 bg-white text-ink-primary hover:border-strand-systems';
+                                return (
+                                  <button
+                                    key={oi}
+                                    type="button"
+                                    disabled={answered}
+                                    onClick={() =>
+                                      setSpiralAnswers((prev) => ({ ...prev, [q.id]: oi }))
+                                    }
+                                    className={`min-h-[38px] rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors ${highlightClass}`}
+                                  >
+                                    {opt}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {answered && (
+                              <p
+                                className={`text-xs font-semibold rounded-lg px-2.5 py-1.5 ${
+                                  isRight
+                                    ? 'bg-emerald-50 text-emerald-900'
+                                    : 'bg-amber-50 text-amber-950'
+                                }`}
+                              >
+                                {isRight ? 'Spot on! ' : 'Good try — '}
+                                {q.explanation}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {Object.keys(spiralAnswers).length === spiralWarmUpQuestions.length && (
+                        <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-extrabold text-emerald-900">
+                          Warm-Up Complete:{' '}
+                          {
+                            spiralWarmUpQuestions.filter(
+                              (q) => spiralAnswers[q.id] === q.correctIndex
+                            ).length
+                          }
+                          /{spiralWarmUpQuestions.length} spiral checks mastered — your brain is warmed up for today’s lesson!
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -721,7 +969,104 @@ export function SequencedLessonJourney({
         {/* ======================== STEP 2: LEARN & WORKED EXAMPLES ======================== */}
         {currentStep === 2 && (
           <div className="space-y-5">
-            {step2SlidesAndGuideSlot}
+            {isUpperKs2FadeEligible && (
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-strand-systems/30 bg-strand-systems-tint/70 px-4 py-3">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                    Upper KS2 Independent Stretch · Worked-Example Fade
+                  </p>
+                  <p className="text-xs font-semibold text-ink-primary">
+                    {workedExampleFaded
+                      ? 'Challenge Mode active: Try planning your approach from the goal before revealing the worked example.'
+                      : 'Ready for a Greater Depth challenge? Hide the worked example and test your own plan first!'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWorkedExampleFaded((prev) => !prev)}
+                  className={`inline-flex min-h-[38px] items-center justify-center rounded-xl px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                    workedExampleFaded
+                      ? 'bg-strand-systems text-white hover:bg-strand-systems-deep'
+                      : 'border border-strand-systems bg-white text-strand-systems-deep hover:bg-strand-systems-tint'
+                  }`}
+                >
+                  {workedExampleFaded
+                    ? 'Reveal Worked Example & Slides'
+                    : 'Challenge Mode: Try Without Worked Example First'}
+                </button>
+              </div>
+            )}
+
+            {/* Audio-First Bilingual Glossary Micro-Cards (EAL Support inside Step 2) */}
+            {bilingualMicroCards.length > 0 && (
+              <section
+                aria-label="Audio-First Bilingual Key Words"
+                className="no-print rounded-2xl border border-strand-programming/25 bg-white p-3.5 sm:p-4 space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+                    Audio-First Key Words · كلمات الدرس الأساسية
+                  </p>
+                  <span className="text-xs font-semibold text-ink-secondary">
+                    Tap the speaker to hear each Computing term read aloud
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {bilingualMicroCards.map((card) => (
+                    <div
+                      key={card.term}
+                      className="flex items-start justify-between gap-2.5 rounded-xl border border-slate-200 bg-canvas/80 p-3"
+                    >
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-display text-sm font-extrabold text-ink-primary">
+                            {card.term}
+                          </span>
+                          <span
+                            dir="rtl"
+                            lang="ar"
+                            className="rounded-md bg-strand-programming-tint px-2 py-0.5 text-xs font-bold text-strand-programming-deep"
+                          >
+                            {card.arabic}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-ink-secondary">
+                          {card.definition}
+                        </p>
+                      </div>
+                      <SpeechButton
+                        text={`${card.term}. ${card.definition}`}
+                        label={`Read ${card.term} aloud`}
+                        size="sm"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {isUpperKs2FadeEligible && workedExampleFaded ? (
+              <section
+                aria-label="Independent Challenge Prompt"
+                className="rounded-2xl border-2 border-dashed border-strand-systems/40 bg-white p-5 sm:p-6 space-y-3"
+              >
+                <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+                  Independent Problem-Solving Prompt
+                </p>
+                <h3 className="font-display text-lg font-black text-ink-primary">
+                  {lesson.title}
+                </h3>
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  <strong>Your Challenge Goal:</strong> {lesson.learningObjective}
+                </p>
+                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                  Sketch or explain the first two steps you would build in the Practice Lab before peeking at the worked example. When you are ready to compare your solution, click <strong>Reveal Worked Example &amp; Slides</strong> above.
+                </p>
+              </section>
+            ) : (
+              step2SlidesAndGuideSlot
+            )}
+
             <StepNavigationFooter
               stepLabel="Step 2 of 6"
               nextPreview={reasoningBridge.nextPreview}
@@ -738,6 +1083,88 @@ export function SequencedLessonJourney({
         {currentStep === 3 && (
           <div className="space-y-5">
             {step3PracticalLabSlot}
+
+            {/* Proof of Making 2-Tick Micro-Checklist */}
+            <section
+              aria-label="Proof of Making Self-Check"
+              className="no-print rounded-2xl border border-strand-programming/30 bg-white p-4 sm:p-5 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+                    Step 3 Proof of Making
+                  </p>
+                  <h3 className="font-display text-base font-extrabold text-ink-primary">
+                    Quick Practical Check Before Moving On
+                  </h3>
+                </div>
+                <span className="font-mono text-xs font-bold text-ink-secondary tabular-nums">
+                  {(proofBuilt ? 1 : 0) + (proofTested ? 1 : 0)} / 2 checked
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink-primary hover:border-strand-programming transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={proofBuilt}
+                    onChange={(e) =>
+                      dataService.saveProofOfMakingChecks(student.code, lesson.id, {
+                        built: e.target.checked,
+                        tested: proofTested,
+                      })
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-strand-programming shrink-0"
+                  />
+                  <span>I built or tried today’s practical computing task step by step.</span>
+                </label>
+                <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink-primary hover:border-strand-programming transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={proofTested}
+                    onChange={(e) =>
+                      dataService.saveProofOfMakingChecks(student.code, lesson.id, {
+                        built: proofBuilt,
+                        tested: e.target.checked,
+                      })
+                    }
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-strand-programming shrink-0"
+                  />
+                  <span>I tested my work and fixed or noted any tricky bugs.</span>
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-200/80">
+                <span className="text-xs font-bold text-ink-secondary">
+                  Skill I’m proudest of today (optional):
+                </span>
+                {(['Logic & Steps', 'Testing & Debugging', 'Digital Craft'] as const).map(
+                  (habit) => {
+                    const active = selectedSkillPride === habit;
+                    return (
+                      <button
+                        key={habit}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => handleSelectSkillPride(habit)}
+                        className={`min-h-[34px] rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                          active
+                            ? 'border-strand-programming bg-strand-programming text-white'
+                            : 'border-slate-300 bg-white text-slate-700 hover:border-strand-programming hover:text-strand-programming-deep'
+                        }`}
+                      >
+                        {habit}
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+
+              <p className="text-xs text-ink-secondary">
+                Tip: Upload a screenshot or record a 10-second voice explanation in the Work Evidence section above to add proof to your portfolio.
+              </p>
+            </section>
+
             <StepNavigationFooter
               stepLabel="Step 3 of 6"
               nextPreview={reasoningBridge.nextPreview}
@@ -745,6 +1172,11 @@ export function SequencedLessonJourney({
               onBack={() => goToStep(2)}
               nextLabel="Continue to Step 4: Self-Check"
               isTeacherHeld={isTeacherHeld}
+              lockedReason={
+                !proofOfMakingDone
+                  ? 'Tick both Proof of Making checks above before continuing to Step 4'
+                  : undefined
+              }
               onNext={() => goToStep(4, 3)}
             />
           </div>
@@ -769,6 +1201,112 @@ export function SequencedLessonJourney({
         {/* ======================== STEP 5: KNOWLEDGE CHECK & REFLECT ======================== */}
         {currentStep === 5 && (
           <div className="space-y-5">
+            {!hasCompletedQuiz && !masteryGate.needsPowerUpReview && (
+              <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint/85 px-4 py-3 text-xs sm:text-sm font-bold text-ink-primary">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Lock className="h-4 w-4 shrink-0 text-strand-data-deep" />
+                  <span>
+                    Mandatory Knowledge Check: Score {MASTERY_QUIZ_PASS_PCT}% or higher below to unlock Lesson Complete.
+                  </span>
+                </div>
+                {!miniGameUnlocked && (
+                  <button
+                    type="button"
+                    onClick={() => goToStep(4)}
+                    className="rounded-lg border border-strand-data bg-white px-3 py-1.5 text-xs font-extrabold text-strand-data-deep hover:bg-strand-data-tint shrink-0"
+                  >
+                    Rate Goals in Step 4 First
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Quick Power-Up Review (Guided Retry Loop when score < 60%) */}
+            {masteryGate.needsPowerUpReview && (
+              <section
+                aria-label="Quick Power-Up Review"
+                className="no-print rounded-2xl border-2 border-strand-data bg-strand-data-tint/90 p-4 sm:p-5 space-y-3"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-data text-white">
+                      <Lightbulb className="h-5 w-5" />
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+                        Quick Power-Up Review · Score {effectiveQuizPct ?? 0}% (Target {MASTERY_QUIZ_PASS_PCT}%+)
+                      </p>
+                      <h3 className="font-display text-base sm:text-lg font-black text-ink-primary">
+                        Almost there, {firstName}! Let’s review one key idea and try again.
+                      </h3>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => goToStep(2)}
+                    className="studio-btn-secondary min-h-[40px] px-3.5 text-xs whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    Review Worked Example
+                  </button>
+                </div>
+
+                <div className="space-y-2 border-t border-strand-data/25 pt-3 text-xs sm:text-sm text-ink-primary">
+                  <p className="leading-relaxed">
+                    <strong>Key Takeaway:</strong>{' '}
+                    {lesson.homePack?.workedExample.takeaway ?? lesson.quickTip}
+                  </p>
+                  {lessonMissedBugs.length > 0 && (
+                    <div className="space-y-1.5">
+                      <p className="font-mono text-xs font-bold text-strand-data-deep">
+                        Ideas to double-check before retrying:
+                      </p>
+                      <ul className="space-y-1 list-disc pl-5 text-xs sm:text-sm text-ink-secondary">
+                        {lessonMissedBugs.map((bug) => (
+                          <li key={bug.id}>
+                            <span className="font-semibold text-ink-primary">{bug.questionPrompt}</span>{' '}
+                            — {bug.explanation}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  <p className="text-xs font-semibold text-strand-data-deep">
+                    Tap “Replay to Beat Best” inside the quiz below to reach {MASTERY_QUIZ_PASS_PCT}%+ and unlock your celebration summary!
+                  </p>
+                </div>
+
+                {/* Inclusive SEN / Accessibility Fallback after 2 attempts */}
+                {masteryGate.senFallbackEligible && !masteryGate.unlockedByTeacherCheckIn && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-strand-data/25 pt-3">
+                    <p className="text-xs font-semibold text-ink-secondary">
+                      You have tried {quizAttempts} times with great perseverance. Would you like to continue and ask your teacher for a quick check-in?
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        dataService.flagLessonForTeacherCheckIn(
+                          student.code,
+                          lesson.id,
+                          lesson.title
+                        )
+                      }
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems bg-white px-3.5 py-2 text-xs font-extrabold text-strand-systems-deep hover:bg-strand-systems-tint whitespace-nowrap shrink-0"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      Unlock with Teacher Check-In Flag
+                    </button>
+                  </div>
+                )}
+
+                {masteryGate.unlockedByTeacherCheckIn && (
+                  <p className="border-t border-strand-data/25 pt-2.5 text-xs font-bold text-strand-programming-deep">
+                    Teacher Check-In flag sent! You can now open Lesson Complete below, or replay anytime to beat your score.
+                  </p>
+                )}
+              </section>
+            )}
+
             {step5QuizAndReflectSlot}
             <StepNavigationFooter
               stepLabel="Step 5 of 6"
@@ -777,6 +1315,15 @@ export function SequencedLessonJourney({
               onBack={() => goToStep(4)}
               nextLabel="Finish Lesson & See Summary"
               isTeacherHeld={isTeacherHeld}
+              lockedReason={
+                !hasCompletedQuiz
+                  ? masteryGate.needsPowerUpReview
+                    ? `Score ${MASTERY_QUIZ_PASS_PCT}%+ on the Knowledge Check above (tap Replay to Beat Best) to finish`
+                    : miniGameUnlocked
+                      ? 'Complete the mandatory end-of-lesson quiz above to finish this lesson'
+                      : 'Rate all “I can…” goals in Step 4 and complete the quiz to finish'
+                  : undefined
+              }
               completeTone
               onNext={() => goToStep(6, 5)}
             />
@@ -786,7 +1333,7 @@ export function SequencedLessonJourney({
         {/* ======================== STEP 6: LESSON COMPLETE (ENCOURAGEMENT & THANKS) ======================== */}
         {currentStep === 6 && (
           <section className="overflow-hidden rounded-2xl lesson-frame-emerald bg-white shadow-sm">
-            <div className="bg-gradient-to-r from-[#1E3A8A] via-strand-systems to-strand-programming px-6 py-8 text-center text-white space-y-2">
+            <div className="bg-gradient-to-r from-strand-systems-deep via-strand-systems to-strand-programming px-6 py-8 text-center text-white space-y-2">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/25">
                 <CheckCircle2 className="h-9 w-9 text-emerald-200" />
               </div>
@@ -803,7 +1350,7 @@ export function SequencedLessonJourney({
                 <p className="font-sans text-base text-ink-secondary leading-relaxed">
                   {completionMessage.encouragement}
                 </p>
-                <p className="inline-flex items-center gap-2 rounded-xl border border-strand-programming/30 bg-strand-programming-tint px-4 py-2.5 text-sm font-extrabold text-[#065F46]">
+                <p className="inline-flex items-center gap-2 rounded-xl border border-strand-programming/30 bg-strand-programming-tint px-4 py-2.5 text-sm font-extrabold text-strand-programming-deep">
                   <Sparkles className="h-4 w-4 text-strand-programming shrink-0" />
                   <span>{completionMessage.thankYou}</span>
                 </p>
@@ -823,7 +1370,7 @@ export function SequencedLessonJourney({
                   <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Goals Self-Checked
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-[#1E3A8A]">
+                  <p className="mt-1 font-display text-2xl font-black text-strand-systems-deep">
                     {ratedObjectivesCount} / {totalObjectivesCount}
                   </p>
                 </div>
@@ -831,50 +1378,50 @@ export function SequencedLessonJourney({
                   <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Quiz Best Score
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-strand-data">
+                  <p className="mt-1 font-display text-2xl font-black text-strand-data-deep">
                     {typeof quizBestPct === 'number' ? `${quizBestPct}%` : '—'}
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+              <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-center pt-2">
                 {onOpenGames && (
                   <button
                     type="button"
                     onClick={onOpenGames}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-strand-programming px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-strand-programming-deep"
+                    className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-strand-programming px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-strand-programming-deep"
                   >
-                    <Gamepad2 className="h-4 w-4" />
-                    <span>Play Computing Game</span>
+                    <Gamepad2 className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Play Game</span>
                   </button>
                 )}
                 {onOpenWords && (
                   <button
                     type="button"
                     onClick={onOpenWords}
-                    className="studio-btn-secondary min-h-[44px] px-4 text-xs sm:text-sm"
+                    className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3.5 sm:px-4 text-xs sm:text-sm"
                   >
-                    <BookOpen className="h-4 w-4 text-strand-systems" />
-                    <span>Practise Key Words</span>
+                    <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
+                    <span className="truncate">Key Words</span>
                   </button>
                 )}
                 {onOpenGallery && (
                   <button
                     type="button"
                     onClick={onOpenGallery}
-                    className="studio-btn-secondary min-h-[44px] px-4 text-xs sm:text-sm"
+                    className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3.5 sm:px-4 text-xs sm:text-sm"
                   >
-                    <Award className="h-4 w-4 text-strand-data" />
-                    <span>Achievement Gallery</span>
+                    <Award className="h-4 w-4 text-strand-data-deep shrink-0" />
+                    <span className="truncate">Awards</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ink-primary/20 bg-white px-4 text-xs sm:text-sm font-bold text-ink-primary hover:bg-canvas"
+                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-ink-primary/20 bg-white px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-ink-primary hover:bg-canvas"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span>Review Lesson</span>
+                  <ArrowLeft className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Review Lesson</span>
                 </button>
               </div>
             </div>
@@ -893,6 +1440,7 @@ function StepNavigationFooter({
   nextLabel,
   onNext,
   isTeacherHeld = false,
+  lockedReason,
   completeTone = false,
 }: {
   stepLabel: string;
@@ -902,50 +1450,87 @@ function StepNavigationFooter({
   nextLabel: string;
   onNext: () => void;
   isTeacherHeld?: boolean;
+  lockedReason?: string;
   completeTone?: boolean;
 }) {
+  const isBlocked = Boolean(isTeacherHeld || lockedReason);
+  const hasBackAndNext = Boolean(onBack && backLabel && !isBlocked);
+
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-ink-primary/12 bg-white px-4 py-3.5 shadow-2xs no-print">
-      <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
-        {onBack && backLabel && (
+    <div
+      className={`rounded-2xl border border-ink-primary/12 bg-white px-3.5 sm:px-4 py-3.5 shadow-2xs no-print ${
+        hasBackAndNext
+          ? 'grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:justify-between'
+          : 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5'
+      }`}
+    >
+      {onBack && backLabel && (
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="studio-btn-secondary min-h-[44px] px-3.5 text-xs sm:text-sm shrink-0"
+            className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3 sm:px-3.5 text-xs sm:text-sm shrink-0"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>{backLabel}</span>
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <span className="sm:hidden">Back</span>
+            <span className="hidden sm:inline">{backLabel}</span>
           </button>
-        )}
+          <div className="hidden sm:block min-w-0">
+            <span className="block font-mono text-xs font-bold text-ink-secondary">
+              {stepLabel}
+            </span>
+            {nextPreview && !isBlocked && (
+              <span className="block font-sans text-xs font-medium text-ink-secondary truncate">
+                Up next: {nextPreview}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!onBack && (
         <div className="hidden sm:block min-w-0">
           <span className="block font-mono text-xs font-bold text-ink-secondary">
             {stepLabel}
           </span>
-          {nextPreview && !isTeacherHeld && (
+          {nextPreview && !isBlocked && (
             <span className="block font-sans text-xs font-medium text-ink-secondary truncate">
               Up next: {nextPreview}
             </span>
           )}
         </div>
-      </div>
+      )}
 
       {isTeacherHeld ? (
-        <div className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-strand-data/50 bg-strand-data-tint px-4 text-xs font-extrabold text-[#92400E]">
-          <Lock className="h-4 w-4 text-strand-data shrink-0" />
+        <div className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-strand-data/50 bg-strand-data-tint px-4 text-xs font-extrabold text-strand-data-deep">
+          <Lock className="h-4 w-4 text-strand-data-deep shrink-0" />
           <span>Waiting for your teacher to unlock the next step</span>
+        </div>
+      ) : lockedReason ? (
+        <div
+          role="status"
+          className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border-2 border-strand-data/60 bg-strand-data-tint px-4 py-2 text-xs font-extrabold text-strand-data-deep"
+        >
+          <Lock className="h-4 w-4 text-strand-data-deep shrink-0" />
+          <span>{lockedReason}</span>
         </div>
       ) : (
         <button
           type="button"
           onClick={onNext}
-          className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors shrink-0 ${
+          className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-3.5 sm:px-5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors shrink-0 ${
             completeTone
               ? 'bg-strand-programming hover:bg-strand-programming-deep'
-              : 'bg-[#1E3A8A] hover:bg-strand-systems'
+              : 'bg-strand-systems-deep hover:bg-strand-systems'
           }`}
         >
-          <span>{nextLabel}</span>
-          {completeTone ? <CheckCircle2 className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
+          <span className="sm:hidden truncate">{completeTone ? 'Finish' : 'Next Step'}</span>
+          <span className="hidden sm:inline">{nextLabel}</span>
+          {completeTone ? (
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+          ) : (
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          )}
         </button>
       )}
     </div>

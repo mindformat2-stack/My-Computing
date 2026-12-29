@@ -11,7 +11,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type {
   AbilityTier,
   Lesson,
@@ -102,7 +102,8 @@ export function GameHubView({
   onLaunchGame,
   onGoToLessonStep,
 }: GameHubViewProps) {
-  const db = useAfLDatabase();
+  const teacherControls = useAfLSelector((d) => d.settings.schedule.teacherControls);
+  const weeklyBossQuest = useAfLSelector((d) => d.settings.schedule.weeklyBossQuest);
   const [localActiveGame, setLocalActiveGame] = useState<ActiveGameId>(null);
   const [previewBypass, setPreviewBypass] = useState(false);
   const [questToast, setQuestToast] = useState<string | null>(null);
@@ -117,8 +118,11 @@ export function GameHubView({
   };
 
   const controls = useMemo(
-    () => dataService.getEffectiveControlsForClass(student.className),
-    [db.settings.schedule.teacherControls, student.className]
+    () => {
+      void teacherControls;
+      return dataService.getEffectiveControlsForClass(student.className);
+    },
+    [teacherControls, student.className]
   );
 
   const questions = useMemo(
@@ -192,8 +196,8 @@ export function GameHubView({
       {
         id: 'phish-guard',
         title: 'Phish or Safe?',
-        subtitle: 'Radar Intercept · ← / → Keys',
-        tagline: 'Spot tricks fast before incoming messages reach the school server!',
+        subtitle: '36 Unique Cases · ← / → Keys',
+        tagline: 'Spot tricks fast from a shuffled 36-scenario E-Safety bank before messages hit the server!',
         accent: 'red',
         houseCard: 'house-card-red',
         btnClass: 'aaa-btn-red',
@@ -227,9 +231,9 @@ export function GameHubView({
       },
       {
         id: 'pixel-racer',
-        title: 'Pixel Forge Racer',
-        subtitle: 'Live IF/ELSE & Coordinates · D-Pad',
-        tagline: 'Drive the Logic Bot to grab tiles matching the live IF rule and dodge Glitch Drones!',
+        title: 'Pixel Forge Racer 3D',
+        subtitle: 'HD 3D Realistic Arena · IF/ELSE',
+        tagline: 'Drive your 3D Cyber Rover to grab glowing data cubes matching the live IF rule and dodge Glitch Drones!',
         accent: 'green',
         houseCard: 'house-card-green',
         btnClass: 'aaa-btn-green',
@@ -322,7 +326,7 @@ export function GameHubView({
         <section className="house-card-blue bg-white p-5 sm:p-6 space-y-5">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems-tint px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
+              <div className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems-tint px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep">
                 <Lock className="h-3.5 w-3.5" />
                 <span>Lesson First</span>
               </div>
@@ -373,8 +377,8 @@ export function GameHubView({
                       <span
                         className={`rounded-lg px-2 py-0.5 text-xs font-extrabold ${
                           s.done
-                            ? 'bg-strand-programming/12 text-[#065F46]'
-                            : 'bg-[#FEF3C7] text-[#92400E]'
+                            ? 'bg-strand-programming/12 text-strand-programming-deep'
+                            : 'bg-strand-data-tint text-strand-data-deep'
                         }`}
                       >
                         {s.done ? 'Done' : 'To Do'}
@@ -390,7 +394,7 @@ export function GameHubView({
                     <button
                       type="button"
                       onClick={() => onGoToLessonStep(s.id)}
-                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E3A8A]"
+                      className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
                     >
                       <span>{s.cta}</span>
                       <ArrowRight className="h-3.5 w-3.5" />
@@ -435,8 +439,8 @@ export function GameHubView({
     );
   }
 
-  const rawWeeklyQuest = db.settings.schedule.weeklyBossQuest?.active
-    ? db.settings.schedule.weeklyBossQuest
+  const rawWeeklyQuest = weeklyBossQuest?.active
+    ? weeklyBossQuest
     : null;
   const weeklyQuest =
     rawWeeklyQuest && relevantGameIds.includes(rawWeeklyQuest.gameId as GameHubCardId)
@@ -540,19 +544,17 @@ export function GameHubView({
             </div>
 
             <GameTelemetryBar
-              tone="dark"
-              className="border border-white/10"
               items={[
                 {
-                  label: `Score · Lv ${rankLevel}`,
-                  value: mainTotalScore,
-                  accent: 'blue',
-                  icon: <Star className="h-3.5 w-3.5 text-amber-300 fill-amber-300" />,
+                  label: 'Total',
+                  value: `${mainTotalScore} · Lv ${rankLevel}`,
+                  tone: 'blue',
+                  icon: <Star className="h-3.5 w-3.5 text-sky-300 fill-sky-300" />,
                 },
                 {
-                  label: 'Games Best',
+                  label: 'Best',
                   value: totalGameHighScores,
-                  accent: 'emerald',
+                  tone: 'emerald',
                   icon: <Trophy className="h-3.5 w-3.5 text-emerald-300" />,
                 },
               ]}
@@ -567,7 +569,7 @@ export function GameHubView({
             </p>
 
             {controls.allowAbilityTierSwitch && controls.lockedAbilityTier === 'auto' ? (
-              <div className="studio-btn-row">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(['foundation', 'core', 'stretch'] as const).map((tier) => {
                   const meta = ABILITY_TIER_META[tier];
                   const active = preferredTier === tier;
@@ -576,14 +578,14 @@ export function GameHubView({
                       key={tier}
                       type="button"
                       onClick={() => dataService.setPupilAbilityTier(student.code, tier)}
-                      className={`inline-flex min-h-[36px] items-center justify-center rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                      className={`studio-btn-sm rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                         active
                           ? tier === 'foundation'
                             ? 'border-emerald-300 bg-strand-programming text-white'
                             : tier === 'stretch'
-                              ? 'border-amber-300 bg-strand-data text-slate-950'
+                              ? 'border-amber-300 bg-strand-data text-white'
                               : 'border-blue-300 bg-strand-systems text-white'
-                          : 'border-white/25 bg-white/10 text-slate-100 hover:bg-white/20'
+                          : 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/20'
                       }`}
                     >
                       {meta.shortLabel}
@@ -592,7 +594,7 @@ export function GameHubView({
                 })}
               </div>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-200 pointer-events-none select-none">
+              <span className="pointer-events-none select-none inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-200">
                 <Lock className="h-3.5 w-3.5" />
                 {ABILITY_TIER_META[preferredTier].label}
               </span>
@@ -603,7 +605,7 @@ export function GameHubView({
 
       {/* Clean 6-Game Arcade Grid — All 6 Always Visible, Unlocking One by One */}
       {progressiveLockEnabled && !isTeacherPreview && (
-        <div className="liquid-glass rounded-2xl border border-strand-systems/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="liquid-glass rounded-2xl border border-strand-systems/25 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="space-y-0.5 min-w-0">
             <p className="font-display font-extrabold text-ink-primary">
               Unlock Games One by One as You Practise!
@@ -612,17 +614,14 @@ export function GameHubView({
               Your first <strong>2 games</strong> are ready to play now. Answer lesson quiz questions and complete lessons to unlock games <strong>3, 4, 5, and 6</strong>!
             </p>
           </div>
-          <GameTelemetryBar
-            tone="light"
-            compact
-            items={[
-              {
-                label: 'Practice Score',
-                value: `${practicePoints} pts`,
-                accent: 'blue',
-              },
-            ]}
-          />
+          <dl className="pointer-events-none select-none flex items-center gap-2 shrink-0">
+            <dt className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
+              Practice
+            </dt>
+            <dd className="font-mono text-sm font-black text-strand-systems tabular-nums">
+              {practicePoints} pts
+            </dd>
+          </dl>
         </div>
       )}
 
@@ -660,7 +659,7 @@ export function GameHubView({
                     }`}
                   />
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                  <div className="pointer-events-none select-none absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
                     <span
                       className={`rounded-lg border px-2 py-0.5 text-xs font-extrabold backdrop-blur-sm ${
                         isNextToUnlock
@@ -678,16 +677,19 @@ export function GameHubView({
                             ? `Active · ${g.skillBadge}`
                             : g.skillBadge}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-white/25 bg-slate-950/75 px-2 py-0.5 font-mono text-xs font-extrabold text-white backdrop-blur-sm tabular-nums">
+                    <dl className="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/75 px-2 py-0.5 font-mono text-xs font-extrabold text-white backdrop-blur-sm tabular-nums">
                       {isLockedByPractice ? (
-                        <Lock className="h-3 w-3 text-amber-300" />
+                        <Lock className="h-3 w-3 text-amber-300" aria-hidden="true" />
                       ) : (
                         <>
-                          <Trophy className="h-3 w-3 text-amber-300" />
-                          {g.bestScore}
+                          <dt className="sr-only">Best</dt>
+                          <dd className="inline-flex items-center gap-1">
+                            <Trophy className="h-3 w-3 text-amber-300" aria-hidden="true" />
+                            {g.bestScore}
+                          </dd>
                         </>
                       )}
-                    </span>
+                    </dl>
                   </div>
                   <div className="absolute bottom-3 left-3.5 right-3.5 text-white">
                     <h3 className="font-display text-base font-extrabold leading-tight">{g.title}</h3>
@@ -699,7 +701,7 @@ export function GameHubView({
 
                 {isLockedByPractice ? (
                   <div className="p-3.5 space-y-2 border-t border-slate-200/60">
-                    <div className="flex items-center justify-between text-xs font-bold text-[#1E3A8A]">
+                    <div className="flex items-center justify-between text-xs font-bold text-strand-systems-deep">
                       <span>Practise more to unlock</span>
                       <span className="font-mono tabular-nums">
                         {practicePoints}/{threshold} pts
@@ -718,7 +720,7 @@ export function GameHubView({
                       <button
                         type="button"
                         onClick={() => onGoToLessonStep('checkin')}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-strand-systems/30 bg-white/80 px-2.5 py-1 text-xs font-extrabold text-strand-systems hover:bg-white"
+                        className="studio-btn-sm inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white/80 px-2.5 text-xs font-extrabold text-strand-systems hover:bg-white"
                       >
                         Practise More →
                       </button>
@@ -730,7 +732,7 @@ export function GameHubView({
                     <button
                       type="button"
                       onClick={() => openGame(g.id)}
-                      className={`aaa-bevel-btn ${g.btnClass} min-h-[38px] px-4 py-1.5 text-xs shrink-0 whitespace-nowrap`}
+                      className={`aaa-bevel-btn ${g.btnClass} studio-btn-sm px-4 text-xs shrink-0 whitespace-nowrap`}
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       <span>Play</span>

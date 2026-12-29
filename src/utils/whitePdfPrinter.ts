@@ -422,7 +422,7 @@ class WhitePaperPdfWriter {
         fontSizePt: fontSize,
         lineHeightMm: lineH + 0.5,
         bold: true,
-        colorCss: level <= 2 ? '#1e1b4b' : '#0f172a',
+        colorCss: level <= 2 ? '#1E3A8A' : '#111827',
         align: 'auto',
       });
       if (rendered) {
@@ -543,7 +543,7 @@ class WhitePaperPdfWriter {
     const padX = 3.5;
     const padY = 3;
     const palette = {
-      indigo: { bg: [238, 242, 255], border: [165, 180, 252], fg: [30, 27, 75], fgCss: '#1e1b4b' },
+      indigo: { bg: [238, 243, 255], border: [191, 219, 254], fg: [30, 58, 138], fgCss: '#1E3A8A' },
       emerald: { bg: [236, 253, 245], border: [110, 231, 183], fg: [6, 78, 59], fgCss: '#064e3b' },
       amber: { bg: [255, 251, 235], border: [252, 211, 77], fg: [120, 53, 15], fgCss: '#78350f' },
       slate: { bg: [248, 250, 252], border: [203, 213, 225], fg: [15, 23, 42], fgCss: '#0f172a' },
@@ -722,7 +722,7 @@ class WhitePaperPdfWriter {
 
     const headerRow = rowsData[0]?.isHeader ? rowsData[0] : null;
 
-    const drawSingleRow = (row: { isHeader: boolean; cells: string[] }, rowIdx: number) => {
+    const drawSingleRow = (row: { isHeader: boolean; cells: string[] }, bodyRowIndex: number) => {
       const fontSize = row.isHeader ? 8.3 : 8.2;
       this.doc.setFont('helvetica', row.isHeader ? 'bold' : 'normal');
       this.doc.setFontSize(fontSize);
@@ -753,7 +753,7 @@ class WhitePaperPdfWriter {
       if (this.y + rowH > usableBottom && this.y > this.marginTop + 4) {
         this.addPage();
         if (headerRow && !row.isHeader) {
-          drawSingleRow(headerRow, 0);
+          drawSingleRow(headerRow, -1);
         }
         this.doc.setFont('helvetica', row.isHeader ? 'bold' : 'normal');
         this.doc.setFontSize(fontSize);
@@ -762,13 +762,14 @@ class WhitePaperPdfWriter {
       for (let i = 0; i < maxCols; i++) {
         const x = this.marginX + i * colW;
         if (row.isHeader) {
-          this.doc.setFillColor(30, 58, 138);
+          this.doc.setFillColor(30, 58, 138); // Royal Navy #1E3A8A
           this.doc.setDrawColor(30, 58, 138);
-        } else if (rowIdx % 2 === 1) {
-          this.doc.setFillColor(248, 250, 252);
-          this.doc.setDrawColor(203, 213, 225);
         } else {
-          this.doc.setFillColor(255, 255, 255);
+          if (bodyRowIndex % 2 === 1) {
+            this.doc.setFillColor(248, 250, 252); // Zebra #F8FAFC
+          } else {
+            this.doc.setFillColor(255, 255, 255);
+          }
           this.doc.setDrawColor(203, 213, 225);
         }
         this.doc.setLineWidth(0.25);
@@ -797,9 +798,10 @@ class WhitePaperPdfWriter {
       this.y += rowH;
     };
 
-    rowsData.forEach((row, rowIdx) => {
-      drawSingleRow(row, rowIdx);
-    });
+    let bodyIdx = 0;
+    for (const row of rowsData) {
+      drawSingleRow(row, row.isHeader ? -1 : bodyIdx++);
+    }
     this.y += 3;
   }
 

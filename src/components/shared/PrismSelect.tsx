@@ -33,28 +33,28 @@ const ACCENT_STYLES: Record<
   cobalt: {
     ring: 'focus-visible:ring-strand-systems/30 focus-visible:border-strand-systems',
     dot: 'bg-strand-systems shadow-[0_0_8px_rgba(37,84,212,0.55)]',
-    activeRow: 'bg-strand-systems/10 border-strand-systems/30 text-[#1E3A8A]',
+    activeRow: 'bg-strand-systems/10 border-strand-systems/30 text-strand-systems-deep',
     check: 'text-strand-systems',
     border: 'border-strand-systems/30',
   },
   emerald: {
     ring: 'focus-visible:ring-strand-programming/30 focus-visible:border-strand-programming',
     dot: 'bg-strand-programming shadow-[0_0_8px_rgba(15,139,109,0.55)]',
-    activeRow: 'bg-strand-programming/10 border-strand-programming/30 text-[#065F46]',
+    activeRow: 'bg-strand-programming/10 border-strand-programming/30 text-strand-programming-deep',
     check: 'text-strand-programming',
     border: 'border-strand-programming/30',
   },
   marigold: {
     ring: 'focus-visible:ring-strand-data/30 focus-visible:border-strand-data',
     dot: 'bg-strand-data shadow-[0_0_8px_rgba(217,138,22,0.55)]',
-    activeRow: 'bg-strand-data/12 border-strand-data/35 text-[#92400E]',
-    check: 'text-strand-data',
+    activeRow: 'bg-strand-data/12 border-strand-data/35 text-strand-data-deep',
+    check: 'text-strand-data-deep',
     border: 'border-strand-data/35',
   },
   vermilion: {
     ring: 'focus-visible:ring-strand-media/30 focus-visible:border-strand-media',
     dot: 'bg-strand-media shadow-[0_0_8px_rgba(224,78,50,0.55)]',
-    activeRow: 'bg-strand-media/10 border-strand-media/30 text-[#991B1B]',
+    activeRow: 'bg-strand-media/10 border-strand-media/30 text-strand-media-deep',
     check: 'text-strand-media',
     border: 'border-strand-media/30',
   },
@@ -459,7 +459,7 @@ export function PrismSelect({
                 ? accentStyle.activeRow
                 : isHighlighted && !touchMode
                   ? 'border-slate-200/80 bg-white/80 text-ink-primary'
-                  : 'border-transparent bg-transparent text-[#1F2937] hover:bg-white/65'
+                  : 'border-transparent bg-transparent text-slate-800 hover:bg-white/65'
             } disabled:opacity-45 disabled:cursor-not-allowed`}
           >
             <span className="flex items-center gap-2 min-w-0">
@@ -560,7 +560,7 @@ export function PrismSelect({
                           }}
                           placeholder="Search options…"
                           aria-label="Filter dropdown options"
-                          className="w-full rounded-xl border border-slate-200/80 bg-white/75 py-1.5 pl-8 pr-7 text-xs font-semibold text-ink-primary placeholder:text-[#64748B] focus:outline-none focus:border-strand-systems"
+                          className="w-full rounded-xl border border-slate-200/80 bg-white/75 py-1.5 pl-8 pr-7 text-xs font-semibold text-ink-primary placeholder:text-slate-500 focus:outline-none focus:border-strand-systems"
                         />
                         {query && (
                           <button
@@ -655,7 +655,7 @@ export function PrismSelect({
                             }}
                             placeholder="Search list…"
                             aria-label="Search options"
-                            className="w-full rounded-xl border border-slate-200/80 bg-white/80 py-2 pl-9 pr-8 text-sm font-semibold text-ink-primary placeholder:text-[#64748B] focus:outline-none focus:border-strand-systems"
+                            className="w-full rounded-xl border border-slate-200/80 bg-white/80 py-2 pl-9 pr-8 text-sm font-semibold text-ink-primary placeholder:text-slate-500 focus:outline-none focus:border-strand-systems"
                           />
                           {query && (
                             <button

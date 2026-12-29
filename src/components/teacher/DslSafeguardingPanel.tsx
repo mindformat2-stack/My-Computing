@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Printer, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import { printStructuredDocument, type PrintBlock } from '../../utils/printDocument';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 
@@ -11,8 +11,7 @@ import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
  * Owlbert AI prompts, and submissions, with 1-click printable timestamped audit export.
  */
 export function DslSafeguardingPanel() {
-  const db = useAfLDatabase();
-  const alerts = db.settings.schedule.safeguardingAlerts ?? [];
+  const alerts = useAfLSelector((db) => db.settings.schedule.safeguardingAlerts ?? []);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
 
   const urgentCount = alerts.filter(
@@ -46,7 +45,7 @@ export function DslSafeguardingPanel() {
     <section className="rounded-2xl border-2 border-red-200 bg-white p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFE1DA] text-strand-media-deep">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-strand-media-tint text-strand-media-deep">
             <ShieldAlert className="h-4 w-4" />
           </span>
           <div>
@@ -140,7 +139,7 @@ export function DslSafeguardingPanel() {
                   </p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={noteDrafts[alert.id] ?? ''}
                       onChange={(e) =>

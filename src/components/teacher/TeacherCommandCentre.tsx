@@ -14,6 +14,7 @@ import {
   PanelLeftOpen,
   Search,
   Settings,
+  ShieldAlert,
   Sparkles,
   Timer,
   Users,
@@ -30,7 +31,13 @@ import {
   useUnreadTeacherInboxCount,
   useUnreadTeacherNoticesCount,
 } from '../../services/domain';
-import { isAdminRole, type StaffAccount, type Student, type TeacherRole } from '../../types/afl';
+import {
+  isAdminRole,
+  type SafeguardingAlert,
+  type StaffAccount,
+  type Student,
+  type TeacherRole,
+} from '../../types/afl';
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { AudioControlPill } from '../shared/AudioControlPill';
@@ -39,6 +46,7 @@ import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
+import { announceToScreenReader } from '../shared/ScreenReaderAnnouncer';
 import {
   EducatorAttribution,
   SCHOOL_INFO,
@@ -63,6 +71,7 @@ import {
 } from './TeacherInboxAndNotifications';
 import type { PlanningJumpTarget } from './TeacherPlanningTab';
 import { TeacherSettingsModal } from './TeacherSettingsModal';
+import { TeacherShortcutsModal } from './TeacherShortcutsModal';
 import { TeacherTodayDashboard } from './TeacherTodayDashboard';
 
 const BrandStudioModal = lazy(() =>
@@ -182,69 +191,69 @@ interface TeacherCommandCentreProps {
 
 const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: string }> = {
   today: {
-    group: 'Today',
+    group: 'Teach Today',
     title: 'Today',
     subtitle: 'Current lesson, live room controls, help queue, and class pulse',
   },
   timetable: {
-    group: 'Today',
+    group: 'Teach Today',
     title: 'Timetable',
     subtitle: 'Weekly Sun–Thu schedule, Normal & Ramadan bell timings',
   },
-  planning: {
-    group: 'Teaching',
-    title: 'Lesson Plans',
-    subtitle: 'Manage terms, weeks, and differentiated KS2 Computing lesson plans',
-  },
-  curriculum: {
-    group: 'Teaching',
-    title: 'Curriculum',
-    subtitle: 'Years 3–6 units, objectives, progression, and vocabulary',
-  },
-  resources: {
-    group: 'Teaching',
-    title: 'Resources & Files',
-    subtitle: 'Lesson slides, answer keys, extra links, and uploaded files',
-  },
-  exams: {
-    group: 'Teaching',
-    title: 'Exams',
-    subtitle: 'Practical and written exams with mark schemes saved to Google Drive',
-  },
   heatmap: {
-    group: 'Live Class',
+    group: 'Teach Today',
     title: 'Live Progress',
     subtitle: 'Class confidence, help hands, and submitted work marking queue',
   },
   virtual: {
-    group: 'Live Class',
+    group: 'Teach Today',
     title: 'Online Class',
     subtitle: 'Teach live online and push tasks or simulators to students',
   },
   lab: {
-    group: 'Live Class',
+    group: 'Teach Today',
     title: 'Computer Lab',
     subtitle: '25-PC lab layout, fault log, and quick classroom tools',
   },
+  planning: {
+    group: 'Curriculum & Planning',
+    title: 'Lesson Plans',
+    subtitle: 'Manage terms, weeks, and differentiated KS2 Computing lesson plans',
+  },
+  curriculum: {
+    group: 'Curriculum & Planning',
+    title: 'Curriculum',
+    subtitle: 'Years 3–6 units, objectives, progression, and vocabulary',
+  },
+  resources: {
+    group: 'Curriculum & Planning',
+    title: 'Resources & Files',
+    subtitle: 'Lesson slides, answer keys, extra links, and uploaded files',
+  },
+  exams: {
+    group: 'Assessment & Evidence',
+    title: 'Assessments',
+    subtitle: '25-mark practical lab rubrics & optional non-weighted formative revision papers',
+  },
   students: {
-    group: 'Students',
+    group: 'Assessment & Evidence',
     title: 'Students',
     subtitle: 'Class lists, login QR cards, seating, behaviour, stars, and logs',
   },
   awards: {
-    group: 'Students',
+    group: 'Assessment & Evidence',
     title: 'Awards & Certificates',
     subtitle: 'Create and print official House Style certificates',
   },
   'kpis-action': {
-    group: 'Reports',
+    group: 'Leadership & Admin',
     title: 'KPIs & Action Plan',
     subtitle: 'Ofsted & BSO aligned KPIs and Subject Leader Action Plan',
   },
   slt: {
-    group: 'Reports',
+    group: 'Leadership & Admin',
     title: 'School Reports',
-    subtitle: 'Whole-school attainment summaries, SIMS exports, and SLT reports',
+    subtitle: 'Whole-school attainment summaries, value-added progress, and SLT reports',
   },
   staff: {
     group: 'Settings',
@@ -252,7 +261,7 @@ const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: str
     subtitle: 'Create teacher logins, assign classes, manage Quick Lab PINs, and calendar overrides',
   },
   controls: {
-    group: 'Settings',
+    group: 'Leadership & Admin',
     title: 'Control Panel',
     subtitle: 'Website controls, Google Drive backups, and safety settings',
   },
@@ -330,6 +339,10 @@ export function TeacherCommandCentre({
   const [quickActionToast, setQuickActionToast] = useState<string | null>(null);
   const [quickSyncBusy, setQuickSyncBusy] = useState(false);
   const [quickBackupBusy, setQuickBackupBusy] = useState(false);
+  const [heatmapJumpClass, setHeatmapJumpClass] = useState<{
+    className: string;
+    nonce: number;
+  } | null>(null);
 
   // Enable admin/enterprise Firestore subcollection listeners lazily once staff dashboard mounts,
   // hydrate the shared school workspace ID for colleagues, and keep server PIN hashes warm.
@@ -363,22 +376,96 @@ export function TeacherCommandCentre({
     };
   }, []);
 
-  const flashQuickToast = useCallback((msg: string) => {
+  const flashQuickToast = useCallback((msg: string, urgent = false) => {
     setQuickActionToast(msg);
+    announceToScreenReader(msg, urgent ? 'assertive' : 'polite');
     window.setTimeout(() => setQuickActionToast(null), 3800);
   }, []);
 
   const handleLiveSilentHand = useCallback(
     (alert: { studentName: string; className: string }) => {
       flashQuickToast(
-        `Silent Hand Raised: ${alert.studentName}${alert.className ? ` (${alert.className})` : ''} needs help!`
+        `Silent Hand Raised: ${alert.studentName}${alert.className ? ` (${alert.className})` : ''} needs help!`,
+        true
       );
     },
     [flashQuickToast]
   );
 
+  const handleLivePupilConcern = useCallback(
+    (concern: SafeguardingAlert) => {
+      dataService.ingestServerSafeguardingAlerts([concern]);
+      flashQuickToast(
+        `Student Concern received from ${concern.studentName} (${concern.className}) — open DSL Log to review.`,
+        true
+      );
+    },
+    [flashQuickToast]
+  );
+
+  const handleLivePupilMessage = useCallback(
+    (msg: import('../../services/apiClient').ServerDirectMessageRecord) => {
+      dataService.ingestServerDirectMessages([msg], { raiseTeacherNotif: true });
+      if (msg.sender === 'student') {
+        flashQuickToast(
+          `New message from ${msg.studentName} (${msg.className}) — open Messages to reply.`
+        );
+      }
+    },
+    [flashQuickToast]
+  );
+
+  const handleLivePupilProgress = useCallback(
+    (progress: import('../../services/apiClient').ServerPupilProgressRecord) => {
+      dataService.ingestServerPupilProgress([progress]);
+    },
+    []
+  );
+
+  // Hydrate server-stored student concerns, 1-to-1 messages, and live lesson progress
+  // on mount, on tab focus, and periodically so cross-device updates always arrive.
+  useEffect(() => {
+    let active = true;
+    const syncCrossDevicePupilFeeds = () => {
+      void apiClient
+        .getTeacherConcerns()
+        .then((res) => {
+          if (!active || !res.ok || !res.data?.concerns?.length) return;
+          dataService.ingestServerSafeguardingAlerts(res.data.concerns);
+        })
+        .catch(() => {});
+
+      void apiClient
+        .getTeacherMessagesFromServer()
+        .then((res) => {
+          if (!active || !res.ok || !res.data?.messages?.length) return;
+          dataService.ingestServerDirectMessages(res.data.messages, { raiseTeacherNotif: true });
+        })
+        .catch(() => {});
+
+      void apiClient
+        .getTeacherPupilProgress()
+        .then((res) => {
+          if (!active || !res.ok || !res.data?.records?.length) return;
+          dataService.ingestServerPupilProgress(res.data.records);
+        })
+        .catch(() => {});
+    };
+    syncCrossDevicePupilFeeds();
+    const intervalId = window.setInterval(syncCrossDevicePupilFeeds, 45_000);
+    window.addEventListener('focus', syncCrossDevicePupilFeeds);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncCrossDevicePupilFeeds);
+    };
+  }, []);
+
   useTeacherClassroomLiveAlerts(true, {
     onSilentHand: handleLiveSilentHand,
+    onPupilConcern: handleLivePupilConcern,
+    onPupilMessage: handleLivePupilMessage,
+    onPupilProgress: handleLivePupilProgress,
   });
 
   const setActiveTab = useCallback(
@@ -478,6 +565,7 @@ export function TeacherCommandCentre({
       : 10;
 
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showAgentDrawer, setShowAgentDrawer] = useState(false);
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
 
@@ -518,6 +606,7 @@ export function TeacherCommandCentre({
     setShowNotificationsModal(false);
     setShowBrandStudio(false);
     setShowCommandPalette(false);
+    setShowShortcutsModal(false);
     setShowAgentDrawer(false);
     setPupilProfileTarget(null);
   }, []);
@@ -530,6 +619,16 @@ export function TeacherCommandCentre({
     [closeAllModals]
   );
 
+  const handleGoHome = useCallback(() => {
+    closeAllModals();
+    setMobileNavOpen(false);
+    if (projectorMode) setProjectorMode(false);
+    setActiveTab(getDefaultTabForRole(role));
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [closeAllModals, projectorMode, role, setActiveTab]);
+
   const anyModalOpen =
     mobileNavOpen ||
     mobileRailOpen ||
@@ -541,6 +640,7 @@ export function TeacherCommandCentre({
     showNotificationsModal ||
     showBrandStudio ||
     showCommandPalette ||
+    showShortcutsModal ||
     showAgentDrawer ||
     Boolean(pupilProfileTarget);
 
@@ -551,6 +651,16 @@ export function TeacherCommandCentre({
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setShowCommandPalette((prev) => !prev);
+        return;
+      }
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase() ?? '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        setShowShortcutsModal((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onShortcut);
@@ -597,51 +707,55 @@ export function TeacherCommandCentre({
   const assignedClasses = staffAccount?.assignedClasses ?? [];
 
   const combinedUnreadInbox = unreadStudentMessagesCount + unreadTeacherNotifsCount;
+  const unreviewedSafeguardingConcerns = useMemo(
+    () => (db.settings.schedule.safeguardingAlerts ?? []).filter((a) => !a.reviewedByDslAt),
+    [db.settings.schedule.safeguardingAlerts]
+  );
+  const openSafeguardingQueue = useCallback(() => {
+    closeAllModals();
+    if (allowedTabsForRole.has('controls')) {
+      setControlsSection('safety');
+      setActiveTab('controls');
+    } else {
+      setShowNotificationsModal(true);
+    }
+  }, [allowedTabsForRole, closeAllModals, setActiveTab]);
 
   const workspaces = useMemo(
     () =>
       [
         {
-          id: 'ws-today',
-          label: 'Today',
+          id: 'ws-teach-today',
+          label: 'Teach Today',
           icon: Home,
           tabs: [
             { id: 'today' as const, label: 'Today' },
             { id: 'timetable' as const, label: 'Timetable' },
+            { id: 'heatmap' as const, label: 'Live Progress' },
+            { id: 'virtual' as const, label: 'Online Class' },
+            { id: 'lab' as const, label: 'Computer Lab' },
           ],
-          badge: totalSilentHands,
-          badgeTone: 'bg-strand-media text-white',
+          badge: totalSilentHands + (virtualClassroomLive ? 1 : 0),
+          badgeTone: totalSilentHands > 0 ? 'bg-strand-media text-white' : 'bg-emerald-600 text-white',
         },
         {
-          id: 'ws-teaching',
-          label: 'Teaching',
+          id: 'ws-curriculum-planning',
+          label: 'Curriculum & Planning',
           icon: CalendarDays,
           tabs: [
             { id: 'planning' as const, label: 'Lesson Plans' },
             { id: 'curriculum' as const, label: 'Curriculum' },
             { id: 'resources' as const, label: 'Resources & Files' },
-            { id: 'exams' as const, label: 'Exams' },
           ],
           badge: 0,
           badgeTone: '',
         },
         {
-          id: 'ws-live',
-          label: 'Live Class',
-          icon: LayoutGrid,
-          tabs: [
-            { id: 'heatmap' as const, label: 'Live Progress' },
-            { id: 'virtual' as const, label: 'Online Class' },
-            { id: 'lab' as const, label: 'Computer Lab' },
-          ],
-          badge: virtualClassroomLive ? 1 : 0,
-          badgeTone: 'bg-emerald-600 text-white',
-        },
-        {
-          id: 'ws-students',
-          label: 'Students',
+          id: 'ws-assessment-evidence',
+          label: 'Assessment & Evidence',
           icon: Users,
           tabs: [
+            { id: 'exams' as const, label: 'Assessments' },
             { id: 'students' as const, label: 'Students Hub' },
             { id: 'awards' as const, label: 'Awards & Certs' },
           ],
@@ -649,8 +763,8 @@ export function TeacherCommandCentre({
           badgeTone: '',
         },
         {
-          id: 'ws-reports',
-          label: 'Reports',
+          id: 'ws-leadership-admin',
+          label: 'Leadership & Admin',
           icon: BarChart3,
           tabs: [
             { id: 'kpis-action' as const, label: 'KPIs & Action Plan' },
@@ -706,11 +820,20 @@ export function TeacherCommandCentre({
       {/* Brand Header */}
       <div className={`shrink-0 border-b border-slate-200 ${compact ? 'px-2 py-2.5' : 'px-3.5 py-2.5'}`}>
         <div className={`flex items-center gap-2 ${compact ? 'justify-center' : 'justify-between'}`}>
-          {!compact && <SchoolBrandMark compact showTagline={false} subtitle="" />}
+          {!compact && (
+            <SchoolBrandMark
+              compact
+              showTagline={false}
+              subtitle=""
+              href="#/teacher"
+              onClick={handleGoHome}
+              ariaLabel="MyComputing — Go to Teacher Home"
+            />
+          )}
           <button
             type="button"
             onClick={toggleSidebarCollapsed}
-            className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-ink-primary"
+            className="hidden lg:inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-ink-primary"
             title={compact ? 'Expand menu' : 'Collapse menu'}
             aria-label={compact ? 'Expand menu' : 'Collapse menu'}
           >
@@ -734,7 +857,7 @@ export function TeacherCommandCentre({
         )}
       </div>
 
-      {/* 6 Calm, Clear Workspaces (Grouped under Classroom / Management in Modern mode) */}
+      {/* 4 Clear Workflow Pillars (Teach Today, Curriculum & Planning, Assessment & Evidence, Leadership & Admin) */}
       <nav
         aria-label="Teacher Hub navigation"
         className={`min-h-0 flex-1 overflow-y-auto ${compact ? 'px-1.5 py-3 space-y-2' : 'px-3 py-3 space-y-1.5'}`}
@@ -743,11 +866,11 @@ export function TeacherCommandCentre({
           ? [
               {
                 heading: 'Classroom',
-                ids: ['ws-today', 'ws-live', 'ws-teaching'],
+                ids: ['ws-teach-today', 'ws-curriculum-planning'],
               },
               {
-                heading: 'Management',
-                ids: ['ws-students', 'ws-reports', 'ws-settings'],
+                heading: 'Leadership',
+                ids: ['ws-assessment-evidence', 'ws-leadership-admin'],
               },
             ]
           : [{ heading: '', ids: workspaces.map((w) => w.id) }]
@@ -772,6 +895,7 @@ export function TeacherCommandCentre({
                     type="button"
                     title={ws.label}
                     aria-label={ws.label}
+                    aria-current={active ? 'page' : undefined}
                     onClick={() => {
                       setActiveTab(ws.tabs[0].id);
                       setMobileNavOpen(false);
@@ -816,7 +940,7 @@ export function TeacherCommandCentre({
             title={isModern ? 'Switch to Classic Daylight design' : 'Switch to New 2026 Bento Glass design'}
             className={`flex w-full min-h-[36px] items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
               isModern
-                ? 'border-strand-systems/25 bg-strand-systems-tint/90 text-[#1E3A8A] hover:bg-[#DCE6FF]'
+                ? 'border-strand-systems/25 bg-strand-systems-tint/90 text-strand-systems-deep hover:bg-strand-systems-tint'
                 : 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
             }`}
           >
@@ -865,28 +989,45 @@ export function TeacherCommandCentre({
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setMobileNavOpen(false);
-            handleToggleProjector();
-          }}
-          className="lg:hidden flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100"
-        >
-          {projectorMode ? (
-            <EyeOff className="h-3.5 w-3.5 shrink-0" />
-          ) : (
-            <Monitor className="h-3.5 w-3.5 shrink-0" />
-          )}
-          <span>{projectorMode ? 'Exit Projector' : 'Projector Mode'}</span>
-        </button>
+        <div className="lg:hidden grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileNavOpen(false);
+              closeAllModals();
+              setShowTimerModal(true);
+            }}
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-ink-primary hover:bg-slate-50"
+          >
+            <Timer className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+            <span className="truncate">
+              {classroomTimer.isRunning ? classroomTimer.formattedClock : 'Timer'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setMobileNavOpen(false);
+              handleToggleProjector();
+            }}
+            className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-2.5 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
+          >
+            {projectorMode ? (
+              <EyeOff className="h-3.5 w-3.5 shrink-0" />
+            ) : (
+              <Monitor className="h-3.5 w-3.5 shrink-0" />
+            )}
+            <span className="truncate">{projectorMode ? 'Exit Board' : 'Projector'}</span>
+          </button>
+        </div>
 
         <PWAInstallButton compact={compact} className="w-full" />
 
         <button
           type="button"
           onClick={() => onExit()}
-          className={`flex w-full min-h-[38px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-strand-media-tint hover:border-red-200 hover:text-strand-media-deep`}
+          className="flex w-full min-h-[42px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-extrabold text-slate-700 hover:bg-strand-media-tint hover:border-red-200 hover:text-strand-media-deep"
           title="Log Out"
         >
           <LogOut className="h-3.5 w-3.5 shrink-0" />
@@ -930,40 +1071,50 @@ export function TeacherCommandCentre({
       {/* Main Column: Clean 4-Button Labelled Header + Full-Width Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md no-print">
-          <div className="flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5">
-            {/* Left: Mobile Menu + Current Workspace Title */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              {!projectorMode && (
-                <button
-                  type="button"
-                  onClick={() => setMobileNavOpen(true)}
-                  className="lg:hidden inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
-                  aria-label="Open teacher navigation"
-                >
-                  <Menu className="h-4 w-4" />
-                </button>
-              )}
-
+          <div className="flex h-14 sm:h-16 items-center justify-between gap-2 px-3 sm:px-6">
+            {/* Left: Clickable Brand Home Link (mobile) + Clean Current Workspace Title */}
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
               {projectorMode ? (
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <SchoolBrandMark compact showTagline={false} subtitle={SCHOOL_INFO.shortSchoolName} />
-                  <span className="hidden sm:inline rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-strand-systems">
+                  <SchoolBrandMark
+                    compact
+                    showTagline={false}
+                    subtitle={SCHOOL_INFO.shortSchoolName}
+                    hideSubtitleBelowSm
+                    href="#/teacher"
+                    onClick={handleGoHome}
+                    ariaLabel="MyComputing — Return to Teacher Home"
+                  />
+                  <span className="hidden sm:inline rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-extrabold text-strand-systems whitespace-nowrap">
                     Projector Mode
                   </span>
                 </div>
               ) : (
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-strand-systems leading-tight">
-                    {currentTabMeta.group}
-                  </p>
-                  <h1 className="font-display text-sm sm:text-base font-black text-ink-primary truncate leading-tight">
-                    {currentTabMeta.title}
-                  </h1>
-                </div>
+                <>
+                  <div className="lg:hidden shrink-0">
+                    <SchoolBrandMark
+                      compact
+                      showTagline={false}
+                      subtitle=""
+                      emblemOnlyBelowSm
+                      href="#/teacher"
+                      onClick={handleGoHome}
+                      ariaLabel="MyComputing — Go to Teacher Home"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="hidden sm:block text-xs font-bold text-strand-systems leading-tight truncate">
+                      {currentTabMeta.group}
+                    </p>
+                    <h1 className="font-display text-sm sm:text-base font-black text-ink-primary truncate leading-tight">
+                      {currentTabMeta.title}
+                    </h1>
+                  </div>
+                </>
               )}
             </div>
 
-            {/* Right: Clean Labelled Header Actions (uniform 40px heights) */}
+            {/* Right: Strictly Uniform 40x40px Mobile / 36px Desktop Header Controls */}
             <div className="flex shrink-0 items-center gap-1.5">
               {!projectorMode && (
                 <>
@@ -973,7 +1124,7 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowCommandPalette(true);
                     }}
-                    className="studio-btn-secondary studio-btn-md min-w-[40px] px-2.5 sm:px-3"
+                    className="studio-icon-btn studio-btn-sm border border-slate-300/80 bg-white/80 text-ink-primary hover:border-strand-systems hover:bg-white shadow-xs"
                     title="Quick Search (⌘K)"
                     aria-label="Search students, lessons, and settings"
                   >
@@ -992,14 +1143,14 @@ export function TeacherCommandCentre({
                         setShowNotificationsModal(true);
                       }
                     }}
-                    className="relative studio-btn-secondary studio-btn-md min-w-[40px] px-2.5 sm:px-3"
+                    className="relative studio-icon-btn studio-btn-sm border border-slate-300/80 bg-white/80 text-ink-primary hover:border-strand-systems hover:bg-white shadow-xs"
                     title="Messages & Notices"
                     aria-label="Open Inbox"
                   >
                     <Inbox className="h-4 w-4 shrink-0 text-strand-systems" />
                     <span className="hidden md:inline">Inbox</span>
                     {combinedUnreadInbox > 0 && (
-                      <span className="inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white">
+                      <span className="absolute -top-1 -right-1 sm:static inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full sm:rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white shadow-xs">
                         {combinedUnreadInbox}
                       </span>
                     )}
@@ -1011,10 +1162,10 @@ export function TeacherCommandCentre({
                       closeAllModals();
                       setShowTimerModal(true);
                     }}
-                    className="studio-btn-secondary studio-btn-md min-w-[40px] px-2.5 sm:px-3"
+                    className="hidden sm:inline-flex studio-btn-sm h-9 min-w-[36px] items-center justify-center gap-1.5 rounded-xl border border-slate-300/80 bg-white/80 px-2.5 text-xs font-extrabold text-ink-primary hover:border-strand-systems hover:bg-white shadow-xs whitespace-nowrap shrink-0"
                     title="Classroom Timer"
                   >
-                    <Timer className="h-4 w-4 shrink-0" />
+                    <Timer className="h-4 w-4 shrink-0 text-ink-primary" />
                     <span className="hidden md:inline font-mono tabular-nums">
                       {classroomTimer.isRunning ? classroomTimer.formattedClock : 'Timer'}
                     </span>
@@ -1030,14 +1181,20 @@ export function TeacherCommandCentre({
                 </>
               )}
 
-              <ColorModeToggle size="md" compactLabel />
-              <AudioControlPill />
+              <ColorModeToggle compact />
+              <AudioControlPill compact />
 
               <button
                 type="button"
                 onClick={handleToggleProjector}
-                className={`${projectorMode ? 'inline-flex' : 'hidden sm:inline-flex'} studio-btn-md ${
-                  projectorMode ? 'studio-btn-primary' : 'studio-btn-secondary'
+                className={`${
+                  projectorMode
+                    ? 'inline-flex h-10 sm:h-9 px-3'
+                    : 'hidden sm:inline-flex h-9 px-2.5'
+                } items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition-all ${
+                  projectorMode
+                    ? 'bg-strand-systems text-white shadow-xs hover:bg-strand-systems-deep'
+                    : 'border border-slate-300/80 bg-white/80 text-ink-primary hover:border-strand-systems hover:bg-white shadow-xs'
                 }`}
                 title={projectorMode ? 'Exit Projector Mode' : 'Open Projector Mode'}
               >
@@ -1046,56 +1203,92 @@ export function TeacherCommandCentre({
                 ) : (
                   <Monitor className="h-4 w-4 shrink-0" />
                 )}
-                <span className="hidden md:inline">
+                <span className={projectorMode ? 'inline' : 'hidden md:inline'}>
                   {projectorMode ? 'Exit Board' : 'Projector'}
                 </span>
               </button>
             </div>
           </div>
 
-          {/* Clean Sub-Navigation Pills inside the Active Workspace (max 4 tabs) */}
-          {!projectorMode && activeWorkspace && (activeWorkspace.tabs.length > 1 || activeWorkspace.id === 'ws-settings') && (
-            <div className={`border-t px-3 sm:px-6 py-1.5 overflow-x-auto ${
-              isModern ? 'border-slate-200/50 bg-white/55 backdrop-blur-md' : 'border-slate-100 bg-[#F8FAFC]'
+          {/* Clean Sub-Navigation Tabs inside the Active Pillar (equal-width on mobile) */}
+          {!projectorMode && activeWorkspace && (activeWorkspace.tabs.length > 1 || activeWorkspace.id === 'ws-leadership-admin') && (
+            <div className={`border-t px-3 sm:px-6 py-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+              isModern ? 'border-slate-200/50 bg-white/60 backdrop-blur-md' : 'border-slate-100 bg-slate-50'
             }`}>
-              <div className="flex items-center gap-2 min-w-max">
-                {isModern ? (
-                  <PrismSegmentedTabs
-                    items={activeWorkspace.tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
-                    activeId={activeTab}
-                    onChange={(id) => setActiveTab(id)}
-                    layoutId={`teacher-ws-tabs-${activeWorkspace.id}`}
-                    ariaLabel={`${activeWorkspace.label} sections`}
-                    accent="cobalt"
-                  />
-                ) : (
-                  activeWorkspace.tabs.map((tab) => {
-                    const active = activeTab === tab.id;
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={`min-h-[40px] rounded-lg px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-strand-systems text-white shadow-2xs'
-                            : 'text-slate-700 hover:bg-white hover:text-ink-primary'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    );
-                  })
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                {activeWorkspace.tabs.length > 1 && (
+                  isModern ? (
+                    <PrismSegmentedTabs
+                      items={activeWorkspace.tabs.map((tab) => ({ id: tab.id, label: tab.label }))}
+                      activeId={activeTab}
+                      onChange={(id) => setActiveTab(id)}
+                      layoutId={`teacher-ws-tabs-${activeWorkspace.id}`}
+                      ariaLabel={`${activeWorkspace.label} sections`}
+                      accent="cobalt"
+                      fullWidth={activeWorkspace.tabs.length <= 3}
+                      className={activeWorkspace.tabs.length <= 3 ? 'sm:w-auto sm:inline-flex' : ''}
+                    />
+                  ) : (
+                    <div
+                      role="tablist"
+                      aria-label={`${activeWorkspace.label} sections`}
+                      className={`grid gap-1.5 w-full sm:flex sm:w-auto sm:items-center ${
+                        activeWorkspace.tabs.length === 2
+                          ? 'grid-cols-2'
+                          : activeWorkspace.tabs.length === 3
+                            ? 'grid-cols-3'
+                            : 'grid-cols-2 sm:flex'
+                      }`}
+                    >
+                      {activeWorkspace.tabs.map((tab, tabIdx) => {
+                        const active = activeTab === tab.id;
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            tabIndex={active ? 0 : -1}
+                            onKeyDown={(e) => {
+                              const total = activeWorkspace.tabs.length;
+                              let nextIdx = -1;
+                              if (e.key === 'ArrowRight') nextIdx = (tabIdx + 1) % total;
+                              else if (e.key === 'ArrowLeft') nextIdx = (tabIdx - 1 + total) % total;
+                              else if (e.key === 'Home') nextIdx = 0;
+                              else if (e.key === 'End') nextIdx = total - 1;
+                              if (nextIdx >= 0) {
+                                e.preventDefault();
+                                setActiveTab(activeWorkspace.tabs[nextIdx].id);
+                                const siblings =
+                                  e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(
+                                    '[role="tab"]'
+                                  );
+                                siblings?.[nextIdx]?.focus();
+                              }
+                            }}
+                            onClick={() => setActiveTab(tab.id)}
+                            className={`min-h-[40px] w-full sm:w-auto rounded-xl px-3 text-xs font-extrabold transition-colors whitespace-nowrap truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
+                              active
+                                ? 'bg-strand-systems text-white shadow-2xs'
+                                : 'border border-slate-200/80 bg-white text-slate-700 hover:text-ink-primary'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )
                 )}
-                {activeWorkspace.id === 'ws-settings' && isAdmin && (
-                  <>
+                {activeWorkspace.id === 'ws-leadership-admin' && isAdmin && (
+                  <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={openSettingsModal}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-strand-systems"
+                      className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-bold text-slate-700 hover:border-strand-systems truncate"
                     >
-                      <Settings className="h-3.5 w-3.5 text-strand-systems" />
-                      <span>Staff, Calendar &amp; PINs</span>
+                      <Settings className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+                      <span className="truncate">Staff &amp; PINs</span>
                     </button>
                     <button
                       type="button"
@@ -1103,10 +1296,10 @@ export function TeacherCommandCentre({
                         closeAllModals();
                         setShowBrandStudio(true);
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-strand-programming"
+                      className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-bold text-slate-700 hover:border-strand-programming truncate"
                     >
-                      <Palette className="h-3.5 w-3.5 text-strand-programming" />
-                      <span>House Style</span>
+                      <Palette className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
+                      <span className="truncate">House Style</span>
                     </button>
                     <button
                       type="button"
@@ -1114,12 +1307,12 @@ export function TeacherCommandCentre({
                         closeAllModals();
                         setShowAgentDrawer(true);
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
+                      className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-2.5 sm:px-3 text-xs font-bold text-strand-systems-deep hover:bg-blue-100 truncate"
                     >
-                      <Bot className="h-3.5 w-3.5 text-strand-systems" />
-                      <span>Assistant</span>
+                      <Bot className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+                      <span className="truncate">Assistant</span>
                     </button>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -1128,6 +1321,34 @@ export function TeacherCommandCentre({
 
         {/* Full-Width Main Workspace */}
         <main id="teacher-main-content" className="mx-auto w-full max-w-7xl flex-1 px-3 py-4 pb-24 sm:px-6 lg:py-5 lg:pb-6 min-w-0">
+          {!projectorMode && unreviewedSafeguardingConcerns.length > 0 && (
+            <div
+              role="alert"
+              className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-strand-media/40 bg-strand-media-tint px-4 py-3 text-xs text-strand-media-deep shadow-xs no-print"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <ShieldAlert className="h-4 w-4 shrink-0 text-strand-media mt-0.5" />
+                <div className="min-w-0">
+                  <p className="font-extrabold text-slate-900">
+                    {unreviewedSafeguardingConcerns.length === 1
+                      ? `Student Concern Received — ${unreviewedSafeguardingConcerns[0].studentName} (${unreviewedSafeguardingConcerns[0].className})`
+                      : `${unreviewedSafeguardingConcerns.length} Unreviewed Student Concerns Waiting for DSL Review`}
+                  </p>
+                  <p className="text-slate-700 truncate">
+                    {unreviewedSafeguardingConcerns[0].redactedExcerpt}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={openSafeguardingQueue}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl bg-strand-media px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xs transition hover:opacity-95"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" />
+                Review in DSL Log
+              </button>
+            </div>
+          )}
           {quickActionToast && (
             <div
               role="status"
@@ -1208,7 +1429,12 @@ export function TeacherCommandCentre({
                   teacherName={activeTeacherName}
                   isAdmin={isAdmin}
                   assignedClasses={assignedClasses}
-                  onJumpToClass={() => setActiveTab('heatmap')}
+                  onJumpToClass={(className) => {
+                    if (className) {
+                      setHeatmapJumpClass({ className, nonce: Date.now() });
+                    }
+                    setActiveTab('heatmap');
+                  }}
                 />
               )}
               {activeTab === 'resources' && (
@@ -1243,8 +1469,11 @@ export function TeacherCommandCentre({
                     setShowTimerFullscreen(true);
                   }}
                   onOpenStudentProfile={openStudentProfile}
-                  assignedClasses={assignedClasses}
+                  teacherId={activeTeacherId}
                   isAdmin={isAdmin}
+                  assignedClasses={assignedClasses}
+                  onOpenTimetable={() => setActiveTab('timetable')}
+                  jumpToClass={heatmapJumpClass}
                 />
               )}
               {activeTab === 'lab' && (
@@ -1311,20 +1540,36 @@ export function TeacherCommandCentre({
 
           <footer className="mt-8 border-t border-slate-200/80 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-slate-500 no-print">
             <span>{IP_COPYRIGHT.printFooter}</span>
-            <TeacherAutoLockBadge
-              minutes={autoLockMinutes}
-              onExpire={() =>
-                onExit(
-                  `Teacher Hub auto-locked after ${autoLockMinutes} minutes of inactivity to protect pupil data.`
-                )
-              }
-            />
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowShortcutsModal(true)}
+                className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-mono text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems-deep"
+                aria-label="Open Teacher Keyboard Shortcuts"
+              >
+                Shortcuts (?)
+              </button>
+              <TeacherAutoLockBadge
+                minutes={autoLockMinutes}
+                onExpire={() =>
+                  onExit(
+                    `Teacher Hub auto-locked after ${autoLockMinutes} minutes of inactivity to protect pupil data.`
+                  )
+                }
+              />
+            </div>
           </footer>
         </main>
       </div>
 
       {/* Teacher Settings, Cloud Sync & Backup Modal */}
       <TeacherSettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
+
+      {/* Teacher Keyboard Shortcuts Guide (? key) */}
+      <TeacherShortcutsModal
+        open={showShortcutsModal}
+        onClose={() => setShowShortcutsModal(false)}
+      />
 
       {/* Upgraded Students & Pupil Codes Directory with Year & Class Filtering + Full Print Controls */}
       {showPupilAccessModal && (
@@ -1376,6 +1621,11 @@ export function TeacherCommandCentre({
         onClose={() => setShowMessagesModal(false)}
         initialStudentCode={messagesInitialStudentCode}
         onOpenStudentProfile={(studentCode) => openStudentProfile(studentCode)}
+        onOpenNotifications={() => {
+          closeAllModals();
+          setShowNotificationsModal(true);
+        }}
+        unreadNotificationsCount={unreadTeacherNotifsCount}
       />
 
       {/* Teacher Notifications Center & Pupil Notice Broadcaster */}
@@ -1389,6 +1639,13 @@ export function TeacherCommandCentre({
         }}
         onOpenStudentProfile={openStudentProfile}
         onOpenHeatmap={() => setActiveTab('heatmap')}
+        onOpenMessages={() => {
+          closeAllModals();
+          setMessagesInitialStudentCode(null);
+          setShowMessagesModal(true);
+        }}
+        unreadMessagesCount={unreadStudentMessagesCount}
+        onOpenSafeguarding={openSafeguardingQueue}
       />
 
       {/* Comprehensive Teacher View of Student Profile (Tracking, Silent Hand Support, Messaging & Reports) */}
@@ -1508,41 +1765,41 @@ export function TeacherCommandCentre({
               .map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-extrabold transition-colors ${
-                      item.match ? 'text-strand-systems' : 'text-slate-600 hover:text-ink-primary'
-                    }`}
-                  >
-                    <span
-                      className={`inline-flex h-7 w-10 items-center justify-center rounded-xl transition-colors ${
-                        item.match ? 'bg-strand-systems-tint' : ''
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-xs font-extrabold tracking-tight transition-colors ${
+                        item.match ? 'text-strand-systems' : 'text-slate-600 hover:text-ink-primary'
                       }`}
                     >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="leading-none">{item.label}</span>
-                    {'badge' in item && item.badge > 0 && (
-                      <span className="absolute right-2 top-1.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white">
-                        {item.badge}
+                      <span
+                        className={`relative inline-flex h-7 w-11 items-center justify-center rounded-xl transition-colors ${
+                          item.match ? 'bg-strand-systems-tint' : ''
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                        {'badge' in item && item.badge > 0 && (
+                          <span className="absolute -top-1 -right-1 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-strand-media px-1 font-mono text-xs font-extrabold text-white">
+                            {item.badge}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </button>
-                );
-              })}
+                      <span className="leading-none truncate max-w-full">{item.label}</span>
+                    </button>
+                  );
+                })}
 
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-xs font-extrabold text-slate-600 hover:text-ink-primary"
+              className="flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 text-xs font-extrabold tracking-tight text-slate-600 hover:text-ink-primary"
               aria-label="Open full teacher menu"
             >
-              <span className="inline-flex h-7 w-10 items-center justify-center rounded-xl">
+              <span className="inline-flex h-7 w-11 items-center justify-center rounded-xl">
                 <Menu className="h-4 w-4" />
               </span>
-              <span className="leading-none">More</span>
+              <span className="leading-none truncate max-w-full">More</span>
             </button>
           </div>
         </nav>

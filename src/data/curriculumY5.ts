@@ -14,7 +14,7 @@ export const YEAR5_UNITS: Unit[] = [
     wordWall: [
       { term: 'Microcontroller', definition: 'A tiny programmable computer board (like a Crumble or micro:bit) that controls real lights and motors.' },
       { term: 'Sparkle (RGB LED)', definition: 'A colourful programmable LED light that can shine any red, green, and blue mix.' },
-      { term: 'Selection', definition: 'Making a programme choose a path using a condition: IF something is true, THEN do an action.' },
+      { term: 'Selection', definition: 'Making a program choose a path using a condition: IF something is true, THEN do an action.' },
       { term: 'Condition', definition: 'A Yes/No test checked by a computer (such as "is button A pressed?").' },
       { term: 'Input Component', definition: 'A switch, button, or sensor that sends information INTO a microcontroller.' },
       { term: 'Output Component', definition: 'An LED light, motor, or buzzer controlled BY a microcontroller.' },
@@ -74,9 +74,9 @@ export const YEAR5_UNITS: Unit[] = [
     wordWall: [
       { term: 'If … Then … Else', definition: 'A two-branch selection block: do Branch A when the condition is TRUE, otherwise do Branch B.' },
       { term: 'Condition', definition: 'A diamond-shaped Scratch block (such as `answer = Mars`) that evaluates to True or False.' },
-      { term: 'Outcome', definition: 'The exact response the programme triggers (like "Correct!" + chime vs "Try again!" + buzz).' },
+      { term: 'Outcome', definition: 'The exact response the program triggers (like "Correct!" + chime vs "Try again!" + buzz).' },
       { term: 'Ask & Answer', definition: 'Sensing blocks that display a question bar for the player and store whatever they type into `answer`.' },
-      { term: 'Branching Flow', definition: 'When a programme splits into two different paths depending on the user’s input.' },
+      { term: 'Branching Flow', definition: 'When a program splits into two different paths depending on the user’s input.' },
       { term: 'Exact Match', definition: 'Computers compare typed text carefully—extra spaces or spelling errors make a condition False.' },
       { term: 'Algorithm Design', definition: 'Writing out every quiz question, true outcome, and false outcome clearly before coding.' },
       { term: 'User Experience', definition: 'Making a quiz clear, encouraging, and easy to read for classmates.' },
@@ -94,7 +94,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     learningObjective: 'Build a safe simple circuit connecting a microcontroller to an LED light and code a blinking sequence.',
     objectives: [
       'I can connect positive (+) to positive (+) and negative (-) to negative (-) safely in a circuit.',
-      'I can programme an RGB LED ("Sparkle") to change colour and blink using a loop.',
+      'I can program an RGB LED ("Sparkle") to change colour and blink using a loop.',
       'I can explain how software instructions control real physical hardware.',
     ],
     gameType: 'match',
@@ -133,7 +133,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       'Check your circuit (or open the free MakeCode micro:bit simulator): verify + matches + and - matches -.',
       'Snap `program start` → `set LED / Sparkle to Indigo` → `wait 0.5s` → `turn off` → `wait 0.5s`.',
       'Wrap those 4 blocks inside a `repeat (5)` loop.',
-      'Run the programme and watch your physical (or simulated) light blink cleanly!',
+      'Run the program and watch your physical (or simulated) light blink cleanly!',
     ],
     workedExample: {
       title: 'Traffic Light Starter',
@@ -167,7 +167,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     objectives: [
       'I can explain the difference between two outputs (e.g., LED light and spinning motor).',
       'I can coordinate two outputs inside a sequence and loop so they work in harmony.',
-      'I can stop all outputs cleanly at the end of a programme.',
+      'I can stop all outputs cleanly at the end of a program.',
     ],
     gameType: 'sequence',
     gameData: [
@@ -195,7 +195,7 @@ export const YEAR5_LESSONS: Lesson[] = [
       explanation: 'Output devices hold their last state—always explicitly switch motors and LEDs off when done.',
     },
     quickTip: 'Think like a safety engineer: every "Motor ON" script must finish with a clear "Motor STOP"!',
-    bigIdea: 'Real robots and theme-park rides combine multiple Outputs—like flashing lights, spinning motors, and sound buzzers—all choreographed by one tidy programme.',
+    bigIdea: 'Real robots and theme-park rides combine multiple Outputs—like flashing lights, spinning motors, and sound buzzers—all choreographed by one tidy program.',
     stepByStep: [
       'Identify your two outputs (e.g., Light + Motor, or LED Grid + Sound Buzzer in MakeCode).',
       'Code Output 1 to give a 3-flash safety countdown.',
@@ -240,7 +240,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     gameData: [
       {
         id: 'y5u3l3-q1',
-        prompt: 'What is a "condition" in a physical computing programme?',
+        prompt: 'What is a "condition" in a physical computing program?',
         options: [
           'A True/False test checked by the computer, such as "Is button A pressed?"',
           'The colour of the plastic wire',
@@ -334,7 +334,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     gameData: [
       {
         id: 'y5u3l4-b1',
-        prompt: 'A pupil coded a doorbell: when Button A is pressed, light up the Sparkle! But when they run the programme and press Button A two seconds later, NOTHING happens! Spot the missing wrapper:',
+        prompt: 'A pupil coded a doorbell: when Button A is pressed, light up the Sparkle! But when they run the program and press Button A two seconds later, NOTHING happens! Spot the missing wrapper:',
         codeLines: [
           'program start',
           'if [Button A is pressed] then',
@@ -480,7 +480,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     title: 'Writing and Testing Algorithms',
     learningObjective: 'Translate your selection blueprint into working code, test hardware/simulator thoroughly, and evaluate results.',
     objectives: [
-      'I can build my planned `forever` + `if … then` programme cleanly.',
+      'I can build my planned `forever` + `if … then` program cleanly.',
       'I can test both when the condition is TRUE and when it is FALSE.',
       'I can debug any timing or circuit faults and explain how I solved them.',
     ],
@@ -488,7 +488,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     gameData: [
       {
         id: 'y5u3l6-q1',
-        prompt: 'To thoroughly test an `if [Button A pressed] then … else …` programme, how many test cases MUST you run?',
+        prompt: 'To thoroughly test an `if [Button A pressed] then … else …` program, how many test cases MUST you run?',
         options: [
           'At least 2: test with Button A pressed (TRUE path) AND with Button A released (FALSE path)',
           'Only 1—just guess the other path works',
@@ -1528,7 +1528,7 @@ export const YEAR5_LESSONS: Lesson[] = [
     exceedingChallenge: {
       prompt: 'Look at the script above. Why does this quiz question NOT need a `forever` loop around `if <(answer) = [Mars]>`?',
       options: [
-        'Because `ask … and wait` pauses the programme cleanly until the player presses Enter, then checks the `if` immediately!',
+        'Because `ask … and wait` pauses the program cleanly until the player presses Enter, then checks the `if` immediately!',
         'Because Scratch banned `forever` loops in quizzes',
         'Because `answer` never changes',
       ],

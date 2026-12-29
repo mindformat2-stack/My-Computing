@@ -379,7 +379,7 @@ export function InteractiveAudioPodcastLab() {
               {item.passed ? (
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
               ) : (
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-strand-data" />
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-strand-data-deep" />
               )}
               <span>{item.label}</span>
             </div>
@@ -968,7 +968,7 @@ export function InteractiveMicrobitSimulator() {
                 className="flex items-center justify-between text-xs font-bold text-slate-800"
               >
                 <span className="inline-flex items-center gap-1.5">
-                  <Sun className="h-3.5 w-3.5 text-strand-data" />
+                  <Sun className="h-3.5 w-3.5 text-strand-data-deep" />
                   Light Sensor (0–255)
                 </span>
                 <span className="font-mono text-strand-systems tabular-nums">{lightLevel}</span>
@@ -1008,7 +1008,7 @@ export function InteractiveMicrobitSimulator() {
           </div>
 
           <div className="rounded-xl border border-strand-programming/30 bg-emerald-50/70 p-3 space-y-1">
-            <p className="font-mono text-xs font-extrabold text-[#065F46]">
+            <p className="font-mono text-xs font-extrabold text-strand-programming-deep">
               ACTIVE RULE: {activePresetMeta.rule}
             </p>
             <p className="text-xs font-semibold text-slate-800">{statusLog}</p>
@@ -1133,7 +1133,7 @@ export function InteractiveWebpageHtmlLab() {
           <label className="block font-bold text-slate-700 mb-1">
             Heading (&lt;h1&gt;)
           </label>
-          <input
+          <input aria-label="text input"
             type="text"
             maxLength={70}
             value={pageTitle}
@@ -1148,7 +1148,7 @@ export function InteractiveWebpageHtmlLab() {
           <label className="block font-bold text-slate-700 mb-1">
             External Link (&lt;a href&gt;)
           </label>
-          <input
+          <input aria-label="text input"
             type="text"
             maxLength={120}
             value={linkUrl}
@@ -1163,7 +1163,7 @@ export function InteractiveWebpageHtmlLab() {
           <label className="block font-bold text-slate-700 mb-1">
             Paragraph (&lt;p&gt;)
           </label>
-          <input
+          <input aria-label="text input"
             type="text"
             maxLength={140}
             value={bodyText}
@@ -1175,7 +1175,7 @@ export function InteractiveWebpageHtmlLab() {
           <label className="block font-bold text-slate-700 mb-1">
             Copyright Attribution (&lt;footer&gt;)
           </label>
-          <input
+          <input aria-label="e.g. Image Credit: CC-BY 4.0"
             type="text"
             maxLength={90}
             placeholder="e.g. Image Credit: CC-BY 4.0"

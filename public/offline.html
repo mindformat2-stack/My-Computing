@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B1E3D" />
+    <title>Offline — MyComputing KS2</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        background: linear-gradient(155deg, #0B1E3D 0%, #16305E 65%, #1E3A8A 100%);
+        color: #FFFFFF;
+      }
+      .card {
+        width: 100%;
+        max-width: 460px;
+        background: #FFFFFF;
+        color: #0F172A;
+        border-radius: 20px;
+        padding: 32px 28px;
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+        border-top: 5px solid #D9A726;
+        text-align: center;
+      }
+      .badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 6px;
+        background: #FFF8E1;
+        color: #854D0E;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: 800;
+        color: #0B1E3D;
+        margin-bottom: 10px;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #475569;
+        margin-bottom: 22px;
+      }
+      button {
+        appearance: none;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 22px;
+        background: #0B1E3D;
+        color: #FFFFFF;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        width: 100%;
+      }
+      button:hover { background: #16305E; }
+      .foot {
+        margin-top: 18px;
+        font-size: 11px;
+        color: #64748B;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="badge">Classroom Wi-Fi Paused</div>
+      <h1>You are currently offline</h1>
+      <p>
+        MyComputing cannot reach the school server right now. Any progress or messages saved on
+        this device are safely queued and will sync automatically as soon as your connection returns.
+      </p>
+      <button type="button" onclick="window.location.reload()">Try Reconnecting</button>
+      <p class="foot">Newton International School West Bay · KS2 Computing</p>
+    </main>
+  </body>
+</html>

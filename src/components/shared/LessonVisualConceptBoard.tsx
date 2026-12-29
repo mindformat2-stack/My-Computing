@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import {
   type CanonicalStrand,
@@ -76,25 +76,25 @@ const STRAND_POSTERS: Record<
     src: strandSystemsNetworksImg,
     alt: 'School computer network diagram showing laptops, Wi-Fi access point, switch, server, and internet globe',
     subtitle: 'How digital devices, networks, and the World Wide Web move information safely',
-    gradient: 'from-slate-900 via-[#0D1A3B] to-strand-systems-deep',
+    gradient: 'from-slate-900 via-arcade-surface to-strand-systems-deep',
   },
   'Creating Media': {
     src: strandCreatingMediaImg,
     alt: 'Creative digital media studio showing 3D CAD blocks, audio waveform monitor, and desktop publishing layout',
     subtitle: 'Designing clear, purposeful animations, documents, audio, vector art, and 3D models',
-    gradient: 'from-slate-900 via-[#0D1A3B] to-strand-programming-deep',
+    gradient: 'from-slate-900 via-arcade-surface to-strand-programming-deep',
   },
   Programming: {
     src: strandProgrammingLogicImg,
     alt: 'Programming workbench showing interlocking visual blocks, micro:bit LED board, and polygon path',
     subtitle: 'Building, testing, and debugging Sequence, Repetition, Selection, and Variables',
-    gradient: 'from-slate-900 via-[#0D1A3B] to-emerald-900',
+    gradient: 'from-slate-900 via-arcade-surface to-emerald-900',
   },
   'Data & Information': {
     src: strandDataInformationImg,
     alt: 'Data studio showing spreadsheet bar and pie charts, branching decision tree, and classroom sensor probes',
     subtitle: 'Organising, querying, logging, and visualising accurate data to answer real questions',
-    gradient: 'from-slate-900 via-[#0D1A3B] to-emerald-900',
+    gradient: 'from-slate-900 via-arcade-surface to-emerald-900',
   },
 };
 
@@ -113,7 +113,7 @@ export function LessonVisualConceptBoard({
   compact = false,
   showWordWall = true,
 }: LessonVisualConceptBoardProps) {
-  const db = useAfLDatabase();
+  const teacherControls = useAfLSelector((d) => d.settings.schedule.teacherControls);
   const resolvedSim = useMemo(
     () => resolveUnitSimulator(unit, lesson),
     [unit, lesson]
@@ -130,10 +130,10 @@ export function LessonVisualConceptBoard({
   );
 
   const requirePrimmPredict = useMemo(() => {
-    void db.settings.schedule.teacherControls;
+    void teacherControls;
     const controls = dataService.getEffectiveControlsForClass(student?.className);
     return Boolean(controls.requirePredictBeforeRun) && strand === 'Programming';
-  }, [db.settings.schedule.teacherControls, student?.className, strand]);
+  }, [teacherControls, student?.className, strand]);
 
   const primmPrompt = useMemo(
     () => (requirePrimmPredict ? buildPrimmPredictPrompt(unit, lesson) : null),
@@ -257,7 +257,7 @@ export function LessonVisualConceptBoard({
             </span>
             <p className="mt-0.5 text-xs text-slate-600">{lessonMissionPhase.tip}</p>
           </div>
-          <span className="font-mono text-xs font-bold text-[#1E3A8A] whitespace-nowrap">
+          <span className="font-mono text-xs font-bold text-strand-systems-deep whitespace-nowrap">
             Works at Home &amp; School ✓
           </span>
         </div>

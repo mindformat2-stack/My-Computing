@@ -1,4 +1,17 @@
-import { ArrowRight, Cpu, Globe, HardDrive, Monitor, Network, Radio, Table2, Terminal } from 'lucide-react';
+import {
+  ArrowRight,
+  Code2,
+  Cpu,
+  Database,
+  Film,
+  Globe,
+  HardDrive,
+  Monitor,
+  Network,
+  Radio,
+  Table2,
+  Terminal,
+} from 'lucide-react';
 import type { VisualPreview } from '../../types/afl';
 
 interface VisualCodePreviewProps {
@@ -14,6 +27,10 @@ export function VisualCodePreview({ preview }: VisualCodePreviewProps) {
           {preview.kind === 'scratch' && <Cpu className="h-4 w-4 text-strand-systems-deep" />}
           {preview.kind === 'spreadsheet' && <Table2 className="h-4 w-4 text-strand-systems-deep" />}
           {preview.kind === 'network' && <Network className="h-4 w-4 text-strand-systems-deep" />}
+          {preview.kind === 'html' && <Code2 className="h-4 w-4 text-strand-systems-deep" />}
+          {preview.kind === 'microbit' && <Cpu className="h-4 w-4 text-strand-programming-deep" />}
+          {preview.kind === 'database' && <Database className="h-4 w-4 text-strand-data-deep" />}
+          {preview.kind === 'media' && <Film className="h-4 w-4 text-strand-media-deep" />}
           <span>Visual Stage Preview — {preview.title}</span>
         </div>
         <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -25,6 +42,10 @@ export function VisualCodePreview({ preview }: VisualCodePreviewProps) {
       {preview.kind === 'scratch' && <ScratchBlocksPreview preview={preview} />}
       {preview.kind === 'spreadsheet' && <SpreadsheetGridPreview preview={preview} />}
       {preview.kind === 'network' && <NetworkFlowPreview preview={preview} />}
+      {preview.kind === 'html' && <HtmlSplitPreview preview={preview} />}
+      {preview.kind === 'microbit' && <MicrobitBoardPreview preview={preview} />}
+      {preview.kind === 'database' && <DatabaseQueryPreview preview={preview} />}
+      {preview.kind === 'media' && <MediaStudioPreview preview={preview} />}
 
       {preview.caption && (
         <p className="text-xs leading-relaxed text-slate-600">{preview.caption}</p>
@@ -299,3 +320,159 @@ function NetworkFlowPreview({
     </div>
   );
 }
+
+function HtmlSplitPreview({
+  preview,
+}: {
+  preview: Extract<VisualPreview, { kind: 'html' }>;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <pre className="rounded-xl bg-slate-900 p-3.5 font-mono text-xs text-sky-300 overflow-x-auto leading-relaxed">
+        {preview.codeLines.join('\n')}
+      </pre>
+      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <div className="flex items-center gap-1.5 border-b border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-mono text-slate-500">
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <span className="ml-1 truncate">browser-preview.html</span>
+        </div>
+        <div className="p-3.5 space-y-2">
+          <p className="font-display text-sm font-extrabold text-slate-900">
+            {preview.renderedHeading}
+          </p>
+          <p className="text-xs leading-relaxed text-slate-600">{preview.renderedBody}</p>
+          {preview.linkLabel && (
+            <span className="inline-block text-xs font-bold text-blue-700 underline">
+              {preview.linkLabel} →
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MicrobitBoardPreview({
+  preview,
+}: {
+  preview: Extract<VisualPreview, { kind: 'microbit' }>;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-center rounded-xl border border-slate-200 bg-white p-3.5">
+      <div className="sm:col-span-5 flex flex-col items-center gap-2">
+        <div className="rounded-2xl bg-slate-900 border-2 border-slate-700 px-4 py-3 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-mono font-bold text-amber-300 mb-2">
+            <span>A</span>
+            <span className="text-slate-400">5×5 LED</span>
+            <span>B</span>
+          </div>
+          <div className="grid grid-cols-5 gap-1.5" role="img" aria-label={`micro:bit LED pattern for ${preview.title}`}>
+            {preview.ledMatrix.flatMap((row, rIdx) =>
+              row.map((cell, cIdx) => (
+                <span
+                  key={`${rIdx}-${cIdx}`}
+                  className={`h-3.5 w-3.5 rounded-sm ${
+                    cell
+                      ? 'bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]'
+                      : 'bg-slate-800 border border-slate-700'
+                  }`}
+                />
+              ))
+            )}
+          </div>
+        </div>
+        <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800">
+          {preview.sensorBadge}
+        </span>
+      </div>
+      <div className="sm:col-span-7">
+        <pre className="rounded-xl bg-slate-900 p-3 font-mono text-xs text-emerald-300 overflow-x-auto leading-relaxed">
+          {preview.codeSnippet.join('\n')}
+        </pre>
+      </div>
+    </div>
+  );
+}
+
+function DatabaseQueryPreview({
+  preview,
+}: {
+  preview: Extract<VisualPreview, { kind: 'database' }>;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-amber-50/70 px-3 py-1.5 text-xs font-mono font-bold text-amber-950">
+        <span>Active Filter / Path: {preview.queryLabel}</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr className="bg-slate-100 text-slate-700 border-b border-slate-200">
+              {preview.columns.map((col, idx) => (
+                <th key={idx} className="border-r border-slate-200 px-3 py-1.5 font-bold last:border-r-0">
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200">
+            {preview.rows.map((row, rIdx) => (
+              <tr
+                key={rIdx}
+                className={
+                  row.matched
+                    ? 'bg-emerald-50/80 font-bold text-emerald-950'
+                    : 'text-slate-600'
+                }
+              >
+                {row.cells.map((cell, cIdx) => (
+                  <td key={cIdx} className="border-r border-slate-200 px-3 py-1.5 last:border-r-0">
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function MediaStudioPreview({
+  preview,
+}: {
+  preview: Extract<VisualPreview, { kind: 'media' }>;
+}) {
+  const modeAccent: Record<Extract<VisualPreview, { kind: 'media' }>['mode'], string> = {
+    storyboard: 'border-indigo-200 bg-indigo-50/60 text-indigo-950',
+    waveform: 'border-emerald-200 bg-emerald-50/60 text-emerald-950',
+    vector: 'border-blue-200 bg-blue-50/60 text-blue-950',
+    cad3d: 'border-amber-200 bg-amber-50/60 text-amber-950',
+    layout: 'border-violet-200 bg-violet-50/60 text-violet-950',
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 rounded-xl border border-slate-200 bg-white p-3">
+      {preview.frames.map((frame, idx) => (
+        <div
+          key={idx}
+          className={`rounded-xl border p-3 space-y-1 ${modeAccent[preview.mode]}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-extrabold">{frame.label}</span>
+            {frame.badge && (
+              <span className="rounded bg-white/80 border border-slate-200 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-700">
+                {frame.badge}
+              </span>
+            )}
+          </div>
+          <p className="text-xs leading-relaxed opacity-90">{frame.detail}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+

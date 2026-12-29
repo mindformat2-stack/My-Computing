@@ -484,8 +484,8 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
-              <Crown className="h-3 w-3 text-strand-data" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+              <Crown className="h-3 w-3 text-strand-data-deep" />
               School Staff &amp; Admin Governance
             </span>
             <h3 className="mt-1 font-display text-lg font-extrabold text-ink-primary">
@@ -591,7 +591,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           className="rounded-2xl border-2 border-blue-200 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/25 p-4 space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-[#1E3A8A] dark:text-blue-200">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-strand-systems-deep dark:text-blue-200">
               <UserPlus className="h-4 w-4" />
               Create New Teacher Account &amp; Assign Classes
             </div>
@@ -605,6 +605,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
             <div>
               <label className="block font-bold text-ink-primary mb-1">1. Teacher Full Name</label>
               <input
+                aria-label="Teacher full name"
                 type="text"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
@@ -615,6 +616,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
             <div>
               <label className="block font-bold text-ink-primary mb-1">School Email</label>
               <input
+                aria-label="Teacher school email"
                 type="email"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
@@ -634,6 +636,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                 </button>
               </div>
               <input
+                aria-label="Initial password"
                 type="text"
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
@@ -664,7 +667,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   <option value="cover">Cover Teacher</option>
                   <option value="slt">SLT Observer</option>
                 </PrismSelect>
-                <input
+                <input aria-label="text input"
                   type="text"
                   maxLength={6}
                   value={quickPinInput}
@@ -776,7 +779,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                           staff.role === 'super_admin'
                             ? 'bg-amber-100 text-amber-900 border border-amber-300'
                             : staff.role === 'admin'
-                              ? 'bg-blue-100 text-[#1E3A8A] border border-blue-300'
+                              ? 'bg-blue-100 text-strand-systems-deep border border-blue-300'
                               : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                         }`}
                       >
@@ -814,6 +817,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       <div>
                         <label className="block font-bold text-ink-secondary mb-0.5">Name</label>
                         <input
+                          aria-label="Edit teacher full name"
                           type="text"
                           value={editDraft.displayName}
                           onChange={(e) =>
@@ -841,6 +845,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       <div>
                         <label className="block font-bold text-ink-secondary mb-0.5">Quick Lab PIN</label>
                         <input
+                          aria-label="Edit teacher quick PIN"
                           type="text"
                           maxLength={6}
                           value={editDraft.quickPin}
@@ -932,7 +937,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                       onClick={() =>
                         isEditingThis ? setEditingStaffId(null) : openStaffEditor(staff)
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/40 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A] dark:text-blue-200 hover:bg-blue-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/40 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100"
                     >
                       <Pencil className="h-3 w-3" />
                       {isEditingThis ? 'Close Editor' : 'Edit Classes & PIN'}
@@ -945,7 +950,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                           dataService.setStaffAccountRole(staff.id, 'admin', actorName);
                           flashNotice(`Assigned Co-Admin privileges to ${staff.displayName}.`);
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-[#1E3A8A] dark:text-blue-200 hover:bg-blue-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-bold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-50"
                       >
                         <Crown className="h-3 w-3" />
                         Assign Admin
@@ -1005,7 +1010,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-900">
-                <Moon className="h-4 w-4 text-strand-data" />
+                <Moon className="h-4 w-4 text-strand-data-deep" />
                 School-Wide Ramadan Timetable Control
               </div>
               <p className="mt-1 text-xs text-slate-600">
@@ -1040,7 +1045,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           <div className="grid grid-cols-2 gap-2.5 text-xs">
             <div>
               <label className="block font-bold text-slate-700 mb-1">Auto Ramadan Start Date</label>
-              <input
+              <input aria-label="date input"
                 type="date"
                 value={bellSchedule.ramadanStartDate ?? ''}
                 onChange={(e) =>
@@ -1055,7 +1060,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
             </div>
             <div>
               <label className="block font-bold text-slate-700 mb-1">Auto Ramadan End Date</label>
-              <input
+              <input aria-label="date input"
                 type="date"
                 value={bellSchedule.ramadanEndDate ?? ''}
                 onChange={(e) =>
@@ -1112,7 +1117,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           </div>
 
           <div className="flex gap-2">
-            <input
+            <input aria-label="text input"
               type="text"
               value={folderIdInput}
               onChange={(e) => setFolderIdInput(e.target.value)}
@@ -1233,27 +1238,27 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   </>
                 ) : (
                   <div className="space-y-2">
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={weekDraft.label}
                       onChange={(e) => setWeekDraft((d) => ({ ...d, label: e.target.value }))}
                       className="studio-input w-full py-1 px-2 text-xs font-bold"
                     />
                     <div className="grid grid-cols-2 gap-1.5">
-                      <input
+                      <input aria-label="date input"
                         type="date"
                         value={weekDraft.startDate}
                         onChange={(e) => setWeekDraft((d) => ({ ...d, startDate: e.target.value }))}
                         className="studio-input py-1 px-1.5 text-xs"
                       />
-                      <input
+                      <input aria-label="date input"
                         type="date"
                         value={weekDraft.endDate}
                         onChange={(e) => setWeekDraft((d) => ({ ...d, endDate: e.target.value }))}
                         className="studio-input py-1 px-1.5 text-xs"
                       />
                     </div>
-                    <input
+                    <input aria-label="text input"
                       type="text"
                       value={weekDraft.specialEvent}
                       onChange={(e) => setWeekDraft((d) => ({ ...d, specialEvent: e.target.value }))}

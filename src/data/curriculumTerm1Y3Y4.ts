@@ -54,7 +54,7 @@ export const YEAR3_TERM1_LESSONS: Lesson[] = [
     unitId: 'y3-u1-connecting',
     lessonNumber: 1,
     title: 'How Does a Digital Device Work?',
-    learningObjective: 'Explain that digital devices accept inputs, process them with a programme, and produce outputs.',
+    learningObjective: 'Explain that digital devices accept inputs, process them with a program, and produce outputs.',
     objectives: [
       'I can explain the difference between a digital device and a non-digital object.',
       'I can identify the input, process, and output of a simple digital device.',
@@ -81,12 +81,12 @@ export const YEAR3_TERM1_LESSONS: Lesson[] = [
     exceedingChallenge: {
       prompt: 'A toaster makes bread hot when you push down a lever, while a tablet plays a video when you tap Play. Which one is a digital device and why?',
       options: [
-        'The tablet, because it runs a computer programme that can process different inputs to produce many outputs',
+        'The tablet, because it runs a computer program that can process different inputs to produce many outputs',
         'The toaster, because it uses electricity from a wall socket',
         'Both are digital devices because both have buttons',
       ],
       correctIndex: 0,
-      explanation: 'Using electricity alone does not make something digital—a digital device processes instructions using a computer programme.',
+      explanation: 'Using electricity alone does not make something digital—a digital device processes instructions using a computer program.',
     },
     quickTip: 'Remember IPO: Input (goes IN), Process (computer THINKS), Output (comes OUT to your eyes or ears)!',
     bigIdea: 'A digital device is any electronic machine with a computer brain inside that follows instructions. Whenever you press a button (Input), the device thinks about what to do (Process), and shows or plays a result (Output).',
@@ -128,7 +128,7 @@ export const YEAR3_TERM1_LESSONS: Lesson[] = [
     learningObjective: 'Recognise common input and output components and explain how changing the process changes the result.',
     objectives: [
       'I can sort hardware parts into input devices and output devices.',
-      'I can explain that one computer can perform many different tasks using different programmes.',
+      'I can explain that one computer can perform many different tasks using different programs.',
       'I can design a simple digital device showing its inputs, process, and outputs.',
     ],
     gameType: 'quiz',
@@ -153,14 +153,14 @@ export const YEAR3_TERM1_LESSONS: Lesson[] = [
         id: 'y3u1l2-q3',
         prompt: 'Why can a single laptop be used to write a story, play music, and draw a picture?',
         options: [
-          'It can run different programmes (processes) using the same hardware',
+          'It can run different programs (processes) using the same hardware',
           'You have to buy a new screen for every subject',
           'It only has one button inside',
           'It works without any inputs',
         ],
         correctIndex: 0,
         hint: 'Think about what changes when you open a painting app versus a typing app.',
-        explanation: 'Computers are general-purpose digital devices: changing the software programme changes how inputs are processed!',
+        explanation: 'Computers are general-purpose digital devices: changing the software program changes how inputs are processed!',
       },
       {
         id: 'y3u1l2-q4',
@@ -187,7 +187,7 @@ export const YEAR3_TERM1_LESSONS: Lesson[] = [
       explanation: 'The scanner reads the barcode into the system (input), the computer looks up the book (process), and the screen and beeper show the result (outputs).',
     },
     quickTip: 'Input = Keyboard, Mouse, Mic, Camera. Output = Screen, Speakers, Printer, Headphones!',
-    bigIdea: 'Digital devices are built from input parts that take in information and output parts that share results. Changing the software programme lets the exact same computer do completely different jobs.',
+    bigIdea: 'Digital devices are built from input parts that take in information and output parts that share results. Changing the software program lets the exact same computer do completely different jobs.',
     stepByStep: [
       'Look closely at a desktop computer or tablet and list every part you can see.',
       'Group the parts that send data IN (keyboard, mouse, webcam, microphone).',
@@ -197,7 +197,7 @@ export const YEAR3_TERM1_LESSONS: Lesson[] = [
     workedExample: {
       title: 'One Key, Two Different Processes',
       walkthrough: 'Pressing the Spacebar (same Input!) inserts a blank space when you are in a writing app, pauses a song in a music player, or makes your character jump in a Scratch game!',
-      takeaway: 'The Process (programme) decides what an Input actually makes happen.',
+      takeaway: 'The Process (program) decides what an Input actually makes happen.',
     },
     tryAtHome: {
       title: 'Sketch an Input/Output Poster',

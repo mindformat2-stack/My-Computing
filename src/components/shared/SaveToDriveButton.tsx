@@ -81,7 +81,7 @@ export function SaveToDriveButton({
             href={driveUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-strand-systems-deep hover:bg-blue-100"
           >
             Open Drive
             <ExternalLink className="h-3 w-3" />
@@ -118,7 +118,7 @@ export function SaveToDriveButton({
             onClick={() => void runSave('school')}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-900 hover:bg-amber-50"
           >
-            <CloudUpload className="h-3.5 w-3.5 text-strand-data shrink-0" />
+            <CloudUpload className="h-3.5 w-3.5 text-strand-data-deep shrink-0" />
             <div>
               <div>Central School Drive Folder</div>
               <div className="text-xs font-medium text-slate-500">Department archive folder</div>

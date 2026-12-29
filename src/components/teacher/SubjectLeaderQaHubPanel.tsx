@@ -32,7 +32,7 @@ const QA_TYPE_META: Record<
 > = {
   'learning-walk': {
     label: 'Learning Walk',
-    badgeClass: 'bg-blue-100 text-[#1E3A8A] border-blue-200',
+    badgeClass: 'bg-blue-100 text-strand-systems-deep border-blue-200',
     icon: Eye,
   },
   'work-scrutiny': {
@@ -274,7 +274,7 @@ export function SubjectLeaderQaHubPanel({
           </div>
           <div>
             <label className="block text-xs font-extrabold text-slate-700 mb-1">Date</label>
-            <input
+            <input aria-label="date input"
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
@@ -340,7 +340,7 @@ export function SubjectLeaderQaHubPanel({
           </div>
         </div>
 
-        <input
+        <input aria-label="text input"
           type="text"
           required
           value={focusTitle}
@@ -392,7 +392,7 @@ export function SubjectLeaderQaHubPanel({
             onClick={() => setFilterType(f)}
             className={`rounded-lg border px-3 py-1 text-xs font-extrabold ${
               filterType === f
-                ? 'border-[#1E3A8A] bg-strand-systems text-white'
+                ? 'border-strand-systems-deep bg-strand-systems text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -445,7 +445,7 @@ export function SubjectLeaderQaHubPanel({
                       </button>
                     )}
                     {rec.followUpStatus === 'in-action-plan' && (
-                      <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-extrabold text-[#1E3A8A]">
+                      <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-extrabold text-strand-systems-deep">
                         Linked to Action Plan
                       </span>
                     )}
@@ -485,7 +485,7 @@ export function SubjectLeaderQaHubPanel({
                 </div>
 
                 {rec.pupilQuote && (
-                  <p className="text-xs italic text-[#1E3A8A] bg-strand-systems-tint/60 rounded-lg px-3 py-1.5">
+                  <p className="text-xs italic text-strand-systems-deep bg-strand-systems-tint/60 rounded-lg px-3 py-1.5">
                     Pupil Voice: “{rec.pupilQuote}”
                   </p>
                 )}

@@ -418,7 +418,7 @@ export function UnitAndTermReportsPanel() {
           <button
             type="button"
             onClick={() => void handlePrintBilingualFridgeCard()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B8700D]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-data-deep"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Print Bilingual Fridge Card (EN + عربي)
@@ -426,7 +426,7 @@ export function UnitAndTermReportsPanel() {
 
           <a
             href={reportKind === 'unit' ? buildCustomUnitMailto() : buildCustomTermMailto()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep"
           >
             <Mail className="h-3.5 w-3.5" />
             Email Parent (Microsoft Outlook)
@@ -581,7 +581,7 @@ export function UnitAndTermReportsPanel() {
 
             <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 p-3 flex flex-wrap items-center justify-between gap-3 text-xs hs-keep-together">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-extrabold text-[#1E3A8A] dark:text-blue-200">
+                <span className="font-extrabold text-strand-systems-deep dark:text-blue-200">
                   Official School Grades ({unitReport.unit.term}):
                 </span>
                 <AchievementGradeBadge code={unitReport.achievementCode} />
@@ -627,7 +627,7 @@ export function UnitAndTermReportsPanel() {
           <div className="space-y-5">
             {/* Teacher Quick Override Strip (hidden when printing) */}
             <div className="print:hidden rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <span className="font-extrabold text-[#1E3A8A] dark:text-blue-200">
+              <span className="font-extrabold text-strand-systems-deep dark:text-blue-200">
                 Official School Report Grades ({termReport.term}):
               </span>
               <div className="flex flex-wrap items-center gap-3">

@@ -529,7 +529,7 @@ export function ScratchVisualLightbox({
     >
       <div
         className="flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-        role="presentation" onClick={(e) => e.stopPropagation()}
+        onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header */}
         <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 sm:px-5 py-3">
@@ -1084,7 +1084,7 @@ export function ScratchFullExplorer({
         <div className="space-y-3 border-t border-slate-200 pt-4">
           <div className="relative max-w-md">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input
+            <input aria-label="text input"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -1115,7 +1115,7 @@ export function ScratchFullExplorer({
                 className={`inline-flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 px-2.5 text-xs font-bold transition-all whitespace-nowrap ${
                   !query.trim() && selectedCategory === 'this-lesson'
                     ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                    : 'border-blue-400 bg-strand-systems-tint text-strand-systems-deep hover:border-strand-systems-deep hover:bg-[#DCE6FF]'
+                    : 'border-blue-400 bg-strand-systems-tint text-strand-systems-deep hover:border-strand-systems-deep hover:bg-strand-systems-tint'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />

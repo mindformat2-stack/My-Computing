@@ -11,7 +11,7 @@ interface PupilLiveQuizArenaBannerProps {
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const BTN_STYLES = [
-  'border-strand-systems bg-strand-systems-tint text-[#1E3A8A] hover:bg-blue-100',
+  'border-strand-systems bg-strand-systems-tint text-strand-systems-deep hover:bg-blue-100',
   'border-strand-programming bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
   'border-strand-data bg-amber-50 text-amber-950 hover:bg-amber-100',
   'border-strand-media bg-rose-50 text-rose-950 hover:bg-rose-100',
@@ -93,7 +93,7 @@ export function PupilLiveQuizArenaBanner({
       </div>
 
       {arena.phase === 'lobby' && (
-        <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-4 text-center text-sm font-bold text-[#1E3A8A]">
+        <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-4 text-center text-sm font-bold text-strand-systems-deep">
           Get ready! Eyes on the board — {arena.hostName} is about to launch Question 1.
         </div>
       )}
@@ -124,7 +124,7 @@ export function PupilLiveQuizArenaBanner({
                       : isWrongChoice
                         ? 'border-rose-500 bg-rose-100 text-rose-950'
                         : isChosen
-                          ? 'border-[#1E3A8A] bg-strand-systems text-white'
+                          ? 'border-strand-systems-deep bg-strand-systems text-white'
                           : BTN_STYLES[idx % BTN_STYLES.length]
                   } disabled:opacity-90`}
                 >

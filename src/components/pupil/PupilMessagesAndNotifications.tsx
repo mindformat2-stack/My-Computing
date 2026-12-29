@@ -380,7 +380,7 @@ export function PupilNotificationsModal({
                         ? 'bg-amber-100 text-amber-800'
                         : notif.kind === 'help-pack'
                           ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-[#DCE6FF] text-strand-systems-deep'
+                          : 'bg-strand-systems-tint text-strand-systems-deep'
                     }`}
                   >
                     <Icon className="h-4 w-4" />

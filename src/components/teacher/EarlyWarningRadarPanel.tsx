@@ -95,7 +95,7 @@ export function EarlyWarningRadarPanel({
                 type="button"
                 onClick={() => setScope('class')}
                 className={`rounded-md px-2.5 py-1 transition-colors ${
-                  scope === 'class' ? 'bg-white text-[#1E3A8A] shadow-xs' : 'text-slate-600'
+                  scope === 'class' ? 'bg-white text-strand-systems-deep shadow-xs' : 'text-slate-600'
                 }`}
               >
                 Class {selectedClass}
@@ -104,7 +104,7 @@ export function EarlyWarningRadarPanel({
                 type="button"
                 onClick={() => setScope('school')}
                 className={`rounded-md px-2.5 py-1 transition-colors ${
-                  scope === 'school' ? 'bg-white text-[#1E3A8A] shadow-xs' : 'text-slate-600'
+                  scope === 'school' ? 'bg-white text-strand-systems-deep shadow-xs' : 'text-slate-600'
                 }`}
               >
                 Whole KS2
@@ -124,7 +124,7 @@ export function EarlyWarningRadarPanel({
               onClick={() => setCategoryFilter(cat)}
               className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                 categoryFilter === cat
-                  ? 'border-[#1E3A8A] bg-strand-systems text-white'
+                  ? 'border-strand-systems-deep bg-strand-systems text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -180,7 +180,7 @@ export function EarlyWarningRadarPanel({
                     {sig.title}
                   </div>
                   <p className="text-xs text-slate-700 leading-snug">{sig.detail}</p>
-                  <p className="text-xs font-semibold text-[#1E3A8A] leading-snug">
+                  <p className="text-xs font-semibold text-strand-systems-deep leading-snug">
                     Next step: {sig.recommendedAction}
                   </p>
                 </div>
@@ -190,7 +190,7 @@ export function EarlyWarningRadarPanel({
                     <button
                       type="button"
                       onClick={() => onOpenStudentProfile(sig.studentCode!)}
-                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-50"
+                      className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-50"
                     >
                       Open Pupil Profile →
                     </button>

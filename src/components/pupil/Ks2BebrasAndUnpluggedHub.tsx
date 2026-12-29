@@ -1,7 +1,8 @@
 import { CheckCircle2, Cpu, Layers, Printer, Puzzle, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { dataService, useAfLDatabase } from '../../services/dataService';
+import { dataService, useAfLSelector } from '../../services/dataService';
 import type { Student } from '../../types/afl';
+import { shuffleQuestionOptions } from '../../utils/answerShuffle';
 import {
   BAREFOOT_UNPLUGGED_CARDS,
   BEBRAS_PUZZLES,
@@ -24,10 +25,10 @@ const PILLAR_LABELS: Array<{ id: 'all' | CtPillarId; label: string }> = [
 ];
 
 export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubProps) {
-  const db = useAfLDatabase();
+  const bebrasProgress = useAfLSelector((d) => d.settings.schedule.bebrasProgress);
   const savedSolved = useMemo(
-    () => new Set(student ? db.settings.schedule.bebrasProgress?.[student.code]?.solvedPuzzleIds ?? [] : []),
-    [db.settings.schedule.bebrasProgress, student]
+    () => new Set(student ? bebrasProgress?.[student.code]?.solvedPuzzleIds ?? [] : []),
+    [bebrasProgress, student]
   );
 
   const [mode, setMode] = useState<'bebras' | 'unplugged'>('bebras');
@@ -44,10 +45,19 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
     [pillarFilter]
   );
 
-  const activePuzzle =
+  const rawActivePuzzle =
     filteredPuzzles.find((p) => p.id === selectedPuzzleId) ??
     filteredPuzzles[0] ??
     BEBRAS_PUZZLES[0];
+
+  const activePuzzle = useMemo(() => {
+    const shuf = shuffleQuestionOptions(rawActivePuzzle.options, rawActivePuzzle.correctIndex);
+    return {
+      ...rawActivePuzzle,
+      options: shuf.options,
+      correctIndex: shuf.correctIndex,
+    };
+  }, [rawActivePuzzle]);
 
   const isSolved = (id: string) => savedSolved.has(id) || localSolved.includes(id);
   const totalSolvedCount = BEBRAS_PUZZLES.filter((p) => isSolved(p.id)).length;

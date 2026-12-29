@@ -177,7 +177,7 @@ export function SimulatorEvidenceBar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-strand-programming" />
-          <h4 className="font-display text-xs sm:text-sm font-extrabold text-[#065F46]">
+          <h4 className="font-display text-xs sm:text-sm font-extrabold text-strand-programming-deep">
             Simulator Mission Checkpoints &amp; Visual Portfolio ({doneCount}/3)
           </h4>
         </div>
@@ -197,7 +197,7 @@ export function SimulatorEvidenceBar({
             onClick={() => toggleCheckpoint(idx)}
             className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
               checked[idx]
-                ? 'border-strand-programming bg-white text-[#065F46]'
+                ? 'border-strand-programming bg-white text-strand-programming-deep'
                 : 'border-emerald-200 bg-white/70 text-slate-700 hover:border-strand-programming'
             }`}
           >
@@ -212,7 +212,7 @@ export function SimulatorEvidenceBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <input
+        <input aria-label="text input"
           type="text"
           value={reflection}
           onChange={(e) => {
@@ -234,7 +234,7 @@ export function SimulatorEvidenceBar({
       </div>
 
       {submittedNotice && (
-        <p className="text-xs font-extrabold text-[#065F46]">{submittedNotice}</p>
+        <p className="text-xs font-extrabold text-strand-programming-deep">{submittedNotice}</p>
       )}
     </div>
   );

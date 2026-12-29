@@ -569,7 +569,7 @@ export function TeacherProfileTab() {
 
             <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
+              <input aria-label="search input"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -774,7 +774,7 @@ export function TeacherProfileTab() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Preferred Name
                   </label>
-                  <input
+                  <input aria-label="text input"
                     type="text"
                     maxLength={PROFILE_LIMITS.studentPreferredName}
                     value={pupilDraft.preferredName ?? ''}
@@ -790,7 +790,7 @@ export function TeacherProfileTab() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Saved Classroom Points
                   </label>
-                  <input
+                  <input aria-label="number input"
                     type="number"
                     min={0}
                     max={99999}
@@ -870,7 +870,7 @@ export function TeacherProfileTab() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Computing Goal
                 </label>
-                <input
+                <input aria-label="text input"
                   type="text"
                   maxLength={PROFILE_LIMITS.studentCodingGoal}
                   value={pupilDraft.codingGoal ?? ''}

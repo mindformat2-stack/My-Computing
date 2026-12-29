@@ -188,7 +188,7 @@ export function PupilHelpHubView({
             onClick={onGoToRewards}
             className="text-left rounded-2xl border-2 border-strand-data/35 bg-canvas p-4 space-y-1.5 hover:border-strand-data transition-colors"
           >
-            <Award className="h-6 w-6 text-strand-data" />
+            <Award className="h-6 w-6 text-strand-data-deep" />
             <h3 className="font-display text-sm font-extrabold text-ink-primary">Achievements</h3>
             <p className="text-xs text-ink-secondary">
               View your Computing badges, teacher shout-outs, rank progress, and printable house-style certificates.
@@ -245,7 +245,7 @@ export function PupilHelpHubView({
 
         <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-3.5">
           <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-strand-data" />
+            <Award className="h-5 w-5 text-strand-data-deep" />
             <h2 className="font-display text-lg font-extrabold text-ink-primary">
               3. Points, Badges, Certificates &amp; 3D Pathway
             </h2>
@@ -258,7 +258,7 @@ export function PupilHelpHubView({
               </p>
             </div>
             <div className="flex items-start gap-2.5 rounded-xl bg-canvas p-3">
-              <Award className="h-4 w-4 text-strand-data shrink-0 mt-0.5" />
+              <Award className="h-4 w-4 text-strand-data-deep shrink-0 mt-0.5" />
               <p>
                 <strong>Badges &amp; Shout-Outs:</strong> Open <em>My Rewards → Achievements</em> to see every badge you have earned, positive teacher shout-outs, and your current Computing rank.
               </p>
@@ -294,7 +294,7 @@ export function PupilHelpHubView({
         </section>
 
         <section className="house-card-yellow bg-white p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-strand-data">
+          <div className="flex items-center gap-2 text-strand-data-deep">
             <Printer className="h-5 w-5" />
             <h2 className="font-display text-base font-extrabold text-ink-primary">
               5. Printing &amp; Downloading Certificates
@@ -382,7 +382,7 @@ export function PupilHelpHubView({
                 accent={accents[idx % accents.length]}
                 open={isOpen}
                 onOpenChange={(next) => setOpenFaqIdx(next ? idx : null)}
-                bodyClassName="text-xs sm:text-sm font-medium leading-relaxed text-[#374151]"
+                bodyClassName="text-xs sm:text-sm font-medium leading-relaxed text-slate-700"
               >
                 {item.a}
               </PrismExpandable>

@@ -28,6 +28,7 @@ import { getScratchGuideForLesson, isScratchUnit } from '../../data/scratchVisua
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, TeachingAidCard, TermId, Unit } from '../../types/afl';
 import { getGameTypeLabel, getLessonKeyWords } from '../../utils/aflHelpers';
+import { shuffleQuestionOptionsDeterministic } from '../../utils/answerShuffle';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { getIntegratedResourcesForContext } from '../../utils/planningEngine';
 import { printHtmlDocument } from '../../utils/printHelper';
@@ -179,6 +180,16 @@ export function ProjectorLessonResourcesPanel({
     if (raw.length > 0) return raw;
     return activeLesson.objectives.map((o) => o.text);
   }, [activeLesson]);
+
+  const shuffledExceeding = useMemo(
+    () =>
+      shuffleQuestionOptionsDeterministic(
+        activeLesson.exceedingChallenge.options,
+        activeLesson.exceedingChallenge.correctIndex,
+        `projector-exceeding:${activeLesson.id}`
+      ),
+    [activeLesson.id, activeLesson.exceedingChallenge]
+  );
 
   const currentStepIdx = TEACHING_STEPS.findIndex((s) => s.id === activeStep);
   const currentMeta = TEACHING_STEPS[currentStepIdx] ?? TEACHING_STEPS[0];
@@ -419,7 +430,12 @@ export function ProjectorLessonResourcesPanel({
             <span>Use Fullscreen inside the deck for distraction-free board display.</span>
           </div>
           <Suspense fallback={<HouseStyleLoader variant="compact" title="Loading lesson slides…" />}>
-            <LessonPresentationDeck lesson={activeLesson} unit={activeUnit} />
+            <LessonPresentationDeck
+              lesson={activeLesson}
+              unit={activeUnit}
+              finishLabel="Finish · Next Milestone"
+              onFinish={() => setActiveStep('demo-lab')}
+            />
           </Suspense>
         </div>
       )}
@@ -756,8 +772,8 @@ export function ProjectorLessonResourcesPanel({
                 {activeLesson.exceedingChallenge.prompt}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {activeLesson.exceedingChallenge.options.map((opt, idx) => {
-                  const isCorrect = idx === activeLesson.exceedingChallenge.correctIndex;
+                {shuffledExceeding.options.map((opt, idx) => {
+                  const isCorrect = idx === shuffledExceeding.correctIndex;
                   return (
                     <div
                       key={idx}
