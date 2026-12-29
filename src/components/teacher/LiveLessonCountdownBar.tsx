@@ -19,8 +19,10 @@ const PHASE_META = {
   starter: { label: 'Starter', cls: 'bg-blue-100 text-[#1E3A8A] border-blue-300' },
   main: { label: 'Main Activity', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
   plenary: { label: 'Plenary', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
-  'final-5': { label: 'Final 5 Min', cls: 'bg-[#FFE1DA] text-[#B2361F] border-red-300 animate-pulse' },
+  'final-5': { label: 'Final 5 Min', cls: 'bg-[#FFE1DA] text-strand-media-deep border-red-300 animate-pulse' },
   break: { label: 'Break', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
+  duty: { label: 'Duty', cls: 'bg-amber-100 text-amber-950 border-amber-300' },
+  club: { label: 'Club', cls: 'bg-purple-100 text-purple-900 border-purple-300' },
   'outside-hours': { label: 'Standby', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
 } as const;
 
@@ -62,9 +64,9 @@ export function LiveLessonCountdownBar({
         type="button"
         onClick={() => dataService.setShowLiveTimer(teacherId, true)}
         title="Show live lesson countdown timer"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-blue-50 hover:text-[#1E3A8A] transition-colors whitespace-nowrap"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-slate-700 hover:text-[#1E3A8A] dark:hover:text-blue-300 transition-colors whitespace-nowrap"
       >
-        <Eye className="h-3.5 w-3.5 text-[#2554D4]" />
+        <Eye className="h-3.5 w-3.5 text-strand-systems" />
         <span className="hidden sm:inline">Show Timer</span>
       </button>
     );
@@ -74,9 +76,9 @@ export function LiveLessonCountdownBar({
 
   if (projector) {
     return (
-      <div className="rounded-2xl border-2 border-[#2554D4]/30 bg-white/95 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border-2 border-strand-systems/30 dark:border-blue-800/70 bg-white/95 dark:bg-slate-900/95 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2554D4] text-white shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-strand-systems text-white shrink-0">
             <Clock className="h-5 w-5" />
           </div>
           <div>
@@ -89,26 +91,28 @@ export function LiveLessonCountdownBar({
                     : `Qatar Time ${status.qatarTimeLabel}`}
               </span>
               {status.mode === 'ramadan' && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-900">
                   <Moon className="h-3 w-3" />
                   Ramadan
                 </span>
               )}
-              <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${phaseMeta.cls}`}>
+              <span className={`rounded-full border px-2 py-0.5 text-xs font-extrabold ${phaseMeta.cls}`}>
                 {phaseMeta.label}
               </span>
             </div>
-            <div className="font-display text-lg font-extrabold text-[#111827]">
-              {status.activeSlot?.className
-                ? `Class ${status.activeSlot.className}${status.activeSlot.room ? ` · ${status.activeSlot.room}` : ''}`
-                : 'Live Lesson Countdown'}
+            <div className="font-display text-lg font-extrabold text-ink-primary">
+              {status.activeDutyLabel
+                ? status.activeDutyLabel
+                : status.activeSlot?.className
+                  ? `Class ${status.activeSlot.className}${status.activeSlot.room ? ` · ${status.activeSlot.room}` : ''}`
+                  : 'Live Lesson Countdown'}
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <div className="font-mono text-2xl font-black tracking-tight text-[#111827]">
+            <div className="font-mono text-2xl font-black tracking-tight text-ink-primary">
               {status.activePeriod
                 ? formatCountdownMmSs(status.remainingSec)
                 : status.nextPeriod
@@ -119,7 +123,7 @@ export function LiveLessonCountdownBar({
               <div className="w-36 h-1.5 rounded-full bg-slate-200 overflow-hidden mt-1">
                 <div
                   className={`h-full transition-all duration-500 ${
-                    status.phase === 'final-5' ? 'bg-[#E04E32]' : 'bg-[#2554D4]'
+                    status.phase === 'final-5' ? 'bg-strand-media' : 'bg-strand-systems'
                   }`}
                   style={{ width: `${status.progressPct}%` }}
                 />
@@ -146,7 +150,7 @@ export function LiveLessonCountdownBar({
     >
       <Clock className="h-3.5 w-3.5 shrink-0" />
       {status.mode === 'ramadan' && (
-        <span className="inline-flex items-center gap-0.5 rounded bg-amber-200/80 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-950">
+        <span className="inline-flex items-center gap-0.5 rounded bg-amber-200/80 px-1.5 py-0.5 text-xs font-extrabold text-amber-950">
           <Moon className="h-2.5 w-2.5" />
           Ramadan
         </span>
@@ -155,13 +159,17 @@ export function LiveLessonCountdownBar({
       {status.activePeriod ? (
         <div className="flex items-center gap-1.5 whitespace-nowrap">
           <span className="font-extrabold">
-            {compact ? status.activePeriod.label.replace(' (Ramadan)', '') : status.activePeriod.label}
+            {status.activeDutyLabel
+              ? status.activeDutyLabel
+              : compact
+                ? status.activePeriod.label.replace(' (Ramadan)', '')
+                : status.activePeriod.label}
           </span>
-          {status.activeSlot?.className && (
+          {status.activeSlot?.className && !status.activeDutyLabel && (
             <button
               type="button"
               onClick={() => onJumpToClass?.(status.activeSlot!.className)}
-              className="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] hover:bg-white"
+              className="rounded bg-white/80 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-white"
             >
               {status.activeSlot.className}
             </button>
@@ -184,7 +192,7 @@ export function LiveLessonCountdownBar({
                 setPreviewPeriodId((curr) => (curr ? null : activeLessonPeriods[0].id))
               }
               title="Preview countdown for Period 1"
-              className="inline-flex items-center gap-0.5 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-extrabold text-[#1E3A8A] hover:bg-white"
+              className="inline-flex items-center gap-0.5 rounded bg-white/80 px-1.5 py-0.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-white"
             >
               <Play className="h-2.5 w-2.5" />
               Test

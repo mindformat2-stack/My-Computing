@@ -236,7 +236,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
               <div>
                 <p className="font-extrabold">{prediction.biasWarning}</p>
-                <p className="text-[11px] text-amber-800 mt-0.5">
+                <p className="text-xs text-amber-800 mt-0.5">
                   Good AI engineers check that every category has fair, balanced examples before trusting a model.
                 </p>
               </div>
@@ -259,7 +259,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                       />
                       {label.name}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                    <span className="text-xs font-bold text-slate-500 tabular-nums">
                       {bucket.length} examples
                     </span>
                   </div>
@@ -342,7 +342,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                   key={tc.prompt}
                   type="button"
                   onClick={() => setTestInput(tc.prompt)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-indigo-50 hover:border-indigo-200"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:border-indigo-200"
                 >
                   Try: &ldquo;{tc.prompt}&rdquo;
                 </button>
@@ -353,7 +353,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
           {/* Prediction Result Card */}
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-indigo-700">
                 AI Decision
               </span>
               <span className="font-display text-sm font-extrabold text-slate-900">
@@ -382,7 +382,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                       />
                     </div>
                     {sc.matchedTokens.length > 0 && (
-                      <p className="text-[11px] text-slate-600">
+                      <p className="text-xs text-slate-600">
                         Matched words:{' '}
                         <span className="font-mono font-bold text-indigo-800">
                           {sc.matchedTokens.join(', ')}
@@ -421,7 +421,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
               </div>
             )}
 
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-xs text-slate-500 leading-relaxed">
               <strong>Big Idea:</strong> {mission.biasHint}
             </p>
           </div>

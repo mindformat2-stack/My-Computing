@@ -65,13 +65,13 @@ export function SaveToDriveButton({
           disabled={saving}
           onClick={() => setOpenMenu((v) => !v)}
           className={`inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 font-bold text-emerald-950 hover:bg-emerald-100 transition-colors whitespace-nowrap ${
-            compact ? 'px-2.5 py-1.5 text-[11px]' : 'px-3.5 py-2 text-xs'
+            compact ? 'px-2.5 py-1.5 text-xs' : 'px-3.5 py-2 text-xs'
           }`}
         >
           {saving ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <CloudUpload className="h-3.5 w-3.5 text-[#0F8B6D]" />
+            <CloudUpload className="h-3.5 w-3.5 text-strand-programming" />
           )}
           {saving ? 'Saving to Drive…' : label}
         </button>
@@ -81,7 +81,7 @@ export function SaveToDriveButton({
             href={driveUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-bold text-[#1E3A8A] hover:bg-blue-100"
+            className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-bold text-[#1E3A8A] hover:bg-blue-100"
           >
             Open Drive
             <ExternalLink className="h-3 w-3" />
@@ -96,10 +96,10 @@ export function SaveToDriveButton({
             onClick={() => void runSave('both')}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-900 hover:bg-emerald-50"
           >
-            <CloudUpload className="h-3.5 w-3.5 text-[#0F8B6D] shrink-0" />
+            <CloudUpload className="h-3.5 w-3.5 text-strand-programming shrink-0" />
             <div>
               <div>School Drive + My Drive</div>
-              <div className="text-[10px] font-medium text-slate-500">Recommended archive copy</div>
+              <div className="text-xs font-medium text-slate-500">Recommended archive copy</div>
             </div>
           </button>
           <button
@@ -107,10 +107,10 @@ export function SaveToDriveButton({
             onClick={() => void runSave('personal')}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-900 hover:bg-blue-50"
           >
-            <HardDrive className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+            <HardDrive className="h-3.5 w-3.5 text-strand-systems shrink-0" />
             <div>
               <div>My Personal Google Drive</div>
-              <div className="text-[10px] font-medium text-slate-500">Saves into MyComputing/ folder</div>
+              <div className="text-xs font-medium text-slate-500">Saves into MyComputing/ folder</div>
             </div>
           </button>
           <button
@@ -118,10 +118,10 @@ export function SaveToDriveButton({
             onClick={() => void runSave('school')}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-bold text-slate-900 hover:bg-amber-50"
           >
-            <CloudUpload className="h-3.5 w-3.5 text-[#D98A16] shrink-0" />
+            <CloudUpload className="h-3.5 w-3.5 text-strand-data shrink-0" />
             <div>
               <div>Central School Drive Folder</div>
-              <div className="text-[10px] font-medium text-slate-500">Department archive folder</div>
+              <div className="text-xs font-medium text-slate-500">Department archive folder</div>
             </div>
           </button>
           <button
@@ -136,7 +136,7 @@ export function SaveToDriveButton({
       )}
 
       {statusMsg && (
-        <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 max-w-xs">
+        <p className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800 max-w-xs">
           <Check className="h-3 w-3 shrink-0" />
           <span>{statusMsg}</span>
         </p>

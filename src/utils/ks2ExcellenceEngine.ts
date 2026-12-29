@@ -209,16 +209,16 @@ export function buildUkcisInspectionHtml(records: UkcisStrandRecord[]): string {
   }).join('');
 
   return `
-    <div style="margin-bottom:12px;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;font-size:12px;">
-      <strong>UKCIS Coverage:</strong> ${summary.taughtOrEvidenced}/${summary.totalCells} Year × Strand cells taught or evidenced (${summary.coveragePct}%) ·
-      <strong>Evidenced:</strong> ${summary.evidenced} ·
-      <strong>Avg Pupil Check-in Gain:</strong> ${summary.avgConfidenceGain !== null ? `${summary.avgConfidenceGain >= 0 ? '+' : ''}${summary.avgConfidenceGain}%` : 'Record baseline & endpoint check-ins'}
+    <div class="hs-meta-strip">
+      <span><strong>UKCIS Coverage:</strong> ${summary.taughtOrEvidenced}/${summary.totalCells} Year × Strand cells taught or evidenced (${summary.coveragePct}%)</span>
+      <span><strong>Evidenced:</strong> ${summary.evidenced}</span>
+      <span><strong>Avg Pupil Check-in Gain:</strong> ${summary.avgConfidenceGain !== null ? `${summary.avgConfidenceGain >= 0 ? '+' : ''}${summary.avgConfidenceGain}%` : 'Record baseline & endpoint check-ins'}</span>
     </div>
-    <table style="width:100%;border-collapse:collapse;">
+    <table>
       <thead>
         <tr>
-          <th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;background:#eef2ff;font-size:11px;">UKCIS Connected World Strand</th>
-          ${ALL_KS2_YEARS.map((y) => `<th style="border:1px solid #cbd5e1;padding:7px 8px;text-align:left;background:#eef2ff;font-size:11px;">${y}</th>`).join('')}
+          <th style="background:#1E3A8A;color:#FFFFFF;border:1px solid #1E3A8A;padding:7px 8px;text-align:left;">UKCIS Connected World Strand</th>
+          ${ALL_KS2_YEARS.map((y) => `<th style="background:#1E3A8A;color:#FFFFFF;border:1px solid #1E3A8A;padding:7px 8px;text-align:left;">${y}</th>`).join('')}
         </tr>
       </thead>
       <tbody>${rows}</tbody>

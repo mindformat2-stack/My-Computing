@@ -20,8 +20,8 @@ export function AutoLockCountdown({ onExpire }: { onExpire: () => void }) {
 
   return (
     <div
-      className={`flex items-center gap-1 sm:gap-1.5 font-mono text-[11px] sm:text-xs tabular-nums ${
-        isUrgent ? 'font-bold text-[#B2361F]' : 'text-[#475467]'
+      className={`flex items-center gap-1 sm:gap-1.5 font-mono text-xs tabular-nums ${
+        isUrgent ? 'font-bold text-strand-media-deep' : 'text-ink-secondary'
       }`}
       title="Auto-locks after 10 minutes of inactivity"
     >
@@ -61,12 +61,12 @@ export function RagChoiceButton({
       symbol: '?',
       title: 'I need help',
       badgeLabel: 'Red · Ask Teacher',
-      idle: 'border-[#E04E32]/65 bg-[#FFF1EE] text-[#111827] hover:border-[#E04E32] hover:bg-[#FFE3DC]',
+      idle: 'border-strand-media/65 bg-strand-media-tint text-ink-primary hover:border-strand-media hover:bg-[#FFE3DC]',
       active:
-        'border-[#B2361F] bg-[#E04E32] text-white ring-2 ring-[#E04E32]/35 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-[#E04E32] text-white',
+        'border-strand-media-deep bg-strand-media text-white ring-2 ring-strand-media/35 ring-offset-2 ring-offset-white shadow-sm',
+      circleIdle: 'bg-strand-media text-white',
       circleActive: 'bg-white/20 text-white',
-      haloBorder: 'border-[#E04E32]/80',
+      haloBorder: 'border-strand-media/80',
       sparklePrimary: '#E04E32',
       sparkleSecondary: '#D98A16',
       sheen: 'from-transparent via-white/35 to-transparent',
@@ -75,12 +75,12 @@ export function RagChoiceButton({
       symbol: '~',
       title: "I'm getting there",
       badgeLabel: 'Amber · Practising',
-      idle: 'border-[#D98A16]/65 bg-[#FFF8EB] text-[#111827] hover:border-[#D98A16] hover:bg-[#FCECC8]',
+      idle: 'border-strand-data/65 bg-strand-data-tint text-ink-primary hover:border-strand-data hover:bg-[#FCECC8]',
       active:
-        'border-[#9A5D0A] bg-[#D98A16] text-white ring-2 ring-[#D98A16]/35 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-[#D98A16] text-white',
+        'border-strand-data-deep bg-strand-data text-white ring-2 ring-strand-data/35 ring-offset-2 ring-offset-white shadow-sm',
+      circleIdle: 'bg-strand-data text-white',
       circleActive: 'bg-white/20 text-white',
-      haloBorder: 'border-[#D98A16]/90',
+      haloBorder: 'border-strand-data/90',
       sparklePrimary: '#D98A16',
       sparkleSecondary: '#FEF3C7',
       sheen: 'from-transparent via-white/45 to-transparent',
@@ -89,12 +89,12 @@ export function RagChoiceButton({
       symbol: '✓',
       title: "I've got it!",
       badgeLabel: 'Green · Mastered',
-      idle: 'border-[#0F8B6D]/65 bg-[#ECFBF6] text-[#111827] hover:border-[#0F8B6D] hover:bg-[#D5F5EB]',
+      idle: 'border-strand-programming/65 bg-strand-programming-tint text-ink-primary hover:border-strand-programming hover:bg-[#D5F5EB]',
       active:
-        'border-[#0B6650] bg-[#0F8B6D] text-white ring-2 ring-[#0F8B6D]/35 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-[#0F8B6D] text-white',
+        'border-strand-programming-deep bg-strand-programming text-white ring-2 ring-strand-programming/35 ring-offset-2 ring-offset-white shadow-sm',
+      circleIdle: 'bg-strand-programming text-white',
       circleActive: 'bg-white/20 text-white',
-      haloBorder: 'border-[#0F8B6D]/90',
+      haloBorder: 'border-strand-programming/90',
       sparklePrimary: '#D98A16',
       sparkleSecondary: '#0F8B6D',
       sheen: 'from-transparent via-amber-100/45 to-transparent',
@@ -209,8 +209,8 @@ export function RagChoiceButton({
       <div className="relative z-0 min-w-0 flex-1">
         <div className="truncate leading-tight">{config.title}</div>
         <div
-          className={`text-[11px] font-medium ${
-            selected ? 'text-white/90' : 'text-[#475467]'
+          className={`text-xs font-medium ${
+            selected ? 'text-white/90' : 'text-ink-secondary'
           }`}
         >
           {config.badgeLabel}
@@ -250,9 +250,9 @@ export function RagStatusChip({
   }
 
   const styles = {
-    red: 'border-[#E04E32]/45 bg-[#FFF1EE] text-[#B2361F]',
-    amber: 'border-[#D98A16]/45 bg-[#FFF8EB] text-[#9A5D0A]',
-    green: 'border-[#0F8B6D]/45 bg-[#ECFBF6] text-[#0B6650]',
+    red: 'border-strand-media/45 bg-strand-media-tint text-strand-media-deep',
+    amber: 'border-strand-data/45 bg-strand-data-tint text-strand-data-deep',
+    green: 'border-strand-programming/45 bg-strand-programming-tint text-strand-programming-deep',
   }[rating];
 
   const symbol = rating === 'red' ? '?' : rating === 'amber' ? '~' : '✓';
@@ -275,7 +275,7 @@ export function RagStatusChip({
           initial={{ opacity: 0.9, scale: 0.95 }}
           animate={{ opacity: 0, scale: 1.3 }}
           transition={{ duration: 0.62, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-none absolute -inset-1 rounded-xl border-2 border-[#0F8B6D]"
+          className="pointer-events-none absolute -inset-1 rounded-xl border-2 border-strand-programming"
         />
       )}
       <span className="font-mono font-bold">{symbol}</span>

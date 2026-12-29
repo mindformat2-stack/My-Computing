@@ -536,6 +536,8 @@ service cloud.firestore {
           'mediumTermPlans',
           'shortTermPlans',
           'termMarkOverrides',
+          'termAchievementOverrides',
+          'termEffortOverrides',
           'directMessages',
           'notifications',
           'allowStudentMessages',
@@ -597,6 +599,8 @@ service cloud.firestore {
         && (!('mediumTermPlans' in sc) || sc.mediumTermPlans == null || (sc.mediumTermPlans is map && sc.mediumTermPlans.size() <= 60))
         && (!('shortTermPlans' in sc) || (sc.shortTermPlans is map && sc.shortTermPlans.size() <= 200))
         && (!('termMarkOverrides' in sc) || (sc.termMarkOverrides is map && sc.termMarkOverrides.size() <= 2000))
+        && (!('termAchievementOverrides' in sc) || (sc.termAchievementOverrides is map && sc.termAchievementOverrides.size() <= 2000))
+        && (!('termEffortOverrides' in sc) || (sc.termEffortOverrides is map && sc.termEffortOverrides.size() <= 2000))
         && (!('directMessages' in sc) || (sc.directMessages is list && sc.directMessages.size() <= 400))
         && (!('notifications' in sc) || (sc.notifications is list && sc.notifications.size() <= 300))
         && (!('allowStudentMessages' in sc) || sc.allowStudentMessages is bool)
@@ -1416,15 +1420,16 @@ service cloud.firestore {
         allow delete: if isValidId(entryId) && isSchoolOwner(schoolId);
       }
 
-      // 15. Multi-Teacher Staff Registry (Admin-managed)
+      // 15. Multi-Teacher Staff Registry (Admin-managed, never stores plaintext quickPin)
       match /staffMembers/{staffId} {
         allow get: if isValidId(staffId) && (isSchoolAdmin(schoolId) || request.auth.uid == staffId);
-        allow list: if isSchoolAdmin(schoolId) || isSchoolStaff(schoolId);
+        allow list: if isSchoolAdmin(schoolId);
         allow create, update: if isSchoolAdmin(schoolId)
           && isValidId(staffId)
           && incoming().keys().hasAll(['id', 'email', 'displayName', 'role', 'active'])
           && incoming().role in ['super_admin', 'admin', 'teacher', 'cover', 'slt']
-          && incoming().active is bool;
+          && incoming().active is bool
+          && !('quickPin' in incoming());
         allow delete: if isSchoolAdmin(schoolId) && isValidId(staffId) && existing().get('isPrimarySuperAdmin', false) != true;
       }
 
@@ -1546,6 +1551,9 @@ service cloud.firestore {
             'crossCurricularMaps'
           ]
           && (!(docKey in ['rolloverHistory', 'governorBriefings']) || isSchoolAdmin(schoolId))
+          && (docKey != 'teacherTimetables'
+            || isSchoolAdmin(schoolId)
+            || get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule.schoolBellSchedule.get('lockDutyAllocationByAdmin', false) != true)
           && incoming().keys().hasAll(['docKey', 'payload', 'ownerUid'])
           && incoming().docKey == docKey
           && incoming().ownerUid == schoolId;
@@ -1581,6 +1589,13 @@ service cloud.firestore {
             'bebrasProgress',
             'crossCurricularMaps'
           ];
+      }
+
+      // 22. Append-Only Governance Audit Logs (BSO & Qatar PDPPL)
+      match /governanceAuditLogs/{eventId} {
+        allow get, list: if isSchoolAdmin(schoolId);
+        allow create: if isSchoolOwner(schoolId) && isValidId(eventId);
+        allow update, delete: if false;
       }
     }
   }

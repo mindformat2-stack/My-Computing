@@ -131,12 +131,12 @@ export function PupilTeacherMessageModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Header */}
-        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-[#EEF3FF]/75 px-4 py-3">
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-strand-systems-tint/75 px-4 py-3">
           <div className="min-w-0">
             <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
               Message {teacherProfile.displayName}
             </h2>
-            <p className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1A3DA0]">
+            <p className="inline-flex items-center gap-1 text-xs font-semibold text-strand-systems-deep">
               <Lock className="h-3 w-3 shrink-0" />
               <span>Private · Teacher only</span>
             </p>
@@ -174,17 +174,17 @@ export function PupilTeacherMessageModal({
                   <div
                     className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs ${
                       isStudent
-                        ? 'bg-[#2554D4] text-white rounded-br-sm'
+                        ? 'bg-strand-systems text-white rounded-br-sm'
                         : 'border border-amber-200 bg-amber-50 text-slate-900 rounded-bl-sm'
                     }`}
                   >
-                    <p className="text-[10px] font-bold uppercase tracking-wider opacity-80 mb-0.5">
+                    <p className="text-xs font-bold uppercase tracking-wider opacity-80 mb-0.5">
                       {isStudent ? 'You' : teacherProfile.displayName}
                       {msg.lessonTitle ? ` · ${msg.lessonTitle}` : ''}
                     </p>
                     <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                   </div>
-                  <span className="mt-1 px-1 text-[10px] text-slate-400">
+                  <span className="mt-1 px-1 text-xs text-slate-400">
                     {formatShortTime(msg.createdAt)}
                   </span>
                 </div>
@@ -248,7 +248,7 @@ export function PupilTeacherMessageModal({
               </form>
 
               {sentFlash && (
-                <p className="text-[11px] font-semibold text-emerald-700">
+                <p className="text-xs font-semibold text-emerald-700">
                   Sent privately to {teacherProfile.displayName}.
                 </p>
               )}
@@ -319,7 +319,7 @@ export function PupilNotificationsModal({
       >
         <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Bell className="h-4 w-4 text-[#1A3DA0] shrink-0" />
+            <Bell className="h-4 w-4 text-strand-systems-deep shrink-0" />
             <h2 className="font-display text-base font-extrabold text-slate-900 truncate">
               Notifications
             </h2>
@@ -329,7 +329,7 @@ export function PupilNotificationsModal({
               <button
                 type="button"
                 onClick={() => dataService.markAllNotificationsRead(student.code, unreadIds)}
-                className="studio-btn-secondary text-[11px] px-2.5 py-1"
+                className="studio-btn-secondary text-xs px-2.5 py-1"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 Mark read
@@ -370,7 +370,7 @@ export function PupilNotificationsModal({
                   onClick={() => handleOpenItem(notif)}
                   className={`w-full text-left rounded-xl border p-3 transition-colors flex items-start gap-3 ${
                     isUnread
-                      ? 'border-blue-300 bg-[#EEF3FF]/70 hover:bg-[#EEF3FF]'
+                      ? 'border-blue-300 bg-strand-systems-tint/70 hover:bg-strand-systems-tint'
                       : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
@@ -380,7 +380,7 @@ export function PupilNotificationsModal({
                         ? 'bg-amber-100 text-amber-800'
                         : notif.kind === 'help-pack'
                           ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-[#DCE6FF] text-[#1A3DA0]'
+                          : 'bg-[#DCE6FF] text-strand-systems-deep'
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -391,13 +391,13 @@ export function PupilNotificationsModal({
                         {notif.title}
                       </p>
                       {isUnread && (
-                        <span className="rounded bg-[#2554D4] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                        <span className="rounded bg-strand-systems px-1.5 py-0.5 text-xs font-bold text-white shrink-0">
                           New
                         </span>
                       )}
                     </div>
                     <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{notif.body}</p>
-                    <p className="mt-1 text-[10px] text-slate-400">
+                    <p className="mt-1 text-xs text-slate-400">
                       {formatShortTime(notif.createdAt)}
                     </p>
                   </div>

@@ -167,7 +167,7 @@ export function AudioControlPill({
         }`}
         title="Sound & Volume Controls"
         className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 transition-all whitespace-nowrap ${
-          compact ? 'min-h-[36px] text-[11px]' : 'min-h-[40px] sm:min-h-[38px] text-xs'
+          compact ? 'min-h-[36px] text-xs' : 'min-h-[40px] text-xs'
         } font-extrabold ${
           isDark
             ? isMuted
@@ -175,7 +175,7 @@ export function AudioControlPill({
               : 'border-emerald-300/60 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30'
             : isMuted
               ? 'border-slate-300/80 bg-white/65 text-slate-600 hover:bg-white/85 backdrop-blur-md'
-              : 'border-[#2554D4]/30 bg-white/75 text-[#1E3A8A] hover:bg-white/95 backdrop-blur-md shadow-xs'
+              : 'border-strand-systems/30 bg-white/75 text-[#1E3A8A] hover:bg-white/95 backdrop-blur-md shadow-xs'
         }`}
       >
         <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
@@ -214,7 +214,7 @@ export function AudioControlPill({
                   <span
                     aria-hidden="true"
                     style={{ left: coords.caretLeft }}
-                    className={`pointer-events-none absolute -translate-x-1/2 h-3 w-3 rotate-45 border-[#2554D4]/35 bg-white/90 ${
+                    className={`pointer-events-none absolute -translate-x-1/2 h-3 w-3 rotate-45 border-strand-systems/35 bg-white/90 ${
                       coords.placedAbove
                         ? '-bottom-[6px] border-r-2 border-b-2'
                         : '-top-[6px] border-l-2 border-t-2'
@@ -222,18 +222,18 @@ export function AudioControlPill({
                   />
 
                   {/* Inner Liquid Glass Pro Card (unlayered position:relative stays safely inside fixed outer wrapper) */}
-                  <div className="liquid-glass-pro overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-[#2554D4]/30 p-3.5 text-left text-[#111827] shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-3" style={{ background: 'linear-gradient(155deg, rgba(255,255,255,0.95) 0%, rgba(247,246,242,0.92) 55%, rgba(238,243,255,0.94) 100%)', backdropFilter: 'blur(30px) saturate(190%)', WebkitBackdropFilter: 'blur(30px) saturate(190%)' }}>
+                  <div className="liquid-glass-pro overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-strand-systems/30 bg-white/95 p-3.5 text-left text-ink-primary shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-3" style={{ backdropFilter: 'blur(30px) saturate(190%)', WebkitBackdropFilter: 'blur(30px) saturate(190%)' }}>
                     <div className="relative z-10 flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-display text-sm font-extrabold text-[#111827] leading-tight">
+                        <p className="font-display text-sm font-extrabold text-ink-primary leading-tight">
                           Sound &amp; Volume
                         </p>
-                        <p className="text-[10.5px] font-medium text-[#475467]">
+                        <p className="text-xs font-medium text-ink-secondary">
                           Calm spatial chimes &amp; all 6 games
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono text-xs font-black tabular-nums text-[#2554D4]">
+                        <span className="font-mono text-xs font-black tabular-nums text-strand-systems">
                           {isMuted ? '0%' : `${volPct}%`}
                         </span>
                         <button
@@ -243,7 +243,7 @@ export function AudioControlPill({
                             triggerRef.current?.focus();
                           }}
                           aria-label="Close sound controls"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white/75 text-slate-500 hover:bg-white hover:text-[#111827] transition-colors"
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white/75 text-slate-500 hover:bg-white hover:text-ink-primary transition-colors"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -251,7 +251,7 @@ export function AudioControlPill({
                     </div>
 
                     {teacherSilent && (
-                      <div className="relative z-10 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50/90 px-2.5 py-2 text-[10.5px] font-semibold text-amber-950">
+                      <div className="relative z-10 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50/90 px-2.5 py-2 text-xs font-semibold text-amber-950">
                         <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-700" />
                         <span>Teacher Silent Lab Mode is active for this class.</span>
                       </div>
@@ -265,10 +265,10 @@ export function AudioControlPill({
                           const next = magicSoundFx.toggleEnabled();
                           if (next) magicSoundFx.playVolumePreview();
                         }}
-                        className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-colors ${
+                        className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
                           enabled
                             ? 'border-emerald-400 bg-emerald-50/90 text-emerald-900'
-                            : 'border-red-300 bg-[#FFF1EE]/90 text-[#B2361F]'
+                            : 'border-red-300 bg-strand-media-tint/90 text-strand-media-deep'
                         }`}
                       >
                         <Power className="h-3.5 w-3.5 shrink-0" />
@@ -282,10 +282,10 @@ export function AudioControlPill({
                           const nextMuted = magicSoundFx.toggleMuted();
                           if (!nextMuted) magicSoundFx.playVolumePreview();
                         }}
-                        className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-extrabold transition-colors disabled:opacity-45 ${
+                        className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors disabled:opacity-45 ${
                           userMuted
                             ? 'border-amber-400 bg-amber-50/90 text-amber-900'
-                            : 'border-[#2554D4]/30 bg-white/80 text-[#1E3A8A]'
+                            : 'border-strand-systems/30 bg-white/80 text-[#1E3A8A]'
                         }`}
                       >
                         {userMuted ? (
@@ -299,7 +299,7 @@ export function AudioControlPill({
 
                     {/* Volume Down / Slider / Volume Up */}
                     <div className="relative z-10 space-y-1.5">
-                      <div className="flex items-center justify-between text-[10.5px] font-bold text-[#475467]">
+                      <div className="flex items-center justify-between text-xs font-bold text-ink-secondary">
                         <span>Master Volume</span>
                         <span className="font-mono tabular-nums">{volPct}%</span>
                       </div>
@@ -329,7 +329,7 @@ export function AudioControlPill({
                           }}
                           onMouseUp={() => magicSoundFx.playVolumePreview()}
                           onTouchEnd={() => magicSoundFx.playVolumePreview()}
-                          className="no-glass h-2 flex-1 cursor-pointer accent-[#2554D4]"
+                          className="no-glass h-2 flex-1 cursor-pointer accent-strand-systems"
                         />
                         <button
                           type="button"
@@ -350,9 +350,9 @@ export function AudioControlPill({
                       type="button"
                       disabled={isMuted}
                       onClick={() => magicSoundFx.playVolumePreview()}
-                      className="relative z-10 inline-flex w-full min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#2554D4]/25 bg-[#2554D4]/8 px-3 py-1.5 text-[11px] font-extrabold text-[#1E3A8A] hover:bg-[#2554D4]/14 transition-colors disabled:opacity-45"
+                      className="relative z-10 inline-flex w-full min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-strand-systems/30 bg-blue-50/80 px-3 py-1.5 text-xs font-extrabold text-[#1E3A8A] hover:bg-blue-100 transition-colors disabled:opacity-45"
                     >
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                       <span>Preview Calm Chime</span>
                     </button>
                   </div>

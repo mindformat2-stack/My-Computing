@@ -469,7 +469,13 @@ export function buildShortTermPlanPageHtml(plan: GeneratedShortTermPlan, teacher
   const d = plan.data;
 
   return `
-    <section class="nis-stp-page" style="page-break-after: always; break-after: page; font-family: Arial, 'Plus Jakarta Sans', sans-serif; color: #0f172a; margin-bottom: 18px;">
+    <section class="nis-stp-page" style="page-break-after: always; break-after: page; font-family: 'Plus Jakarta Sans', system-ui, Arial, sans-serif; color: #0f172a; margin-bottom: 18px;">
+      <div class="hs-doc-header" style="display:grid;grid-template-columns:repeat(4,1fr);height:5px;width:100%;margin-bottom:8px;border-radius:3px;overflow:hidden;">
+        <div style="background:#2554D4;"></div>
+        <div style="background:#E04E32;"></div>
+        <div style="background:#0F8B6D;"></div>
+        <div style="background:#D98A16;"></div>
+      </div>
       <!-- Official Dual-Crest Header -->
       <table style="width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 8px; word-break: break-word;">
         <tr>

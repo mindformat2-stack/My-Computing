@@ -173,16 +173,16 @@ export function SimulatorEvidenceBar({
   const doneCount = checked.filter(Boolean).length;
 
   return (
-    <div className="rounded-2xl border-2 border-[#0F8B6D]/35 bg-[#ECFBF6]/60 p-4 space-y-3 no-print">
+    <div className="rounded-2xl border-2 border-strand-programming/35 bg-strand-programming-tint/60 p-4 space-y-3 no-print">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#0F8B6D]" />
+          <Sparkles className="h-4 w-4 text-strand-programming" />
           <h4 className="font-display text-xs sm:text-sm font-extrabold text-[#065F46]">
             Simulator Mission Checkpoints &amp; Visual Portfolio ({doneCount}/3)
           </h4>
         </div>
         {savedDraftAt && (
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-bold text-[#0F8B6D]">
+          <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-strand-programming">
             <Save className="h-3 w-3" />
             Draft auto-saved {savedDraftAt}
           </span>
@@ -197,13 +197,13 @@ export function SimulatorEvidenceBar({
             onClick={() => toggleCheckpoint(idx)}
             className={`flex items-start gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
               checked[idx]
-                ? 'border-[#0F8B6D] bg-white text-[#065F46]'
-                : 'border-emerald-200 bg-white/70 text-slate-700 hover:border-[#0F8B6D]'
+                ? 'border-strand-programming bg-white text-[#065F46]'
+                : 'border-emerald-200 bg-white/70 text-slate-700 hover:border-strand-programming'
             }`}
           >
             <CheckCircle2
               className={`h-4 w-4 shrink-0 mt-0.5 ${
-                checked[idx] ? 'text-[#0F8B6D]' : 'text-slate-300'
+                checked[idx] ? 'text-strand-programming' : 'text-slate-300'
               }`}
             />
             <span className="leading-snug">{cp}</span>

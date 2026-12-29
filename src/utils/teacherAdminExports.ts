@@ -9,32 +9,16 @@ import {
   getAttainmentBandFromMark25,
 } from './aflHelpers';
 import { computePupilAwardsProfile } from './awardsAndLabHelpers';
+import { buildUtf8Csv, splitArabicAwareName } from './csvExportHelper';
 import { escapePrintHtml, printHtmlDocument } from './printHelper';
-
-function csvCell(value: string | number | null | undefined): string {
-  const str = value === null || value === undefined ? '' : String(value);
-  return `"${str.replace(/"/g, '""')}"`;
-}
-
-function splitName(student: Student): { surname: string; forename: string } {
-  if (student.lastName || student.firstName) {
-    return {
-      surname: (student.lastName ?? '').trim(),
-      forename: (student.firstName ?? '').trim(),
-    };
-  }
-  const parts = student.displayName.trim().split(/\s+/);
-  if (parts.length <= 1) {
-    return { surname: '', forename: parts[0] ?? student.displayName };
-  }
-  return {
-    forename: parts[0],
-    surname: parts.slice(1).join(' '),
-  };
-}
+import {
+  resolvePupilTermAchievement,
+  resolvePupilTermEffort,
+} from './schoolGradingSystem';
 
 /**
- * Generates a UTF-8 BOM CSV ready for direct import into SIMS 7 / Microsoft Excel.
+ * Generates a UTF-8 BOM CSV ready for direct import into SIMS 7 / Microsoft Excel,
+ * with formula-injection neutralization and Arabic-aware surname splitting.
  */
 export function buildSimsMarkbookCsv(params: {
   db: AfLDatabase;
@@ -64,11 +48,17 @@ export function buildSimsMarkbookCsv(params: {
 
   const header = [
     'Pupil Code',
+    'Admission No (AdNo)',
+    'UPN',
     'Surname',
     'Forename',
     'Class',
     'Year Group',
     'Term',
+    'Achievement Grade',
+    'Achievement Descriptor',
+    'Effort Grade',
+    'Effort Descriptor',
     'Practical Mark (/25)',
     'Quiz Best (%)',
     'Attainment Band',
@@ -77,7 +67,7 @@ export function buildSimsMarkbookCsv(params: {
   ];
 
   const rows = students.map((student) => {
-    const { surname, forename } = splitName(student);
+    const { surname, forename } = splitArabicAwareName(student);
     const scores = db.gameScores.filter(
       (g) => g.studentCode === student.code && allowedUnitIds.has(g.unitId)
     );
@@ -95,6 +85,17 @@ export function buildSimsMarkbookCsv(params: {
       teacherNotes: db.teacherNotes,
       termMarkOverrides: db.settings.schedule.termMarkOverrides,
     }).mark;
+
+    const ach = resolvePupilTermAchievement({
+      db,
+      studentCode: student.code,
+      term: termFilter,
+    });
+    const eff = resolvePupilTermEffort({
+      db,
+      studentCode: student.code,
+      term: termFilter,
+    });
 
     const band =
       mark25 !== null && quizBest === null
@@ -151,23 +152,27 @@ export function buildSimsMarkbookCsv(params: {
 
     return [
       student.code,
+      student.admissionNumber ?? '',
+      student.upn ?? '',
       surname,
       forename,
       student.className,
       student.yearGroup,
       termFilter,
+      ach.code === 'Unassessed' ? '' : ach.code,
+      ach.officialDescriptor,
+      String(eff.code),
+      eff.label,
       mark25 !== null ? String(mark25) : '',
       quizBest !== null ? String(quizBest) : '',
       band,
       latestRag,
       teacherComment,
-    ]
-      .map(csvCell)
-      .join(',');
+    ];
   });
 
-  // Prepend UTF-8 BOM (\uFEFF) so Microsoft Excel & SIMS 7 preserve accents/punctuation cleanly
-  const csv = `\uFEFF${[header.map(csvCell).join(','), ...rows].join('\r\n')}`;
+  // buildUtf8Csv prepends UTF-8 BOM (\uFEFF), uses CRLF (\r\n), and neutralizes formula injection
+  const csv = buildUtf8Csv(header, rows);
   return { csv, rowCount: rows.length };
 }
 
@@ -403,7 +408,7 @@ export function printDigitalComputingPassports(params: {
             <span style="background:#D98A16"></span>
           </div>
 
-          <div class="passport-header">
+          <div class="passport-header hs-doc-header">
             <div style="display:flex;align-items:center;gap:14px;">
               <img src="${HOUSE_STYLE_CRESTS.nisWestBay}" alt="" style="height:64px;width:auto;object-fit:contain;" />
               <div>
@@ -531,6 +536,7 @@ export function printDigitalComputingPassports(params: {
         ? `Digital Computing Passport — ${students[0].displayName}`
         : `Digital Computing Passports (${students.length} pupils)`,
     bodyHtml: `<style>${styles}</style>${pagesHtml}`,
+    omitDefaultHeader: true,
     strictPrintOnly: true,
   });
 }

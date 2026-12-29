@@ -58,14 +58,14 @@ export function Dialog({
     >
       <div
         className={`studio-card flex max-h-[92dvh] w-full ${SIZE_CLASSES[size]} flex-col overflow-hidden`}
-        onClick={(e) => e.stopPropagation()}
+        role="presentation" onClick={(e) => e.stopPropagation()}
       >
         <div
           className={`shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 px-4 sm:px-6 py-3.5 ${headerClassName}`}
         >
           <div className="min-w-0">
             {subtitle && (
-              <p className="text-[11px] font-bold text-slate-500 truncate">{subtitle}</p>
+              <p className="text-xs font-bold text-slate-500 truncate">{subtitle}</p>
             )}
             <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
               {title}

@@ -23,10 +23,10 @@ interface LiveQuizArenaPanelProps {
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 const OPTION_COLORS = [
-  'bg-[#2554D4] text-white',
-  'bg-[#0F8B6D] text-white',
-  'bg-[#D98A16] text-white',
-  'bg-[#E04E32] text-white',
+  'bg-strand-systems text-white',
+  'bg-strand-programming text-white',
+  'bg-strand-data text-white',
+  'bg-strand-media text-white',
 ];
 
 const FALLBACK_KS2_QUESTIONS: LiveQuizArenaQuestion[] = [
@@ -154,12 +154,12 @@ export function LiveQuizArenaPanel({
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#E04E32] flex items-center gap-1">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media flex items-center gap-1">
             <Radio className="h-3.5 w-3.5" />
             Synced 25-PC Lab Arena · Projector Mode
           </p>
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#111827] flex items-center gap-2">
-            <Zap className="h-5 w-5 text-[#2554D4]" />
+          <h2 className="font-display text-lg sm:text-xl font-extrabold text-ink-primary flex items-center gap-2">
+            <Zap className="h-5 w-5 text-strand-systems" />
             Whole-Class Live Quiz Arena
           </h2>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -187,10 +187,10 @@ export function LiveQuizArenaPanel({
       )}
 
       {!arena ? (
-        <div className="rounded-2xl border border-slate-200 bg-[#F7F6F2] p-5 space-y-4">
+        <div className="rounded-2xl border border-slate-200 bg-canvas p-5 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="block text-[11px] font-extrabold text-slate-700 mb-1">
+              <label className="block text-xs font-extrabold text-slate-700 mb-1">
                 Year Group Bank
               </label>
               <PrismSelect
@@ -211,7 +211,7 @@ export function LiveQuizArenaPanel({
             </div>
 
             <div>
-              <label className="block text-[11px] font-extrabold text-slate-700 mb-1">
+              <label className="block text-xs font-extrabold text-slate-700 mb-1">
                 Unit Questions
               </label>
               <PrismSelect
@@ -229,7 +229,7 @@ export function LiveQuizArenaPanel({
             </div>
 
             <div>
-              <label className="block text-[11px] font-extrabold text-slate-700 mb-1">
+              <label className="block text-xs font-extrabold text-slate-700 mb-1">
                 Target Lab Scope
               </label>
               <PrismSelect
@@ -266,7 +266,7 @@ export function LiveQuizArenaPanel({
           {/* Live Arena Projector Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-3">
             <div>
-              <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              <p className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
                 LIVE ARENA · Scope: {arena.targetScope} · Phase: {arena.phase.toUpperCase()}
               </p>
               <h3 className="font-display text-xl font-black text-white">{arena.title}</h3>
@@ -296,7 +296,7 @@ export function LiveQuizArenaPanel({
                 type="button"
                 disabled={busy}
                 onClick={() => void sendAction('launch-question')}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0F8B6D] px-6 py-3 text-sm font-extrabold text-white hover:bg-emerald-600 shadow-lg"
+                className="inline-flex items-center gap-2 rounded-xl bg-strand-programming px-6 py-3 text-sm font-extrabold text-white hover:bg-emerald-600 shadow-lg"
               >
                 <Play className="h-4 w-4" />
                 Launch Question 1
@@ -306,7 +306,7 @@ export function LiveQuizArenaPanel({
 
           {(arena.phase === 'question' || arena.phase === 'reveal') && arena.currentQuestion && (
             <div className="space-y-4">
-              <div className="rounded-2xl bg-white text-[#111827] p-5">
+              <div className="rounded-2xl bg-white text-ink-primary p-5">
                 <p className="font-display text-lg sm:text-2xl font-black leading-snug">
                   {arena.currentQuestion.prompt}
                 </p>
@@ -357,7 +357,7 @@ export function LiveQuizArenaPanel({
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <div className="mt-1 flex justify-between font-mono text-[11px] text-blue-100">
+                      <div className="mt-1 flex justify-between font-mono text-xs text-blue-100">
                         <span>{count} pupil{count === 1 ? '' : 's'}</span>
                         <span>{pct}%</span>
                       </div>
@@ -383,7 +383,7 @@ export function LiveQuizArenaPanel({
                     type="button"
                     disabled={busy}
                     onClick={() => void sendAction('next')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F8B6D] px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-600"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-strand-programming px-5 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-600"
                   >
                     <SkipForward className="h-4 w-4" />
                     {arena.questionIndex + 1 < arena.totalQuestions
@@ -420,7 +420,7 @@ export function LiveQuizArenaPanel({
                         <p className="font-display text-sm font-black text-white">
                           #{idx + 1} {entry.studentName}
                         </p>
-                        <p className="text-[11px] text-blue-100">
+                        <p className="text-xs text-blue-100">
                           {entry.className} · {entry.correctCount} correct
                         </p>
                       </div>

@@ -213,11 +213,11 @@ export function SubjectLeaderQaHubPanel({
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
             Computing Subject Leadership · Deep-Dive Evidence
           </p>
-          <h3 className="font-display text-lg font-extrabold text-[#111827] flex items-center gap-2">
-            <ClipboardCheck className="h-5 w-5 text-[#2554D4]" />
+          <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
+            <ClipboardCheck className="h-5 w-5 text-strand-systems" />
             Subject Leader Quality Assurance (QA) Hub
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -246,7 +246,7 @@ export function SubjectLeaderQaHubPanel({
             <button
               type="button"
               onClick={onJumpToActionPlan}
-              className="underline font-extrabold text-[#1A3DA0]"
+              className="underline font-extrabold text-strand-systems-deep"
             >
               View Action Plan →
             </button>
@@ -257,11 +257,11 @@ export function SubjectLeaderQaHubPanel({
       {/* New QA Record Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-3"
+        className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-3"
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-700 mb-1">QA Activity</label>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">QA Activity</label>
             <PrismSelect
               value={qaType}
               onChange={(e) => setQaType(e.target.value as SubjectLeaderQaType)}
@@ -273,7 +273,7 @@ export function SubjectLeaderQaHubPanel({
             </PrismSelect>
           </div>
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Date</label>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">Date</label>
             <input
               type="date"
               value={date}
@@ -282,7 +282,7 @@ export function SubjectLeaderQaHubPanel({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Year Group</label>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">Year Group</label>
             <PrismSelect
               value={yearGroup}
               onChange={(e) => setYearGroup(e.target.value as YearGroup)}
@@ -296,7 +296,7 @@ export function SubjectLeaderQaHubPanel({
             </PrismSelect>
           </div>
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Class</label>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">Class</label>
             <PrismSelect
               value={effectiveClass}
               onChange={(e) => setClassName(e.target.value)}
@@ -314,7 +314,7 @@ export function SubjectLeaderQaHubPanel({
             </PrismSelect>
           </div>
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Strand &amp; Rating</label>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">Strand &amp; Rating</label>
             <div className="grid grid-cols-2 gap-1.5">
               <PrismSelect
                 value={strand}
@@ -392,7 +392,7 @@ export function SubjectLeaderQaHubPanel({
             onClick={() => setFilterType(f)}
             className={`rounded-lg border px-3 py-1 text-xs font-extrabold ${
               filterType === f
-                ? 'border-[#1E3A8A] bg-[#2554D4] text-white'
+                ? 'border-[#1E3A8A] bg-strand-systems text-white'
                 : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
             }`}
           >
@@ -419,18 +419,18 @@ export function SubjectLeaderQaHubPanel({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-extrabold ${meta.badgeClass}`}
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-extrabold ${meta.badgeClass}`}
                     >
                       <Icon className="h-3 w-3" />
                       {meta.label}
                     </span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10.5px] font-bold text-slate-700">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                       {rec.yearGroup} · {rec.className} · {rec.strand}
                     </span>
-                    <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10.5px] font-extrabold text-emerald-900">
+                    <span className="rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-900">
                       {rec.rating}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">{rec.date}</span>
+                    <span className="font-mono text-xs text-slate-400">{rec.date}</span>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -438,14 +438,14 @@ export function SubjectLeaderQaHubPanel({
                       <button
                         type="button"
                         onClick={() => handlePromoteToActionPlan(rec)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-extrabold text-[#1A3DA0] hover:bg-blue-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
                       >
                         <ArrowUpRight className="h-3 w-3" />
                         Promote to Action Plan
                       </button>
                     )}
                     {rec.followUpStatus === 'in-action-plan' && (
-                      <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[10.5px] font-extrabold text-[#1E3A8A]">
+                      <span className="rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-extrabold text-[#1E3A8A]">
                         Linked to Action Plan
                       </span>
                     )}
@@ -453,7 +453,7 @@ export function SubjectLeaderQaHubPanel({
                       <button
                         type="button"
                         onClick={() => dataService.updateSubjectLeaderQaStatus(rec.id, 'resolved')}
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
                       >
                         Mark Resolved
                       </button>
@@ -469,7 +469,7 @@ export function SubjectLeaderQaHubPanel({
                   </div>
                 </div>
 
-                <h4 className="font-display text-sm font-extrabold text-[#111827]">
+                <h4 className="font-display text-sm font-extrabold text-ink-primary">
                   {rec.focusTitle}
                 </h4>
 
@@ -485,7 +485,7 @@ export function SubjectLeaderQaHubPanel({
                 </div>
 
                 {rec.pupilQuote && (
-                  <p className="text-xs italic text-[#1E3A8A] bg-[#EEF3FF]/60 rounded-lg px-3 py-1.5">
+                  <p className="text-xs italic text-[#1E3A8A] bg-strand-systems-tint/60 rounded-lg px-3 py-1.5">
                     Pupil Voice: “{rec.pupilQuote}”
                   </p>
                 )}

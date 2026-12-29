@@ -282,17 +282,17 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
       <section className="house-card-yellow bg-white p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#D98A16] text-white shadow-xs">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-strand-data text-white shadow-xs">
               <Trophy className="h-6 w-6" />
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] font-black uppercase tracking-wider text-[#B45309]">
+              <div className="text-xs font-black uppercase tracking-wider text-[#B45309]">
                 My Learning Portfolio
               </div>
-              <h2 className="font-display text-lg sm:text-2xl font-black text-[#111827] leading-tight">
+              <h2 className="font-display text-lg sm:text-2xl font-black text-ink-primary leading-tight">
                 My Achievement Gallery
               </h2>
-              <p className="text-xs sm:text-sm text-[#475467]">
+              <p className="text-xs sm:text-sm text-ink-secondary">
                 See all your badges, certificates, teacher shout-outs, and rewards in one printable gallery.
               </p>
             </div>
@@ -329,28 +329,28 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
         {/* Summary KPI Strip */}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 text-center">
-            <div className="font-display text-xl font-black text-[#2554D4]">
+            <div className="font-display text-xl font-black text-strand-systems">
               {unlockedBadges.length}/{awardsProfile.badges.length}
             </div>
-            <div className="text-[11px] font-bold text-slate-700">Badges</div>
+            <div className="text-xs font-bold text-slate-700">Badges</div>
           </div>
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-center">
             <div className="font-display text-xl font-black text-[#B45309]">
               {certificates.length}
             </div>
-            <div className="text-[11px] font-bold text-slate-700">Certificates</div>
+            <div className="text-xs font-bold text-slate-700">Certificates</div>
           </div>
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-center">
-            <div className="font-display text-xl font-black text-[#0F8B6D]">
+            <div className="font-display text-xl font-black text-strand-programming">
               {shoutOuts.length}
             </div>
-            <div className="text-[11px] font-bold text-slate-700">Shout-Outs</div>
+            <div className="text-xs font-bold text-slate-700">Shout-Outs</div>
           </div>
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
             <div className="font-display text-xl font-black text-[#1E3A8A]">
               {awardsProfile.xp}
             </div>
-            <div className="text-[11px] font-bold text-slate-700">
+            <div className="text-xs font-bold text-slate-700">
               Score · Lv {awardsProfile.rank.level}
             </div>
           </div>
@@ -372,7 +372,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
               onClick={() => setFilter(item.id)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-extrabold transition-colors ${
                 filter === item.id
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                  ? 'border-strand-systems bg-strand-systems text-white'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
               }`}
             >
@@ -386,8 +386,8 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
       {(filter === 'all' || filter === 'certificates') && (
         <section className="studio-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-[#D98A16]" />
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <Crown className="h-5 w-5 text-strand-data" />
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               My Certificates
             </h3>
           </div>
@@ -398,10 +398,10 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
                 className="flex flex-col justify-between gap-3 rounded-2xl border-2 border-amber-200 bg-[#FFFDF7] p-4"
               >
                 <div>
-                  <span className="inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-900">
+                  <span className="inline-block rounded-lg bg-amber-100 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-amber-900">
                     {cert.dateLabel}
                   </span>
-                  <h4 className="mt-1.5 font-display text-sm sm:text-base font-black text-[#111827]">
+                  <h4 className="mt-1.5 font-display text-sm sm:text-base font-black text-ink-primary">
                     {cert.title}
                   </h4>
                   <p className="mt-1 text-xs text-slate-600">{cert.subtitle}</p>
@@ -427,8 +427,8 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
         <section className="studio-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Award className="h-5 w-5 text-[#2554D4]" />
-              <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+              <Award className="h-5 w-5 text-strand-systems" />
+              <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
                 My Computing Badges
               </h3>
             </div>
@@ -447,11 +447,11 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="font-display text-sm font-extrabold text-[#111827]">
+                  <div className="font-display text-sm font-extrabold text-ink-primary">
                     {badge.title}
                   </div>
                   {badge.unlocked ? (
-                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F8B6D]" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-strand-programming" />
                   ) : (
                     <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                   )}
@@ -459,7 +459,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
                 <p className="mt-1 text-xs text-slate-600">
                   {badge.unlocked ? badge.description : badge.unlockHint}
                 </p>
-                <div className="mt-2 flex items-center justify-between text-[10.5px] font-bold text-slate-500">
+                <div className="mt-2 flex items-center justify-between text-xs font-bold text-slate-500">
                   <span>{badge.category}</span>
                   <span>
                     {Math.min(badge.progressCurrent, badge.progressTarget)} / {badge.progressTarget}
@@ -475,13 +475,13 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
       {(filter === 'all' || filter === 'shoutouts') && (
         <section className="studio-card p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2">
-            <MessageSquareHeart className="h-5 w-5 text-[#0F8B6D]" />
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <MessageSquareHeart className="h-5 w-5 text-strand-programming" />
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               Teacher Shout-Outs &amp; Stars
             </h3>
           </div>
           {shoutOuts.length === 0 ? (
-            <div className="house-placeholder-empty p-5 text-center text-xs font-semibold text-[#475467]">
+            <div className="house-placeholder-empty p-5 text-center text-xs font-semibold text-ink-secondary">
               Your teacher&apos;s stars and praise notes will appear here as soon as you earn them!
             </div>
           ) : (
@@ -496,12 +496,12 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
                       <Star className="h-3.5 w-3.5 text-amber-500 fill-amber-400" />
                       {item.title}
                     </span>
-                    <span className="rounded-lg bg-white border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                    <span className="rounded-lg bg-white border border-emerald-200 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                       {item.badge}
                     </span>
                   </div>
                   <p className="text-xs text-slate-700">{item.note}</p>
-                  <div className="text-[10px] font-semibold text-slate-500">{item.dateLabel}</div>
+                  <div className="text-xs font-semibold text-slate-500">{item.dateLabel}</div>
                 </div>
               ))}
             </div>

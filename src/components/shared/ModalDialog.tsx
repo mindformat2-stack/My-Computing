@@ -116,7 +116,7 @@ export function ModalDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-start sm:items-center justify-center overflow-y-auto bg-[#111827]/55 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[90] flex items-start sm:items-center justify-center overflow-y-auto bg-ink-primary/55 p-4 backdrop-blur-[2px]"
       onPointerDown={(e) => {
         backdropPointerDownRef.current = e.target === e.currentTarget;
       }}
@@ -134,26 +134,26 @@ export function ModalDialog({
         aria-labelledby={titleId}
         aria-describedby={subtitle ? descId : undefined}
         tabIndex={-1}
-        className={`relative my-auto w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-2xl border border-[#111827]/12 bg-white shadow-2xl focus:outline-none`}
+        className={`relative my-auto w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-2xl border border-ink-primary/12 bg-white shadow-2xl focus:outline-none`}
       >
         <div className="grid grid-cols-4 h-1 w-full" aria-hidden="true">
-          <span className="bg-[#2554D4]" />
-          <span className="bg-[#E04E32]" />
-          <span className="bg-[#0F8B6D]" />
-          <span className="bg-[#D98A16]" />
+          <span className="bg-strand-systems" />
+          <span className="bg-strand-media" />
+          <span className="bg-strand-programming" />
+          <span className="bg-strand-data" />
         </div>
-        <div className="flex items-start justify-between gap-3 border-b border-[#111827]/10 px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-3 border-b border-ink-primary/10 px-5 py-4 sm:px-6">
           <div className="min-w-0 flex items-start gap-3">
             {headerAccent}
             <div className="min-w-0">
               <h2
                 id={titleId}
-                className="font-display text-lg sm:text-xl font-extrabold text-[#111827] leading-snug"
+                className="font-display text-lg sm:text-xl font-extrabold text-ink-primary leading-snug"
               >
                 {title}
               </h2>
               {subtitle && (
-                <p id={descId} className="mt-0.5 text-xs sm:text-sm text-[#475467]">
+                <p id={descId} className="mt-0.5 text-xs sm:text-sm text-ink-secondary">
                   {subtitle}
                 </p>
               )}
@@ -164,7 +164,7 @@ export function ModalDialog({
               type="button"
               onClick={onClose}
               aria-label="Close dialog"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#111827]/12 bg-[#F7F6F2] text-[#475467] transition-colors hover:bg-[#111827]/5 hover:text-[#111827]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-ink-primary/12 bg-canvas text-ink-secondary transition-colors hover:bg-ink-primary/5 hover:text-ink-primary"
             >
               <X className="h-4 w-4" />
             </button>

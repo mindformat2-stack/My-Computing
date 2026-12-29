@@ -84,12 +84,13 @@ import { isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 import { toSafeResourceHref } from '../../utils/urlSafety';
 import { getYearTheme } from '../../utils/yearTheme';
 import { AudioControlPill } from '../shared/AudioControlPill';
+import { ColorModeToggle } from '../shared/ColorModeToggle';
 import { ErrorBoundary } from '../shared/ErrorBoundary';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import { StageReveal } from '../shared/MotionPrimitives';
 import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { ProfileAvatar } from '../shared/ProfileAvatar';
-import { HouseStyleIcon, SchoolBrandMark } from '../shared/SchoolBrandMark';
+import { HouseStyleIcon, LogicPrismLogo, SchoolBrandMark } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 import { TopicPlaceholderScene } from '../shared/TopicPlaceholderScene';
 import { AiStudyCoach } from './AiStudyCoach';
@@ -1325,8 +1326,8 @@ export function PupilPortal({
       label: 'My Lesson',
       icon: BookOpen,
       active: isLearnHub,
-      activeClass: 'border-[#2554D4] bg-[#2554D4] text-white shadow-sm',
-      idleClass: 'border-[#2554D4]/25 bg-white text-[#111827] hover:bg-blue-50',
+      activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
+      idleClass: 'border-strand-systems/25 bg-white text-ink-primary hover:bg-blue-50',
       onClick: () => {
         setActiveTab('pack');
         setShowAccessibilityMenu(false);
@@ -1337,8 +1338,8 @@ export function PupilPortal({
       label: 'Play & Create',
       icon: Gamepad2,
       active: isPlayHub,
-      activeClass: 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-sm',
-      idleClass: 'border-[#0F8B6D]/30 bg-white text-[#111827] hover:bg-emerald-50',
+      activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
+      idleClass: 'border-strand-programming/30 bg-white text-ink-primary hover:bg-emerald-50',
       onClick: () => {
         setActiveTab('games');
         setShowAccessibilityMenu(false);
@@ -1349,8 +1350,8 @@ export function PupilPortal({
       label: 'My Rewards',
       icon: Trophy,
       active: isRewardsHub,
-      activeClass: 'border-[#D98A16] bg-[#D98A16] text-white shadow-sm',
-      idleClass: 'border-[#D98A16]/35 bg-white text-[#111827] hover:bg-amber-50',
+      activeClass: 'border-strand-data bg-strand-data text-white shadow-sm',
+      idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
       onClick: () => {
         setActiveTab('gallery');
         setShowAccessibilityMenu(false);
@@ -1382,7 +1383,7 @@ export function PupilPortal({
       }
       data-extra-time={accessibilityPrefs.extraTimeNoPressure ? 'true' : undefined}
       data-home-mode={isHomeMode ? 'true' : undefined}
-      className={`min-h-screen flex flex-col text-[#111827] overflow-x-hidden ${
+      className={`min-h-screen flex flex-col text-ink-primary overflow-x-hidden ${
         isHomeMode
           ? 'bg-gradient-to-b from-[#F5F1E8] via-[#FAF7F0] to-[#F1F6F3]'
           : 'atelier-canvas'
@@ -1392,7 +1393,7 @@ export function PupilPortal({
       {accessibilityPrefs.readingRuler && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 z-40 h-14 border-y-2 border-[#2554D4]/40 bg-[#FEF08A]/20 transition-transform duration-75 no-print"
+          className="pointer-events-none fixed inset-x-0 z-40 h-14 border-y-2 border-strand-systems/40 bg-[#FEF08A]/20 transition-transform duration-75 no-print"
           style={{ top: Math.max(0, rulerY - 28) }}
         />
       )}
@@ -1404,13 +1405,16 @@ export function PupilPortal({
       <header className="studio-header no-print">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-3 sm:px-5">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="min-w-0 overflow-hidden">
-              <SchoolBrandMark compact showTagline={false} subtitle="" />
+            <div className="shrink-0">
+              <LogicPrismLogo size="xs" className="sm:hidden" />
+              <div className="hidden sm:block">
+                <SchoolBrandMark compact showTagline={false} subtitle="" />
+              </div>
             </div>
             <button
               type="button"
               onClick={() => openSecondaryTab('profile')}
-              className="hidden sm:inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-left transition-colors hover:border-[#2554D4] min-w-0"
+              className="hidden md:inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-left transition-colors hover:border-strand-systems"
               title="Open My Profile"
             >
               <ProfileAvatar
@@ -1419,10 +1423,10 @@ export function PupilPortal({
                 avatarPresetId={liveStudent.profile?.avatarPresetId}
                 size="xs"
               />
-              <span className="font-display text-xs font-extrabold text-[#111827] truncate max-w-[110px]">
+              <span className="font-display text-xs font-extrabold text-ink-primary whitespace-nowrap">
                 {greetingName}
               </span>
-              <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-600 border border-slate-200">
+              <span className="rounded bg-white px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 border border-slate-200">
                 {liveStudent.className}
               </span>
             </button>
@@ -1439,7 +1443,7 @@ export function PupilPortal({
                   key={hub.id}
                   type="button"
                   onClick={hub.onClick}
-                  className={`inline-flex h-10 items-center gap-1.5 rounded-xl border-2 px-4 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
+                  className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 ${
                     hub.active ? hub.activeClass : hub.idleClass
                   }`}
                 >
@@ -1458,10 +1462,10 @@ export function PupilPortal({
             <button
               type="button"
               onClick={() => openSecondaryTab('help')}
-              className={`relative inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+              className={`relative inline-flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
                 activeTab === 'help'
-                  ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                  : 'border-slate-300 bg-white text-slate-800 hover:border-[#0F8B6D]'
+                  ? 'border-strand-programming bg-strand-programming text-white'
+                  : 'border-slate-300 bg-white text-slate-800 hover:border-strand-programming'
               }`}
               title="Help, Notices & Message Teacher"
               aria-label="Help, Notices and Message Teacher"
@@ -1469,14 +1473,14 @@ export function PupilPortal({
               <HelpCircle className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Help</span>
               {combinedHelpBadge > 0 && (
-                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-[#E04E32] px-1 font-mono text-xs font-extrabold text-white">
+                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white">
                   {combinedHelpBadge}
                 </span>
               )}
             </button>
 
             {/* Sound & Volume Controls (Enable/Disable, Mute, Volume +/- & Slider) */}
-            <AudioControlPill />
+            <AudioControlPill compact />
 
             {/* Simplified Aa Reading & SEND Support Menu (3 quick buttons + More) */}
             <div className="relative">
@@ -1495,15 +1499,15 @@ export function PupilPortal({
                 aria-expanded={showAccessibilityMenu}
                 aria-label="Reading and Accessibility Settings"
                 title="Reading & Support (Aa)"
-                className={`inline-flex min-h-[44px] items-center gap-1 rounded-xl border-2 px-3 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
                   activeAccessibilityCount > 0 || showAccessibilityMenu
-                    ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]'
-                    : 'border-slate-300 bg-white text-slate-800 hover:border-[#2554D4]'
+                    ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]'
+                    : 'border-slate-300 bg-white text-slate-800 hover:border-strand-systems'
                 }`}
               >
                 <span>Aa</span>
                 {activeAccessibilityCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-[#2554D4] px-1 font-mono text-xs text-white">
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-strand-systems px-1 font-mono text-xs text-white">
                     {activeAccessibilityCount}
                   </span>
                 )}
@@ -1533,11 +1537,11 @@ export function PupilPortal({
                           animate={{ opacity: 1, scale: 1, y: 0 }}
                           exit={{ opacity: 0, scale: 0.97, y: -6 }}
                           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                          className="liquid-glass-pro max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border-2 border-[#2554D4]/35 p-3.5 shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-2"
+                          className="liquid-glass-pro max-h-[calc(100dvh-24px)] overflow-y-auto rounded-2xl border-2 border-strand-systems/35 p-3.5 shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-2"
                           style={{ background: 'linear-gradient(155deg, rgba(255,255,255,0.95) 0%, rgba(247,246,242,0.92) 55%, rgba(238,243,255,0.94) 100%)', backdropFilter: 'blur(30px) saturate(190%)', WebkitBackdropFilter: 'blur(30px) saturate(190%)' }}
                         >
                           <div className="relative z-10 flex items-center justify-between">
-                            <span className="font-display text-xs font-extrabold text-[#111827]">
+                            <span className="font-display text-xs font-extrabold text-ink-primary">
                               Reading Help (Aa)
                             </span>
                             <button
@@ -1582,17 +1586,17 @@ export function PupilPortal({
                                   onClick={() => toggleAccessibilityPref(opt.key)}
                                   className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                                     enabled
-                                      ? 'border-[#0F8B6D] bg-emerald-50/90 text-emerald-950'
+                                      ? 'border-strand-programming bg-emerald-50/90 text-emerald-950'
                                       : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95'
                                   }`}
                                 >
                                   <div className="min-w-0">
                                     <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
-                                    <div className="text-[10px] text-slate-500">{opt.desc}</div>
+                                    <div className="text-xs text-slate-500">{opt.desc}</div>
                                   </div>
                                   <span
-                                    className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
-                                      enabled ? 'bg-[#0F8B6D] text-white' : 'bg-slate-200 text-slate-600'
+                                    className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-extrabold shrink-0 ${
+                                      enabled ? 'bg-strand-programming text-white' : 'bg-slate-200 text-slate-600'
                                     }`}
                                   >
                                     {enabled ? 'ON' : 'OFF'}
@@ -1613,7 +1617,7 @@ export function PupilPortal({
                               })
                             }
                             aria-expanded={showMoreAa}
-                            className="relative z-10 flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-white/75 px-3 py-2 text-[11px] font-extrabold text-[#2554D4] hover:bg-white"
+                            className="relative z-10 flex w-full items-center justify-between rounded-xl border border-slate-200/80 bg-white/75 px-3 py-2 text-xs font-extrabold text-strand-systems hover:bg-white"
                           >
                             <span>More reading options</span>
                             <PrismExpandOrb open={showMoreAa} accent="cobalt" size="sm" />
@@ -1621,10 +1625,10 @@ export function PupilPortal({
 
                           <PrismCollapseBody open={showMoreAa} className="relative z-10 space-y-2 pt-1">
                             <div className="rounded-xl border border-slate-200/80 bg-white/70 p-2.5 space-y-1.5">
-                              <div className="text-[11px] font-extrabold text-slate-800">
+                              <div className="text-xs font-extrabold text-slate-800">
                                 Page Colour Tint
                               </div>
-                              <div className="grid grid-cols-4 gap-1">
+                              <div className="grid grid-cols-2 gap-1.5">
                                 {(
                                   [
                                     { id: 'none', label: 'Off', swatch: 'bg-white' },
@@ -1639,9 +1643,9 @@ export function PupilPortal({
                                       key={tint.id}
                                       type="button"
                                       onClick={() => updateAccessibilityPrefs({ readingOverlay: tint.id })}
-                                      className={`rounded-lg border px-1.5 py-1 text-[10px] font-extrabold transition-all ${tint.swatch} ${
+                                      className={`min-h-[36px] whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-extrabold transition-all ${tint.swatch} ${
                                         active
-                                          ? 'border-[#2554D4] ring-2 ring-[#2554D4]/30 text-[#1E3A8A]'
+                                          ? 'border-strand-systems ring-2 ring-strand-systems/30 text-[#1E3A8A]'
                                           : 'border-slate-300 text-slate-700'
                                       }`}
                                     >
@@ -1684,17 +1688,17 @@ export function PupilPortal({
                                   onClick={() => toggleAccessibilityPref(opt.key)}
                                   className={`flex w-full min-h-[42px] items-center justify-between gap-2 rounded-xl border px-3 py-1.5 text-left transition-colors ${
                                     enabled
-                                      ? 'border-[#0F8B6D] bg-emerald-50/90 text-emerald-950'
+                                      ? 'border-strand-programming bg-emerald-50/90 text-emerald-950'
                                       : 'border-slate-200/80 bg-white/70 text-slate-800 hover:bg-white/95'
                                   }`}
                                 >
                                   <div className="min-w-0">
                                     <div className="text-xs font-extrabold leading-tight">{opt.label}</div>
-                                    <div className="text-[10px] text-slate-500">{opt.desc}</div>
+                                    <div className="text-xs text-slate-500">{opt.desc}</div>
                                   </div>
                                   <span
-                                    className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold shrink-0 ${
-                                      enabled ? 'bg-[#0F8B6D] text-white' : 'bg-slate-200 text-slate-600'
+                                    className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-extrabold shrink-0 ${
+                                      enabled ? 'bg-strand-programming text-white' : 'bg-slate-200 text-slate-600'
                                     }`}
                                   >
                                     {enabled ? 'ON' : 'OFF'}
@@ -1711,6 +1715,8 @@ export function PupilPortal({
                 )}
             </div>
 
+            <ColorModeToggle size="sm" compactLabel />
+
             {isTeacherPreview && onReturnToTeacher && (
               <button
                 type="button"
@@ -1718,7 +1724,7 @@ export function PupilPortal({
                   lessonAudio.stop();
                   onReturnToTeacher();
                 }}
-                className="studio-btn-secondary min-h-[44px] lg:min-h-[38px] text-[11px] sm:text-xs px-2.5 whitespace-nowrap shrink-0"
+                className="studio-btn-secondary studio-btn-sm"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">Teacher</span>
@@ -1727,10 +1733,12 @@ export function PupilPortal({
             <button
               type="button"
               onClick={handleFinishAndLock}
-              className="studio-btn-primary min-h-[44px] lg:min-h-[38px] text-[11px] sm:text-xs px-3 whitespace-nowrap shrink-0"
+              aria-label="Exit"
+              title="Exit"
+              className="studio-btn-primary studio-btn-sm px-2.5 sm:px-3"
             >
               <Lock className="h-3.5 w-3.5 shrink-0" />
-              <span>Exit</span>
+              <span className="hidden sm:inline">Exit</span>
             </button>
           </div>
         </div>
@@ -1741,7 +1749,7 @@ export function PupilPortal({
         <div
           role="status"
           aria-live="assertive"
-          className="no-print border-b-2 border-[#1A3DA0] bg-[#0D1A3B] px-4 py-3 text-center text-white shadow-sm"
+          className="no-print border-b-2 border-strand-systems-deep bg-[#0D1A3B] px-4 py-3 text-center text-white shadow-sm"
         >
           <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-wide">
             Eyes Front — Hands off keyboards &amp; listen to {teacherName}
@@ -1762,7 +1770,7 @@ export function PupilPortal({
         <div
           role="status"
           aria-live="assertive"
-          className="no-print border-b-2 border-[#B2361F] bg-[#B2361F] px-4 py-3 text-center text-white shadow-sm"
+          className="no-print border-b-2 border-strand-media-deep bg-strand-media-deep px-4 py-3 text-center text-white shadow-sm"
         >
           <p className="mx-auto flex max-w-6xl items-center justify-center gap-2 font-display text-sm sm:text-base font-extrabold tracking-wide">
             Save &amp; Log Off — Save your work, close apps, and tuck your chair neatly
@@ -1877,7 +1885,7 @@ export function PupilPortal({
                 ariaLabel="My Lesson sections"
                 accent="cobalt"
               />
-              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white/75 px-3 py-1 font-mono text-[11px] font-bold text-[#0B6650] backdrop-blur-md">
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-emerald-200/70 bg-white/75 px-3 py-1 font-mono text-xs font-bold text-strand-programming-deep backdrop-blur-md">
                 <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
                 {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
               </span>
@@ -1903,8 +1911,8 @@ export function PupilPortal({
                       onClick={() => openSecondaryTab(sub.id)}
                       className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
                         active
-                          ? 'bg-[#2554D4] text-white shadow-2xs'
-                          : 'text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+                          ? 'bg-strand-systems text-white shadow-2xs'
+                          : 'text-slate-700 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1913,7 +1921,7 @@ export function PupilPortal({
                   );
                 })}
               </div>
-              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-xs font-bold text-slate-500">
                 <HouseStyleIcon id="verified-green" className="h-3.5 w-3.5" />
                 {pupilBadges.verifiedGreens} Verified Green{pupilBadges.verifiedGreens === 1 ? '' : 's'}
               </span>
@@ -1938,7 +1946,7 @@ export function PupilPortal({
                 ariaLabel="Play and Create sections"
                 accent="emerald"
               />
-              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/75 px-3 py-1 font-mono text-[11px] font-bold text-slate-600 backdrop-blur-md">
+              <span className="hidden md:inline-flex items-center gap-1.5 rounded-full border border-slate-200/70 bg-white/75 px-3 py-1 font-mono text-xs font-bold text-slate-600 backdrop-blur-md">
                 Games Best: {totalGameHighScores}
               </span>
             </div>
@@ -1965,8 +1973,8 @@ export function PupilPortal({
                       onClick={() => openSecondaryTab(sub.id)}
                       className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
                         active
-                          ? 'bg-[#0F8B6D] text-white shadow-2xs'
-                          : 'text-slate-700 hover:bg-emerald-50 hover:text-[#0B6650]'
+                          ? 'bg-strand-programming text-white shadow-2xs'
+                          : 'text-slate-700 hover:bg-emerald-50 hover:text-strand-programming-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1975,7 +1983,7 @@ export function PupilPortal({
                   );
                 })}
               </div>
-              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-[11px] font-bold text-slate-500">
+              <span className="hidden md:inline-flex items-center gap-1.5 px-2 font-mono text-xs font-bold text-slate-500">
                 Games Best: {totalGameHighScores}
               </span>
             </div>
@@ -1996,11 +2004,11 @@ export function PupilPortal({
                 ariaLabel="My Rewards sections"
                 accent="marigold"
               />
-              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] font-extrabold text-slate-700">
-                <span className="rounded-full bg-[#EEF3FF] px-2.5 py-1 text-[#1A3DA0]">
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs font-extrabold text-slate-700">
+                <span className="rounded-full bg-strand-systems-tint px-2.5 py-1 text-strand-systems-deep">
                   {awardsProfile.xp} Score
                 </span>
-                <span className="rounded-full bg-[#FFF8EB] px-2.5 py-1 text-[#9A5D0A]">
+                <span className="rounded-full bg-strand-data-tint px-2.5 py-1 text-strand-data-deep">
                   Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
                 </span>
               </div>
@@ -2025,8 +2033,8 @@ export function PupilPortal({
                       onClick={() => openSecondaryTab(sub.id)}
                       className={`inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
                         active
-                          ? 'bg-[#D98A16] text-white shadow-2xs'
-                          : 'text-slate-700 hover:bg-[#FFF8EB] hover:text-[#9A5D0A]'
+                          ? 'bg-strand-data text-white shadow-2xs'
+                          : 'text-slate-700 hover:bg-strand-data-tint hover:text-strand-data-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -2035,11 +2043,11 @@ export function PupilPortal({
                   );
                 })}
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-[11px] font-extrabold text-slate-700">
-                <span className="rounded-lg bg-[#EEF3FF] px-2 py-0.5 text-[#1A3DA0]">
+              <div className="flex flex-wrap items-center gap-1.5 px-1 font-mono text-xs font-extrabold text-slate-700">
+                <span className="rounded-lg bg-strand-systems-tint px-2 py-0.5 text-strand-systems-deep">
                   {awardsProfile.xp} Score
                 </span>
-                <span className="rounded-lg bg-[#FFF8EB] px-2 py-0.5 text-[#9A5D0A]">
+                <span className="rounded-lg bg-strand-data-tint px-2 py-0.5 text-strand-data-deep">
                   Lv {awardsProfile.rank.level} · {awardsProfile.unlockedBadgeCount}★
                 </span>
               </div>
@@ -2053,12 +2061,12 @@ export function PupilPortal({
             <button
               type="button"
               onClick={() => setShowNotificationsModal(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 hover:border-[#2554D4] hover:bg-blue-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-extrabold text-slate-800 hover:border-strand-systems hover:bg-blue-50"
             >
-              <Bell className="h-4 w-4 text-[#2554D4]" />
+              <Bell className="h-4 w-4 text-strand-systems" />
               <span>Teacher Notices</span>
               {unreadNotificationCount > 0 && (
-                <span className="rounded-full bg-[#E04E32] px-1.5 py-0.5 font-mono text-[10px] text-white">
+                <span className="rounded-full bg-strand-media px-1.5 py-0.5 font-mono text-xs text-white">
                   {unreadNotificationCount}
                 </span>
               )}
@@ -2067,12 +2075,12 @@ export function PupilPortal({
               type="button"
               disabled={!controls.allowStudentMessages}
               onClick={() => setShowTeacherMessageModal(true)}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-4 text-xs font-extrabold text-[#0B6650] hover:bg-[#D5F5EB] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-4 text-xs font-extrabold text-strand-programming-deep hover:bg-[#D5F5EB] disabled:opacity-50"
             >
-              <MessageSquare className="h-4 w-4 text-[#0F8B6D]" />
+              <MessageSquare className="h-4 w-4 text-strand-programming" />
               <span>{controls.allowStudentMessages ? 'Message My Teacher' : 'Messages Paused'}</span>
               {controls.allowStudentMessages && unreadTeacherRepliesCount > 0 && (
-                <span className="rounded-full bg-[#0F8B6D] px-1.5 py-0.5 font-mono text-[10px] text-white">
+                <span className="rounded-full bg-strand-programming px-1.5 py-0.5 font-mono text-xs text-white">
                   {unreadTeacherRepliesCount}
                 </span>
               )}
@@ -2085,18 +2093,18 @@ export function PupilPortal({
           <section
             role="status"
             aria-live="polite"
-            className="mb-4 rounded-2xl border-2 border-[#2554D4] bg-[#EEF3FF] px-4 py-3.5 shadow-xs no-print"
+            className="mb-4 rounded-2xl border-2 border-strand-systems bg-strand-systems-tint px-4 py-3.5 shadow-xs no-print"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-systems text-white">
                   <ShieldAlert className="h-4.5 w-4.5" />
                 </div>
                 <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                     Assessment Focus Mode · {liveStudent.className}
                   </p>
-                  <h2 className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+                  <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
                     {examLockdown?.examTitle || 'Computing Assessment in Progress'}
                   </h2>
                   <p className="mt-0.5 text-xs font-medium text-[#1E3A8A]">
@@ -2104,7 +2112,7 @@ export function PupilPortal({
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-lg border border-[#2554D4]/30 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E3A8A]">
+              <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
                 <Lock className="h-3 w-3" />
                 Focus Mode Active
               </span>
@@ -2116,10 +2124,10 @@ export function PupilPortal({
         {db.settings.schedule.activeExitPoll &&
           db.settings.schedule.activeExitPoll.isOpen &&
           db.settings.schedule.activeExitPoll.className === liveStudent.className && (
-            <section className="mb-4 rounded-2xl border-2 border-[#1A3DA0] bg-[#EEF3FF]/70 p-4 shadow-xs no-print space-y-3">
+            <section className="mb-4 rounded-2xl border-2 border-strand-systems-deep bg-strand-systems-tint/70 p-4 shadow-xs no-print space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
                     Quick Class Exit Ticket · Anonymous
                   </p>
                   <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-950">
@@ -2144,8 +2152,8 @@ export function PupilPortal({
                       onClick={() => dataService.voteExitPoll(liveStudent.code, idx)}
                       className={`min-h-[44px] text-left rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-bold transition-all ${
                         chosen
-                          ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                          : 'border-slate-300 bg-white text-slate-900 hover:border-blue-500 hover:bg-[#EEF3FF]'
+                          ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                          : 'border-slate-300 bg-white text-slate-900 hover:border-blue-500 hover:bg-strand-systems-tint'
                       }`}
                     >
                       {opt}
@@ -2180,14 +2188,14 @@ export function PupilPortal({
               <section className="house-card-blue bg-blue-50/80 px-4 py-3.5 sm:px-5 no-print">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-start gap-2.5">
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-strand-systems text-white">
                       <Pin className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                      <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                         Teacher’s Focus Lesson · Open Now
                       </p>
-                      <h2 className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+                      <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
                         Lesson {forcedLessonObj.lessonNumber}: {forcedLessonObj.title}
                       </h2>
                       {forcedLesson.teacherNote && (
@@ -2198,7 +2206,7 @@ export function PupilPortal({
                     </div>
                   </div>
                   {forcedLesson.lockedToLesson && (
-                    <span className="inline-flex items-center gap-1 rounded-lg border border-[#2554D4]/30 bg-white px-2.5 py-1 text-[11px] font-extrabold text-[#1E3A8A]">
+                    <span className="inline-flex items-center gap-1 rounded-lg border border-strand-systems/30 bg-white px-2.5 py-1 text-xs font-extrabold text-[#1E3A8A]">
                       <Lock className="h-3 w-3" />
                       Focused on this lesson
                     </span>
@@ -2222,16 +2230,16 @@ export function PupilPortal({
                 aria-expanded={showTodayExtras}
                 className={`min-h-[44px] inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
                   showTodayExtras
-                    ? 'border-[#2554D4] bg-[#EEF3FF] text-[#1A3DA0]'
+                    ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
                     : 'border-slate-200 bg-[#F8FAFC] text-slate-800 hover:bg-slate-100'
                 }`}
               >
-                <Sparkles className="h-4 w-4 text-[#2554D4] shrink-0" />
+                <Sparkles className="h-4 w-4 text-strand-systems shrink-0" />
                 <span>
                   {showTodayExtras ? 'Hide My Extras' : 'Homework, Catch-Up & Extras'}
                 </span>
                 {todayExtrasCount > 0 && (
-                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-[#2554D4] px-1.5 font-mono text-xs font-extrabold text-white">
+                  <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-md bg-strand-systems px-1.5 font-mono text-xs font-extrabold text-white">
                     {todayExtrasCount}
                   </span>
                 )}
@@ -2327,12 +2335,12 @@ export function PupilPortal({
                 {missionDrawer === 'weeks' && !forcedLesson?.lockedToLesson && (
                   <section className="house-card-blue p-4 no-print space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#1A3DA0]">
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-strand-systems-deep">
                         <Calendar className="h-3.5 w-3.5" />
                         <span>
                           {selectedTerm} Lessons · {liveStudent.yearGroup}
                         </span>
-                        <span className="rounded-md border border-blue-200 bg-[#EEF3FF] px-2 py-0.5 font-mono text-[11px] font-bold">
+                        <span className="rounded-md border border-blue-200 bg-strand-systems-tint px-2 py-0.5 font-mono text-xs font-bold">
                           {formatShortQatarDate(termContext.isoDate)}
                         </span>
                       </div>
@@ -2409,13 +2417,13 @@ export function PupilPortal({
                               key={slot.week.id}
                               className="flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-dashed border-amber-300 bg-amber-50/60 px-3 py-2 text-left"
                             >
-                              <span className="font-mono text-[11px] font-bold text-amber-800 truncate">
+                              <span className="font-mono text-xs font-bold text-amber-800 truncate">
                                 {slot.week.label}
                               </span>
                               <span className="text-xs font-semibold text-amber-950 truncate">
                                 Holiday Break
                               </span>
-                              <span className="font-mono text-[10px] text-amber-800/80 truncate">
+                              <span className="font-mono text-xs text-amber-800/80 truncate">
                                 {slot.week.dateRangeLabel}
                               </span>
                             </div>
@@ -2444,18 +2452,18 @@ export function PupilPortal({
                             <div
                               key={slot.week.id}
                               title={`Unlocks ${formatShortQatarDate(slot.week.startDate)}`}
-                              className="flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-[#111827]/12 bg-[#F7F6F2] px-3 py-2 text-left opacity-75"
+                              className="flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border border-ink-primary/12 bg-canvas px-3 py-2 text-left opacity-75"
                             >
                               <div className="flex items-center justify-between gap-2 w-full">
-                                <span className="font-mono text-[11px] font-bold text-[#475467] truncate">
+                                <span className="font-mono text-xs font-bold text-ink-secondary truncate">
                                   {slot.week.label}
                                 </span>
-                                <Lock className="h-3 w-3 text-[#475467] shrink-0" />
+                                <Lock className="h-3 w-3 text-ink-secondary shrink-0" />
                               </div>
-                              <p className="text-xs font-semibold text-[#475467] truncate">
+                              <p className="text-xs font-semibold text-ink-secondary truncate">
                                 {slot.lesson?.title ?? 'Upcoming Lesson'}
                               </p>
-                              <span className="font-mono text-[10px] text-[#475467] truncate">
+                              <span className="font-mono text-xs text-ink-secondary truncate">
                                 Unlocks {slot.week.dateRangeLabel.split('–')[0].trim()}
                               </span>
                             </div>
@@ -2472,16 +2480,16 @@ export function PupilPortal({
                             }}
                             className={`flex w-[164px] h-[82px] shrink-0 flex-col justify-between overflow-hidden rounded-xl border px-3 py-2 text-left transition-all ${
                               isSelected
-                                ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
+                                ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
                                 : isCurrent
-                                  ? 'border-[#2554D4] bg-[#2554D4]/8 text-[#111827] hover:bg-[#2554D4]/14'
-                                  : 'border-[#111827]/15 bg-white text-[#111827] hover:border-[#2554D4]'
+                                  ? 'border-strand-systems bg-strand-systems/8 text-ink-primary hover:bg-strand-systems/14'
+                                  : 'border-ink-primary/15 bg-white text-ink-primary hover:border-strand-systems'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1.5 w-full min-w-0">
                               <span
-                                className={`font-mono text-[11px] font-bold truncate ${
-                                  isSelected ? 'text-white/90' : 'text-[#2554D4]'
+                                className={`font-mono text-xs font-bold truncate ${
+                                  isSelected ? 'text-white/90' : 'text-strand-systems'
                                 }`}
                               >
                                 {slot.week.label}
@@ -2491,14 +2499,14 @@ export function PupilPortal({
                                 {hasAid && (
                                   <Gift
                                     className={`h-3.5 w-3.5 ${
-                                      isSelected ? 'text-amber-300' : 'text-[#D98A16]'
+                                      isSelected ? 'text-amber-300' : 'text-strand-data'
                                     }`}
                                   />
                                 )}
                                 {slotScore && slotScore.bestScorePct >= 80 && (
                                   <CheckCircle2
                                     className={`h-3.5 w-3.5 ${
-                                      isSelected ? 'text-emerald-300' : 'text-[#0F8B6D]'
+                                      isSelected ? 'text-emerald-300' : 'text-strand-programming'
                                     }`}
                                   />
                                 )}
@@ -2506,15 +2514,15 @@ export function PupilPortal({
                             </div>
                             <p
                               className={`w-full text-xs font-semibold truncate ${
-                                isSelected ? 'text-white' : 'text-[#111827]'
+                                isSelected ? 'text-white' : 'text-ink-primary'
                               }`}
                               title={slot.lesson?.title}
                             >
                               {slot.lesson?.title}
                             </p>
                             <span
-                              className={`w-full font-mono text-[10px] truncate ${
-                                isSelected ? 'text-white/80' : 'text-[#475467]'
+                              className={`w-full font-mono text-xs truncate ${
+                                isSelected ? 'text-white/80' : 'text-ink-secondary'
                               }`}
                             >
                               {slot.week.dateRangeLabel}
@@ -2528,7 +2536,7 @@ export function PupilPortal({
 
                 {/* Assigned Help Pack Banner from Mr. Mohammed Omar (compact strip when present) */}
                 {assignedAidsForLesson.length > 0 && (
-                  <section className="studio-card lesson-frame-marigold bg-[#D98A16]/8 px-4 py-3 no-print">
+                  <section className="studio-card lesson-frame-marigold bg-strand-data/8 px-4 py-3 no-print">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500 text-white">
@@ -2581,7 +2589,7 @@ export function PupilPortal({
                             onClick={() => setStep2View('slides')}
                             className={`inline-flex min-h-[40px] items-center justify-center rounded-xl px-4 text-xs font-extrabold transition-colors ${
                               step2View === 'slides'
-                                ? 'bg-[#2554D4] text-white shadow-2xs'
+                                ? 'bg-strand-systems text-white shadow-2xs'
                                 : 'bg-slate-50 text-slate-700 hover:bg-blue-50'
                             }`}
                           >
@@ -2592,7 +2600,7 @@ export function PupilPortal({
                             onClick={() => setStep2View('guide')}
                             className={`inline-flex min-h-[40px] items-center justify-center rounded-xl px-4 text-xs font-extrabold transition-colors ${
                               step2View === 'guide'
-                                ? 'bg-[#0F8B6D] text-white shadow-2xs'
+                                ? 'bg-strand-programming text-white shadow-2xs'
                                 : 'bg-slate-50 text-slate-700 hover:bg-emerald-50'
                             }`}
                           >
@@ -2646,11 +2654,11 @@ export function PupilPortal({
                       )}
 
                       {isExamLocked ? (
-                        <section className="studio-card border-2 border-[#2554D4]/30 bg-[#EEF3FF]/60 p-4 text-center space-y-1">
-                          <p className="text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+                        <section className="studio-card border-2 border-strand-systems/30 bg-strand-systems-tint/60 p-4 text-center space-y-1">
+                          <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                             Assessment Focus Mode
                           </p>
-                          <p className="text-sm font-bold text-[#111827]">
+                          <p className="text-sm font-bold text-ink-primary">
                             The Lesson Study Helper is paused while your class completes an assessment.
                           </p>
                         </section>
@@ -2662,7 +2670,7 @@ export function PupilPortal({
                                 ? 'Hide Study Helper'
                                 : 'Need an easier explanation? Open Study Helper'
                             }
-                            icon={<Sparkles className="h-4 w-4 text-[#2554D4]" />}
+                            icon={<Sparkles className="h-4 w-4 text-strand-systems" />}
                             accent="cobalt"
                             open={showStudyHelper}
                             onOpenChange={setShowStudyHelper}
@@ -2717,7 +2725,7 @@ export function PupilPortal({
                         <section className="no-print">
                           <PrismExpandable
                             title={`Teacher Files & Extra Links (${safeExtraLinks.length})`}
-                            icon={<ExternalLink className="h-4 w-4 text-[#0F8B6D]" />}
+                            icon={<ExternalLink className="h-4 w-4 text-strand-programming" />}
                             accent="emerald"
                             open={showExtraTeacherLinks}
                             onOpenChange={(next) => setShowExtraTeacherLinks(next)}
@@ -2730,10 +2738,10 @@ export function PupilPortal({
                                   href={safeHref}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white/85 p-3 hover:border-[#0F8B6D] hover:bg-emerald-50/40 transition-colors"
+                                  className="group flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white/85 p-3 hover:border-strand-programming hover:bg-emerald-50/40 transition-colors"
                                 >
                                   <div className="min-w-0">
-                                    <p className="text-sm font-extrabold text-[#111827] group-hover:text-[#0F8B6D] truncate">
+                                    <p className="text-sm font-extrabold text-ink-primary group-hover:text-strand-programming truncate">
                                       {link.title}
                                     </p>
                                     {link.note && (
@@ -2742,11 +2750,11 @@ export function PupilPortal({
                                       </p>
                                     )}
                                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                      <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                                      <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-xs font-bold text-slate-600">
                                         {link.category}
                                       </span>
                                       {link.uploadedFileName && (
-                                        <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-[10px] font-bold text-[#1E3A8A] max-w-full truncate">
+                                        <span className="inline-flex items-center gap-1 rounded bg-blue-50 border border-blue-200 px-1.5 py-0.5 text-xs font-bold text-[#1E3A8A] max-w-full truncate">
                                           File: {link.uploadedFileName}
                                           {link.uploadedSizeBytes
                                             ? ` (${(link.uploadedSizeBytes / 1024).toFixed(0)} KB)`
@@ -2755,7 +2763,7 @@ export function PupilPortal({
                                       )}
                                     </div>
                                   </div>
-                                  <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-[#0F8B6D] mt-0.5" />
+                                  <ExternalLink className="h-4 w-4 shrink-0 text-slate-400 group-hover:text-strand-programming mt-0.5" />
                                 </a>
                               ))}
                             </div>
@@ -2826,7 +2834,7 @@ export function PupilPortal({
                                                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
                                                 : activePulse.rating === 'amber'
                                                   ? 'border-amber-300 bg-amber-50 text-amber-800'
-                                                  : 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
+                                                  : 'border-red-300 bg-strand-media-tint text-strand-media-deep'
                                             }`}
                                           >
                                             {activePulse.rating === 'green' ? (
@@ -2889,13 +2897,13 @@ export function PupilPortal({
                               </div>
 
                               {currentRating === 'red' && (
-                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-[#FFF1EE] px-4 py-3">
-                                  <div className="flex items-center gap-2.5 text-sm text-[#B2361F]">
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-strand-media-tint px-4 py-3">
+                                  <div className="flex items-center gap-2.5 text-sm text-strand-media-deep">
                                     <span
                                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
                                         needsHelp
-                                          ? 'bg-[#E04E32] text-white animate-pulse'
-                                          : 'bg-[#FFE1DA] text-[#B2361F]'
+                                          ? 'bg-strand-media text-white animate-pulse'
+                                          : 'bg-[#FFE1DA] text-strand-media-deep'
                                       }`}
                                     >
                                       <Hand className="h-3.5 w-3.5" />
@@ -2911,8 +2919,8 @@ export function PupilPortal({
                                     onClick={() => handleToggleSilentHand(objective.id, needsHelp)}
                                     className={`rounded-xl px-4 py-2 text-xs font-semibold transition-all duration-150 active:scale-95 whitespace-nowrap shrink-0 ${
                                       needsHelp
-                                        ? 'border border-red-300 bg-white text-[#B2361F] hover:bg-[#FFE1DA]'
-                                        : 'bg-[#E04E32] text-white hover:bg-[#E04E32] shadow-xs'
+                                        ? 'border border-red-300 bg-white text-strand-media-deep hover:bg-[#FFE1DA]'
+                                        : 'bg-strand-media text-white hover:bg-strand-media shadow-xs'
                                     }`}
                                   >
                                     {needsHelp ? 'Lower Silent Hand' : 'Raise Silent Hand'}
@@ -2977,7 +2985,7 @@ export function PupilPortal({
                           </p>
                           <div className="mx-auto mt-4 h-2.5 w-60 overflow-hidden rounded-full bg-slate-100">
                             <div
-                              className="h-full rounded-full bg-[#2554D4] transition-all duration-200"
+                              className="h-full rounded-full bg-strand-systems transition-all duration-200"
                               style={{
                                 width: `${totalObjectivesCount ? Math.round((ratedObjectivesCount / totalObjectivesCount) * 100) : 0}%`,
                               }}
@@ -2996,7 +3004,7 @@ export function PupilPortal({
                               ? 'Hide Bonus Stretch Challenge'
                               : 'Finished early? Try the Bonus Stretch Challenge (Parsons & Code Trace)'
                           }
-                          icon={<Sparkles className="h-4 w-4 text-[#0F8B6D]" />}
+                          icon={<Sparkles className="h-4 w-4 text-strand-programming" />}
                           accent="emerald"
                           open={showBonusChallenge}
                           onOpenChange={setShowBonusChallenge}
@@ -3048,7 +3056,7 @@ export function PupilPortal({
                                 }}
                                 className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                                   selected
-                                    ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white shadow-xs'
+                                    ? 'border-strand-programming bg-strand-programming text-white shadow-xs'
                                     : 'border-amber-300 bg-amber-50/70 text-amber-950 hover:bg-amber-100'
                                 }`}
                               >
@@ -3445,9 +3453,9 @@ export function PupilPortal({
                   key={hub.id}
                   type="button"
                   onClick={hub.onClick}
-                  className={`flex min-h-[44px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-full px-2 text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap ${
+                  className={`flex min-h-[44px] w-full flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 rounded-full px-2 text-xs font-extrabold transition-all whitespace-nowrap ${
                     hub.active
-                      ? 'bg-[#2554D4] text-white shadow-sm'
+                      ? 'bg-strand-systems text-white shadow-sm'
                       : 'text-slate-700 hover:bg-white/70'
                   }`}
                 >

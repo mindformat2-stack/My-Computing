@@ -758,6 +758,8 @@ export function parseRosterCsv(
     className: string;
     yearGroup: YearGroup;
     customCode?: string;
+    admissionNumber?: string;
+    upn?: string;
   }>;
   errors: string[];
 } {
@@ -774,6 +776,8 @@ export function parseRosterCsv(
     className: string;
     yearGroup: YearGroup;
     customCode?: string;
+    admissionNumber?: string;
+    upn?: string;
   }> = [];
   const errors: string[] = [];
   const validYears: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -785,10 +789,10 @@ export function parseRosterCsv(
       return;
     }
     if (cols.length < 4) {
-      errors.push(`Line ${idx + 1}: Expected at least 4 columns (FirstName, LastName, Class, YearGroup, optional Code).`);
+      errors.push(`Line ${idx + 1}: Expected at least 4 columns (FirstName, LastName, Class, YearGroup, optional Code, AdNo, UPN).`);
       return;
     }
-    const [firstName, rawLast, className, rawYear, rawCode] = cols;
+    const [firstName, rawLast, className, rawYear, rawCode, rawAdNo, rawUpn] = cols;
     const cleanLast = rawLast.trim().replace(/\.$/, '');
     const cleanInitial = cleanLast.toUpperCase().slice(0, 1);
     const matchedYear = validYears.find(
@@ -801,6 +805,8 @@ export function parseRosterCsv(
     }
 
     const cleanedCode = rawCode ? sanitiseLoginCode(rawCode) : '';
+    const cleanedAdNo = rawAdNo ? rawAdNo.trim() : '';
+    const cleanedUpn = rawUpn ? rawUpn.trim().toUpperCase() : '';
 
     rows.push({
       firstName: firstName.trim(),
@@ -809,6 +815,8 @@ export function parseRosterCsv(
       className: className.trim(),
       yearGroup: matchedYear,
       ...(cleanedCode ? { customCode: cleanedCode } : {}),
+      ...(cleanedAdNo ? { admissionNumber: cleanedAdNo } : {}),
+      ...(cleanedUpn ? { upn: cleanedUpn } : {}),
     });
   });
 

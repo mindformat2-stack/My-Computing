@@ -41,14 +41,14 @@ function resolvePort(): number {
     const cliPort = Number(inlinePortArg.slice('--port='.length));
     if (Number.isFinite(cliPort) && cliPort > 0) return cliPort;
   }
-  if (IS_PROD) {
-    const envPort = Number(process.env.PORT);
-    if (Number.isFinite(envPort) && envPort > 0) return envPort;
-  }
-  return 3000;
+  const envPort = Number(process.env.PORT);
+  if (Number.isFinite(envPort) && envPort > 0) return envPort;
+  return IS_PROD ? 8080 : 3000;
 }
 
 const PORT = resolvePort();
+const LISTEN_HOST =
+  process.env.HOST?.trim() || (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
 
 // Shared module-scope Gemini clients (API key stays strictly server-side)
 const getApiKey = (): string => (process.env.GEMINI_API_KEY || '').trim();
@@ -3652,7 +3652,7 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
         `Port ${PORT} still in use; retrying bind (${listenAttempts}/${maxListenAttempts})...`
       );
       setTimeout(() => {
-        server.listen(PORT, '0.0.0.0');
+        server.listen(PORT, LISTEN_HOST);
       }, 250);
       return;
     }
@@ -3660,9 +3660,9 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
     process.exit(1);
   });
 
-  server.listen(PORT, '0.0.0.0', () => {
+  server.listen(PORT, LISTEN_HOST, () => {
     console.log(
-      `MyComputing server (${IS_PROD ? 'production' : 'development'}) running on http://0.0.0.0:${PORT}`
+      `MyComputing server (${IS_PROD ? 'production' : 'development'}) running on http://localhost:${PORT}`
     );
   });
 

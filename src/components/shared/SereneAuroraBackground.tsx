@@ -30,23 +30,29 @@ interface SereneAuroraBackgroundProps {
   reducedMotion?: boolean;
   highContrast?: boolean;
   hideGrid?: boolean;
+  colorMode?: 'light' | 'dark';
 }
 
 /**
- * "Luminous Prism Silk & Flowing Mesh" ambient daylight backdrop for MyComputing.
- * Designed specifically to refract vividly behind Liquid Glass & Liquid Glass Pro surfaces
- * while staying bright, calm, GPU-composited at 60fps, and strictly non-interactive.
+ * "Luminous Prism Silk & Flowing Mesh" ambient backdrop for MyComputing.
+ * Supports both warm Daylight Atelier (light) and Midnight Obsidian Glass (dark)
+ * while staying calm, GPU-composited at 60fps, and strictly non-interactive.
  */
 export function SereneAuroraBackground({
   reducedMotion = false,
   highContrast = false,
   hideGrid = false,
+  colorMode = 'light',
 }: SereneAuroraBackgroundProps) {
+  const isDark = colorMode === 'dark';
+
   if (highContrast) {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-white no-print"
+        className={`fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none no-print ${
+          isDark ? 'bg-[#050811]' : 'bg-white'
+        }`}
       />
     );
   }
@@ -55,14 +61,16 @@ export function SereneAuroraBackground({
     <div
       aria-hidden="true"
       data-aurora-reduced={reducedMotion ? 'true' : undefined}
+      data-aurora-mode={colorMode}
       className="serene-aurora-bg fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none no-print"
     >
-      {/* Warm Daylight Atelier Base Gradient */}
+      {/* Base Gradient */}
       <div
         className="absolute inset-0"
         style={{
-          background:
-            'linear-gradient(145deg, #F7F6F2 0%, #EEF4FF 34%, #FFFFFF 64%, #F2FAF7 100%)',
+          background: isDark
+            ? 'linear-gradient(145deg, #090F1E 0%, #0D162B 42%, #0B1224 72%, #09151B 100%)'
+            : 'linear-gradient(145deg, #F7F6F2 0%, #EEF4FF 34%, #FFFFFF 64%, #F2FAF7 100%)',
         }}
       />
 
@@ -70,29 +78,33 @@ export function SereneAuroraBackground({
       <div
         className="serene-orb serene-orb-1 absolute -top-[20%] -left-[12%] h-[68vmax] w-[68vmax] rounded-full"
         style={{
-          background:
-            'radial-gradient(circle at 42% 40%, rgba(37, 84, 212, 0.24) 0%, rgba(37, 84, 212, 0.1) 38%, rgba(37, 84, 212, 0) 70%)',
+          background: isDark
+            ? 'radial-gradient(circle at 42% 40%, rgba(37, 84, 212, 0.22) 0%, rgba(37, 84, 212, 0.08) 38%, rgba(37, 84, 212, 0) 70%)'
+            : 'radial-gradient(circle at 42% 40%, rgba(37, 84, 212, 0.24) 0%, rgba(37, 84, 212, 0.1) 38%, rgba(37, 84, 212, 0) 70%)',
         }}
       />
       <div
         className="serene-orb serene-orb-2 absolute -top-[16%] -right-[14%] h-[64vmax] w-[64vmax] rounded-full"
         style={{
-          background:
-            'radial-gradient(circle at 52% 46%, rgba(224, 78, 50, 0.18) 0%, rgba(217, 138, 22, 0.12) 38%, rgba(224, 78, 50, 0) 70%)',
+          background: isDark
+            ? 'radial-gradient(circle at 52% 46%, rgba(224, 78, 50, 0.12) 0%, rgba(217, 138, 22, 0.08) 38%, rgba(224, 78, 50, 0) 70%)'
+            : 'radial-gradient(circle at 52% 46%, rgba(224, 78, 50, 0.18) 0%, rgba(217, 138, 22, 0.12) 38%, rgba(224, 78, 50, 0) 70%)',
         }}
       />
       <div
         className="serene-orb serene-orb-3 absolute -bottom-[24%] left-[10%] h-[62vmax] w-[62vmax] rounded-full"
         style={{
-          background:
-            'radial-gradient(circle at 48% 52%, rgba(15, 139, 109, 0.2) 0%, rgba(37, 84, 212, 0.1) 42%, rgba(15, 139, 109, 0) 72%)',
+          background: isDark
+            ? 'radial-gradient(circle at 48% 52%, rgba(15, 139, 109, 0.17) 0%, rgba(37, 84, 212, 0.09) 42%, rgba(15, 139, 109, 0) 72%)'
+            : 'radial-gradient(circle at 48% 52%, rgba(15, 139, 109, 0.2) 0%, rgba(37, 84, 212, 0.1) 42%, rgba(15, 139, 109, 0) 72%)',
         }}
       />
       <div
         className="serene-orb serene-orb-4 absolute -bottom-[20%] -right-[10%] h-[60vmax] w-[60vmax] rounded-full"
         style={{
-          background:
-            'radial-gradient(circle at 50% 50%, rgba(217, 138, 22, 0.2) 0%, rgba(15, 139, 109, 0.1) 42%, rgba(217, 138, 22, 0) 70%)',
+          background: isDark
+            ? 'radial-gradient(circle at 50% 50%, rgba(217, 138, 22, 0.14) 0%, rgba(15, 139, 109, 0.08) 42%, rgba(217, 138, 22, 0) 70%)'
+            : 'radial-gradient(circle at 50% 50%, rgba(217, 138, 22, 0.2) 0%, rgba(15, 139, 109, 0.1) 42%, rgba(217, 138, 22, 0) 70%)',
         }}
       />
 
@@ -100,7 +112,7 @@ export function SereneAuroraBackground({
       <svg
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 h-full w-full opacity-75"
+        className={`absolute inset-0 h-full w-full ${isDark ? 'opacity-45' : 'opacity-75'}`}
       >
         <defs>
           <linearGradient id="silkRibbonA" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -133,8 +145,9 @@ export function SereneAuroraBackground({
         <div
           className="absolute inset-0 opacity-[0.42]"
           style={{
-            backgroundImage:
-              'linear-gradient(to right, rgba(37,84,212,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(37,84,212,0.035) 1px, transparent 1px)',
+            backgroundImage: isDark
+              ? 'linear-gradient(to right, rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.06) 1px, transparent 1px)'
+              : 'linear-gradient(to right, rgba(37,84,212,0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(37,84,212,0.035) 1px, transparent 1px)',
             backgroundSize: '42px 42px',
             maskImage:
               'radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.25) 75%, transparent 100%)',

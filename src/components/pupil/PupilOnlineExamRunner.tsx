@@ -90,8 +90,8 @@ export function PupilOnlineExamRunner({
 
   return (
     <>
-      <section className="rounded-2xl border-2 border-[#2554D4]/30 bg-[#EEF3FF]/70 p-4 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+      <section className="rounded-2xl border-2 border-strand-systems/30 bg-strand-systems-tint/70 p-4 space-y-2.5">
+        <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
           <ClipboardCheck className="h-4 w-4" />
           <span>Online Computing Check Assigned by Your Teacher</span>
         </div>
@@ -104,10 +104,10 @@ export function PupilOnlineExamRunner({
                 className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5"
               >
                 <div className="min-w-0">
-                  <p className="font-display text-sm font-extrabold text-[#111827] truncate">
+                  <p className="font-display text-sm font-extrabold text-ink-primary truncate">
                     {ex.title}
                   </p>
-                  <p className="text-[11px] font-semibold text-slate-500 tabular-nums">
+                  <p className="text-xs font-semibold text-slate-500 tabular-nums">
                     {ex.questions.length} questions · {noTimers ? 'Extra Time (No Timer)' : `${ex.timeLimitMinutes} min`}
                   </p>
                 </div>
@@ -120,7 +120,7 @@ export function PupilOnlineExamRunner({
                   <button
                     type="button"
                     onClick={() => startExam(ex)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2]"
                   >
                     <Play className="h-3.5 w-3.5" />
                     <span>Start</span>
@@ -146,33 +146,33 @@ export function PupilOnlineExamRunner({
       >
         {activeExam && resultAttempt ? (
           <div className="space-y-4 text-center py-2">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-[#0F8B6D] border border-emerald-200">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-strand-programming border border-emerald-200">
               <Sparkles className="h-7 w-7" />
             </div>
             <div>
-              <p className="font-display text-2xl font-black text-[#111827] tabular-nums">
+              <p className="font-display text-2xl font-black text-ink-primary tabular-nums">
                 {resultAttempt.score} / {resultAttempt.maxScore} ({resultAttempt.scorePct}%)
               </p>
-              <p className="mt-1 text-sm font-semibold text-[#0B6650] tabular-nums">
+              <p className="mt-1 text-sm font-semibold text-strand-programming-deep tabular-nums">
                 Recorded Term Mark Equivalent: {resultAttempt.termMarkOutOf25} / 25
               </p>
             </div>
             <button
               type="button"
               onClick={() => setActiveExam(null)}
-              className="rounded-xl bg-[#2554D4] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#1D44B2]"
+              className="rounded-xl bg-strand-systems px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#1D44B2]"
             >
               Return to My Lesson
             </button>
           </div>
         ) : activeExam ? (
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-[#F7F6F2] px-3.5 py-2 text-xs font-extrabold">
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-canvas px-3.5 py-2 text-xs font-extrabold">
               <span className="text-slate-700 tabular-nums">
                 Answered {Object.keys(answers).length} / {activeExam.questions.length}
               </span>
               {!noTimers && (
-                <span className="inline-flex items-center gap-1 font-mono text-[#1A3DA0] tabular-nums">
+                <span className="inline-flex items-center gap-1 font-mono text-strand-systems-deep tabular-nums">
                   <Clock className="h-3.5 w-3.5" />
                   {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
                 </span>
@@ -185,8 +185,8 @@ export function PupilOnlineExamRunner({
                   key={q.id}
                   className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2"
                 >
-                  <p className="text-sm font-extrabold text-[#111827]">
-                    <span className="font-mono text-[#2554D4] mr-1.5">Q{qIdx + 1}.</span>
+                  <p className="text-sm font-extrabold text-ink-primary">
+                    <span className="font-mono text-strand-systems mr-1.5">Q{qIdx + 1}.</span>
                     {q.prompt}
                   </p>
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
@@ -201,8 +201,8 @@ export function PupilOnlineExamRunner({
                           }
                           className={`rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
                             picked
-                              ? 'border-[#2554D4] bg-[#EEF3FF] text-[#1A3DA0]'
-                              : 'border-slate-200 bg-[#F7F6F2]/70 text-slate-800 hover:bg-slate-100'
+                              ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
+                              : 'border-slate-200 bg-canvas/70 text-slate-800 hover:bg-slate-100'
                           }`}
                         >
                           {opt}
@@ -218,7 +218,7 @@ export function PupilOnlineExamRunner({
               <button
                 type="button"
                 onClick={handleSubmitExam}
-                className="rounded-xl bg-[#0F8B6D] px-5 py-2.5 text-sm font-extrabold text-white hover:bg-[#0B6650]"
+                className="rounded-xl bg-strand-programming px-5 py-2.5 text-sm font-extrabold text-white hover:bg-strand-programming-deep"
               >
                 Submit &amp; Auto-Grade
               </button>

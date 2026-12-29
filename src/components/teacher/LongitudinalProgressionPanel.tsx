@@ -133,14 +133,14 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="font-display text-sm font-extrabold text-[#111827]">
+            <span className="font-display text-sm font-extrabold text-ink-primary">
               Academic Year {snap.academicYear}
             </span>
-            <span className="ml-2 text-[11px] text-slate-500">
+            <span className="ml-2 text-xs text-slate-500">
               Captured {new Date(snap.capturedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
             </span>
           </div>
-          <span className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-[11px] font-bold text-[#1E3A8A]">
+          <span className="rounded-md bg-blue-50 border border-blue-200 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
             {archivedCount} Pupils Archived
           </span>
         </div>
@@ -148,13 +148,13 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
           {snap.cohorts.map((c) => (
             <div
               key={c.yearGroup}
-              className="rounded-lg border border-slate-200 bg-[#F7F6F2] p-2.5 text-xs"
+              className="rounded-lg border border-slate-200 bg-canvas p-2.5 text-xs"
             >
-              <div className="font-extrabold text-[#111827]">{c.yearGroup}</div>
-              <div className="text-[11px] text-slate-600">{c.pupilCount} pupils</div>
-              <div className="mt-1.5 flex items-center justify-between text-[11px]">
+              <div className="font-extrabold text-ink-primary">{c.yearGroup}</div>
+              <div className="text-xs text-slate-600">{c.pupilCount} pupils</div>
+              <div className="mt-1.5 flex items-center justify-between text-xs">
                 <span className="text-[#1E3A8A] font-bold">Exp+ {c.expectedPlusPct}%</span>
-                <span className="text-[#0B6650] font-bold">GD {c.greaterDepthPct}%</span>
+                <span className="text-strand-programming-deep font-bold">GD {c.greaterDepthPct}%</span>
               </div>
             </div>
           ))}
@@ -167,11 +167,11 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
             Multi-Year Longitudinal Progression · Year 3 → Year 6
           </p>
-          <h3 className="font-display text-lg font-extrabold text-[#111827] flex items-center gap-2">
-            <TrendingUp className="h-5 w-5 text-[#0F8B6D]" />
+          <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
+            <TrendingUp className="h-5 w-5 text-strand-programming" />
             KS2 Cohort &amp; Longitudinal Archive
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -197,17 +197,17 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
       )}
 
       {/* Year 3 -> Year 6 Live Cohort Progression Bar Chart */}
-      <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-3">
+      <div className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-extrabold text-[#111827]">
+          <div className="text-xs font-extrabold text-ink-primary">
             Current Year Progression Across KS2 (2026–2027)
           </div>
-          <div className="flex items-center gap-3 text-[11px] font-bold">
-            <span className="inline-flex items-center gap-1 text-[#2554D4]">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#2554D4]" /> Expected+ %
+          <div className="flex items-center gap-3 text-xs font-bold">
+            <span className="inline-flex items-center gap-1 text-strand-systems">
+              <span className="h-2.5 w-2.5 rounded-xs bg-strand-systems" /> Expected+ %
             </span>
-            <span className="inline-flex items-center gap-1 text-[#0B6650]">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#0F8B6D]" /> Greater Depth %
+            <span className="inline-flex items-center gap-1 text-strand-programming-deep">
+              <span className="h-2.5 w-2.5 rounded-xs bg-strand-programming" /> Greater Depth %
             </span>
           </div>
         </div>
@@ -216,11 +216,11 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
           {liveCurrentMetrics.map((m) => (
             <div key={m.yearGroup} className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="font-display text-sm font-extrabold text-[#111827]">{m.yearGroup}</span>
-                <span className="text-[11px] font-semibold text-slate-500">{m.pupilCount} pupils</span>
+                <span className="font-display text-sm font-extrabold text-ink-primary">{m.yearGroup}</span>
+                <span className="text-xs font-semibold text-slate-500">{m.pupilCount} pupils</span>
               </div>
 
-              <div className="space-y-1.5 text-[11px]">
+              <div className="space-y-1.5 text-xs">
                 <div>
                   <div className="flex justify-between font-bold text-[#1E3A8A]">
                     <span>Expected+</span>
@@ -228,29 +228,29 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
                   </div>
                   <div className="mt-0.5 h-2 rounded-full bg-slate-100 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#2554D4]"
+                      className="h-full rounded-full bg-strand-systems"
                       style={{ width: `${Math.min(100, m.expectedPlusPct)}%` }}
                     />
                   </div>
                 </div>
                 <div>
-                  <div className="flex justify-between font-bold text-[#0B6650]">
+                  <div className="flex justify-between font-bold text-strand-programming-deep">
                     <span>Greater Depth</span>
                     <span>{m.greaterDepthPct}%</span>
                   </div>
                   <div className="mt-0.5 h-2 rounded-full bg-slate-100 overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-[#0F8B6D]"
+                      className="h-full rounded-full bg-strand-programming"
                       style={{ width: `${Math.min(100, m.greaterDepthPct)}%` }}
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-1 border-t border-slate-100 pt-2 text-center text-[10px]">
+              <div className="grid grid-cols-3 gap-1 border-t border-slate-100 pt-2 text-center text-xs">
                 <div className="rounded bg-blue-50/70 py-1 font-bold text-[#1E3A8A]">CS {m.csPct}%</div>
-                <div className="rounded bg-red-50/70 py-1 font-bold text-[#B2361F]">IT {m.itPct}%</div>
-                <div className="rounded bg-emerald-50/70 py-1 font-bold text-[#0B6650]">DL {m.dlPct}%</div>
+                <div className="rounded bg-red-50/70 py-1 font-bold text-strand-media-deep">IT {m.itPct}%</div>
+                <div className="rounded bg-emerald-50/70 py-1 font-bold text-strand-programming-deep">DL {m.dlPct}%</div>
               </div>
             </div>
           ))}
@@ -260,7 +260,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
       {/* Saved Multi-Year Snapshots Archive */}
       <div className="space-y-2.5">
         <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-600">
-          <History className="h-3.5 w-3.5 text-[#2554D4]" />
+          <History className="h-3.5 w-3.5 text-strand-systems" />
           Archived Academic Year Snapshots ({snapshots.length})
         </div>
 
@@ -279,7 +279,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
       {snapshots.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="font-display text-sm font-extrabold text-[#111827]">
+            <h4 className="font-display text-sm font-extrabold text-ink-primary">
               Individual Pupil Multi-Year Trajectory
             </h4>
             <div className="relative w-full sm:w-64">
@@ -298,11 +298,11 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
             {pupilTrajectories.map((p) => (
               <div
                 key={p.studentCode}
-                className="rounded-lg border border-slate-200 bg-[#F7F6F2] p-3 space-y-1.5"
+                className="rounded-lg border border-slate-200 bg-canvas p-3 space-y-1.5"
               >
-                <div className="font-extrabold text-[#111827]">
+                <div className="font-extrabold text-ink-primary">
                   {p.displayName}{' '}
-                  <span className="font-mono text-[10px] font-semibold text-slate-500">
+                  <span className="font-mono text-xs font-semibold text-slate-500">
                     ({p.studentCode})
                   </span>
                 </div>
@@ -310,7 +310,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
                   {p.points.map((pt, idx) => (
                     <span
                       key={`${pt.yearLabel}-${idx}`}
-                      className="rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-bold text-[#1E3A8A]"
+                      className="rounded-md border border-blue-200 bg-white px-2 py-0.5 text-xs font-bold text-[#1E3A8A]"
                     >
                       {pt.yearLabel} ({pt.yearGroup}):{' '}
                       {pt.meanMarkOutOf25 !== null ? `${pt.meanMarkOutOf25}/25` : `${pt.greenPct}% Green`}

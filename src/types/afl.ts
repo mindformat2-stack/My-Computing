@@ -99,6 +99,10 @@ export interface Student {
   className: string;
   yearGroup: YearGroup;
   active: boolean;
+  /** Optional MIS / Capita SIMS 7 Admission Number (AdNo) */
+  admissionNumber?: string;
+  /** Optional Unique Pupil Number (UPN) */
+  upn?: string;
   profile?: StudentProfile;
   /** Strictly Teacher-only private SEND / EAL / Greater Depth flags (never shown to pupils) */
   supportFlags?: PupilSupportFlags;
@@ -732,6 +736,7 @@ export interface BehaviourRecord {
   comment: string;
   lessonId?: string;
   lessonTitle?: string;
+  term?: TermId;
   recordedAt: string;
   recordedBy: string;
   parentNotifiedAt?: string;
@@ -891,6 +896,37 @@ export interface TimetableSlot {
   note?: string;
 }
 
+export type WeatherBreakMode =
+  | 'both-inside'
+  | 'first-outside-second-inside'
+  | 'both-outside';
+
+export type AfterSchoolDutyLocation = 'none' | 'villa-1-gate' | 'villa-3-gate';
+
+export type AfterSchoolClubRoom = 'computer-lab' | 'science-lab';
+
+export interface DailyBreakDuty {
+  break1Zone?: number | null; // 1..7 when outdoor, null = No Duty
+  break2Zone?: number | null; // 1..7 when outdoor, null = No Duty
+  break1IndoorArea?: string; // e.g., "Classroom", "Main Hall", "No Duty"
+  break2IndoorArea?: string;
+}
+
+export interface DailyAfterSchoolDuty {
+  location: AfterSchoolDutyLocation;
+  note?: string;
+}
+
+export interface AfterSchoolClubConfig {
+  enabled: boolean;
+  day: SchoolWeekday;
+  room: AfterSchoolClubRoom;
+  clubName?: string;
+  startTime?: string; // default "13:40"
+  endTime?: string; // default "14:20"
+  note?: string;
+}
+
 export interface SchoolBellSchedule {
   normalPeriods: TimetablePeriod[];
   ramadanPeriods: TimetablePeriod[];
@@ -898,6 +934,22 @@ export interface SchoolBellSchedule {
   ramadanStartDate?: string; // YYYY-MM-DD
   ramadanEndDate?: string; // YYYY-MM-DD
   timezone: 'Asia/Qatar';
+  /** Admin-forced school-wide weather break mode */
+  weatherBreakMode?: WeatherBreakMode;
+  /** Optional single-day Qatar weather override (auto-expires next day) */
+  todayWeatherOverride?: { dateIso: string; mode: WeatherBreakMode } | null;
+  /** When true, only Admins can modify Break Duty / Gate Duty / Club allocations */
+  lockDutyAllocationByAdmin?: boolean;
+  /** Optional custom labels for the 7 outdoor school zones (keys 1..7) */
+  outdoorZoneLabels?: Record<number, string>;
+  /** Customizable indoor duty locations shown when a break is indoor */
+  indoorDutyAreas?: string[];
+  /** Default daily After-School Duty window (13:30–13:45) */
+  afterSchoolDutyWindow?: { startTime: string; endTime: string };
+  /** Default weekly After-School Club window (13:40–14:20) */
+  afterSchoolClubWindow?: { startTime: string; endTime: string };
+  /** Whether to pause After-School Duty & Club automatically when Ramadan timings are active */
+  pauseAfterSchoolInRamadan?: boolean;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -906,6 +958,9 @@ export interface TeacherTimetable {
   teacherId: string;
   slots: TimetableSlot[];
   showLiveTimer: boolean;
+  breakDuties?: Partial<Record<SchoolWeekday, DailyBreakDuty>>;
+  afterSchoolDuties?: Partial<Record<SchoolWeekday, DailyAfterSchoolDuty>>;
+  afterSchoolClub?: AfterSchoolClubConfig;
   updatedAt?: string;
 }
 
@@ -1771,6 +1826,8 @@ export interface ScheduleSettings {
   mediumTermPlans?: Record<string, MediumTermPlanOverride>; // key: unitId -> teacher-edited Medium Term Plan fields
   shortTermPlans?: Record<string, ShortTermPlanOverride>; // key: lessonId -> teacher-edited NIS Short Term Plan fields
   termMarkOverrides?: Record<string, number>; // key: `${studentCode}::${term}` -> teacher-moderated practical term mark (0..25, no written exams)
+  termAchievementOverrides?: Record<string, SchoolAchievementCode>; // key: `${studentCode}::${term}` -> official school M/WD/P/C/D grade override
+  termEffortOverrides?: Record<string, SchoolEffortCode>; // key: `${studentCode}::${term}` -> official school Effort 1..5 override
   directMessages?: DirectMessage[]; // Private 1-to-1 Student <-> Teacher messages only (never peer-to-peer)
   notifications?: AppNotification[]; // Role-scoped notifications for teacher & individual students
   allowStudentMessages?: boolean; // Defaults to true; teacher can pause/enable student messaging anytime
@@ -1963,6 +2020,10 @@ export interface AfLDatabase {
 
 export type TrendDirection = 'rising' | 'steady' | 'dipping' | 'new';
 export type AttainmentBand = 'Greater Depth' | 'Expected' | 'Working Towards' | 'Unassessed';
+/** Official School Report Academic Achievement and Development codes */
+export type SchoolAchievementCode = 'M' | 'WD' | 'P' | 'C' | 'D' | 'Unassessed';
+/** Official School Report Effort grades (1 = Excellent ... 5 = Cause for Concern) */
+export type SchoolEffortCode = 1 | 2 | 3 | 4 | 5;
 
 export interface MisconceptionStatus {
   flagged: boolean;

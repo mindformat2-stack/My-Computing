@@ -207,12 +207,12 @@ export function TeacherMessagesModal({
     >
       <div
         className="studio-card flex h-[92dvh] sm:h-[86vh] max-h-[820px] w-full max-w-5xl flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+        role="presentation" onClick={(e) => e.stopPropagation()}
       >
         {/* Compact Top Bar */}
-        <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-[#EEF3FF]/75 px-4 py-2.5">
+        <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-strand-systems-tint/75 px-4 py-2.5">
           <div className="min-w-0 flex items-center gap-2">
-            <Lock className="h-4 w-4 text-[#1A3DA0] shrink-0" />
+            <Lock className="h-4 w-4 text-strand-systems-deep shrink-0" />
             <h2 className="font-display text-base sm:text-lg font-extrabold text-slate-900 truncate">
               Student Messages
             </h2>
@@ -222,7 +222,7 @@ export function TeacherMessagesModal({
             <button
               type="button"
               onClick={() => dataService.setAllowStudentMessages(!allowStudentMessages)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                 allowStudentMessages
                   ? 'border-emerald-600 bg-emerald-50 text-emerald-900 hover:bg-emerald-100'
                   : 'border-amber-500 bg-amber-50 text-amber-950 hover:bg-amber-100'
@@ -267,9 +267,9 @@ export function TeacherMessagesModal({
                     key={yg}
                     type="button"
                     onClick={() => setYearFilter(yg)}
-                    className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                    className={`rounded-md border px-2 py-0.5 text-xs font-bold ${
                       yearFilter === yg
-                        ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                        ? 'border-strand-systems-deep bg-strand-systems text-white'
                         : 'border-slate-300 bg-white text-slate-700'
                     }`}
                   >
@@ -279,7 +279,7 @@ export function TeacherMessagesModal({
                 <button
                   type="button"
                   onClick={() => setUnreadOnly((p) => !p)}
-                  className={`ml-auto rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                  className={`ml-auto rounded-md border px-2 py-0.5 text-xs font-bold ${
                     unreadOnly
                       ? 'border-amber-600 bg-amber-100 text-amber-950'
                       : 'border-slate-300 bg-white text-slate-700'
@@ -296,7 +296,7 @@ export function TeacherMessagesModal({
                   if (code) handleSelectThread(code);
                 }}
                 aria-label="Message a student privately"
-                className="studio-input w-full py-1.5 text-[11px]"
+                className="studio-input w-full py-1.5 text-xs"
               >
                 <option value="">+ Message a pupil…</option>
                 {activeRosterOptions.map((st) => (
@@ -322,7 +322,7 @@ export function TeacherMessagesModal({
                       onClick={() => handleSelectThread(t.studentCode)}
                       className={`w-full text-left rounded-xl border p-2.5 transition-colors ${
                         selected
-                          ? 'border-[#1A3DA0] bg-[#EEF3FF] shadow-xs'
+                          ? 'border-strand-systems-deep bg-strand-systems-tint shadow-xs'
                           : 'border-slate-200 bg-white hover:border-blue-300'
                       }`}
                     >
@@ -331,15 +331,15 @@ export function TeacherMessagesModal({
                           {t.studentName}
                         </span>
                         {t.unreadCount > 0 && (
-                          <span className="rounded-full bg-[#2554D4] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                          <span className="rounded-full bg-strand-systems px-1.5 py-0.5 text-xs font-bold text-white shrink-0">
                             {t.unreadCount}
                           </span>
                         )}
                       </div>
-                      <p className="text-[10px] font-semibold text-[#1A3DA0]">
+                      <p className="text-xs font-semibold text-strand-systems-deep">
                         {t.className} · {t.yearGroup} · {t.studentCode}
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-600 line-clamp-1">
+                      <p className="mt-1 text-xs text-slate-600 line-clamp-1">
                         {t.lastSender === 'teacher' ? 'You: ' : ''}
                         {t.lastBody}
                       </p>
@@ -368,14 +368,14 @@ export function TeacherMessagesModal({
                       <ArrowLeft className="h-3.5 w-3.5" />
                       Inbox
                     </button>
-                    <div className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DCE6FF] text-[#1A3DA0]">
+                    <div className="hidden sm:flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#DCE6FF] text-strand-systems-deep">
                       <User className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-extrabold text-slate-900 truncate">
                         {activeStudent.displayName}
                       </p>
-                      <p className="text-[11px] text-slate-500 truncate">
+                      <p className="text-xs text-slate-500 truncate">
                         Class {activeStudent.className} · {activeStudent.yearGroup} · {activeStudent.code}
                       </p>
                     </div>
@@ -412,17 +412,17 @@ export function TeacherMessagesModal({
                           <div
                             className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs ${
                               isTeacher
-                                ? 'bg-[#2554D4] text-white rounded-br-sm'
+                                ? 'bg-strand-systems text-white rounded-br-sm'
                                 : 'border border-slate-200 bg-white text-slate-900 rounded-bl-sm'
                             }`}
                           >
-                            <p className="text-[10px] font-bold uppercase tracking-wider opacity-80 mb-0.5">
+                            <p className="text-xs font-bold uppercase tracking-wider opacity-80 mb-0.5">
                               {isTeacher ? 'You' : msg.studentName}
                               {msg.lessonTitle ? ` · ${msg.lessonTitle}` : ''}
                             </p>
                             <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                           </div>
-                          <span className="mt-1 px-1 text-[10px] text-slate-400">
+                          <span className="mt-1 px-1 text-xs text-slate-400">
                             {formatShortTime(msg.createdAt)}
                           </span>
                         </div>
@@ -608,11 +608,11 @@ export function TeacherNotificationsModal({
     >
       <div
         className="studio-card flex max-h-[90dvh] sm:max-h-[86vh] w-full max-w-xl flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+        role="presentation" onClick={(e) => e.stopPropagation()}
       >
         <div className="shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Bell className="h-4 w-4 text-[#1A3DA0] shrink-0" />
+            <Bell className="h-4 w-4 text-strand-systems-deep shrink-0" />
             <h2 className="font-display text-base font-extrabold text-slate-900 truncate">
               Notifications &amp; Notices
             </h2>
@@ -651,7 +651,7 @@ export function TeacherNotificationsModal({
             <button
               type="button"
               onClick={() => dataService.markAllNotificationsRead('teacher', unreadIds)}
-              className="studio-btn-secondary text-[11px] px-2.5 py-1"
+              className="studio-btn-secondary text-xs px-2.5 py-1"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               Mark read
@@ -676,7 +676,7 @@ export function TeacherNotificationsModal({
                       key={notif.id}
                       className={`rounded-xl border p-3 flex items-start justify-between gap-2.5 ${
                         isUnread
-                          ? 'border-blue-300 bg-[#EEF3FF]/70'
+                          ? 'border-blue-300 bg-strand-systems-tint/70'
                           : 'border-slate-200 bg-white'
                       }`}
                     >
@@ -688,8 +688,8 @@ export function TeacherNotificationsModal({
                         <div
                           className={`rounded-lg p-2 shrink-0 ${
                             notif.kind === 'silent-hand'
-                              ? 'bg-[#FFE1DA] text-[#B2361F]'
-                              : 'bg-[#DCE6FF] text-[#1A3DA0]'
+                              ? 'bg-[#FFE1DA] text-strand-media-deep'
+                              : 'bg-[#DCE6FF] text-strand-systems-deep'
                           }`}
                         >
                           <Icon className="h-4 w-4" />
@@ -700,18 +700,18 @@ export function TeacherNotificationsModal({
                               {notif.title}
                             </p>
                             {isUnread && (
-                              <span className="rounded bg-[#2554D4] px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                              <span className="rounded bg-strand-systems px-1.5 py-0.5 text-xs font-bold text-white shrink-0">
                                 New
                               </span>
                             )}
                           </div>
                           <p className="mt-0.5 text-xs text-slate-600 leading-relaxed">{notif.body}</p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                             <span>{formatShortTime(notif.createdAt)}</span>
                             {notif.kind === 'silent-hand' && (
                               <>
                                 <span aria-hidden="true">·</span>
-                                <span className="font-bold text-[#B2361F]">
+                                <span className="font-bold text-strand-media-deep">
                                   Click to open pupil profile &amp; check need
                                 </span>
                               </>
@@ -723,7 +723,7 @@ export function TeacherNotificationsModal({
                         type="button"
                         onClick={() => dataService.dismissNotification(notif.id)}
                         title="Dismiss notification"
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#E04E32] shrink-0"
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-strand-media shrink-0"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

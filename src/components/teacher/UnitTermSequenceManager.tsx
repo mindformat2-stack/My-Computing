@@ -57,7 +57,7 @@ export function UnitTermSequenceManager() {
     <section className="studio-card overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
         <div className="flex items-start gap-3 min-w-0">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2554D4]/10 text-[#2554D4]">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-systems/10 text-strand-systems">
             <CalendarRange className="h-5 w-5" />
           </div>
           <div className="min-w-0">
@@ -113,12 +113,12 @@ export function UnitTermSequenceManager() {
             >
               <div className="flex items-center justify-between border-b border-slate-200/80 pb-2">
                 <div className="flex items-center gap-2">
-                  <Layers className="h-4 w-4 text-[#2554D4]" />
+                  <Layers className="h-4 w-4 text-strand-systems" />
                   <h3 className="font-display text-sm font-extrabold text-slate-900">
                     {term}
                   </h3>
                 </div>
-                <span className="font-mono text-[11px] font-bold text-slate-500">
+                <span className="font-mono text-xs font-bold text-slate-500">
                   {list.length} {list.length === 1 ? 'unit' : 'units'}
                 </span>
               </div>
@@ -139,7 +139,7 @@ export function UnitTermSequenceManager() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
                               <span
                                 className="inline-block h-2 w-2 rounded-full shrink-0"
                                 style={{ backgroundColor: strandHex }}
@@ -161,7 +161,7 @@ export function UnitTermSequenceManager() {
                               onClick={() => handleReorder(term, idx, -1)}
                               aria-label={`Move ${unit.title} earlier in ${term}`}
                               title="Move unit up"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4] disabled:opacity-35 disabled:cursor-not-allowed"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-strand-systems hover:text-strand-systems disabled:opacity-35 disabled:cursor-not-allowed"
                             >
                               <ArrowUp className="h-3.5 w-3.5" />
                             </button>
@@ -171,7 +171,7 @@ export function UnitTermSequenceManager() {
                               onClick={() => handleReorder(term, idx, 1)}
                               aria-label={`Move ${unit.title} later in ${term}`}
                               title="Move unit down"
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4] disabled:opacity-35 disabled:cursor-not-allowed"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:border-strand-systems hover:text-strand-systems disabled:opacity-35 disabled:cursor-not-allowed"
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
                             </button>
@@ -181,7 +181,7 @@ export function UnitTermSequenceManager() {
                         <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
                           <label
                             htmlFor={`unit-term-${unit.id}`}
-                            className="text-[11px] font-semibold text-slate-500"
+                            className="text-xs font-semibold text-slate-500"
                           >
                             Assigned Term:
                           </label>
@@ -189,7 +189,7 @@ export function UnitTermSequenceManager() {
                             id={`unit-term-${unit.id}`}
                             value={unit.term}
                             onChange={(e) => handleMoveTerm(unit, e.target.value as TermId)}
-                            className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-800 focus:border-[#2554D4] focus:bg-white focus:outline-none"
+                            className="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-800 focus:border-strand-systems focus:bg-white focus:outline-none"
                           >
                             {TERMS.map((t) => (
                               <option key={t} value={t}>

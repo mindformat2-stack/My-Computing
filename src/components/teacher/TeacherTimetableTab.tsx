@@ -1,37 +1,57 @@
 import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
+  Building2,
   CalendarClock,
   Check,
   Clock,
+  CloudSun,
   Eye,
   EyeOff,
   FileText,
+  Lock,
   Moon,
   Plus,
   Printer,
   RotateCcw,
+  Sparkles,
   Sun,
   Trash2,
+  Unlock,
+  Users,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
+  AfterSchoolClubRoom,
+  AfterSchoolDutyLocation,
   SchoolBellSchedule,
   SchoolWeekday,
   TimetablePeriod,
   TimetableSlot,
+  WeatherBreakMode,
 } from '../../types/afl';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import {
+  AFTER_SCHOOL_CLUB_ROOMS,
+  AFTER_SCHOOL_DUTY_LOCATIONS,
   createDefaultBellSchedule,
   getActivePeriods,
+  getAfterSchoolClubRoomLabel,
+  getAfterSchoolDutyLabel,
+  getBreakDutyDisplayForDay,
   getEffectiveBellSchedule,
+  getEffectiveWeatherBreakMode,
+  getOutdoorZoneLabel,
   getPeriodDurationMinutes,
   getQatarClockParts,
+  isBreakOutdoor,
+  OUTDOOR_ZONE_NUMBERS,
   SCHOOL_WEEKDAYS,
+  WEATHER_BREAK_MODE_META,
 } from '../../utils/schoolTimetableEngine';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { LiveLessonCountdownBar } from './LiveLessonCountdownBar';
+import { MasterBreakDutyRotaPanel } from './MasterBreakDutyRotaPanel';
 import { PrismSelect } from '../shared/PrismSelect';
 
 interface TeacherTimetableTabProps {
@@ -54,12 +74,25 @@ export function TeacherTimetableTab({
     () => getEffectiveBellSchedule(db.settings.schedule.schoolBellSchedule),
     [db.settings.schedule.schoolBellSchedule]
   );
-  const myTimetable = db.settings.schedule.teacherTimetables?.[teacherId] ?? {
-    teacherId,
+  const staffAccounts = useMemo(() => dataService.getStaffAccounts(), [db.settings.schedule.staffAccounts]);
+  const [selectedStaffId, setSelectedStaffId] = useState<string>(teacherId);
+  const activeTargetTeacherId = isAdmin && staffAccounts.some((s) => s.id === selectedStaffId)
+    ? selectedStaffId
+    : teacherId;
+  const activeTargetTeacherName =
+    staffAccounts.find((s) => s.id === activeTargetTeacherId)?.displayName ?? teacherName;
+
+  const allTimetables = db.settings.schedule.teacherTimetables ?? {};
+  const myTimetable = allTimetables[activeTargetTeacherId] ?? {
+    teacherId: activeTargetTeacherId,
     slots: [],
     showLiveTimer: true,
   };
   const handoverNotes = db.settings.schedule.classHandoverNotes ?? {};
+  const weatherInfo = useMemo(() => getEffectiveWeatherBreakMode(schedule), [schedule]);
+  const weatherMeta = WEATHER_BREAK_MODE_META[weatherInfo.mode];
+  const dutiesLockedForUser = Boolean(schedule.lockDutyAllocationByAdmin && !isAdmin);
+  const indoorAreas = schedule.indoorDutyAreas ?? ['Classroom', 'Main Hall', 'Computer Lab'];
 
   const availableClasses = useMemo(() => {
     const all = Array.from(
@@ -74,7 +107,7 @@ export function TeacherTimetableTab({
     return all;
   }, [db.classStates, db.students, isAdmin, assignedClasses]);
 
-  const [subTab, setSubTab] = useState<'weekly' | 'timings' | 'handover'>('weekly');
+  const [subTab, setSubTab] = useState<'weekly' | 'duty-rota' | 'timings' | 'handover'>('weekly');
   const [timingEditorMode, setTimingEditorMode] = useState<'normal' | 'ramadan'>(
     schedule.forceRamadanMode ? 'ramadan' : 'normal'
   );
@@ -84,7 +117,21 @@ export function TeacherTimetableTab({
   const [draftRamadanPeriods, setDraftRamadanPeriods] = useState<TimetablePeriod[]>(
     () => schedule.ramadanPeriods
   );
+  const [draftZoneLabels, setDraftZoneLabels] = useState<Record<number, string>>(
+    () => ({ ...(schedule.outdoorZoneLabels ?? {}) })
+  );
   const [hasUnsavedTimings, setHasUnsavedTimings] = useState(false);
+  const [mobileDay, setMobileDay] = useState<SchoolWeekday>(() => {
+    const w = getQatarClockParts().weekday as SchoolWeekday;
+    return SCHOOL_WEEKDAYS.includes(w) ? w : 'Sun';
+  });
+
+  useEffect(() => {
+    if (hasUnsavedTimings) return;
+    setDraftNormalPeriods(schedule.normalPeriods);
+    setDraftRamadanPeriods(schedule.ramadanPeriods);
+    setDraftZoneLabels({ ...(schedule.outdoorZoneLabels ?? {}) });
+  }, [schedule, hasUnsavedTimings]);
 
   const [editingCell, setEditingCell] = useState<{ day: SchoolWeekday; periodId: string } | null>(
     null
@@ -111,6 +158,87 @@ export function TeacherTimetableTab({
   const displayPeriods = activeScheduleInfo.periods;
   const editablePeriods =
     timingEditorMode === 'ramadan' ? draftRamadanPeriods : draftNormalPeriods;
+
+  const handleForceWeatherMode = (mode: WeatherBreakMode, todayOnly = false) => {
+    if (!isAdmin) return;
+    const todayIso = getQatarClockParts().isoDate;
+    dataService.saveBellSchedule({
+      ...schedule,
+      ...(todayOnly
+        ? { todayWeatherOverride: { dateIso: todayIso, mode } }
+        : { weatherBreakMode: mode, todayWeatherOverride: null }),
+      updatedBy: teacherName,
+    });
+    flashNotice(
+      todayOnly
+        ? `Forced "${WEATHER_BREAK_MODE_META[mode].label}" for TODAY (${todayIso}) only.`
+        : `Forced school-wide break mode: ${WEATHER_BREAK_MODE_META[mode].label}.`
+    );
+  };
+
+  const handleUpdateBreakDuty = (
+    day: SchoolWeekday,
+    breakNumber: 1 | 2,
+    outdoor: boolean,
+    rawVal: string
+  ) => {
+    if (dutiesLockedForUser) return;
+    const prevDay = myTimetable.breakDuties?.[day] ?? {};
+    const nextDay = { ...prevDay };
+    if (outdoor) {
+      const z = Number(rawVal);
+      if (breakNumber === 1) nextDay.break1Zone = z >= 1 && z <= 7 ? z : null;
+      else nextDay.break2Zone = z >= 1 && z <= 7 ? z : null;
+    } else {
+      const area = rawVal === 'none' ? '' : rawVal;
+      if (breakNumber === 1) nextDay.break1IndoorArea = area;
+      else nextDay.break2IndoorArea = area;
+    }
+    dataService.saveTeacherTimetable({
+      ...myTimetable,
+      breakDuties: {
+        ...(myTimetable.breakDuties ?? {}),
+        [day]: nextDay,
+      },
+    });
+    flashNotice(`Saved ${day} Break ${breakNumber} duty for ${activeTargetTeacherName}.`);
+  };
+
+  const handleUpdateAfterSchoolDuty = (day: SchoolWeekday, location: AfterSchoolDutyLocation) => {
+    if (dutiesLockedForUser) return;
+    dataService.saveTeacherTimetable({
+      ...myTimetable,
+      afterSchoolDuties: {
+        ...(myTimetable.afterSchoolDuties ?? {}),
+        [day]: { location },
+      },
+    });
+    flashNotice(`Saved ${day} After-School Duty (${getAfterSchoolDutyLabel(location)}).`);
+  };
+
+  const handleUpdateAfterSchoolClub = (patch: {
+    enabled?: boolean;
+    day?: SchoolWeekday;
+    room?: AfterSchoolClubRoom;
+    clubName?: string;
+    startTime?: string;
+    endTime?: string;
+  }) => {
+    if (dutiesLockedForUser) return;
+    const prev = myTimetable.afterSchoolClub ?? {
+      enabled: false,
+      day: 'Tue' as SchoolWeekday,
+      room: 'computer-lab' as AfterSchoolClubRoom,
+      clubName: 'Computing & Robotics Club',
+      startTime: schedule.afterSchoolClubWindow?.startTime ?? '13:40',
+      endTime: schedule.afterSchoolClubWindow?.endTime ?? '14:20',
+    };
+    dataService.saveTeacherTimetable({
+      ...myTimetable,
+      afterSchoolClub: { ...prev, ...patch },
+    });
+    flashNotice(`Updated weekly After-School Club for ${activeTargetTeacherName}.`);
+  };
 
   const getSlot = (day: SchoolWeekday, periodId: string): TimetableSlot | undefined => {
     const exact = myTimetable.slots.find((s) => s.day === day && s.periodId === periodId);
@@ -178,16 +306,18 @@ export function TeacherTimetableTab({
       ...schedule,
       normalPeriods: draftNormalPeriods.map((p, idx) => ({ ...p, order: idx })),
       ramadanPeriods: draftRamadanPeriods.map((p, idx) => ({ ...p, order: idx })),
+      outdoorZoneLabels: draftZoneLabels,
       updatedBy: teacherName,
     };
     dataService.saveBellSchedule(nextSchedule);
     setHasUnsavedTimings(false);
-    flashNotice('Saved Normal & Ramadan bell timings. Live timers and lesson plans updated immediately.');
+    flashNotice('Saved Normal & Ramadan bell timings and Outdoor Zone labels.');
   };
 
   const handleDiscardTimings = () => {
     setDraftNormalPeriods(schedule.normalPeriods);
     setDraftRamadanPeriods(schedule.ramadanPeriods);
+    setDraftZoneLabels({ ...(schedule.outdoorZoneLabels ?? {}) });
     setHasUnsavedTimings(false);
     flashNotice('Restored last saved bell timings.');
   };
@@ -226,6 +356,7 @@ export function TeacherTimetableTab({
     const todayDay: SchoolWeekday = SCHOOL_WEEKDAYS.includes(clock.weekday as SchoolWeekday)
       ? (clock.weekday as SchoolWeekday)
       : 'Sun';
+    const breakPeriods = displayPeriods.filter((p) => p.kind === 'break');
     const rows = displayPeriods
       .map((p) => {
         const slot = p.kind === 'lesson' ? getSlot(todayDay, p.id) : undefined;
@@ -233,10 +364,17 @@ export function TeacherTimetableTab({
         const unit = cs ? db.units.find((u) => u.id === cs.activeUnitId) : undefined;
         const lesson = cs ? db.lessons.find((l) => l.id === cs.activeLessonId) : undefined;
         const handover = slot ? handoverNotes[slot.className] : undefined;
+        let dutyText = p.kind.toUpperCase();
+        if (p.kind === 'break') {
+          const bIdx = breakPeriods.findIndex((bp) => bp.id === p.id);
+          const bNum: 1 | 2 = bIdx === 1 ? 2 : 1;
+          const duty = getBreakDutyDisplayForDay(schedule, myTimetable, todayDay, bNum);
+          dutyText = duty.label;
+        }
         return `
           <tr>
             <td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;">${escapePrintHtml(p.label)}<br/><span style="font-size:11px;color:#475569;">${escapePrintHtml(p.startTime)}–${escapePrintHtml(p.endTime)} (${getPeriodDurationMinutes(p)}m)</span></td>
-            <td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;">${slot ? `Class ${escapePrintHtml(slot.className)} (${escapePrintHtml(slot.room || 'Lab')})` : escapePrintHtml(p.kind.toUpperCase())}</td>
+            <td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;">${slot ? `Class ${escapePrintHtml(slot.className)} (${escapePrintHtml(slot.room || 'Lab')})` : escapePrintHtml(dutyText)}</td>
             <td style="padding:8px;border:1px solid #cbd5e1;">${
               lesson && unit
                 ? `<strong>${escapePrintHtml(unit.title)}</strong> — L${lesson.lessonNumber}: ${escapePrintHtml(lesson.title)}<br/><span style="font-size:11px;">Goal: ${escapePrintHtml(lesson.learningObjective)}</span>`
@@ -254,22 +392,49 @@ export function TeacherTimetableTab({
       })
       .join('');
 
+    const gateLoc = myTimetable.afterSchoolDuties?.[todayDay]?.location ?? 'none';
+    const gateWin = schedule.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' };
+    const club = myTimetable.afterSchoolClub;
+    const hasClubToday = Boolean(club?.enabled && club.day === todayDay);
+    const clubWin = `${club?.startTime || schedule.afterSchoolClubWindow?.startTime || '13:40'}–${club?.endTime || schedule.afterSchoolClubWindow?.endTime || '14:20'}`;
+
+    const afterSchoolRows = `
+      <tr style="background:#FFFBEB;">
+        <td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;">After-School Duty<br/><span style="font-size:11px;color:#92400E;">${escapePrintHtml(gateWin.startTime)}–${escapePrintHtml(gateWin.endTime)}</span></td>
+        <td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;">${escapePrintHtml(getAfterSchoolDutyLabel(gateLoc))}</td>
+        <td style="padding:8px;border:1px solid #cbd5e1;">Dismissal gate supervision</td>
+        <td style="padding:8px;border:1px solid #cbd5e1;font-size:11px;">${gateLoc === 'none' ? 'No gate duty assigned today' : 'Wear high-vis vest at gate'}</td>
+      </tr>
+      ${
+        hasClubToday
+          ? `<tr style="background:#F5F3FF;">
+              <td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;">After-School Club<br/><span style="font-size:11px;color:#5B21B6;">${escapePrintHtml(clubWin)}</span></td>
+              <td style="padding:8px;border:1px solid #cbd5e1;font-weight:700;">${escapePrintHtml(getAfterSchoolClubRoomLabel(club?.room))}</td>
+              <td style="padding:8px;border:1px solid #cbd5e1;"><strong>${escapePrintHtml(club?.clubName || 'After-School Club')}</strong></td>
+              <td style="padding:8px;border:1px solid #cbd5e1;font-size:11px;">Weekly club register &amp; safe dismissal</td>
+            </tr>`
+          : ''
+      }
+    `;
+
     return `
-      <div style="font-family:Inter,Arial,sans-serif;color:#111827;padding:12px;">
-        <h1 style="margin:0 0 4px;font-size:20px;color:#1E3A8A;">Daily Timetable &amp; Cover Teacher Handover Pack</h1>
-        <p style="margin:0 0 12px;font-size:12px;color:#475569;">
-          Teacher: <strong>${escapePrintHtml(teacherName)}</strong> · Day: <strong>${todayDay}</strong> (${clock.isoDate}) · Mode: <strong>${activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Timings' : 'Normal Timings'}</strong>
-        </p>
-        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+      <div>
+        <div class="hs-meta-strip">
+          <span><strong>Teacher:</strong> ${escapePrintHtml(activeTargetTeacherName)}</span>
+          <span><strong>Day:</strong> ${todayDay} (${clock.isoDate})</span>
+          <span><strong>Schedule Mode:</strong> ${activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Timings' : 'Normal Timings'}</span>
+          <span><strong>Weather Break Mode:</strong> ${escapePrintHtml(weatherMeta.label)}${weatherInfo.isTodayOverride ? ' (Today Override)' : ''}</span>
+        </div>
+        <table>
           <thead>
-            <tr style="background:#EEF3FF;">
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Period &amp; Time</th>
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Class / Room</th>
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Active Unit &amp; Lesson</th>
-              <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Handover &amp; Support Notes</th>
+            <tr>
+              <th style="width:18%;">Period &amp; Time</th>
+              <th style="width:18%;">Class / Duty</th>
+              <th style="width:36%;">Active Unit &amp; Lesson</th>
+              <th style="width:28%;">Handover &amp; Support Notes</th>
             </tr>
           </thead>
-          <tbody>${rows}</tbody>
+          <tbody>${rows}${afterSchoolRows}</tbody>
         </table>
       </div>
     `;
@@ -281,11 +446,11 @@ export function TeacherTimetableTab({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 border border-blue-200 px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
               <CalendarClock className="h-3.5 w-3.5" />
               Teacher Timetable &amp; Bell Schedule ({activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Active' : 'Normal Active'})
             </span>
-            <h2 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+            <h2 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
               {teacherName}’s Weekly Schedule &amp; Live Lesson Countdown
             </h2>
             <p className="text-xs text-slate-600">
@@ -297,7 +462,7 @@ export function TeacherTimetableTab({
             <button
               type="button"
               onClick={() => dataService.setShowLiveTimer(teacherId, !myTimetable.showLiveTimer)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-blue-50"
+              className="studio-btn-secondary studio-btn-sm"
             >
               {myTimetable.showLiveTimer !== false ? (
                 <>
@@ -306,7 +471,7 @@ export function TeacherTimetableTab({
                 </>
               ) : (
                 <>
-                  <Eye className="h-3.5 w-3.5 text-[#2554D4]" />
+                  <Eye className="h-3.5 w-3.5 text-strand-systems" />
                   Show Top-Bar Timer
                 </>
               )}
@@ -316,18 +481,21 @@ export function TeacherTimetableTab({
               type="button"
               onClick={() =>
                 printHtmlDocument({
-                  title: `Cover Pack — ${teacherName} (${new Date().toISOString().slice(0, 10)})`,
+                  documentType: 'Daily Timetable & Cover Handover Pack',
+                  title: `Daily Timetable & Cover Pack — ${teacherName}`,
+                  subtitle: `${activeScheduleInfo.mode === 'ramadan' ? 'Ramadan Timings' : 'Normal Timings'} · ${getQatarClockParts().isoDate}`,
                   bodyHtml: buildTodaysCoverPackHtml(),
+                  landscape: true,
                 })
               }
-              className="studio-btn-secondary text-xs px-3 py-2"
+              className="studio-btn-secondary studio-btn-sm"
             >
               <Printer className="h-3.5 w-3.5" />
               Print Today’s Cover Pack
             </button>
 
             <SaveToDriveButton
-              fileName={`Timetable_Cover_Pack_${teacherName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.html`}
+              fileName={`Timetable_Cover_Pack_${teacherName.replace(/\s+/g, '_')}_${getQatarClockParts().isoDate}.html`}
               getContent={buildTodaysCoverPackHtml}
               category="lesson-plan"
               savedBy={teacherName}
@@ -339,18 +507,134 @@ export function TeacherTimetableTab({
 
         {/* Full Live Countdown Preview */}
         <LiveLessonCountdownBar
-          teacherId={teacherId}
+          teacherId={activeTargetTeacherId}
           projector
           onJumpToClass={onJumpToClass}
         />
 
-        {/* Sub-Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
+        {/* Weather Break Mode Control Bar (Admin can force school-wide or today-only; teachers see live mode) */}
+        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/80 bg-amber-50/60 dark:bg-amber-950/30 p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 px-2.5 py-0.5 text-xs font-extrabold text-amber-950 dark:text-amber-200">
+                <CloudSun className="h-3.5 w-3.5 text-amber-600" />
+                Active Weather Break Policy: {weatherMeta.label}
+                {weatherInfo.isTodayOverride && ' (Forced Today Only)'}
+              </span>
+              {schedule.lockDutyAllocationByAdmin && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 text-white px-2.5 py-0.5 text-xs font-bold">
+                  <Lock className="h-3 w-3" />
+                  Duties Admin-Locked
+                </span>
+              )}
+            </div>
+
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2">
+                {weatherInfo.isTodayOverride && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dataService.saveBellSchedule({
+                        ...schedule,
+                        todayWeatherOverride: null,
+                        updatedBy: teacherName,
+                      });
+                      flashNotice('Cleared today-only weather override. Restored school-wide break mode.');
+                    }}
+                    className="studio-btn-secondary studio-btn-sm"
+                  >
+                    Clear Today Override
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextLocked = !schedule.lockDutyAllocationByAdmin;
+                    dataService.saveBellSchedule({
+                      ...schedule,
+                      lockDutyAllocationByAdmin: nextLocked,
+                      updatedBy: teacherName,
+                    });
+                    flashNotice(
+                      nextLocked
+                        ? 'Locked break & gate duty allocations to Admin only.'
+                        : 'Unlocked break & gate duty allocations so teachers can edit their own zones.'
+                    );
+                  }}
+                  className="studio-btn-secondary studio-btn-sm"
+                >
+                  {schedule.lockDutyAllocationByAdmin ? (
+                    <>
+                      <Unlock className="h-3.5 w-3.5" />
+                      Unlock Duties
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3.5 w-3.5" />
+                      Lock Duties (Admin Only)
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {isAdmin ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    'both-inside',
+                    'first-outside-second-inside',
+                    'both-outside',
+                  ] as WeatherBreakMode[]
+                ).map((modeKey) => {
+                  const active = weatherInfo.mode === modeKey;
+                  return (
+                    <button
+                      key={modeKey}
+                      type="button"
+                      onClick={() => handleForceWeatherMode(modeKey, false)}
+                      className={
+                        active
+                          ? 'inline-flex items-center gap-1.5 rounded-xl bg-amber-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-xs'
+                          : 'inline-flex items-center gap-1.5 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-ink-primary hover:bg-amber-100/70'
+                      }
+                    >
+                      {modeKey === 'both-inside' ? (
+                        <Building2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <CloudSun className="h-3.5 w-3.5" />
+                      )}
+                      {WEATHER_BREAK_MODE_META[modeKey].label}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => handleForceWeatherMode('both-inside', true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 px-3 py-1.5 text-xs font-extrabold text-rose-900 dark:text-rose-200 hover:bg-rose-100"
+                title="Force indoor breaks for today only (e.g. sandstorm or extreme heat)"
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                Force Indoor Today Only
+              </button>
+            </div>
+          ) : (
+            <p className="text-xs text-ink-secondary">{weatherMeta.description}</p>
+          )}
+        </div>
+
+        {/* Sub-Tabs & Admin Teacher Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700 pt-3">
           <div className="flex flex-wrap gap-1.5">
             {(
               [
                 { id: 'weekly' as const, label: 'Weekly Grid (Sun–Thu)' },
-                { id: 'timings' as const, label: 'Normal & Ramadan Timings' },
+                ...(isAdmin ? [{ id: 'duty-rota' as const, label: 'Master Duty Rota (All Staff)' }] : []),
+                { id: 'timings' as const, label: 'Timings & Zones' },
                 { id: 'handover' as const, label: 'Class Handover Notes' },
               ] as const
             ).map((t) => (
@@ -369,46 +653,71 @@ export function TeacherTimetableTab({
             ))}
           </div>
 
-          {isAdmin && (
-            <button
-              type="button"
-              onClick={() => {
-                const next = !schedule.forceRamadanMode;
-                dataService.saveBellSchedule({
-                  ...schedule,
-                  forceRamadanMode: next,
-                  updatedBy: teacherName,
-                });
-                flashNotice(
-                  next
-                    ? 'Ramadan Timetable FORCED across all teachers & lesson plans.'
-                    : 'Switched back to Normal Timetable.'
-                );
-              }}
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
-                schedule.forceRamadanMode
-                  ? 'bg-[#D98A16] text-white shadow-xs'
-                  : 'border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
-              }`}
-            >
-              {schedule.forceRamadanMode ? (
-                <>
-                  <Moon className="h-3.5 w-3.5" />
-                  Ramadan Timetable: FORCED ON
-                </>
-              ) : (
-                <>
-                  <Sun className="h-3.5 w-3.5" />
-                  Force Ramadan Timetable (Admin)
-                </>
-              )}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && staffAccounts.length > 1 && subTab === 'weekly' && (
+              <label className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary">
+                <Users className="h-3.5 w-3.5 text-strand-systems" />
+                <span>Teacher:</span>
+                <PrismSelect
+                  aria-label="Select teacher timetable"
+                  value={activeTargetTeacherId}
+                  onChange={(e) => setSelectedStaffId(e.target.value)}
+                  className="studio-input py-1 px-2 text-xs font-extrabold"
+                >
+                  {staffAccounts.filter((s) => s.active).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.displayName}
+                    </option>
+                  ))}
+                </PrismSelect>
+              </label>
+            )}
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !schedule.forceRamadanMode;
+                  dataService.saveBellSchedule({
+                    ...schedule,
+                    forceRamadanMode: next,
+                    updatedBy: teacherName,
+                  });
+                  flashNotice(
+                    next
+                      ? 'Ramadan Timetable FORCED across all teachers & lesson plans.'
+                      : 'Switched back to Normal Timetable.'
+                  );
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
+                  schedule.forceRamadanMode
+                    ? 'bg-strand-data text-white shadow-xs'
+                    : 'border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
+                }`}
+              >
+                {schedule.forceRamadanMode ? (
+                  <>
+                    <Moon className="h-3.5 w-3.5" />
+                    Ramadan Timetable: FORCED ON
+                  </>
+                ) : (
+                  <>
+                    <Sun className="h-3.5 w-3.5" />
+                    Force Ramadan Timetable (Admin)
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
 
         {notice && (
-          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900 inline-flex items-center gap-2">
-            <Check className="h-4 w-4 text-emerald-700" />
+          <div
+            role="status"
+            aria-live="polite"
+            className="rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200 inline-flex items-center gap-2"
+          >
+            <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
             {notice}
           </div>
         )}
@@ -416,17 +725,194 @@ export function TeacherTimetableTab({
 
       {/* SUB-TAB 1: WEEKLY SUN-THU GRID */}
       {subTab === 'weekly' && (
-        <section className="studio-card p-5 overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-xs">
+        <section className="studio-card p-5 space-y-4">
+          {/* Weekly After-School Club Quick Config Strip */}
+          <div className="rounded-2xl border border-purple-200 dark:border-purple-800 bg-purple-50/50 dark:bg-purple-950/30 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex items-center gap-2 text-xs font-extrabold text-purple-950 dark:text-purple-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  disabled={dutiesLockedForUser}
+                  checked={Boolean(myTimetable.afterSchoolClub?.enabled)}
+                  onChange={(e) => handleUpdateAfterSchoolClub({ enabled: e.target.checked })}
+                  className="rounded border-purple-400"
+                />
+                <Sparkles className="h-4 w-4 text-purple-600" />
+                Weekly After-School Club (Once Weekly · 13:40–14:20)
+              </label>
+              {activeScheduleInfo.mode === 'ramadan' && schedule.pauseAfterSchoolInRamadan !== false && (
+                <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200">
+                  Paused during Ramadan timings
+                </span>
+              )}
+            </div>
+
+            {myTimetable.afterSchoolClub?.enabled && (
+              <div className="flex flex-wrap items-center gap-2">
+                <PrismSelect
+                  aria-label="Weekly after-school club day"
+                  disabled={dutiesLockedForUser}
+                  value={myTimetable.afterSchoolClub.day}
+                  onChange={(e) =>
+                    handleUpdateAfterSchoolClub({ day: e.target.value as SchoolWeekday })
+                  }
+                  className="studio-input py-1 px-2 text-xs font-bold"
+                >
+                  {SCHOOL_WEEKDAYS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </PrismSelect>
+                <PrismSelect
+                  aria-label="Weekly after-school club room"
+                  disabled={dutiesLockedForUser}
+                  value={myTimetable.afterSchoolClub.room}
+                  onChange={(e) =>
+                    handleUpdateAfterSchoolClub({ room: e.target.value as AfterSchoolClubRoom })
+                  }
+                  className="studio-input py-1 px-2 text-xs font-bold"
+                >
+                  {AFTER_SCHOOL_CLUB_ROOMS.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </PrismSelect>
+                <input
+                  type="text"
+                  aria-label="Weekly after-school club name"
+                  disabled={dutiesLockedForUser}
+                  value={myTimetable.afterSchoolClub.clubName ?? ''}
+                  onChange={(e) => handleUpdateAfterSchoolClub({ clubName: e.target.value })}
+                  placeholder="Club name (e.g. Robotics Club)"
+                  className="studio-input py-1 px-2.5 text-xs w-48"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Mobile Day-Tab Card View */}
+          <div className="md:hidden space-y-3">
+            <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Select timetable weekday">
+              {SCHOOL_WEEKDAYS.map((day) => {
+                const active = mobileDay === day;
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setMobileDay(day)}
+                    className={`min-h-[36px] shrink-0 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                      active
+                        ? 'border-strand-systems bg-strand-systems text-white'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-ink-primary'
+                    }`}
+                  >
+                    {day}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="space-y-2">
+              {(() => {
+                const breakPeriods = displayPeriods.filter((bp) => bp.kind === 'break');
+                return displayPeriods.map((period) => {
+                  const dur = getPeriodDurationMinutes(period);
+                  if (period.kind === 'break') {
+                    const breakIdx = breakPeriods.findIndex((bp) => bp.id === period.id);
+                    const breakNum: 1 | 2 = breakIdx === 1 ? 2 : 1;
+                    const dutyInfo = getBreakDutyDisplayForDay(schedule, myTimetable, mobileDay, breakNum);
+                    return (
+                      <div
+                        key={`mob-${period.id}`}
+                        className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-3 flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div>
+                          <div className="font-extrabold text-amber-950 dark:text-amber-200">{period.label}</div>
+                          <div className="font-mono text-amber-800 dark:text-amber-300">
+                            {period.startTime}–{period.endTime} ({dur}m)
+                          </div>
+                        </div>
+                        <span className="font-bold text-ink-primary text-right">{dutyInfo.label}</span>
+                      </div>
+                    );
+                  }
+                  const slot = myTimetable.slots.find((s) => s.day === mobileDay && s.periodId === period.id);
+                  return (
+                    <div
+                      key={`mob-${period.id}`}
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 flex items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <div className="font-extrabold text-ink-primary">{period.label}</div>
+                        <div className="font-mono text-ink-secondary">
+                          {period.startTime}–{period.endTime} ({dur}m)
+                        </div>
+                      </div>
+                      {slot ? (
+                        <button
+                          type="button"
+                          onClick={() => openSlotEditor(mobileDay, period.id)}
+                          className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1.5 text-right font-extrabold text-[#1E3A8A] dark:text-blue-200"
+                        >
+                          <div>{slot.className}</div>
+                          <div className="text-xs font-semibold opacity-80">{slot.room || 'Lab'}</div>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openSlotEditor(mobileDay, period.id)}
+                          className="rounded-lg border border-dashed border-slate-300 dark:border-slate-600 px-2.5 py-1.5 font-semibold text-ink-secondary hover:border-strand-systems hover:text-strand-systems"
+                        >
+                          + Assign
+                        </button>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
+              <div className="rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/30 p-3 flex items-center justify-between gap-2 text-xs">
+                <div>
+                  <div className="font-extrabold text-orange-950 dark:text-orange-200">After-School Gate</div>
+                  <div className="font-mono text-orange-800 dark:text-orange-300">
+                    {schedule.afterSchoolDutyWindow?.startTime ?? '13:30'}–{schedule.afterSchoolDutyWindow?.endTime ?? '13:45'}
+                  </div>
+                </div>
+                <span className="font-bold text-ink-primary">
+                  {getAfterSchoolDutyLabel(myTimetable.afterSchoolDuties?.[mobileDay]?.location ?? 'none')}
+                </span>
+              </div>
+              {myTimetable.afterSchoolClub?.enabled && myTimetable.afterSchoolClub.day === mobileDay && (
+                <div className="rounded-xl border border-purple-200 dark:border-purple-800 bg-purple-50/70 dark:bg-purple-950/30 p-3 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div className="font-extrabold text-purple-950 dark:text-purple-200">
+                      {myTimetable.afterSchoolClub.clubName || 'After-School Club'}
+                    </div>
+                    <div className="font-mono text-purple-800 dark:text-purple-300">
+                      {myTimetable.afterSchoolClub.startTime ?? '13:40'}–{myTimetable.afterSchoolClub.endTime ?? '14:20'}
+                    </div>
+                  </div>
+                  <span className="font-bold text-purple-900 dark:text-purple-200">
+                    {getAfterSchoolClubRoomLabel(myTimetable.afterSchoolClub.room)}
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
+          <table className="w-full min-w-[780px] border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F7F6F2] text-left">
-                <th className="border border-slate-200 px-3 py-2.5 font-extrabold text-slate-700 w-44">
+              <tr className="bg-canvas dark:bg-slate-800 text-left">
+                <th className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 font-extrabold text-ink-primary w-48">
                   Period &amp; Timing
                 </th>
                 {SCHOOL_WEEKDAYS.map((day) => (
                   <th
                     key={day}
-                    className="border border-slate-200 px-3 py-2.5 text-center font-extrabold text-[#111827]"
+                    className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-center font-extrabold text-ink-primary"
                   >
                     {day}
                   </th>
@@ -434,143 +920,300 @@ export function TeacherTimetableTab({
               </tr>
             </thead>
             <tbody>
-              {displayPeriods.map((period) => {
-                const dur = getPeriodDurationMinutes(period);
-                if (period.kind !== 'lesson') {
+              {(() => {
+                const breakPeriods = displayPeriods.filter((bp) => bp.kind === 'break');
+                return displayPeriods.map((period) => {
+                  const dur = getPeriodDurationMinutes(period);
+                  if (period.kind === 'break') {
+                    const breakIdx = breakPeriods.findIndex((bp) => bp.id === period.id);
+                    const breakNum: 1 | 2 = breakIdx === 1 ? 2 : 1;
+                    const outdoor = isBreakOutdoor(weatherInfo.mode, breakNum);
+                    return (
+                      <tr key={period.id} className="bg-amber-50/60 dark:bg-amber-950/25">
+                        <td className="border border-slate-200 dark:border-slate-700 px-3 py-2 font-extrabold text-amber-950 dark:text-amber-200">
+                          <div className="flex items-center gap-1.5">
+                            {outdoor ? (
+                              <CloudSun className="h-3.5 w-3.5 text-amber-600 shrink-0" />
+                            ) : (
+                              <Building2 className="h-3.5 w-3.5 text-blue-600 shrink-0" />
+                            )}
+                            <span>{period.label}</span>
+                          </div>
+                          <div className="font-mono text-xs font-semibold text-amber-800 dark:text-amber-300">
+                            {period.startTime}–{period.endTime} ({dur}m)
+                          </div>
+                          <span className="mt-1 inline-block rounded-full bg-white/80 dark:bg-slate-900 px-2 py-0.5 text-xs font-bold text-ink-secondary">
+                            {outdoor ? 'Outdoor · Zones 1–7' : 'Indoor Break'}
+                          </span>
+                        </td>
+                        {SCHOOL_WEEKDAYS.map((day) => {
+                          const dayDuty = myTimetable.breakDuties?.[day];
+                          const currentOutdoorVal =
+                            breakNum === 1
+                              ? String(dayDuty?.break1Zone ?? '')
+                              : String(dayDuty?.break2Zone ?? '');
+                          const currentIndoorVal =
+                            (breakNum === 1
+                              ? dayDuty?.break1IndoorArea
+                              : dayDuty?.break2IndoorArea) || 'none';
+                          return (
+                            <td
+                              key={`${day}_${period.id}`}
+                              className="border border-slate-200 dark:border-slate-700 p-2 align-middle"
+                            >
+                              <PrismSelect
+                                aria-label={`${day} Break ${breakNum} duty`}
+                                disabled={dutiesLockedForUser}
+                                value={outdoor ? currentOutdoorVal : currentIndoorVal}
+                                onChange={(e) =>
+                                  handleUpdateBreakDuty(day, breakNum, outdoor, e.target.value)
+                                }
+                                className="studio-input w-full py-1.5 px-2 text-xs font-extrabold"
+                              >
+                                {outdoor ? (
+                                  <>
+                                    <option value="">— No Duty —</option>
+                                    {OUTDOOR_ZONE_NUMBERS.map((z) => (
+                                      <option key={z} value={String(z)}>
+                                        {getOutdoorZoneLabel(schedule, z)}
+                                      </option>
+                                    ))}
+                                  </>
+                                ) : (
+                                  <>
+                                    <option value="none">Indoor (No Duty)</option>
+                                    {indoorAreas.map((area) => (
+                                      <option key={area} value={area}>
+                                        {area}
+                                      </option>
+                                    ))}
+                                  </>
+                                )}
+                              </PrismSelect>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  }
+
+                  if (period.kind !== 'lesson') {
+                    return (
+                      <tr key={period.id} className="bg-slate-50/70 dark:bg-slate-900/50">
+                        <td className="border border-slate-200 dark:border-slate-700 px-3 py-2 font-extrabold text-ink-primary">
+                          {period.label}
+                          <div className="font-mono text-xs font-semibold text-ink-secondary">
+                            {period.startTime}–{period.endTime} ({dur}m)
+                          </div>
+                        </td>
+                        <td
+                          colSpan={5}
+                          className="border border-slate-200 dark:border-slate-700 px-3 py-2 text-center font-bold text-ink-secondary uppercase tracking-wider text-xs"
+                        >
+                          {period.label} · {period.startTime} – {period.endTime}
+                        </td>
+                      </tr>
+                    );
+                  }
+
                   return (
-                    <tr key={period.id} className="bg-amber-50/60">
-                      <td className="border border-slate-200 px-3 py-2 font-extrabold text-amber-950">
-                        {period.label}
-                        <div className="font-mono text-[10px] font-semibold text-amber-800">
-                          {period.startTime}–{period.endTime} ({dur}m)
+                    <tr key={period.id} className="bg-surface-card">
+                      <td className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 bg-canvas/60">
+                        <div className="font-extrabold text-ink-primary">{period.label}</div>
+                        <div className="font-mono text-xs text-ink-secondary">
+                          {period.startTime}–{period.endTime} · {dur} min
                         </div>
                       </td>
-                      <td
-                        colSpan={5}
-                        className="border border-slate-200 px-3 py-2 text-center font-bold text-amber-900 uppercase tracking-wider text-[11px]"
-                      >
-                        {period.label} · {period.startTime} – {period.endTime}
-                      </td>
+                      {SCHOOL_WEEKDAYS.map((day) => {
+                        const slot = getSlot(day, period.id);
+                        const isEditing =
+                          editingCell?.day === day && editingCell?.periodId === period.id;
+
+                        return (
+                          <td
+                            key={`${day}_${period.id}`}
+                            className="border border-slate-200 dark:border-slate-700 p-2 align-top"
+                          >
+                            {isEditing ? (
+                              <div className="space-y-1.5 rounded-lg border border-strand-systems bg-blue-50/60 dark:bg-blue-950/40 p-2">
+                                <PrismSelect
+                                  aria-label="Assign class to period"
+                                  value={slotDraft.className}
+                                  onChange={(e) =>
+                                    setSlotDraft((d) => ({ ...d, className: e.target.value }))
+                                  }
+                                  className="studio-input w-full py-1 px-1.5 text-xs font-bold"
+                                >
+                                  <option value="">— Free / PPA —</option>
+                                  {availableClasses.map((c) => (
+                                    <option key={c} value={c}>
+                                      Class {c}
+                                    </option>
+                                  ))}
+                                </PrismSelect>
+                                <input
+                                  type="text"
+                                  value={slotDraft.room}
+                                  onChange={(e) =>
+                                    setSlotDraft((d) => ({ ...d, room: e.target.value }))
+                                  }
+                                  placeholder="Room / Lab"
+                                  className="studio-input w-full py-1 px-1.5 text-xs"
+                                />
+                                <input
+                                  type="text"
+                                  value={slotDraft.note}
+                                  onChange={(e) =>
+                                    setSlotDraft((d) => ({ ...d, note: e.target.value }))
+                                  }
+                                  placeholder="Short note"
+                                  className="studio-input w-full py-1 px-1.5 text-xs"
+                                />
+                                <div className="flex justify-end gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingCell(null)}
+                                    className="rounded px-2 py-0.5 text-xs font-bold text-ink-secondary hover:bg-surface-card"
+                                  >
+                                    Cancel
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleSaveSlot}
+                                    className="rounded bg-strand-systems px-2 py-0.5 text-xs font-bold text-white"
+                                  >
+                                    Save
+                                  </button>
+                                </div>
+                              </div>
+                            ) : slot ? (
+                              <div className="rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 p-2 space-y-1">
+                                <div className="flex items-center justify-between gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => onJumpToClass?.(slot.className)}
+                                    className="font-display text-xs font-extrabold text-[#1E3A8A] dark:text-blue-200 hover:underline"
+                                  >
+                                    Class {slot.className}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openSlotEditor(day, period.id)}
+                                    className="text-xs font-bold text-ink-secondary hover:text-strand-systems"
+                                  >
+                                    Edit
+                                  </button>
+                                </div>
+                                {slot.room && (
+                                  <div className="text-xs font-semibold text-ink-secondary">
+                                    {slot.room}
+                                  </div>
+                                )}
+                                {slot.note && (
+                                  <div className="text-xs text-ink-secondary line-clamp-2">
+                                    {slot.note}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => openSlotEditor(day, period.id)}
+                                className="w-full h-14 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-xs font-semibold text-ink-secondary hover:border-strand-systems hover:text-strand-systems hover:bg-blue-50/30 transition-colors"
+                              >
+                                + Assign Class
+                              </button>
+                            )}
+                          </td>
+                        );
+                      })}
                     </tr>
                   );
-                }
+                });
+              })()}
 
-                return (
-                  <tr key={period.id} className="bg-white">
-                    <td className="border border-slate-200 px-3 py-2.5 bg-[#F7F6F2]/60">
-                      <div className="font-extrabold text-[#111827]">{period.label}</div>
-                      <div className="font-mono text-[11px] text-slate-600">
-                        {period.startTime}–{period.endTime} · {dur} min
-                      </div>
+              {/* After-School Gate Duty Row (13:30–13:45) */}
+              <tr className="bg-orange-50/60 dark:bg-orange-950/25">
+                <td className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 font-extrabold text-orange-950 dark:text-orange-200">
+                  <div>After-School Duty</div>
+                  <div className="font-mono text-xs font-semibold text-orange-800 dark:text-orange-300">
+                    {schedule.afterSchoolDutyWindow?.startTime ?? '13:30'}–
+                    {schedule.afterSchoolDutyWindow?.endTime ?? '13:45'} (15m)
+                  </div>
+                </td>
+                {SCHOOL_WEEKDAYS.map((day) => {
+                  const gateLoc = myTimetable.afterSchoolDuties?.[day]?.location ?? 'none';
+                  return (
+                    <td
+                      key={`${day}_after_school_duty`}
+                      className="border border-slate-200 dark:border-slate-700 p-2 align-middle"
+                    >
+                      <PrismSelect
+                        aria-label={`${day} after-school gate duty`}
+                        disabled={dutiesLockedForUser}
+                        value={gateLoc}
+                        onChange={(e) =>
+                          handleUpdateAfterSchoolDuty(day, e.target.value as AfterSchoolDutyLocation)
+                        }
+                        className="studio-input w-full py-1.5 px-2 text-xs font-extrabold"
+                      >
+                        {AFTER_SCHOOL_DUTY_LOCATIONS.map((loc) => (
+                          <option key={loc.id} value={loc.id}>
+                            {loc.label}
+                          </option>
+                        ))}
+                      </PrismSelect>
                     </td>
-                    {SCHOOL_WEEKDAYS.map((day) => {
-                      const slot = getSlot(day, period.id);
-                      const isEditing =
-                        editingCell?.day === day && editingCell?.periodId === period.id;
+                  );
+                })}
+              </tr>
 
-                      return (
-                        <td
-                          key={`${day}_${period.id}`}
-                          className="border border-slate-200 p-2 align-top"
-                        >
-                          {isEditing ? (
-                            <div className="space-y-1.5 rounded-lg border border-[#2554D4] bg-blue-50/60 p-2">
-                              <PrismSelect
-                                value={slotDraft.className}
-                                onChange={(e) =>
-                                  setSlotDraft((d) => ({ ...d, className: e.target.value }))
-                                }
-                                className="studio-input w-full py-1 px-1.5 text-[11px] font-bold bg-white"
-                              >
-                                <option value="">— Free / PPA —</option>
-                                {availableClasses.map((c) => (
-                                  <option key={c} value={c}>
-                                    Class {c}
-                                  </option>
-                                ))}
-                              </PrismSelect>
-                              <input
-                                type="text"
-                                value={slotDraft.room}
-                                onChange={(e) =>
-                                  setSlotDraft((d) => ({ ...d, room: e.target.value }))
-                                }
-                                placeholder="Room / Lab"
-                                className="studio-input w-full py-1 px-1.5 text-[11px] bg-white"
-                              />
-                              <input
-                                type="text"
-                                value={slotDraft.note}
-                                onChange={(e) =>
-                                  setSlotDraft((d) => ({ ...d, note: e.target.value }))
-                                }
-                                placeholder="Short note"
-                                className="studio-input w-full py-1 px-1.5 text-[11px] bg-white"
-                              />
-                              <div className="flex justify-end gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingCell(null)}
-                                  className="rounded px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-white"
-                                >
-                                  Cancel
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleSaveSlot}
-                                  className="rounded bg-[#2554D4] px-2 py-0.5 text-[10px] font-bold text-white"
-                                >
-                                  Save
-                                </button>
-                              </div>
-                            </div>
-                          ) : slot ? (
-                            <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-2 space-y-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => onJumpToClass?.(slot.className)}
-                                  className="font-display text-xs font-extrabold text-[#1E3A8A] hover:underline"
-                                >
-                                  Class {slot.className}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openSlotEditor(day, period.id)}
-                                  className="text-[10px] font-bold text-slate-500 hover:text-[#2554D4]"
-                                >
-                                  Edit
-                                </button>
-                              </div>
-                              {slot.room && (
-                                <div className="text-[10px] font-semibold text-slate-600">
-                                  {slot.room}
-                                </div>
-                              )}
-                              {slot.note && (
-                                <div className="text-[10px] text-slate-600 line-clamp-2">
-                                  {slot.note}
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => openSlotEditor(day, period.id)}
-                              className="w-full h-14 rounded-lg border border-dashed border-slate-200 text-[11px] font-semibold text-slate-400 hover:border-[#2554D4] hover:text-[#2554D4] hover:bg-blue-50/30 transition-colors"
-                            >
-                              + Assign Class
-                            </button>
-                          )}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
+              {/* Weekly After-School Club Row (13:40–14:20) */}
+              <tr className="bg-purple-50/50 dark:bg-purple-950/25">
+                <td className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 font-extrabold text-purple-950 dark:text-purple-200">
+                  <div>After-School Club</div>
+                  <div className="font-mono text-xs font-semibold text-purple-800 dark:text-purple-300">
+                    {myTimetable.afterSchoolClub?.startTime ?? schedule.afterSchoolClubWindow?.startTime ?? '13:40'}–
+                    {myTimetable.afterSchoolClub?.endTime ?? schedule.afterSchoolClubWindow?.endTime ?? '14:20'} (Once weekly)
+                  </div>
+                </td>
+                {SCHOOL_WEEKDAYS.map((day) => {
+                  const isClubDay = Boolean(
+                    myTimetable.afterSchoolClub?.enabled && myTimetable.afterSchoolClub.day === day
+                  );
+                  return (
+                    <td
+                      key={`${day}_after_school_club`}
+                      className="border border-slate-200 dark:border-slate-700 p-2 text-center align-middle"
+                    >
+                      {isClubDay ? (
+                        <div className="rounded-lg border border-purple-300 dark:border-purple-700 bg-purple-100/80 dark:bg-purple-900/50 px-2 py-1.5 text-xs font-extrabold text-purple-950 dark:text-purple-100">
+                          <div>{myTimetable.afterSchoolClub?.clubName || 'After-School Club'}</div>
+                          <div className="text-xs font-semibold text-purple-800 dark:text-purple-200">
+                            {getAfterSchoolClubRoomLabel(myTimetable.afterSchoolClub?.room)}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-ink-secondary">—</span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
             </tbody>
           </table>
+          </div>
         </section>
+      )}
+
+      {/* SUB-TAB 1B: ADMIN MASTER BREAK & GATE DUTY ROTA */}
+      {subTab === 'duty-rota' && isAdmin && (
+        <MasterBreakDutyRotaPanel
+          schedule={schedule}
+          allTimetables={allTimetables}
+          staffAccounts={staffAccounts}
+          onFlashNotice={flashNotice}
+        />
       )}
 
       {/* SUB-TAB 2: NORMAL & RAMADAN TIMINGS EDITOR */}
@@ -583,8 +1226,8 @@ export function TeacherTimetableTab({
                 onClick={() => setTimingEditorMode('normal')}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold ${
                   timingEditorMode === 'normal'
-                    ? 'bg-[#2554D4] text-white'
-                    : 'bg-[#F7F6F2] text-slate-700 hover:bg-blue-50'
+                    ? 'bg-strand-systems text-white'
+                    : 'bg-canvas text-slate-700 hover:bg-blue-50'
                 }`}
               >
                 <Sun className="h-3.5 w-3.5" />
@@ -595,8 +1238,8 @@ export function TeacherTimetableTab({
                 onClick={() => setTimingEditorMode('ramadan')}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold ${
                   timingEditorMode === 'ramadan'
-                    ? 'bg-[#D98A16] text-white'
-                    : 'bg-[#F7F6F2] text-slate-700 hover:bg-amber-50'
+                    ? 'bg-strand-data text-white'
+                    : 'bg-canvas text-slate-700 hover:bg-amber-50'
                 }`}
               >
                 <Moon className="h-3.5 w-3.5" />
@@ -641,8 +1284,8 @@ export function TeacherTimetableTab({
                   onClick={handleSaveAllTimings}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs font-extrabold text-white transition-colors ${
                     hasUnsavedTimings
-                      ? 'bg-[#0F8B6D] hover:bg-[#0B6650] shadow-sm ring-2 ring-emerald-300'
-                      : 'bg-[#2554D4] hover:bg-[#1E3A8A]'
+                      ? 'bg-strand-programming hover:bg-strand-programming-deep shadow-sm ring-2 ring-emerald-300'
+                      : 'bg-strand-systems hover:bg-[#1E3A8A]'
                   }`}
                 >
                   <Check className="h-3.5 w-3.5" />
@@ -667,7 +1310,7 @@ export function TeacherTimetableTab({
               <button
                 type="button"
                 onClick={handleSaveAllTimings}
-                className="rounded-lg bg-[#0F8B6D] px-3 py-1 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+                className="rounded-lg bg-strand-programming px-3 py-1 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
               >
                 Save Timings Now
               </button>
@@ -685,7 +1328,7 @@ export function TeacherTimetableTab({
               <div
                 key={p.id}
                 className={`grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border p-2.5 text-xs ${
-                  p.kind === 'break' ? 'border-amber-200 bg-amber-50/50' : 'border-slate-200 bg-[#F7F6F2]'
+                  p.kind === 'break' ? 'border-amber-200 bg-amber-50/50' : 'border-slate-200 bg-canvas'
                 }`}
               >
                 <div className="sm:col-span-4">
@@ -704,6 +1347,7 @@ export function TeacherTimetableTab({
                 </div>
                 <div className="sm:col-span-2">
                   <PrismSelect
+                    aria-label={`Period ${idx + 1} type`}
                     disabled={!isAdmin}
                     value={p.kind}
                     onChange={(e) => {
@@ -755,8 +1399,8 @@ export function TeacherTimetableTab({
                   />
                 </div>
                 <div className="sm:col-span-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] font-extrabold text-slate-700">
-                    <Clock className="h-3 w-3 text-[#2554D4]" />
+                  <span className="inline-flex items-center gap-1 font-mono text-xs font-extrabold text-slate-700">
+                    <Clock className="h-3 w-3 text-strand-systems" />
                     {getPeriodDurationMinutes(p)} min
                   </span>
                   {isAdmin && (
@@ -764,7 +1408,7 @@ export function TeacherTimetableTab({
                       type="button"
                       onClick={() => updateDraftPeriodList(editablePeriods.filter((_, i) => i !== idx))}
                       aria-label={`Remove ${p.label}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-[#FFF1EE] hover:text-[#E04E32]"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-strand-media-tint hover:text-strand-media"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -772,6 +1416,36 @@ export function TeacherTimetableTab({
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* 7 Outdoor Break Zones Custom Names */}
+          <div className="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-2.5">
+            <div>
+              <h3 className="font-display text-sm font-extrabold text-ink-primary">
+                7 Outdoor Break Zones (Optional School Area Names)
+              </h3>
+              <p className="text-xs text-ink-secondary">
+                Leave blank to show Zone 1–Zone 7, or enter specific playground / courtyard names. Click “Save Timings” above to apply.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              {OUTDOOR_ZONE_NUMBERS.map((z) => (
+                <label key={z} className="block space-y-1">
+                  <span className="text-xs font-extrabold text-ink-primary">Zone {z}</span>
+                  <input
+                    type="text"
+                    disabled={!isAdmin}
+                    value={draftZoneLabels[z] ?? ''}
+                    onChange={(e) => {
+                      setDraftZoneLabels((prev) => ({ ...prev, [z]: e.target.value }));
+                      setHasUnsavedTimings(true);
+                    }}
+                    placeholder={`e.g. Zone ${z} Courtyard`}
+                    className="studio-input w-full py-1.5 px-2.5 text-xs"
+                  />
+                </label>
+              ))}
+            </div>
           </div>
         </section>
       )}
@@ -781,8 +1455,8 @@ export function TeacherTimetableTab({
         <section className="studio-card p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
             <div>
-              <h3 className="font-display text-base font-extrabold text-[#111827] inline-flex items-center gap-2">
-                <FileText className="h-4 w-4 text-[#0F8B6D]" />
+              <h3 className="font-display text-base font-extrabold text-ink-primary inline-flex items-center gap-2">
+                <FileText className="h-4 w-4 text-strand-programming" />
                 Class Teaching Handover Notes
               </h3>
               <p className="text-xs text-slate-600">
@@ -790,6 +1464,7 @@ export function TeacherTimetableTab({
               </p>
             </div>
             <PrismSelect
+              aria-label="Select class for handover notes"
               value={activeHandoverClass}
               onChange={(e) => {
                 const nextCls = e.target.value;

@@ -87,14 +87,14 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
             <ClipboardList className="h-4 w-4" />
             <span>Homework &amp; Assignment Deadline Tracker</span>
           </div>
-          <h2 className="mt-0.5 font-display text-lg font-extrabold text-[#111827]">
+          <h2 className="mt-0.5 font-display text-lg font-extrabold text-ink-primary">
             Assign Tasks, Track Deadlines &amp; Verify Submissions
           </h2>
-          <p className="text-xs text-[#475467]">
+          <p className="text-xs text-ink-secondary">
             Pupils immediately see due dates on their portal, while you monitor Submitted, Late, and Missing completion in real time.
           </p>
         </div>
@@ -110,9 +110,9 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
       )}
 
       {/* New Assignment Creator */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-12 rounded-2xl border border-slate-200 bg-[#F7F6F2]/75 p-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-12 rounded-2xl border border-slate-200 bg-canvas/75 p-4">
         <div className="md:col-span-3">
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Class</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Class</label>
           <PrismSelect
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
@@ -126,22 +126,22 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
           </PrismSelect>
         </div>
         <div className="md:col-span-5">
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Homework Title</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Homework Title</label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. Practise Repeat Loops & Algorithm Poster"
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#111827] focus:border-[#2554D4] focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-ink-primary focus:border-strand-systems focus:outline-none"
           />
         </div>
         <div className="md:col-span-4">
-          <label className="block text-[11px] font-bold text-slate-600 mb-1">Due Date</label>
+          <label className="block text-xs font-bold text-slate-600 mb-1">Due Date</label>
           <input
             type="date"
             value={dueDate}
             onChange={(e) => setDueDate(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-[#111827] focus:border-[#2554D4] focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-ink-primary focus:border-strand-systems focus:outline-none"
           />
         </div>
         <div className="md:col-span-9">
@@ -150,7 +150,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
             placeholder="Clear instructions for pupils and families…"
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-[#111827] focus:border-[#2554D4] focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-ink-primary focus:border-strand-systems focus:outline-none"
           />
         </div>
         <div className="md:col-span-3 flex items-end">
@@ -158,7 +158,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
             type="button"
             onClick={handleCreate}
             disabled={!title.trim()}
-            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#2554D4] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2] disabled:opacity-40"
+            className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-systems px-4 py-2 text-xs font-extrabold text-white hover:bg-[#1D44B2] disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
             <span>Assign Homework</span>
@@ -183,7 +183,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
                   key={hw.id}
                   className={`rounded-xl border p-3 transition-colors ${
                     selected
-                      ? 'border-[#2554D4] bg-[#EEF3FF]'
+                      ? 'border-strand-systems bg-strand-systems-tint'
                       : 'border-slate-200 bg-white hover:bg-slate-50'
                   }`}
                 >
@@ -193,15 +193,15 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
                       onClick={() => setActiveHomeworkId(hw.id)}
                       className="text-left min-w-0 flex-1"
                     >
-                      <p className="font-display text-xs font-extrabold text-[#111827] truncate">
+                      <p className="font-display text-xs font-extrabold text-ink-primary truncate">
                         {hw.title}
                       </p>
-                      <p className="mt-0.5 text-[11px] text-slate-600 tabular-nums">
+                      <p className="mt-0.5 text-xs text-slate-600 tabular-nums">
                         Class {hw.className} · Due {new Date(hw.dueAt).toLocaleDateString()} ·{' '}
                         {subCount} submitted
                       </p>
                       {isPast && (
-                        <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-extrabold text-[#B2361F]">
+                        <span className="mt-1 inline-flex items-center gap-1 text-xs font-extrabold text-strand-media-deep">
                           <CalendarClock className="h-3 w-3" />
                           Past deadline
                         </span>
@@ -212,7 +212,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
                       onClick={() => dataService.deleteHomeworkAssignment(hw.id)}
                       title="Move to 30-day Recovery Bin"
                       aria-label={`Delete ${hw.title}`}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-[#B2361F]"
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-strand-media-deep"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -224,14 +224,14 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
 
           {activeHw && (
             <div className="lg:col-span-8 rounded-2xl border border-slate-200 bg-white overflow-hidden">
-              <div className="border-b border-slate-200 bg-[#F7F6F2]/70 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div className="border-b border-slate-200 bg-canvas/70 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display text-sm font-extrabold text-[#111827]">
+                  <h3 className="font-display text-sm font-extrabold text-ink-primary">
                     {activeHw.title} — Class {activeHw.className}
                   </h3>
                   <p className="text-xs text-slate-600">{activeHw.instructions}</p>
                 </div>
-                <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-[#1A3DA0] tabular-nums">
+                <span className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-bold text-strand-systems-deep tabular-nums">
                   {Object.keys(activeHw.submissions).length} / {activeClassPupils.length} submitted
                 </span>
               </div>
@@ -245,30 +245,30 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
                       className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-bold text-[#111827]">{pupil.displayName}</p>
+                        <p className="font-bold text-ink-primary">{pupil.displayName}</p>
                         {sub?.note && (
-                          <p className="text-[11px] text-slate-600 truncate max-w-md">
+                          <p className="text-xs text-slate-600 truncate max-w-md">
                             “{sub.note}”
                           </p>
                         )}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {!sub ? (
-                          <span className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-bold text-slate-500">
+                          <span className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-bold text-slate-500">
                             Missing
                           </span>
                         ) : sub.status === 'verified' ? (
-                          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                             <CheckCircle2 className="h-3 w-3" />
                             Verified
                           </span>
                         ) : (
                           <>
                             <span
-                              className={`rounded-lg border px-2 py-0.5 text-[11px] font-extrabold ${
+                              className={`rounded-lg border px-2 py-0.5 text-xs font-extrabold ${
                                 sub.status === 'late'
                                   ? 'border-amber-200 bg-amber-50 text-amber-900'
-                                  : 'border-blue-200 bg-blue-50 text-[#1A3DA0]'
+                                  : 'border-blue-200 bg-blue-50 text-strand-systems-deep'
                               }`}
                             >
                               {sub.status === 'late' ? 'Submitted Late' : 'Submitted'}
@@ -278,7 +278,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
                               onClick={() =>
                                 dataService.verifyHomeworkSubmission(activeHw.id, pupil.code)
                               }
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#0F8B6D] px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-[#0B6650]"
+                              className="inline-flex items-center gap-1 rounded-lg bg-strand-programming px-2.5 py-1 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
                             >
                               <Check className="h-3 w-3" />
                               Verify

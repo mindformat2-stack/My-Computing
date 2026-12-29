@@ -1,0 +1,161 @@
+import type { SchoolAchievementCode, SchoolEffortCode } from '../../types/afl';
+import {
+  getAchievementMeta,
+  getEffortMeta,
+  SCHOOL_ACHIEVEMENT_SCALE,
+  SCHOOL_EFFORT_SCALE,
+} from '../../utils/schoolGradingSystem';
+
+export function AchievementGradeBadge({
+  code,
+  showLabel = true,
+  isOverride = false,
+}: {
+  code: SchoolAchievementCode;
+  showLabel?: boolean;
+  isOverride?: boolean;
+}) {
+  const meta = getAchievementMeta(code);
+  return (
+    <span
+      title={`${meta.code} — ${meta.officialDescriptor}${isOverride ? ' (Teacher moderated)' : ' (Auto-derived)'}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap ${meta.badgeClass}`}
+    >
+      <span className="font-mono">{meta.code === 'Unassessed' ? '—' : meta.code}</span>
+      {showLabel && <span className="font-semibold">{meta.shortLabel}</span>}
+    </span>
+  );
+}
+
+export function EffortGradeBadge({
+  code,
+  showLabel = true,
+  isOverride = false,
+}: {
+  code: SchoolEffortCode;
+  showLabel?: boolean;
+  isOverride?: boolean;
+}) {
+  const meta = getEffortMeta(code);
+  return (
+    <span
+      title={`Effort ${meta.code} — ${meta.label}${isOverride ? ' (Teacher moderated)' : ' (Auto-suggested)'}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap ${meta.badgeClass}`}
+    >
+      <span className="font-mono">{meta.code}</span>
+      {showLabel && <span className="font-semibold">{meta.label}</span>}
+    </span>
+  );
+}
+
+export function SchoolGradingKeyTable({
+  compact = false,
+  className = '',
+  lang = 'en',
+}: {
+  compact?: boolean;
+  className?: string;
+  lang?: 'en' | 'ar' | 'bilingual';
+}) {
+  const isAr = lang === 'ar';
+  const isBilingual = lang === 'bilingual';
+  const achHeader = isAr
+    ? 'التحصيل الأكاديمي والتطور'
+    : isBilingual
+      ? 'Academic Achievement & Development · التحصيل الأكاديمي والتطور'
+      : 'Academic Achievement and Development';
+  const effHeader = isAr ? 'الجهد' : isBilingual ? 'Effort · الجهد' : 'Effort';
+
+  return (
+    <div
+      dir={isAr ? 'rtl' : 'ltr'}
+      lang={isAr ? 'ar' : 'en'}
+      className={`overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 ${className}`}
+    >
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr className="bg-slate-100 dark:bg-slate-800/90 text-ink-primary">
+            <th
+              colSpan={2}
+              className={`border-b ${isAr ? 'border-l' : 'border-r'} border-slate-300 dark:border-slate-700 text-center font-extrabold ${
+                compact ? 'px-2.5 py-1.5' : 'px-3 py-2'
+              }`}
+            >
+              {achHeader}
+            </th>
+            <th
+              colSpan={2}
+              className={`border-b border-slate-300 dark:border-slate-700 text-center font-extrabold ${
+                compact ? 'px-2.5 py-1.5' : 'px-3 py-2'
+              }`}
+            >
+              {effHeader}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {SCHOOL_ACHIEVEMENT_SCALE.map((ach, idx) => {
+            const eff = SCHOOL_EFFORT_SCALE[idx];
+            return (
+              <tr
+                key={ach.code}
+                className="border-b last:border-b-0 border-slate-200 dark:border-slate-800"
+              >
+                <td
+                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-200 dark:border-slate-800 text-center font-mono font-black text-ink-primary w-12 ${
+                    compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
+                  }`}
+                >
+                  <bdi dir="ltr">{ach.code}</bdi>
+                </td>
+                <td
+                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-300 dark:border-slate-700 text-ink-secondary ${
+                    compact ? 'px-2 py-1' : 'px-3 py-1.5'
+                  }`}
+                >
+                  {isAr ? (
+                    <span dir="rtl">{ach.arLabel}</span>
+                  ) : isBilingual ? (
+                    <span>
+                      {ach.officialDescriptor}{' '}
+                      <span className="text-slate-500 dark:text-slate-400" dir="rtl">
+                        · {ach.arLabel}
+                      </span>
+                    </span>
+                  ) : (
+                    ach.officialDescriptor
+                  )}
+                </td>
+                <td
+                  className={`${isAr ? 'border-l' : 'border-r'} border-slate-200 dark:border-slate-800 text-center font-mono font-black text-ink-primary w-10 ${
+                    compact ? 'px-2 py-1' : 'px-2.5 py-1.5'
+                  }`}
+                >
+                  <bdi dir="ltr">{eff.code}</bdi>
+                </td>
+                <td
+                  className={`text-ink-secondary ${
+                    compact ? 'px-2 py-1' : 'px-3 py-1.5'
+                  }`}
+                >
+                  {isAr ? (
+                    <span dir="rtl">{eff.arLabel}</span>
+                  ) : isBilingual ? (
+                    <span>
+                      {eff.label}{' '}
+                      <span className="text-slate-500 dark:text-slate-400" dir="rtl">
+                        · {eff.arLabel}
+                      </span>
+                    </span>
+                  ) : (
+                    eff.label
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}

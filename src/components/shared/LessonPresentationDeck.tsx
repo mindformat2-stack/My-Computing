@@ -408,14 +408,14 @@ export function LessonPresentationDeck({
     switch (currentSlide.theme) {
       case 'hero':
         return {
-          bar: 'bg-[#1A3DA0]',
-          badge: 'bg-[#DCE6FF] text-[#1A3DA0] border-blue-300',
+          bar: 'bg-strand-systems-deep',
+          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
           icon: Presentation,
         };
       case 'concept':
         return {
-          bar: 'bg-[#2554D4]',
-          badge: 'bg-[#DCE6FF] text-[#1A3DA0] border-blue-300',
+          bar: 'bg-strand-systems',
+          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
           icon: Compass,
         };
       case 'steps':
@@ -426,8 +426,8 @@ export function LessonPresentationDeck({
         };
       case 'example':
         return {
-          bar: 'bg-[#2554D4]',
-          badge: 'bg-[#DCE6FF] text-[#1A3DA0] border-blue-300',
+          bar: 'bg-strand-systems',
+          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
           icon: Lightbulb,
         };
       case 'detective':
@@ -438,8 +438,8 @@ export function LessonPresentationDeck({
         };
       default:
         return {
-          bar: 'bg-[#2554D4]',
-          badge: 'bg-[#DCE6FF] text-[#1A3DA0] border-blue-300',
+          bar: 'bg-strand-systems',
+          badge: 'bg-[#DCE6FF] text-strand-systems-deep border-blue-300',
           icon: Sparkles,
         };
     }
@@ -457,11 +457,11 @@ export function LessonPresentationDeck({
       {/* Top Presentation Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 no-print">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1A3DA0] text-white shadow-xs">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-systems-deep text-white shadow-xs">
             <Presentation className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#1A3DA0]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-strand-systems-deep">
               <span>Lesson Presentation Teaching Aid</span>
               <span aria-hidden="true" className="text-slate-400">·</span>
               <span className="font-mono text-slate-700 tabular-nums">
@@ -480,7 +480,7 @@ export function LessonPresentationDeck({
               onClick={() => setDeckMode('builtin')}
               className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
                 deckMode === 'builtin'
-                  ? 'bg-[#2554D4] text-white shadow-xs'
+                  ? 'bg-strand-systems text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -498,8 +498,8 @@ export function LessonPresentationDeck({
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
                 deckMode === 'ai'
-                  ? 'bg-[#2554D4] text-white shadow-xs'
-                  : 'text-[#1A3DA0] hover:bg-white'
+                  ? 'bg-strand-systems text-white shadow-xs'
+                  : 'text-strand-systems-deep hover:bg-white'
               }`}
             >
               {aiLoading ? (
@@ -611,7 +611,7 @@ export function LessonPresentationDeck({
         ref={slideStageRef}
         className={`relative flex-1 overflow-y-auto ${
           compact && !isFullscreen ? 'p-5 sm:p-6' : 'p-6 sm:p-8'
-        } bg-gradient-to-br from-slate-50 via-white to-[#EEF3FF]/40`}
+        } bg-gradient-to-br from-slate-50 via-white to-strand-systems-tint/40`}
       >
         {/* Hero Slide Cover Banner on Slide 1 */}
         {currentSlide.theme === 'hero' && (
@@ -625,7 +625,7 @@ export function LessonPresentationDeck({
                 className="absolute inset-0 h-full w-full object-cover opacity-90"
               />
             ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-[#0D1A3B] via-[#1A3DA0] to-slate-900" />
+              <div className="absolute inset-0 bg-gradient-to-br from-[#0D1A3B] via-strand-systems-deep to-slate-900" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/15" />
             <div className="relative z-10 w-full p-5 sm:p-6 text-white">
@@ -645,13 +645,13 @@ export function LessonPresentationDeck({
         {/* Standard Slide Header for Slides 2–6 */}
         {currentSlide.theme !== 'hero' && (
           <div className="mb-5 space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#1A3DA0]">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-strand-systems-deep">
               <ThemeIcon className="h-4 w-4 shrink-0" />
               <span>{currentSlide.kicker}</span>
               {deckMode === 'ai' && (
                 <>
                   <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="text-[#1A3DA0]">AI-Enhanced Teaching Aid</span>
+                  <span className="text-strand-systems-deep">AI-Enhanced Teaching Aid</span>
                 </>
               )}
             </div>
@@ -713,7 +713,7 @@ export function LessonPresentationDeck({
                   <button
                     type="button"
                     onClick={() => setShowNotes((n) => !n)}
-                    className="text-xs font-bold text-[#1A3DA0] hover:underline no-print"
+                    className="text-xs font-bold text-strand-systems-deep hover:underline no-print"
                   >
                     {showNotes ? 'Hide Notes' : 'Show Notes'}
                   </button>
@@ -761,8 +761,8 @@ export function LessonPresentationDeck({
 
           {/* Interactive Slide Check Question on Slide 6 — Full Width */}
           {currentSlide.checkQuestion && (
-            <div className="w-full rounded-2xl border-2 border-blue-300 bg-[#EEF3FF]/70 p-5 space-y-3.5">
-              <div className="text-xs font-bold text-[#1A3DA0]">
+            <div className="w-full rounded-2xl border-2 border-blue-300 bg-strand-systems-tint/70 p-5 space-y-3.5">
+              <div className="text-xs font-bold text-strand-systems-deep">
                 Interactive Slide Check — Tap Your Answer
               </div>
               <p className="font-display text-base font-bold text-slate-900">
@@ -775,10 +775,10 @@ export function LessonPresentationDeck({
                   const isRight = oIdx === currentSlide.checkQuestion?.correctIndex;
 
                   let cls =
-                    'border-slate-400 bg-white text-slate-900 hover:border-[#1A3DA0] hover:bg-[#EEF3FF]';
+                    'border-slate-400 bg-white text-slate-900 hover:border-strand-systems-deep hover:bg-strand-systems-tint';
                   if (answered) {
                     if (isRight) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
-                    else if (picked) cls = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
+                    else if (picked) cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
                     else cls = 'border-slate-200 bg-slate-100 text-slate-400';
                   }
 
@@ -852,8 +852,8 @@ export function LessonPresentationDeck({
                 title={`Slide ${idx + 1}: ${s.headline}`}
                 className={`h-8 min-w-[32px] rounded-lg border-2 px-2 font-mono text-xs font-bold transition-all ${
                   active
-                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                    : 'border-slate-300 bg-white text-slate-700 hover:border-blue-500 hover:bg-[#EEF3FF]'
+                    ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                    : 'border-slate-300 bg-white text-slate-700 hover:border-blue-500 hover:bg-strand-systems-tint'
                 }`}
               >
                 {idx + 1}
@@ -883,7 +883,7 @@ export function LessonPresentationDeck({
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 sm:p-6 backdrop-blur-xs"
           onClick={() => setIsFullscreen(false)}
         >
-          <div className="h-full w-full flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+          <div className="h-full w-full flex items-center justify-center" role="presentation" onClick={(e) => e.stopPropagation()}>
             {deckContent}
           </div>
         </div>
@@ -893,7 +893,7 @@ export function LessonPresentationDeck({
 
       {/* Teacher-Attached External Presentations (Google Slides, Canva, PowerPoint, PDF) */}
       {teacherSlideResources.length > 0 && (
-        <section className="studio-card p-5 sm:p-6 space-y-4 border-2 border-blue-200 bg-[#EEF3FF]/40">
+        <section className="studio-card p-5 sm:p-6 space-y-4 border-2 border-blue-200 bg-strand-systems-tint/40">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-base font-extrabold text-slate-900">
@@ -917,7 +917,7 @@ export function LessonPresentationDeck({
                   className="rounded-xl border-2 border-slate-300 bg-white p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DCE6FF] text-[#1A3DA0]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DCE6FF] text-strand-systems-deep">
                       <Presentation className="h-4.5 w-4.5" />
                     </div>
                     <div className="min-w-0">

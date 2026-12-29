@@ -173,7 +173,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 1. Teacher Google Account */}
       <div className="space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <UserCheck className="h-4 w-4 text-[#2554D4]" />
+          <UserCheck className="h-4 w-4 text-strand-systems" />
           <span>Teacher Google Account</span>
         </div>
 
@@ -213,7 +213,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               cloudMsg.ok
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
+                : 'border-red-300 bg-strand-media-tint text-strand-media-deep'
             }`}
           >
             {cloudMsg.text}
@@ -224,7 +224,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 2. Teacher Inactivity Auto-Lock */}
       <div className="border-t border-slate-200 pt-5 space-y-2.5">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <Clock className="h-4 w-4 text-[#2554D4]" />
+          <Clock className="h-4 w-4 text-strand-systems" />
           <span>Teacher Inactivity Auto-Lock</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-500">
@@ -238,8 +238,8 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
               onClick={() => dataService.updateScheduleSettings({ teacherAutoLockMinutes: mins })}
               className={`rounded-xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                 autoLockMinutes === mins
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                  : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:border-[#2554D4]/50'
+                  ? 'border-strand-systems bg-strand-systems text-white'
+                  : 'border-slate-200 bg-canvas text-slate-700 hover:border-strand-systems/50'
               }`}
             >
               {mins} minutes
@@ -251,7 +251,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 3. Full JSON Backup Export & Restore */}
       <div className="border-t border-slate-200 pt-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <Download className="h-4 w-4 text-[#1A3DA0]" />
+          <Download className="h-4 w-4 text-strand-systems-deep" />
           <span>Full School JSON Backup &amp; Restore</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-500">
@@ -288,7 +288,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             className={`rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
               backupMsg.ok
                 ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                : 'border-red-300 bg-[#FFF1EE] text-[#B2361F]'
+                : 'border-red-300 bg-strand-media-tint text-strand-media-deep'
             }`}
           >
             {backupMsg.text}
@@ -299,7 +299,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 4. Masked Teacher Access PIN Update */}
       <form onSubmit={handleSavePin} className="border-t border-slate-200 pt-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-[#1A3DA0]" />
+          <ShieldCheck className="h-4 w-4 text-strand-systems-deep" />
           <span>Teacher Access PIN</span>
         </div>
         <p className="text-xs text-slate-500">
@@ -309,7 +309,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
           <div>
             <label
               htmlFor="settings-current-pin"
-              className="block text-[11px] font-bold text-slate-600 mb-1"
+              className="block text-xs font-bold text-slate-600 mb-1"
             >
               Current PIN
             </label>
@@ -340,7 +340,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
           <div>
             <label
               htmlFor="settings-new-pin"
-              className="block text-[11px] font-bold text-slate-600 mb-1"
+              className="block text-xs font-bold text-slate-600 mb-1"
             >
               New PIN (4–6 digits)
             </label>
@@ -376,7 +376,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
           {pinSavedMsg && (
             <p
               className={`text-xs font-semibold ${
-                pinSavedMsg.ok ? 'text-emerald-700' : 'text-[#B2361F]'
+                pinSavedMsg.ok ? 'text-emerald-700' : 'text-strand-media-deep'
               }`}
             >
               {pinSavedMsg.text}
@@ -388,7 +388,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 4b. RBAC Staff Role PINs (Cover Teacher & SLT Observer) */}
       <div className="border-t border-slate-200 pt-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <ShieldCheck className="h-4 w-4 text-[#0F8B6D]" />
+          <ShieldCheck className="h-4 w-4 text-strand-programming" />
           <span>Staff Role Access PINs (Cover Teacher &amp; SLT Observer)</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-500">
@@ -399,7 +399,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
           <div>
             <label
               htmlFor="settings-cover-pin"
-              className="block text-[11px] font-bold text-slate-600 mb-1"
+              className="block text-xs font-bold text-slate-600 mb-1"
             >
               Cover Teacher PIN (4–6 digits)
             </label>
@@ -419,7 +419,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
           <div>
             <label
               htmlFor="settings-slt-pin"
-              className="block text-[11px] font-bold text-slate-600 mb-1"
+              className="block text-xs font-bold text-slate-600 mb-1"
             >
               SLT Observer PIN (4–6 digits)
             </label>
@@ -469,7 +469,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             <span className="text-xs font-bold text-emerald-700">Role PINs updated!</span>
           )}
           {rbacPinError && (
-            <span className="text-xs font-bold text-[#B2361F]" role="alert">
+            <span className="text-xs font-bold text-strand-media-deep" role="alert">
               {rbacPinError}
             </span>
           )}
@@ -479,7 +479,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 4c. End-of-Year Rollover & Archival Wizard (Guarded with Typed PROMOTE + Auto JSON Backup) */}
       <div className="border-t border-slate-200 pt-5 space-y-2.5">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <RefreshCw className="h-4 w-4 text-[#2554D4]" />
+          <RefreshCw className="h-4 w-4 text-strand-systems" />
           <span>End-of-Year Academic Rollover Wizard</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-500">
@@ -505,10 +505,10 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             Backup &amp; Promote Cohorts (Y3 → Y6)
           </button>
         ) : (
-          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-3.5 space-y-2.5">
-            <p className="text-xs font-bold text-[#1A3DA0]">
+          <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 p-3.5 space-y-2.5">
+            <p className="text-xs font-bold text-strand-systems-deep">
               Type{' '}
-              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[#1A3DA0]">
+              <code className="rounded bg-white px-1.5 py-0.5 font-mono text-strand-systems-deep">
                 PROMOTE
               </code>{' '}
               to download a full JSON backup and advance all active cohorts to the next Year Group:
@@ -556,7 +556,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* 5. Guarded Reset Clean Slate with Typed RESET & Automatic JSON Backup */}
       <div className="border-t border-slate-200 pt-5 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-          <RotateCcw className="h-4 w-4 text-[#B2361F]" />
+          <RotateCcw className="h-4 w-4 text-strand-media-deep" />
           <span>Reset Clean Slate</span>
         </div>
         <p className="text-xs leading-relaxed text-slate-500">
@@ -578,14 +578,14 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
               setResetConfirmText('');
               setConfirmReset(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-300 bg-[#FFF1EE] px-4 py-2 text-xs font-semibold text-[#B2361F] hover:bg-[#FFE1DA] transition-colors"
+            className="inline-flex items-center gap-2 rounded-xl border border-red-300 bg-strand-media-tint px-4 py-2 text-xs font-semibold text-strand-media-deep hover:bg-[#FFE1DA] transition-colors"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Clean Slate
           </button>
         ) : (
-          <div className="space-y-3 rounded-xl border border-red-300 bg-[#FFF1EE] p-3.5">
-            <p className="text-xs font-semibold text-[#B2361F]">
+          <div className="space-y-3 rounded-xl border border-red-300 bg-strand-media-tint p-3.5">
+            <p className="text-xs font-semibold text-strand-media-deep">
               Type <span className="font-mono font-black">RESET</span> below to download an
               automatic JSON backup and restore a clean slate:
             </p>
@@ -602,7 +602,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                 type="button"
                 disabled={resetConfirmText.trim().toUpperCase() !== 'RESET'}
                 onClick={handleResetDemo}
-                className="rounded-lg bg-[#E04E32] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#B2361F] disabled:opacity-40 disabled:cursor-not-allowed"
+                className="rounded-lg bg-strand-media px-3 py-1.5 text-xs font-semibold text-white hover:bg-strand-media-deep disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Backup &amp; Restore Clean Slate
               </button>

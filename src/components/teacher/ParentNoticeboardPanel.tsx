@@ -75,11 +75,11 @@ export function ParentNoticeboardPanel() {
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
             Live Family Broadcast · English + العربية
           </p>
-          <h3 className="font-display text-lg font-extrabold text-[#111827] flex items-center gap-2">
-            <Megaphone className="h-5 w-5 text-[#0F8B6D]" />
+          <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
+            <Megaphone className="h-5 w-5 text-strand-programming" />
             Bilingual Parent Noticeboard Publisher
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -93,11 +93,11 @@ export function ParentNoticeboardPanel() {
 
       <form
         onSubmit={handlePublish}
-        className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-4 space-y-3"
+        className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-3"
       >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Audience</label>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">Audience</label>
             <PrismSelect
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
@@ -118,7 +118,7 @@ export function ParentNoticeboardPanel() {
           </div>
 
           <div>
-            <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Category</label>
+            <label className="block text-xs font-extrabold text-slate-700 mb-1">Category</label>
             <PrismSelect
               value={category}
               onChange={(e) => setCategory(e.target.value as ParentNotice['category'])}
@@ -137,9 +137,9 @@ export function ParentNoticeboardPanel() {
                 type="checkbox"
                 checked={pinned}
                 onChange={(e) => setPinned(e.target.checked)}
-                className="h-4 w-4 rounded accent-[#2554D4]"
+                className="h-4 w-4 rounded accent-strand-systems"
               />
-              <Pin className="h-3.5 w-3.5 text-[#2554D4]" />
+              <Pin className="h-3.5 w-3.5 text-strand-systems" />
               Pin to Top of Family Portal
             </label>
           </div>
@@ -147,7 +147,7 @@ export function ParentNoticeboardPanel() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="space-y-2">
-            <label className="block text-[11px] font-extrabold text-slate-700">
+            <label className="block text-xs font-extrabold text-slate-700">
               English Notice (Required)
             </label>
             <input
@@ -169,7 +169,7 @@ export function ParentNoticeboardPanel() {
           </div>
 
           <div className="space-y-2" dir="rtl">
-            <label className="block text-[11px] font-extrabold text-slate-700">
+            <label className="block text-xs font-extrabold text-slate-700">
               النسخة العربية (اختياري)
             </label>
             <input
@@ -213,24 +213,24 @@ export function ParentNoticeboardPanel() {
                 <div className="space-y-1 flex-1 min-w-[240px]">
                   <div className="flex flex-wrap items-center gap-1.5">
                     {notice.pinned && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-[#EEF3FF] px-2 py-0.5 text-[10px] font-extrabold text-[#1E3A8A]">
+                      <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems-tint px-2 py-0.5 text-xs font-extrabold text-[#1E3A8A]">
                         <Pin className="h-3 w-3" /> Pinned
                       </span>
                     )}
                     <span
-                      className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${meta.badgeClass}`}
+                      className={`rounded-md border px-2 py-0.5 text-xs font-extrabold ${meta.badgeClass}`}
                     >
                       {meta.label}
                     </span>
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-700">
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                       Audience: {notice.audience === 'ALL' ? 'All KS2' : notice.audience}
                     </span>
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-xs text-slate-400">
                       {new Date(notice.publishedAt).toLocaleDateString('en-GB')}
                     </span>
                   </div>
-                  <p className="text-sm font-extrabold text-[#111827] flex items-center gap-1.5">
-                    <BellRing className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+                  <p className="text-sm font-extrabold text-ink-primary flex items-center gap-1.5">
+                    <BellRing className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                     {notice.titleEn}
                   </p>
                   <p className="text-xs text-slate-600">{notice.bodyEn}</p>
@@ -248,7 +248,7 @@ export function ParentNoticeboardPanel() {
                 <button
                   type="button"
                   onClick={() => dataService.deleteParentNotice(notice.id)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100"
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100"
                 >
                   <Trash2 className="h-3 w-3" />
                   Delete

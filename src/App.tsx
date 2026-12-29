@@ -15,6 +15,7 @@ import { usePlatformSoundEffects } from './hooks/usePlatformSoundEffects';
 import { useScrollToTop } from './hooks/useScrollToTop';
 import { dataService, useAfLDatabase } from './services/dataService';
 import { useActivePupil } from './services/domain';
+import { useColorMode } from './utils/colorMode';
 
 const PupilPortal = lazy(() =>
   import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }))
@@ -67,6 +68,7 @@ export default function App() {
 
   const preferReducedMotion = Boolean(activePupil?.profile?.accessibility?.reducedMotion);
   const preferHighContrast = Boolean(activePupil?.profile?.accessibility?.highContrast);
+  const { resolvedColorMode } = useColorMode();
 
   const stageKey =
     route.kind === 'pupil'
@@ -139,6 +141,7 @@ export default function App() {
       <ErrorBoundary>
         <div
           data-design-theme={effectiveDesignTheme}
+          data-color-mode={resolvedColorMode}
           data-high-contrast={preferHighContrast ? 'true' : undefined}
           className="relative z-0 min-h-screen isolate"
         >
@@ -146,6 +149,7 @@ export default function App() {
             reducedMotion={preferReducedMotion}
             highContrast={preferHighContrast}
             hideGrid={effectiveDesignTheme === 'modern'}
+            colorMode={resolvedColorMode}
           />
           <StageReveal stageKey={stageKey}>{renderView()}</StageReveal>
         </div>

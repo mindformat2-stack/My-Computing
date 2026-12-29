@@ -81,6 +81,8 @@ import type {
   PupilGamificationState,
   RagRating,
   ScheduleSettings,
+  SchoolAchievementCode,
+  SchoolEffortCode,
   ShortTermPlanOverride,
   SprintScore,
   Student,
@@ -2750,6 +2752,44 @@ class AfLDataService {
     });
   }
 
+  public savePupilTermAchievement(
+    studentCode: string,
+    term: TermId,
+    grade: SchoolAchievementCode | null
+  ): void {
+    const db = this.load();
+    const key = `${studentCode}::${term}`;
+    const nextOverrides = { ...(db.settings.schedule.termAchievementOverrides ?? {}) };
+    if (!grade || grade === 'Unassessed') {
+      delete nextOverrides[key];
+    } else {
+      nextOverrides[key] = grade;
+    }
+    this.persistSchedule({
+      ...db.settings.schedule,
+      termAchievementOverrides: nextOverrides,
+    });
+  }
+
+  public savePupilTermEffort(
+    studentCode: string,
+    term: TermId,
+    effort: SchoolEffortCode | null
+  ): void {
+    const db = this.load();
+    const key = `${studentCode}::${term}`;
+    const nextOverrides = { ...(db.settings.schedule.termEffortOverrides ?? {}) };
+    if (effort === null) {
+      delete nextOverrides[key];
+    } else {
+      nextOverrides[key] = effort;
+    }
+    this.persistSchedule({
+      ...db.settings.schedule,
+      termEffortOverrides: nextOverrides,
+    });
+  }
+
   // ===================== PRIVATE STUDENT <-> TEACHER MESSAGING & NOTIFICATIONS =====================
 
   public setAllowStudentMessages(enabled: boolean): void {
@@ -4540,15 +4580,75 @@ class AfLDataService {
     return changed.length;
   }
 
-  public permanentlyDeleteStudent(studentCode: string): boolean {
+  public permanentlyDeleteStudent(studentCode: string, actorName = 'Admin'): boolean {
     const db = this.load();
-    const exists = db.students.some((s) => s.code === studentCode);
-    if (!exists) return false;
+    const target = db.students.find((s) => s.code === studentCode);
+    if (!target) return false;
+
+    const stripTermKeys = <T,>(map: Record<string, T> | undefined): Record<string, T> => {
+      const next: Record<string, T> = {};
+      for (const [k, v] of Object.entries(map ?? {})) {
+        if (!k.startsWith(`${studentCode}::`)) next[k] = v;
+      }
+      return next;
+    };
+
+    const nextGamification = { ...(db.settings.schedule.pupilGamification ?? {}) };
+    delete nextGamification[studentCode];
+    const nextSendPassports = { ...(db.settings.schedule.sendPassports ?? {}) };
+    delete nextSendPassports[studentCode];
+
+    const nextSchedule: ScheduleSettings = {
+      ...db.settings.schedule,
+      termMarkOverrides: stripTermKeys(db.settings.schedule.termMarkOverrides),
+      termAchievementOverrides: stripTermKeys(db.settings.schedule.termAchievementOverrides),
+      termEffortOverrides: stripTermKeys(db.settings.schedule.termEffortOverrides),
+      behaviourRecords: (db.settings.schedule.behaviourRecords ?? []).filter(
+        (b) => b.studentCode !== studentCode
+      ),
+      lessonFeedback: (db.settings.schedule.lessonFeedback ?? []).filter(
+        (f) => f.studentCode !== studentCode
+      ),
+      parentReceipts: (db.settings.schedule.parentReceipts ?? []).filter(
+        (r) => r.studentCode !== studentCode
+      ),
+      directMessages: (db.settings.schedule.directMessages ?? []).filter(
+        (m) => m.studentCode !== studentCode
+      ),
+      pupilSubmissions: (db.settings.schedule.pupilSubmissions ?? []).filter(
+        (sub) => sub.studentCode !== studentCode
+      ),
+      voiceNotes: (db.settings.schedule.voiceNotes ?? []).filter(
+        (vn) => vn.studentCode !== studentCode
+      ),
+      pupilGamification: nextGamification,
+      sendPassports: nextSendPassports,
+    };
+
     this.saveLocalOnly({
       ...db,
       students: db.students.filter((s) => s.code !== studentCode),
+      assessments: db.assessments.filter((a) => a.studentCode !== studentCode),
+      gameScores: db.gameScores.filter((g) => g.studentCode !== studentCode),
+      sprintScores: db.sprintScores.filter((sp) => sp.studentCode !== studentCode),
+      teacherNotes: db.teacherNotes.filter((n) => n.studentCode !== studentCode),
+      assignedAids: db.assignedAids.filter(
+        (a) => !(a.targetType === 'pupil' && a.targetId === studentCode)
+      ),
+      settings: {
+        ...db.settings,
+        schedule: nextSchedule,
+      },
     });
+    this.persistSchedule(nextSchedule);
     void this.removeDoc('students', studentCode);
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: 'Permanent student data erasure (PDPPL)',
+      detail: `Removed ${studentCode} and cascaded across assessments, grades, feedback, receipts, messages, portfolio, SEND & voice notes.`,
+    });
     return true;
   }
 
@@ -7941,6 +8041,29 @@ class AfLDataService {
     return this.getStaffAccounts().find((s) => s.email.trim().toLowerCase() === target) ?? null;
   }
 
+  public findStaffByQuickPin(pin: string, excludeStaffId?: string): StaffAccount | null {
+    const clean = pin.trim();
+    if (!clean) return null;
+    return (
+      this.getStaffAccounts().find(
+        (s) =>
+          s.active &&
+          s.id !== excludeStaffId &&
+          typeof s.quickPin === 'string' &&
+          s.quickPin.trim() === clean
+      ) ?? null
+    );
+  }
+
+  private sanitiseStaffForFirestore(staff: StaffAccount): Record<string, unknown> {
+    const { createdAt: staffCreatedAt, quickPin, ...rest } = staff;
+    return {
+      ...rest,
+      hasQuickPin: Boolean(quickPin && quickPin.trim()),
+      recordCreatedAt: staffCreatedAt,
+    };
+  }
+
   public recordStaffLogin(account: StaffAccount): void {
     const db = this.load();
     const list = this.getStaffAccounts();
@@ -7958,28 +8081,31 @@ class AfLDataService {
       ...db.settings.schedule,
       staffAccounts: next,
     });
-    const { createdAt: loginCreatedAt, ...loginStaffRest } = syncedStaff;
-    void this.upsertDoc(
-      'staffMembers',
-      syncedStaff.uid || syncedStaff.id,
-      { ...loginStaffRest, recordCreatedAt: loginCreatedAt },
-      { ...loginStaffRest, recordCreatedAt: loginCreatedAt }
-    );
+    const payload = this.sanitiseStaffForFirestore(syncedStaff);
+    void this.upsertDoc('staffMembers', syncedStaff.uid || syncedStaff.id, payload, payload);
   }
 
   public upsertStaffAccount(account: StaffAccount): StaffAccount {
     const db = this.load();
     const list = this.getStaffAccounts();
     const cleanedEmail = account.email.trim().toLowerCase();
+    const cleanedPin = account.quickPin?.trim() || undefined;
+    const idx = list.findIndex(
+      (s) => s.id === account.id || s.email.toLowerCase() === cleanedEmail
+    );
+    if (cleanedPin) {
+      const collision = this.findStaffByQuickPin(cleanedPin, idx >= 0 ? list[idx].id : account.id);
+      if (collision) {
+        throw new Error(`Quick Lab PIN is already assigned to ${collision.displayName}. Choose a unique PIN.`);
+      }
+    }
     const normalized: StaffAccount = {
       ...account,
       email: cleanedEmail,
       displayName: account.displayName.trim() || cleanedEmail.split('@')[0],
       assignedClasses: Array.from(new Set(account.assignedClasses.map((c) => c.trim()).filter(Boolean))),
+      ...(cleanedPin ? { quickPin: cleanedPin } : { quickPin: undefined }),
     };
-    const idx = list.findIndex(
-      (s) => s.id === normalized.id || s.email.toLowerCase() === cleanedEmail
-    );
     const savedStaff =
       idx >= 0
         ? {
@@ -7996,13 +8122,8 @@ class AfLDataService {
       ...db.settings.schedule,
       staffAccounts: next,
     });
-    const { createdAt: staffCreatedAt, ...staffRest } = savedStaff;
-    void this.upsertDoc(
-      'staffMembers',
-      savedStaff.uid || savedStaff.id,
-      { ...staffRest, recordCreatedAt: staffCreatedAt },
-      { ...staffRest, recordCreatedAt: staffCreatedAt }
-    );
+    const payload = this.sanitiseStaffForFirestore(savedStaff);
+    void this.upsertDoc('staffMembers', savedStaff.uid || savedStaff.id, payload, payload);
     this.syncPinsToServer();
     this.logPlatformActivity({
       actorRole: 'teacher',
@@ -8027,13 +8148,8 @@ class AfLDataService {
       ...db.settings.schedule,
       staffAccounts: next,
     });
-    const { createdAt: staffCreatedAt, ...staffRest } = updated;
-    void this.upsertDoc(
-      'staffMembers',
-      updated.uid || updated.id,
-      { ...staffRest, recordCreatedAt: staffCreatedAt },
-      { ...staffRest, recordCreatedAt: staffCreatedAt }
-    );
+    const payload = this.sanitiseStaffForFirestore(updated);
+    void this.upsertDoc('staffMembers', updated.uid || updated.id, payload, payload);
     this.syncPinsToServer();
     this.logPlatformActivity({
       actorRole: 'teacher',
@@ -8056,13 +8172,8 @@ class AfLDataService {
       ...db.settings.schedule,
       staffAccounts: next,
     });
-    const { createdAt: staffCreatedAt, ...staffRest } = updated;
-    void this.upsertDoc(
-      'staffMembers',
-      updated.uid || updated.id,
-      { ...staffRest, recordCreatedAt: staffCreatedAt },
-      { ...staffRest, recordCreatedAt: staffCreatedAt }
-    );
+    const payload = this.sanitiseStaffForFirestore(updated);
+    void this.upsertDoc('staffMembers', updated.uid || updated.id, payload, payload);
     this.syncPinsToServer();
     this.logPlatformActivity({
       actorRole: 'teacher',
@@ -8074,14 +8185,138 @@ class AfLDataService {
     return true;
   }
 
-  public saveBellSchedule(schedule: SchoolBellSchedule): void {
+  public updateStaffAccountDetails(
+    staffId: string,
+    updates: {
+      displayName?: string;
+      role?: TeacherRole;
+      assignedClasses?: string[];
+      assignedYearGroups?: YearGroup[];
+      quickPin?: string;
+    },
+    actorName: string
+  ): StaffAccount | null {
     const db = this.load();
+    const list = this.getStaffAccounts();
+    const target = list.find((s) => s.id === staffId);
+    if (!target) return null;
+
+    const trimmedPin = updates.quickPin !== undefined ? updates.quickPin.trim() : undefined;
+    if (trimmedPin) {
+      const collision = this.findStaffByQuickPin(trimmedPin, staffId);
+      if (collision) {
+        throw new Error(`Quick Lab PIN is already assigned to ${collision.displayName}. Choose a unique PIN.`);
+      }
+    }
+
+    const nextRole =
+      target.isPrimarySuperAdmin
+        ? 'super_admin'
+        : updates.role ?? target.role;
+    const isNextAdmin = nextRole === 'super_admin' || nextRole === 'admin';
+    const nextClasses = isNextAdmin
+      ? []
+      : updates.assignedClasses !== undefined
+        ? Array.from(new Set(updates.assignedClasses.map((c) => c.trim()).filter(Boolean)))
+        : target.assignedClasses;
+    const nextYears: YearGroup[] = isNextAdmin
+      ? ['Year 3', 'Year 4', 'Year 5', 'Year 6']
+      : updates.assignedYearGroups !== undefined
+        ? updates.assignedYearGroups
+        : target.assignedYearGroups;
+
+    const updated: StaffAccount = {
+      ...target,
+      displayName:
+        updates.displayName !== undefined && updates.displayName.trim()
+          ? updates.displayName.trim()
+          : target.displayName,
+      role: nextRole,
+      assignedClasses: nextClasses,
+      assignedYearGroups: nextYears,
+      ...(trimmedPin !== undefined
+        ? trimmedPin
+          ? { quickPin: trimmedPin }
+          : { quickPin: undefined }
+        : {}),
+    };
+
+    const next = list.map((s) => (s.id === staffId ? updated : s));
     this.persistSchedule({
       ...db.settings.schedule,
-      schoolBellSchedule: {
-        ...schedule,
-        updatedAt: new Date().toISOString(),
-      },
+      staffAccounts: next,
+    });
+    const payload = this.sanitiseStaffForFirestore(updated);
+    void this.upsertDoc('staffMembers', updated.uid || updated.id, payload, payload);
+    this.syncPinsToServer();
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: `Updated teacher account: ${updated.displayName}`,
+      detail: `${updated.role} · Classes: ${updated.assignedClasses.join(', ') || 'All KS2'}`,
+    });
+    return updated;
+  }
+
+  public deleteStaffAccount(staffId: string, actorName: string): boolean {
+    const db = this.load();
+    const list = this.getStaffAccounts();
+    const target = list.find((s) => s.id === staffId);
+    if (!target || target.isPrimarySuperAdmin) return false;
+    const next = list.filter((s) => s.id !== staffId);
+    this.persistSchedule({
+      ...db.settings.schedule,
+      staffAccounts: next,
+    });
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      void deleteDoc(doc(firestoreDb, 'schools', uid, 'staffMembers', target.uid || target.id)).catch(() => {});
+    }
+    this.syncPinsToServer();
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: `Removed teacher account: ${target.displayName}`,
+      detail: target.email,
+    });
+    return true;
+  }
+
+  public saveBellSchedule(schedule: SchoolBellSchedule): void {
+    const db = this.load();
+    const prev = db.settings.schedule.schoolBellSchedule;
+    const nextSchedule: SchoolBellSchedule = {
+      ...schedule,
+      updatedAt: new Date().toISOString(),
+    };
+    this.persistSchedule({
+      ...db.settings.schedule,
+      schoolBellSchedule: nextSchedule,
+    });
+    const changes: string[] = [];
+    if (prev?.weatherBreakMode !== nextSchedule.weatherBreakMode) {
+      changes.push(`Weather: ${prev?.weatherBreakMode ?? 'default'} → ${nextSchedule.weatherBreakMode ?? 'default'}`);
+    }
+    if (prev?.todayWeatherOverride?.mode !== nextSchedule.todayWeatherOverride?.mode ||
+        prev?.todayWeatherOverride?.dateIso !== nextSchedule.todayWeatherOverride?.dateIso) {
+      changes.push(
+        `Today override: ${nextSchedule.todayWeatherOverride ? `${nextSchedule.todayWeatherOverride.mode} (${nextSchedule.todayWeatherOverride.dateIso})` : 'Cleared'}`
+      );
+    }
+    if (Boolean(prev?.forceRamadanMode) !== Boolean(nextSchedule.forceRamadanMode)) {
+      changes.push(`Ramadan Forced: ${nextSchedule.forceRamadanMode ? 'ON' : 'OFF'}`);
+    }
+    if (Boolean(prev?.lockDutyAllocationByAdmin) !== Boolean(nextSchedule.lockDutyAllocationByAdmin)) {
+      changes.push(`Duty Lock: ${nextSchedule.lockDutyAllocationByAdmin ? 'LOCKED' : 'UNLOCKED'}`);
+    }
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName: schedule.updatedBy || 'Admin',
+      category: 'teacher',
+      action: 'Updated school bell schedule & break policy',
+      detail: changes.length > 0 ? changes.join(' · ') : 'Period timings / outdoor zone labels updated',
     });
   }
 

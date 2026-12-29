@@ -23,6 +23,7 @@ import type {
 import {
   buildHouseStyleFooterHtml,
   buildHouseStyleHeaderHtml,
+  buildHouseStylePrintCss,
   buildHouseStyleWatermarkHtml,
 } from '../../utils/ipProtection';
 import type { ParsedPlanImportResult } from '../../utils/planningEngine';
@@ -195,20 +196,20 @@ export function ShortTermPlanningSheet({
         >
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-1">
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 space-y-1">
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-amber-900">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-amber-900">
                 Key Misconception to Watch For
               </p>
               <p className="text-slate-800 leading-relaxed">{teacherBrief.misconception}</p>
               <p className="text-emerald-900 font-semibold">Quick fix: {teacherBrief.quickFix}</p>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 space-y-1">
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
                 What Good Looks Like (Exemplar)
               </p>
               <p className="text-slate-800 leading-relaxed">{teacherBrief.exemplarGoodLooksLike}</p>
             </div>
             <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-3 space-y-1">
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
                 Key Vocabulary ({teacherBrief.keyVocab.length})
               </p>
               <ul className="space-y-1 text-slate-800">
@@ -220,7 +221,7 @@ export function ShortTermPlanningSheet({
               </ul>
             </div>
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-              <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 Zero-Tech / Unplugged Fallback
               </p>
               <p className="text-slate-800 leading-relaxed">{teacherBrief.unpluggedFallback}</p>
@@ -242,7 +243,7 @@ export function ShortTermPlanningSheet({
           {generated.isEdited && (
             <>
               <span className="text-slate-300" aria-hidden="true">·</span>
-              <span className="font-semibold text-[#1A3DA0]">Teacher Edited</span>
+              <span className="font-semibold text-strand-systems-deep">Teacher Edited</span>
             </>
           )}
         </div>
@@ -320,7 +321,7 @@ export function ShortTermPlanningSheet({
                 { ...generated, data: isEditing ? draft : generated.data },
                 teacherProfile.displayName
               );
-              return `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#ffffff;color:#0f172a;"><head><meta charset="utf-8"><title>${title}</title></head><body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildHouseStyleWatermarkHtml()}<div style="position:relative;z-index:1;">${header}${body}${buildHouseStyleFooterHtml()}</div></body></html>`;
+              return `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#ffffff;color:#0f172a;"><head><meta charset="utf-8"><title>${title}</title><style>${buildHouseStylePrintCss({ landscape: true })}</style></head><body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildHouseStyleWatermarkHtml()}<div class="print-container" style="position:relative;z-index:1;">${body.includes('hs-doc-header') ? '' : header}${body}${buildHouseStyleFooterHtml()}</div></body></html>`;
             }}
           />
 
@@ -402,7 +403,7 @@ export function ShortTermPlanningSheet({
               alt="Newton International School West Bay Crest"
               className="h-12 w-12 shrink-0 object-contain"
             />
-            <span className="glass-chip rounded-full px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#1E3A8A]">
+            <span className="glass-chip rounded-full px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wider text-[#1E3A8A]">
               Official STP
             </span>
             <img
@@ -417,13 +418,13 @@ export function ShortTermPlanningSheet({
             <h2 className="font-display text-sm font-extrabold tracking-wide text-slate-900 uppercase break-words">
               NEWTON INTERNATIONAL SCHOOL WEST BAY
             </h2>
-            <p className="text-[11px] font-medium text-slate-500 break-words [overflow-wrap:anywhere]">
+            <p className="text-xs font-medium text-slate-500 break-words [overflow-wrap:anywhere]">
               www.newtoninternationalschool.edu.qa
             </p>
-            <p className="mt-0.5 text-[11px] italic text-slate-700">
+            <p className="mt-0.5 text-xs italic text-slate-700">
               “An international community of learners striving for excellence and celebrating success”
             </p>
-            <p className="mt-1.5 font-display text-base font-extrabold text-[#1A3DA0]">
+            <p className="mt-1.5 font-display text-base font-extrabold text-strand-systems-deep">
               Short Term Planning
             </p>
           </div>
@@ -441,13 +442,13 @@ export function ShortTermPlanningSheet({
               <h2 className="font-display text-base lg:text-lg font-extrabold tracking-wide text-slate-900 uppercase break-words">
                 NEWTON INTERNATIONAL SCHOOL WEST BAY
               </h2>
-              <p className="text-[11px] font-medium text-slate-500 break-words [overflow-wrap:anywhere]">
+              <p className="text-xs font-medium text-slate-500 break-words [overflow-wrap:anywhere]">
                 www.newtoninternationalschool.edu.qa
               </p>
-              <p className="mt-0.5 text-[11px] italic text-slate-700">
+              <p className="mt-0.5 text-xs italic text-slate-700">
                 “An international community of learners striving for excellence and celebrating success”
               </p>
-              <p className="mt-1.5 font-display text-lg font-extrabold text-[#1A3DA0]">
+              <p className="mt-1.5 font-display text-lg font-extrabold text-strand-systems-deep">
                 Short Term Planning
               </p>
             </div>
@@ -568,11 +569,11 @@ export function ShortTermPlanningSheet({
 
         {/* Main 8-Column Landscape Planning Table */}
         <div className="mt-4">
-          <div className="mb-1.5 flex items-center justify-between text-[11px] text-slate-500 no-print">
+          <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500 no-print">
             <span>
               8-Column Official Planning Grid — scroll horizontally on smaller screens or print A4 Landscape
             </span>
-            <span className="font-semibold text-[#1A3DA0]">
+            <span className="font-semibold text-strand-systems-deep">
               {teacherProfile.displayName} · {unit.softwareTool || 'Computing Lab'}
             </span>
           </div>
@@ -602,7 +603,7 @@ export function ShortTermPlanningSheet({
                           rows={10}
                           value={draft[col.key]}
                           onChange={(e) => handleFieldChange(col.key, e.target.value)}
-                          className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs leading-relaxed text-slate-900 focus:border-[#1A3DA0] focus:bg-white focus:outline-none"
+                          className="w-full rounded-md border border-blue-300 bg-strand-systems-tint/30 p-2 text-xs leading-relaxed text-slate-900 focus:border-strand-systems-deep focus:bg-white focus:outline-none"
                         />
                       ) : (
                         <div className="whitespace-pre-line">{activeData[col.key]}</div>
@@ -628,7 +629,7 @@ export function ShortTermPlanningSheet({
                   rows={3}
                   value={draft.keyVocabulary}
                   onChange={(e) => handleFieldChange('keyVocabulary', e.target.value)}
-                  className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                  className="w-full rounded-md border border-blue-300 bg-strand-systems-tint/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
                 />
               ) : (
                 <div className="whitespace-pre-line">{activeData.keyVocabulary}</div>
@@ -647,7 +648,7 @@ export function ShortTermPlanningSheet({
                   rows={5}
                   value={draft.resources}
                   onChange={(e) => handleFieldChange('resources', e.target.value)}
-                  className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                  className="w-full rounded-md border border-blue-300 bg-strand-systems-tint/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
                 />
               ) : (
                 <div className="whitespace-pre-line">{activeData.resources}</div>
@@ -655,8 +656,8 @@ export function ShortTermPlanningSheet({
 
               {onLaunchResource && generated.resourceInventory.length > 0 && (
                 <div className="border-t border-slate-200 pt-2.5 no-print">
-                  <p className="mb-1.5 text-[11px] font-bold text-[#1A3DA0] flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-[#1A3DA0]" />
+                  <p className="mb-1.5 text-xs font-bold text-strand-systems-deep flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 text-strand-systems-deep" />
                     Launch This Week’s Generated Resources Directly:
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -668,7 +669,7 @@ export function ShortTermPlanningSheet({
                           href={safeHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-semibold text-[#1A3DA0] hover:bg-[#DCE6FF] transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-semibold text-strand-systems-deep hover:bg-[#DCE6FF] transition-colors"
                         >
                           <span>{res.label}</span>
                           <ExternalLink className="h-3 w-3" />
@@ -678,7 +679,7 @@ export function ShortTermPlanningSheet({
                           key={res.id}
                           type="button"
                           onClick={() => onLaunchResource(res.actionType, res.url)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF] hover:text-[#1A3DA0] transition-colors"
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:border-blue-500 hover:bg-strand-systems-tint hover:text-strand-systems-deep transition-colors"
                         >
                           <span>{res.label}</span>
                         </button>
@@ -701,7 +702,7 @@ export function ShortTermPlanningSheet({
                   rows={4}
                   value={draft.evaluationNotes}
                   onChange={(e) => handleFieldChange('evaluationNotes', e.target.value)}
-                  className="w-full rounded-md border border-blue-300 bg-[#EEF3FF]/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
+                  className="w-full rounded-md border border-blue-300 bg-strand-systems-tint/30 p-2 text-xs text-slate-900 focus:bg-white focus:outline-none"
                 />
               ) : (
                 <div className="whitespace-pre-line">{activeData.evaluationNotes}</div>

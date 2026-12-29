@@ -57,13 +57,13 @@ export function PupilToolsHubView({
   if (!allowWordWallAndTools) {
     return (
       <section className="house-card-blue bg-white p-8 text-center space-y-3">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-[#2554D4]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-strand-systems">
           <Lock className="h-6 w-6" />
         </div>
-        <h1 className="font-display text-xl font-extrabold text-[#111827]">
+        <h1 className="font-display text-xl font-extrabold text-ink-primary">
           Tools &amp; Guides are Paused by Your Teacher
         </h1>
-        <p className="mx-auto max-w-md text-sm text-[#475467]">
+        <p className="mx-auto max-w-md text-sm text-ink-secondary">
           Your teacher has paused the software guides for now. Go back to your lesson pack to carry
           on.
         </p>
@@ -153,7 +153,7 @@ export function PupilToolsHubView({
             Spreadsheets &amp; Data
           </button>
         </div>
-        <span className="px-2 text-xs font-semibold text-[#1A3DA0]">
+        <span className="px-2 text-xs font-semibold text-strand-systems-deep">
           Showing only tools &amp; guides for {yearGroup}
           {activeLesson ? ` · Lesson ${activeLesson.lessonNumber}` : ''}
         </span>

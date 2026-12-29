@@ -57,8 +57,8 @@ const FOCUS_PRESETS: FocusPreset[] = [
     shortLabel: 'Eyes Front',
     headline: 'TEACHER TALKING · EYES TO THE FRONT',
     subline: 'Hands off keyboards & mice — listen carefully to the demonstration.',
-    bannerClass: 'border-[#1A3DA0] bg-[#0D1A3B] text-white',
-    btnActiveClass: 'bg-[#2554D4] text-white border-[#1A3DA0]',
+    bannerClass: 'border-strand-systems-deep bg-[#0D1A3B] text-white',
+    btnActiveClass: 'bg-strand-systems text-white border-strand-systems-deep',
   },
   {
     id: 'quiet-coding',
@@ -73,8 +73,8 @@ const FOCUS_PRESETS: FocusPreset[] = [
     shortLabel: 'Save & Log Off',
     headline: 'SAVE YOUR WORK, CLOSE APPS & LOG OFF',
     subline: 'Tuck chairs neatly under the desk and place headphones on the monitor.',
-    bannerClass: 'border-[#B2361F] bg-[#B2361F] text-white',
-    btnActiveClass: 'bg-[#B2361F] text-white border-[#B2361F]',
+    bannerClass: 'border-strand-media-deep bg-strand-media-deep text-white',
+    btnActiveClass: 'bg-strand-media-deep text-white border-strand-media-deep',
   },
 ];
 
@@ -122,7 +122,7 @@ export function ProjectorFocusBanner({ selectedClass }: { selectedClass?: string
             Classroom Focus Signal
           </span>
           {pushedSignal && (
-            <span className="text-[11px] font-semibold text-[#1A3DA0]">
+            <span className="text-xs font-semibold text-strand-systems-deep">
               · Live on {pushedSignal.className ? `Class ${pushedSignal.className}` : 'All Pupils'} screens
             </span>
           )}
@@ -269,7 +269,7 @@ export function ProjectorStepsAndVocabPanel({
       <section className="lg:col-span-7 rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
+            <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
               Practical Lesson Checklist
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -301,7 +301,7 @@ export function ProjectorStepsAndVocabPanel({
                     done
                       ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                       : isNext
-                        ? 'border-[#1A3DA0] bg-[#EEF3FF]/70 text-slate-950'
+                        ? 'border-strand-systems-deep bg-strand-systems-tint/70 text-slate-950'
                         : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400'
                   }`}
                 >
@@ -309,11 +309,11 @@ export function ProjectorStepsAndVocabPanel({
                     {done ? (
                       <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                     ) : (
-                      <Circle className={`h-6 w-6 ${isNext ? 'text-[#1A3DA0]' : 'text-slate-400'}`} />
+                      <Circle className={`h-6 w-6 ${isNext ? 'text-strand-systems-deep' : 'text-slate-400'}`} />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
                       Step {idx + 1} {isNext ? '· Current Step' : ''}
                     </span>
                     <p
@@ -332,16 +332,16 @@ export function ProjectorStepsAndVocabPanel({
       </section>
 
       {/* Right: Key Vocabulary Spotlight (1-3 Huge Words) */}
-      <section className="lg:col-span-5 rounded-2xl border-2 border-[#1A3DA0] bg-[#EEF3FF]/40 p-5 sm:p-6 shadow-sm space-y-4">
+      <section className="lg:col-span-5 rounded-2xl border-2 border-strand-systems-deep bg-strand-systems-tint/40 p-5 sm:p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#1A3DA0]" />
+              <BookOpen className="h-4 w-4 text-strand-systems-deep" />
               <h3 className="font-display text-lg font-extrabold text-slate-950">
                 Key Words Spotlight
               </h3>
             </div>
-            <p className="mt-0.5 text-xs font-semibold text-[#1A3DA0]">
+            <p className="mt-0.5 text-xs font-semibold text-strand-systems-deep">
               Lesson {activeLesson.lessonNumber} only · {wordWall.length} key term
               {wordWall.length === 1 ? '' : 's'}
             </p>
@@ -354,7 +354,7 @@ export function ProjectorStepsAndVocabPanel({
                 onClick={() => setVocabCount(n)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
                   vocabCount === n
-                    ? 'bg-[#2554D4] text-white'
+                    ? 'bg-strand-systems text-white'
                     : 'bg-white text-slate-700 border border-slate-300'
                 }`}
               >
@@ -365,7 +365,7 @@ export function ProjectorStepsAndVocabPanel({
               <button
                 type="button"
                 onClick={() => setVocabStart((prev) => (prev + vocabCount) % wordWall.length)}
-                className="ml-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white hover:bg-[#2554D4]"
+                className="ml-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-bold text-white hover:bg-strand-systems"
               >
                 Next Words
               </button>
@@ -384,7 +384,7 @@ export function ProjectorStepsAndVocabPanel({
                 key={item.term}
                 className="rounded-xl border-2 border-blue-200 bg-white px-5 py-4 shadow-xs"
               >
-                <div className="font-display text-2xl font-extrabold text-[#1A3DA0] tracking-tight">
+                <div className="font-display text-2xl font-extrabold text-strand-systems-deep tracking-tight">
                   {item.term}
                 </div>
                 <p className="mt-1.5 text-sm font-semibold leading-relaxed text-slate-700">
@@ -478,19 +478,19 @@ export function ProjectorExitPollPanel({
   const barColors = [
     'bg-emerald-600 text-white',
     'bg-amber-400 text-slate-950',
-    'bg-[#E04E32] text-white',
-    'bg-[#2554D4] text-white',
+    'bg-strand-media text-white',
+    'bg-strand-systems text-white',
   ];
 
   return (
     <section className="rounded-2xl border-2 border-slate-900 bg-white p-5 sm:p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2554D4] text-white shrink-0">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-strand-systems text-white shrink-0">
             <BarChart3 className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
+            <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
               Anonymous Live Exit Ticket · Class {selectedClass}
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -505,7 +505,7 @@ export function ProjectorExitPollPanel({
             onClick={() => setPollMode('thumbs')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border ${
               pollMode === 'thumbs'
-                ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                ? 'border-strand-systems-deep bg-strand-systems text-white'
                 : 'border-slate-300 bg-slate-50 text-slate-700'
             }`}
           >
@@ -517,7 +517,7 @@ export function ProjectorExitPollPanel({
             onClick={() => setPollMode('abcd')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold border ${
               pollMode === 'abcd'
-                ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
+                ? 'border-strand-systems-deep bg-strand-systems text-white'
                 : 'border-slate-300 bg-slate-50 text-slate-700'
             }`}
           >
@@ -548,7 +548,7 @@ export function ProjectorExitPollPanel({
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {abcdOptions.map((opt, idx) => (
                 <div key={idx} className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#2554D4] text-xs font-extrabold text-white">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-strand-systems text-xs font-extrabold text-white">
                     {['A', 'B', 'C', 'D'][idx]}
                   </span>
                   <input
@@ -582,7 +582,7 @@ export function ProjectorExitPollPanel({
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-blue-200 bg-[#EEF3FF]/50 px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-blue-200 bg-strand-systems-tint/50 px-5 py-4">
             <p className="font-display text-xl font-extrabold text-slate-950">
               {activePoll.question}
             </p>
@@ -608,7 +608,7 @@ export function ProjectorExitPollPanel({
               <button
                 type="button"
                 onClick={() => dataService.clearExitPoll()}
-                className="studio-btn-secondary text-xs px-3 py-1.5 text-[#B2361F]"
+                className="studio-btn-secondary text-xs px-3 py-1.5 text-strand-media-deep"
               >
                 New Poll
               </button>
@@ -633,7 +633,7 @@ export function ProjectorExitPollPanel({
                         <ThumbsUp className="h-4 w-4 text-emerald-600" />
                       )}
                       {activePoll.mode === 'thumbs' && idx === 2 && (
-                        <ThumbsDown className="h-4 w-4 text-[#E04E32]" />
+                        <ThumbsDown className="h-4 w-4 text-strand-media" />
                       )}
                       {label}
                     </span>
@@ -654,7 +654,7 @@ export function ProjectorExitPollPanel({
                       <button
                         type="button"
                         onClick={() => dataService.adjustExitPollManualCount(idx, 1)}
-                        className="rounded-lg bg-slate-900 p-1 text-white hover:bg-[#2554D4]"
+                        className="rounded-lg bg-slate-900 p-1 text-white hover:bg-strand-systems"
                         title="Add 1 hands-up count"
                         aria-label={`Increase count for ${label}`}
                       >
@@ -768,7 +768,7 @@ export function ProjectorHouseTallyPanel({
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#0057E7]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#0057E7]">
                 Teacher Class Points · Team Cup
               </p>
               <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -795,13 +795,13 @@ export function ProjectorHouseTallyPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-bold text-slate-600">Reason:</span>
+          <span className="text-xs font-bold text-slate-600">Reason:</span>
           {CLASS_POINT_PRESETS.map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => setClassReason(preset)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                 classReason === preset
                   ? 'border-[#0057E7] bg-[#0057E7] text-white'
                   : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
@@ -818,7 +818,7 @@ export function ProjectorHouseTallyPanel({
         </div>
 
         {recentClassAwards.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 border-t border-blue-200/70 pt-2.5 text-[11px] text-slate-700">
+          <div className="flex flex-wrap items-center gap-2 border-t border-blue-200/70 pt-2.5 text-xs text-slate-700">
             <span className="font-bold text-slate-500">Recent:</span>
             {recentClassAwards.map((aw) => (
               <span
@@ -840,7 +840,7 @@ export function ProjectorHouseTallyPanel({
             <Trophy className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
               House Computing Challenge · Bell · Wright · Edison · Curie
             </p>
             <h3 className="font-display text-lg font-extrabold text-slate-950">
@@ -896,13 +896,13 @@ export function ProjectorHouseTallyPanel({
                     <Shield className="h-4 w-4" />
                     {meta.name}
                   </h4>
-                  <span className="text-[11px] font-bold opacity-85">({meta.colourName})</span>
+                  <span className="text-xs font-bold opacity-85">({meta.colourName})</span>
                 </div>
                 <div className="font-mono text-2xl font-black tabular-nums">{item.total}</div>
               </div>
 
               <div className="p-4 space-y-3 bg-white/85">
-                <p className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                <p className="text-xs font-semibold text-slate-600 tabular-nums">
                   {item.memberCount} pupils · {item.savedPts} pupil pts · +{item.bonus} house bonus
                 </p>
 
@@ -914,7 +914,7 @@ export function ProjectorHouseTallyPanel({
                 </div>
 
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[11px] font-bold text-slate-600">
+                  <span className="text-xs font-bold text-slate-600">
                     Teacher House Points:
                   </span>
                   <div className="flex items-center gap-1">

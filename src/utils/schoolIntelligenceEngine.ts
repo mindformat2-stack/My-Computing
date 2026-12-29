@@ -1,9 +1,18 @@
 import type {
   AfLDatabase,
+  SchoolAchievementCode,
+  SchoolEffortCode,
   Student,
   TermId,
   YearGroup,
 } from '../types/afl';
+import { buildUtf8Csv } from './csvExportHelper';
+import {
+  getAchievementMeta,
+  mapAchievementToBsoBand,
+  resolvePupilTermAchievement,
+  resolvePupilTermEffort,
+} from './schoolGradingSystem';
 
 // ============================================================================
 // 1. PARENT FAMILY ACCESS CODES (ZERO-FRICTION READ-ONLY FAMILY LINKING)
@@ -27,8 +36,55 @@ export function resolveStudentFromFamilyCode(
   return students.find((s) => s.active && s.code.toUpperCase() === cleaned) ?? null;
 }
 
+export function verifyParentPortalAccess(
+  rawFamilyCode: string,
+  rawChildName: string,
+  students: readonly Student[]
+): { ok: true; student: Student } | { ok: false; error: string } {
+  const code = rawFamilyCode.trim().toUpperCase().replace(/\s+/g, '');
+  if (!code.startsWith('FAM-')) {
+    return {
+      ok: false,
+      error:
+        'Please enter your official Family Code starting with FAM- (from your parent letter), not the classroom desk code.',
+    };
+  }
+  const childName = rawChildName.trim().toLowerCase();
+  if (childName.length < 2) {
+    return {
+      ok: false,
+      error: 'Please enter your child’s first name or surname to verify family access.',
+    };
+  }
+  const matched = resolveStudentFromFamilyCode(code, students);
+  if (!matched) {
+    return {
+      ok: false,
+      error:
+        'Family Code not recognised. Please check your parent letter (e.g. FAM-3B01).',
+    };
+  }
+  const candidateTokens = new Set(
+    [
+      matched.firstName ?? '',
+      matched.lastName ?? '',
+      ...matched.displayName.split(/\s+/),
+    ]
+      .map((t) => t.trim().toLowerCase())
+      .filter((t) => t.length >= 2)
+  );
+  if (!candidateTokens.has(childName)) {
+    return {
+      ok: false,
+      error:
+        'The name entered does not match that Family Code. Please check your child’s first name or surname.',
+    };
+  }
+  return { ok: true, student: matched };
+}
+
 // ============================================================================
-// 2. BULK TERMLY REPORT COMMENT GENERATOR (BRITISH CURRICULUM / SIMS READY)
+// 2. BULK TERMLY REPORT COMMENT GENERATOR (OFFICIAL SCHOOL GRADING + SIMS READY)
 // ============================================================================
 
 export type ReportCommentTone = 'warm-encouraging' | 'formal-british' | 'concise-sims';
@@ -39,6 +95,11 @@ export interface GeneratedPupilReportComment {
   className: string;
   yearGroup: YearGroup;
   attainmentBand: 'Greater Depth' | 'Expected' | 'Working Towards' | 'Unassessed';
+  achievementCode: SchoolAchievementCode;
+  achievementLabel: string;
+  achievementDescriptor: string;
+  effortCode: SchoolEffortCode;
+  effortLabel: string;
   greenPct: number;
   quizAvgPct: number | null;
   termMarkOutOf25: number | null;
@@ -78,10 +139,14 @@ export function generateTermReportCommentForPupil(
       ? Math.round(scores.reduce((sum, s) => sum + s.bestScorePct, 0) / scores.length)
       : null;
 
-  const termMarkOutOf25 =
-    typeof db.settings.schedule.termMarkOverrides?.[`${student.code}::${term}`] === 'number'
-      ? db.settings.schedule.termMarkOverrides[`${student.code}::${term}`]
-      : null;
+  const resolvedAch = resolvePupilTermAchievement({ db, studentCode: student.code, term });
+  const resolvedEff = resolvePupilTermEffort({ db, studentCode: student.code, term });
+  const termMarkOutOf25 = resolvedAch.termMarkOutOf25;
+  const achievementCode = resolvedAch.code;
+  const achMeta = getAchievementMeta(achievementCode);
+  const attainmentBand = mapAchievementToBsoBand(achievementCode);
+  const effortCode = resolvedEff.code;
+  const effortLabel = resolvedEff.label;
 
   const submissionsCount = (db.settings.schedule.pupilSubmissions ?? []).filter(
     (s) => s.studentCode === student.code && termUnitIds.has(s.unitId)
@@ -90,19 +155,6 @@ export function generateTermReportCommentForPupil(
   const latestFeedback = (db.settings.schedule.lessonFeedback ?? []).find(
     (f) => f.studentCode === student.code && termUnitIds.has(f.unitId)
   );
-
-  let attainmentBand: GeneratedPupilReportComment['attainmentBand'] = 'Unassessed';
-  if (termMarkOutOf25 !== null) {
-    attainmentBand =
-      termMarkOutOf25 >= 21
-        ? 'Greater Depth'
-        : termMarkOutOf25 >= 15
-          ? 'Expected'
-          : 'Working Towards';
-  } else if (assessments.length > 0) {
-    attainmentBand =
-      greenPct >= 80 ? 'Greater Depth' : greenPct >= 55 ? 'Expected' : 'Working Towards';
-  }
 
   const targetNextStep =
     latestFeedback?.ebi ||
@@ -118,34 +170,22 @@ export function generateTermReportCommentForPupil(
       : '';
   const quizClause =
     quizAvgPct !== null ? ` Retrieval check-ins averaged ${quizAvgPct}%.` : '';
+  const effortClause = ` Effort is ${effortLabel} (${effortCode}).`;
+
+  const achPhrase =
+    achievementCode !== 'Unassessed'
+      ? achMeta.shortLabel === achMeta.officialDescriptor
+        ? `${achMeta.shortLabel} (${achievementCode})`
+        : `${achMeta.shortLabel} (${achievementCode} — ${achMeta.officialDescriptor})`
+      : 'engaging well in weekly Computing lab sessions';
 
   let comment = '';
   if (tone === 'concise-sims') {
-    const bandLabel =
-      attainmentBand === 'Greater Depth'
-        ? 'working at Greater Depth'
-        : attainmentBand === 'Expected'
-          ? 'working securely at the Expected standard'
-          : attainmentBand === 'Working Towards'
-            ? 'making steady progress towards the Expected standard'
-            : 'engaging well in weekly lab sessions';
-    comment = `In ${term} Computing (${unitSummary}), ${firstName} is ${bandLabel} (${greenPct}% Green objectives).${quizClause} Next step: ${targetNextStep}`;
+    comment = `In ${term} Computing (${unitSummary}), ${firstName} achieved ${achPhrase} (${greenPct}% Green objectives).${effortClause}${quizClause} Next step: ${targetNextStep}`;
   } else if (tone === 'warm-encouraging') {
-    const opening =
-      attainmentBand === 'Greater Depth'
-        ? `${firstName} has had an outstanding ${term} in Computing, demonstrating Greater Depth mastery across ${unitSummary}.`
-        : attainmentBand === 'Expected'
-          ? `${firstName} has worked with great enthusiasm during ${term}, securely meeting the Expected standard in ${unitSummary}.`
-          : `${firstName} has shown positive effort during ${term} Computing lessons on ${unitSummary} and is steadily building confidence.`;
-    comment = `${opening}${evidenceClause}${quizClause} Moving forward, ${firstName} will benefit from this next step: ${targetNextStep}`;
+    comment = `${firstName} has worked during ${term} Computing across ${unitSummary}, achieving ${achPhrase}.${effortClause}${evidenceClause}${quizClause} Moving forward, ${firstName} will benefit from this next step: ${targetNextStep}`;
   } else {
-    const opening =
-      attainmentBand === 'Greater Depth'
-        ? `Throughout ${term}, ${firstName} has achieved Greater Depth in Key Stage 2 Computing across ${unitSummary}, consistently applying logical reasoning and debugging independently (${greenPct}% secure objectives).`
-        : attainmentBand === 'Expected'
-          ? `During ${term}, ${firstName} has achieved the Expected standard in Computing across ${unitSummary}, demonstrating reliable practical skills and safe digital habits (${greenPct}% secure objectives).`
-          : `During ${term}, ${firstName} has been working towards the Expected standard in ${unitSummary} and responds positively to structured scaffolding in the lab.`;
-    comment = `${opening}${evidenceClause}${quizClause} Target for next term: ${targetNextStep}`;
+    comment = `Throughout ${term}, ${firstName} achieved ${achPhrase} in Key Stage 2 Computing across ${unitSummary} (${greenPct}% secure objectives).${effortClause}${evidenceClause}${quizClause} Target for next term: ${targetNextStep}`;
   }
 
   return {
@@ -154,6 +194,11 @@ export function generateTermReportCommentForPupil(
     className: student.className,
     yearGroup: student.yearGroup,
     attainmentBand,
+    achievementCode,
+    achievementLabel: achMeta.shortLabel,
+    achievementDescriptor: achMeta.officialDescriptor,
+    effortCode,
+    effortLabel,
     greenPct,
     quizAvgPct,
     termMarkOutOf25,
@@ -163,42 +208,41 @@ export function generateTermReportCommentForPupil(
 }
 
 export function buildSimsReportCommentsCsv(rows: readonly GeneratedPupilReportComment[]): string {
-  const esc = (v: string | number | null) => {
-    const s = v === null || v === undefined ? '' : String(v);
-    const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-    return `"${safe.replace(/"/g, '""')}"`;
-  };
   const header = [
     'Student Code',
     'Student Name',
     'Class',
     'Year Group',
-    'Attainment Band',
+    'Achievement Grade',
+    'Achievement Descriptor',
+    'Effort Grade',
+    'Effort Descriptor',
+    'BSO Attainment Band',
     'Term Mark (/25)',
     'Green Objectives (%)',
     'Quiz Avg (%)',
     'Report Comment',
     'Next Step Target',
   ];
-  return [
-    header.map(esc).join(','),
-    ...rows.map((r) =>
-      [
-        r.studentCode,
-        r.studentName,
-        r.className,
-        r.yearGroup,
-        r.attainmentBand,
-        r.termMarkOutOf25,
-        r.greenPct,
-        r.quizAvgPct,
-        r.comment,
-        r.targetNextStep,
-      ]
-        .map(esc)
-        .join(',')
-    ),
-  ].join('\n');
+  return buildUtf8Csv(
+    header,
+    rows.map((r) => [
+      r.studentCode,
+      r.studentName,
+      r.className,
+      r.yearGroup,
+      r.achievementCode,
+      r.achievementDescriptor,
+      r.effortCode,
+      r.effortLabel,
+      r.attainmentBand,
+      r.termMarkOutOf25,
+      r.greenPct,
+      r.quizAvgPct,
+      r.comment,
+      r.targetNextStep,
+    ])
+  );
 }
 
 // ============================================================================

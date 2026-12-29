@@ -110,9 +110,11 @@ describe('All 12 World-Class Features — End-to-End Verification', () => {
     const sims = generateTermReportCommentForPupil(db, student, 'Term 1', 'concise-sims');
 
     assert.equal(formal.attainmentBand, 'Greater Depth');
+    assert.equal(formal.achievementCode, 'M');
     assert.ok(formal.comment.includes('Amina'));
-    assert.ok(warm.comment.includes('outstanding'));
-    assert.ok(sims.comment.includes('Greater Depth'));
+    assert.ok(warm.comment.includes('Mastery Level (M)'));
+    assert.ok(sims.comment.includes('Mastery Level (M)'));
+    assert.ok(sims.comment.includes('Effort is'));
 
     const csv = buildSimsReportCommentsCsv([formal]);
     assert.ok(csv.includes(`"'=CMD|calc"`), 'Spreadsheet formula characters must be prefixed with apostrophe');

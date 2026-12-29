@@ -168,7 +168,7 @@ export function PupilReportWorryModal({ student, compact = false }: PupilReportW
                           }`}
                         >
                           <p className="text-xs font-extrabold text-slate-900">{opt.label}</p>
-                          <p className="text-[11px] text-slate-600 mt-0.5">{opt.helperText}</p>
+                          <p className="text-xs text-slate-600 mt-0.5">{opt.helperText}</p>
                         </button>
                       );
                     })}
@@ -193,7 +193,7 @@ export function PupilReportWorryModal({ student, compact = false }: PupilReportW
                   />
                 </div>
 
-                <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600">
+                <div className="flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-600">
                   <Lock className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                   Private &amp; confidential — classmates cannot see anything you send here.
                 </div>

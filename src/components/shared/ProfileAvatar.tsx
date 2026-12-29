@@ -33,7 +33,7 @@ interface ProfileAvatarProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<ProfileAvatarProps['size']>, string> = {
-  xs: 'h-7 w-7 text-[11px] rounded-lg',
+  xs: 'h-7 w-7 text-xs rounded-lg',
   sm: 'h-9 w-9 text-xs rounded-xl',
   md: 'h-12 w-12 text-sm rounded-xl',
   lg: 'h-20 w-20 text-xl rounded-2xl',
@@ -57,7 +57,7 @@ export function ProfileAvatar({
   const fallbackBg =
     presetMeta && presetMeta.kind === 'monogram'
       ? presetMeta.accentClass
-      : 'bg-[#2554D4] text-white';
+      : 'bg-strand-systems text-white';
 
   const sizeCls = SIZE_CLASSES[size];
 

@@ -40,10 +40,10 @@ export function InteractiveDesktopPublishingLab() {
         : 'font-mono font-bold';
 
   return (
-    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-[#FFF1EE]/35 p-4">
+    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-strand-media-tint/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#B2361F]">
-          <FileText className="h-4 w-4 text-[#E04E32]" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-media-deep">
+          <FileText className="h-4 w-4 text-strand-media" />
           <span>Desktop Publishing Poster Studio (No Canva / Publisher Needed)</span>
         </div>
         <div className="flex gap-1.5">
@@ -52,9 +52,9 @@ export function InteractiveDesktopPublishingLab() {
               key={o}
               type="button"
               onClick={() => setOrientation(o)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold capitalize ${
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold capitalize ${
                 orientation === o
-                  ? 'border-[#E04E32] bg-[#E04E32] text-white'
+                  ? 'border-strand-media bg-strand-media text-white'
                   : 'border-slate-200 bg-white text-slate-700'
               }`}
             >
@@ -93,8 +93,8 @@ export function InteractiveDesktopPublishingLab() {
                 key={f}
                 type="button"
                 onClick={() => setFontStyle(f)}
-                className={`rounded-md border px-2 py-1 text-[11px] font-bold capitalize ${
-                  fontStyle === f ? 'border-[#2554D4] bg-blue-50 text-[#1E3A8A]' : 'border-slate-200 bg-white'
+                className={`rounded-md border px-2 py-1 text-xs font-bold capitalize ${
+                  fontStyle === f ? 'border-strand-systems bg-blue-50 text-[#1E3A8A]' : 'border-slate-200 bg-white'
                 }`}
               >
                 {f}
@@ -117,7 +117,7 @@ export function InteractiveDesktopPublishingLab() {
             <button
               type="button"
               onClick={() => setImagePlacement((p) => (p === 'top' ? 'side' : 'top'))}
-              className="ml-auto rounded-md border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold text-slate-700"
+              className="ml-auto rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-bold text-slate-700"
             >
               Layout: {imagePlacement === 'top' ? 'Top Banner' : 'Side Split'}
             </button>
@@ -143,7 +143,7 @@ export function InteractiveDesktopPublishingLab() {
               >
                 <div className="text-center">
                   <Sparkles className="h-7 w-7 mx-auto mb-1" />
-                  <span className="font-mono text-[9px] uppercase tracking-widest">
+                  <span className="font-mono text-xs uppercase tracking-widest">
                     Image Placeholder
                   </span>
                 </div>
@@ -153,7 +153,7 @@ export function InteractiveDesktopPublishingLab() {
                   {headline || 'Your Poster Title'}
                 </h4>
                 <p className="text-xs leading-relaxed text-slate-600">{subcopy}</p>
-                <div className="pt-1 font-mono text-[9px] font-bold uppercase text-slate-400">
+                <div className="pt-1 font-mono text-xs font-bold uppercase text-slate-400">
                   NIS West Bay · {orientation.toUpperCase()} TEMPLATE
                 </div>
               </div>
@@ -181,19 +181,19 @@ export function InteractivePhotoEditorLab() {
     : `brightness(${brightness}%) contrast(${contrast}%) saturate(${saturate}%) hue-rotate(${hueRotate}deg)`;
 
   return (
-    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-[#FFF1EE]/35 p-4">
+    <div className="space-y-4 rounded-2xl border-2 border-red-200 bg-strand-media-tint/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#B2361F]">
-          <ImageIcon className="h-4 w-4 text-[#E04E32]" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-media-deep">
+          <ImageIcon className="h-4 w-4 text-strand-media" />
           <span>Non-Destructive Photo Editing Lab (No Paint.NET / Photopea Needed)</span>
         </div>
         <div className="flex gap-1.5">
           <button
             type="button"
             onClick={() => setCompareOriginal((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+            className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
               compareOriginal
-                ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                ? 'border-strand-systems bg-strand-systems text-white'
                 : 'border-slate-300 bg-white text-slate-700'
             }`}
           >
@@ -209,7 +209,7 @@ export function InteractivePhotoEditorLab() {
               setRotation(0);
               setCompareOriginal(false);
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700"
           >
             <RotateCcw className="h-3 w-3" />
             Reset
@@ -261,7 +261,7 @@ export function InteractivePhotoEditorLab() {
               max={160}
               value={brightness}
               onChange={(e) => setBrightness(Number(e.target.value))}
-              className="w-full accent-[#E04E32]"
+              className="w-full accent-strand-media"
             />
           </label>
           <label className="block">
@@ -275,7 +275,7 @@ export function InteractivePhotoEditorLab() {
               max={175}
               value={contrast}
               onChange={(e) => setContrast(Number(e.target.value))}
-              className="w-full accent-[#2554D4]"
+              className="w-full accent-strand-systems"
             />
           </label>
           <label className="block">
@@ -289,7 +289,7 @@ export function InteractivePhotoEditorLab() {
               max={200}
               value={saturate}
               onChange={(e) => setSaturate(Number(e.target.value))}
-              className="w-full accent-[#0F8B6D]"
+              className="w-full accent-strand-programming"
             />
           </label>
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -319,7 +319,7 @@ export function InteractivePhotoEditorLab() {
               Recolour Shift
             </button>
           </div>
-          <p className="rounded-lg bg-white border border-amber-200 px-3 py-1.5 text-[11px] font-semibold text-amber-950">
+          <p className="rounded-lg bg-white border border-amber-200 px-3 py-1.5 text-xs font-semibold text-amber-950">
             Digital Literacy Check: Photos online can be recoloured or cropped in seconds—always ask whether an image was edited!
           </p>
         </div>
@@ -374,20 +374,20 @@ export function InteractiveVectorCanvasLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-[#E04E32]/30 bg-[#FFF1EE]/45 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-strand-media/30 bg-strand-media-tint/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#B2361F]">
-          <Layers className="h-4 w-4 text-[#2554D4]" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-media-deep">
+          <Layers className="h-4 w-4 text-strand-systems" />
           <span>Interactive Vector Drawing &amp; Layer Stack Studio</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => addShape('rect')} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold">
+          <button type="button" onClick={() => addShape('rect')} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold">
             <Plus className="h-3 w-3 inline mr-0.5" />Rect
           </button>
-          <button type="button" onClick={() => addShape('circle')} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold">
+          <button type="button" onClick={() => addShape('circle')} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold">
             <Plus className="h-3 w-3 inline mr-0.5" />Circle
           </button>
-          <button type="button" onClick={() => addShape('triangle')} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-bold">
+          <button type="button" onClick={() => addShape('triangle')} className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold">
             <Plus className="h-3 w-3 inline mr-0.5" />Triangle
           </button>
         </div>
@@ -395,7 +395,7 @@ export function InteractiveVectorCanvasLab() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
         <div className="lg:col-span-7 rounded-xl border-2 border-slate-200 bg-white p-2">
-          <svg viewBox="0 0 320 155" className="w-full h-40 rounded-lg bg-[#F7F6F2]">
+          <svg viewBox="0 0 320 155" className="w-full h-40 rounded-lg bg-canvas">
             {shapes.map((s) => {
               const isSel = selected?.id === s.id;
               const stroke = isSel ? '#111827' : 'transparent';
@@ -472,7 +472,7 @@ export function InteractiveVectorCanvasLab() {
                   <button
                     type="button"
                     onClick={() => setShapes((prev) => prev.filter((s) => s.id !== selected.id))}
-                    className="rounded-lg border border-red-200 bg-[#FFF1EE] px-2 py-1 font-bold text-[#B2361F]"
+                    className="rounded-lg border border-red-200 bg-strand-media-tint px-2 py-1 font-bold text-strand-media-deep"
                     aria-label="Delete selected vector shape"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -490,7 +490,7 @@ export function InteractiveVectorCanvasLab() {
                   onChange={(e) =>
                     setShapes((prev) => prev.map((s) => (s.id === selected.id ? { ...s, x: Number(e.target.value) } : s)))
                   }
-                  className="w-full accent-[#2554D4]"
+                  className="w-full accent-strand-systems"
                 />
               </label>
 
@@ -504,7 +504,7 @@ export function InteractiveVectorCanvasLab() {
                   onChange={(e) =>
                     setShapes((prev) => prev.map((s) => (s.id === selected.id ? { ...s, size: Number(e.target.value) } : s)))
                   }
-                  className="w-full accent-[#0F8B6D]"
+                  className="w-full accent-strand-programming"
                 />
               </label>
 
@@ -557,10 +557,10 @@ export function Interactive3dCadLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-[#EEF3FF]/40 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-blue-200 bg-strand-systems-tint/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#1A3DA0]">
-          <Box className="h-4 w-4 text-[#2554D4]" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-systems-deep">
+          <Box className="h-4 w-4 text-strand-systems" />
           <span>3D CAD Workplane Designer (Solid + Hole + Group · No Tinkercad Required)</span>
         </div>
         <div className="flex gap-1.5">
@@ -575,8 +575,8 @@ export function Interactive3dCadLab() {
               key={p.id}
               type="button"
               onClick={() => applyPreset(p.id)}
-              className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${
-                preset === p.id ? 'border-[#2554D4] bg-[#2554D4] text-white' : 'border-slate-200 bg-white text-slate-700'
+              className={`rounded-lg border px-2 py-1 text-xs font-bold ${
+                preset === p.id ? 'border-strand-systems bg-strand-systems text-white' : 'border-slate-200 bg-white text-slate-700'
               }`}
             >
               {p.label}
@@ -642,7 +642,7 @@ export function Interactive3dCadLab() {
               max={82}
               value={widthMm}
               onChange={(e) => setWidthMm(Number(e.target.value))}
-              className="w-full accent-[#2554D4]"
+              className="w-full accent-strand-systems"
             />
           </label>
           <label className="block">
@@ -656,7 +656,7 @@ export function Interactive3dCadLab() {
               max={76}
               value={heightMm}
               onChange={(e) => setHeightMm(Number(e.target.value))}
-              className="w-full accent-[#0F8B6D]"
+              className="w-full accent-strand-programming"
             />
           </label>
           <button
@@ -735,7 +735,7 @@ export function InteractiveScratchMusicLab() {
     <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-          <Music className="h-4 w-4 text-[#0F8B6D]" />
+          <Music className="h-4 w-4 text-strand-programming" />
           <span>Scratch Sound Sequence Studio (Live Audio Synth)</span>
         </div>
         <button type="button" onClick={runSequence} className="studio-btn-primary text-xs px-3.5 py-1.5">
@@ -763,7 +763,7 @@ export function InteractiveScratchMusicLab() {
               type="button"
               onClick={() => swapWithNext(idx)}
               disabled={idx === sequence.length - 1}
-              className="rounded-md bg-white/20 px-2 py-0.5 text-[10px] font-extrabold hover:bg-white/30 disabled:opacity-40"
+              className="rounded-md bg-white/20 px-2 py-0.5 text-xs font-extrabold hover:bg-white/30 disabled:opacity-40"
             >
               Move Down ↓
             </button>
@@ -818,7 +818,7 @@ export function InteractiveEventsMazeLab() {
     <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-          <Compass className="h-4 w-4 text-[#0F8B6D]" />
+          <Compass className="h-4 w-4 text-strand-programming" />
           <span>Scratch Events &amp; Pen Maze Studio</span>
         </div>
         {reachedGoal && (
@@ -872,7 +872,7 @@ export function InteractiveEventsMazeLab() {
               type="button"
               onClick={() => setPenDown((v) => !v)}
               className={`rounded-lg border px-2.5 py-1 font-bold ${
-                penDown ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white' : 'border-slate-300 bg-white'
+                penDown ? 'border-strand-programming bg-strand-programming text-white' : 'border-slate-300 bg-white'
               }`}
             >
               Pen: {penDown ? 'Down ✎' : 'Up'}
@@ -936,7 +936,7 @@ export function InteractiveLoopGameLab() {
     <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-          <Gamepad2 className="h-4 w-4 text-[#0F8B6D]" />
+          <Gamepad2 className="h-4 w-4 text-strand-programming" />
           <span>Count-Controlled vs Infinite Loop Game Lab</span>
         </div>
         <div className="flex gap-1.5">
@@ -947,8 +947,8 @@ export function InteractiveLoopGameLab() {
               setRunning(false);
               setTicks(0);
             }}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
-              loopType === 'count' ? 'border-[#2554D4] bg-[#2554D4] text-white' : 'border-slate-200 bg-white'
+            className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
+              loopType === 'count' ? 'border-strand-systems bg-strand-systems text-white' : 'border-slate-200 bg-white'
             }`}
           >
             repeat ({repeatCount})
@@ -960,8 +960,8 @@ export function InteractiveLoopGameLab() {
               setRunning(false);
               setTicks(0);
             }}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
-              loopType === 'forever' ? 'border-[#E04E32] bg-[#E04E32] text-white' : 'border-slate-200 bg-white'
+            className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
+              loopType === 'forever' ? 'border-strand-media bg-strand-media text-white' : 'border-slate-200 bg-white'
             }`}
           >
             forever ∞
@@ -980,7 +980,7 @@ export function InteractiveLoopGameLab() {
                 max={10}
                 value={repeatCount}
                 onChange={(e) => setRepeatCount(Number(e.target.value))}
-                className="w-full accent-[#2554D4]"
+                className="w-full accent-strand-systems"
               />
             </label>
           )}
@@ -1008,11 +1008,11 @@ export function InteractiveLoopGameLab() {
 
         <div className="rounded-xl border-2 border-slate-800 bg-slate-900 p-4 text-white flex items-center justify-between">
           <div>
-            <div className="font-mono text-[10px] text-emerald-300">LIVE LOOP COUNTER</div>
+            <div className="font-mono text-xs text-emerald-300">LIVE LOOP COUNTER</div>
             <div className="font-mono text-2xl font-extrabold">
               {ticks} {loopType === 'count' ? `/ ${repeatCount}` : '∞'}
             </div>
-            <div className="text-[11px] text-slate-300">
+            <div className="text-xs text-slate-300">
               {running ? 'Loop executing…' : ticks > 0 && loopType === 'count' ? 'Stopped automatically!' : 'Ready'}
             </div>
           </div>
@@ -1037,7 +1037,7 @@ export function InteractiveSelectionQuizLab() {
   return (
     <div className="space-y-3 rounded-2xl border-2 border-emerald-300 bg-emerald-50/35 p-4">
       <div className="flex items-center gap-2 text-xs font-extrabold text-emerald-950">
-        <GitBranch className="h-4 w-4 text-[#0F8B6D]" />
+        <GitBranch className="h-4 w-4 text-strand-programming" />
         <span>Interactive IF / THEN / ELSE Quiz Logic Wire Tester</span>
       </div>
 
@@ -1051,7 +1051,7 @@ export function InteractiveSelectionQuizLab() {
             placeholder="Type an answer to test…"
             className="studio-input w-full py-1.5 px-2.5 text-xs font-bold"
           />
-          <div className="font-mono text-[11px] text-[#2554D4]">
+          <div className="font-mono text-xs text-strand-systems">
             Condition: answer = &quot;Doha&quot; → <strong>{isTrue ? 'TRUE' : 'FALSE'}</strong>
           </div>
         </div>
@@ -1061,16 +1061,16 @@ export function InteractiveSelectionQuizLab() {
             isTrue ? 'border-emerald-500 bg-emerald-100 text-emerald-950 shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-400'
           }`}
         >
-          <div className="font-mono text-[10px] font-extrabold">THEN (TRUE BRANCH)</div>
+          <div className="font-mono text-xs font-extrabold">THEN (TRUE BRANCH)</div>
           <div className="mt-1 font-bold">say &quot;Spot on! +10 Points!&quot;</div>
         </div>
 
         <div
           className={`rounded-xl border-2 p-3 transition-all ${
-            !isTrue ? 'border-red-500 bg-[#FFE1DA] text-[#B2361F] shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-400'
+            !isTrue ? 'border-red-500 bg-[#FFE1DA] text-strand-media-deep shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-400'
           }`}
         >
-          <div className="font-mono text-[10px] font-extrabold">ELSE (FALSE BRANCH)</div>
+          <div className="font-mono text-xs font-extrabold">ELSE (FALSE BRANCH)</div>
           <div className="mt-1 font-bold">say &quot;Not quite—try again!&quot;</div>
         </div>
       </div>
@@ -1094,13 +1094,13 @@ export function InteractiveVariablesGameLab() {
   };
 
   return (
-    <div className="space-y-3 rounded-2xl border-2 border-[#0F8B6D]/30 bg-[#ECFBF6]/45 p-4">
+    <div className="space-y-3 rounded-2xl border-2 border-strand-programming/30 bg-strand-programming-tint/45 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#0B6650]">
-          <Sliders className="h-4 w-4 text-[#2554D4]" />
+        <div className="flex items-center gap-2 text-xs font-extrabold text-strand-programming-deep">
+          <Sliders className="h-4 w-4 text-strand-systems" />
           <span>Multi-Variable Watch Table &amp; Initialisation Bug Lab</span>
         </div>
-        <label className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-950">
+        <label className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-950">
           <input
             type="checkbox"
             checked={initBugEnabled}
@@ -1123,7 +1123,7 @@ export function InteractiveVariablesGameLab() {
           <button
             type="button"
             onClick={() => setLives((l) => Math.max(0, l - 1))}
-            className="rounded-xl border-2 border-red-300 bg-[#FFF1EE] px-3 py-2 text-xs font-extrabold text-[#B2361F]"
+            className="rounded-xl border-2 border-red-300 bg-strand-media-tint px-3 py-2 text-xs font-extrabold text-strand-media-deep"
           >
             Hit Obstacle (-1 life)
           </button>
@@ -1138,12 +1138,12 @@ export function InteractiveVariablesGameLab() {
 
         <div className="grid grid-cols-2 gap-2 font-mono text-xs">
           <div className="rounded-xl border border-blue-200 bg-white p-3">
-            <div className="text-[10px] font-bold text-slate-500">VARIABLE: score</div>
-            <div className="mt-0.5 text-xl font-extrabold text-[#2554D4]">{score}</div>
+            <div className="text-xs font-bold text-slate-500">VARIABLE: score</div>
+            <div className="mt-0.5 text-xl font-extrabold text-strand-systems">{score}</div>
           </div>
           <div className="rounded-xl border border-red-200 bg-white p-3">
-            <div className="text-[10px] font-bold text-slate-500">VARIABLE: lives</div>
-            <div className="mt-0.5 text-xl font-extrabold text-[#B2361F]">{lives}</div>
+            <div className="text-xs font-bold text-slate-500">VARIABLE: lives</div>
+            <div className="mt-0.5 text-xl font-extrabold text-strand-media-deep">{lives}</div>
           </div>
         </div>
       </div>

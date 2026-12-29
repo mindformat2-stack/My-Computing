@@ -222,6 +222,200 @@
       },
       "required": ["ownerUid", "docKey", "payload"]
     },
+    "PupilSubmission": {
+      "title": "PupilSubmission",
+      "description": "Pupil work submissions (snapshots or attached files) submitted to the teacher workbench.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+        "unitId": { "type": "string", "maxLength": 128 },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "lessonTitle": { "type": "string", "maxLength": 160 },
+        "toolName": { "type": "string", "maxLength": 100 },
+        "reflection": { "type": "string", "maxLength": 400 },
+        "submittedAt": { "type": "string", "maxLength": 40 },
+        "verifiedByTeacher": { "type": "boolean" },
+        "teacherStarAwarded": { "type": "boolean" },
+        "teacherFeedbackSent": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentCode", "studentName", "className", "yearGroup", "unitId", "lessonId", "lessonTitle", "toolName", "reflection", "submittedAt", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "BehaviourRecord": {
+      "title": "BehaviourRecord",
+      "description": "Pastoral and behaviour records (L1–L4) with parent notification tracking.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+        "level": { "type": "string", "enum": ["exemplary", "good", "reminder", "concern"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "comment": { "type": "string", "maxLength": 600 },
+        "recordedAt": { "type": "string", "maxLength": 40 },
+        "recordedBy": { "type": "string", "maxLength": 100 },
+        "parentNotifiedAt": { "type": "string", "maxLength": 40 },
+        "parentChannel": { "type": "string", "enum": ["outlook", "classdojo"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentCode", "studentName", "className", "yearGroup", "level", "category", "comment", "recordedAt", "recordedBy", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "LessonFeedback": {
+      "title": "LessonFeedback",
+      "description": "Structured WWW / EBI lesson feedback with pupil DIRT green-pen response tracking.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "unitId": { "type": "string", "maxLength": 128 },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "lessonTitle": { "type": "string", "maxLength": 160 },
+        "www": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "ebi": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "createdBy": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentCode", "studentName", "className", "unitId", "lessonId", "lessonTitle", "www", "ebi", "createdBy", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "LabObservation": {
+      "title": "LabObservation",
+      "description": "Walk-around computing lab observation chips recorded per pupil and optional PC station.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "pcNumber": { "type": "number" },
+        "tag": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "recordedAt": { "type": "string", "maxLength": 40 },
+        "recordedBy": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentCode", "studentName", "className", "tag", "note", "recordedAt", "recordedBy", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "BugJournalEntry": {
+      "title": "BugJournalEntry",
+      "description": "Growth-mindset pupil Bug Journal entries capturing missed quiz items for spaced retry.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "unitId": { "type": "string", "maxLength": 128 },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "lessonTitle": { "type": "string", "maxLength": 160 },
+        "questionPrompt": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "options": { "type": "array" },
+        "correctIndex": { "type": "number" },
+        "explanation": { "type": "string", "maxLength": 400 },
+        "missedAt": { "type": "string", "maxLength": 40 },
+        "fixedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentCode", "unitId", "lessonId", "lessonTitle", "questionPrompt", "options", "correctIndex", "explanation", "missedAt", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "ExamPaper": {
+      "title": "ExamPaper",
+      "description": "Saved practical and theoretical exam papers generated for KS2 Computing assessments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "examType": { "type": "string" },
+        "yearGroup": { "type": "string", "enum": ["Year 3", "Year 4", "Year 5", "Year 6"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "examType", "yearGroup"]
+    },
+    "ActionPlan": {
+      "title": "ActionPlan",
+      "description": "Department improvement action plans tracking develop, execute, and evaluate stages.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string" },
+        "status": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id"]
+    },
+    "DriveFile": {
+      "title": "DriveFile",
+      "description": "Ledger of exported reports, exams, certificates, and backups saved to Google Drive.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fileName": { "type": "string" },
+        "driveFileId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id"]
+    },
+    "SafeguardingAlert": {
+      "title": "SafeguardingAlert",
+      "description": "DSL safeguarding and PII filter alerts for teacher review and resolution notes.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "studentName": { "type": "string" },
+        "className": { "type": "string" },
+        "source": { "type": "string" },
+        "severity": { "type": "string" },
+        "reviewedByDslAt": { "type": "string" },
+        "dslNote": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "studentCode", "studentName", "className", "source", "severity", "ownerUid"]
+    },
+    "PupilGamification": {
+      "title": "PupilGamification",
+      "description": "Per-pupil progression and mastery profile offloaded from the root workspace document.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "state": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentCode", "state", "ownerUid"]
+    },
+    "GovernanceAuditLog": {
+      "title": "GovernanceAuditLog",
+      "description": "Append-only governance audit log recording grade overrides, duty lock changes, staff management, and PDPPL erasure events.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorRole": { "type": "string" },
+        "actorName": { "type": "string" },
+        "category": { "type": "string" },
+        "action": { "type": "string" },
+        "detail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "actorName", "action", "createdAt"]
+    },
     "ServerPrivateDoc": {
       "title": "ServerPrivateDoc",
       "description": "Server-only private operational state (PIN hashes, active staff snapshots, anti-sharing policy, and pupil device locks) inaccessible to client SDKs.",
@@ -279,6 +473,50 @@
     "/schools/{schoolId}/schoolExtendedDocs/{docKey}": {
       "schema": { "$ref": "#/entities/SchoolExtendedDoc" },
       "description": "Keyed school operational extended documents (SEND passports, typing tutor, IT helpdesk, lab assets, rollover history, governors briefings, guided peer critiques, QA, notices, E-Safety)."
+    },
+    "/schools/{schoolId}/pupilSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/PupilSubmission" },
+      "description": "Pupil work submissions and reflections routed to the teacher marking workbench."
+    },
+    "/schools/{schoolId}/behaviourRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/BehaviourRecord" },
+      "description": "Pastoral and behaviour records (L1–L4) with parent notification tracking."
+    },
+    "/schools/{schoolId}/lessonFeedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/LessonFeedback" },
+      "description": "Structured WWW / EBI lesson feedback with pupil DIRT green-pen response tracking."
+    },
+    "/schools/{schoolId}/labObservations/{obsId}": {
+      "schema": { "$ref": "#/entities/LabObservation" },
+      "description": "Walk-around computing lab observation chips per pupil and optional PC station."
+    },
+    "/schools/{schoolId}/bugJournalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/BugJournalEntry" },
+      "description": "Growth-mindset Bug Journal entries capturing missed quiz items for spaced retry."
+    },
+    "/schools/{schoolId}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamPaper" },
+      "description": "Saved practical and theoretical KS2 Computing exam papers."
+    },
+    "/schools/{schoolId}/actionPlans/{planId}": {
+      "schema": { "$ref": "#/entities/ActionPlan" },
+      "description": "Department action plans tracking develop, execute, and evaluate stages."
+    },
+    "/schools/{schoolId}/driveFiles/{fileId}": {
+      "schema": { "$ref": "#/entities/DriveFile" },
+      "description": "Ledger of exported reports, exams, certificates, and backups saved to Google Drive."
+    },
+    "/schools/{schoolId}/safeguardingAlerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SafeguardingAlert" },
+      "description": "DSL safeguarding and PII filter alerts for teacher review."
+    },
+    "/schools/{schoolId}/pupilGamification/{studentCode}": {
+      "schema": { "$ref": "#/entities/PupilGamification" },
+      "description": "Per-pupil progression and mastery profiles offloaded from the root workspace doc."
+    },
+    "/schools/{schoolId}/governanceAuditLogs/{eventId}": {
+      "schema": { "$ref": "#/entities/GovernanceAuditLog" },
+      "description": "Append-only governance audit log capturing grade overrides, duty lock changes, and PDPPL erasures."
     },
     "/serverPrivate/{docId}": {
       "schema": { "$ref": "#/entities/ServerPrivateDoc" },

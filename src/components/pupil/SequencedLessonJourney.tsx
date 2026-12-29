@@ -255,30 +255,30 @@ export function SequencedLessonJourney({
   return (
     <div ref={topAnchorRef} className="space-y-4 sm:space-y-5 scroll-mt-20">
       {/* Academic Lesson Header & Persistent Full-Width 3D Glowing Pathway */}
-      <section className="liquid-glass-pro overflow-hidden rounded-2xl border-2 border-[#2554D4]/20 shadow-sm">
+      <section className="liquid-glass-pro overflow-hidden rounded-2xl border-2 border-strand-systems/20 shadow-sm">
         <div className="relative z-10">
         {!isModern && <FourStrandBar className="w-full" heightClass="h-[5px]" />}
 
         <div className="p-3.5 sm:p-6 space-y-4">
           {/* Top Metadata Row */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
-              <span className="rounded-md bg-[#EEF3FF] border border-[#2554D4]/25 px-2 py-0.5 font-mono text-[#1E3A8A]">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+              <span className="rounded-md bg-strand-systems-tint border border-strand-systems/25 px-2 py-0.5 font-mono text-[#1E3A8A]">
                 {unit.yearGroup} · {weekLabel ?? `Lesson ${lesson.lessonNumber}`}
               </span>
               {!isModern && (
-                <span className="sm:hidden rounded-md bg-[#111827] px-2 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                <span className="sm:hidden rounded-md bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                   Step {currentStep} / 6
                 </span>
               )}
-              <span className="font-sans text-[#475467] truncate max-w-[260px]">{unit.title}</span>
+              <span className="font-sans text-ink-secondary truncate max-w-[260px]">{unit.title}</span>
               {!isModern && dateRangeLabel && (
-                <span className="hidden sm:inline font-mono text-[#475467]/75">
+                <span className="hidden sm:inline font-mono text-ink-secondary/75">
                   · {dateRangeLabel}
                 </span>
               )}
               {isHomeMode && (
-                <span className="inline-flex items-center gap-1 rounded-md bg-[#FFF8EB] border border-[#D98A16]/40 px-2 py-0.5 text-[#92400E]">
+                <span className="inline-flex items-center gap-1 rounded-md bg-strand-data-tint border border-strand-data/40 px-2 py-0.5 text-[#92400E]">
                   <Home className="h-3 w-3" />
                   {isModern ? 'Home Mode' : 'Home Mode · Self-Paced'}
                 </span>
@@ -292,20 +292,20 @@ export function SequencedLessonJourney({
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
                   lessonAudioPlaying
                     ? 'border-[#1E3A8A] bg-[#1E3A8A] text-white'
-                    : 'border-[#111827]/15 bg-[#F7F6F2] text-[#111827] hover:bg-[#EEF3FF]'
+                    : 'border-ink-primary/15 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
                 }`}
               >
                 {lessonAudioPlaying ? (
                   <VolumeX className="h-3.5 w-3.5" />
                 ) : (
-                  <Volume2 className="h-3.5 w-3.5 text-[#2554D4]" />
+                  <Volume2 className="h-3.5 w-3.5 text-strand-systems" />
                 )}
                 <span>{lessonAudioPlaying ? 'Stop' : 'Listen'}</span>
               </button>
               <button
                 type="button"
                 onClick={onToggleAudioRate}
-                className="inline-flex min-h-[36px] items-center rounded-lg border border-[#111827]/12 bg-white px-2 font-mono text-[11px] font-bold text-[#475467] hover:bg-[#F7F6F2]"
+                className="inline-flex min-h-[36px] items-center rounded-lg border border-ink-primary/12 bg-white px-2 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas"
                 title="Switch reading speed"
               >
                 {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
@@ -314,7 +314,7 @@ export function SequencedLessonJourney({
                 <button
                   type="button"
                   onClick={onOpenWeekSwitcher}
-                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#111827]/15 bg-white px-2.5 text-xs font-bold text-[#111827] hover:border-[#2554D4]"
+                  className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems"
                 >
                   <span>Change Week</span>
                 </button>
@@ -325,14 +325,14 @@ export function SequencedLessonJourney({
           {/* Academic Title & Live Progress Readout */}
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
             <div className="space-y-1 min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-black tracking-tight text-[#111827] leading-tight">
+              <h1 className="font-display text-xl sm:text-2xl font-black tracking-tight text-ink-primary leading-tight">
                 {lesson.title}
               </h1>
               {!isModern && (
-                <p className="font-sans text-xs sm:text-sm text-[#475467] leading-relaxed">
+                <p className="font-sans text-xs sm:text-sm text-ink-secondary leading-relaxed">
                   <span className="font-bold text-[#1E3A8A]">Current Stage: </span>
                   Step {activeStepMeta.index} of 6 — {activeStepMeta.title}
-                  <span className="hidden sm:inline text-[#475467]/75">
+                  <span className="hidden sm:inline text-ink-secondary/75">
                     {' '}({activeStepMeta.pedagogyTag})
                   </span>
                 </p>
@@ -343,7 +343,7 @@ export function SequencedLessonJourney({
                 <span className="font-mono text-xs font-extrabold text-[#1E3A8A] tabular-nums">
                   {progressPct}% complete
                 </span>
-                <div className="mt-1 h-2 w-full sm:w-40 overflow-hidden rounded-full bg-[#F7F6F2] border border-[#111827]/10">
+                <div className="mt-1 h-2 w-full sm:w-40 overflow-hidden rounded-full bg-canvas border border-ink-primary/10">
                   <div
                     className="h-full rounded-full transition-all duration-300"
                     style={{
@@ -362,7 +362,7 @@ export function SequencedLessonJourney({
           {/* FULL-WIDTH 3D GLOWING PATHWAY (100% visible inside window, zero horizontal scroll!) */}
           <nav
             aria-label="3D lesson learning pathway"
-            className="no-print border-t border-[#111827]/10 pt-3.5"
+            className="no-print border-t border-ink-primary/10 pt-3.5"
           >
             <div className="pathway-3d-stage w-full pt-5 pb-2.5">
               <div className="pathway-3d-deck relative w-full rounded-2xl px-1.5 sm:px-4 pt-5 pb-3.5">
@@ -397,7 +397,7 @@ export function SequencedLessonJourney({
                         onClick={() => goToStep(step.index)}
                         aria-current={isCurrent ? 'step' : undefined}
                         title={`Step ${step.index}: ${step.title}`}
-                        className={`group relative flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] ${
+                        className={`group relative flex flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
                           isLocked ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                         }`}
                       >
@@ -405,7 +405,7 @@ export function SequencedLessonJourney({
                         {isCurrent && (
                           <span
                             aria-hidden="true"
-                            className="pathway-here-float pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#111827] px-2 py-0.5 font-mono text-[8.5px] sm:text-[9.5px] font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
+                            className="pathway-here-float pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-ink-primary px-2 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-amber-300 shadow-[0_4px_12px_rgba(17,24,39,0.28)]"
                           >
                             Here
                           </span>
@@ -432,12 +432,12 @@ export function SequencedLessonJourney({
                           <span
                             className={`pathway-node-3d relative z-10 flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 font-mono text-xs sm:text-sm font-black transition-all duration-200 ${
                               isCurrent
-                                ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-[#3B6EF6] via-[#2554D4] to-[#1E3A8A] text-white'
+                                ? 'scale-110 -translate-y-1 border-white bg-gradient-to-b from-[#3B6EF6] via-strand-systems to-[#1E3A8A] text-white'
                                 : isDone
-                                  ? 'border-white bg-gradient-to-b from-[#16A37F] to-[#0F8B6D] text-white group-hover:-translate-y-0.5'
+                                  ? 'border-white bg-gradient-to-b from-[#16A37F] to-strand-programming text-white group-hover:-translate-y-0.5'
                                   : isLocked
                                     ? 'border-[#CBD5E1] bg-gradient-to-b from-[#F8FAFC] to-[#E2E8F0] text-[#64748B]'
-                                    : 'border-[#2554D4]/40 bg-gradient-to-b from-white to-[#EEF3FF] text-[#1E3A8A] group-hover:-translate-y-0.5 group-hover:border-[#2554D4]'
+                                    : 'border-strand-systems/40 bg-gradient-to-b from-white to-strand-systems-tint text-[#1E3A8A] group-hover:-translate-y-0.5 group-hover:border-strand-systems'
                             }`}
                           >
                             {/* Glossy 3D Ceramic Specular Highlight */}
@@ -457,30 +457,30 @@ export function SequencedLessonJourney({
 
                         {/* Crisp Short Label Guaranteed Zero Overflow on 375px & Desktop */}
                         <span
-                          className={`hidden sm:block w-full truncate font-display text-[11.5px] font-extrabold leading-tight ${
+                          className={`hidden sm:block w-full truncate font-display text-xs font-extrabold leading-tight ${
                             isCurrent
                               ? 'text-[#1E3A8A]'
                               : isDone
                                 ? 'text-[#065F46]'
-                                : 'text-[#475467]'
+                                : 'text-ink-secondary'
                           }`}
                         >
                           {isModern ? (EAL_STEP_LABELS[step.index] ?? step.shortLabel) : step.shortLabel}
                         </span>
                         <span
-                          className={`sm:hidden w-full truncate font-display text-[10px] font-extrabold leading-tight ${
+                          className={`sm:hidden w-full truncate font-display text-xs font-extrabold leading-tight ${
                             isCurrent
                               ? 'text-[#1E3A8A]'
                               : isDone
                                 ? 'text-[#065F46]'
-                                : 'text-[#475467]'
+                                : 'text-ink-secondary'
                           }`}
                         >
                           {isModern ? (EAL_STEP_LABELS[step.index] ?? step.mobileLabel) : step.mobileLabel}
                         </span>
 
                         {isTeacherLocked && !isCurrent && (
-                          <span className="hidden sm:inline font-mono text-[8.5px] font-bold uppercase text-[#92400E]">
+                          <span className="hidden sm:inline font-mono text-xs font-bold uppercase text-[#92400E]">
                             Paused
                           </span>
                         )}
@@ -508,11 +508,11 @@ export function SequencedLessonJourney({
           }}
         >
           <div className="space-y-0.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#475467]">
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
               {reasoningBridge.previous && (
                 <>
                   <span>{reasoningBridge.previous.shortLabel}</span>
-                  <span aria-hidden="true" className="text-[#2554D4]">→</span>
+                  <span aria-hidden="true" className="text-strand-systems">→</span>
                 </>
               )}
               <span style={{ color: activeStepMeta.accentHex }}>
@@ -520,16 +520,16 @@ export function SequencedLessonJourney({
               </span>
               {reasoningBridge.next && (
                 <>
-                  <span aria-hidden="true" className="text-[#0F8B6D]">→</span>
+                  <span aria-hidden="true" className="text-strand-programming">→</span>
                   <span>Next: {reasoningBridge.next.shortLabel}</span>
                 </>
               )}
             </div>
-            <p className="font-sans text-xs sm:text-sm font-semibold text-[#111827] leading-snug">
+            <p className="font-sans text-xs sm:text-sm font-semibold text-ink-primary leading-snug">
               {reasoningBridge.whyNow}
             </p>
           </div>
-          <span className="hidden md:inline-flex shrink-0 items-center rounded-lg bg-[#F7F6F2] border border-[#111827]/10 px-2.5 py-1 font-mono text-[10px] font-bold text-[#475467]">
+          <span className="hidden md:inline-flex shrink-0 items-center rounded-lg bg-canvas border border-ink-primary/10 px-2.5 py-1 font-mono text-xs font-bold text-ink-secondary">
             {activeStepMeta.pedagogyTag}
           </span>
         </div>
@@ -547,17 +547,17 @@ export function SequencedLessonJourney({
           <div className="space-y-4">
             <section className={isModern ? 'modern-bento-tile p-5 sm:p-6 space-y-4' : 'studio-card lesson-frame-cobalt p-5 sm:p-6 space-y-4'}>
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF3FF] text-[#1E3A8A] border border-[#2554D4]/25">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-strand-systems-tint text-[#1E3A8A] border border-strand-systems/25">
                   <Target className="h-5 w-5" />
                 </div>
                 <div className="space-y-1">
-                  <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                     {isModern ? 'Step 1 · Warm-Up Goal' : 'Step 1 of 6 · Learning Intent & Big Idea'}
                   </p>
-                  <h2 className="font-display text-lg sm:text-xl font-black text-[#111827]">
+                  <h2 className="font-display text-lg sm:text-xl font-black text-ink-primary">
                     {isModern ? 'Today’s Goal' : 'Today’s Learning Objective'}
                   </h2>
-                  <p className="font-sans text-sm sm:text-base text-[#475467] leading-relaxed">
+                  <p className="font-sans text-sm sm:text-base text-ink-secondary leading-relaxed">
                     {lesson.learningObjective}
                   </p>
                 </div>
@@ -571,26 +571,26 @@ export function SequencedLessonJourney({
                 >
                   <div className="space-y-3 pt-1">
                     {lesson.homePack?.bigIdea && (
-                      <div className="rounded-xl border border-[#2554D4]/15 bg-[#F7F6F2] p-3.5">
-                        <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A] mb-1">
+                      <div className="rounded-xl border border-strand-systems/15 bg-canvas p-3.5">
+                        <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A] mb-1">
                           Big Idea
                         </p>
-                        <p className="font-sans text-sm text-[#111827] leading-relaxed">
+                        <p className="font-sans text-sm text-ink-primary leading-relaxed">
                           {lesson.homePack.bigIdea}
                         </p>
                       </div>
                     )}
                     <div className="space-y-2">
-                      <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#475467]">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
                         I can:
                       </p>
                       <ol className="space-y-1.5">
                         {lesson.objectives.map((obj, idx) => (
                           <li
                             key={obj.id}
-                            className="flex items-start gap-2.5 rounded-xl border border-[#111827]/10 bg-[#F7F6F2]/70 px-3 py-2 font-sans text-sm font-medium text-[#111827]"
+                            className="flex items-start gap-2.5 rounded-xl border border-ink-primary/10 bg-canvas/70 px-3 py-2 font-sans text-sm font-medium text-ink-primary"
                           >
-                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] font-mono text-[10px] font-extrabold text-white">
+                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] font-mono text-xs font-extrabold text-white">
                               {idx + 1}
                             </span>
                             <span className="leading-relaxed">{obj.text}</span>
@@ -603,27 +603,27 @@ export function SequencedLessonJourney({
               ) : (
                 <>
                   {lesson.homePack?.bigIdea && (
-                    <div className="rounded-xl border border-[#2554D4]/15 bg-[#F7F6F2] p-4">
-                      <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#1E3A8A] mb-1">
+                    <div className="rounded-xl border border-strand-systems/15 bg-canvas p-4">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A] mb-1">
                         Big Idea
                       </p>
-                      <p className="font-sans text-sm text-[#111827] leading-relaxed">
+                      <p className="font-sans text-sm text-ink-primary leading-relaxed">
                         {lesson.homePack.bigIdea}
                       </p>
                     </div>
                   )}
 
                   <div className="space-y-2">
-                    <p className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#475467]">
+                    <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-ink-secondary">
                       By the end of this lesson, I can:
                     </p>
                     <ol className="space-y-2">
                       {lesson.objectives.map((obj, idx) => (
                         <li
                           key={obj.id}
-                          className="flex items-start gap-3 rounded-xl border border-[#111827]/10 bg-[#F7F6F2]/70 px-3.5 py-2.5 font-sans text-sm font-medium text-[#111827]"
+                          className="flex items-start gap-3 rounded-xl border border-ink-primary/10 bg-canvas/70 px-3.5 py-2.5 font-sans text-sm font-medium text-ink-primary"
                         >
-                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] font-mono text-[11px] font-extrabold text-white">
+                          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1E3A8A] font-mono text-xs font-extrabold text-white">
                             {idx + 1}
                           </span>
                           <span className="leading-relaxed">{obj.text}</span>
@@ -636,13 +636,13 @@ export function SequencedLessonJourney({
 
               {/* Optional 3-Min Pre-Unit Baseline Check (Lesson 1) */}
               {lesson.lessonNumber === 1 && baselineQuestions.length > 0 && (
-                <div className="rounded-xl border border-[#0F8B6D]/25 bg-[#F2FAF7]/80 p-3.5 space-y-2.5 no-print">
+                <div className="rounded-xl border border-strand-programming/25 bg-[#F2FAF7]/80 p-3.5 space-y-2.5 no-print">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
                         Start-of-Unit Check (Optional · 3 min)
                       </p>
-                      <p className="text-xs text-[#111827] font-semibold">
+                      <p className="text-xs text-ink-primary font-semibold">
                         {existingBaseline
                           ? `Completed! Starting score: ${existingBaseline.preCorrect}/${existingBaseline.preTotal} (${existingBaseline.preScorePct}%) — we’ll compare this at the end of the unit.`
                           : 'Quick check to see what you already know before we begin!'}
@@ -652,17 +652,17 @@ export function SequencedLessonJourney({
                       <button
                         type="button"
                         onClick={() => setBaselineOpen((v) => !v)}
-                        className="rounded-lg bg-[#0F8B6D] px-3 py-1.5 text-xs font-extrabold text-white hover:bg-[#0B6650]"
+                        className="rounded-lg bg-strand-programming px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
                       >
                         {baselineOpen ? 'Hide Check' : 'Start Check'}
                       </button>
                     )}
                   </div>
                   {!existingBaseline && baselineOpen && (
-                    <div className="space-y-3 pt-2 border-t border-[#0F8B6D]/20">
+                    <div className="space-y-3 pt-2 border-t border-strand-programming/20">
                       {baselineQuestions.map((q, qi) => (
                         <div key={q.id} className="space-y-1.5">
-                          <p className="text-xs font-bold text-[#111827]">
+                          <p className="text-xs font-bold text-ink-primary">
                             {qi + 1}. {q.prompt}
                           </p>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -677,8 +677,8 @@ export function SequencedLessonJourney({
                                   }
                                   className={`rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
                                     picked
-                                      ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                                      : 'border-slate-200 bg-white text-[#111827] hover:border-[#0F8B6D]'
+                                      ? 'border-strand-programming bg-strand-programming text-white'
+                                      : 'border-slate-200 bg-white text-ink-primary hover:border-strand-programming'
                                   }`}
                                 >
                                   {opt}
@@ -695,7 +695,7 @@ export function SequencedLessonJourney({
                             (q) => typeof baselineAnswers[q.id] !== 'number'
                           )}
                           onClick={handleSubmitBaseline}
-                          className="rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#2554D4] disabled:opacity-50"
+                          className="rounded-lg bg-[#1E3A8A] px-4 py-2 text-xs font-extrabold text-white hover:bg-strand-systems disabled:opacity-50"
                         >
                           Save My Starting Score
                         </button>
@@ -786,11 +786,11 @@ export function SequencedLessonJourney({
         {/* ======================== STEP 6: LESSON COMPLETE (ENCOURAGEMENT & THANKS) ======================== */}
         {currentStep === 6 && (
           <section className="overflow-hidden rounded-2xl lesson-frame-emerald bg-white shadow-sm">
-            <div className="bg-gradient-to-r from-[#1E3A8A] via-[#2554D4] to-[#0F8B6D] px-6 py-8 text-center text-white space-y-2">
+            <div className="bg-gradient-to-r from-[#1E3A8A] via-strand-systems to-strand-programming px-6 py-8 text-center text-white space-y-2">
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/25">
                 <CheckCircle2 className="h-9 w-9 text-emerald-200" />
               </div>
-              <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-blue-100">
+              <p className="font-mono text-xs font-bold uppercase tracking-widest text-blue-100">
                 All 6 of 6 Learning Steps Complete
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-black tracking-tight">
@@ -800,38 +800,38 @@ export function SequencedLessonJourney({
 
             <div className="p-6 sm:p-8 space-y-6">
               <div className="mx-auto max-w-2xl text-center space-y-3">
-                <p className="font-sans text-base text-[#475467] leading-relaxed">
+                <p className="font-sans text-base text-ink-secondary leading-relaxed">
                   {completionMessage.encouragement}
                 </p>
-                <p className="inline-flex items-center gap-2 rounded-xl border border-[#0F8B6D]/30 bg-[#ECFBF6] px-4 py-2.5 text-sm font-extrabold text-[#065F46]">
-                  <Sparkles className="h-4 w-4 text-[#0F8B6D] shrink-0" />
+                <p className="inline-flex items-center gap-2 rounded-xl border border-strand-programming/30 bg-strand-programming-tint px-4 py-2.5 text-sm font-extrabold text-[#065F46]">
+                  <Sparkles className="h-4 w-4 text-strand-programming shrink-0" />
                   <span>{completionMessage.thankYou}</span>
                 </p>
-                <p className="font-editorial text-sm italic text-[#475467] pt-1">
+                <p className="font-editorial text-sm italic text-ink-secondary pt-1">
                   {completionMessage.reflectionQuote}
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-                <div className="rounded-xl border border-[#0F8B6D]/25 bg-[#F7F6F2] p-4 text-center">
-                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#475467]">
+                <div className="rounded-xl border border-strand-programming/25 bg-canvas p-4 text-center">
+                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Pathway Completed
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-[#0F8B6D]">6 / 6</p>
+                  <p className="mt-1 font-display text-2xl font-black text-strand-programming">6 / 6</p>
                 </div>
-                <div className="rounded-xl border border-[#2554D4]/25 bg-[#F7F6F2] p-4 text-center">
-                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#475467]">
+                <div className="rounded-xl border border-strand-systems/25 bg-canvas p-4 text-center">
+                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Goals Self-Checked
                   </p>
                   <p className="mt-1 font-display text-2xl font-black text-[#1E3A8A]">
                     {ratedObjectivesCount} / {totalObjectivesCount}
                   </p>
                 </div>
-                <div className="rounded-xl border border-[#D98A16]/30 bg-[#F7F6F2] p-4 text-center">
-                  <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#475467]">
+                <div className="rounded-xl border border-strand-data/30 bg-canvas p-4 text-center">
+                  <p className="font-mono text-xs font-bold uppercase tracking-wider text-ink-secondary">
                     Quiz Best Score
                   </p>
-                  <p className="mt-1 font-display text-2xl font-black text-[#D98A16]">
+                  <p className="mt-1 font-display text-2xl font-black text-strand-data">
                     {typeof quizBestPct === 'number' ? `${quizBestPct}%` : '—'}
                   </p>
                 </div>
@@ -842,7 +842,7 @@ export function SequencedLessonJourney({
                   <button
                     type="button"
                     onClick={onOpenGames}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#0F8B6D] px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-[#0B6650]"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-strand-programming px-5 text-xs sm:text-sm font-extrabold text-white hover:bg-strand-programming-deep"
                   >
                     <Gamepad2 className="h-4 w-4" />
                     <span>Play Computing Game</span>
@@ -854,7 +854,7 @@ export function SequencedLessonJourney({
                     onClick={onOpenWords}
                     className="studio-btn-secondary min-h-[44px] px-4 text-xs sm:text-sm"
                   >
-                    <BookOpen className="h-4 w-4 text-[#2554D4]" />
+                    <BookOpen className="h-4 w-4 text-strand-systems" />
                     <span>Practise Key Words</span>
                   </button>
                 )}
@@ -864,14 +864,14 @@ export function SequencedLessonJourney({
                     onClick={onOpenGallery}
                     className="studio-btn-secondary min-h-[44px] px-4 text-xs sm:text-sm"
                   >
-                    <Award className="h-4 w-4 text-[#D98A16]" />
+                    <Award className="h-4 w-4 text-strand-data" />
                     <span>Achievement Gallery</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => goToStep(1)}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#111827]/20 bg-white px-4 text-xs sm:text-sm font-bold text-[#111827] hover:bg-[#F7F6F2]"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ink-primary/20 bg-white px-4 text-xs sm:text-sm font-bold text-ink-primary hover:bg-canvas"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   <span>Review Lesson</span>
@@ -905,7 +905,7 @@ function StepNavigationFooter({
   completeTone?: boolean;
 }) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-[#111827]/12 bg-white px-4 py-3.5 shadow-2xs no-print">
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-ink-primary/12 bg-white px-4 py-3.5 shadow-2xs no-print">
       <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
         {onBack && backLabel && (
           <button
@@ -918,11 +918,11 @@ function StepNavigationFooter({
           </button>
         )}
         <div className="hidden sm:block min-w-0">
-          <span className="block font-mono text-[10.5px] font-bold text-[#475467]">
+          <span className="block font-mono text-xs font-bold text-ink-secondary">
             {stepLabel}
           </span>
           {nextPreview && !isTeacherHeld && (
-            <span className="block font-sans text-[11px] font-medium text-[#475467] truncate">
+            <span className="block font-sans text-xs font-medium text-ink-secondary truncate">
               Up next: {nextPreview}
             </span>
           )}
@@ -930,8 +930,8 @@ function StepNavigationFooter({
       </div>
 
       {isTeacherHeld ? (
-        <div className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#D98A16]/50 bg-[#FFF8EB] px-4 text-xs font-extrabold text-[#92400E]">
-          <Lock className="h-4 w-4 text-[#D98A16] shrink-0" />
+        <div className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-strand-data/50 bg-strand-data-tint px-4 text-xs font-extrabold text-[#92400E]">
+          <Lock className="h-4 w-4 text-strand-data shrink-0" />
           <span>Waiting for your teacher to unlock the next step</span>
         </div>
       ) : (
@@ -940,8 +940,8 @@ function StepNavigationFooter({
           onClick={onNext}
           className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-extrabold text-white shadow-xs transition-colors shrink-0 ${
             completeTone
-              ? 'bg-[#0F8B6D] hover:bg-[#0B6650]'
-              : 'bg-[#1E3A8A] hover:bg-[#2554D4]'
+              ? 'bg-strand-programming hover:bg-strand-programming-deep'
+              : 'bg-[#1E3A8A] hover:bg-strand-systems'
           }`}
         >
           <span>{nextLabel}</span>

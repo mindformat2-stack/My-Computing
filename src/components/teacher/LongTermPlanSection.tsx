@@ -35,6 +35,7 @@ import {
   type ParsedPlanImportResult,
   resolveLongTermPlan,
 } from '../../utils/planningEngine';
+import { buildHouseStylePrintCss } from '../../utils/ipProtection';
 import { printHtmlDocument } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { toSafeResourceHref } from '../../utils/urlSafety';
@@ -164,7 +165,7 @@ export function LongTermPlanSection({
       <section className="studio-card lesson-frame-cobalt p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#1A3DA0]">
+            <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
               Long Term Plan (LTP) · Whole-Year KS2 Computing Curriculum Map
             </p>
             <h2 className="mt-0.5 font-display text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
@@ -240,7 +241,7 @@ export function LongTermPlanSection({
               savedBy={teacherProfile.displayName}
               fileName={`NIS_KS2_Long_Term_Plan_${ltp.config.academicYearLabel.replace(/[^A-Za-z0-9_-]+/g, '_')}.html`}
               getContent={() =>
-                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><title>KS2 Computing Long Term Plan</title></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildLongTermPlanPrintHtml(ltp, teacherProfile.displayName)}</body></html>`
+                `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#fff;color:#0f172a;"><head><meta charset="utf-8"><title>KS2 Computing Long Term Plan</title><style>${buildHouseStylePrintCss({ landscape: true })}</style></head><body style="background:#fff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;"><div class="print-container">${buildLongTermPlanPrintHtml(ltp, teacherProfile.displayName)}</div></body></html>`
               }
             />
             {ltp.isEdited && (
@@ -257,7 +258,7 @@ export function LongTermPlanSection({
         </div>
 
         {notice && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-[#ECFBF6] px-3.5 py-2 text-xs font-semibold text-[#0B6650]">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-strand-programming-tint px-3.5 py-2 text-xs font-semibold text-strand-programming-deep">
             <Check className="h-4 w-4 shrink-0" />
             <span>{notice}</span>
           </div>
@@ -281,7 +282,7 @@ export function LongTermPlanSection({
         {/* Curriculum Intent · Implementation · Impact Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#2554D4] bg-white p-3.5 space-y-1.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
               Curriculum Intent
             </div>
             {isEditingOverview ? (
@@ -310,7 +311,7 @@ export function LongTermPlanSection({
           </div>
 
           <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#0F8B6D] bg-white p-3.5 space-y-1.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
               Implementation (36 Teaching Weeks)
             </div>
             {isEditingOverview ? (
@@ -330,7 +331,7 @@ export function LongTermPlanSection({
           </div>
 
           <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#D98A16] bg-white p-3.5 space-y-1.5">
-            <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#9A5D0A]">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
               Impact &amp; Practical Assessment
             </div>
             {isEditingOverview ? (
@@ -380,8 +381,8 @@ export function LongTermPlanSection({
                 onClick={() => setFilterYear(yg)}
                 className={`rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors ${
                   filterYear === yg
-                    ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
-                    : 'border-slate-300 bg-white text-slate-700 hover:bg-[#EEF3FF]'
+                    ? 'border-strand-systems-deep bg-strand-systems text-white'
+                    : 'border-slate-300 bg-white text-slate-700 hover:bg-strand-systems-tint'
                 }`}
               >
                 {yg}
@@ -389,21 +390,21 @@ export function LongTermPlanSection({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-700">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-700">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#2554D4]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-systems" />
               Systems &amp; Networks
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#E04E32]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-media" />
               Creating Media
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#0F8B6D]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-programming" />
               Programming
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#D98A16]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-strand-data" />
               Data &amp; Information
             </span>
           </div>
@@ -412,10 +413,10 @@ export function LongTermPlanSection({
 
       {/* Inline Unit Cell Editor Drawer */}
       {editingUnitCell && unitDraft && (
-        <section className="studio-card border-2 border-[#2554D4] p-4 sm:p-5 space-y-3">
+        <section className="studio-card border-2 border-strand-systems p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#1A3DA0]">
+              <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
                 Editing Whole-Year Plan Cell · {editingUnitCell.unit.yearGroup} · {editingUnitCell.unit.term}
               </p>
               <h3 className="font-display text-base font-extrabold text-slate-900">
@@ -515,14 +516,14 @@ export function LongTermPlanSection({
           <div key={yg} className="studio-card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-7 items-center rounded-lg bg-[#2554D4] px-2.5 font-display text-xs font-extrabold text-white">
+                <span className="inline-flex h-7 items-center rounded-lg bg-strand-systems px-2.5 font-display text-xs font-extrabold text-white">
                   {yg}
                 </span>
                 <span className="text-xs font-bold text-slate-700">
                   6 Teach Computing Units · 36 Weekly Lessons
                 </span>
               </div>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="text-xs font-semibold text-slate-500">
                 Click Edit to customise cell · Jump to MTP or STP in one click
               </span>
             </div>
@@ -533,10 +534,10 @@ export function LongTermPlanSection({
                 return (
                   <div key={term} className="p-3.5 space-y-3 bg-white min-w-0">
                     <div className="border-b border-slate-100 pb-2">
-                      <div className="font-display text-sm font-extrabold text-[#1A3DA0]">
+                      <div className="font-display text-sm font-extrabold text-strand-systems-deep">
                         {term}
                       </div>
-                      <p className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                      <p className="text-xs text-slate-500 leading-snug mt-0.5">
                         {ltp.config.termFocusNotes[term]}
                       </p>
                     </div>
@@ -551,7 +552,7 @@ export function LongTermPlanSection({
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div
-                                className="text-[10px] font-extrabold uppercase tracking-wider"
+                                className="text-xs font-extrabold uppercase tracking-wider"
                                 style={{ color: cell.strandStyle.deepHex }}
                               >
                                 {cell.strandStyle.shortLabel} · {cell.weeksAllocated} Weeks
@@ -563,22 +564,22 @@ export function LongTermPlanSection({
                             <button
                               type="button"
                               onClick={() => openUnitEditor(cell)}
-                              className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-600 hover:border-[#2554D4] hover:text-[#1A3DA0] shrink-0"
+                              className="rounded-lg border border-slate-300 bg-white p-1.5 text-slate-600 hover:border-strand-systems hover:text-strand-systems-deep shrink-0"
                               title="Edit unit whole-year notes"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                             </button>
                           </div>
 
-                          <p className="text-[11px] text-slate-700 leading-relaxed line-clamp-3">
+                          <p className="text-xs text-slate-700 leading-relaxed line-clamp-3">
                             {cell.overview}
                           </p>
 
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-semibold text-slate-600">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-600">
                             <span>Tool: {cell.unit.softwareTool || 'Computing Lab'}</span>
                             <span>{cell.lessonsCount} lessons</span>
                             {cell.integratedResourcesCount > 0 && (
-                              <span className="font-bold text-[#0B6650]">
+                              <span className="font-bold text-strand-programming-deep">
                                 {cell.integratedResourcesCount} attached resource
                                 {cell.integratedResourcesCount === 1 ? '' : 's'}
                               </span>
@@ -590,7 +591,7 @@ export function LongTermPlanSection({
                               <button
                                 type="button"
                                 onClick={() => onOpenUnitMtp(yg, term, cell.unit.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-bold text-[#1A3DA0] hover:bg-[#DCE6FF]"
+                                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-[#DCE6FF]"
                               >
                                 <Layers className="h-3 w-3" />
                                 Open MTP
@@ -600,7 +601,7 @@ export function LongTermPlanSection({
                               <button
                                 type="button"
                                 onClick={() => onOpenUnitStp(yg, term, cell.unit.id)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#0F8B6D] hover:text-[#0B6650]"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-strand-programming hover:text-strand-programming-deep"
                               >
                                 Weekly STPs
                                 <ArrowRight className="h-3 w-3" />
@@ -623,7 +624,7 @@ export function LongTermPlanSection({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
           <div>
             <h3 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-[#0F8B6D]" />
+              <BookOpen className="h-4 w-4 text-strand-programming" />
               Uploaded Plans &amp; Whole-Year Integrated Resources ({ltp.allIntegratedResources.length})
             </h3>
             <p className="text-xs text-slate-600">
@@ -653,9 +654,9 @@ export function LongTermPlanSection({
                         href={safeHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-display text-sm font-extrabold text-[#1A3DA0] hover:underline inline-flex items-center gap-1.5 break-words"
+                        className="font-display text-sm font-extrabold text-strand-systems-deep hover:underline inline-flex items-center gap-1.5 break-words"
                       >
-                        <Icon className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                        <Icon className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
                         <span className="truncate">{item.title}</span>
                         <ExternalLink className="h-3 w-3 shrink-0" />
                       </a>
@@ -665,9 +666,9 @@ export function LongTermPlanSection({
                         <span className="truncate">{item.title}</span>
                       </span>
                     )}
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold">
                       {item.planLevel && (
-                        <span className="rounded bg-[#EEF3FF] px-1.5 py-0.5 text-[#1A3DA0] uppercase">
+                        <span className="rounded bg-strand-systems-tint px-1.5 py-0.5 text-strand-systems-deep uppercase">
                           {item.planLevel}
                         </span>
                       )}
@@ -680,13 +681,13 @@ export function LongTermPlanSection({
                           : `${item.yearGroup ?? 'All KS2'}${item.term && item.term !== 'All Terms' ? ` · ${item.term}` : ''}`}
                       </span>
                       {item.uploadedFileName && (
-                        <span className="inline-flex items-center gap-0.5 text-[#0B6650]">
+                        <span className="inline-flex items-center gap-0.5 text-strand-programming-deep">
                           <Paperclip className="h-2.5 w-2.5" />
                           {formatResourceBytes(item.uploadedSizeBytes)}
                         </span>
                       )}
                     </div>
-                    {item.note && <p className="text-[11px] text-slate-600">{item.note}</p>}
+                    {item.note && <p className="text-xs text-slate-600">{item.note}</p>}
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
@@ -716,7 +717,7 @@ export function LongTermPlanSection({
                       }}
                       className={`rounded-lg border p-1.5 ${
                         item.visibleToPupils
-                          ? 'border-emerald-300 bg-[#ECFBF6] text-[#0B6650]'
+                          ? 'border-emerald-300 bg-strand-programming-tint text-strand-programming-deep'
                           : 'border-slate-300 bg-slate-50 text-slate-600'
                       }`}
                       title={
@@ -743,7 +744,7 @@ export function LongTermPlanSection({
                         }
                         flashNotice(`Removed "${item.title}".`);
                       }}
-                      className="rounded-lg border border-red-200 bg-[#FFF1EE] p-1.5 text-[#B2361F] hover:bg-[#FFE1DA]"
+                      className="rounded-lg border border-red-200 bg-strand-media-tint p-1.5 text-strand-media-deep hover:bg-[#FFE1DA]"
                       title="Remove resource"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

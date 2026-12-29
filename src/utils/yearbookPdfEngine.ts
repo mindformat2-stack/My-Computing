@@ -7,6 +7,11 @@ import {
 } from './aflHelpers';
 import { computePupilAwardsProfile } from './awardsAndLabHelpers';
 import { escapePrintHtml, printHtmlDocument } from './printHelper';
+import {
+  buildOfficialGradingKeyHtml,
+  resolvePupilTermAchievement,
+  resolvePupilTermEffort,
+} from './schoolGradingSystem';
 import { buildParentFamilyCode } from './schoolIntelligenceEngine';
 import { SCHOOL_INFO } from '../components/shared/SchoolBrandMark';
 
@@ -28,10 +33,16 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
       termMarkOverrides: db.settings.schedule.termMarkOverrides,
     });
     const band = getAttainmentBandFromMark25(summary.mark);
+    const ach = resolvePupilTermAchievement({ db, studentCode: student.code, term });
+    const eff = resolvePupilTermEffort({ db, studentCode: student.code, term });
     return {
       term,
       mark: summary.mark,
       band,
+      achievementCode: ach.code,
+      achievementLabel: ach.shortLabel,
+      effortCode: eff.code,
+      effortLabel: eff.label,
       formatted: formatTermMark25(summary.mark),
     };
   });
@@ -92,8 +103,8 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
       (t) => `
       <div class="stat-box">
         <div class="stat-label">${escapePrintHtml(t.term)}</div>
-        <div class="stat-val">${escapePrintHtml(t.formatted)}</div>
-        <div class="stat-sub">${escapePrintHtml(t.band)}</div>
+        <div class="stat-val">${escapePrintHtml(t.achievementCode === 'Unassessed' ? t.formatted : `${t.achievementCode} · Eff ${t.effortCode}`)}</div>
+        <div class="stat-sub">${escapePrintHtml(t.achievementCode === 'Unassessed' ? t.band : `${t.achievementLabel} (${t.formatted})`)}</div>
       </div>`
     )
     .join('');
@@ -249,6 +260,9 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
   <div class="badges-wrap">
     ${awardsHtml}
   </div>
+
+  <h2>5. Official School Grading &amp; Effort Key</h2>
+  ${buildOfficialGradingKeyHtml()}
 </div>`;
 }
 

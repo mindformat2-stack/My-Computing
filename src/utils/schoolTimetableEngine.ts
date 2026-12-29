@@ -1,12 +1,78 @@
 import type {
+  AfterSchoolClubRoom,
+  AfterSchoolDutyLocation,
   SchoolBellSchedule,
   SchoolWeekday,
+  StaffAccount,
   TeacherTimetable,
   TimetablePeriod,
   TimetableSlot,
+  WeatherBreakMode,
 } from '../types/afl';
 
 export const SCHOOL_WEEKDAYS: SchoolWeekday[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'];
+
+export const OUTDOOR_ZONE_NUMBERS = [1, 2, 3, 4, 5, 6, 7] as const;
+
+export const DEFAULT_INDOOR_DUTY_AREAS: string[] = [
+  'Classroom',
+  'Year 3–4 Corridor',
+  'Year 5–6 Corridor',
+  'Main Hall',
+  'Computer Lab',
+  'Science Lab',
+  'Library',
+];
+
+export const WEATHER_BREAK_MODE_META: Record<
+  WeatherBreakMode,
+  {
+    label: string;
+    shortLabel: string;
+    description: string;
+    break1Outdoor: boolean;
+    break2Outdoor: boolean;
+  }
+> = {
+  'both-inside': {
+    label: 'Both Breaks Inside',
+    shortLabel: '2 Indoor Breaks',
+    description: 'Hot / Dusty Weather — Both Break 1 and Break 2 are supervised indoors.',
+    break1Outdoor: false,
+    break2Outdoor: false,
+  },
+  'first-outside-second-inside': {
+    label: '1st Outside · 2nd Inside',
+    shortLabel: '1st Out · 2nd In',
+    description: 'Warm Weather — Break 1 uses Outdoor Zones 1–7; Break 2 is supervised indoors.',
+    break1Outdoor: true,
+    break2Outdoor: false,
+  },
+  'both-outside': {
+    label: 'Both Breaks Outside',
+    shortLabel: '2 Outdoor Breaks',
+    description: 'Pleasant Weather — Both Break 1 and Break 2 use Outdoor Zones 1–7.',
+    break1Outdoor: true,
+    break2Outdoor: true,
+  },
+};
+
+export const AFTER_SCHOOL_DUTY_LOCATIONS: Array<{
+  id: AfterSchoolDutyLocation;
+  label: string;
+}> = [
+  { id: 'none', label: 'No Duty' },
+  { id: 'villa-1-gate', label: 'Villa 1 Gate' },
+  { id: 'villa-3-gate', label: 'Villa 3 Gate' },
+];
+
+export const AFTER_SCHOOL_CLUB_ROOMS: Array<{
+  id: AfterSchoolClubRoom;
+  label: string;
+}> = [
+  { id: 'computer-lab', label: 'Computer Lab' },
+  { id: 'science-lab', label: 'Science Lab' },
+];
 
 export const DEFAULT_NORMAL_PERIODS: TimetablePeriod[] = [
   { id: 'reg', label: 'Registration', kind: 'registration', startTime: '07:00', endTime: '07:15', order: 0 },
@@ -40,6 +106,14 @@ export function createDefaultBellSchedule(): SchoolBellSchedule {
     ramadanStartDate: '2027-02-08',
     ramadanEndDate: '2027-03-09',
     timezone: 'Asia/Qatar',
+    weatherBreakMode: 'both-outside',
+    todayWeatherOverride: null,
+    lockDutyAllocationByAdmin: false,
+    outdoorZoneLabels: {},
+    indoorDutyAreas: DEFAULT_INDOOR_DUTY_AREAS,
+    afterSchoolDutyWindow: { startTime: '13:30', endTime: '13:45' },
+    afterSchoolClubWindow: { startTime: '13:40', endTime: '14:20' },
+    pauseAfterSchoolInRamadan: true,
   };
 }
 
@@ -56,6 +130,12 @@ export function getEffectiveBellSchedule(saved?: SchoolBellSchedule): SchoolBell
       saved.ramadanPeriods && saved.ramadanPeriods.length > 0
         ? [...saved.ramadanPeriods].sort((a, b) => a.order - b.order)
         : DEFAULT_RAMADAN_PERIODS,
+    indoorDutyAreas:
+      saved.indoorDutyAreas && saved.indoorDutyAreas.length > 0
+        ? saved.indoorDutyAreas
+        : DEFAULT_INDOOR_DUTY_AREAS,
+    afterSchoolDutyWindow: saved.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' },
+    afterSchoolClubWindow: saved.afterSchoolClubWindow ?? { startTime: '13:40', endTime: '14:20' },
   };
 }
 
@@ -233,17 +313,225 @@ export function isSchoolInSessionNow(
 
 export interface LivePeriodStatus {
   mode: 'normal' | 'ramadan';
+  weatherMode: WeatherBreakMode;
   weekday: SchoolWeekday | 'Fri' | 'Sat';
   qatarTimeLabel: string;
   activePeriod: TimetablePeriod | null;
   activeSlot: TimetableSlot | null;
+  activeDutyLabel?: string | null;
   nextPeriod: TimetablePeriod | null;
   nextSlot: TimetableSlot | null;
   totalSec: number;
   elapsedSec: number;
   remainingSec: number;
   progressPct: number;
-  phase: 'starter' | 'main' | 'plenary' | 'final-5' | 'break' | 'outside-hours';
+  phase: 'starter' | 'main' | 'plenary' | 'final-5' | 'break' | 'duty' | 'club' | 'outside-hours';
+}
+
+export function getEffectiveWeatherBreakMode(
+  rawSchedule: SchoolBellSchedule | undefined,
+  nowDate: Date = new Date()
+): { mode: WeatherBreakMode; isTodayOverride: boolean } {
+  const schedule = getEffectiveBellSchedule(rawSchedule);
+  const { isoDate } = getQatarClockParts(nowDate);
+  if (schedule.todayWeatherOverride && schedule.todayWeatherOverride.dateIso === isoDate) {
+    return { mode: schedule.todayWeatherOverride.mode, isTodayOverride: true };
+  }
+  return { mode: schedule.weatherBreakMode ?? 'both-outside', isTodayOverride: false };
+}
+
+export function isBreakOutdoor(mode: WeatherBreakMode, breakNumber: 1 | 2): boolean {
+  const meta = WEATHER_BREAK_MODE_META[mode] ?? WEATHER_BREAK_MODE_META['both-outside'];
+  return breakNumber === 1 ? meta.break1Outdoor : meta.break2Outdoor;
+}
+
+export function getOutdoorZoneLabel(
+  rawSchedule: SchoolBellSchedule | undefined,
+  zoneNumber: number
+): string {
+  const custom = rawSchedule?.outdoorZoneLabels?.[zoneNumber]?.trim();
+  return custom ? `Zone ${zoneNumber} · ${custom}` : `Zone ${zoneNumber}`;
+}
+
+export function getAfterSchoolDutyLabel(location?: AfterSchoolDutyLocation): string {
+  if (location === 'villa-1-gate') return 'Villa 1 Gate';
+  if (location === 'villa-3-gate') return 'Villa 3 Gate';
+  return 'No Duty';
+}
+
+export function getAfterSchoolClubRoomLabel(room?: AfterSchoolClubRoom): string {
+  if (room === 'science-lab') return 'Science Lab';
+  return 'Computer Lab';
+}
+
+export function getBreakDutyDisplayForDay(
+  rawSchedule: SchoolBellSchedule | undefined,
+  timetable: TeacherTimetable | undefined,
+  day: SchoolWeekday,
+  breakNumber: 1 | 2,
+  nowDate: Date = new Date()
+): {
+  isOutdoor: boolean;
+  assigned: boolean;
+  label: string;
+  shortLabel: string;
+} {
+  const schedule = getEffectiveBellSchedule(rawSchedule);
+  const { mode } = getEffectiveWeatherBreakMode(schedule, nowDate);
+  const outdoor = isBreakOutdoor(mode, breakNumber);
+  const duty = timetable?.breakDuties?.[day];
+
+  if (outdoor) {
+    const zone = breakNumber === 1 ? duty?.break1Zone : duty?.break2Zone;
+    if (typeof zone === 'number' && zone >= 1 && zone <= 7) {
+      return {
+        isOutdoor: true,
+        assigned: true,
+        label: `${getOutdoorZoneLabel(schedule, zone)} (Outdoor)`,
+        shortLabel: `Zone ${zone}`,
+      };
+    }
+    return { isOutdoor: true, assigned: false, label: 'No Outdoor Duty', shortLabel: 'No Duty' };
+  }
+
+  const indoorArea = (breakNumber === 1 ? duty?.break1IndoorArea : duty?.break2IndoorArea)?.trim();
+  if (indoorArea && indoorArea.toLowerCase() !== 'no duty') {
+    return {
+      isOutdoor: false,
+      assigned: true,
+      label: `${indoorArea} (Indoor)`,
+      shortLabel: indoorArea,
+    };
+  }
+  return { isOutdoor: false, assigned: false, label: 'Indoor Break (No Duty)', shortLabel: 'Indoor' };
+}
+
+export interface MasterDutyDayCoverage {
+  day: SchoolWeekday;
+  break1ByZone: Record<number, StaffAccount[]>;
+  break2ByZone: Record<number, StaffAccount[]>;
+  break1Indoor: Array<{ staff: StaffAccount; area: string }>;
+  break2Indoor: Array<{ staff: StaffAccount; area: string }>;
+  villa1Gate: StaffAccount[];
+  villa3Gate: StaffAccount[];
+  clubs: Array<{ staff: StaffAccount; room: AfterSchoolClubRoom; clubName: string; window: string }>;
+  uncoveredBreak1Zones: number[];
+  uncoveredBreak2Zones: number[];
+  doubleBookedAlerts: string[];
+  clubRoomConflicts: string[];
+}
+
+export function buildMasterDutyCoverage(
+  rawSchedule: SchoolBellSchedule | undefined,
+  allTimetables: Record<string, TeacherTimetable> | undefined,
+  staffAccounts: readonly StaffAccount[],
+  nowDate: Date = new Date()
+): MasterDutyDayCoverage[] {
+  const schedule = getEffectiveBellSchedule(rawSchedule);
+  const { mode } = getEffectiveWeatherBreakMode(schedule, nowDate);
+  const ramadanActive = isRamadanTimetableActive(schedule, nowDate);
+  const b1Out = isBreakOutdoor(mode, 1);
+  const b2Out = !ramadanActive && isBreakOutdoor(mode, 2);
+  const activeStaff = staffAccounts.filter((s) => s.active);
+
+  return SCHOOL_WEEKDAYS.map((day) => {
+    const break1ByZone: Record<number, StaffAccount[]> = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
+    const break2ByZone: Record<number, StaffAccount[]> = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [], 7: [] };
+    const break1Indoor: Array<{ staff: StaffAccount; area: string }> = [];
+    const break2Indoor: Array<{ staff: StaffAccount; area: string }> = [];
+    const villa1Gate: StaffAccount[] = [];
+    const villa3Gate: StaffAccount[] = [];
+    const clubs: Array<{ staff: StaffAccount; room: AfterSchoolClubRoom; clubName: string; window: string }> = [];
+
+    for (const staff of activeStaff) {
+      const tt = allTimetables?.[staff.id];
+      const dayBreak = tt?.breakDuties?.[day];
+      if (dayBreak?.break1Zone && dayBreak.break1Zone >= 1 && dayBreak.break1Zone <= 7) {
+        break1ByZone[dayBreak.break1Zone].push(staff);
+      }
+      if (!ramadanActive && dayBreak?.break2Zone && dayBreak.break2Zone >= 1 && dayBreak.break2Zone <= 7) {
+        break2ByZone[dayBreak.break2Zone].push(staff);
+      }
+      if (dayBreak?.break1IndoorArea && dayBreak.break1IndoorArea.toLowerCase() !== 'no duty') {
+        break1Indoor.push({ staff, area: dayBreak.break1IndoorArea });
+      }
+      if (!ramadanActive && dayBreak?.break2IndoorArea && dayBreak.break2IndoorArea.toLowerCase() !== 'no duty') {
+        break2Indoor.push({ staff, area: dayBreak.break2IndoorArea });
+      }
+
+      const gate = tt?.afterSchoolDuties?.[day]?.location;
+      if (gate === 'villa-1-gate') villa1Gate.push(staff);
+      if (gate === 'villa-3-gate') villa3Gate.push(staff);
+
+      if (tt?.afterSchoolClub?.enabled && tt.afterSchoolClub.day === day) {
+        const start = tt.afterSchoolClub.startTime || schedule.afterSchoolClubWindow?.startTime || '13:40';
+        const end = tt.afterSchoolClub.endTime || schedule.afterSchoolClubWindow?.endTime || '14:20';
+        clubs.push({
+          staff,
+          room: tt.afterSchoolClub.room,
+          clubName: tt.afterSchoolClub.clubName?.trim() || 'After-School Club',
+          window: `${start}–${end}`,
+        });
+      }
+    }
+
+    const uncoveredBreak1Zones = b1Out
+      ? OUTDOOR_ZONE_NUMBERS.filter((z) => break1ByZone[z].length === 0)
+      : [];
+    const uncoveredBreak2Zones = b2Out
+      ? OUTDOOR_ZONE_NUMBERS.filter((z) => break2ByZone[z].length === 0)
+      : [];
+
+    const doubleBookedAlerts: string[] = [];
+    if (b1Out) {
+      for (const z of OUTDOOR_ZONE_NUMBERS) {
+        if (break1ByZone[z].length > 1) {
+          doubleBookedAlerts.push(
+            `${day} ${ramadanActive ? 'Ramadan Break' : 'Break 1'} Zone ${z}: ${break1ByZone[z].map((s) => s.displayName).join(' & ')}`
+          );
+        }
+      }
+    }
+    if (b2Out) {
+      for (const z of OUTDOOR_ZONE_NUMBERS) {
+        if (break2ByZone[z].length > 1) {
+          doubleBookedAlerts.push(
+            `${day} Break 2 Zone ${z}: ${break2ByZone[z].map((s) => s.displayName).join(' & ')}`
+          );
+        }
+      }
+    }
+
+    const clubsByRoom = new Map<string, string[]>();
+    for (const c of clubs) {
+      const key = c.room;
+      const list = clubsByRoom.get(key) ?? [];
+      list.push(`${c.staff.displayName} (${c.clubName})`);
+      clubsByRoom.set(key, list);
+    }
+    const clubRoomConflicts: string[] = [];
+    for (const [room, entries] of clubsByRoom.entries()) {
+      if (entries.length > 1) {
+        const roomLabel = room === 'computer-lab' ? 'Computer Lab' : room === 'science-lab' ? 'Science Lab' : room;
+        clubRoomConflicts.push(`${day} ${roomLabel}: ${entries.join(' & ')}`);
+      }
+    }
+
+    return {
+      day,
+      break1ByZone,
+      break2ByZone,
+      break1Indoor,
+      break2Indoor,
+      villa1Gate,
+      villa3Gate,
+      clubs,
+      uncoveredBreak1Zones,
+      uncoveredBreak2Zones,
+      doubleBookedAlerts,
+      clubRoomConflicts,
+    };
+  });
 }
 
 export function getLivePeriodStatus(
@@ -254,13 +542,14 @@ export function getLivePeriodStatus(
 ): LivePeriodStatus {
   const schedule = getEffectiveBellSchedule(rawSchedule);
   const { mode, periods } = getActivePeriods(schedule, nowDate);
+  const { mode: weatherMode } = getEffectiveWeatherBreakMode(schedule, nowDate);
   const clock = getQatarClockParts(nowDate);
   const slots = timetable?.slots ?? [];
   const isSchoolDay = SCHOOL_WEEKDAYS.includes(clock.weekday as SchoolWeekday);
+  const todayWeekday = isSchoolDay ? (clock.weekday as SchoolWeekday) : null;
 
   const findSlot = (periodId: string): TimetableSlot | null => {
     if (!isSchoolDay) return null;
-    // Match by exact periodId or by lesson ordinal fallback (so Normal p1 maps cleanly to Ramadan r_p1!)
     const exact = slots.find((s) => s.day === clock.weekday && s.periodId === periodId);
     if (exact) return exact;
     const targetPeriod = periods.find((p) => p.id === periodId);
@@ -272,6 +561,15 @@ export function getLivePeriodStatus(
     const mappedNormalId = normalLessons[lessonIdx]?.id;
     if (!mappedNormalId) return null;
     return slots.find((s) => s.day === clock.weekday && s.periodId === mappedNormalId) ?? null;
+  };
+
+  const resolveBreakDutyLabel = (period: TimetablePeriod): string | null => {
+    if (!todayWeekday || period.kind !== 'break') return null;
+    const breakPeriods = periods.filter((p) => p.kind === 'break');
+    const breakIdx = breakPeriods.findIndex((p) => p.id === period.id);
+    const breakNumber: 1 | 2 = breakIdx === 1 ? 2 : 1;
+    const info = getBreakDutyDisplayForDay(schedule, timetable, todayWeekday, breakNumber, nowDate);
+    return info.assigned ? `${period.label} · ${info.label}` : `${period.label} · ${info.shortLabel}`;
   };
 
   if (overridePeriodId) {
@@ -286,10 +584,12 @@ export function getLivePeriodStatus(
       const progressPct = totalSec > 0 ? Math.min(100, Math.round((elapsedSec / totalSec) * 100)) : 0;
       return {
         mode,
+        weatherMode,
         weekday: clock.weekday,
         qatarTimeLabel: clock.hhmm,
         activePeriod: manualPeriod,
         activeSlot: findSlot(manualPeriod.id),
+        activeDutyLabel: resolveBreakDutyLabel(manualPeriod),
         nextPeriod: null,
         nextSlot: null,
         totalSec,
@@ -329,15 +629,97 @@ export function getLivePeriodStatus(
     }
   }
 
+  // Check After-School Duty (13:30–13:45) and Weekly After-School Club (13:40–14:20) when not paused in Ramadan
+  const afterSchoolAllowed = !(mode === 'ramadan' && schedule.pauseAfterSchoolInRamadan !== false);
+  if (todayWeekday && afterSchoolAllowed) {
+    const dutyLoc = timetable?.afterSchoolDuties?.[todayWeekday]?.location;
+    const dutyWin = schedule.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' };
+    const dutyStart = parseTimeToSeconds(dutyWin.startTime);
+    const dutyEnd = parseTimeToSeconds(dutyWin.endTime);
+
+    const club = timetable?.afterSchoolClub;
+    const hasClubToday = Boolean(club?.enabled && club.day === todayWeekday);
+    const clubStartStr = club?.startTime || schedule.afterSchoolClubWindow?.startTime || '13:40';
+    const clubEndStr = club?.endTime || schedule.afterSchoolClubWindow?.endTime || '14:20';
+    const clubStart = parseTimeToSeconds(clubStartStr);
+    const clubEnd = parseTimeToSeconds(clubEndStr);
+
+    if (hasClubToday && clock.secondsOfDay >= clubStart && clock.secondsOfDay < clubEnd) {
+      const totalSec = Math.max(60, clubEnd - clubStart);
+      const elapsedSec = Math.max(0, clock.secondsOfDay - clubStart);
+      const remainingSec = Math.max(0, clubEnd - clock.secondsOfDay);
+      const clubLabel = `${club?.clubName?.trim() || 'After-School Club'} · ${getAfterSchoolClubRoomLabel(club?.room)}`;
+      return {
+        mode,
+        weatherMode,
+        weekday: clock.weekday,
+        qatarTimeLabel: clock.hhmm,
+        activePeriod: {
+          id: 'after_school_club',
+          label: 'After-School Club',
+          kind: 'break',
+          startTime: clubStartStr,
+          endTime: clubEndStr,
+          order: 99,
+        },
+        activeSlot: null,
+        activeDutyLabel: clubLabel,
+        nextPeriod: null,
+        nextSlot: null,
+        totalSec,
+        elapsedSec,
+        remainingSec,
+        progressPct: Math.min(100, Math.round((elapsedSec / totalSec) * 100)),
+        phase: 'club',
+      };
+    }
+
+    if (
+      dutyLoc &&
+      dutyLoc !== 'none' &&
+      clock.secondsOfDay >= dutyStart &&
+      clock.secondsOfDay < dutyEnd
+    ) {
+      const totalSec = Math.max(60, dutyEnd - dutyStart);
+      const elapsedSec = Math.max(0, clock.secondsOfDay - dutyStart);
+      const remainingSec = Math.max(0, dutyEnd - clock.secondsOfDay);
+      return {
+        mode,
+        weatherMode,
+        weekday: clock.weekday,
+        qatarTimeLabel: clock.hhmm,
+        activePeriod: {
+          id: 'after_school_duty',
+          label: 'After-School Duty',
+          kind: 'break',
+          startTime: dutyWin.startTime,
+          endTime: dutyWin.endTime,
+          order: 98,
+        },
+        activeSlot: null,
+        activeDutyLabel: `After-School Duty · ${getAfterSchoolDutyLabel(dutyLoc)}`,
+        nextPeriod: null,
+        nextSlot: null,
+        totalSec,
+        elapsedSec,
+        remainingSec,
+        progressPct: Math.min(100, Math.round((elapsedSec / totalSec) * 100)),
+        phase: 'duty',
+      };
+    }
+  }
+
   if (!activePeriod) {
     const nextStart = nextPeriod ? parseTimeToSeconds(nextPeriod.startTime) : 0;
     const waitSec = nextPeriod ? Math.max(0, nextStart - clock.secondsOfDay) : 0;
     return {
       mode,
+      weatherMode,
       weekday: clock.weekday,
       qatarTimeLabel: clock.hhmm,
       activePeriod: null,
       activeSlot: null,
+      activeDutyLabel: null,
       nextPeriod,
       nextSlot: nextPeriod ? findSlot(nextPeriod.id) : null,
       totalSec: waitSec,
@@ -354,10 +736,13 @@ export function getLivePeriodStatus(
   const elapsedSec = Math.max(0, clock.secondsOfDay - startSec);
   const remainingSec = Math.max(0, endSec - clock.secondsOfDay);
   const progressPct = Math.min(100, Math.round((elapsedSec / totalSec) * 100));
+  const dutyLabel = resolveBreakDutyLabel(activePeriod);
 
   const phase: LivePeriodStatus['phase'] =
     activePeriod.kind !== 'lesson'
-      ? 'break'
+      ? dutyLabel && !dutyLabel.includes('No Duty') && !dutyLabel.endsWith('Indoor')
+        ? 'duty'
+        : 'break'
       : remainingSec <= 300
         ? 'final-5'
         : progressPct < 15
@@ -368,10 +753,12 @@ export function getLivePeriodStatus(
 
   return {
     mode,
+    weatherMode,
     weekday: clock.weekday,
     qatarTimeLabel: clock.hhmm,
     activePeriod,
     activeSlot: findSlot(activePeriod.id),
+    activeDutyLabel: dutyLabel,
     nextPeriod,
     nextSlot: nextPeriod ? findSlot(nextPeriod.id) : null,
     totalSec,

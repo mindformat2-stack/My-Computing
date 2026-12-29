@@ -151,7 +151,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
                     setPillarFilter(pl.id);
                     setPickedIndex(null);
                   }}
-                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-extrabold transition ${
+                  className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition ${
                     pillarFilter === pl.id
                       ? 'bg-indigo-600 text-white'
                       : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
@@ -182,7 +182,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-extrabold text-slate-900 truncate">{p.title}</p>
-                      <p className="text-[11px] text-slate-500 capitalize">
+                      <p className="text-xs text-slate-500 capitalize">
                         {p.pillar} · {p.tier}
                       </p>
                     </div>
@@ -282,7 +282,7 @@ export function Ks2BebrasAndUnpluggedHub({ student }: Ks2BebrasAndUnpluggedHubPr
               key={card.id}
               className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5"
             >
-              <div className="flex items-center justify-between gap-2 text-[11px] font-extrabold">
+              <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
                 <span className="uppercase tracking-wider text-indigo-700">{card.pillar}</span>
                 <span className="text-slate-500">
                   {card.yearGroup} · {card.duration}

@@ -262,11 +262,11 @@ export function InteractiveVisualAidsDeck({
   };
 
   return (
-    <div className="rounded-2xl border-2 border-[#2554D4]/25 bg-white p-4 space-y-3.5">
+    <div className="rounded-2xl border-2 border-strand-systems/25 bg-white p-4 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Eye className="h-4 w-4 text-[#2554D4]" />
-          <span className="font-display text-sm font-extrabold text-[#111827]">
+          <Eye className="h-4 w-4 text-strand-systems" />
+          <span className="font-display text-sm font-extrabold text-ink-primary">
             Interactive Visual Aid &amp; Hardware Diagram
           </span>
         </div>
@@ -276,10 +276,10 @@ export function InteractiveVisualAidsDeck({
               key={item.id}
               type="button"
               onClick={() => handleSelectAid(item.id)}
-              className={`rounded-lg border px-2 py-1 text-[11px] font-bold transition-colors ${
+              className={`rounded-lg border px-2 py-1 text-xs font-bold transition-colors ${
                 selectedAidId === item.id
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                  : 'border-slate-200 bg-[#F7F6F2] text-slate-700 hover:bg-blue-50'
+                  ? 'border-strand-systems bg-strand-systems text-white'
+                  : 'border-slate-200 bg-canvas text-slate-700 hover:bg-blue-50'
               }`}
             >
               {item.shortLabel}
@@ -290,7 +290,7 @@ export function InteractiveVisualAidsDeck({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         {/* Interactive Hotspot SVG Diagram */}
-        <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-[#F7F6F2] p-2.5">
+        <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-canvas p-2.5">
           <svg viewBox="0 0 320 160" className={`w-full ${compact ? 'h-36' : 'h-44'} rounded-lg bg-white border border-slate-100`}>
             {/* Background diagram cues per aid */}
             {aid.id === 'computer-anatomy' && (
@@ -377,15 +377,15 @@ export function InteractiveVisualAidsDeck({
 
         {/* Active Hotspot Detail Card */}
         <div className="lg:col-span-5 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-extrabold text-[#2554D4]">
+          <div className="inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems">
             <Sparkles className="h-3 w-3" />
             {aid.strandTag}
           </div>
-          <h4 className="font-display text-sm sm:text-base font-extrabold text-[#111827]">
+          <h4 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
             {aid.title}
           </h4>
           <div
-            className="rounded-xl border-2 p-3 space-y-1 bg-[#F7F6F2]"
+            className="rounded-xl border-2 p-3 space-y-1 bg-canvas"
             style={{ borderColor: activeHotspot.color }}
           >
             <div className="text-xs font-extrabold" style={{ color: activeHotspot.color }}>
@@ -399,9 +399,9 @@ export function InteractiveVisualAidsDeck({
                 key={`pill-${spot.id}`}
                 type="button"
                 onClick={() => setActiveHotspotId(spot.id)}
-                className={`rounded-lg border px-2 py-1 text-[10px] font-bold ${
+                className={`rounded-lg border px-2 py-1 text-xs font-bold ${
                   spot.id === activeHotspot.id
-                    ? 'border-[#111827] bg-[#111827] text-white'
+                    ? 'border-ink-primary bg-ink-primary text-white'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
               >

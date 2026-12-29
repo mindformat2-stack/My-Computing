@@ -16,35 +16,35 @@ const SPINE_STYLES: Record<
   }
 > = {
   cobalt: {
-    spineOpen: 'bg-gradient-to-b from-[#2554D4] via-[#60A5FA] to-[#2554D4] shadow-[0_0_12px_rgba(37,84,212,0.5)]',
-    spineClosed: 'bg-[#2554D4]/30',
-    orbOpen: 'border-[#2554D4]/50 bg-[#2554D4] text-white shadow-[0_0_14px_rgba(37,84,212,0.35)]',
+    spineOpen: 'bg-gradient-to-b from-strand-systems via-[#60A5FA] to-strand-systems shadow-[0_0_12px_rgba(37,84,212,0.5)]',
+    spineClosed: 'bg-strand-systems/30',
+    orbOpen: 'border-strand-systems/50 bg-strand-systems text-white shadow-[0_0_14px_rgba(37,84,212,0.35)]',
     orbBarOpen: 'bg-white',
-    borderOpen: 'border-[#2554D4]/40',
+    borderOpen: 'border-strand-systems/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(37,84,212,0.12)]',
   },
   emerald: {
-    spineOpen: 'bg-gradient-to-b from-[#0F8B6D] via-[#34D399] to-[#0F8B6D] shadow-[0_0_12px_rgba(15,139,109,0.5)]',
-    spineClosed: 'bg-[#0F8B6D]/30',
-    orbOpen: 'border-[#0F8B6D]/50 bg-[#0F8B6D] text-white shadow-[0_0_14px_rgba(15,139,109,0.35)]',
+    spineOpen: 'bg-gradient-to-b from-strand-programming via-[#34D399] to-strand-programming shadow-[0_0_12px_rgba(15,139,109,0.5)]',
+    spineClosed: 'bg-strand-programming/30',
+    orbOpen: 'border-strand-programming/50 bg-strand-programming text-white shadow-[0_0_14px_rgba(15,139,109,0.35)]',
     orbBarOpen: 'bg-white',
-    borderOpen: 'border-[#0F8B6D]/40',
+    borderOpen: 'border-strand-programming/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(15,139,109,0.12)]',
   },
   marigold: {
-    spineOpen: 'bg-gradient-to-b from-[#D98A16] via-[#FBBF24] to-[#D98A16] shadow-[0_0_12px_rgba(217,138,22,0.5)]',
-    spineClosed: 'bg-[#D98A16]/30',
-    orbOpen: 'border-[#D98A16]/50 bg-[#D98A16] text-white shadow-[0_0_14px_rgba(217,138,22,0.35)]',
+    spineOpen: 'bg-gradient-to-b from-strand-data via-[#FBBF24] to-strand-data shadow-[0_0_12px_rgba(217,138,22,0.5)]',
+    spineClosed: 'bg-strand-data/30',
+    orbOpen: 'border-strand-data/50 bg-strand-data text-white shadow-[0_0_14px_rgba(217,138,22,0.35)]',
     orbBarOpen: 'bg-white',
-    borderOpen: 'border-[#D98A16]/40',
+    borderOpen: 'border-strand-data/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(217,138,22,0.12)]',
   },
   vermilion: {
-    spineOpen: 'bg-gradient-to-b from-[#E04E32] via-[#F07A62] to-[#E04E32] shadow-[0_0_12px_rgba(224,78,50,0.5)]',
-    spineClosed: 'bg-[#E04E32]/30',
-    orbOpen: 'border-[#E04E32]/50 bg-[#E04E32] text-white shadow-[0_0_14px_rgba(224,78,50,0.35)]',
+    spineOpen: 'bg-gradient-to-b from-strand-media via-[#F07A62] to-strand-media shadow-[0_0_12px_rgba(224,78,50,0.5)]',
+    spineClosed: 'bg-strand-media/30',
+    orbOpen: 'border-strand-media/50 bg-strand-media text-white shadow-[0_0_14px_rgba(224,78,50,0.35)]',
     orbBarOpen: 'bg-white',
-    borderOpen: 'border-[#E04E32]/40',
+    borderOpen: 'border-strand-media/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(224,78,50,0.12)]',
   },
 };
@@ -209,11 +209,11 @@ export function PrismExpandable({
           <div className="flex min-w-0 items-center gap-2.5">
             {icon && <span className="shrink-0">{icon}</span>}
             <div className="min-w-0">
-              <div className="font-display text-sm font-extrabold text-[#111827] leading-snug break-words">
+              <div className="font-display text-sm font-extrabold text-ink-primary leading-snug break-words">
                 {title}
               </div>
               {subtitle && (
-                <div className="text-[11px] font-medium text-[#475467] leading-snug break-words">
+                <div className="text-xs font-medium text-ink-secondary leading-snug break-words">
                   {subtitle}
                 </div>
               )}

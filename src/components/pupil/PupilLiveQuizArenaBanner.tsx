@@ -11,10 +11,10 @@ interface PupilLiveQuizArenaBannerProps {
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const BTN_STYLES = [
-  'border-[#2554D4] bg-[#EEF3FF] text-[#1E3A8A] hover:bg-blue-100',
-  'border-[#0F8B6D] bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
-  'border-[#D98A16] bg-amber-50 text-amber-950 hover:bg-amber-100',
-  'border-[#E04E32] bg-rose-50 text-rose-950 hover:bg-rose-100',
+  'border-strand-systems bg-strand-systems-tint text-[#1E3A8A] hover:bg-blue-100',
+  'border-strand-programming bg-emerald-50 text-emerald-950 hover:bg-emerald-100',
+  'border-strand-data bg-amber-50 text-amber-950 hover:bg-amber-100',
+  'border-strand-media bg-rose-50 text-rose-950 hover:bg-rose-100',
 ];
 
 export function PupilLiveQuizArenaBanner({
@@ -68,19 +68,19 @@ export function PupilLiveQuizArenaBanner({
   return (
     <section
       aria-live="polite"
-      className="mb-4 rounded-2xl border-2 border-[#2554D4] bg-white p-4 sm:p-5 shadow-md no-print space-y-3"
+      className="mb-4 rounded-2xl border-2 border-strand-systems bg-white p-4 sm:p-5 shadow-md no-print space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#2554D4] text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-strand-systems text-white">
             <Zap className="h-4 w-4" />
           </span>
           <div>
-            <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#E04E32] flex items-center gap-1">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-media flex items-center gap-1">
               <Radio className="h-3 w-3" />
               Live Class Quiz Arena · Q{arena.questionIndex + 1}/{arena.totalQuestions}
             </p>
-            <h2 className="font-display text-sm sm:text-base font-black text-[#111827]">
+            <h2 className="font-display text-sm sm:text-base font-black text-ink-primary">
               {arena.title}
             </h2>
           </div>
@@ -93,14 +93,14 @@ export function PupilLiveQuizArenaBanner({
       </div>
 
       {arena.phase === 'lobby' && (
-        <div className="rounded-xl border border-blue-200 bg-[#EEF3FF] p-4 text-center text-sm font-bold text-[#1E3A8A]">
+        <div className="rounded-xl border border-blue-200 bg-strand-systems-tint p-4 text-center text-sm font-bold text-[#1E3A8A]">
           Get ready! Eyes on the board — {arena.hostName} is about to launch Question 1.
         </div>
       )}
 
       {(arena.phase === 'question' || arena.phase === 'reveal') && arena.currentQuestion && (
         <div className="space-y-3">
-          <p className="font-display text-base font-extrabold text-[#111827]">
+          <p className="font-display text-base font-extrabold text-ink-primary">
             {arena.currentQuestion.prompt}
           </p>
 
@@ -124,7 +124,7 @@ export function PupilLiveQuizArenaBanner({
                       : isWrongChoice
                         ? 'border-rose-500 bg-rose-100 text-rose-950'
                         : isChosen
-                          ? 'border-[#1E3A8A] bg-[#2554D4] text-white'
+                          ? 'border-[#1E3A8A] bg-strand-systems text-white'
                           : BTN_STYLES[idx % BTN_STYLES.length]
                   } disabled:opacity-90`}
                 >

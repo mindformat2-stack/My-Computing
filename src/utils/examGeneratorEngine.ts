@@ -16,6 +16,7 @@ import { applySchoolTemplateToHtml } from './examTemplateEngine';
 import {
   buildHouseStyleFooterHtml,
   buildHouseStyleHeaderHtml,
+  buildHouseStylePrintCss,
   HOUSE_STYLE_TOKENS,
 } from './ipProtection';
 import { escapePrintHtml } from './printHelper';
@@ -764,7 +765,8 @@ export function wrapAsWordDoc(title: string, innerHtml: string): string {
 <head>
 <meta charset="utf-8" />
 <title>${escapePrintHtml(title)}</title>
+<style>${buildHouseStylePrintCss()}</style>
 </head>
-<body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;">${wrappedHeader}${innerHtml}${wrappedFooter}</body>
+<body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;"><div class="print-container">${wrappedHeader}${innerHtml}${wrappedFooter}</div></body>
 </html>`;
 }

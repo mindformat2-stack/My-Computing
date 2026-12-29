@@ -232,7 +232,7 @@ export function ProjectorLessonResourcesPanel({
       {/* Top Delivery Header & Print Plan Action */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#2554D4]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-strand-systems">
             <Layers className="h-4 w-4 shrink-0" />
             <span>
               Step-by-Step Teaching Delivery · {activeUnit.yearGroup} · {activeUnit.term} ·{' '}
@@ -299,13 +299,13 @@ export function ProjectorLessonResourcesPanel({
               onClick={() => goToStep(step.id)}
               className={`flex flex-col items-start rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
                 isCurrent
-                  ? 'border-[#1A3DA0] bg-[#1A3DA0] text-white shadow-xs'
+                  ? 'border-strand-systems-deep bg-strand-systems-deep text-white shadow-xs'
                   : isCompleted
                     ? 'border-emerald-300 bg-emerald-50/70 text-emerald-950 hover:border-emerald-500'
-                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-[#EEF3FF]/50'
+                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-blue-400 hover:bg-strand-systems-tint/50'
               }`}
             >
-              <div className="flex w-full items-center justify-between gap-2 text-[11px] font-mono font-bold">
+              <div className="flex w-full items-center justify-between gap-2 text-xs font-mono font-bold">
                 <span>STEP 0{step.number}</span>
                 <span className={isCurrent ? 'text-blue-200' : 'text-slate-500'}>
                   {step.duration}
@@ -324,8 +324,8 @@ export function ProjectorLessonResourcesPanel({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-4">
             {/* WALT & Success Criteria */}
-            <div className="rounded-2xl border-2 border-[#2554D4] bg-blue-50/40 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <div className="rounded-2xl border-2 border-strand-systems bg-blue-50/40 p-5 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                 <Target className="h-4 w-4" />
                 Learning Objective (WALT) &amp; Success Criteria (WILF)
               </div>
@@ -338,7 +338,7 @@ export function ProjectorLessonResourcesPanel({
                     key={obj.id}
                     className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900"
                   >
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#2554D4] font-mono text-[11px] font-extrabold text-white">
+                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-strand-systems font-mono text-xs font-extrabold text-white">
                       {idx + 1}
                     </span>
                     <span>{obj.text}</span>
@@ -371,15 +371,15 @@ export function ProjectorLessonResourcesPanel({
 
           {/* Current Lesson Key Words Only */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl border-2 border-[#1A3DA0] bg-[#EEF3FF]/40 p-5 space-y-3">
+            <div className="rounded-2xl border-2 border-strand-systems-deep bg-strand-systems-tint/40 p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-[#1A3DA0]" />
+                  <BookOpen className="h-4 w-4 text-strand-systems-deep" />
                   <h4 className="font-display text-base font-extrabold text-slate-950">
                     Lesson {activeLesson.lessonNumber} Key Words
                   </h4>
                 </div>
-                <span className="font-mono text-xs font-bold text-[#1A3DA0] tabular-nums">
+                <span className="font-mono text-xs font-bold text-strand-systems-deep tabular-nums">
                   {lessonKeyWords.length} terms
                 </span>
               </div>
@@ -389,7 +389,7 @@ export function ProjectorLessonResourcesPanel({
                     key={item.term}
                     className="rounded-xl border border-blue-200 bg-white px-4 py-3"
                   >
-                    <div className="font-display text-lg font-extrabold text-[#1A3DA0]">
+                    <div className="font-display text-lg font-extrabold text-strand-systems-deep">
                       {item.term}
                     </div>
                     <p className="mt-0.5 text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
@@ -413,7 +413,7 @@ export function ProjectorLessonResourcesPanel({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <span className="inline-flex items-center gap-1.5 font-semibold text-slate-800">
-              <Presentation className="h-4 w-4 text-[#2554D4]" />
+              <Presentation className="h-4 w-4 text-strand-systems" />
               Whole-class teaching slides for Lesson {activeLesson.lessonNumber}: {activeLesson.title}
             </span>
             <span>Use Fullscreen inside the deck for distraction-free board display.</span>
@@ -429,8 +429,8 @@ export function ProjectorLessonResourcesPanel({
         <div className="space-y-5">
           {/* Teacher Live Demo Script & Misconception Watch */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-7 rounded-2xl border border-blue-200 bg-[#EEF3FF]/40 p-5 space-y-2.5">
-              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+            <div className="lg:col-span-7 rounded-2xl border border-blue-200 bg-strand-systems-tint/40 p-5 space-y-2.5">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
                 <Compass className="h-4 w-4" />
                 Live Teacher Demonstration (I Do)
               </div>
@@ -461,7 +461,7 @@ export function ProjectorLessonResourcesPanel({
                       key={idx}
                       className="rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-xs space-y-1"
                     >
-                      <p className="font-bold text-[#B2361F]">Watch for: {m.misconception}</p>
+                      <p className="font-bold text-strand-media-deep">Watch for: {m.misconception}</p>
                       <p className="text-slate-700">
                         <strong className="text-emerald-800">Quick Fix:</strong> {m.quickFix}
                       </p>
@@ -487,7 +487,7 @@ export function ProjectorLessonResourcesPanel({
           {scratchGuide?.isScratchLesson && scratchGuide.visuals.length > 0 && (
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                <Wrench className="h-4 w-4 text-[#0F8B6D]" />
+                <Wrench className="h-4 w-4 text-strand-programming" />
                 Scratch Blocks Needed For This Lesson ({scratchGuide.visuals.length})
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -510,7 +510,7 @@ export function ProjectorLessonResourcesPanel({
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                  <Wrench className="h-4 w-4 text-[#2554D4]" />
+                  <Wrench className="h-4 w-4 text-strand-systems" />
                   {toolGuide.name} — Key Workspace Controls
                 </div>
                 {isSafeHttpUrl(toolGuide.primaryUrl) && (
@@ -518,7 +518,7 @@ export function ProjectorLessonResourcesPanel({
                     href={toolGuide.primaryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#2554D4] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1D4ED8]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1D4ED8]"
                   >
                     Open {toolGuide.name}
                     <ExternalLink className="h-3.5 w-3.5" />
@@ -636,17 +636,17 @@ export function ProjectorLessonResourcesPanel({
                               <div className="font-display text-sm font-extrabold text-slate-900">
                                 {card.title}
                               </div>
-                              <p className="text-[11px] font-semibold text-[#1A3DA0]">
+                              <p className="text-xs font-semibold text-strand-systems-deep">
                                 {card.targetAudience}
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => handlePushAidToClass(card)}
-                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
                                 sent
                                   ? 'bg-emerald-600 text-white'
-                                  : 'bg-[#2554D4] text-white hover:bg-[#1A3DA0]'
+                                  : 'bg-strand-systems text-white hover:bg-strand-systems-deep'
                               }`}
                             >
                               {sent ? (
@@ -678,8 +678,8 @@ export function ProjectorLessonResourcesPanel({
 
               {/* Quick Rescue Troubleshooting */}
               {(activeLesson.homePack?.quickRescue ?? []).length > 0 && (
-                <div className="rounded-2xl border border-red-200 bg-[#FFF1EE]/50 p-4 space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#B2361F]">
+                <div className="rounded-2xl border border-red-200 bg-strand-media-tint/50 p-4 space-y-2">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-strand-media-deep">
                     Quick Rescue — If Pupils Get Stuck
                   </div>
                   {activeLesson.homePack!.quickRescue.map((item, idx) => (
@@ -700,9 +700,9 @@ export function ProjectorLessonResourcesPanel({
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-4">
             {/* Plenary Discussion Prompt */}
-            <div className="rounded-2xl border-2 border-[#1A3DA0] bg-[#EEF3FF]/50 p-5 space-y-3">
+            <div className="rounded-2xl border-2 border-strand-systems-deep bg-strand-systems-tint/50 p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#1A3DA0]">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
                   <Sparkles className="h-4 w-4 text-amber-600" />
                   Whole-Class Plenary Discussion
                 </div>
@@ -787,7 +787,7 @@ export function ProjectorLessonResourcesPanel({
           <div className="lg:col-span-5 space-y-4">
             <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-800">
-                <FileText className="h-4 w-4 text-[#2554D4]" />
+                <FileText className="h-4 w-4 text-strand-systems" />
                 Lesson Resource Links &amp; Verification
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs space-y-1">
@@ -810,7 +810,7 @@ export function ProjectorLessonResourcesPanel({
                       href={activeLesson.homePack.tryAtHome.toolUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 font-bold text-[#2554D4] hover:underline pt-0.5"
+                      className="inline-flex items-center gap-1 font-bold text-strand-systems hover:underline pt-0.5"
                     >
                       Launch {activeLesson.homePack.tryAtHome.toolName}
                       <ExternalLink className="h-3 w-3" />
@@ -821,7 +821,7 @@ export function ProjectorLessonResourcesPanel({
 
               {integratedResources.length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#0B6650]">
+                  <div className="text-xs font-bold uppercase tracking-wider text-strand-programming-deep">
                     Uploaded Lesson &amp; Unit Resources ({integratedResources.length})
                   </div>
                   {integratedResources.map((res) => {
@@ -833,17 +833,17 @@ export function ProjectorLessonResourcesPanel({
                         href={safeHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-[#ECFBF6]/60 px-3.5 py-2.5 text-xs font-bold text-slate-900 hover:border-[#0F8B6D] hover:text-[#0B6650] transition-colors"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-strand-programming-tint/60 px-3.5 py-2.5 text-xs font-bold text-slate-900 hover:border-strand-programming hover:text-strand-programming-deep transition-colors"
                       >
                         <div className="min-w-0">
                           <div className="truncate">{res.title}</div>
-                          <div className="text-[10px] font-semibold text-slate-600">
+                          <div className="text-xs font-semibold text-slate-600">
                             {res.planLevel ? `${res.planLevel.toUpperCase()} · ` : ''}
                             {res.category}
                             {res.uploadedFileName ? ` · ${res.uploadedFileName}` : ''}
                           </div>
                         </div>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#0F8B6D]" />
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
                       </a>
                     );
                   })}
@@ -852,7 +852,7 @@ export function ProjectorLessonResourcesPanel({
 
               {(activeLesson.homePack?.externalResources ?? []).length > 0 && (
                 <div className="space-y-2">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Attached Teacher Links
                   </div>
                   {activeLesson.homePack!.externalResources!.map((res) => {
@@ -864,7 +864,7 @@ export function ProjectorLessonResourcesPanel({
                         href={safeHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900 hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-900 hover:border-strand-systems hover:text-strand-systems transition-colors"
                       >
                         <span className="truncate">{res.title}</span>
                         <ExternalLink className="h-3.5 w-3.5 shrink-0" />

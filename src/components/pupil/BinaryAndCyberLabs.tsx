@@ -157,14 +157,14 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
           <HouseStyleIcon id="microbit-matrix" className="h-11 w-11 mt-0.5 hidden sm:block" />
           <div>
             <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2554D4] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white">
               <Binary className="h-3 w-3" />
               Binary &amp; Logic Gate Lab · KS2 Computer Science
             </span>
-            <h3 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+            <h3 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
               Build Logic Circuits &amp; Paint with 0s and 1s
             </h3>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Every picture, sound, and game inside a computer runs on tiny switches called bits (0 = OFF, 1 = ON).
             </p>
           </div>
@@ -191,7 +191,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
         <div className="studio-card p-5 space-y-4 bg-white">
           <div className="flex items-center justify-between gap-2">
             <h4 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-[#2554D4]" />
+              <Cpu className="h-4 w-4 text-strand-systems" />
               1. Interactive Logic Gate Tester
             </h4>
             <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1">
@@ -201,7 +201,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
                   type="button"
                   onClick={() => setGate(g)}
                   className={`rounded-lg px-2.5 py-1 font-mono text-xs font-black transition-colors ${
-                    gate === g ? 'bg-[#2554D4] text-white' : 'text-slate-700 hover:bg-slate-200'
+                    gate === g ? 'bg-strand-systems text-white' : 'text-slate-700 hover:bg-slate-200'
                   }`}
                 >
                   {g}
@@ -246,7 +246,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
               <div className="flex flex-col items-center">
                 <div className="rounded-2xl border-2 border-blue-400 bg-blue-600/25 px-5 py-3 text-center">
                   <div className="font-mono text-lg font-black text-blue-200">{gate}</div>
-                  <div className="text-[10px] font-bold text-blue-300">GATE</div>
+                  <div className="text-xs font-bold text-blue-300">GATE</div>
                 </div>
               </div>
 
@@ -261,12 +261,12 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
                 >
                   {output}
                 </div>
-                <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-300">
                   {output === 1 ? 'LED ON' : 'LED OFF'}
                 </span>
               </div>
             </div>
-            <p className="mt-3 text-[11px] text-slate-300">
+            <p className="mt-3 text-xs text-slate-300">
               {gate === 'AND'
                 ? 'AND rule: Output is 1 ONLY when BOTH Input A and Input B are 1.'
                 : gate === 'OR'
@@ -278,7 +278,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
           {/* Live Highlighted Truth Table */}
           <div className="rounded-xl border border-slate-200 overflow-hidden">
             <table className="w-full text-center font-mono text-xs">
-              <thead className="bg-slate-100 text-[10px] font-black uppercase text-slate-600">
+              <thead className="bg-slate-100 text-xs font-black uppercase text-slate-600">
                 <tr>
                   <th className="py-1.5">Input A</th>
                   {gate !== 'NOT' && <th className="py-1.5">Input B</th>}
@@ -319,7 +319,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
         <div className="studio-card p-5 space-y-4 bg-white">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h4 className="font-display text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[#0F8B6D]" />
+              <Sparkles className="h-4 w-4 text-strand-programming" />
               2. 8×8 Binary Pixel-Art Decoder
             </h4>
             <div className="flex flex-wrap items-center gap-1">
@@ -330,7 +330,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
                   onClick={() =>
                     setGrid(PIXEL_PRESETS[presetName].map((row) => [...row]))
                   }
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
                 >
                   {presetName}
                 </button>
@@ -338,7 +338,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
               <button
                 type="button"
                 onClick={() => setGrid(Array.from({ length: 8 }, () => Array(8).fill(0)))}
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-600 hover:bg-slate-50"
                 title="Clear all pixels to 0"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -359,7 +359,7 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
                         type="button"
                         onClick={() => togglePixel(r, c)}
                         aria-label={`Row ${r + 1} Column ${c + 1} bit ${cell}`}
-                        className={`aspect-square rounded-md border font-mono text-[11px] font-black transition-all ${
+                        className={`aspect-square rounded-md border font-mono text-xs font-black transition-all ${
                           cell === 1
                             ? 'border-emerald-600 bg-emerald-500 text-white shadow-xs'
                             : 'border-slate-300 bg-slate-100 text-slate-400 hover:bg-slate-200'
@@ -369,15 +369,15 @@ export function BinaryAndLogicGateLab({ student }: { student: Student }) {
                       </button>
                     ))}
                   </div>
-                  <div className="w-24 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[10px] font-bold text-slate-700 text-right">
+                  <div className="w-24 shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-xs font-bold text-slate-700 text-right">
                     <div>{binaryStr}</div>
-                    <div className="text-[9px] text-slate-500">Dec: {decimalVal}</div>
+                    <div className="text-xs text-slate-500">Dec: {decimalVal}</div>
                   </div>
                 </div>
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-600">
+          <p className="text-xs text-slate-600">
             Click any square to toggle between <strong className="font-mono">0</strong> (off) and{' '}
             <strong className="font-mono">1</strong> (lit). Each 8-bit row forms 1 computer <strong>byte</strong> (0–255)!
           </p>
@@ -446,21 +446,21 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
           <HouseStyleIcon id="cyber-smart" className="h-11 w-11 mt-0.5 hidden sm:block" />
           <div>
             <FourStrandBar className="w-24 mb-1.5" heightClass="h-[2.5px]" />
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F8B6D] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-programming px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-white">
               <ShieldCheck className="h-3 w-3" />
               Cyber-Safety Escape Room · NIS Digital Citizenship
             </span>
-            <h3 className="mt-1 font-display text-xl font-extrabold text-[#111827]">
+            <h3 className="mt-1 font-display text-xl font-extrabold text-ink-primary">
               Unlock All 4 Digital Safety Vaults ({unlockedCount}/4 Open)
             </h3>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Solve all 4 online-safety challenges to earn your official <strong>Online Safety Ambassador</strong> badge!
             </p>
           </div>
         </div>
         {badgeClaimed ? (
-          <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#D98A16] bg-[#FFF8EB] px-3.5 py-2 text-xs font-extrabold text-[#9A5D0A]">
-            <Award className="h-4 w-4 text-[#D98A16]" />
+          <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-strand-data bg-strand-data-tint px-3.5 py-2 text-xs font-extrabold text-strand-data-deep">
+            <Award className="h-4 w-4 text-strand-data" />
             Online Safety Ambassador Earned!
           </span>
         ) : allSolved ? (
@@ -473,7 +473,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
             Claim Ambassador Badge!
           </button>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F7F6F2] px-3 py-1.5 font-mono text-xs font-extrabold text-slate-700">
+          <span className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-canvas px-3 py-1.5 font-mono text-xs font-extrabold text-slate-700">
             <Lock className="h-3.5 w-3.5 text-slate-500" />
             {4 - unlockedCount} lock{4 - unlockedCount === 1 ? '' : 's'} remaining
           </span>
@@ -484,16 +484,16 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
         {/* LOCK 1: Phishing Detective */}
         <div
           className={`studio-card p-5 space-y-3 ${
-            lock1Solved ? 'border-[#0F8B6D] bg-[#ECFBF6]/50' : 'bg-white'
+            lock1Solved ? 'border-strand-programming bg-strand-programming-tint/50' : 'bg-white'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-[#B2361F]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-strand-media-deep">
               <ShieldAlert className="h-4 w-4" />
               Lock 1 · Spot the Phishing Trap
             </span>
             {lock1Solved ? (
-              <LockOpen className="h-4 w-4 text-[#0F8B6D]" />
+              <LockOpen className="h-4 w-4 text-strand-programming" />
             ) : (
               <Lock className="h-4 w-4 text-slate-400" />
             )}
@@ -530,14 +530,14 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
                     setLock1Feedback('Look closer — real teachers never ask for passwords or promise urgent free coins!');
                   }
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-[#2554D4] hover:bg-[#EEF3FF]/50"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs font-medium text-slate-800 hover:border-strand-systems hover:bg-strand-systems-tint/50"
               >
                 {item.text}
               </button>
             ))}
           </div>
           {lock1Feedback && (
-            <p className={`text-xs font-bold ${lock1Solved ? 'text-[#0B6650]' : 'text-[#9A5D0A]'}`}>
+            <p className={`text-xs font-bold ${lock1Solved ? 'text-strand-programming-deep' : 'text-strand-data-deep'}`}>
               {lock1Feedback}
             </p>
           )}
@@ -546,11 +546,11 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
         {/* LOCK 2: Passphrase Forge */}
         <div
           className={`studio-card p-5 space-y-3 ${
-            lock2Solved ? 'border-[#0F8B6D] bg-[#ECFBF6]/50' : 'bg-white'
+            lock2Solved ? 'border-strand-programming bg-strand-programming-tint/50' : 'bg-white'
           }`}
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-[#1A3DA0]">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-strand-systems-deep">
               <KeyRound className="h-4 w-4" />
               Lock 2 · Forge a Super-Strong Practice Passphrase
             </span>
@@ -580,7 +580,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
             placeholder="Try: Desert!Falcon88"
             className="studio-input w-full py-2 px-3 font-mono text-xs"
           />
-          <div className="grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+          <div className="grid grid-cols-2 gap-1.5 text-xs font-bold">
             <span className={passChecks.len ? 'text-emerald-700' : 'text-slate-500'}>
               {passChecks.len ? '✓' : '○'} 10+ characters
             </span>

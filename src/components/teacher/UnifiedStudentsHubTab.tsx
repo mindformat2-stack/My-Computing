@@ -90,6 +90,7 @@ function mapSubTabToGroup(tab: StudentsHubSubTab): StudentsMainGroup {
 interface UnifiedStudentsHubTabProps {
   actorName: string;
   isAdmin: boolean;
+  assignedClasses?: string[];
   initialSubTab?: StudentsHubSubTab;
   onOpenStudentProfile: (studentCode: string, focusLessonId?: string) => void;
   onOpenPupilCodesModal: () => void;
@@ -112,6 +113,7 @@ const MAIN_GROUPS: Array<{
 export function UnifiedStudentsHubTab({
   actorName,
   isAdmin,
+  assignedClasses = [],
   initialSubTab = 'roster',
   onOpenStudentProfile,
   onOpenPupilCodesModal,
@@ -136,16 +138,24 @@ export function UnifiedStudentsHubTab({
     [db.students]
   );
 
+  const isScopedTeacher = !isAdmin && assignedClasses.length > 0;
+  const assignedSet = useMemo(() => new Set(assignedClasses), [assignedClasses]);
+
   const activeStudents = useMemo(
     () =>
       db.students
-        .filter((s) => s.active && (showDemoAccounts || !hasRealStudents || !SAMPLE_STUDENT_CODES.has(s.code)))
+        .filter(
+          (s) =>
+            s.active &&
+            (showDemoAccounts || !hasRealStudents || !SAMPLE_STUDENT_CODES.has(s.code)) &&
+            (!isScopedTeacher || assignedSet.has(s.className))
+        )
         .sort(
           (a, b) =>
             a.className.localeCompare(b.className, undefined, { numeric: true }) ||
             a.displayName.localeCompare(b.displayName)
         ),
-    [db.students, showDemoAccounts, hasRealStudents]
+    [db.students, showDemoAccounts, hasRealStudents, isScopedTeacher, assignedSet]
   );
 
   const handleReloadRoster = async () => {
@@ -200,14 +210,14 @@ export function UnifiedStudentsHubTab({
       <section className="house-card-blue bg-white p-4 sm:p-5 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#2554D4] text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-strand-systems text-white">
               <Users className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="font-display text-lg font-black text-[#111827] leading-tight">
+              <h2 className="font-display text-lg font-black text-ink-primary leading-tight">
                 Students
               </h2>
-              <p className="text-xs text-[#475467]">
+              <p className="text-xs text-ink-secondary">
                 {activeStudents.length} students · {classList.length} classes · {totalBehaviourLogs} notes · {totalHomeLogs} home logs
               </p>
             </div>
@@ -288,7 +298,7 @@ export function UnifiedStudentsHubTab({
                   onClick={() => setSubTab(group.defaultSub)}
                   className={`inline-flex min-h-[42px] sm:min-h-[40px] items-center justify-center sm:justify-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
                     active
-                      ? 'border-[#2554D4] bg-[#2554D4] text-white shadow-xs'
+                      ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
                       : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -425,7 +435,11 @@ export function UnifiedStudentsHubTab({
         }
       >
         {subTab === 'roster' && (
-          <AnalyticsRosterTab onOpenStudentProfile={onOpenStudentProfile} />
+          <AnalyticsRosterTab
+            onOpenStudentProfile={onOpenStudentProfile}
+            assignedClasses={assignedClasses}
+            isAdmin={isAdmin}
+          />
         )}
 
         {subTab === 'manage' && (
@@ -436,10 +450,10 @@ export function UnifiedStudentsHubTab({
           <section className="studio-card p-4 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+                <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
                   Student Login Codes &amp; Printable QR Cards
                 </h3>
-                <p className="text-xs text-[#475467]">
+                <p className="text-xs text-ink-secondary">
                   Print class login cards with QR quick-sign-in codes, open any student profile, or preview their portal.
                 </p>
               </div>
@@ -461,14 +475,14 @@ export function UnifiedStudentsHubTab({
                   value={codeSearch}
                   onChange={(e) => setCodeSearch(e.target.value)}
                   placeholder="Search name or code..."
-                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-[#2554D4] focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-strand-systems focus:outline-none"
                 />
               </label>
               <PrismSelect
                 value={classFilter}
                 onChange={(e) => setClassFilter(e.target.value)}
                 aria-label="Filter students by class"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:border-strand-systems focus:outline-none"
               >
                 <option value="ALL">All Classes ({activeStudents.length})</option>
                 {classList.map((cls) => (
@@ -531,7 +545,7 @@ export function UnifiedStudentsHubTab({
             {/* Desktop Table */}
             <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[520px] text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                <thead className="bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
                   <tr>
                     <th className="px-3 py-2.5">Student</th>
                     <th className="px-3 py-2.5">Class</th>
@@ -558,7 +572,7 @@ export function UnifiedStudentsHubTab({
                           <button
                             type="button"
                             onClick={() => onOpenStudentProfile(student.code)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
                           >
                             <UserCheck className="h-3 w-3" />
                             <span>Profile</span>
@@ -567,7 +581,7 @@ export function UnifiedStudentsHubTab({
                             <button
                               type="button"
                               onClick={() => onPreviewPupil(student)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
                             >
                               <Award className="h-3 w-3" />
                               <span>Preview</span>

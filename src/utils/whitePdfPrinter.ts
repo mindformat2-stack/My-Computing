@@ -722,7 +722,7 @@ class WhitePaperPdfWriter {
 
     const headerRow = rowsData[0]?.isHeader ? rowsData[0] : null;
 
-    const drawSingleRow = (row: { isHeader: boolean; cells: string[] }) => {
+    const drawSingleRow = (row: { isHeader: boolean; cells: string[] }, rowIdx: number) => {
       const fontSize = row.isHeader ? 8.3 : 8.2;
       this.doc.setFont('helvetica', row.isHeader ? 'bold' : 'normal');
       this.doc.setFontSize(fontSize);
@@ -735,7 +735,7 @@ class WhitePaperPdfWriter {
             fontSizePt: fontSize,
             lineHeightMm: 4.3,
             bold: row.isHeader,
-            colorCss: row.isHeader ? '#1e1b4b' : '#0f172a',
+            colorCss: row.isHeader ? '#ffffff' : '#0f172a',
             align: 'auto',
           });
           if (rendered) {
@@ -753,7 +753,7 @@ class WhitePaperPdfWriter {
       if (this.y + rowH > usableBottom && this.y > this.marginTop + 4) {
         this.addPage();
         if (headerRow && !row.isHeader) {
-          drawSingleRow(headerRow);
+          drawSingleRow(headerRow, 0);
         }
         this.doc.setFont('helvetica', row.isHeader ? 'bold' : 'normal');
         this.doc.setFontSize(fontSize);
@@ -762,11 +762,15 @@ class WhitePaperPdfWriter {
       for (let i = 0; i < maxCols; i++) {
         const x = this.marginX + i * colW;
         if (row.isHeader) {
-          this.doc.setFillColor(238, 242, 255);
+          this.doc.setFillColor(30, 58, 138);
+          this.doc.setDrawColor(30, 58, 138);
+        } else if (rowIdx % 2 === 1) {
+          this.doc.setFillColor(248, 250, 252);
+          this.doc.setDrawColor(203, 213, 225);
         } else {
           this.doc.setFillColor(255, 255, 255);
+          this.doc.setDrawColor(203, 213, 225);
         }
-        this.doc.setDrawColor(203, 213, 225);
         this.doc.setLineWidth(0.25);
         this.doc.rect(x, this.y, colW, rowH, 'FD');
 
@@ -782,16 +786,20 @@ class WhitePaperPdfWriter {
             spec.rendered.heightMm
           );
         } else if (spec.lines.length > 0) {
-          this.doc.setTextColor(row.isHeader ? 30 : 15, row.isHeader ? 27 : 23, row.isHeader ? 75 : 42);
+          if (row.isHeader) {
+            this.doc.setTextColor(255, 255, 255);
+          } else {
+            this.doc.setTextColor(15, 23, 42);
+          }
           this.doc.text(spec.lines, x + padX, this.y + padY + 2.9);
         }
       }
       this.y += rowH;
     };
 
-    for (const row of rowsData) {
-      drawSingleRow(row);
-    }
+    rowsData.forEach((row, rowIdx) => {
+      drawSingleRow(row, rowIdx);
+    });
     this.y += 3;
   }
 

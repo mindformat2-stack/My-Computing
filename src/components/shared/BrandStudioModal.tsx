@@ -102,31 +102,31 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#111827]/55 p-3 sm:p-5 backdrop-blur-xs no-print"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/55 p-3 sm:p-5 backdrop-blur-xs no-print"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-label="MyComputing Master Brand Studio Reference"
     >
       <div
-        className="flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[#111827]/15 bg-[#F7F6F2] text-[#111827] shadow-2xl"
+        className="flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-ink-primary/15 bg-canvas text-ink-primary shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="shrink-0 border-b border-[#111827]/12 bg-white px-5 py-4">
+        <div className="shrink-0 border-b border-ink-primary/12 bg-white px-5 py-4">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <LogicPrismLogo variant="emblem" size="md" />
               <div className="min-w-0">
                 <div className="flex items-baseline gap-2 flex-wrap">
-                  <h2 className="font-display text-lg font-extrabold tracking-tight text-[#111827]">
+                  <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-primary">
                     {SCHOOL_INFO.platformName} Master Brand Studio
                   </h2>
-                  <span className="font-mono text-[11px] font-medium text-[#475467]">
+                  <span className="font-mono text-xs font-medium text-ink-secondary">
                     {SCHOOL_INFO.tagline}
                   </span>
                 </div>
-                <p className="text-xs font-medium text-[#475467] whitespace-nowrap">
+                <p className="text-xs font-medium text-ink-secondary whitespace-nowrap">
                   {SCHOOL_INFO.schoolName}
                 </p>
               </div>
@@ -154,7 +154,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
           </div>
 
           {/* Symmetrical 4-tab bar */}
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 border-t border-[#111827]/10 pt-3">
+          <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 border-t border-ink-primary/10 pt-3">
             {(
               [
                 { id: 'overview', label: 'House Style & Visuals', icon: Palette },
@@ -193,10 +193,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
               <section className="studio-card p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#2554D4]">
+                    <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
                       Core House Style Tokens
                     </p>
-                    <h3 className="mt-0.5 font-display text-base font-extrabold text-[#111827]">
+                    <h3 className="mt-0.5 font-display text-base font-extrabold text-ink-primary">
                       Daylight Atelier Palette &amp; Four-Strand Signals
                     </h3>
                   </div>
@@ -214,15 +214,15 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                   ].map((swatch) => (
                     <div
                       key={swatch.name}
-                      className="rounded-xl border border-[#111827]/12 bg-white p-2.5 flex items-center gap-2.5"
+                      className="rounded-xl border border-ink-primary/12 bg-white p-2.5 flex items-center gap-2.5"
                     >
                       <span
-                        className="h-7 w-7 rounded-lg border border-[#111827]/15 shrink-0"
+                        className="h-7 w-7 rounded-lg border border-ink-primary/15 shrink-0"
                         style={{ backgroundColor: swatch.hex }}
                       />
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#111827] truncate">{swatch.name}</p>
-                        <p className="font-mono text-[11px] text-[#475467]">{swatch.hex}</p>
+                        <p className="text-xs font-semibold text-ink-primary truncate">{swatch.name}</p>
+                        <p className="font-mono text-xs text-ink-secondary">{swatch.hex}</p>
                       </div>
                     </div>
                   ))}
@@ -232,7 +232,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                   {Object.values(HOUSE_STYLE_TOKENS.strands).map((strand) => (
                     <div
                       key={strand.key}
-                      className="rounded-xl border border-[#111827]/12 bg-[#F7F6F2] px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      className="rounded-xl border border-ink-primary/12 bg-canvas px-3.5 py-2.5 flex items-center justify-between gap-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span
@@ -240,29 +240,29 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                           style={{ backgroundColor: strand.hex }}
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#111827] truncate">{strand.label}</p>
-                          <p className="text-[11px] text-[#475467]">{strand.signalName}</p>
+                          <p className="text-xs font-bold text-ink-primary truncate">{strand.label}</p>
+                          <p className="text-xs text-ink-secondary">{strand.signalName}</p>
                         </div>
                       </div>
-                      <span className="font-mono text-xs font-semibold text-[#111827] shrink-0">
+                      <span className="font-mono text-xs font-semibold text-ink-primary shrink-0">
                         {strand.hex}
                       </span>
                     </div>
                   ))}
                 </div>
 
-                <div className="border-t border-[#111827]/10 pt-3 text-xs text-[#475467] flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-display font-bold text-[#111827]">Bricolage Grotesque</span>
+                <div className="border-t border-ink-primary/10 pt-3 text-xs text-ink-secondary flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-display font-bold text-ink-primary">Bricolage Grotesque</span>
                   <span>·</span>
-                  <span className="font-sans font-medium text-[#111827]">Plus Jakarta Sans</span>
+                  <span className="font-sans font-medium text-ink-primary">Plus Jakarta Sans</span>
                   <span>·</span>
-                  <span className="font-mono text-[#111827]">IBM Plex Mono</span>
+                  <span className="font-mono text-ink-primary">IBM Plex Mono</span>
                   <span>·</span>
-                  <span className="font-editorial italic text-sm font-semibold text-[#111827]">
+                  <span className="font-editorial italic text-sm font-semibold text-ink-primary">
                     Cormorant Garamond Italic
                   </span>
                   <span>·</span>
-                  <span lang="ar" dir="rtl" className="font-bold text-[#111827]">
+                  <span lang="ar" dir="rtl" className="font-bold text-ink-primary">
                     Noto Sans Arabic (خوارزمية)
                   </span>
                 </div>
@@ -270,7 +270,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
 
               {/* Official Studio Visuals Gallery */}
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#2554D4]">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
                   Official Daylight Atelier Studio Visuals
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -282,16 +282,16 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                   ].map((v) => (
                     <div
                       key={v.title}
-                      className="overflow-hidden rounded-xl border border-[#111827]/12 bg-white"
+                      className="overflow-hidden rounded-xl border border-ink-primary/12 bg-white"
                     >
-                      <div className="aspect-[16/10] w-full overflow-hidden bg-[#F7F6F2]">
+                      <div className="aspect-[16/10] w-full overflow-hidden bg-canvas">
                         <img
                           src={v.src}
                           alt={v.title}
                           className="h-full w-full object-cover"
                         />
                       </div>
-                      <div className="px-3 py-2 text-xs font-semibold text-[#111827] truncate">
+                      <div className="px-3 py-2 text-xs font-semibold text-ink-primary truncate">
                         {v.title}
                       </div>
                     </div>
@@ -301,7 +301,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
 
               {/* Direct Section Navigation */}
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#475467]">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-ink-secondary">
                   Jump to Brand Studio Sections
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -310,10 +310,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                       key={link.id}
                       type="button"
                       onClick={() => setTab(SECTION_TAB_BY_ID[link.id] ?? 'overview')}
-                      className="flex h-10 items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 text-left text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
+                      className="flex h-10 items-center justify-between gap-3 rounded-xl border border-ink-primary/12 bg-white px-3.5 text-left text-xs font-semibold text-ink-primary hover:border-strand-systems hover:text-strand-systems transition-colors"
                     >
                       <span className="truncate">{link.label}</span>
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#2554D4]" />
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                     </button>
                   ))}
                 </div>
@@ -325,7 +325,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
             <div className="space-y-5">
               {/* Official Untouched Logo & Crest Visual Cards */}
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#2554D4]">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
                   Official Logos &amp; School Crests (Untouched Original Proportions)
                 </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -337,7 +337,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                   ].map((item) => (
                     <div
                       key={item.label}
-                      className="flex flex-col items-center justify-between rounded-xl border border-[#111827]/12 bg-white p-3 text-center"
+                      className="flex flex-col items-center justify-between rounded-xl border border-ink-primary/12 bg-white p-3 text-center"
                     >
                       <div className="flex h-28 w-full items-center justify-center p-2">
                         <img
@@ -346,7 +346,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>
-                      <p className="mt-2 w-full truncate text-[11px] font-bold text-[#111827]">
+                      <p className="mt-2 w-full truncate text-xs font-bold text-ink-primary">
                         {item.label}
                       </p>
                     </div>
@@ -362,10 +362,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                         href={localAsset}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex h-10 items-center justify-between gap-3 rounded-xl border border-[#111827]/12 bg-white px-3.5 text-xs font-semibold text-[#111827] hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
+                        className="flex h-10 items-center justify-between gap-3 rounded-xl border border-ink-primary/12 bg-white px-3.5 text-xs font-semibold text-ink-primary hover:border-strand-systems hover:text-strand-systems transition-colors"
                       >
                         <span className="truncate">{link.label}</span>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#475467]" />
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
                       </a>
                     );
                   })}
@@ -373,7 +373,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
               </section>
 
               <section className="studio-card p-5 space-y-3">
-                <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#0F8B6D]">
+                <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-programming">
                   Website UI Element Kits &amp; Printable SVG Templates
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -385,10 +385,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                         href={tplSrc ?? BRAND_MANIFEST_LOCAL_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group overflow-hidden rounded-xl border border-[#111827]/12 bg-white hover:border-[#2554D4] transition-colors"
+                        className="group overflow-hidden rounded-xl border border-ink-primary/12 bg-white hover:border-strand-systems transition-colors"
                       >
                         {tplSrc && (
-                          <div className="aspect-[16/10] w-full overflow-hidden border-b border-[#111827]/10 bg-[#F7F6F2] p-2">
+                          <div className="aspect-[16/10] w-full overflow-hidden border-b border-ink-primary/10 bg-canvas p-2">
                             <img
                               src={tplSrc}
                               alt={link.label}
@@ -396,9 +396,9 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                             />
                           </div>
                         )}
-                        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-[#111827] group-hover:text-[#2554D4]">
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-ink-primary group-hover:text-strand-systems">
                           <span className="truncate">{link.label}</span>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#475467]" />
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
                         </div>
                       </a>
                     );
@@ -412,10 +412,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
             <section className="studio-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#2554D4]">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
                     28-Symbol Website Icon Foundry (Local Crisp SVGs)
                   </p>
-                  <p className="text-xs text-[#475467] mt-0.5">
+                  <p className="text-xs text-ink-secondary mt-0.5">
                     All 28 custom MyComputing icons loaded directly into the platform.
                   </p>
                 </div>
@@ -444,7 +444,7 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                       href={localSvg ?? BRAND_MANIFEST_LOCAL_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-16 items-center justify-between gap-2.5 rounded-xl border border-[#111827]/12 bg-white px-3 text-xs hover:border-[#2554D4] hover:text-[#2554D4] transition-colors"
+                      className="flex h-16 items-center justify-between gap-2.5 rounded-xl border border-ink-primary/12 bg-white px-3 text-xs hover:border-strand-systems hover:text-strand-systems transition-colors"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         {localSvg && (
@@ -455,13 +455,13 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                           />
                         )}
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#111827] truncate">{icon.label}</p>
-                          <p className="font-mono text-[10px] text-[#475467] truncate">
+                          <p className="font-semibold text-ink-primary truncate">{icon.label}</p>
+                          <p className="font-mono text-xs text-ink-secondary truncate">
                             {icon.category} · {icon.id}
                           </p>
                         </div>
                       </div>
-                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#475467]" />
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
                     </a>
                   );
                 })}
@@ -473,10 +473,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
             <section className="studio-card p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-[#2554D4]">
+                  <p className="font-mono text-xs font-semibold uppercase tracking-wider text-strand-systems">
                     24-Unit Visual Curriculum Atlas (Years 3–6)
                   </p>
-                  <p className="text-xs text-[#475467] mt-0.5">
+                  <p className="text-xs text-ink-secondary mt-0.5">
                     Every Year 3–6 Computing unit blueprint SVG loaded across lessons and planning.
                   </p>
                 </div>
@@ -506,10 +506,10 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                       href={localSvg ?? BRAND_MANIFEST_LOCAL_URL}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="group overflow-hidden rounded-xl border border-[#111827]/12 bg-white hover:border-[#2554D4] transition-colors"
+                      className="group overflow-hidden rounded-xl border border-ink-primary/12 bg-white hover:border-strand-systems transition-colors"
                     >
                       {localSvg && (
-                        <div className="aspect-video w-full overflow-hidden border-b border-[#111827]/10 bg-[#F7F6F2]">
+                        <div className="aspect-video w-full overflow-hidden border-b border-ink-primary/10 bg-canvas">
                           <img
                             src={localSvg}
                             alt={`${unit.yearGroup} ${unit.title} curriculum blueprint`}
@@ -525,15 +525,15 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                             title={strand.label}
                           />
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#111827] truncate group-hover:text-[#2554D4]">
+                            <p className="text-xs font-bold text-ink-primary truncate group-hover:text-strand-systems">
                               {unit.title}
                             </p>
-                            <p className="font-mono text-[10.5px] text-[#475467] truncate">
+                            <p className="font-mono text-xs text-ink-secondary truncate">
                               {unit.yearGroup} · {unit.term} · {unit.code.toUpperCase()}
                             </p>
                           </div>
                         </div>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#475467]" />
+                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
                       </div>
                     </a>
                   );

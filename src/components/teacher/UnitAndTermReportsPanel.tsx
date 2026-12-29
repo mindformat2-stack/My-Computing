@@ -12,16 +12,31 @@ import {
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getEffectiveTermContext } from '../../data/academicCalendar';
-import { useAfLDatabase } from '../../services/dataService';
-import type { TermId, YearGroup } from '../../types/afl';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type {
+  SchoolAchievementCode,
+  SchoolEffortCode,
+  TermId,
+  YearGroup,
+} from '../../types/afl';
+import { buildUtf8Csv } from '../../utils/csvExportHelper';
 import { buildBilingualParentFridgeCardHtml } from '../../utils/phase4ClassroomEngine';
 import { printDomElement, printHtmlDocument } from '../../utils/printHelper';
+import {
+  SCHOOL_ACHIEVEMENT_SCALE,
+  SCHOOL_EFFORT_SCALE,
+} from '../../utils/schoolGradingSystem';
 import {
   BEHAVIOUR_LEVEL_META,
   buildEndOfTermReportData,
   buildUnitSummaryReportData,
 } from '../../utils/smartAutomationEngine';
 import { FourStrandBar, SCHOOL_INFO } from '../shared/SchoolBrandMark';
+import {
+  AchievementGradeBadge,
+  EffortGradeBadge,
+  SchoolGradingKeyTable,
+} from '../shared/SchoolGradingKeyTable';
 import { PrismSelect } from '../shared/PrismSelect';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -172,31 +187,42 @@ export function UnitAndTermReportsPanel() {
 
   const handleExportWholeClassTermCsv = () => {
     if (studentsInClass.length === 0) return;
-    const rows = [
-      [
-        'Pupil Code',
-        'Full Name',
-        'Class',
-        'Year Group',
-        'Term',
-        'Practical Mark (/25)',
-        'Attainment Band',
-        'Quiz Avg (%)',
-        'Verified Greens',
-        'Absences',
-        'Behaviour Level',
-        'Official Comment',
-      ],
+    const header = [
+      'Pupil Code',
+      'Admission No (AdNo)',
+      'UPN',
+      'Full Name',
+      'Class',
+      'Year Group',
+      'Term',
+      'Achievement Grade',
+      'Achievement Descriptor',
+      'Effort Grade',
+      'Effort Descriptor',
+      'Practical Mark (/25)',
+      'Attainment Band',
+      'Quiz Avg (%)',
+      'Verified Greens',
+      'Absences',
+      'Behaviour Level',
+      'Official Comment',
     ];
+    const dataRows: string[][] = [];
     for (const s of studentsInClass) {
       const r = buildEndOfTermReportData(db, s.code, selectedTerm);
       if (!r) continue;
-      rows.push([
+      dataRows.push([
         s.code,
+        s.admissionNumber ?? '',
+        s.upn ?? '',
         s.displayName,
         s.className,
         s.yearGroup,
         selectedTerm,
+        r.achievementCode === 'Unassessed' ? '' : r.achievementCode,
+        r.achievementDescriptor,
+        String(r.effortCode),
+        r.effortLabel,
         String(r.practicalMarkOutOf25),
         r.attainmentBand,
         r.quizAvgPct !== null ? String(r.quizAvgPct) : '',
@@ -206,11 +232,7 @@ export function UnitAndTermReportsPanel() {
         r.reportComment,
       ]);
     }
-    const csvBody =
-      '\uFEFF' +
-      rows
-        .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-        .join('\n');
+    const csvBody = buildUtf8Csv(header, dataRows);
     const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -238,24 +260,24 @@ export function UnitAndTermReportsPanel() {
   return (
     <div className="space-y-4">
       {/* Controls & Switcher */}
-      <div className="house-card-blue rounded-2xl bg-white p-4 shadow-xs space-y-3 no-print">
+      <div className="house-card-blue rounded-2xl bg-white dark:bg-slate-900 p-4 shadow-xs space-y-3 no-print">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
               Parent-Ready Computing Reporting Suite
             </p>
-            <h2 className="font-display text-lg font-extrabold text-[#111827]">
+            <h2 className="font-display text-lg font-extrabold text-ink-primary">
               Unit Summary Reports &amp; End-of-Term Official Reports
             </h2>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-canvas p-1">
             <button
               type="button"
               onClick={() => setReportKind('unit')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
                 reportKind === 'unit'
-                  ? 'bg-[#2554D4] text-white shadow-xs'
+                  ? 'bg-strand-systems text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -267,7 +289,7 @@ export function UnitAndTermReportsPanel() {
               onClick={() => setReportKind('term')}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
                 reportKind === 'term'
-                  ? 'bg-[#0F8B6D] text-white shadow-xs'
+                  ? 'bg-strand-programming text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -278,7 +300,11 @@ export function UnitAndTermReportsPanel() {
         </div>
 
         {notice && (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/35 bg-[#ECFBF6] px-3 py-1.5 text-xs font-bold text-[#0B6650]">
+          <div
+            role="status"
+            aria-live="polite"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/35 bg-strand-programming-tint dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-strand-programming-deep dark:text-emerald-200"
+          >
             <CheckCircle2 className="h-4 w-4" />
             {notice}
           </div>
@@ -286,13 +312,14 @@ export function UnitAndTermReportsPanel() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
           <div className="lg:col-span-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Year Group
             </label>
             <PrismSelect
+              aria-label="Filter report year group"
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value as YearGroup)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+              className="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100"
             >
               {YEAR_GROUPS.map((y) => (
                 <option key={y} value={y}>
@@ -303,13 +330,14 @@ export function UnitAndTermReportsPanel() {
           </div>
 
           <div className="lg:col-span-2">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Class
             </label>
             <PrismSelect
+              aria-label="Filter report class"
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+              className="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100"
             >
               {classesInYear.map((c) => (
                 <option key={c} value={c}>
@@ -320,13 +348,14 @@ export function UnitAndTermReportsPanel() {
           </div>
 
           <div className="lg:col-span-4">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Pupil
             </label>
             <PrismSelect
+              aria-label="Select pupil for report"
               value={selectedStudentCode}
               onChange={(e) => setSelectedStudentCode(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+              className="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100"
             >
               {studentsInClass.map((s) => (
                 <option key={s.code} value={s.code}>
@@ -338,13 +367,14 @@ export function UnitAndTermReportsPanel() {
 
           {reportKind === 'unit' ? (
             <div className="lg:col-span-4">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Computing Unit
               </label>
               <PrismSelect
+                aria-label="Select computing unit"
                 value={selectedUnitId}
                 onChange={(e) => setSelectedUnitId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                className="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100"
               >
                 {unitsInYear.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -355,13 +385,14 @@ export function UnitAndTermReportsPanel() {
             </div>
           ) : (
             <div className="lg:col-span-4">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Academic Term
               </label>
               <PrismSelect
+                aria-label="Select academic term"
                 value={selectedTerm}
                 onChange={(e) => setSelectedTerm(e.target.value as TermId)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                className="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-surface dark:bg-slate-800 px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100"
               >
                 {TERMS.map((t) => (
                   <option key={t} value={t}>
@@ -378,7 +409,7 @@ export function UnitAndTermReportsPanel() {
           <button
             type="button"
             onClick={handlePrint}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-ink-primary px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-800"
           >
             <Printer className="h-3.5 w-3.5" />
             Print Official A4 PDF
@@ -387,7 +418,7 @@ export function UnitAndTermReportsPanel() {
           <button
             type="button"
             onClick={() => void handlePrintBilingualFridgeCard()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D98A16] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B8700D]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B8700D]"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Print Bilingual Fridge Card (EN + عربي)
@@ -395,7 +426,7 @@ export function UnitAndTermReportsPanel() {
 
           <a
             href={reportKind === 'unit' ? buildCustomUnitMailto() : buildCustomTermMailto()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2554D4] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-systems px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#1E44B3]"
           >
             <Mail className="h-3.5 w-3.5" />
             Email Parent (Microsoft Outlook)
@@ -426,7 +457,7 @@ export function UnitAndTermReportsPanel() {
             <button
               type="button"
               onClick={handleExportWholeClassTermCsv}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-3.5 py-2 text-xs font-extrabold text-[#0B6650] hover:bg-emerald-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3.5 py-2 text-xs font-extrabold text-strand-programming-deep hover:bg-emerald-100"
             >
               <Download className="h-3.5 w-3.5" />
               Export Whole-Class Term CSV
@@ -438,15 +469,15 @@ export function UnitAndTermReportsPanel() {
       {/* PRINTABLE REPORT SHEET */}
       <div
         ref={printRef}
-        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-5"
+        className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 print:border-slate-200 print:bg-white p-6 shadow-xs space-y-5"
       >
         {/* Official School Masthead */}
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
               {SCHOOL_INFO.schoolName} · KS2 Computing
             </p>
-            <h3 className="font-display text-2xl font-extrabold text-[#111827]">
+            <h3 className="font-display text-2xl font-extrabold text-ink-primary">
               {reportKind === 'unit'
                 ? 'Computing Unit Summary Report'
                 : `End-of-${selectedTerm} Official Computing Report`}
@@ -462,43 +493,43 @@ export function UnitAndTermReportsPanel() {
         {reportKind === 'unit' && unitReport && (
           <div className="space-y-5">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3">
-                <p className="text-[11px] font-bold text-slate-500">Pupil</p>
-                <p className="text-sm font-extrabold text-[#111827]">{unitReport.student.displayName}</p>
-                <p className="text-[11px] text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-canvas p-3">
+                <p className="text-xs font-bold text-slate-500">Pupil</p>
+                <p className="text-sm font-extrabold text-ink-primary">{unitReport.student.displayName}</p>
+                <p className="text-xs text-slate-600">
                   Class {unitReport.student.className} · {unitReport.student.yearGroup}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#2554D4]/25 bg-[#EEF3FF] p-3">
-                <p className="text-[11px] font-bold text-[#1A3DA0]">Quiz Average</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
+              <div className="rounded-xl border border-strand-systems/25 bg-strand-systems-tint p-3">
+                <p className="text-xs font-bold text-strand-systems-deep">Quiz Average</p>
+                <p className="font-display text-xl font-extrabold text-ink-primary">
                   {unitReport.avgQuizPct !== null ? `${unitReport.avgQuizPct}%` : 'In Progress'}
                 </p>
-                <p className="text-[11px] text-slate-600">
+                <p className="text-xs text-slate-600">
                   {unitReport.verifiedCount} Verified Green{unitReport.verifiedCount === 1 ? '' : 's'}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#0F8B6D]/25 bg-[#ECFBF6] p-3">
-                <p className="text-[11px] font-bold text-[#0B6650]">Behaviour Level</p>
-                <p className="text-sm font-extrabold text-[#111827] mt-1">
+              <div className="rounded-xl border border-strand-programming/25 bg-strand-programming-tint p-3">
+                <p className="text-xs font-bold text-strand-programming-deep">Behaviour Level</p>
+                <p className="text-sm font-extrabold text-ink-primary mt-1">
                   {unitReport.latestBehaviour
                     ? BEHAVIOUR_LEVEL_META[unitReport.latestBehaviour.level].shortLabel
                     : 'L2 Good'}
                 </p>
-                <p className="text-[11px] text-slate-600">Lab Citizenship</p>
+                <p className="text-xs text-slate-600">Lab Citizenship</p>
               </div>
-              <div className="rounded-xl border border-[#D98A16]/25 bg-[#FFF8EB] p-3">
-                <p className="text-[11px] font-bold text-[#9A5D0A]">Evidence Portfolio</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
+              <div className="rounded-xl border border-strand-data/25 bg-strand-data-tint p-3">
+                <p className="text-xs font-bold text-strand-data-deep">Evidence Portfolio</p>
+                <p className="font-display text-xl font-extrabold text-ink-primary">
                   {unitReport.portfolioCount}
                 </p>
-                <p className="text-[11px] text-slate-600">Saved Creations</p>
+                <p className="text-xs text-slate-600">Saved Creations</p>
               </div>
             </div>
 
             {/* Unit Details & L1-L6 Table */}
             <div>
-              <p className="text-xs font-extrabold text-[#111827] mb-2">
+              <p className="text-xs font-extrabold text-ink-primary mb-2">
                 {/^unit\s+\d+/i.test(unitReport.unit.title)
                   ? unitReport.unit.title
                   : `Unit ${unitReport.unit.unitNumber ?? 1}: ${unitReport.unit.title}`}{' '}
@@ -506,7 +537,7 @@ export function UnitAndTermReportsPanel() {
               </p>
               <div className="overflow-x-auto rounded-xl border border-slate-200">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F6F2] text-[11px] uppercase tracking-wider text-slate-600">
+                  <thead className="bg-canvas text-xs uppercase tracking-wider text-slate-600">
                     <tr>
                       <th className="px-3 py-2">Lesson</th>
                       <th className="px-3 py-2">RAG Check-In</th>
@@ -522,13 +553,13 @@ export function UnitAndTermReportsPanel() {
                         </td>
                         <td className="px-3 py-2">
                           <span
-                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase ${
+                            className={`inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold uppercase ${
                               l.rag === 'green'
-                                ? 'bg-[#ECFBF6] text-[#0B6650]'
+                                ? 'bg-strand-programming-tint text-strand-programming-deep'
                                 : l.rag === 'amber'
-                                  ? 'bg-[#FFF8EB] text-[#9A5D0A]'
+                                  ? 'bg-strand-data-tint text-strand-data-deep'
                                   : l.rag === 'red'
-                                    ? 'bg-[#FFF1EE] text-[#B2361F]'
+                                    ? 'bg-strand-media-tint text-strand-media-deep'
                                     : 'bg-slate-100 text-slate-500'
                             }`}
                           >
@@ -548,9 +579,22 @@ export function UnitAndTermReportsPanel() {
               </div>
             </div>
 
+            <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 p-3 flex flex-wrap items-center justify-between gap-3 text-xs hs-keep-together">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-extrabold text-[#1E3A8A] dark:text-blue-200">
+                  Official School Grades ({unitReport.unit.term}):
+                </span>
+                <AchievementGradeBadge code={unitReport.achievementCode} />
+                <EffortGradeBadge code={unitReport.effortCode} />
+              </div>
+              <span className="text-slate-600 dark:text-slate-300 font-medium">
+                {unitReport.achievementDescriptor} · {unitReport.effortLabel}
+              </span>
+            </div>
+
             {unitReport.feedbackEntries.length > 0 && (
-              <div className="rounded-xl border border-[#0F8B6D]/25 bg-[#ECFBF6] p-3.5 space-y-1 text-xs">
-                <p className="font-extrabold text-[#0B6650]">Latest Structured Teacher Feedback</p>
+              <div className="rounded-xl border border-strand-programming/25 bg-strand-programming-tint p-3.5 space-y-1 text-xs">
+                <p className="font-extrabold text-strand-programming-deep">Latest Structured Teacher Feedback</p>
                 <p className="text-slate-800">
                   <strong>WWW:</strong> {unitReport.feedbackEntries[0].www}
                 </p>
@@ -561,15 +605,19 @@ export function UnitAndTermReportsPanel() {
             )}
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Unit Summary Narrative (Editable before Printing or Emailing Parent)
               </label>
               <textarea
                 rows={3}
                 value={customUnitComment}
                 onChange={(e) => setCustomUnitComment(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-[#F7F6F2] p-3 text-xs text-slate-800 focus:bg-white focus:border-[#2554D4] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-canvas dark:bg-slate-800 p-3 text-xs text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-900 focus:border-strand-systems focus:outline-none"
               />
+            </div>
+
+            <div className="hs-keep-together pt-1">
+              <SchoolGradingKeyTable compact />
             </div>
           </div>
         )}
@@ -577,50 +625,102 @@ export function UnitAndTermReportsPanel() {
         {/* END-OF-TERM OFFICIAL REPORT BODY */}
         {reportKind === 'term' && termReport && (
           <div className="space-y-5">
+            {/* Teacher Quick Override Strip (hidden when printing) */}
+            <div className="print:hidden rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/50 dark:bg-blue-950/30 p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <span className="font-extrabold text-[#1E3A8A] dark:text-blue-200">
+                Official School Report Grades ({termReport.term}):
+              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-1.5 font-bold text-ink-primary">
+                  <span>Achievement:</span>
+                  <PrismSelect
+                    aria-label="Override official achievement grade"
+                    value={termReport.achievementCode}
+                    onChange={(e) =>
+                      dataService.savePupilTermAchievement(
+                        termReport.student.code,
+                        termReport.term,
+                        e.target.value as SchoolAchievementCode
+                      )
+                    }
+                    className="studio-input py-1 px-2 text-xs font-extrabold"
+                  >
+                    {SCHOOL_ACHIEVEMENT_SCALE.map((g) => (
+                      <option key={g.code} value={g.code}>
+                        {g.code} — {g.shortLabel}
+                      </option>
+                    ))}
+                  </PrismSelect>
+                </label>
+                <label className="inline-flex items-center gap-1.5 font-bold text-ink-primary">
+                  <span>Effort:</span>
+                  <PrismSelect
+                    aria-label="Override official effort grade"
+                    value={String(termReport.effortCode)}
+                    onChange={(e) =>
+                      dataService.savePupilTermEffort(
+                        termReport.student.code,
+                        termReport.term,
+                        Number(e.target.value) as SchoolEffortCode
+                      )
+                    }
+                    className="studio-input py-1 px-2 text-xs font-extrabold"
+                  >
+                    {SCHOOL_EFFORT_SCALE.map((e) => (
+                      <option key={e.code} value={String(e.code)}>
+                        {e.code} — {e.label}
+                      </option>
+                    ))}
+                  </PrismSelect>
+                </label>
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3">
-                <p className="text-[11px] font-bold text-slate-500">Pupil</p>
-                <p className="text-sm font-extrabold text-[#111827]">{termReport.student.displayName}</p>
-                <p className="text-[11px] text-slate-600">
+              <div className="rounded-xl border border-slate-200 bg-canvas p-3">
+                <p className="text-xs font-bold text-slate-500">Pupil</p>
+                <p className="text-sm font-extrabold text-ink-primary">{termReport.student.displayName}</p>
+                <p className="text-xs text-slate-600">
                   Class {termReport.student.className} · {termReport.student.yearGroup}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#0F8B6D]/30 bg-[#ECFBF6] p-3">
-                <p className="text-[11px] font-bold text-[#0B6650]">Practical Mark &amp; Band</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
-                  {termReport.practicalMarkOutOf25} / 25
-                </p>
-                <p className="text-[11px] font-bold text-[#0B6650]">{termReport.attainmentBand}</p>
+              <div className="rounded-xl border border-strand-programming/30 bg-strand-programming-tint p-3 space-y-1">
+                <p className="text-xs font-bold text-strand-programming-deep">Academic Achievement</p>
+                <div>
+                  <AchievementGradeBadge code={termReport.achievementCode} />
+                </div>
+                <p className="text-xs text-slate-700">{termReport.achievementDescriptor}</p>
               </div>
-              <div className="rounded-xl border border-[#2554D4]/25 bg-[#EEF3FF] p-3">
-                <p className="text-[11px] font-bold text-[#1A3DA0]">Quiz Avg &amp; Mastery</p>
-                <p className="font-display text-xl font-extrabold text-[#111827]">
-                  {termReport.quizAvgPct !== null ? `${termReport.quizAvgPct}%` : '—'}
-                </p>
-                <p className="text-[11px] text-slate-600">
-                  {termReport.verifiedGreens} Verified Greens · {termReport.absencesCount} Absence{termReport.absencesCount === 1 ? '' : 's'}
+              <div className="rounded-xl border border-strand-systems/25 bg-strand-systems-tint p-3 space-y-1">
+                <p className="text-xs font-bold text-strand-systems-deep">Effort &amp; Practical Mark</p>
+                <div>
+                  <EffortGradeBadge code={termReport.effortCode} />
+                </div>
+                <p className="text-xs font-bold text-ink-primary">
+                  Practical: {termReport.practicalMarkOutOf25} / 25
+                  {termReport.quizAvgPct !== null ? ` · Checks ${termReport.quizAvgPct}%` : ''}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#D98A16]/25 bg-[#FFF8EB] p-3">
-                <p className="text-[11px] font-bold text-[#9A5D0A]">Behaviour &amp; Engagement</p>
-                <p className="text-sm font-extrabold text-[#111827] mt-1">
+              <div className="rounded-xl border border-strand-data/25 bg-strand-data-tint p-3">
+                <p className="text-xs font-bold text-strand-data-deep">Behaviour &amp; Attendance</p>
+                <p className="text-sm font-extrabold text-ink-primary mt-1">
                   {BEHAVIOUR_LEVEL_META[termReport.behaviourLevel].shortLabel}
                 </p>
-                <p className="text-[11px] text-slate-600">
-                  {termReport.hatchedBirdsCount} Birds · {termReport.portfolioCount} Portfolio Items
+                <p className="text-xs text-slate-600">
+                  {termReport.verifiedGreens} Verified Greens · {termReport.absencesCount} Absence{termReport.absencesCount === 1 ? '' : 's'}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5 text-xs">
-              <p className="font-extrabold text-[#111827]">
+            <div className="rounded-xl border border-slate-200 bg-canvas p-3.5 text-xs">
+              <p className="font-extrabold text-ink-primary">
                 Curriculum Units Covered in {termReport.term} ({termReport.student.yearGroup})
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {termReport.units.map((u) => (
                   <span
                     key={u.id}
-                    className="rounded-full border border-slate-300 bg-white px-3 py-1 text-[11px] font-bold text-slate-800"
+                    className="rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-800"
                   >
                     {/^unit\s+\d+/i.test(u.title) ? u.title : `Unit ${u.unitNumber ?? 1}: ${u.title}`} ({u.softwareTool ?? 'KS2 Computing'})
                   </span>
@@ -629,16 +729,19 @@ export function UnitAndTermReportsPanel() {
             </div>
 
             <div>
-              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Official End-of-{termReport.term} UK National Curriculum Report Comment (Editable)
+              <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Official End-of-{termReport.term} Computing Report Comment (Editable)
               </label>
               <textarea
                 rows={4}
                 value={customTermComment}
                 onChange={(e) => setCustomTermComment(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-[#F7F6F2] p-3 text-xs text-slate-800 focus:bg-white focus:border-[#0F8B6D] focus:outline-none"
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-canvas p-3 text-xs text-slate-800 focus:bg-white focus:border-strand-programming focus:outline-none"
               />
             </div>
+
+            {/* Official School Academic Achievement & Effort Key Table */}
+            <SchoolGradingKeyTable compact />
 
             <div className="grid grid-cols-2 gap-6 border-t border-slate-200 pt-4 text-xs text-slate-600">
               <div>

@@ -8,6 +8,11 @@ import {
   getAttainmentBandFromMark25,
 } from './aflHelpers';
 import { escapePrintHtml, printHtmlDocument } from './printHelper';
+import {
+  buildOfficialGradingKeyHtml,
+  resolvePupilTermAchievement,
+  resolvePupilTermEffort,
+} from './schoolGradingSystem';
 import { buildParentFamilyCode } from './schoolIntelligenceEngine';
 import { buildPupilYearbookHtml } from './yearbookPdfEngine';
 
@@ -183,11 +188,17 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
       teacherNotes: db.teacherNotes,
       termMarkOverrides: db.settings.schedule.termMarkOverrides,
     });
+    const ach = resolvePupilTermAchievement({ db, studentCode: student.code, term });
+    const eff = resolvePupilTermEffort({ db, studentCode: student.code, term });
     return {
       term,
       mark: res.mark,
       formatted: formatTermMark25(res.mark),
       band: getAttainmentBandFromMark25(res.mark),
+      achievementCode: ach.code,
+      achievementDescriptor: ach.officialDescriptor,
+      effortCode: eff.code,
+      effortLabel: eff.label,
     };
   });
 
@@ -240,25 +251,26 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
 
   return `<div class="pe-sheet">
   <style>
-    .pe-sheet { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; font-size: 11.5px; line-height: 1.5; }
+    .pe-sheet { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; font-size: 11.5px; line-height: 1.5; }
     .pe-top { border: 2px solid #1E3A8A; border-radius: 12px; padding: 12px 16px; background: #F8FAFC; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .pe-top h1 { margin: 2px 0; font-size: 18px; color: #0F172A; }
     .pe-eyebrow { font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #2554D4; margin: 0; }
     .pe-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
-    .pe-kpi { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px; text-align: center; background: #FFFFFF; }
+    .pe-kpi { border: 1px solid #CBD5E1; border-radius: 10px; padding: 8px; text-align: center; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
     .pe-kpi-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; color: #64748B; }
     .pe-kpi-val { font-size: 15px; font-weight: 800; color: #1E3A8A; margin: 2px 0; }
     .pe-kpi-sub { font-size: 9.5px; color: #475569; }
+    .pe-grade-pill { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 6px; font-size: 9.5px; font-weight: 800; background: #EEF3FF; color: #1E3A8A; border: 1px solid #BFDBFE; }
     .pe-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-    .pe-box { border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; background: #FFFFFF; }
+    .pe-box { border: 1px solid #CBD5E1; border-radius: 10px; padding: 12px; background: #FFFFFF; break-inside: avoid; page-break-inside: avoid; }
     .pe-box h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #0B6650; margin: 0 0 8px 0; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; }
     .pe-box ul { margin: 0; padding-left: 16px; }
     .pe-box li { margin-bottom: 5px; }
-    .pe-notes { border: 1.5px dashed #94A3B8; border-radius: 10px; padding: 12px; min-height: 76px; background: #FAFBFD; }
+    .pe-notes { border: 1.5px dashed #94A3B8; border-radius: 10px; padding: 12px; min-height: 70px; background: #FAFBFD; margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; }
     .pe-notes-title { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #475569; margin-bottom: 6px; }
   </style>
 
-  <div class="pe-top">
+  <div class="pe-top hs-keep-together">
     <div>
       <p class="pe-eyebrow">Parents’ Evening · 5-Minute Consultation Sheet</p>
       <h1>${escapePrintHtml(student.displayName)} — ${escapePrintHtml(student.yearGroup)} (Class ${escapePrintHtml(student.className)})</h1>
@@ -277,6 +289,7 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
           <div class="pe-kpi-lbl">${escapePrintHtml(t.term)}</div>
           <div class="pe-kpi-val">${escapePrintHtml(t.formatted)}</div>
           <div class="pe-kpi-sub">${escapePrintHtml(t.band)}</div>
+          <div class="pe-grade-pill">${escapePrintHtml(t.achievementCode === 'Unassessed' ? '—' : t.achievementCode)} · Eff ${escapePrintHtml(String(t.effortCode))}</div>
         </div>`
       )
       .join('')}
@@ -319,6 +332,8 @@ export function buildParentsEveningPrepSheetHtml(db: AfLDatabase, student: Stude
   <div class="pe-notes">
     <div class="pe-notes-title">Meeting Notes &amp; Agreed Home-School Actions</div>
   </div>
+
+  ${buildOfficialGradingKeyHtml({ lang: 'bilingual' })}
 </div>`;
 }
 

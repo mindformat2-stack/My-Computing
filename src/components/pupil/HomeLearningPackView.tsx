@@ -218,8 +218,8 @@ export function HomeLearningPackView({
                 onClick={() => handleSelectCategory(tab.id)}
                 className={`inline-flex min-h-[44px] sm:min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   active
-                    ? 'bg-[#2554D4] text-white shadow-xs'
-                    : 'bg-[#F7F6F2] text-slate-700 hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+                    ? 'bg-strand-systems text-white shadow-xs'
+                    : 'bg-canvas text-slate-700 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -234,9 +234,9 @@ export function HomeLearningPackView({
           onClick={handlePrintCard}
           title="Print Study Card"
           aria-label="Print Study Card"
-          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4] shrink-0"
+          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems shrink-0"
         >
-          <Printer className="h-3.5 w-3.5 text-[#2554D4]" />
+          <Printer className="h-3.5 w-3.5 text-strand-systems" />
           <span className="hidden md:inline">Print</span>
         </button>
       </div>
@@ -258,7 +258,7 @@ export function HomeLearningPackView({
             <div className="relative z-10 flex flex-col md:flex-row items-start justify-between gap-4">
               <div className="space-y-1.5 min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-bold text-[#2554D4]">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-strand-systems">
                     <span className="inline-flex items-center gap-1">
                       <HouseStyleIcon id={getUnitCurriculumIconId(unit)} className="h-4 w-4" />
                       {unit.strand ?? 'Computing'}
@@ -267,7 +267,7 @@ export function HomeLearningPackView({
                       <>
                         <span className="text-slate-300">·</span>
                         <span className="inline-flex items-center gap-1 text-slate-700">
-                          <Laptop className="h-3.5 w-3.5 text-[#1A3DA0]" />
+                          <Laptop className="h-3.5 w-3.5 text-strand-systems-deep" />
                           {unit.softwareTool}
                         </span>
                       </>
@@ -309,13 +309,13 @@ export function HomeLearningPackView({
                 <button
                   type="button"
                   onClick={() => setShowBlueprint((prev) => !prev)}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-[#F7F6F2] px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-200 bg-canvas px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#2554D4]" />
+                  <Sparkles className="h-3.5 w-3.5 text-strand-systems" />
                   {showBlueprint ? 'Hide Unit Diagram Blueprint' : 'View Unit Diagram Blueprint'}
                 </button>
                 {showBlueprint && (
-                  <div className="mt-2.5 overflow-hidden rounded-xl border border-[#111827]/12 bg-[#F7F6F2]">
+                  <div className="mt-2.5 overflow-hidden rounded-xl border border-ink-primary/12 bg-canvas">
                     <img
                       src={blueprintSvg}
                       alt={`${unit.yearGroup} ${unit.title} concept blueprint`}
@@ -353,7 +353,7 @@ export function HomeLearningPackView({
                       className={`flex items-start justify-between gap-2.5 rounded-xl border-2 p-3 sm:p-3.5 transition-colors ${
                         done
                           ? 'border-emerald-400 bg-emerald-50/70'
-                          : 'border-slate-200 bg-[#F7F6F2]/70 hover:border-[#2554D4] hover:bg-white'
+                          : 'border-slate-200 bg-canvas/70 hover:border-strand-systems hover:bg-white'
                       }`}
                     >
                       <button
@@ -365,7 +365,7 @@ export function HomeLearningPackView({
                           className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-bold transition-colors ${
                             done
                               ? 'border-emerald-600 bg-emerald-500 text-white'
-                              : 'border-blue-300 bg-[#DCE6FF] text-[#1A3DA0]'
+                              : 'border-blue-300 bg-[#DCE6FF] text-strand-systems-deep'
                           }`}
                         >
                           {done ? <CheckCircle2 className="h-4 w-4" /> : idx + 1}
@@ -465,7 +465,7 @@ export function HomeLearningPackView({
           <section className="studio-card lesson-frame-emerald p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep">
                   <Lightbulb className="h-4 w-4 text-amber-500" />
                   <span>Section 3 · Example to Follow</span>
                 </div>
@@ -500,7 +500,7 @@ export function HomeLearningPackView({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep">
                     <Home className="h-4 w-4" />
                     <span>Your Practical Task · {unit.yearGroup}</span>
                   </div>
@@ -509,7 +509,7 @@ export function HomeLearningPackView({
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1 w-full sm:w-auto rounded-xl border border-[#111827]/15 bg-[#F7F6F2] p-1 no-print">
+                <div className="grid grid-cols-3 gap-1 w-full sm:w-auto rounded-xl border border-ink-primary/15 bg-canvas p-1 no-print">
                   {(
                     [
                       { id: 'support', label: 'Support' },
@@ -523,8 +523,8 @@ export function HomeLearningPackView({
                       onClick={() => setSelectedTier(tier.id)}
                       className={`min-h-[40px] sm:min-h-[34px] w-full rounded-lg border px-3 text-xs font-bold transition-colors whitespace-nowrap ${
                         selectedTier === tier.id
-                          ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
-                          : 'border-transparent bg-white text-[#111827] hover:border-[#2554D4]/40'
+                          ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
+                          : 'border-transparent bg-white text-ink-primary hover:border-strand-systems/40'
                       }`}
                     >
                       {tier.label}
@@ -537,18 +537,18 @@ export function HomeLearningPackView({
                 <div
                   className={`rounded-xl border-2 p-4 space-y-1.5 transition-all ${
                     selectedTier === 'support'
-                      ? 'border-[#2554D4] bg-[#2554D4]/8'
+                      ? 'border-strand-systems bg-strand-systems/8'
                       : selectedTier === 'stretch'
-                        ? 'border-[#0F8B6D] bg-[#0F8B6D]/10'
-                        : 'border-[#D98A16] bg-[#D98A16]/10'
+                        ? 'border-strand-programming bg-strand-programming/10'
+                        : 'border-strand-data bg-strand-data/10'
                   }`}
                 >
                   <p
                     className={`font-mono text-xs font-extrabold uppercase tracking-wider ${
                       selectedTier === 'support'
-                        ? 'text-[#2554D4]'
+                        ? 'text-strand-systems'
                         : selectedTier === 'stretch'
-                          ? 'text-[#0F8B6D]'
+                          ? 'text-strand-programming'
                           : 'text-[#B4700C]'
                     }`}
                   >
@@ -578,14 +578,14 @@ export function HomeLearningPackView({
                 <div
                   className={`h-full flex flex-col rounded-xl border-2 p-4 space-y-1.5 transition-all ${
                     selectedTier === 'support'
-                      ? 'border-[#2554D4] bg-[#2554D4]/8 shadow-xs'
-                      : 'border-[#2554D4]/40 bg-[#F7F6F2]'
+                      ? 'border-strand-systems bg-strand-systems/8 shadow-xs'
+                      : 'border-strand-systems/40 bg-canvas'
                   }`}
                 >
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#2554D4]">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
                     Support Pathway
                   </p>
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#475467]">
+                  <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
                     {lesson.teachingAids?.assignableCards.find(
                       (c) => c.category === 'starter-scaffold'
                     )?.summary ||
@@ -596,14 +596,14 @@ export function HomeLearningPackView({
                 <div
                   className={`h-full flex flex-col rounded-xl border-2 p-4 space-y-1.5 transition-all ${
                     selectedTier === 'core'
-                      ? 'border-[#D98A16] bg-[#D98A16]/10 shadow-xs'
-                      : 'border-[#D98A16]/45 bg-[#F7F6F2]'
+                      ? 'border-strand-data bg-strand-data/10 shadow-xs'
+                      : 'border-strand-data/45 bg-canvas'
                   }`}
                 >
                   <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#B4700C]">
                     Core Pathway
                   </p>
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#475467]">
+                  <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
                     {pack.tryAtHome.instructions}
                   </p>
                 </div>
@@ -611,14 +611,14 @@ export function HomeLearningPackView({
                 <div
                   className={`h-full flex flex-col rounded-xl border-2 p-4 space-y-1.5 transition-all ${
                     selectedTier === 'stretch'
-                      ? 'border-[#0F8B6D] bg-[#0F8B6D]/10 shadow-xs'
-                      : 'border-[#0F8B6D]/40 bg-[#F7F6F2]'
+                      ? 'border-strand-programming bg-strand-programming/10 shadow-xs'
+                      : 'border-strand-programming/40 bg-canvas'
                   }`}
                 >
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming">
                     Stretch Pathway
                   </p>
-                  <p className="text-xs sm:text-sm leading-relaxed text-[#475467]">
+                  <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
                     {lesson.teachingAids?.assignableCards.find(
                       (c) => c.category === 'stretch-challenge'
                     )?.summary ||
@@ -652,7 +652,7 @@ export function HomeLearningPackView({
             )}
 
             {!sequencedMode && (
-            <div className="grid grid-cols-2 gap-2.5 border-t border-[#111827]/12 pt-3.5 no-print">
+            <div className="grid grid-cols-2 gap-2.5 border-t border-ink-primary/12 pt-3.5 no-print">
               <button
                 type="button"
                 onClick={() => handleSelectCategory('studio')}
@@ -685,7 +685,7 @@ export function HomeLearningPackView({
         return (
           <div className="space-y-3 no-print">
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-2xs">
-              <span className="px-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              <span className="px-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-500">
                 Need help?
               </span>
               <button
@@ -693,8 +693,8 @@ export function HomeLearningPackView({
                 onClick={() => setOpenHelpDrawer((prev) => (prev === 'example' ? null : 'example'))}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
                   openHelpDrawer === 'example'
-                    ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#0F8B6D]'
+                    ? 'border-strand-programming bg-strand-programming text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-strand-programming'
                 }`}
               >
                 <Lightbulb className="h-3.5 w-3.5" />
@@ -705,8 +705,8 @@ export function HomeLearningPackView({
                 onClick={() => setOpenHelpDrawer((prev) => (prev === 'fixes' ? null : 'fixes'))}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
                   openHelpDrawer === 'fixes'
-                    ? 'border-[#D98A16] bg-[#D98A16] text-white'
-                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#D98A16]'
+                    ? 'border-strand-data bg-strand-data text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-strand-data'
                 }`}
               >
                 <HelpCircle className="h-3.5 w-3.5" />
@@ -718,8 +718,8 @@ export function HomeLearningPackView({
                   onClick={() => setOpenHelpDrawer((prev) => (prev === 'links' ? null : 'links'))}
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
                     openHelpDrawer === 'links'
-                      ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-[#2554D4]'
+                      ? 'border-strand-systems bg-strand-systems text-white'
+                      : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-strand-systems'
                   }`}
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -732,7 +732,7 @@ export function HomeLearningPackView({
               <section className="studio-card lesson-frame-emerald p-5 space-y-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1A3DA0]">
+                    <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-systems-deep">
                       <Lightbulb className="h-4 w-4 text-amber-500" />
                       <span>Worked Example to Follow</span>
                     </div>
@@ -763,18 +763,18 @@ export function HomeLearningPackView({
             {openHelpDrawer === 'fixes' && (
               <div className="space-y-4">
                 <section className="studio-card lesson-frame-marigold p-5 space-y-4">
-                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D98A16]">
-                    <HelpCircle className="h-4 w-4 text-[#D98A16]" />
+                  <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-data">
+                    <HelpCircle className="h-4 w-4 text-strand-data" />
                     <span>Got Stuck? Quick Troubleshooting</span>
                   </div>
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-2 items-stretch">
                     {pack.quickRescue.map((item, idx) => (
                       <div
                         key={idx}
-                        className="h-full rounded-xl border-2 border-[#D98A16]/55 bg-[#D98A16]/8 p-4 text-sm space-y-1"
+                        className="h-full rounded-xl border-2 border-strand-data/55 bg-strand-data/8 p-4 text-sm space-y-1"
                       >
-                        <p className="font-bold text-[#111827]">“{item.problem}”</p>
-                        <p className="text-[#475467] leading-relaxed">{item.fix}</p>
+                        <p className="font-bold text-ink-primary">“{item.problem}”</p>
+                        <p className="text-ink-secondary leading-relaxed">{item.fix}</p>
                       </div>
                     ))}
                   </div>
@@ -811,10 +811,10 @@ export function HomeLearningPackView({
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-[#2554D4] hover:bg-[#EEF3FF]/60 transition-colors"
+                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-strand-systems hover:bg-strand-systems-tint/60 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-[#1A3DA0]">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-strand-systems-deep">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
@@ -827,7 +827,7 @@ export function HomeLearningPackView({
                             </p>
                           </div>
                         </div>
-                        <ExternalLink className="h-4 w-4 text-[#1A3DA0] shrink-0 mt-1" />
+                        <ExternalLink className="h-4 w-4 text-strand-systems-deep shrink-0 mt-1" />
                       </a>
                     );
                   })}
@@ -842,11 +842,11 @@ export function HomeLearningPackView({
       {!sequencedMode && activeCategory === 'rescue' && (
         <div className="space-y-4">
           <section className="studio-card lesson-frame-marigold p-5 space-y-4">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D98A16]">
-              <HelpCircle className="h-4 w-4 text-[#D98A16]" />
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-strand-data">
+              <HelpCircle className="h-4 w-4 text-strand-data" />
               <span>Got Stuck? Quick Troubleshooting</span>
             </div>
-            <h2 className="font-display text-lg font-bold text-[#111827]">
+            <h2 className="font-display text-lg font-bold text-ink-primary">
               Common Troubleshooting Fixes
             </h2>
 
@@ -854,10 +854,10 @@ export function HomeLearningPackView({
               {pack.quickRescue.map((item, idx) => (
                 <div
                   key={idx}
-                  className="h-full rounded-xl border-2 border-[#D98A16]/55 bg-[#D98A16]/8 p-4 text-sm space-y-1"
+                  className="h-full rounded-xl border-2 border-strand-data/55 bg-strand-data/8 p-4 text-sm space-y-1"
                 >
-                  <p className="font-bold text-[#111827]">“{item.problem}”</p>
-                  <p className="text-[#475467] leading-relaxed">{item.fix}</p>
+                  <p className="font-bold text-ink-primary">“{item.problem}”</p>
+                  <p className="text-ink-secondary leading-relaxed">{item.fix}</p>
                 </div>
               ))}
             </div>
@@ -903,10 +903,10 @@ export function HomeLearningPackView({
                         href={res.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-[#2554D4] hover:bg-[#EEF3FF]/60 transition-colors"
+                        className="flex min-w-0 items-start justify-between gap-3 rounded-xl border-2 border-slate-300 bg-slate-50 p-4 hover:border-strand-systems hover:bg-strand-systems-tint/60 transition-colors"
                       >
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-[#1A3DA0]">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#DCE6FF] text-strand-systems-deep">
                             <Icon className="h-4 w-4" />
                           </div>
                           <div className="min-w-0">
@@ -919,7 +919,7 @@ export function HomeLearningPackView({
                             </p>
                           </div>
                         </div>
-                        <ExternalLink className="h-4 w-4 text-[#1A3DA0] shrink-0 mt-1" />
+                        <ExternalLink className="h-4 w-4 text-strand-systems-deep shrink-0 mt-1" />
                       </a>
                     );
                   })}

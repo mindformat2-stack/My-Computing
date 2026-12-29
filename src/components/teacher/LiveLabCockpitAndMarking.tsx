@@ -103,27 +103,27 @@ export function LiveLabCockpitPanel({
         : 'Lab Work (Green)';
   const statusBarDot =
     classroomFocusLight === 'red'
-      ? 'bg-[#E04E32]'
+      ? 'bg-strand-media'
       : classroomFocusLight === 'amber'
-        ? 'bg-[#D98A16]'
-        : 'bg-[#0F8B6D]';
+        ? 'bg-strand-data'
+        : 'bg-strand-programming';
 
   return (
     <div className="space-y-4">
       {/* Sleek 1-Line Cockpit Status Bar (Focus Light & Timer live in global/top bars — zero duplication) */}
       <div className="studio-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-white">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-display text-sm font-extrabold text-[#111827]">
+          <span className="font-display text-sm font-extrabold text-ink-primary">
             Class {selectedClass} · 1-Screen Lab Cockpit
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-[#F7F6F2] px-2.5 py-1 text-[11px] font-bold text-slate-700">
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-canvas px-2.5 py-1 text-xs font-bold text-slate-700">
             <span className={`h-2 w-2 rounded-full ${statusBarDot}`} />
             {statusBarLabel}
           </span>
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#1A3DA0] hover:bg-[#DCE6FF]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 font-mono text-xs font-extrabold text-strand-systems-deep hover:bg-[#DCE6FF]"
             title="Start or pause the global Lab Timer"
           >
             <Clock className="h-3.5 w-3.5" />
@@ -136,8 +136,8 @@ export function LiveLabCockpitPanel({
         <div
           className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1 text-xs font-extrabold ${
             silentHandsCount > 0
-              ? 'border-[#E04E32] bg-[#FFF1EE] text-[#9A2E1A] animate-pulse'
-              : 'border-emerald-200 bg-emerald-50 text-[#0B6650]'
+              ? 'border-strand-media bg-strand-media-tint text-[#9A2E1A] animate-pulse'
+              : 'border-emerald-200 bg-emerald-50 text-strand-programming-deep'
           }`}
         >
           <Hand className="h-3.5 w-3.5" />
@@ -150,7 +150,7 @@ export function LiveLabCockpitPanel({
       </div>
 
       {statusFlash && (
-        <div className="rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-3.5 py-2 text-xs font-bold text-[#0B6650]">
+        <div className="rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-3.5 py-2 text-xs font-bold text-strand-programming-deep">
           ✓ {statusFlash}
         </div>
       )}
@@ -176,7 +176,7 @@ export function LiveLabCockpitPanel({
               key={pupil.code}
               className={`rounded-2xl border bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-2.5 ${
                 hasHand
-                  ? 'border-2 border-[#E04E32] bg-[#FFF1EE]/40'
+                  ? 'border-2 border-strand-media bg-strand-media-tint/40'
                   : isAbsent
                     ? 'border-slate-200 opacity-60'
                     : 'border-slate-200'
@@ -186,11 +186,11 @@ export function LiveLabCockpitPanel({
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     {pcNum && (
-                      <span className="rounded-md bg-[#EEF3FF] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#1A3DA0]">
+                      <span className="rounded-md bg-strand-systems-tint px-1.5 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
                         PC {String(pcNum).padStart(2, '0')}
                       </span>
                     )}
-                    <span className="font-display text-sm font-extrabold text-[#111827] truncate">
+                    <span className="font-display text-sm font-extrabold text-ink-primary truncate">
                       {pupil.displayName}
                     </span>
                   </div>
@@ -199,17 +199,17 @@ export function LiveLabCockpitPanel({
                       const rec = recs.find((r) => r.objectiveId === obj.id);
                       const dotCls =
                         rec?.currentRating === 'green'
-                          ? 'bg-[#0F8B6D]'
+                          ? 'bg-strand-programming'
                           : rec?.currentRating === 'amber'
-                            ? 'bg-[#D98A16]'
+                            ? 'bg-strand-data'
                             : rec?.currentRating === 'red'
-                              ? 'bg-[#E04E32]'
+                              ? 'bg-strand-media'
                               : 'bg-slate-200';
                       return (
                         <span
                           key={obj.id}
                           title={`Obj ${idx + 1}: ${rec?.currentRating ?? 'Not rated'}`}
-                          className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-black text-white ${dotCls}`}
+                          className={`inline-flex h-4 w-4 items-center justify-center rounded-full text-xs font-black text-white ${dotCls}`}
                         >
                           {idx + 1}
                         </span>
@@ -217,7 +217,7 @@ export function LiveLabCockpitPanel({
                     })}
                     {behMeta && (
                       <span
-                        className={`rounded-full border px-1.5 py-0.5 text-[10px] font-extrabold ${behMeta.pillCls}`}
+                        className={`rounded-full border px-1.5 py-0.5 text-xs font-extrabold ${behMeta.pillCls}`}
                       >
                         {behMeta.shortLabel}
                       </span>
@@ -227,7 +227,7 @@ export function LiveLabCockpitPanel({
                 {hasHand && (
                   <span
                     title="Silent Hand raised"
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E04E32] text-white animate-pulse"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-media text-white animate-pulse"
                   >
                     <Hand className="h-3.5 w-3.5" />
                   </span>
@@ -238,7 +238,7 @@ export function LiveLabCockpitPanel({
                 <button
                   type="button"
                   onClick={() => handleQuickBehaviour(pupil, 'exemplary')}
-                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] font-extrabold text-[#0B6650] hover:bg-emerald-100"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-extrabold text-strand-programming-deep hover:bg-emerald-100"
                   title="Award L1 Exemplary Behaviour + 2 Classroom Points"
                 >
                   <Star className="h-3 w-3" />
@@ -247,7 +247,7 @@ export function LiveLabCockpitPanel({
                 <button
                   type="button"
                   onClick={() => handleQuickBehaviour(pupil, 'reminder')}
-                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-extrabold text-amber-900 hover:bg-amber-100"
                   title="Log L3 Gentle Refocus Reminder"
                 >
                   <AlertTriangle className="h-3 w-3" />
@@ -256,7 +256,7 @@ export function LiveLabCockpitPanel({
                 <button
                   type="button"
                   onClick={() => onQuickSendAid(pupil)}
-                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-[#2554D4]/30 bg-[#EEF3FF] px-2 py-1 text-[11px] font-extrabold text-[#1A3DA0] hover:bg-blue-100"
+                  className="inline-flex items-center justify-center gap-1 rounded-lg border border-strand-systems/30 bg-strand-systems-tint px-2 py-1 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100"
                   title={`Send Quick Help Pack for ${activeUnit?.title ?? 'Unit'}`}
                 >
                   <Gift className="h-3 w-3" />
@@ -350,7 +350,7 @@ export function MarkingGalleryAndGroupsPanel({
   return (
     <div className="space-y-5">
       {actionNotice && (
-        <div className="rounded-xl border border-[#0F8B6D]/40 bg-[#ECFBF6] px-4 py-2.5 text-xs font-extrabold text-[#0B6650]">
+        <div className="rounded-xl border border-strand-programming/40 bg-strand-programming-tint px-4 py-2.5 text-xs font-extrabold text-strand-programming-deep">
           ✓ {actionNotice}
         </div>
       )}
@@ -359,10 +359,10 @@ export function MarkingGalleryAndGroupsPanel({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-systems">
               Zero-Login Practical Evidence Stream
             </p>
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               Smart Marking Gallery ({submissions.length})
             </h3>
             <p className="text-xs text-slate-600">
@@ -370,12 +370,12 @@ export function MarkingGalleryAndGroupsPanel({
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-[#F7F6F2] p-1">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-canvas p-1">
             <button
               type="button"
               onClick={() => setFilterScope('class')}
               className={`rounded-lg px-3 py-1.5 text-xs font-extrabold ${
-                filterScope === 'class' ? 'bg-[#2554D4] text-white' : 'text-slate-700'
+                filterScope === 'class' ? 'bg-strand-systems text-white' : 'text-slate-700'
               }`}
             >
               Class {selectedClass}
@@ -384,7 +384,7 @@ export function MarkingGalleryAndGroupsPanel({
               type="button"
               onClick={() => setFilterScope('all')}
               className={`rounded-lg px-3 py-1.5 text-xs font-extrabold ${
-                filterScope === 'all' ? 'bg-[#2554D4] text-white' : 'text-slate-700'
+                filterScope === 'all' ? 'bg-strand-systems text-white' : 'text-slate-700'
               }`}
             >
               All Classes
@@ -407,34 +407,34 @@ export function MarkingGalleryAndGroupsPanel({
             {submissions.slice(0, 18).map((sub) => (
               <article
                 key={sub.id}
-                className="rounded-2xl border border-slate-200 bg-[#F7F6F2]/60 p-4 flex flex-col justify-between gap-3"
+                className="rounded-2xl border border-slate-200 bg-canvas/60 p-4 flex flex-col justify-between gap-3"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <span className="font-display text-sm font-extrabold text-[#111827] block truncate">
+                      <span className="font-display text-sm font-extrabold text-ink-primary block truncate">
                         {sub.studentName}
                       </span>
-                      <span className="font-mono text-[11px] font-bold text-slate-500">
+                      <span className="font-mono text-xs font-bold text-slate-500">
                         {sub.className} · {sub.toolName}
                       </span>
                     </div>
                     {sub.verifiedByTeacher && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0F8B6D] px-2 py-0.5 text-[10px] font-extrabold text-white shrink-0">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-strand-programming px-2 py-0.5 text-xs font-extrabold text-white shrink-0">
                         <CheckCircle2 className="h-3 w-3" />
                         Verified
                       </span>
                     )}
                   </div>
-                  <p className="text-xs font-semibold text-[#2554D4] truncate">
+                  <p className="text-xs font-semibold text-strand-systems truncate">
                     {sub.lessonTitle}
                   </p>
                   <p className="rounded-xl border border-slate-200 bg-white p-2.5 text-xs text-slate-700 leading-relaxed">
                     “{sub.reflection}”
                   </p>
                   {sub.voiceNoteDataUrl && sub.voiceNoteDataUrl.startsWith('data:audio/') && (
-                    <div className="rounded-xl border border-[#2554D4]/25 bg-blue-50/50 p-2 space-y-1">
-                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#1E3A8A]">
+                    <div className="rounded-xl border border-strand-systems/25 bg-blue-50/50 p-2 space-y-1">
+                      <span className="block text-xs font-extrabold uppercase tracking-wider text-[#1E3A8A]">
                         Pupil Voice Explanation{sub.voiceNoteDurationSec ? ` · ${sub.voiceNoteDurationSec}s` : ''}
                       </span>
                       <audio controls src={sub.voiceNoteDataUrl} className="h-8 w-full" />
@@ -455,10 +455,10 @@ export function MarkingGalleryAndGroupsPanel({
                             })
                           }
                           title={crit.teacherDescriptor}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-extrabold transition-colors ${
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-extrabold transition-colors ${
                             checked
-                              ? 'border-[#0F8B6D] bg-[#0F8B6D] text-white'
-                              : 'border-slate-200 bg-white text-slate-600 hover:border-[#0F8B6D]'
+                              ? 'border-strand-programming bg-strand-programming text-white'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-strand-programming'
                           }`}
                         >
                           <Check className="h-2.5 w-2.5" />
@@ -468,7 +468,7 @@ export function MarkingGalleryAndGroupsPanel({
                     })}
                   </div>
                   {(sub.fileName || sub.fileDriveUrl) && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-[11px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-blue-50/70 px-2.5 py-1.5 text-xs">
                       <span className="font-bold text-[#1E3A8A] truncate min-w-0">
                         📎 {sub.fileName || 'Attached File'}
                         {sub.fileSizeBytes
@@ -480,7 +480,7 @@ export function MarkingGalleryAndGroupsPanel({
                           href={toSafeResourceHref(sub.fileDriveUrl)!}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="rounded-lg bg-[#2554D4] px-2.5 py-1 font-extrabold text-white hover:bg-[#1A3DA0] shrink-0"
+                          className="rounded-lg bg-strand-systems px-2.5 py-1 font-extrabold text-white hover:bg-strand-systems-deep shrink-0"
                         >
                           Open File
                         </a>
@@ -497,10 +497,10 @@ export function MarkingGalleryAndGroupsPanel({
                       dataService.reviewPupilSubmission(sub.id, 'verify');
                       flash(`Verified ${sub.studentName}’s ${sub.toolName} work!`);
                     }}
-                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition-colors ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors ${
                       sub.verifiedByTeacher
                         ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                        : 'bg-[#0F8B6D] text-white hover:bg-[#0B6650]'
+                        : 'bg-strand-programming text-white hover:bg-strand-programming-deep'
                     }`}
                   >
                     <Check className="h-3 w-3" />
@@ -513,10 +513,10 @@ export function MarkingGalleryAndGroupsPanel({
                       dataService.reviewPupilSubmission(sub.id, 'star');
                       flash(`Awarded +5 Classroom Stars to ${sub.studentName}!`);
                     }}
-                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition-colors ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors ${
                       sub.teacherStarAwarded
                         ? 'bg-amber-100 text-amber-800 cursor-default'
-                        : 'bg-[#D98A16] text-white hover:bg-[#B8700D]'
+                        : 'bg-strand-data text-white hover:bg-[#B8700D]'
                     }`}
                   >
                     <Award className="h-3 w-3" />
@@ -526,10 +526,10 @@ export function MarkingGalleryAndGroupsPanel({
                     type="button"
                     disabled={sub.teacherFeedbackSent}
                     onClick={() => handleAutoFeedback(sub)}
-                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-extrabold transition-colors ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors ${
                       sub.teacherFeedbackSent
                         ? 'bg-blue-100 text-blue-800 cursor-default'
-                        : 'bg-[#2554D4] text-white hover:bg-[#1A3DA0]'
+                        : 'bg-strand-systems text-white hover:bg-strand-systems-deep'
                     }`}
                   >
                     <Send className="h-3 w-3" />
@@ -546,10 +546,10 @@ export function MarkingGalleryAndGroupsPanel({
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F8B6D]">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-strand-programming">
               Live AfL &amp; Quiz Auto-Grouping
             </p>
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#111827]">
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-ink-primary">
               Auto Differentiation Groups — Class {selectedClass}
             </h3>
             <p className="text-xs text-slate-600">
@@ -560,7 +560,7 @@ export function MarkingGalleryAndGroupsPanel({
             <button
               type="button"
               onClick={handleAssignGuidedScaffold}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04E32] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B83921] transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-strand-media px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B83921] transition-colors"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Assign Group Scaffold to Guided ({diffGroups.guidedSupport.length})
@@ -570,16 +570,16 @@ export function MarkingGalleryAndGroupsPanel({
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
           {/* Group 1: Guided Support */}
-          <div className="rounded-2xl border-2 border-[#E04E32]/35 bg-[#FFF5F2] p-4 space-y-2.5">
+          <div className="rounded-2xl border-2 border-strand-media/35 bg-[#FFF5F2] p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="font-display text-sm font-extrabold text-[#9A2E1A]">
                 1. Guided Support
               </span>
-              <span className="rounded-full bg-[#E04E32] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+              <span className="rounded-full bg-strand-media px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                 {diffGroups.guidedSupport.length}
               </span>
             </div>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Silent Hand, Red RAG, or quiz &lt; 60% — work with {liveTeacherName} first.
             </p>
             <div className="space-y-1.5">
@@ -592,7 +592,7 @@ export function MarkingGalleryAndGroupsPanel({
                     className="rounded-xl border border-red-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
-                    <span className="font-mono text-[10px] font-bold text-[#9A2E1A] shrink-0">
+                    <span className="font-mono text-xs font-bold text-[#9A2E1A] shrink-0">
                       {m.reason}
                     </span>
                   </div>
@@ -602,16 +602,16 @@ export function MarkingGalleryAndGroupsPanel({
           </div>
 
           {/* Group 2: Independent Core */}
-          <div className="rounded-2xl border-2 border-[#D98A16]/35 bg-[#FFF8EB] p-4 space-y-2.5">
+          <div className="rounded-2xl border-2 border-strand-data/35 bg-strand-data-tint p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-display text-sm font-extrabold text-[#9A5D0A]">
+              <span className="font-display text-sm font-extrabold text-strand-data-deep">
                 2. Independent Core
               </span>
-              <span className="rounded-full bg-[#D98A16] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+              <span className="rounded-full bg-strand-data px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                 {diffGroups.independentCore.length}
               </span>
             </div>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               Building secure mastery on the core lesson pathway &amp; simulator.
             </p>
             <div className="space-y-1.5">
@@ -624,7 +624,7 @@ export function MarkingGalleryAndGroupsPanel({
                     className="rounded-xl border border-amber-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
-                    <span className="font-mono text-[10px] font-bold text-[#9A5D0A] shrink-0">
+                    <span className="font-mono text-xs font-bold text-strand-data-deep shrink-0">
                       {m.reason}
                     </span>
                   </div>
@@ -634,17 +634,17 @@ export function MarkingGalleryAndGroupsPanel({
           </div>
 
           {/* Group 3: Greater Depth Mentors */}
-          <div className="rounded-2xl border-2 border-[#0F8B6D]/35 bg-[#ECFBF6] p-4 space-y-2.5">
+          <div className="rounded-2xl border-2 border-strand-programming/35 bg-strand-programming-tint p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-display text-sm font-extrabold text-[#0B6650] inline-flex items-center gap-1.5">
+              <span className="font-display text-sm font-extrabold text-strand-programming-deep inline-flex items-center gap-1.5">
                 <Users className="h-4 w-4" />
                 3. Greater Depth Mentors
               </span>
-              <span className="rounded-full bg-[#0F8B6D] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+              <span className="rounded-full bg-strand-programming px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                 {diffGroups.greaterDepthMentors.length}
               </span>
             </div>
-            <p className="text-[11px] text-slate-600">
+            <p className="text-xs text-slate-600">
               85%+ quiz / Verified Green — ready for Boss Challenge &amp; peer mentoring!
             </p>
             <div className="space-y-1.5">
@@ -657,7 +657,7 @@ export function MarkingGalleryAndGroupsPanel({
                     className="rounded-xl border border-emerald-200 bg-white px-3 py-2 flex items-center justify-between gap-2 text-xs"
                   >
                     <span className="font-bold text-slate-900 truncate">{m.student.displayName}</span>
-                    <span className="font-mono text-[10px] font-bold text-[#0B6650] shrink-0">
+                    <span className="font-mono text-xs font-bold text-strand-programming-deep shrink-0">
                       {m.reason}
                     </span>
                   </div>

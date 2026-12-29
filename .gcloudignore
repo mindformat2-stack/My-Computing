@@ -8,4 +8,11 @@ __pycache__/
 .next/cache/
 node_modules/.cache/
 .cache/
+.turbo/
+coverage/
+*.map
+*.d.ts
+*.tsbuildinfo
 package-lock.json
+roster.private.json
+server.js

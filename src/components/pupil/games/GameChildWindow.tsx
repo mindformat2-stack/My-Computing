@@ -5,15 +5,13 @@ import {
   Minus,
   Star,
   Trophy,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useLockBodyScroll } from '../../../hooks/useLockBodyScroll';
 import { exitSafeFullscreen, requestSafeFullscreen } from '../../../utils/gameTopicFilter';
-import { magicSoundFx } from '../../../utils/magicSoundFx';
 import { AudioControlPill } from '../../shared/AudioControlPill';
+import { GameTelemetryBar } from './GameTelemetryBar';
 
 export type GameWindowAccent = 'blue' | 'green' | 'yellow' | 'red';
 
@@ -34,39 +32,34 @@ const ACCENT_STYLES: Record<
     headerBg: string;
     border: string;
     dockBorder: string;
-    badge: string;
   }
 > = {
   blue: {
-    headerBg: 'bg-gradient-to-r from-[#1B3FA8] via-[#2554D4] to-[#1D4ED8]',
-    border: 'border-[#2554D4]',
-    dockBorder: 'border-[#2554D4]',
-    badge: 'bg-white/15 text-blue-100 border-white/30',
+    headerBg: 'bg-gradient-to-r from-[#13296B] via-[#1D46B8] to-[#13296B]',
+    border: 'border-strand-systems',
+    dockBorder: 'border-strand-systems',
   },
   green: {
-    headerBg: 'bg-gradient-to-r from-[#065F46] via-[#0F8B6D] to-[#047857]',
-    border: 'border-[#0F8B6D]',
-    dockBorder: 'border-[#0F8B6D]',
-    badge: 'bg-white/15 text-emerald-100 border-white/30',
+    headerBg: 'bg-gradient-to-r from-[#064536] via-strand-programming to-[#064536]',
+    border: 'border-strand-programming',
+    dockBorder: 'border-strand-programming',
   },
   yellow: {
-    headerBg: 'bg-gradient-to-r from-[#92400E] via-[#D98A16] to-[#B45309]',
-    border: 'border-[#D98A16]',
-    dockBorder: 'border-[#D98A16]',
-    badge: 'bg-white/15 text-amber-100 border-white/30',
+    headerBg: 'bg-gradient-to-r from-[#6B3E07] via-[#B46E0F] to-[#6B3E07]',
+    border: 'border-strand-data',
+    dockBorder: 'border-strand-data',
   },
   red: {
-    headerBg: 'bg-gradient-to-r from-[#991B1B] via-[#E04E32] to-[#B91C1C]',
-    border: 'border-[#E04E32]',
-    dockBorder: 'border-[#E04E32]',
-    badge: 'bg-white/15 text-red-100 border-white/30',
+    headerBg: 'bg-gradient-to-r from-[#6E1712] via-[#C63D24] to-[#6E1712]',
+    border: 'border-strand-media',
+    dockBorder: 'border-strand-media',
   },
 };
 
 /**
- * Interactive Full-Screen Game Window with working internal scrollbar,
- * Minimise (docks live game to bottom-right taskbar without losing progress),
- * Full Screen / Windowed toggle, and Close controls.
+ * Full-Viewport Dark Arcade Game Window with a single compact 52px chrome bar,
+ * non-interactive GameTelemetryBar stats (separated cleanly from window controls),
+ * Minimise (keeps live game mounted), Full Screen / Windowed toggle, and Close.
  */
 export function GameChildWindow({
   title,
@@ -79,20 +72,9 @@ export function GameChildWindow({
   children,
 }: GameChildWindowProps) {
   const [minimised, setMinimised] = useState(false);
-  // Always start games in full-screen mode by default
   const [maximised, setMaximised] = useState(true);
-  const [soundMuted, setSoundMuted] = useState(() => magicSoundFx.isMuted());
-  const [teacherSilentLab, setTeacherSilentLab] = useState(() => magicSoundFx.isTeacherSilentLab());
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    return magicSoundFx.subscribe(() => {
-      setSoundMuted(magicSoundFx.isMuted());
-      setTeacherSilentLab(magicSoundFx.isTeacherSilentLab());
-    });
-  }, []);
-
-  // Attempt native browser full screen on mount (falls back smoothly to 100% viewport full screen)
   useEffect(() => {
     requestSafeFullscreen(containerRef.current ?? document.documentElement);
     return () => {
@@ -100,7 +82,6 @@ export function GameChildWindow({
     };
   }, []);
 
-  // Lock background page scroll only while the child window is open & visible
   useLockBodyScroll(!minimised);
 
   const handleToggleMaximise = () => {
@@ -129,10 +110,9 @@ export function GameChildWindow({
 
   return (
     <>
-      {/* Minimised Floating Taskbar Pill (keeps game mounted & live in the background!) */}
       {minimised && (
         <div
-          className={`fixed bottom-4 right-4 z-[65] flex items-center gap-2.5 rounded-2xl border-[3px] ${theme.dockBorder} bg-white px-3.5 py-2.5 shadow-2xl no-print`}
+          className={`fixed bottom-4 right-4 z-[65] flex items-center gap-2 rounded-2xl border-2 ${theme.dockBorder} bg-[#0D1528] px-3 py-2 text-white shadow-2xl no-print`}
           role="region"
           aria-label={`${title} minimised game window`}
         >
@@ -143,7 +123,7 @@ export function GameChildWindow({
               setMaximised(true);
               requestSafeFullscreen(containerRef.current ?? document.documentElement);
             }}
-            className="flex items-center gap-2.5 text-left hover:opacity-85 transition-opacity"
+            className="flex items-center gap-2 text-left hover:opacity-85 transition-opacity"
             title="Restore game window"
           >
             <span
@@ -152,10 +132,10 @@ export function GameChildWindow({
               <Gamepad2 className="h-5 w-5" />
             </span>
             <div className="min-w-0 pr-1">
-              <p className="font-display text-xs sm:text-sm font-extrabold text-[#111827] truncate max-w-[170px]">
+              <p className="font-display text-xs sm:text-sm font-extrabold text-white truncate max-w-[170px]">
                 {title}
               </p>
-              <p className="font-mono text-[10px] font-bold text-[#475467]">
+              <p className="font-mono text-xs font-bold text-slate-300">
                 Minimised · Tap to Restore
               </p>
             </div>
@@ -168,7 +148,7 @@ export function GameChildWindow({
               setMaximised(true);
               requestSafeFullscreen(containerRef.current ?? document.documentElement);
             }}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-800 hover:bg-blue-50 hover:text-[#2554D4] transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors"
             title="Return to full screen"
             aria-label="Return to full screen"
           >
@@ -178,7 +158,7 @@ export function GameChildWindow({
           <button
             type="button"
             onClick={handleClose}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-red-200 bg-[#FFF1EE] text-[#B2361F] hover:bg-[#E04E32] hover:text-white transition-colors"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-400/40 bg-strand-media/80 text-white hover:bg-strand-media transition-colors"
             title="Close game window"
             aria-label="Close game window"
           >
@@ -187,37 +167,36 @@ export function GameChildWindow({
         </div>
       )}
 
-      {/* Active Full-Screen Game Window Overlay (kept mounted with hidden when minimised so score/progress stays intact) */}
       <div
         ref={containerRef}
-        className={`fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/65 backdrop-blur-xs no-print transition-all ${
+        className={`fixed inset-0 z-[60] flex items-center justify-center bg-[#03060E]/85 backdrop-blur-sm no-print transition-all ${
           minimised ? 'hidden' : ''
-        } ${maximised ? 'p-0' : 'p-2 sm:p-5'}`}
+        } ${maximised ? 'p-0' : 'p-2 sm:p-4'}`}
         role="dialog"
         aria-modal={!minimised}
         aria-label={title}
       >
         <div
-          className={`flex flex-col overflow-hidden bg-[#F7F6F2] shadow-2xl transition-all duration-200 ${
+          className={`flex flex-col overflow-hidden bg-[#060B18] text-white shadow-2xl transition-all duration-200 ${
             maximised
               ? 'h-dvh w-screen rounded-none border-0'
-              : `h-[92dvh] max-h-[92dvh] w-full max-w-6xl rounded-3xl border-[3px] ${theme.border}`
+              : `h-[94dvh] max-h-[94dvh] w-full max-w-7xl rounded-2xl border-2 ${theme.border}`
           }`}
         >
-          {/* Child Window Title Bar with Minimise, Full Screen/Windowed & Close */}
+          {/* Single Compact Full-Viewport Arcade Header */}
           <header
-            className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 sm:px-5 text-white ${theme.headerBg}`}
+            className={`shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-4 text-white border-b border-white/15 ${theme.headerBg}`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white/20 border border-white/30">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/18 border border-white/25">
                 <Gamepad2 className="h-4 w-4 text-white" />
               </div>
               <div className="min-w-0">
-                <h2 className="font-display text-sm sm:text-base font-extrabold leading-tight truncate">
+                <h2 className="font-display text-sm font-extrabold leading-tight truncate">
                   {title}
                 </h2>
                 {subtitle && (
-                  <p className="hidden sm:block text-[11px] font-semibold text-white/85 truncate">
+                  <p className="hidden lg:block text-xs font-medium text-white/85 truncate">
                     {subtitle}
                   </p>
                 )}
@@ -225,80 +204,80 @@ export function GameChildWindow({
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Live Game Best & Main Dashboard Total Score in Title Bar */}
-              <div className="hidden md:flex items-center gap-1.5 font-mono text-[11px] font-extrabold tabular-nums mr-1">
-                <span
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 ${theme.badge}`}
-                  title="Your highest score in this game"
-                >
-                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                  Best: {gameBestScore}
-                </span>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 ${theme.badge}`}
-                  title="Your overall Computing score"
-                >
-                  <Star className="h-3.5 w-3.5 text-amber-300 fill-amber-300" />
-                  Total Score: {mainTotalScore} (Lv {rankLevel})
-                </span>
-              </div>
+              {/* Plain non-interactive telemetry readouts (clearly distinct from buttons) */}
+              <GameTelemetryBar
+                tone="dark"
+                compact
+                className="hidden md:inline-flex mr-1"
+                items={[
+                  {
+                    label: 'Best',
+                    value: gameBestScore,
+                    accent: 'amber',
+                    icon: <Trophy className="h-3 w-3 text-amber-300" />,
+                  },
+                  {
+                    label: `Total · Lv ${rankLevel}`,
+                    value: mainTotalScore,
+                    accent: 'blue',
+                    icon: <Star className="h-3 w-3 text-amber-300 fill-amber-300" />,
+                  },
+                ]}
+              />
 
-              {/* Full Audio Controls (Disable, Mute, Volume +/- & Slider) */}
               <AudioControlPill tone="dark" compact />
 
-              {/* Minimise Button */}
-              <button
-                type="button"
-                onClick={handleMinimise}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/30 bg-white/15 px-2.5 text-xs font-extrabold text-white hover:bg-white/30 transition-colors"
-                title="Minimise game window (keeps your game running)"
-                aria-label="Minimise game window"
-              >
-                <Minus className="h-4 w-4" />
-                <span className="hidden sm:inline text-[11px]">Minimise</span>
-              </button>
+              <div className="flex items-center gap-1.5 pl-1 border-l border-white/20">
+                <button
+                  type="button"
+                  onClick={handleMinimise}
+                  className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-white/28 bg-white/14 px-2.5 text-xs font-bold text-white hover:bg-white/26 transition-colors whitespace-nowrap"
+                  title="Minimise game window (keeps your game running)"
+                  aria-label="Minimise game window"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline text-xs">Minimise</span>
+                </button>
 
-              {/* Full Screen / Windowed Button */}
-              <button
-                type="button"
-                onClick={handleToggleMaximise}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/30 bg-white/15 px-2.5 text-xs font-extrabold text-white hover:bg-white/30 transition-colors"
-                title={maximised ? 'Exit full screen' : 'Full screen'}
-                aria-label={maximised ? 'Exit full screen' : 'Full screen'}
-              >
-                {maximised ? (
-                  <>
-                    <Minimize2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline text-[11px]">Window</span>
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline text-[11px]">Full Screen</span>
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleToggleMaximise}
+                  className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-white/28 bg-white/14 px-2.5 text-xs font-bold text-white hover:bg-white/26 transition-colors whitespace-nowrap"
+                  title={maximised ? 'Exit full screen' : 'Full screen'}
+                  aria-label={maximised ? 'Exit full screen' : 'Full screen'}
+                >
+                  {maximised ? (
+                    <>
+                      <Minimize2 className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline text-xs">Window</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline text-xs">Full Screen</span>
+                    </>
+                  )}
+                </button>
 
-              {/* Close Button */}
-              <button
-                type="button"
-                onClick={handleClose}
-                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/40 bg-[#E04E32]/90 px-2.5 text-xs font-extrabold text-white hover:bg-[#E04E32] transition-colors"
-                title="Close game window"
-                aria-label="Close game window"
-              >
-                <X className="h-4 w-4" />
-                <span className="hidden sm:inline text-[11px]">Close</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="inline-flex h-9 items-center justify-center gap-1 rounded-lg border border-rose-300/45 bg-[#D93F26] px-2.5 text-xs font-bold text-white hover:bg-[#B8321C] transition-colors whitespace-nowrap"
+                  title="Close game window"
+                  aria-label="Close game window"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline text-xs">Close</span>
+                </button>
+              </div>
             </div>
           </header>
 
-          {/* Scrollable Child Window Content Area with Guaranteed Working Scrollbar */}
-          <div
-            className="min-h-0 flex-1 overflow-y-scroll overscroll-contain p-3 sm:p-5"
-            style={{ scrollbarGutter: 'stable' }}
-          >
-            <div className="mx-auto max-w-5xl pb-6">{children}</div>
+          {/* Full-Bleed Responsive Dark Arcade Playing Area */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-3">
+            <div className="mx-auto w-full max-w-7xl min-h-full flex flex-col justify-start">
+              {children}
+            </div>
           </div>
         </div>
       </div>

@@ -4,20 +4,19 @@ import {
   ArrowUp,
   Binary,
   CheckCircle2,
-  Coins,
   Compass,
   Cpu,
   Flame,
-  Gem,
   Heart,
+  Lock,
+  Mail,
+  Pause,
   Play,
   Repeat,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  Star,
-  Timer,
   Trophy,
   Undo2,
   Zap,
@@ -27,7 +26,6 @@ import { dataService } from '../../../services/dataService';
 import type { Student } from '../../../types/afl';
 import {
   BINARY_BLITZ_ARENA_BG,
-  GAME_WORLD_CROPS,
   MAZE_OASIS_ARENA_BG,
   MAZE_ROVER_HERO_FIGURE,
   PHISH_GUARD_ARENA_BG,
@@ -35,6 +33,12 @@ import {
 import { magicSoundFx } from '../../../utils/magicSoundFx';
 import { CelebrationBurst } from '../../shared/MotionPrimitives';
 import { CinematicVfxCanvas } from '../CinematicVfxCanvas';
+import {
+  FloatingScorePopups,
+  type FloatingScorePopupItem,
+  GameOverlayCard,
+  GameTelemetryBar,
+} from './GameTelemetryBar';
 
 interface ExtraGameProps {
   student: Student;
@@ -198,7 +202,7 @@ const MAZE_LEVELS: MazeLevel[] = [
     name: 'Stage 3 · West Bay Challenge',
     shortName: '3. West Bay',
     difficultyLabel: 'Stage 3 · Hard',
-    badgeClass: 'border-red-300 bg-[#E04E32]/25 text-red-100',
+    badgeClass: 'border-red-300 bg-strand-media/25 text-red-100',
     theme: 'quantum',
     start: { x: 0, y: 0, dir: 1 },
     goal: { x: 5, y: 5 },
@@ -217,8 +221,8 @@ const DIR_DELTA: Record<Dir, { dx: number; dy: number; label: string; deg: numbe
 
 const CMD_META: Record<MazeCmd, { short: string; cls: string }> = {
   FWD: { short: 'FWD ↑', cls: 'border-blue-400/70 bg-blue-600/30 text-blue-100' },
-  LEFT: { short: 'LEFT ↺', cls: 'border-blue-400/60 bg-[#2554D4]/25 text-blue-100' },
-  RIGHT: { short: 'RIGHT ↻', cls: 'border-blue-400/60 bg-[#2554D4]/25 text-blue-100' },
+  LEFT: { short: 'LEFT ↺', cls: 'border-blue-400/60 bg-strand-systems/25 text-blue-100' },
+  RIGHT: { short: 'RIGHT ↻', cls: 'border-blue-400/60 bg-strand-systems/25 text-blue-100' },
   REPEAT2: { short: 'REPEAT ×2', cls: 'border-amber-400/80 bg-amber-500/30 text-amber-100' },
 };
 
@@ -398,178 +402,72 @@ export function AlgorithmMazeRunnerGame({
         setVfxBurst((b) => b + 1);
         magicSoundFx.playVictoryFanfare();
         setStatusMsg(
-          `Oasis Portal Reached! +${earnedScore} pts, +${coins} Coins & +1 Sapphire Gem!`
+          `Oasis Portal Reached! +${earnedScore} Score (${found.length}/${level.crystals.length} Stars collected)`
         );
       }
     }, 280);
   };
 
   return (
-    <div className="space-y-4 relative">
+    <div className="flex flex-col gap-2.5 flex-1 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Cinematic Oasis Top HUD Banner (Emerald Logic · Programming Strand) */}
-      <section className="house-card-emerald relative overflow-hidden bg-slate-950 text-white">
-        <img
-          src={GAME_WORLD_CROPS.mazeRunner.image}
-          alt={GAME_WORLD_CROPS.mazeRunner.title}
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-70"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/94 via-slate-950/80 to-slate-950/65" />
-
-        <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border-2 border-amber-300/80 bg-slate-900 shadow-md">
-              <img
-                src={MAZE_ROVER_HERO_FIGURE}
-                alt="Qatar Oasis Rover"
-                referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded-lg border px-2 py-0.5 text-[10px] font-extrabold ${level.badgeClass}`}>
-                  {level.difficultyLabel}
-                </span>
-                <span className="text-[11px] font-bold text-amber-200">
-                  Algorithms &amp; Loops
-                </span>
-              </div>
-              <h3 className="font-display text-lg sm:text-xl font-extrabold text-white truncate">
-                {level.name}
-              </h3>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-300/60 bg-slate-950/80 px-2.5 py-1.5 text-amber-200 backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              {collected.length}/{level.crystals.length} Crystals
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/60 bg-slate-950/80 px-2.5 py-1.5 text-emerald-200 backdrop-blur-md">
-              <Trophy className="h-3.5 w-3.5 text-emerald-400" />
-              Score {score} · Best {liveBest}
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-blue-400/60 bg-slate-950/80 px-2.5 py-1.5 text-blue-200 backdrop-blur-md">
-              <Star className="h-3.5 w-3.5 text-blue-400 fill-blue-400" />
-              Main {mainTotalScore}
-            </span>
-            <button
-              type="button"
-              onClick={onBack}
-              className="tap-bouncy rounded-xl border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/25 whitespace-nowrap"
-            >
-              ← Game Hub
-            </button>
-          </div>
-        </div>
-
-        {/* World Selector Strip */}
-        <div className="relative z-10 border-t border-white/10 bg-slate-950/65 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 backdrop-blur-xs">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {MAZE_LEVELS.map((lv, idx) => {
-              const active = idx === levelIdx;
-              const cleared = completedWorlds.includes(idx);
-              return (
-                <button
-                  key={lv.name}
-                  type="button"
-                  disabled={running}
-                  onClick={() => selectWorld(idx)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold transition-all whitespace-nowrap ${
-                    active
-                      ? 'bg-[#2554D4] text-white shadow-sm ring-1 ring-blue-300'
-                      : 'bg-white/10 text-slate-200 hover:bg-white/20'
-                  }`}
-                >
-                  {cleared && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />}
-                  <span>{lv.shortName}</span>
-                </button>
-              );
-            })}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase text-blue-200">Live Drive:</span>
-            {(
-              [
-                { label: '↺ Left', cmd: 'LEFT' as const },
-                { label: '↑ Step', cmd: 'FWD' as const },
-                { label: '↻ Right', cmd: 'RIGHT' as const },
-              ] as const
-            ).map((step) => (
+      {/* Compact Single-Row Control & Non-Interactive Telemetry Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/35 bg-[#0B1426] px-3 py-2 text-white">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Arcade</span>
+          </button>
+          {MAZE_LEVELS.map((lv, idx) => {
+            const active = idx === levelIdx;
+            const cleared = completedWorlds.includes(idx);
+            return (
               <button
-                key={step.cmd}
+                key={lv.name}
                 type="button"
-                disabled={running || wonLevel}
-                onClick={() => {
-                  magicSoundFx.playTap();
-                  setQueue((q) => [...q.slice(-17), step.cmd]);
-                  if (step.cmd === 'LEFT') {
-                    setBot((prev) => ({ ...prev, dir: ((prev.dir + 3) % 4) as Dir }));
-                  } else if (step.cmd === 'RIGHT') {
-                    setBot((prev) => ({ ...prev, dir: ((prev.dir + 1) % 4) as Dir }));
-                  } else {
-                    setBot((prev) => {
-                      const d = DIR_DELTA[prev.dir];
-                      const nx = prev.x + d.dx;
-                      const ny = prev.y + d.dy;
-                      const key = `${nx},${ny}`;
-                      if (nx < 0 || nx > 5 || ny < 0 || ny > 5 || level.walls.includes(key)) {
-                        setBumpFlash(true);
-                        window.setTimeout(() => setBumpFlash(false), 260);
-                        magicSoundFx.playShieldHit();
-                        setStatusMsg('Obstacle ahead! Turn left or right to steer around the wall.');
-                        return prev;
-                      }
-                      setVisited((v) => (v.includes(key) ? v : [...v, key]));
-                      if (level.crystals.includes(key)) {
-                        setCollected((c) => {
-                          if (c.includes(key)) return c;
-                          magicSoundFx.playComboRise(c.length + 1);
-                          return [...c, key];
-                        });
-                      }
-                      if (nx === level.goal.x && ny === level.goal.y) {
-                        const pts = 120 + collected.length * 25;
-                        setWonLevel(true);
-                        setScore((s) => s + pts);
-                        setLastEarned({ pts, coins: 20, crystals: collected.length });
-                        setCompletedWorlds((w) => (w.includes(levelIdx) ? w : [...w, levelIdx]));
-                        setConfettiKey((k) => k + 1);
-                        magicSoundFx.playWaveClear();
-                        dataService.recordMiniGameReward(student.code, 'mazeRunner', score + pts, 20, 1);
-                        setStatusMsg('Oasis Portal reached by live driving! Try Run Algorithm for a loop challenge!');
-                      }
-                      return { ...prev, x: nx, y: ny };
-                    });
-                  }
-                }}
-                className="rounded-lg border border-blue-300/40 bg-[#2554D4]/20 px-2 py-1 text-[11px] font-extrabold text-blue-100 hover:bg-[#2554D4]/35 disabled:opacity-45"
+                disabled={running}
+                onClick={() => selectWorld(idx)}
+                className={`inline-flex min-h-[36px] items-center justify-center gap-1 rounded-lg border px-2.5 text-xs font-extrabold transition-all whitespace-nowrap ${
+                  active
+                    ? 'border-sky-300 bg-strand-systems text-white'
+                    : 'border-white/15 bg-white/10 text-slate-200 hover:bg-white/20'
+                }`}
               >
-                {step.label}
+                {cleared && <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />}
+                <span>{lv.shortName}</span>
               </button>
-            ))}
-          </div>
-          <span className="text-[11px] font-semibold text-slate-300 flex items-center gap-1">
-            <Compass className="h-3.5 w-3.5 text-amber-300" />
-            Facing: <strong className="text-white">{DIR_DELTA[bot.dir].label}</strong>
-          </span>
+            );
+          })}
         </div>
-      </section>
 
-      {/* Main Split Arena + Futuristic Command Deck (Balanced Heights, Zero White Gaps) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:items-stretch">
+        <GameTelemetryBar
+          tone="dark"
+          compact
+          items={[
+            { label: 'Stars', value: `${collected.length}/${level.crystals.length}`, accent: 'amber', icon: <Sparkles className="h-3 w-3 text-amber-300" /> },
+            { label: 'Score', value: score, accent: 'emerald' },
+            { label: 'Best', value: liveBest, accent: 'amber', icon: <Trophy className="h-3 w-3 text-amber-300" /> },
+            { label: 'Facing', value: DIR_DELTA[bot.dir].label, accent: 'blue', icon: <Compass className="h-3 w-3 text-sky-300" />, hideOnMobile: true },
+          ]}
+        />
+      </div>
+
+      {/* Main Split Arena + Futuristic Command Deck */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 lg:items-stretch">
         {/* LEFT: Cinematic Qatar Oasis Courtyard Arena */}
-        <div className="lg:col-span-7 relative overflow-hidden rounded-2xl border-2 border-[#2554D4]/60 bg-slate-950 shadow-xl flex flex-col justify-between">
+        <div className="lg:col-span-7 relative overflow-hidden rounded-2xl border-2 border-strand-systems/60 bg-slate-950 shadow-xl flex flex-col justify-between">
           <img
             src={MAZE_OASIS_ARENA_BG}
             alt="Qatar Oasis Labyrinth Courtyard"
             referrerPolicy="no-referrer"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-85"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/35 to-slate-950/85" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/30 to-slate-950/82" />
 
           {/* Ambient & Crystal Capture Particle Layer */}
           <CinematicVfxCanvas
@@ -579,21 +477,89 @@ export function AlgorithmMazeRunnerGame({
             className="pointer-events-none absolute inset-0 z-10 h-full w-full"
           />
 
+          {/* Compact Live Drive Strip */}
+          <div className="relative z-20 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 bg-slate-950/75 px-3 py-1.5 backdrop-blur-sm">
+            <span className="font-mono text-xs font-bold uppercase tracking-wider text-amber-200">
+              {level.difficultyLabel} · {level.name}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="hidden sm:inline font-mono text-xs font-bold text-slate-300">Live Drive:</span>
+              {(
+                [
+                  { label: '↺ Left', cmd: 'LEFT' as const },
+                  { label: '↑ Step', cmd: 'FWD' as const },
+                  { label: '↻ Right', cmd: 'RIGHT' as const },
+                ] as const
+              ).map((step) => (
+                <button
+                  key={step.cmd}
+                  type="button"
+                  disabled={running || wonLevel}
+                  onClick={() => {
+                    magicSoundFx.playTap();
+                    setQueue((q) => [...q.slice(-17), step.cmd]);
+                    if (step.cmd === 'LEFT') {
+                      setBot((prev) => ({ ...prev, dir: ((prev.dir + 3) % 4) as Dir }));
+                    } else if (step.cmd === 'RIGHT') {
+                      setBot((prev) => ({ ...prev, dir: ((prev.dir + 1) % 4) as Dir }));
+                    } else {
+                      setBot((prev) => {
+                        const d = DIR_DELTA[prev.dir];
+                        const nx = prev.x + d.dx;
+                        const ny = prev.y + d.dy;
+                        const key = `${nx},${ny}`;
+                        if (nx < 0 || nx > 5 || ny < 0 || ny > 5 || level.walls.includes(key)) {
+                          setBumpFlash(true);
+                          window.setTimeout(() => setBumpFlash(false), 260);
+                          magicSoundFx.playShieldHit();
+                          setStatusMsg('Obstacle ahead! Turn left or right to steer around the wall.');
+                          return prev;
+                        }
+                        setVisited((v) => (v.includes(key) ? v : [...v, key]));
+                        if (level.crystals.includes(key)) {
+                          setCollected((c) => {
+                            if (c.includes(key)) return c;
+                            magicSoundFx.playComboRise(c.length + 1);
+                            return [...c, key];
+                          });
+                        }
+                        if (nx === level.goal.x && ny === level.goal.y) {
+                          const pts = 120 + collected.length * 25;
+                          setWonLevel(true);
+                          setScore((s) => s + pts);
+                          setLastEarned({ pts, coins: 20, crystals: collected.length });
+                          setCompletedWorlds((w) => (w.includes(levelIdx) ? w : [...w, levelIdx]));
+                          setConfettiKey((k) => k + 1);
+                          magicSoundFx.playWaveClear();
+                          dataService.recordMiniGameReward(student.code, 'mazeRunner', score + pts, 20, 1);
+                          setStatusMsg('Oasis Portal reached by live driving! Try Run Algorithm for a loop challenge!');
+                        }
+                        return { ...prev, x: nx, y: ny };
+                      });
+                    }
+                  }}
+                  className="inline-flex min-h-[32px] items-center rounded-lg border border-blue-300/40 bg-strand-systems/25 px-2.5 text-xs font-extrabold text-blue-100 hover:bg-strand-systems/45 disabled:opacity-45 whitespace-nowrap"
+                >
+                  {step.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Arena Board Container */}
-          <div className="relative z-20 p-4 sm:p-5 flex-1 flex flex-col items-center justify-center">
-            {/* Compass Rim Labels */}
-            <div className="mb-1.5 font-mono text-[10px] font-extrabold tracking-widest text-amber-200/90 drop-shadow">
+          <div className="relative z-20 p-3 sm:p-4 flex-1 flex flex-col items-center justify-center">
+            <div className="mb-1 font-mono text-xs font-extrabold tracking-widest text-amber-200/90 drop-shadow">
               NORTH ↑
             </div>
 
             <div className="flex items-center gap-2 w-full justify-center">
-              <span className="hidden sm:block font-mono text-[10px] font-extrabold tracking-widest text-amber-200/80 [writing-mode:vertical-rl] rotate-180">
+              <span className="hidden sm:block font-mono text-xs font-extrabold tracking-widest text-amber-200/80 [writing-mode:vertical-rl] rotate-180">
                 WEST
               </span>
 
               {/* 6x6 Translucent Oasis Mosaic Grid */}
               <div
-                className={`relative grid grid-cols-6 gap-1.5 sm:gap-2 w-full max-w-[400px] rounded-2xl border-2 border-amber-300/60 bg-slate-950/55 p-2 sm:p-2.5 backdrop-blur-[3px] shadow-[0_14px_40px_rgba(2,6,23,0.75)] transition-transform ${
+                className={`relative grid grid-cols-6 gap-1.5 sm:gap-2 w-full max-w-[min(54vh,460px)] rounded-2xl border-2 border-amber-300/60 bg-slate-950/55 p-2 sm:p-2.5 backdrop-blur-[3px] shadow-[0_14px_40px_rgba(2,6,23,0.75)] transition-transform ${
                   bumpFlash ? 'ring-4 ring-red-500 scale-[0.985]' : ''
                 }`}
               >
@@ -617,7 +583,7 @@ export function AlgorithmMazeRunnerGame({
                           : isGoal
                             ? 'border-emerald-300/90 bg-emerald-950/60 shadow-[inset_0_0_14px_rgba(52,211,153,0.45)]'
                             : isVisited
-                              ? 'border-blue-300/65 bg-[#2554D4]/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.35)]'
+                              ? 'border-blue-300/65 bg-strand-systems/25 shadow-[inset_0_0_12px_rgba(56,189,248,0.35)]'
                               : 'border-amber-100/25 bg-amber-950/35'
                       }`}
                     >
@@ -628,7 +594,7 @@ export function AlgorithmMazeRunnerGame({
 
                       {/* Start Pad Marker */}
                       {isStart && !isBot && (
-                        <span className="font-mono text-[9px] font-extrabold text-amber-200/80">
+                        <span className="font-mono text-xs font-extrabold text-amber-200/80">
                           START
                         </span>
                       )}
@@ -679,12 +645,12 @@ export function AlgorithmMazeRunnerGame({
                 })}
               </div>
 
-              <span className="hidden sm:block font-mono text-[10px] font-extrabold tracking-widest text-amber-200/80 [writing-mode:vertical-rl]">
+              <span className="hidden sm:block font-mono text-xs font-extrabold tracking-widest text-amber-200/80 [writing-mode:vertical-rl]">
                 EAST
               </span>
             </div>
 
-            <div className="mt-1.5 font-mono text-[10px] font-extrabold tracking-widest text-amber-200/90 drop-shadow">
+            <div className="mt-1.5 font-mono text-xs font-extrabold tracking-widest text-amber-200/90 drop-shadow">
               SOUTH ↓
             </div>
           </div>
@@ -698,7 +664,7 @@ export function AlgorithmMazeRunnerGame({
                   <span>STAGE COMPLETE!</span>
                 </div>
                 <p className="text-xs font-semibold text-slate-200">
-                  +{lastEarned.pts} Score · +{lastEarned.coins} Coins · +1 Gem ({lastEarned.crystals}/{level.crystals.length} Gems)
+                  +{lastEarned.pts} Score · {lastEarned.crystals}/{level.crystals.length} Stars Collected
                 </p>
               </div>
               {levelIdx < MAZE_LEVELS.length - 1 ? (
@@ -733,7 +699,7 @@ export function AlgorithmMazeRunnerGame({
           <div className="space-y-4">
             {/* Mission Briefing Box */}
             <div className="rounded-xl border border-blue-400/35 bg-[#0D1A3B]/50 p-3 space-y-1">
-              <p className="text-[11px] font-extrabold text-blue-300">Mission Clue</p>
+              <p className="text-xs font-extrabold text-blue-300">Mission Clue</p>
               <p className="text-xs leading-relaxed text-slate-200">{level.hint}</p>
             </div>
 
@@ -741,7 +707,7 @@ export function AlgorithmMazeRunnerGame({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-extrabold text-white">1. Build Your Rover Program</span>
-                <span className="font-mono text-[11px] font-bold text-amber-300 tabular-nums">
+                <span className="font-mono text-xs font-bold text-amber-300 tabular-nums">
                   {queue.length} / 20 blocks
                 </span>
               </div>
@@ -788,7 +754,7 @@ export function AlgorithmMazeRunnerGame({
 
             {/* 2. Live Algorithm Sequence Tray */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-slate-300">
+              <div className="flex items-center justify-between text-xs text-slate-300">
                 <span className="font-bold">2. Active Code Sequence (tap any block to remove)</span>
                 {queue.length > 0 && !running && (
                   <button
@@ -819,7 +785,7 @@ export function AlgorithmMazeRunnerGame({
                           setQueue((prev) => prev.filter((_, idx) => idx !== i));
                         }}
                         title="Tap to remove block"
-                        className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-extrabold transition-all ${
+                        className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-extrabold transition-all ${
                           isExecuting
                             ? 'border-amber-300 bg-amber-400 text-slate-950 scale-105 shadow-[0_0_14px_rgba(250,204,21,0.9)]'
                             : `${CMD_META[c].cls} hover:border-red-400`
@@ -937,9 +903,11 @@ const CYBER_DECK: CyberCard[] = [
 export function PhishOrSafeGame({
   student,
   bestScore = 0,
-  mainTotalScore = 0,
+  mainTotalScore: _mainTotalScore = 0,
   onBack,
 }: ExtraGameProps) {
+  const [started, setStarted] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
@@ -949,12 +917,23 @@ export function PhishOrSafeGame({
   const [finished, setFinished] = useState(false);
   const [vfxBurst, setVfxBurst] = useState(0);
   const [confettiKey, setConfettiKey] = useState(0);
-  const [packetPos, setPacketPos] = useState(0); // 0..100 live radar distance
+  const [packetPos, setPacketPos] = useState(0);
+  const [popups, setPopups] = useState<FloatingScorePopupItem[]>([]);
+  const popupIdRef = useRef(1);
 
   const liveBest = Math.max(bestScore, score);
+  const isNewRecord = finished && score > 0 && score > bestScore;
+
+  const pushPopup = (text: string, tone: FloatingScorePopupItem['tone']) => {
+    const id = popupIdRef.current++;
+    setPopups((prev) => [...prev.slice(-3), { id, text, xPct: 50, yPct: 35, tone }]);
+    window.setTimeout(() => {
+      setPopups((prev) => prev.filter((p) => p.id !== id));
+    }, 850);
+  };
 
   useEffect(() => {
-    if (finished) return;
+    if (!started || paused || finished) return;
     const t = window.setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -965,17 +944,16 @@ export function PhishOrSafeGame({
       });
     }, 1000);
     return () => window.clearInterval(t);
-  }, [finished]);
+  }, [started, paused, finished]);
 
-  // Live Radar Conveyor: incoming message glides toward the School Server!
   useEffect(() => {
-    if (finished) return;
+    if (!started || paused || finished) return;
     setPacketPos(0);
     const step = window.setInterval(() => {
       setPacketPos((prev) => Math.min(100, prev + 1.8));
     }, 100);
     return () => window.clearInterval(step);
-  }, [idx, finished]);
+  }, [idx, started, paused, finished]);
 
   const finishRound = (finalScore: number, wonAll: boolean) => {
     setFinished(true);
@@ -994,7 +972,7 @@ export function PhishOrSafeGame({
   };
 
   const handleChoice = (pickedPhish: boolean) => {
-    if (finished) return;
+    if (!started || paused || finished) return;
     const card = CYBER_DECK[idx];
     const ok = pickedPhish === card.isPhish;
     const speedBonus = packetPos < 55 ? 15 : 0;
@@ -1008,6 +986,7 @@ export function PhishOrSafeGame({
     setShields(nextShields);
     setPacketPos(0);
     setVfxBurst((b) => b + 1);
+    pushPopup(ok ? (pickedPhish ? `+${delta} PHISH BLOCKED!` : `+${delta} SAFE!`) : 'BREACH!', ok ? 'emerald' : 'rose');
     setFeedback({
       ok,
       text: `${
@@ -1036,8 +1015,14 @@ export function PhishOrSafeGame({
   };
 
   useEffect(() => {
-    if (finished) return;
     const onKey = (e: KeyboardEvent) => {
+      if (!started || finished) return;
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        e.preventDefault();
+        setPaused((v) => !v);
+        return;
+      }
+      if (paused) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         handleChoice(true);
@@ -1059,89 +1044,80 @@ export function PhishOrSafeGame({
     setTimeLeft(45);
     setPacketPos(0);
     setFeedback(null);
+    setPopups([]);
     setFinished(false);
+    setPaused(false);
+    setStarted(true);
   };
 
   const card = CYBER_DECK[idx];
 
   return (
-    <div className="space-y-4 relative" data-custom-sfx="true">
+    <div className="flex flex-col gap-2.5 flex-1 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Cinematic Cyber Command Top HUD */}
-      <section className="house-card-red relative overflow-hidden bg-slate-950 text-white">
-        <img
-          src={PHISH_GUARD_ARENA_BG}
-          alt="Cyber Shield Command Deck"
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-70"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/94 via-slate-950/80 to-slate-950/65" />
-
-        <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg border border-red-300/60 bg-[#E04E32]/25 px-2 py-0.5 text-[10px] font-extrabold text-red-100">
-                {card.wave}
-              </span>
-              <span className="text-[11px] font-bold text-amber-200">
-                KS2 E-Safety &amp; Cyber Defence
-              </span>
-            </div>
-            <h3 className="font-display text-lg sm:text-xl font-extrabold text-white">
-              Phish or Safe? Cyber Blitz
-            </h3>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-red-400/60 bg-slate-950/80 px-2.5 py-1.5 text-red-200">
-              {Array.from({ length: 3 }).map((_, i) => (
-                <Heart
-                  key={i}
-                  className={`h-3.5 w-3.5 ${
-                    i < shields ? 'fill-red-500 text-red-400' : 'text-slate-600'
-                  }`}
-                />
-              ))}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-300/60 bg-slate-950/80 px-2.5 py-1.5 text-amber-200">
-              <Timer className="h-3.5 w-3.5 text-amber-300" />
-              {timeLeft}s
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/60 bg-slate-950/80 px-2.5 py-1.5 text-emerald-200">
-              <Trophy className="h-3.5 w-3.5 text-emerald-400" />
-              {score} · Best {liveBest}
-            </span>
-            {streak >= 2 && (
-              <span className="inline-flex items-center gap-1 rounded-xl border border-amber-400/70 bg-amber-500/30 px-2.5 py-1.5 text-amber-100">
-                <Flame className="h-3.5 w-3.5 text-amber-300" />
-                ×{streak}
-              </span>
-            )}
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-blue-400/60 bg-slate-950/80 px-2.5 py-1.5 text-blue-200">
-              <Star className="h-3.5 w-3.5 text-blue-400 fill-blue-400" />
-              Main {mainTotalScore}
-            </span>
-            <button
-              type="button"
-              onClick={onBack}
-              className="tap-bouncy rounded-xl border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/25 whitespace-nowrap"
-            >
-              ← Game Hub
-            </button>
-          </div>
+      {/* Compact Single-Row Control & Non-Interactive Telemetry Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-400/35 bg-[#0B1426] px-3 py-2 text-white">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Arcade</span>
+          </button>
+          <button
+            type="button"
+            disabled={!started || finished}
+            onClick={() => setPaused((v) => !v)}
+            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white disabled:opacity-40"
+          >
+            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            <span>{paused ? 'Resume' : 'Pause'}</span>
+          </button>
         </div>
-      </section>
 
-      {/* E-Safety Check Arena */}
-      <section className="relative overflow-hidden rounded-2xl border-2 border-[#E04E32]/55 bg-slate-950 text-white shadow-xl">
+        <GameTelemetryBar
+          tone="dark"
+          compact
+          items={[
+            { label: 'Wave', value: card.wave.replace(/^Wave /, 'W'), accent: 'rose' },
+            {
+              label: 'Shields',
+              value: (
+                <span className="inline-flex items-center gap-0.5">
+                  {Array.from({ length: 3 }).map((_, i) => (
+                    <Heart
+                      key={i}
+                      className={`h-3.5 w-3.5 ${
+                        i < shields ? 'fill-rose-500 text-rose-400' : 'text-slate-700'
+                      }`}
+                    />
+                  ))}
+                </span>
+              ),
+              accent: 'rose',
+            },
+            { label: 'Time', value: `${timeLeft}s`, accent: timeLeft <= 10 ? 'rose' : 'amber' },
+            { label: 'Score', value: score, accent: 'emerald' },
+            { label: 'Best', value: liveBest, accent: 'amber', icon: <Trophy className="h-3 w-3 text-amber-300" /> },
+            ...(streak >= 2
+              ? [{ label: 'Combo', value: `×${streak}`, accent: 'amber' as const, icon: <Flame className="h-3 w-3 text-amber-300" /> }]
+              : []),
+          ]}
+        />
+      </div>
+
+      {/* E-Safety Realistic Inbox Check Arena */}
+      <section className="relative flex-1 flex flex-col justify-center overflow-hidden rounded-2xl border-2 border-rose-400/45 bg-[#070E1F] text-white shadow-xl min-h-[420px]">
         <img
           src={PHISH_GUARD_ARENA_BG}
           alt="E-Safety inbox checker backdrop"
           referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-30"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/82 to-slate-950/94" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/82 to-slate-950/94" />
 
         <CinematicVfxCanvas
           mode="ambient"
@@ -1149,150 +1125,184 @@ export function PhishOrSafeGame({
           burstNonce={vfxBurst}
           className="pointer-events-none absolute inset-0 z-10 h-full w-full"
         />
+        <FloatingScorePopups items={popups} />
 
-        <div className="relative z-20 p-5 sm:p-7">
-          {finished ? (
-            <div className="mx-auto max-w-lg rounded-2xl border-2 border-emerald-400/60 bg-slate-950/85 p-6 text-center space-y-4 backdrop-blur-md">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-emerald-300 bg-emerald-500/20 shadow-[0_0_24px_rgba(52,211,153,0.5)]">
-                <ShieldCheck className="h-9 w-9 text-emerald-300" />
+        <div className="relative z-20 p-4 sm:p-6">
+          <div className="mx-auto max-w-2xl space-y-4">
+            {/* Progress Bar & Incoming Message Counter */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs font-bold text-slate-200">
+                <span>
+                  Message <strong className="text-white">{idx + 1}</strong> of {CYBER_DECK.length}
+                </span>
+                <span className="font-mono text-amber-300">{card.wave}</span>
               </div>
-              <div className="space-y-1">
-                <p className="font-mono text-xs font-extrabold text-amber-300">
-                  {shields > 0 ? 'CYBER SHIELD VICTORY!' : 'SHIELD OVERLOADED — TRY AGAIN!'}
-                </p>
-                <h4 className="font-display text-2xl font-extrabold text-white">
-                  Final Score: {score} pts
-                </h4>
-                <p className="text-xs text-slate-300">
-                  Your Coins, Cyber Gem progress, and Best Score ({liveBest} pts) are saved to your profile!
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={restartGame}
-                  className="aaa-bevel-btn aaa-btn-green px-6 py-2.5 text-sm"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  <span>Play Again</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onBack}
-                  className="tap-bouncy rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-white/20"
-                >
-                  Return to Arcade
-                </button>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-strand-media via-strand-data to-strand-programming transition-all duration-300"
+                  style={{ width: `${Math.round(((idx + 1) / CYBER_DECK.length) * 100)}%` }}
+                />
               </div>
             </div>
-          ) : (
-            <div className="mx-auto max-w-2xl space-y-5">
-              {/* Progress Bar & Incoming Message Counter */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                  <span>
-                    Incoming Transmission <strong className="text-white">{idx + 1}</strong> of{' '}
-                    {CYBER_DECK.length}
-                  </span>
-                  <span className="font-mono text-amber-300">{card.wave}</span>
+
+            {/* Live Sweeping Radar Track */}
+            <div className="rounded-xl border border-sky-400/35 bg-slate-950/85 px-3 py-2 space-y-1">
+              <div className="flex items-center justify-between text-xs font-mono font-bold text-sky-200">
+                <span>INCOMING RADAR</span>
+                <span className={packetPos > 70 ? 'text-rose-300 animate-pulse' : 'text-emerald-300'}>
+                  {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL'}
+                </span>
+              </div>
+              <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-slate-800 border border-white/10">
+                <div
+                  className={`h-full rounded-full transition-all duration-100 ${
+                    packetPos > 70
+                      ? 'bg-gradient-to-r from-amber-400 to-strand-media'
+                      : 'bg-gradient-to-r from-emerald-400 to-sky-400'
+                  }`}
+                  style={{ width: `${Math.min(100, packetPos)}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Realistic Inbox / Message Window Chrome */}
+            <div className="overflow-hidden rounded-2xl border-2 border-slate-500/60 bg-[#0D162B]/96 shadow-[0_18px_48px_rgba(2,6,23,0.85)]">
+              <div className="flex items-center justify-between gap-2 bg-slate-800/90 px-3.5 py-2 border-b border-white/10">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#E04E32] via-[#D98A16] to-[#0F8B6D] transition-all duration-300"
-                    style={{ width: `${Math.round(((idx + 1) / CYBER_DECK.length) * 100)}%` }}
-                  />
-                </div>
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-slate-200">
+                  <Mail className="h-3.5 w-3.5 text-sky-300" />
+                  School Security Inbox · Live Inspection
+                </span>
+                <Lock className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
               </div>
 
-              {/* Live Animated Radar Conveyor Track */}
-              <div className="rounded-xl border border-blue-400/35 bg-slate-950/85 px-3 py-2 space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-mono font-bold text-blue-200">
-                  <span>INCOMING RADAR</span>
-                  <span className={packetPos > 70 ? 'text-red-300 animate-pulse' : 'text-amber-200'}>
-                    {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL!'}
-                  </span>
-                </div>
-                <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-800 border border-white/10">
-                  <div
-                    className={`h-full rounded-full transition-all duration-100 ${
-                      packetPos > 70
-                        ? 'bg-gradient-to-r from-amber-400 to-[#E04E32]'
-                        : 'bg-gradient-to-r from-emerald-400 to-blue-400'
-                    }`}
-                    style={{ width: `${Math.min(100, packetPos)}%` }}
-                  />
-                </div>
-                <p className="text-[10px] text-slate-400 text-center">
-                  Keyboard: Press <strong>← Left</strong> to Block Phish · <strong>→ Right</strong> to Allow Safe
-                </p>
-              </div>
-
-              {/* Incoming Message Card */}
-              <div className="rounded-2xl border-2 border-blue-400/50 bg-slate-900/90 p-4 sm:p-5 space-y-3 shadow-[0_12px_36px_rgba(2,6,23,0.75)] backdrop-blur-md">
+              <div className="p-4 sm:p-5 space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-500/20 text-amber-300">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-500/20 text-amber-300">
                       <ShieldAlert className="h-5 w-5" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold text-blue-300">FROM</p>
+                      <p className="font-mono text-xs font-bold uppercase text-sky-300">Sender</p>
                       <p className="font-mono text-xs sm:text-sm font-extrabold text-white break-words [overflow-wrap:anywhere]">
                         {card.sender}
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-[10px] font-bold text-amber-200">
-                    CHECKING…
+                  <span className="shrink-0 rounded-full border border-amber-300/45 bg-amber-500/15 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-200">
+                    VERIFY SENDER
                   </span>
                 </div>
 
-                <p className="rounded-xl border border-white/10 bg-slate-950/75 p-3.5 sm:p-4 text-sm sm:text-base font-bold leading-relaxed text-white break-words [overflow-wrap:anywhere]">
+                <p className="rounded-xl border border-white/15 bg-slate-950/85 p-4 text-sm sm:text-base font-bold leading-relaxed text-white break-words [overflow-wrap:anywhere]">
                   &ldquo;{card.prompt}&rdquo;
                 </p>
 
-                {/* Two Tactile Decision Buttons */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => handleChoice(true)}
-                    className="aaa-bevel-btn aaa-btn-red py-3.5 text-sm justify-center"
+                    className="aaa-bevel-btn aaa-btn-red text-sm"
                   >
-                    <ShieldAlert className="h-5 w-5 shrink-0" />
-                    <span>BLOCK PHISH!</span>
+                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                    <span>BLOCK PHISH (←)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleChoice(false)}
-                    className="aaa-bevel-btn aaa-btn-green py-3.5 text-sm justify-center"
+                    className="aaa-bevel-btn aaa-btn-green text-sm"
                   >
-                    <ShieldCheck className="h-5 w-5 shrink-0" />
-                    <span>ALLOW SAFE</span>
+                    <ShieldCheck className="h-4 w-4 shrink-0" />
+                    <span>ALLOW SAFE (→)</span>
                   </button>
                 </div>
-              </div>
 
-              {/* Instant Feedback */}
-              {feedback && (
-                <div
-                  className={`rounded-xl border-2 px-4 py-3 text-xs sm:text-sm font-bold flex items-start gap-2.5 backdrop-blur-md ${
-                    feedback.ok
-                      ? 'border-emerald-400/70 bg-emerald-950/80 text-emerald-100'
-                      : 'border-red-400/70 bg-[#4A1208]/80 text-red-100'
-                  }`}
-                >
-                  {feedback.ok ? (
-                    <ShieldCheck className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
-                  ) : (
-                    <ShieldAlert className="h-5 w-5 text-red-300 shrink-0 mt-0.5" />
-                  )}
-                  <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
-                    {feedback.text}
-                  </span>
-                </div>
-              )}
+                <p className="text-xs font-medium text-slate-200 text-center">
+                  Keyboard: Press <strong>← Left</strong> to Block Phish · <strong>→ Right</strong> to Allow Safe · <strong>P</strong> to Pause
+                </p>
+              </div>
             </div>
-          )}
+
+            {feedback && (
+              <div
+                className={`rounded-xl border-2 px-4 py-2.5 text-xs sm:text-sm font-bold flex items-start gap-2.5 backdrop-blur-md ${
+                  feedback.ok
+                    ? 'border-emerald-400/70 bg-emerald-950/85 text-emerald-100'
+                    : 'border-rose-400/70 bg-[#4A1208]/85 text-rose-100'
+                }`}
+              >
+                {feedback.ok ? (
+                  <ShieldCheck className="h-5 w-5 text-emerald-300 shrink-0 mt-0.5" />
+                ) : (
+                  <ShieldAlert className="h-5 w-5 text-rose-300 shrink-0 mt-0.5" />
+                )}
+                <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere]">
+                  {feedback.text}
+                </span>
+              </div>
+            )}
+          </div>
         </div>
+
+        {!started && !finished && (
+          <GameOverlayCard
+            badge="KS2 E-Safety & Cyber Defence"
+            title="Phish or Safe? Cyber Blitz"
+            icon={<ShieldCheck className="h-6 w-6 text-rose-300" />}
+            accent="rose"
+            description="Inspect every incoming school message carefully! Block phishing tricks (← Left) and allow trusted, safe messages (→ Right). The timer starts when you click below."
+            primaryLabel="Start Cyber Scan"
+            primaryIcon={<Play className="h-4 w-4" />}
+            onPrimary={() => {
+              magicSoundFx.playWaveClear();
+              setStarted(true);
+            }}
+            secondaryLabel="Back to Games"
+            onSecondary={onBack}
+          />
+        )}
+
+        {paused && !finished && (
+          <GameOverlayCard
+            badge="Game Paused"
+            title="Scan Paused"
+            icon={<Pause className="h-6 w-6 text-amber-300" />}
+            accent="amber"
+            stats={[
+              { label: 'Score', value: score, accent: 'emerald' },
+              { label: 'Time', value: `${timeLeft}s`, accent: 'amber' },
+            ]}
+            description="Press P, Escape, or tap Resume to continue inspecting messages."
+            primaryLabel="Resume"
+            primaryIcon={<Play className="h-4 w-4" />}
+            onPrimary={() => setPaused(false)}
+            secondaryLabel="Restart"
+            onSecondary={restartGame}
+          />
+        )}
+
+        {finished && (
+          <GameOverlayCard
+            badge={isNewRecord ? 'New Personal Best!' : shields > 0 ? 'Cyber Shield Victory!' : 'Shield Overloaded'}
+            title={`Final Score: ${score} pts`}
+            icon={<Trophy className="h-6 w-6 text-amber-300" />}
+            accent={shields > 0 ? 'emerald' : 'rose'}
+            stats={[
+              { label: 'Score', value: score, accent: 'emerald' },
+              { label: 'Best', value: liveBest, accent: 'amber' },
+            ]}
+            description="Great digital safety instincts! Your best score is saved to your Computing profile."
+            primaryLabel="Play Again"
+            primaryIcon={<RotateCcw className="h-4 w-4" />}
+            onPrimary={restartGame}
+            secondaryLabel="Back to Games"
+            onSecondary={onBack}
+          />
+        )}
       </section>
     </div>
   );
@@ -1323,13 +1333,15 @@ function pickTargetForWave(bitCount: number, solvedCount: number, prevTarget?: n
 export function BinaryBlitzGame({
   student,
   bestScore = 0,
-  mainTotalScore = 0,
+  mainTotalScore: _mainTotalScore = 0,
   onBack,
 }: ExtraGameProps) {
   const isUpperKs2 = student.yearGroup === 'Year 5' || student.yearGroup === 'Year 6';
   const bitCount = isUpperKs2 ? 6 : 4;
   const weights = isUpperKs2 ? [32, 16, 8, 4, 2, 1] : [8, 4, 2, 1];
 
+  const [started, setStarted] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [bits, setBits] = useState<number[]>(() => Array(bitCount).fill(0));
   const [target, setTarget] = useState<number>(() => pickTargetForWave(bitCount, 0));
   const [score, setScore] = useState(0);
@@ -1339,15 +1351,26 @@ export function BinaryBlitzGame({
   const [vfxBurst, setVfxBurst] = useState(0);
   const [confettiKey, setConfettiKey] = useState(0);
   const [coreFlash, setCoreFlash] = useState(false);
+  const [popups, setPopups] = useState<FloatingScorePopupItem[]>([]);
+  const popupIdRef = useRef(1);
 
   const currentVal = bits.reduce((sum, b, idx) => sum + b * weights[idx], 0);
   const liveBest = Math.max(bestScore, score);
-  const waveLabel = solved < 2 ? 'Wave 1 · Easy' : solved < 5 ? 'Wave 2 · Medium' : 'Wave 3 · Expert';
+  const isNewRecord = finished && score > 0 && score > bestScore;
+  const waveLabel = solved < 2 ? 'W1 Easy' : solved < 5 ? 'W2 Medium' : 'W3 Expert';
   const isOvercharged = currentVal > target;
   const chargePct = Math.min(100, Math.round((currentVal / Math.max(1, target)) * 100));
 
+  const pushPopup = (text: string, tone: FloatingScorePopupItem['tone'] = 'amber') => {
+    const id = popupIdRef.current++;
+    setPopups((prev) => [...prev.slice(-3), { id, text, xPct: 50, yPct: 30, tone }]);
+    window.setTimeout(() => {
+      setPopups((prev) => prev.filter((p) => p.id !== id));
+    }, 850);
+  };
+
   useEffect(() => {
-    if (finished) return;
+    if (!started || paused || finished) return;
     const t = window.setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -1358,10 +1381,10 @@ export function BinaryBlitzGame({
       });
     }, 1000);
     return () => window.clearInterval(t);
-  }, [finished]);
+  }, [started, paused, finished]);
 
   useEffect(() => {
-    if (!finished && currentVal === target) {
+    if (started && !paused && !finished && currentVal === target) {
       const bonus = solved >= 5 ? 60 : solved >= 2 ? 50 : 40;
       const nextScore = score + bonus;
       const nextSolved = solved + 1;
@@ -1369,6 +1392,7 @@ export function BinaryBlitzGame({
       setSolved(nextSolved);
       setCoreFlash(true);
       setVfxBurst((b) => b + 1);
+      pushPopup(`+${bonus} LOCKED!`, 'emerald');
       if (nextSolved % 3 === 0) setConfettiKey((k) => k + 1);
       magicSoundFx.playSpellMatch(Math.min(4, nextSolved));
       dataService.recordMiniGameReward(
@@ -1386,12 +1410,51 @@ export function BinaryBlitzGame({
       }, 360);
       return () => window.clearTimeout(t);
     }
-  }, [currentVal, target, finished, score, solved, bitCount, student.code]);
+  }, [currentVal, target, started, paused, finished, score, solved, bitCount, student.code]);
 
   const toggleBit = (index: number) => {
-    if (finished || coreFlash) return;
+    if (!started || paused || finished || coreFlash) return;
+    if (index < 0 || index >= bitCount) return;
     magicSoundFx.playTap();
     setBits((prev) => prev.map((b, i) => (i === index ? (b ? 0 : 1) : b)));
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!started || finished) return;
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        e.preventDefault();
+        setPaused((v) => !v);
+        return;
+      }
+      if (paused || coreFlash) return;
+      if (e.key === '0' || e.key === 'Backspace') {
+        e.preventDefault();
+        magicSoundFx.playTap();
+        setBits(Array(bitCount).fill(0));
+        return;
+      }
+      const digit = Number(e.key);
+      if (Number.isInteger(digit) && digit >= 1 && digit <= bitCount) {
+        e.preventDefault();
+        toggleBit(digit - 1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const restartGame = () => {
+    magicSoundFx.playTap();
+    setBits(Array(bitCount).fill(0));
+    setTarget(pickTargetForWave(bitCount, 0));
+    setScore(0);
+    setSolved(0);
+    setTimeLeft(60);
+    setPopups([]);
+    setFinished(false);
+    setPaused(false);
+    setStarted(true);
   };
 
   const activeWeights = weights.filter((_, i) => bits[i] === 1);
@@ -1400,76 +1463,53 @@ export function BinaryBlitzGame({
   const ringOffset = ringCircumference * (1 - chargePct / 100);
 
   return (
-    <div className="space-y-4 relative" data-custom-sfx="true">
+    <div className="flex flex-col gap-2.5 flex-1 relative" data-custom-sfx="true">
       <CelebrationBurst triggerKey={confettiKey} />
 
-      {/* Binary Switches Top HUD (Marigold Data · Data & Information Strand) */}
-      <section className="house-card-marigold relative overflow-hidden bg-slate-950 text-white">
-        <img
-          src={BINARY_BLITZ_ARENA_BG}
-          alt="Binary switchboard backdrop"
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-70"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-slate-950/94 via-slate-950/80 to-slate-950/65" />
-
-        <div className="relative z-10 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border-2 border-[#D98A16]/85 bg-[#D98A16]/20 text-amber-200 shadow-[0_0_16px_rgba(217,138,22,0.45)]">
-              <Cpu className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg border border-[#D98A16]/70 bg-[#D98A16]/25 px-2 py-0.5 text-[10px] font-extrabold text-amber-100">
-                  {waveLabel}
-                </span>
-                <span className="text-[11px] font-bold text-amber-200">
-                  {bitCount}-Bit Binary Place Value
-                </span>
-              </div>
-              <h3 className="font-display text-lg sm:text-xl font-extrabold text-white">
-                Binary Blitz
-              </h3>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold tabular-nums">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-amber-300/60 bg-slate-950/80 px-2.5 py-1.5 text-amber-200">
-              <Timer className="h-3.5 w-3.5 text-amber-300" />
-              {timeLeft}s
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-emerald-400/60 bg-slate-950/80 px-2.5 py-1.5 text-emerald-200">
-              <Trophy className="h-3.5 w-3.5 text-emerald-400" />
-              {score} · Best {liveBest}
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-blue-400/60 bg-slate-950/80 px-2.5 py-1.5 text-blue-200">
-              <Zap className="h-3.5 w-3.5 text-blue-300" />
-              {solved} Charged
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-1 rounded-xl border border-blue-400/60 bg-slate-950/80 px-2.5 py-1.5 text-blue-200">
-              <Star className="h-3.5 w-3.5 text-blue-400 fill-blue-400" />
-              Main {mainTotalScore}
-            </span>
-            <button
-              type="button"
-              onClick={onBack}
-              className="tap-bouncy rounded-xl border border-white/25 bg-white/15 px-3 py-1.5 text-xs font-extrabold text-white hover:bg-white/25 whitespace-nowrap"
-            >
-              ← Game Hub
-            </button>
-          </div>
+      {/* Compact Single-Row Control & Non-Interactive Telemetry Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-400/35 bg-[#0B1426] px-3 py-2 text-white">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onBack}
+            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Arcade</span>
+          </button>
+          <button
+            type="button"
+            disabled={!started || finished}
+            onClick={() => setPaused((v) => !v)}
+            className="studio-btn-secondary studio-btn-sm border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white disabled:opacity-40"
+          >
+            {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+            <span>{paused ? 'Resume' : 'Pause'}</span>
+          </button>
         </div>
-      </section>
 
-      {/* Main Binary Board */}
-      <section className="relative overflow-hidden rounded-2xl border-2 border-[#0F8B6D]/60 bg-slate-950 text-white shadow-xl">
+        <GameTelemetryBar
+          tone="dark"
+          compact
+          items={[
+            { label: 'Wave', value: waveLabel, accent: 'amber' },
+            { label: 'Time', value: `${timeLeft}s`, accent: timeLeft <= 12 ? 'rose' : 'amber' },
+            { label: 'Solved', value: solved, accent: 'blue', icon: <Zap className="h-3 w-3 text-sky-300" /> },
+            { label: 'Score', value: score, accent: 'emerald' },
+            { label: 'Best', value: liveBest, accent: 'amber', icon: <Trophy className="h-3 w-3 text-amber-300" /> },
+          ]}
+        />
+      </div>
+
+      {/* Main Quantum Binary Board */}
+      <section className="relative flex-1 flex flex-col justify-center overflow-hidden rounded-2xl border-2 border-emerald-400/45 bg-[#070E1F] text-white shadow-xl min-h-[420px]">
         <img
           src={BINARY_BLITZ_ARENA_BG}
           alt="Binary switchboard"
           referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-32"
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/75 to-slate-950/92" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/75 to-slate-950/92" />
 
         <CinematicVfxCanvas
           mode="ambient"
@@ -1477,184 +1517,195 @@ export function BinaryBlitzGame({
           burstNonce={vfxBurst}
           className="pointer-events-none absolute inset-0 z-10 h-full w-full"
         />
+        <FloatingScorePopups items={popups} />
 
-        <div className="relative z-20 p-5 sm:p-7">
-          {finished ? (
-            <div className="mx-auto max-w-lg rounded-2xl border-2 border-emerald-400/60 bg-slate-950/88 p-6 text-center space-y-4 backdrop-blur-md">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-amber-300 bg-emerald-500/20 shadow-[0_0_24px_rgba(250,204,21,0.5)]">
-                <Binary className="h-9 w-9 text-amber-300" />
-              </div>
-              <div className="space-y-1">
-                <p className="font-mono text-xs font-extrabold text-emerald-300">
-                  ROUND COMPLETE!
+        <div className="relative z-20 p-4 sm:p-6">
+          <div className="mx-auto max-w-2xl space-y-4 text-center">
+            {/* Central Holographic Quantum Core Gauge + Target & Charge Readouts */}
+            <div className="grid grid-cols-3 items-center gap-3 sm:gap-5 rounded-2xl border border-emerald-400/35 bg-slate-950/80 p-4 backdrop-blur-md">
+              <div className="space-y-0.5">
+                <p className="font-mono text-xs font-bold text-sky-300">
+                  TARGET DECIMAL
                 </p>
-                <h4 className="font-display text-2xl font-extrabold text-white">
-                  {solved} Numbers Built · {score} pts
-                </h4>
-                <p className="text-xs text-slate-300 flex items-center justify-center gap-1.5">
-                  <Coins className="h-4 w-4 text-amber-300" />
-                  <span>Coins, Gems &amp; Best Score ({liveBest} pts) saved to your profile!</span>
+                <p className="font-display text-3xl sm:text-5xl font-black text-white tabular-nums drop-shadow">
+                  {target}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    magicSoundFx.playTap();
-                    setBits(Array(bitCount).fill(0));
-                    setTarget(pickTargetForWave(bitCount, 0));
-                    setScore(0);
-                    setSolved(0);
-                    setTimeLeft(60);
-                    setFinished(false);
-                  }}
-                  className="aaa-bevel-btn aaa-btn-green px-6 py-2.5 text-sm"
-                >
-                  <Zap className="h-4 w-4" />
-                  <span>Play Again</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onBack}
-                  className="tap-bouncy rounded-xl border border-white/25 bg-white/10 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-white/20"
-                >
-                  Return to Arcade
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="mx-auto max-w-2xl space-y-5 text-center">
-              {/* Central Holographic Quantum Core Gauge + Target & Charge Readouts */}
-              <div className="grid grid-cols-3 items-center gap-3 sm:gap-5 rounded-2xl border border-emerald-400/35 bg-slate-950/75 p-4 backdrop-blur-md">
-                <div className="space-y-0.5">
-                  <p className="font-mono text-[10px] sm:text-xs font-bold text-blue-300">
-                    TARGET DECIMAL
-                  </p>
-                  <p className="font-display text-3xl sm:text-5xl font-black text-white tabular-nums drop-shadow">
-                    {target}
-                  </p>
-                </div>
 
-                {/* Animated Crystal Core SVG Gauge */}
-                <div className="flex flex-col items-center justify-center">
-                  <div className={`relative h-28 w-28 sm:h-32 sm:w-32 transition-transform duration-200 ${coreFlash ? 'scale-110' : ''}`}>
-                    <svg viewBox="0 0 128 128" className="h-full w-full" aria-hidden="true">
-                      <defs>
-                        <linearGradient id="binCoreGem" x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0%" stopColor={coreFlash ? '#FEF08A' : isOvercharged ? '#FDA4AF' : '#6EE7B7'} />
-                          <stop offset="55%" stopColor={coreFlash ? '#FACC15' : isOvercharged ? '#E04E32' : '#0F8B6D'} />
-                          <stop offset="100%" stopColor="#1E3A8A" />
-                        </linearGradient>
-                      </defs>
-                      <circle cx="64" cy="64" r="52" fill="rgba(2,6,23,0.75)" stroke="rgba(255,255,255,0.14)" strokeWidth="8" />
-                      <circle
-                        cx="64"
-                        cy="64"
-                        r="52"
-                        fill="none"
-                        stroke={coreFlash ? '#FACC15' : isOvercharged ? '#FB7185' : '#34D399'}
-                        strokeWidth="8"
-                        strokeLinecap="round"
-                        strokeDasharray={ringCircumference}
-                        strokeDashoffset={ringOffset}
-                        transform="rotate(-90 64 64)"
-                        className="transition-all duration-200"
-                      />
-                      <polygon
-                        points="64,26 88,64 64,102 40,64"
-                        fill="url(#binCoreGem)"
-                        stroke="#FEF08A"
-                        strokeWidth="2.5"
-                      />
-                      <polygon points="64,26 75,64 64,76 53,64" fill="#FFFFFF" fillOpacity="0.45" />
-                    </svg>
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      <span className="rounded-lg bg-slate-950/75 px-2 py-0.5 font-mono text-xs font-extrabold text-amber-200 tabular-nums">
-                        {coreFlash ? 'LOCKED!' : `${chargePct}%`}
-                      </span>
-                    </div>
+              <div className="flex flex-col items-center justify-center">
+                <div className={`relative h-28 w-28 sm:h-36 sm:w-36 transition-transform duration-200 ${coreFlash ? 'scale-110' : ''}`}>
+                  <svg viewBox="0 0 128 128" className="h-full w-full" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="binCoreGem" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stopColor={coreFlash ? '#FEF08A' : isOvercharged ? '#FDA4AF' : '#6EE7B7'} />
+                        <stop offset="55%" stopColor={coreFlash ? '#FACC15' : isOvercharged ? '#E04E32' : '#0F8B6D'} />
+                        <stop offset="100%" stopColor="#1E3A8A" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="64" cy="64" r="52" fill="rgba(2,6,23,0.75)" stroke="rgba(255,255,255,0.14)" strokeWidth="8" />
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r="52"
+                      fill="none"
+                      stroke={coreFlash ? '#FACC15' : isOvercharged ? '#FB7185' : '#34D399'}
+                      strokeWidth="8"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringOffset}
+                      transform="rotate(-90 64 64)"
+                      className="transition-all duration-200"
+                    />
+                    <polygon
+                      points="64,26 88,64 64,102 40,64"
+                      fill="url(#binCoreGem)"
+                      stroke="#FEF08A"
+                      strokeWidth="2.5"
+                    />
+                    <polygon points="64,26 75,64 64,76 53,64" fill="#FFFFFF" fillOpacity="0.45" />
+                  </svg>
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <span className="rounded-lg bg-slate-950/80 px-2 py-0.5 font-mono text-xs font-extrabold text-amber-200 tabular-nums">
+                      {coreFlash ? 'LOCKED!' : `${chargePct}%`}
+                    </span>
                   </div>
                 </div>
-
-                <div className="space-y-0.5">
-                  <p className="font-mono text-[10px] sm:text-xs font-bold text-amber-300">
-                    YOUR CHARGE
-                  </p>
-                  <p
-                    className={`font-display text-3xl sm:text-5xl font-black tabular-nums drop-shadow ${
-                      coreFlash
-                        ? 'text-amber-300'
-                        : isOvercharged
-                          ? 'text-red-400'
-                          : 'text-emerald-300'
-                    }`}
-                  >
-                    {currentVal}
-                  </p>
-                </div>
               </div>
 
-              {/* Illuminated Quantum Circuit Breaker Switches with Energy Conduits */}
-              <div className="flex flex-wrap items-end justify-center gap-2.5 sm:gap-3.5 pt-1">
-                {bits.map((b, idx) => {
-                  const isOn = b === 1;
-                  return (
-                    <div key={idx} className="flex flex-col items-center gap-1.5">
-                      {/* Animated Vertical Energy Conduit Feeding the Core */}
-                      <div
-                        className={`h-5 w-1.5 rounded-full transition-all duration-200 ${
-                          isOn
-                            ? 'bg-gradient-to-t from-emerald-400 to-amber-300 shadow-[0_0_12px_#34D399]'
-                            : 'bg-slate-700/80'
-                        }`}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => toggleBit(idx)}
-                        className={`tap-bouncy relative w-16 sm:w-20 rounded-2xl border-2 py-3 px-2 transition-all duration-200 ${
-                          isOn
-                            ? 'border-amber-300 bg-gradient-to-b from-emerald-500 via-emerald-600 to-emerald-800 text-white shadow-[0_0_22px_rgba(52,211,153,0.65)] -translate-y-1'
-                            : 'border-slate-600 bg-gradient-to-b from-slate-800 to-slate-900 text-slate-300 hover:border-blue-400 hover:text-white'
-                        }`}
-                      >
-                        <span
-                          className={`mx-auto mb-1.5 block h-1.5 w-8 rounded-full ${
-                            isOn ? 'bg-amber-300 shadow-[0_0_8px_#FACC15]' : 'bg-slate-600'
-                          }`}
-                        />
-                        <span className="block font-mono text-[11px] font-extrabold opacity-90">
-                          +{weights[idx]}
-                        </span>
-                        <span className="block font-mono text-2xl sm:text-3xl font-black mt-0.5 tabular-nums">
-                          {b}
-                        </span>
-                        <span className="block text-[9px] font-extrabold tracking-wider opacity-80">
-                          {isOn ? 'ON' : 'OFF'}
-                        </span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Live Binary Equation Bar */}
-              <div className="rounded-xl border border-white/15 bg-slate-950/80 px-4 py-2.5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold backdrop-blur-md">
-                <Gem className="h-4 w-4 text-emerald-300 shrink-0" />
-                <span className="font-mono text-amber-200 tabular-nums">
-                  {binaryString}₂ ={' '}
-                  {activeWeights.length > 0 ? activeWeights.join(' + ') : '0'} = {currentVal}₁₀
-                </span>
-                <span className="text-slate-400">·</span>
-                <span className={isOvercharged ? 'text-red-300' : 'text-slate-200'}>
-                  {isOvercharged
-                    ? `Overcharged by ${currentVal - target} — switch a bit OFF!`
-                    : `Flip switches to match ${target} (+10 Coins each!)`}
-                </span>
+              <div className="space-y-0.5">
+                <p className="font-mono text-xs font-bold text-amber-300">
+                  YOUR CHARGE
+                </p>
+                <p
+                  className={`font-display text-3xl sm:text-5xl font-black tabular-nums drop-shadow ${
+                    coreFlash
+                      ? 'text-amber-300'
+                      : isOvercharged
+                        ? 'text-rose-400'
+                        : 'text-emerald-300'
+                  }`}
+                >
+                  {currentVal}
+                </p>
               </div>
             </div>
-          )}
+
+            {/* Circuit Breaker Switches with Keycap Hints & Glowing Conduits */}
+            <div className="flex flex-wrap items-end justify-center gap-2.5 sm:gap-3.5 pt-1">
+              {bits.map((b, idx) => {
+                const isOn = b === 1;
+                return (
+                  <div key={idx} className="flex flex-col items-center gap-1.5">
+                    <div
+                      className={`h-6 w-1.5 rounded-full transition-all duration-200 ${
+                        isOn
+                          ? 'bg-gradient-to-t from-emerald-400 to-amber-300 shadow-[0_0_14px_#34D399]'
+                          : 'bg-slate-700/80'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleBit(idx)}
+                      className={`tap-bouncy relative w-16 sm:w-20 rounded-2xl border-2 py-3 px-2 transition-all duration-200 ${
+                        isOn
+                          ? 'border-amber-300 bg-gradient-to-b from-emerald-500 via-emerald-600 to-emerald-800 text-white shadow-[0_0_22px_rgba(52,211,153,0.65)] -translate-y-1'
+                          : 'border-slate-600 bg-gradient-to-b from-slate-800 to-slate-900 text-slate-200 hover:border-sky-400 hover:text-white'
+                      }`}
+                    >
+                      <span
+                        className={`mx-auto mb-1.5 block h-1.5 w-8 rounded-full ${
+                          isOn ? 'bg-amber-300 shadow-[0_0_8px_#FACC15]' : 'bg-slate-600'
+                        }`}
+                      />
+                      <span className="block font-mono text-xs font-extrabold opacity-90">
+                        +{weights[idx]}
+                      </span>
+                      <span className="block font-mono text-2xl sm:text-3xl font-black mt-0.5 tabular-nums">
+                        {b}
+                      </span>
+                      <span className="block text-xs font-extrabold tracking-wider opacity-85">
+                        {isOn ? 'ON' : 'OFF'} · K{idx + 1}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Live Binary Equation Bar */}
+            <div className="rounded-xl border border-white/15 bg-slate-950/85 px-4 py-2.5 flex flex-wrap items-center justify-center gap-2 text-xs font-bold backdrop-blur-md">
+              <Binary className="h-4 w-4 text-emerald-300 shrink-0" />
+              <span className="font-mono text-amber-200 tabular-nums">
+                {binaryString}₂ = {activeWeights.length > 0 ? activeWeights.join(' + ') : '0'} = {currentVal}₁₀
+              </span>
+              <span className="text-slate-400">·</span>
+              <span className={isOvercharged ? 'text-rose-300' : 'text-slate-200'}>
+                {isOvercharged
+                  ? `Overcharged by ${currentVal - target} — switch a bit OFF!`
+                  : `Keys 1–${bitCount} toggle bits · 0 resets all`}
+              </span>
+            </div>
+          </div>
         </div>
+
+        {!started && !finished && (
+          <GameOverlayCard
+            badge={`${bitCount}-Bit Binary Place Value`}
+            title="Binary Blitz"
+            icon={<Cpu className="h-6 w-6 text-amber-300" />}
+            accent="amber"
+            description={`Flip the ${bitCount} binary switches (or press keys 1–${bitCount}) to match the Target Decimal number before time runs out! The timer starts when you click below.`}
+            primaryLabel="Start Binary Blitz"
+            primaryIcon={<Play className="h-4 w-4" />}
+            onPrimary={() => {
+              magicSoundFx.playWaveClear();
+              setStarted(true);
+            }}
+            secondaryLabel="Back to Games"
+            onSecondary={onBack}
+          />
+        )}
+
+        {paused && !finished && (
+          <GameOverlayCard
+            badge="Game Paused"
+            title="Circuit Paused"
+            icon={<Pause className="h-6 w-6 text-amber-300" />}
+            accent="amber"
+            stats={[
+              { label: 'Score', value: score, accent: 'emerald' },
+              { label: 'Solved', value: solved, accent: 'blue' },
+            ]}
+            description="Press P, Escape, or tap Resume to continue building binary numbers."
+            primaryLabel="Resume"
+            primaryIcon={<Play className="h-4 w-4" />}
+            onPrimary={() => setPaused(false)}
+            secondaryLabel="Restart"
+            onSecondary={restartGame}
+          />
+        )}
+
+        {finished && (
+          <GameOverlayCard
+            badge={isNewRecord ? 'New Personal Best!' : 'Round Complete!'}
+            title={`${solved} Numbers Built · ${score} pts`}
+            icon={<Trophy className="h-6 w-6 text-amber-300" />}
+            accent="emerald"
+            stats={[
+              { label: 'Score', value: score, accent: 'emerald' },
+              { label: 'Best', value: liveBest, accent: 'amber' },
+              { label: 'Solved', value: solved, accent: 'blue' },
+            ]}
+            description="Awesome binary thinking! Your best score is saved to your Computing profile."
+            primaryLabel="Play Again"
+            primaryIcon={<RotateCcw className="h-4 w-4" />}
+            onPrimary={restartGame}
+            secondaryLabel="Back to Games"
+            onSecondary={onBack}
+          />
+        )}
       </section>
     </div>
   );
 }
+

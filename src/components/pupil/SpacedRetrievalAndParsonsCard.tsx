@@ -216,15 +216,15 @@ export function SpacedRetrievalAndParsonsCard({
         {retrievalItem && (
           <div className="studio-card lesson-frame-cobalt p-5 space-y-3 bg-white">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] border border-[#2554D4]/25 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#1A3DA0]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-strand-systems/25 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-strand-systems-deep">
                 <HouseStyleIcon id="revision-hub" className="h-4 w-4" />
                 Brain Boost · Memory Retrieval
               </span>
-              <span className="text-[11px] font-bold text-[#475467] truncate">
+              <span className="text-xs font-bold text-ink-secondary truncate">
                 {retrievalItem.sourceLabel}
               </span>
             </div>
-            <p className="text-sm font-extrabold text-[#111827] leading-snug">
+            <p className="text-sm font-extrabold text-ink-primary leading-snug">
               {retrievalItem.prompt}
             </p>
             <div className="space-y-1.5">
@@ -232,12 +232,12 @@ export function SpacedRetrievalAndParsonsCard({
                 const isSelected = selectedChoice === idx;
                 const isCorrect = idx === retrievalItem.correctIndex;
                 let btnCls =
-                  'border-slate-200 bg-[#F7F6F2] text-[#111827] hover:border-[#2554D4] hover:bg-[#EEF3FF]/60';
+                  'border-slate-200 bg-canvas text-ink-primary hover:border-strand-systems hover:bg-strand-systems-tint/60';
                 if (selectedChoice !== null) {
                   if (isCorrect) {
-                    btnCls = 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650] font-bold';
+                    btnCls = 'border-strand-programming bg-strand-programming-tint text-strand-programming-deep font-bold';
                   } else if (isSelected) {
-                    btnCls = 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]';
+                    btnCls = 'border-strand-media bg-strand-media-tint text-strand-media-deep';
                   } else {
                     btnCls = 'border-slate-200 bg-white text-slate-400';
                   }
@@ -254,10 +254,10 @@ export function SpacedRetrievalAndParsonsCard({
                       {opt}
                     </span>
                     {selectedChoice !== null && isCorrect && (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F8B6D]" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-strand-programming" />
                     )}
                     {selectedChoice !== null && isSelected && !isCorrect && (
-                      <XCircle className="h-4 w-4 shrink-0 text-[#E04E32]" />
+                      <XCircle className="h-4 w-4 shrink-0 text-strand-media" />
                     )}
                   </button>
                 );
@@ -267,8 +267,8 @@ export function SpacedRetrievalAndParsonsCard({
               <div
                 className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                   selectedChoice === retrievalItem.correctIndex
-                    ? 'border-[#0F8B6D]/40 bg-[#ECFBF6] text-[#0B6650]'
-                    : 'border-[#D98A16]/40 bg-[#FFF8EB] text-[#9A5D0A]'
+                    ? 'border-strand-programming/40 bg-strand-programming-tint text-strand-programming-deep'
+                    : 'border-strand-data/40 bg-strand-data-tint text-strand-data-deep'
                 }`}
               >
                 <Sparkles className="inline h-3.5 w-3.5 mr-1" />
@@ -281,14 +281,14 @@ export function SpacedRetrievalAndParsonsCard({
         {/* Unit-Aligned Parsons Ordering / PRIMM Predict Card */}
         <div className="studio-card lesson-frame-emerald p-5 space-y-3 bg-white">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFBF6] border border-[#0F8B6D]/25 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#0B6650]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-programming-tint border border-strand-programming/25 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-strand-programming-deep">
               <HouseStyleIcon id="loop-selection" className="h-4 w-4" />
               Unit Parsons Puzzle · {student.yearGroup}
             </span>
             <button
               type="button"
               onClick={resetParsons}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-0.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
             >
               <RotateCcw className="h-3 w-3" />
               Reset
@@ -309,7 +309,7 @@ export function SpacedRetrievalAndParsonsCard({
                   className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-xs font-mono font-bold ${step.tone}`}
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/80 text-[10px] font-black text-slate-800">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/80 text-xs font-black text-slate-800">
                       {idx + 1}
                     </span>
                     <span className="break-words leading-snug">{step.label}</span>
@@ -366,11 +366,11 @@ export function SpacedRetrievalAndParsonsCard({
       {traceChallenge && (
         <div className="studio-card border-2 border-blue-200 bg-white p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#EEF3FF] border border-blue-200 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wider text-[#1A3DA0]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-strand-systems-tint border border-blue-200 px-2.5 py-0.5 text-xs font-black uppercase tracking-wider text-strand-systems-deep">
               <Cpu className="h-3.5 w-3.5" />
               {traceChallenge.title}
             </span>
-            <span className="font-mono text-[11px] font-bold text-slate-500">
+            <span className="font-mono text-xs font-bold text-slate-500">
               Variables tracked: {traceChallenge.variables.join(', ')}
             </span>
           </div>
@@ -386,10 +386,10 @@ export function SpacedRetrievalAndParsonsCard({
                 {traceChallenge.options.map((opt, idx) => {
                   const isSel = selectedTrace === idx;
                   const isRight = idx === traceChallenge.correctIndex;
-                  let cls = 'border-slate-200 bg-[#F7F6F2] text-slate-900 hover:border-blue-500';
+                  let cls = 'border-slate-200 bg-canvas text-slate-900 hover:border-blue-500';
                   if (selectedTrace !== null) {
-                    if (isRight) cls = 'border-[#0F8B6D] bg-[#ECFBF6] text-[#0B6650] font-bold';
-                    else if (isSel) cls = 'border-[#E04E32] bg-[#FFF1EE] text-[#B2361F]';
+                    if (isRight) cls = 'border-strand-programming bg-strand-programming-tint text-strand-programming-deep font-bold';
+                    else if (isSel) cls = 'border-strand-media bg-strand-media-tint text-strand-media-deep';
                     else cls = 'border-slate-200 bg-white text-slate-400';
                   }
                   return (
@@ -401,17 +401,17 @@ export function SpacedRetrievalAndParsonsCard({
                     >
                       <span>{opt}</span>
                       {selectedTrace !== null && isRight && (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0F8B6D]" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-strand-programming" />
                       )}
                       {selectedTrace !== null && isSel && !isRight && (
-                        <XCircle className="h-4 w-4 shrink-0 text-[#E04E32]" />
+                        <XCircle className="h-4 w-4 shrink-0 text-strand-media" />
                       )}
                     </button>
                   );
                 })}
               </div>
               {selectedTrace !== null && (
-                <p className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-3 py-2 text-xs font-semibold text-[#1A3DA0]">
+                <p className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 px-3 py-2 text-xs font-semibold text-strand-systems-deep">
                   {traceChallenge.explanation}
                 </p>
               )}

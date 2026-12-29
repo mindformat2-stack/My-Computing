@@ -144,14 +144,14 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
       <section className="studio-card p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#2554D4]">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-strand-systems">
               <HeartHandshake className="h-4 w-4" />
               <span>Inclusion &amp; Classroom Provision · Staff Only</span>
             </div>
-            <h3 className="font-display text-lg font-extrabold text-[#111827]">
+            <h3 className="font-display text-lg font-extrabold text-ink-primary">
               SEND / EAL Pupil Provision Passports
             </h3>
-            <p className="text-xs text-[#475467]">
+            <p className="text-xs text-ink-secondary">
               Record practical classroom adjustments once. Discreet staff-only cues automatically surface on the 25-PC Seating Map, Speed-Marking Workbench, and Supply Cover Packs.
             </p>
           </div>
@@ -170,7 +170,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search pupil or code..."
-              className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs font-medium text-[#111827] focus:border-[#2554D4] focus:outline-none"
+              className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs font-medium text-ink-primary focus:border-strand-systems focus:outline-none"
             />
           </div>
           <PrismSelect
@@ -179,7 +179,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
               setYearFilter(e.target.value as 'ALL' | YearGroup);
               setClassFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#111827]"
+            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-ink-primary"
           >
             <option value="ALL">All KS2 Years</option>
             <option value="Year 3">Year 3</option>
@@ -190,7 +190,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
           <PrismSelect
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-[#111827]"
+            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-ink-primary"
           >
             <option value="ALL">All Classes</option>
             {classList.map((c) => (
@@ -204,8 +204,8 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
             onClick={() => setOnlyWithPassport((v) => !v)}
             className={`h-9 rounded-xl border px-3 text-xs font-bold transition-colors ${
               onlyWithPassport
-                ? 'border-[#2554D4] bg-[#2554D4] text-white'
-                : 'border-slate-200 bg-[#F7F6F2] text-[#111827] hover:bg-white'
+                ? 'border-strand-systems bg-strand-systems text-white'
+                : 'border-slate-200 bg-canvas text-ink-primary hover:bg-white'
             }`}
           >
             Active Passports Only ({totalPassports})
@@ -222,8 +222,8 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
         {/* Two-Column Directory + Editor */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Pupil List */}
-          <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-[#F7F6F2]/60 overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3.5 py-2 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600">
+          <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-canvas/60 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-600">
               <span>KS2 Pupils ({filteredStudents.length})</span>
               <span>Provision Status</span>
             </div>
@@ -244,12 +244,12 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                       onClick={() => loadStudentForEdit(s.code)}
                       className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors ${
                         active
-                          ? 'bg-[#EEF4FF] ring-1 ring-inset ring-[#2554D4]/25'
+                          ? 'bg-[#EEF4FF] ring-1 ring-inset ring-strand-systems/25'
                           : 'bg-white hover:bg-slate-50'
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#111827] truncate">{s.displayName}</p>
+                        <p className="text-xs font-bold text-ink-primary truncate">{s.displayName}</p>
                         <p className="font-mono text-xs text-slate-500">
                           {s.className} · {s.code}
                         </p>
@@ -267,7 +267,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                           {shortBadge} · {pass.strategies.length}
                         </span>
                       ) : (
-                        <span className="text-[10px] font-semibold text-slate-400">Standard</span>
+                        <span className="text-xs font-semibold text-slate-400">Standard</span>
                       )}
                     </button>
                   );
@@ -281,7 +281,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
             {!selectedStudent ? (
               <div className="flex flex-col items-center justify-center py-14 text-center space-y-2">
                 <ShieldAlert className="h-8 w-8 text-slate-300" />
-                <p className="font-display text-sm font-bold text-[#111827]">
+                <p className="font-display text-sm font-bold text-ink-primary">
                   Select a pupil to view or configure their Provision Passport
                 </p>
                 <p className="max-w-sm text-xs text-slate-500">
@@ -292,10 +292,10 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                   <div>
-                    <h4 className="font-display text-base font-extrabold text-[#111827]">
+                    <h4 className="font-display text-base font-extrabold text-ink-primary">
                       {selectedStudent.displayName}
                     </h4>
-                    <p className="font-mono text-[11px] text-slate-500">
+                    <p className="font-mono text-xs text-slate-500">
                       Class {selectedStudent.className} · {selectedStudent.yearGroup} · {selectedStudent.code}
                     </p>
                   </div>
@@ -317,7 +317,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                     <PrismSelect
                       value={category}
                       onChange={(e) => setCategory(e.target.value as SendSupportCategory)}
-                      className="h-9 w-full rounded-xl border border-slate-200 bg-[#F7F6F2] px-2.5 text-xs font-semibold text-[#111827]"
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-canvas px-2.5 text-xs font-semibold text-ink-primary"
                     >
                       {SEND_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -335,7 +335,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                           e.target.value as SendProvisionPassport['preferredPcRow']
                         )
                       }
-                      className="h-9 w-full rounded-xl border border-slate-200 bg-[#F7F6F2] px-2.5 text-xs font-semibold text-[#111827]"
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-canvas px-2.5 text-xs font-semibold text-ink-primary"
                     >
                       <option value="front">Front Row (PC 01–05)</option>
                       <option value="quiet-corner">Quiet Edge / Corner</option>
@@ -351,7 +351,7 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                           e.target.value as SendProvisionPassport['readingOverlay']
                         )
                       }
-                      className="h-9 w-full rounded-xl border border-slate-200 bg-[#F7F6F2] px-2.5 text-xs font-semibold text-[#111827]"
+                      className="h-9 w-full rounded-xl border border-slate-200 bg-canvas px-2.5 text-xs font-semibold text-ink-primary"
                     >
                       <option value="none">Standard White</option>
                       <option value="cream">Warm Cream</option>
@@ -376,8 +376,8 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                           title={st.classroomTip}
                           className={`rounded-xl border px-2.5 py-2 text-left text-xs transition-colors ${
                             checked
-                              ? 'border-[#2554D4] bg-[#EEF4FF] text-[#1D44B2] font-bold'
-                              : 'border-slate-200 bg-[#F7F6F2]/70 text-slate-700 hover:bg-white'
+                              ? 'border-strand-systems bg-[#EEF4FF] text-[#1D44B2] font-bold'
+                              : 'border-slate-200 bg-canvas/70 text-slate-700 hover:bg-white'
                           }`}
                         >
                           <div className="truncate">{st.label}</div>
@@ -397,12 +397,12 @@ export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanel
                     value={keyAdjustmentNote}
                     onChange={(e) => setKeyAdjustmentNote(e.target.value)}
                     placeholder="e.g. Check understanding of step 1 verbally; responds best to visual block examples and calm praise."
-                    className="w-full rounded-xl border border-slate-200 bg-[#F7F6F2] p-2.5 text-xs text-[#111827] focus:border-[#2554D4] focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 bg-canvas p-2.5 text-xs text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none"
                   />
                 </label>
 
                 <div className="flex items-center justify-between pt-1">
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs text-slate-500">
                     {passports[selectedStudent.code]?.reviewedAt
                       ? `Last reviewed ${passports[selectedStudent.code].reviewedAt.slice(0, 10)}`
                       : 'Not yet saved'}

@@ -91,20 +91,20 @@ export function AcademicRolloverWizardPanel({
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#2554D4]">
+          <div className="flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-wider text-strand-systems">
             <CalendarClock className="h-4 w-4" />
             <span>Annual Cohort Promotion · Guided 4-Step Wizard</span>
           </div>
-          <h3 className="font-display text-lg font-extrabold text-[#111827]">
+          <h3 className="font-display text-lg font-extrabold text-ink-primary">
             End-of-Year Academic Rollover Wizard
           </h3>
-          <p className="text-xs text-[#475467]">
+          <p className="text-xs text-ink-secondary">
             Safely archive Year 6 leavers, promote Year 3 → 4 → 5 → 6 cohorts with a full dry-run preview, preserve longitudinal history, and reset annual licenses for the new academic year.
           </p>
         </div>
 
         {/* Step Indicator */}
-        <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold">
+        <div className="flex items-center gap-1.5 font-mono text-xs font-bold">
           {([1, 2, 3, 4] as const).map((s) => (
             <button
               key={s}
@@ -115,10 +115,10 @@ export function AcademicRolloverWizardPanel({
               disabled={s > 1 && !backupDownloaded}
               className={`h-7 px-2.5 rounded-lg border transition-colors ${
                 step === s
-                  ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                  ? 'border-strand-systems bg-strand-systems text-white'
                   : s < step
                     ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                    : 'border-slate-200 bg-[#F7F6F2] text-slate-500 disabled:opacity-45'
+                    : 'border-slate-200 bg-canvas text-slate-500 disabled:opacity-45'
               }`}
             >
               Step {s}
@@ -150,7 +150,7 @@ export function AcademicRolloverWizardPanel({
                 type="text"
                 value={fromAcademicYear}
                 onChange={(e) => setFromAcademicYear(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-[#111827]"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
               />
             </label>
             <label className="space-y-1 text-xs">
@@ -159,7 +159,7 @@ export function AcademicRolloverWizardPanel({
                 type="text"
                 value={toAcademicYear}
                 onChange={(e) => setToAcademicYear(e.target.value)}
-                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-[#111827]"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
               />
             </label>
           </div>
@@ -211,7 +211,7 @@ export function AcademicRolloverWizardPanel({
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-              <div className="font-mono text-[10px] font-bold uppercase text-emerald-800">
+              <div className="font-mono text-xs font-bold uppercase text-emerald-800">
                 Pupils to Promote (Y3 → Y6)
               </div>
               <div className="mt-1 font-mono text-xl font-extrabold text-emerald-950 tabular-nums">
@@ -219,7 +219,7 @@ export function AcademicRolloverWizardPanel({
               </div>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-              <div className="font-mono text-[10px] font-bold uppercase text-amber-800">
+              <div className="font-mono text-xs font-bold uppercase text-amber-800">
                 Year 6 Leavers to Archive
               </div>
               <div className="mt-1 font-mono text-xl font-extrabold text-amber-950 tabular-nums">
@@ -227,21 +227,21 @@ export function AcademicRolloverWizardPanel({
               </div>
             </div>
             <div className="rounded-xl border border-blue-200 bg-[#EEF4FF] p-3">
-              <div className="font-mono text-[10px] font-bold uppercase text-[#1D44B2]">
+              <div className="font-mono text-xs font-bold uppercase text-[#1D44B2]">
                 New Year 3 Intake Slots
               </div>
               <input
                 type="text"
                 value={newYear3Input}
                 onChange={(e) => setNewYear3Input(e.target.value)}
-                className="mt-1 h-8 w-full rounded-lg border border-blue-200 bg-white px-2 font-mono text-xs font-bold text-[#111827]"
+                className="mt-1 h-8 w-full rounded-lg border border-blue-200 bg-white px-2 font-mono text-xs font-bold text-ink-primary"
               />
             </div>
           </div>
 
           <div className="overflow-x-auto rounded-xl border border-slate-200">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F6F2] font-mono text-[10px] uppercase tracking-wider text-slate-600">
+              <thead className="bg-canvas font-mono text-xs uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-3 py-2">Current Class</th>
                   <th className="px-3 py-2">Current Year</th>
@@ -253,7 +253,7 @@ export function AcademicRolloverWizardPanel({
               <tbody className="divide-y divide-slate-200 bg-white">
                 {dryRun.rows.map((row) => (
                   <tr key={row.sourceClass}>
-                    <td className="px-3 py-2 font-mono font-extrabold text-[#111827]">
+                    <td className="px-3 py-2 font-mono font-extrabold text-ink-primary">
                       {row.sourceClass}
                     </td>
                     <td className="px-3 py-2 text-slate-600">{row.sourceYear}</td>
@@ -262,11 +262,11 @@ export function AcademicRolloverWizardPanel({
                     </td>
                     <td className="px-3 py-2">
                       {row.targetAction === 'archive-leaver' ? (
-                        <span className="rounded bg-amber-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-amber-950">
+                        <span className="rounded bg-amber-100 px-2 py-0.5 font-mono text-xs font-extrabold text-amber-950">
                           ARCHIVE YEAR 6 LEAVERS
                         </span>
                       ) : (
-                        <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-extrabold text-emerald-900">
+                        <span className="rounded bg-emerald-100 px-2 py-0.5 font-mono text-xs font-extrabold text-emerald-900">
                           PROMOTE → {row.targetYear}
                         </span>
                       )}
@@ -284,7 +284,7 @@ export function AcademicRolloverWizardPanel({
                               [row.sourceClass]: e.target.value,
                             }))
                           }
-                          className="h-7 w-28 rounded-lg border border-slate-200 bg-[#F7F6F2] px-2 font-mono text-xs font-bold text-[#2554D4]"
+                          className="h-7 w-28 rounded-lg border border-slate-200 bg-canvas px-2 font-mono text-xs font-bold text-strand-systems"
                         />
                       )}
                     </td>
@@ -346,17 +346,17 @@ export function AcademicRolloverWizardPanel({
             ].map((opt) => (
               <label
                 key={opt.title}
-                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-[#F7F6F2]/70 p-3 cursor-pointer hover:bg-white"
+                className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-canvas/70 p-3 cursor-pointer hover:bg-white"
               >
                 <input
                   type="checkbox"
                   checked={opt.checked}
                   onChange={opt.toggle}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#2554D4]"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-strand-systems"
                 />
                 <div>
-                  <div className="font-bold text-[#111827]">{opt.title}</div>
-                  <div className="text-[11px] text-slate-500">{opt.desc}</div>
+                  <div className="font-bold text-ink-primary">{opt.title}</div>
+                  <div className="text-xs text-slate-500">{opt.desc}</div>
                 </div>
               </label>
             ))}
@@ -408,7 +408,7 @@ export function AcademicRolloverWizardPanel({
                 value={confirmYearText}
                 onChange={(e) => setConfirmYearText(e.target.value)}
                 placeholder={toAcademicYear}
-                className="h-9 w-full max-w-xs rounded-xl border border-red-300 bg-white px-3 font-mono text-xs font-bold text-[#111827]"
+                className="h-9 w-full max-w-xs rounded-xl border border-red-300 bg-white px-3 font-mono text-xs font-bold text-ink-primary"
               />
             </label>
           </div>
@@ -436,7 +436,7 @@ export function AcademicRolloverWizardPanel({
       {/* Rollover Audit History */}
       {rolloverHistory.length > 0 && (
         <div className="border-t border-slate-200 pt-3.5 space-y-2">
-          <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-slate-600">
+          <div className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-slate-600">
             <History className="h-3.5 w-3.5" />
             <span>Completed Rollover Audit Trail ({rolloverHistory.length})</span>
           </div>
@@ -444,12 +444,12 @@ export function AcademicRolloverWizardPanel({
             {rolloverHistory.slice(0, 5).map((rec) => (
               <div
                 key={rec.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F7F6F2] px-3 py-2 text-xs"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-canvas px-3 py-2 text-xs"
               >
-                <span className="font-bold text-[#111827]">
+                <span className="font-bold text-ink-primary">
                   {rec.fromAcademicYear} → {rec.toAcademicYear}
                 </span>
-                <span className="font-mono text-[11px] text-slate-600">
+                <span className="font-mono text-xs text-slate-600">
                   Promoted {rec.promotedCount} · Archived Y6 {rec.archivedYear6Count} ·{' '}
                   {rec.executedAt.slice(0, 10)} ({rec.executedBy})
                 </span>

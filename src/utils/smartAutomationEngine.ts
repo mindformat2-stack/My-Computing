@@ -11,6 +11,12 @@ import type {
   Unit,
 } from '../types/afl';
 import { getPupilFirstName } from './aflHelpers';
+import {
+  getAchievementGradeFromMark25,
+  getAchievementMeta,
+  resolvePupilTermAchievement,
+  resolvePupilTermEffort,
+} from './schoolGradingSystem';
 import { SCHOOL_INFO } from '../components/shared/SchoolBrandMark';
 
 export interface ActivePupilContext {
@@ -454,6 +460,11 @@ export interface UnitSummaryReportData {
   latestBehaviour: BehaviourRecord | null;
   feedbackEntries: LessonFeedbackEntry[];
   portfolioCount: number;
+  achievementCode: import('../types/afl').SchoolAchievementCode;
+  achievementLabel: string;
+  achievementDescriptor: string;
+  effortCode: import('../types/afl').SchoolEffortCode;
+  effortLabel: string;
   narrativeComment: string;
   outlookMailto: string;
   classDojoText: string;
@@ -511,6 +522,12 @@ export function buildUnitSummaryReportData(
   const greenPct =
     unitLessons.length > 0 ? Math.round((greenLessons / unitLessons.length) * 100) : 0;
 
+  const unitTerm: TermId =
+    unit.term === 'Term 2' || unit.term === 'Term 3' ? unit.term : 'Term 1';
+  const resolvedAch = resolvePupilTermAchievement({ db, studentCode, term: unitTerm });
+  const resolvedEff = resolvePupilTermEffort({ db, studentCode, term: unitTerm });
+  const achMeta = getAchievementMeta(resolvedAch.code);
+
   const behaviourRecords = (db.settings.schedule.behaviourRecords ?? [])
     .filter((b) => b.studentCode === studentCode)
     .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
@@ -538,7 +555,7 @@ export function buildUnitSummaryReportData(
     unit.softwareTool ?? 'MyComputing Simulators'
   }), earning ${verifiedCount} Verified Green check-in${verifiedCount === 1 ? '' : 's'}${
     avgQuizPct !== null ? ` and a ${avgQuizPct}% quiz average` : ''
-  }.${behaviourLine}`;
+  }. Effort: ${resolvedEff.label} (${resolvedEff.code}).${behaviourLine}`;
 
   const subject = `Computing Unit Summary Report — ${student.displayName} (${student.className}) · ${unit.title}`;
   const portalUrl =
@@ -547,7 +564,7 @@ export function buildUnitSummaryReportData(
       : 'https://mycomputing.ai.studio';
   const classDojoText = [
     `MyComputing Unit Summary — ${student.displayName} (Class ${student.className}, ${student.yearGroup})`,
-    `Unit: ${unit.title} (${unit.term})`,
+    `Unit: ${unit.title} (${unit.term}) · Achievement: ${resolvedAch.code} · Effort: ${resolvedEff.code} (${resolvedEff.label})`,
     `Summary: ${narrativeComment}`,
     `Key Terms Practised: ${unit.wordWall.slice(0, 4).map((w) => w.term).join(', ')}`,
     feedbackEntries[0]
@@ -570,6 +587,11 @@ export function buildUnitSummaryReportData(
     latestBehaviour,
     feedbackEntries,
     portfolioCount,
+    achievementCode: resolvedAch.code,
+    achievementLabel: achMeta.shortLabel,
+    achievementDescriptor: achMeta.officialDescriptor,
+    effortCode: resolvedEff.code,
+    effortLabel: resolvedEff.label,
     narrativeComment,
     outlookMailto,
     classDojoText,
@@ -585,6 +607,11 @@ export interface EndOfTermReportData {
   verifiedGreens: number;
   absencesCount: number;
   attainmentBand: 'Exceeding' | 'Expected' | 'Working Towards';
+  achievementCode: import('../types/afl').SchoolAchievementCode;
+  achievementLabel: string;
+  achievementDescriptor: string;
+  effortCode: import('../types/afl').SchoolEffortCode;
+  effortLabel: string;
   behaviourLevel: BehaviourLevel;
   behaviourNotes: BehaviourRecord[];
   hatchedBirdsCount: number;
@@ -634,10 +661,22 @@ export function buildEndOfTermReportData(
           ? 20
           : 17;
 
+  const resolvedAch = resolvePupilTermAchievement({ db, studentCode, term });
+  const resolvedEff = resolvePupilTermEffort({ db, studentCode, term });
+  const achievementCode =
+    resolvedAch.code !== 'Unassessed'
+      ? resolvedAch.code
+      : getAchievementGradeFromMark25(computedMark);
+  const achMeta = getAchievementMeta(achievementCode);
+  const achievementLabel = achMeta.shortLabel;
+  const achievementDescriptor = achMeta.officialDescriptor;
+  const effortCode = resolvedEff.code;
+  const effortLabel = resolvedEff.label;
+
   const attainmentBand: 'Exceeding' | 'Expected' | 'Working Towards' =
-    computedMark >= 21 || (quizAvgPct !== null && quizAvgPct >= 85)
+    achievementCode === 'M' || achievementCode === 'WD'
       ? 'Exceeding'
-      : computedMark >= 15 || (quizAvgPct !== null && quizAvgPct >= 60)
+      : achievementCode === 'P' || achievementCode === 'C'
         ? 'Expected'
         : 'Working Towards';
 
@@ -653,11 +692,17 @@ export function buildEndOfTermReportData(
 
   const unitNames = termUnits.map((u) => u.title).join(' and ') || `${student.yearGroup} Computing`;
   const bandSentence =
-    attainmentBand === 'Exceeding'
-      ? `${firstName} has had an outstanding ${term} in Computing, consistently exceeding Year Group expectations across ${unitNames}.`
-      : attainmentBand === 'Expected'
-        ? `${firstName} has made very pleasing progress during ${term}, working securely at the expected standard across ${unitNames}.`
-        : `${firstName} has engaged positively during ${term} across ${unitNames} and is developing core confidence with structured classroom support.`;
+    achievementCode === 'M'
+      ? `${firstName} has achieved Mastery Level (M) in ${term} Computing across ${unitNames}, consistently applying deep reasoning and independent debugging.`
+      : achievementCode === 'WD'
+        ? `${firstName} is Well-developed (WD) — above the required level in ${term} Computing across ${unitNames}.`
+        : achievementCode === 'P'
+          ? `${firstName} is Proficient (P), demonstrating a good understanding of the required level across ${unitNames}.`
+          : achievementCode === 'C'
+            ? `${firstName} is Capable (C), working securely at the required level across ${unitNames}.`
+            : `${firstName} is Developing (D) — working towards the required level across ${unitNames} and benefits from structured lab scaffolding.`;
+
+  const effortSentence = `Effort is ${effortLabel} (${effortCode}).`;
 
   const behaviourSentence =
     behaviourLevel === 'exemplary'
@@ -668,10 +713,10 @@ export function buildEndOfTermReportData(
 
   const targetSentence =
     attainmentBand === 'Exceeding'
-      ? 'Next-term target: apply debugging and logical reasoning to Greater Depth independent creative projects.'
+      ? 'Next-term target: apply debugging and logical reasoning to independent creative Computing projects.'
       : 'Next-term target: practise explaining Computing key terms aloud and reviewing Step-by-Step guides before each check-in.';
 
-  const reportComment = `${bandSentence} Practical assessment: ${computedMark}/25 (${attainmentBand})${
+  const reportComment = `${bandSentence} ${effortSentence} Practical assessment: ${computedMark}/25${
     quizAvgPct !== null ? ` with a ${quizAvgPct}% check-in quiz average` : ''
   }. ${behaviourSentence} ${targetSentence}`;
 
@@ -679,7 +724,7 @@ export function buildEndOfTermReportData(
   const classDojoText = [
     `${SCHOOL_INFO.schoolName} — End-of-${term} Computing Report`,
     `Pupil: ${student.displayName} (Class ${student.className} · ${student.yearGroup})`,
-    `Attainment: ${attainmentBand} · Practical Mark: ${computedMark}/25 · Behaviour: ${BEHAVIOUR_LEVEL_META[behaviourLevel].shortLabel}`,
+    `Academic Achievement: ${achievementCode} (${achievementDescriptor}) · Effort: ${effortCode} (${effortLabel}) · Practical Mark: ${computedMark}/25`,
     `Units Studied: ${unitNames}`,
     `Comment: ${reportComment}`,
     `— ${SCHOOL_INFO.teacherName}, KS2 Computing Specialist`,
@@ -698,6 +743,11 @@ export function buildEndOfTermReportData(
     verifiedGreens,
     absencesCount,
     attainmentBand,
+    achievementCode,
+    achievementLabel,
+    achievementDescriptor,
+    effortCode,
+    effortLabel,
     behaviourLevel,
     behaviourNotes,
     hatchedBirdsCount,

@@ -293,7 +293,7 @@ export function StudentOperationsPanel({
                   onClick={() => setView(tab.id)}
                   className={`inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center sm:justify-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors ${
                     active
-                      ? 'border-[#2554D4] bg-[#2554D4] text-white'
+                      ? 'border-strand-systems bg-strand-systems text-white'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -317,14 +317,14 @@ export function StudentOperationsPanel({
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search student name, class, or code..."
-                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm font-semibold text-slate-900 focus:border-[#2554D4] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs sm:text-sm font-semibold text-slate-900 focus:border-strand-systems focus:outline-none"
                   />
                 </label>
                 <PrismSelect
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
                   aria-label="Filter by class"
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-[#2554D4] focus:outline-none"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-strand-systems focus:outline-none"
                 >
                   <option value="ALL">All Classes</option>
                   {allClasses.map((cls) => (
@@ -337,7 +337,7 @@ export function StudentOperationsPanel({
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value as 'active' | 'archived' | 'all')}
                   aria-label="Filter by status"
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-[#2554D4] focus:outline-none"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 focus:border-strand-systems focus:outline-none"
                 >
                   <option value="active">Active Only</option>
                   <option value="archived">Archived Only</option>
@@ -358,7 +358,7 @@ export function StudentOperationsPanel({
             {showAddForm && (
               <form
                 onSubmit={handleAddStudent}
-                className="rounded-xl border border-[#2554D4]/30 bg-blue-50/50 p-4 space-y-3"
+                className="rounded-xl border border-strand-systems/30 bg-blue-50/50 p-4 space-y-3"
               >
                 <div className="font-display text-sm font-extrabold text-[#1E3A8A]">
                   Enrol New KS2 Student (Auto-generates typo-proof login code)
@@ -441,7 +441,7 @@ export function StudentOperationsPanel({
 
             {/* Bulk Action Bar */}
             {selectedCodes.length > 0 && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2554D4] bg-[#2554D4]/5 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-strand-systems bg-strand-systems/5 px-4 py-3">
                 <span className="text-xs font-extrabold text-[#1E3A8A]">
                   {selectedCodes.length} student{selectedCodes.length === 1 ? '' : 's'} selected
                 </span>
@@ -498,8 +498,8 @@ export function StudentOperationsPanel({
 
             {/* Single Reallocation Bar */}
             {transferTargetStudent && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-300 bg-[#EEF3FF] px-4 py-3">
-                <div className="text-xs font-bold text-[#1A3DA0]">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-300 bg-strand-systems-tint px-4 py-3">
+                <div className="text-xs font-bold text-strand-systems-deep">
                   Reallocating <span className="font-extrabold">{transferTargetStudent.displayName}</span> (currently {transferTargetStudent.className})
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -551,7 +551,7 @@ export function StudentOperationsPanel({
                       filteredStudents.every((s) => selectedCodes.includes(s.code))
                     }
                     onChange={handleSelectAllVisible}
-                    className="h-4 w-4 rounded accent-[#2554D4]"
+                    className="h-4 w-4 rounded accent-strand-systems"
                   />
                   <span>Select all visible ({filteredStudents.length})</span>
                 </label>
@@ -563,7 +563,7 @@ export function StudentOperationsPanel({
                   <div
                     key={student.code}
                     className={`rounded-xl border p-3 space-y-2.5 transition-colors ${
-                      checked ? 'border-[#2554D4] bg-blue-50/50' : 'border-slate-200 bg-white'
+                      checked ? 'border-strand-systems bg-blue-50/50' : 'border-slate-200 bg-white'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -573,21 +573,21 @@ export function StudentOperationsPanel({
                           aria-label={`Select ${student.displayName}`}
                           checked={checked}
                           onChange={() => handleToggleSelect(student.code)}
-                          className="mt-1 h-4 w-4 shrink-0 rounded accent-[#2554D4]"
+                          className="mt-1 h-4 w-4 shrink-0 rounded accent-strand-systems"
                         />
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
                             onClick={() => onOpenStudentProfile(student.code)}
-                            className="text-left text-sm font-extrabold text-slate-900 hover:text-[#2554D4] break-words"
+                            className="text-left text-sm font-extrabold text-slate-900 hover:text-strand-systems break-words"
                           >
                             {student.displayName}
                           </button>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                             <span className="rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700">
                               {student.className} · {student.yearGroup}
                             </span>
-                            <span className="rounded-md bg-[#EEF3FF] border border-blue-200 px-2 py-0.5 font-mono font-extrabold text-[#1E3A8A]">
+                            <span className="rounded-md bg-strand-systems-tint border border-blue-200 px-2 py-0.5 font-mono font-extrabold text-[#1E3A8A]">
                               {student.code}
                             </span>
                             <span
@@ -608,7 +608,7 @@ export function StudentOperationsPanel({
                       <button
                         type="button"
                         onClick={() => onOpenStudentProfile(student.code)}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 text-[11px] font-extrabold text-[#1E3A8A]"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 text-xs font-extrabold text-[#1E3A8A]"
                       >
                         Profile
                       </button>
@@ -619,7 +619,7 @@ export function StudentOperationsPanel({
                           setSingleTargetClass(student.className);
                           setSingleTargetYear(student.yearGroup);
                         }}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-700"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700"
                       >
                         <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
                         <span>Move</span>
@@ -634,7 +634,7 @@ export function StudentOperationsPanel({
                               : `Restored ${student.displayName} to ${student.className}.`
                           );
                         }}
-                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 text-[11px] font-bold text-amber-900"
+                        className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 text-xs font-bold text-amber-900"
                       >
                         {student.active ? (
                           <>
@@ -659,7 +659,7 @@ export function StudentOperationsPanel({
                             setConfirmDeleteCode(null);
                             flash(`Permanently removed ${student.displayName}.`);
                           }}
-                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#E04E32] bg-[#E04E32] px-3 text-[11px] font-bold text-white"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-strand-media bg-strand-media px-3 text-xs font-bold text-white"
                         >
                           Confirm Delete
                         </button>
@@ -668,7 +668,7 @@ export function StudentOperationsPanel({
                           type="button"
                           onClick={() => setConfirmDeleteCode(student.code)}
                           aria-label={`Remove ${student.displayName}`}
-                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2.5 text-[11px] font-bold text-[#B2361F]"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2.5 text-xs font-bold text-strand-media-deep"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Remove</span>
@@ -679,7 +679,7 @@ export function StudentOperationsPanel({
                 );
               })}
               {filteredStudents.length === 0 && (
-                <div className="house-placeholder-empty px-4 py-8 text-center text-xs font-semibold text-[#475467]">
+                <div className="house-placeholder-empty px-4 py-8 text-center text-xs font-semibold text-ink-secondary">
                   No students matched the current filters.
                 </div>
               )}
@@ -687,7 +687,7 @@ export function StudentOperationsPanel({
 
             <div className="hidden sm:block overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[640px] text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                <thead className="bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
                   <tr>
                     <th className="w-10 px-3 py-2.5">
                       <input
@@ -725,12 +725,12 @@ export function StudentOperationsPanel({
                           <button
                             type="button"
                             onClick={() => onOpenStudentProfile(student.code)}
-                            className="font-bold text-slate-900 hover:text-[#2554D4] text-left"
+                            className="font-bold text-slate-900 hover:text-strand-systems text-left"
                           >
                             {student.displayName}
                           </button>
                           {student.profile?.houseTeam && (
-                            <span className="ml-1.5 text-[10.5px] font-semibold text-slate-500">
+                            <span className="ml-1.5 text-xs font-semibold text-slate-500">
                               · {student.profile.houseTeam}
                             </span>
                           )}
@@ -743,7 +743,7 @@ export function StudentOperationsPanel({
                         </td>
                         <td className="px-3 py-2">
                           <span
-                            className={`text-[11px] font-extrabold ${
+                            className={`text-xs font-extrabold ${
                               student.active ? 'text-emerald-700' : 'text-amber-700'
                             }`}
                           >
@@ -759,7 +759,7 @@ export function StudentOperationsPanel({
                                 setSingleTargetClass(student.className);
                                 setSingleTargetYear(student.yearGroup);
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:border-[#2554D4] hover:text-[#2554D4]"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems"
                             >
                               <ArrowRightLeft className="h-3 w-3" />
                               Reallocate
@@ -774,7 +774,7 @@ export function StudentOperationsPanel({
                                     : `Restored ${student.displayName} to ${student.className}.`
                                 );
                               }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100"
                             >
                               {student.active ? (
                                 <>
@@ -796,7 +796,7 @@ export function StudentOperationsPanel({
                                   setConfirmDeleteCode(null);
                                   flash(`Permanently removed ${student.displayName}.`);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg border border-[#E04E32] bg-[#E04E32] px-2 py-1 text-[11px] font-bold text-white"
+                                className="inline-flex items-center gap-1 rounded-lg border border-strand-media bg-strand-media px-2 py-1 text-xs font-bold text-white"
                               >
                                 Confirm Delete
                               </button>
@@ -805,7 +805,7 @@ export function StudentOperationsPanel({
                                 type="button"
                                 onClick={() => setConfirmDeleteCode(student.code)}
                                 aria-label={`Remove ${student.displayName}`}
-                                className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-[#FFF1EE] p-1 text-[#B2361F] hover:bg-[#FFE1DA]"
+                                className="inline-flex items-center justify-center rounded-lg border border-red-200 bg-strand-media-tint p-1 text-strand-media-deep hover:bg-[#FFE1DA]"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
@@ -842,7 +842,7 @@ export function StudentOperationsPanel({
 
             <div className="overflow-x-auto rounded-xl border border-slate-200">
               <table className="w-full min-w-[580px] text-left text-xs">
-                <thead className="bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                <thead className="bg-slate-50 text-xs font-extrabold uppercase tracking-wider text-slate-600">
                   <tr>
                     <th className="w-10 px-3 py-2.5">Run</th>
                     <th className="px-3 py-2.5">Current Class</th>
@@ -981,11 +981,11 @@ export function StudentOperationsPanel({
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
               placeholder={`code,firstName,lastName,className,yearGroup,houseTeam\n,Layla,Hassan,4B,Year 4,Edison`}
-              className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900 focus:border-[#2554D4] focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs text-slate-900 focus:border-strand-systems focus:outline-none"
             />
 
             {csvParsed.errors.length > 0 && (
-              <div className="rounded-xl border border-red-300 bg-[#FFF1EE] p-3 text-xs text-[#B2361F] space-y-1">
+              <div className="rounded-xl border border-red-300 bg-strand-media-tint p-3 text-xs text-strand-media-deep space-y-1">
                 <p className="font-extrabold">Please fix these CSV validation errors before applying:</p>
                 <ul className="list-disc pl-4 space-y-0.5">
                   {csvParsed.errors.slice(0, 8).map((err) => (
@@ -1016,7 +1016,7 @@ export function StudentOperationsPanel({
 
                 <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-slate-50 text-[11px] font-extrabold uppercase text-slate-600">
+                    <thead className="sticky top-0 bg-slate-50 text-xs font-extrabold uppercase text-slate-600">
                       <tr>
                         <th className="px-3 py-2">Action</th>
                         <th className="px-3 py-2">Student</th>
@@ -1027,13 +1027,13 @@ export function StudentOperationsPanel({
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {csvParsed.rows.slice(0, 50).map((row) => (
                         <tr key={`${row.lineNumber}-${row.firstName}`}>
-                          <td className="px-3 py-1.5 font-mono text-[11px] font-extrabold uppercase">
+                          <td className="px-3 py-1.5 font-mono text-xs font-extrabold uppercase">
                             <span
                               className={
                                 row.action === 'add'
                                   ? 'text-emerald-700'
                                   : row.action === 'transfer'
-                                    ? 'text-[#2554D4]'
+                                    ? 'text-strand-systems'
                                     : row.action === 'update'
                                       ? 'text-amber-700'
                                       : 'text-slate-400'

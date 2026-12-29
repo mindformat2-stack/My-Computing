@@ -77,13 +77,13 @@ const CHALLENGES: SandboxChallenge[] = [
 ];
 
 const PALETTE: Array<{ kind: BlockKind; label: string; defaultValue: number | string; tone: string }> = [
-  { kind: 'move', label: 'Move Forward 45', defaultValue: 45, tone: 'bg-[#2554D4] text-white' },
-  { kind: 'turn-right', label: 'Turn Right 90°', defaultValue: 90, tone: 'bg-[#2554D4] text-white' },
-  { kind: 'turn-left', label: 'Turn Left 90°', defaultValue: 90, tone: 'bg-[#1A3DA0] text-white' },
-  { kind: 'repeat-start', label: 'Repeat 4x (Start)', defaultValue: 4, tone: 'bg-[#D98A16] text-white' },
+  { kind: 'move', label: 'Move Forward 45', defaultValue: 45, tone: 'bg-strand-systems text-white' },
+  { kind: 'turn-right', label: 'Turn Right 90°', defaultValue: 90, tone: 'bg-strand-systems text-white' },
+  { kind: 'turn-left', label: 'Turn Left 90°', defaultValue: 90, tone: 'bg-strand-systems-deep text-white' },
+  { kind: 'repeat-start', label: 'Repeat 4x (Start)', defaultValue: 4, tone: 'bg-strand-data text-white' },
   { kind: 'repeat-end', label: 'End Repeat', defaultValue: 0, tone: 'bg-[#B45309] text-white' },
-  { kind: 'pen-color', label: 'Pen Colour', defaultValue: '#0F8B6D', tone: 'bg-[#0F8B6D] text-white' },
-  { kind: 'say', label: 'Say Message', defaultValue: 'Hello KS2!', tone: 'bg-[#E04E32] text-white' },
+  { kind: 'pen-color', label: 'Pen Colour', defaultValue: '#0F8B6D', tone: 'bg-strand-programming text-white' },
+  { kind: 'say', label: 'Say Message', defaultValue: 'Hello KS2!', tone: 'bg-strand-media text-white' },
 ];
 
 const PEN_COLORS = ['#2554D4', '#0F8B6D', '#E04E32', '#D98A16', '#6D28D9'];
@@ -255,11 +255,11 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
     <section className="studio-card p-5 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#0B6650]">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
             Built-In KS2 Block-Coding Lab · No External Login Needed
           </p>
-          <h3 className="font-display text-lg font-extrabold text-[#111827] flex items-center gap-2">
-            <Code2 className="h-5 w-5 text-[#2554D4]" />
+          <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
+            <Code2 className="h-5 w-5 text-strand-systems" />
             Runnable Block-Coding Sandbox
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -268,13 +268,13 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-[#F7F6F2] p-0.5 mr-1">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-canvas p-0.5 mr-1">
             <button
               type="button"
               onClick={() => setEditorMode('blocks')}
-              className={`rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+              className={`rounded-md px-2.5 py-1 text-xs font-extrabold transition-colors ${
                 editorMode === 'blocks'
-                  ? 'bg-[#2554D4] text-white'
+                  ? 'bg-strand-systems text-white'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -287,9 +287,9 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                 setEditorMode('python');
                 setHasRun(true);
               }}
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-extrabold transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-extrabold transition-colors ${
                 editorMode === 'python'
-                  ? 'bg-[#0F8B6D] text-white'
+                  ? 'bg-strand-programming text-white'
                   : 'text-slate-700 hover:bg-white'
               }`}
             >
@@ -302,9 +302,9 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               key={ch.id}
               type="button"
               onClick={() => setChallengeIdx(idx)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                 challengeIdx === idx
-                  ? 'border-[#1E3A8A] bg-[#2554D4] text-white'
+                  ? 'border-[#1E3A8A] bg-strand-systems text-white'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -319,7 +319,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
         className={`rounded-xl border px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2 ${
           challengePassed
             ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-            : 'border-blue-200 bg-[#EEF3FF]/70 text-[#1E3A8A]'
+            : 'border-blue-200 bg-strand-systems-tint/70 text-[#1E3A8A]'
         }`}
       >
         <div>
@@ -327,7 +327,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
           <span>{activeChallenge.goal}</span>
         </div>
         {challengePassed && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-0.5 text-xs font-extrabold text-white">
             <CheckCircle2 className="h-3.5 w-3.5" />
             Goal Met!
           </span>
@@ -346,8 +346,8 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
         {editorMode === 'blocks' ? (
           <>
             {/* Column 1: Block Palette */}
-            <div className="lg:col-span-3 rounded-xl border border-slate-200 bg-[#F7F6F2] p-3 space-y-2">
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+            <div className="lg:col-span-3 rounded-xl border border-slate-200 bg-canvas p-3 space-y-2">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 1. Add Blocks
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-1 gap-1.5">
@@ -368,7 +368,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
             {/* Column 2: Script Workspace + Live Python Preview */}
             <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-3 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                   2. Your Algorithm ({blocks.length} blocks)
                 </span>
                 <button
@@ -377,7 +377,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                     setBlocks([]);
                     setHasRun(false);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 hover:text-[#E04E32]"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-strand-media"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Clear
@@ -396,10 +396,10 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                       className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono text-[10px] font-bold text-slate-400">
+                        <span className="font-mono text-xs font-bold text-slate-400">
                           {idx + 1}
                         </span>
-                        <span className="font-extrabold text-[#111827] capitalize truncate">
+                        <span className="font-extrabold text-ink-primary capitalize truncate">
                           {block.kind.replace('-', ' ')}
                         </span>
                         {(block.kind === 'move' ||
@@ -444,7 +444,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                         type="button"
                         onClick={() => removeBlock(block.id)}
                         aria-label="Remove block"
-                        className="text-slate-400 hover:text-[#E04E32] p-0.5"
+                        className="text-slate-400 hover:text-strand-media p-0.5"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -456,7 +456,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               {/* Live Transpiled Python Preview (KS2 -> KS3 Bridge) */}
               <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-2.5 text-slate-100">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1">
                     <Terminal className="h-3 w-3" />
                     Live Python Code
                   </span>
@@ -467,12 +467,12 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                       setEditorMode('python');
                       setHasRun(true);
                     }}
-                    className="text-[10px] font-extrabold text-sky-300 hover:underline"
+                    className="text-xs font-extrabold text-sky-300 hover:underline"
                   >
                     Edit in Python →
                   </button>
                 </div>
-                <pre className="font-mono text-[11px] leading-relaxed overflow-x-auto text-slate-200 max-h-32 overflow-y-auto">
+                <pre className="font-mono text-xs leading-relaxed overflow-x-auto text-slate-200 max-h-32 overflow-y-auto">
                   {generatedPython}
                 </pre>
               </div>
@@ -488,12 +488,12 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               <button
                 type="button"
                 onClick={() => setPythonDraft(generatedPython)}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-700"
+                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-200 hover:bg-slate-700"
               >
                 Reset from Blocks
               </button>
             </div>
-            <p className="text-[11px] text-slate-300">
+            <p className="text-xs text-slate-300">
               Supported commands: <code className="text-sky-300">t.forward(50)</code>,{' '}
               <code className="text-sky-300">t.right(90)</code>,{' '}
               <code className="text-sky-300">t.left(90)</code>,{' '}
@@ -512,7 +512,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
               className="w-full rounded-lg border border-slate-700 bg-[#020617] p-3 font-mono text-xs leading-relaxed text-emerald-200 focus:border-emerald-400 focus:outline-none"
             />
             {parsedPython && parsedPython.errors.length > 0 && (
-              <div className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-2 text-[11px] text-amber-200 space-y-0.5">
+              <div className="rounded-lg border border-amber-400/50 bg-amber-950/60 px-3 py-2 text-xs text-amber-200 space-y-0.5">
                 {parsedPython.errors.slice(0, 3).map((err) => (
                   <p key={err}>{err}</p>
                 ))}
@@ -524,14 +524,14 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
         {/* Column 3: Live Sprite Stage */}
         <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-2.5 flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
               3. Live Sprite Stage
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setHasRun(true)}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#0F8B6D] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#0B6650]"
+                className="inline-flex items-center gap-1 rounded-lg bg-strand-programming px-3 py-1 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
               >
                 <Play className="h-3 w-3" />
                 Run Code
@@ -540,7 +540,7 @@ export function BlockCodingSandbox({ student, unitId, lessonId }: BlockCodingSan
                 type="button"
                 onClick={handleSubmitToTeacher}
                 disabled={blocks.length === 0}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#2554D4] px-3 py-1 text-[11px] font-extrabold text-white hover:bg-[#1A3DA0] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-lg bg-strand-systems px-3 py-1 text-xs font-extrabold text-white hover:bg-strand-systems-deep disabled:opacity-50"
               >
                 <Send className="h-3 w-3" />
                 Submit to Teacher

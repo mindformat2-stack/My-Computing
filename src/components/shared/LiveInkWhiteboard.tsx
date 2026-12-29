@@ -90,10 +90,10 @@ export function LiveInkWhiteboard({
   }
 
   return (
-    <div className="rounded-2xl border-2 border-[#2554D4]/25 bg-white p-3 space-y-2">
+    <div className="rounded-2xl border-2 border-strand-systems/25 bg-white p-3 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#111827]">
-          <PenTool className="h-3.5 w-3.5 text-[#2554D4]" />
+        <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-primary">
+          <PenTool className="h-3.5 w-3.5 text-strand-systems" />
           {readOnly ? 'Teacher Live Sketchboard' : 'Live Ink Whiteboard (Syncs to Pupil Screens)'}
         </span>
 
@@ -115,7 +115,7 @@ export function LiveInkWhiteboard({
             <button
               type="button"
               onClick={() => setIsHighlighter((h) => !h)}
-              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-bold ${
                 isHighlighter
                   ? 'border-amber-400 bg-amber-100 text-amber-950'
                   : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
@@ -129,7 +129,7 @@ export function LiveInkWhiteboard({
               type="button"
               disabled={strokes.length === 0}
               onClick={() => onChangeStrokes?.(strokes.slice(0, -1))}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
               aria-label="Undo last stroke"
             >
               <Undo2 className="h-3 w-3" />
@@ -139,7 +139,7 @@ export function LiveInkWhiteboard({
               type="button"
               disabled={strokes.length === 0}
               onClick={() => onChangeStrokes?.([])}
-              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-[#FFF1EE] px-2 py-1 text-[11px] font-bold text-[#B2361F] hover:bg-[#FFE1DA] disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-strand-media-tint px-2 py-1 text-xs font-bold text-strand-media-deep hover:bg-[#FFE1DA] disabled:opacity-40"
               aria-label="Clear whiteboard"
             >
               {strokes.length > 0 ? <Trash2 className="h-3 w-3" /> : <Eraser className="h-3 w-3" />}

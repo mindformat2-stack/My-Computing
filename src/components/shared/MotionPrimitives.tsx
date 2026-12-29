@@ -160,19 +160,19 @@ export function SpotlightCard({
 export function AmbientAuroraGlow({ variant = 'indigo' }: { variant?: 'indigo' | 'warm' | 'emerald' }) {
   const palette = {
     indigo: {
-      a: 'bg-[#2554D4]/22',
-      b: 'bg-[#0F8B6D]/18',
-      c: 'bg-[#D98A16]/16',
+      a: 'bg-strand-systems/22',
+      b: 'bg-strand-programming/18',
+      c: 'bg-strand-data/16',
     },
     warm: {
-      a: 'bg-[#D98A16]/24',
-      b: 'bg-[#E04E32]/18',
-      c: 'bg-[#2554D4]/14',
+      a: 'bg-strand-data/24',
+      b: 'bg-strand-media/18',
+      c: 'bg-strand-systems/14',
     },
     emerald: {
-      a: 'bg-[#0F8B6D]/24',
-      b: 'bg-[#2554D4]/18',
-      c: 'bg-[#D98A16]/15',
+      a: 'bg-strand-programming/24',
+      b: 'bg-strand-systems/18',
+      c: 'bg-strand-data/15',
     },
   }[variant];
 

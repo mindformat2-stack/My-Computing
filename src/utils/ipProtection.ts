@@ -348,3 +348,251 @@ export function buildHouseStyleCertificateHtml(spec: {
     </article>
   `;
 }
+
+/**
+ * Canonical NIS West Bay / MyComputing House-Style Print CSS System.
+ * Uses low-specificity `:where(.print-container)` semantic defaults so every printout,
+ * downloaded HTML file, Drive archive, and Word export renders cleanly with Royal Navy
+ * repeating table headers, crisp zebra rows, Bauhaus tokens, and A4 pagination — while
+ * allowing custom uploaded school exam templates to override individual rules freely.
+ */
+export function buildHouseStylePrintCss(options?: { landscape?: boolean }): string {
+  const orientation = options?.landscape ? 'A4 landscape' : 'A4 portrait';
+  return `
+    @page {
+      size: ${orientation};
+      margin: 12mm;
+    }
+
+    :root {
+      color-scheme: only light !important;
+      --studio-canvas: #ffffff !important;
+      --studio-surface: #ffffff !important;
+      --ink-primary: #0f172a !important;
+      --ink-secondary: #475569 !important;
+      --hs-navy: ${HOUSE_STYLE_TOKENS.royalNavy};
+      --hs-royal: ${HOUSE_STYLE_TOKENS.cobalt};
+      --hs-coral: ${HOUSE_STYLE_TOKENS.vermilion};
+      --hs-gold: ${HOUSE_STYLE_TOKENS.marigold};
+      --hs-emerald: ${HOUSE_STYLE_TOKENS.emerald};
+      --hs-ink: #0f172a;
+      --hs-muted: #475569;
+      --hs-border: #cbd5e1;
+      --hs-tint: #f8fafc;
+    }
+
+    html,
+    body {
+      color-scheme: only light !important;
+      forced-color-adjust: none !important;
+      margin: 0;
+      padding: 0;
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 9.75pt;
+      line-height: 1.48;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      color-scheme: only light !important;
+      forced-color-adjust: none !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    tr,
+    .hs-keep-together {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    :where(.print-container) h1,
+    :where(.print-container) h2,
+    :where(.print-container) h3,
+    :where(.print-container) h4 {
+      font-family: 'Bricolage Grotesque', 'Plus Jakarta Sans', 'Noto Sans Arabic', system-ui, sans-serif;
+      color: #0f172a;
+      break-after: avoid;
+      page-break-after: avoid;
+      margin-top: 12px;
+      margin-bottom: 6px;
+      line-height: 1.25;
+    }
+    :where(.print-container) h1 { font-size: 16pt; font-weight: 800; }
+    :where(.print-container) h2 {
+      font-size: 12pt;
+      font-weight: 800;
+      color: ${HOUSE_STYLE_TOKENS.royalNavy};
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 3px;
+    }
+    :where(.print-container) h3 { font-size: 10.5pt; font-weight: 700; color: #1e293b; }
+    :where(.print-container) p { margin: 0 0 7px; orphans: 3; widows: 3; }
+    :where(.print-container) ul,
+    :where(.print-container) ol { margin: 4px 0 8px; padding-left: 18px; }
+    :where(.print-container) li { margin-bottom: 3px; break-inside: avoid; page-break-inside: avoid; }
+    :where(.print-container) code {
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      font-size: 8.75pt;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 1px 4px;
+      color: #0f172a;
+    }
+
+    :where(.print-container) table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px;
+      font-size: 9pt;
+    }
+    :where(.print-container) thead {
+      display: table-header-group;
+    }
+    :where(.print-container) thead th {
+      background: ${HOUSE_STYLE_TOKENS.royalNavy};
+      color: #ffffff;
+      font-weight: 800;
+      text-align: left;
+      border: 1px solid ${HOUSE_STYLE_TOKENS.royalNavy};
+      padding: 6px 8px;
+      font-size: 8.5pt;
+      letter-spacing: 0.02em;
+    }
+    :where(.print-container) tbody td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      vertical-align: top;
+      color: #0f172a;
+    }
+    :where(.print-container) tbody tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+    :where(.print-container) tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    :where(.print-container) hr {
+      border: none;
+      border-top: 1px solid #e2e8f0;
+      margin: 12px 0;
+    }
+
+    /* Reusable House-Style Print Layout Primitives */
+    .hs-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      padding: 8px 12px;
+      margin: 0 0 12px;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid ${HOUSE_STYLE_TOKENS.cobalt};
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 9pt;
+      color: #1e293b;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .hs-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 8px 0 12px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .hs-kpi-card {
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid ${HOUSE_STYLE_TOKENS.cobalt};
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #ffffff;
+    }
+    .hs-kpi-label {
+      font-size: 7.5pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #475569;
+    }
+    .hs-kpi-value {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 14pt;
+      font-weight: 700;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+    .hs-section {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 0 0 10px;
+      background: #ffffff;
+    }
+    .hs-callout {
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid ${HOUSE_STYLE_TOKENS.cobalt};
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: #eef3ff;
+      color: #1e3a8a;
+      font-size: 9pt;
+      margin: 8px 0;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .hs-callout-green { border-left-color: ${HOUSE_STYLE_TOKENS.emerald}; background: #ecfbf6; color: #0b6650; }
+    .hs-callout-amber { border-left-color: ${HOUSE_STYLE_TOKENS.marigold}; background: #fff8eb; color: #9a5d0a; }
+    .hs-callout-red { border-left-color: ${HOUSE_STYLE_TOKENS.vermilion}; background: #fff1ee; color: #b2361f; }
+    .hs-badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 7.5pt;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .hs-sig-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-top: 18px;
+      padding-top: 10px;
+      border-top: 1px dashed #cbd5e1;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .hs-page-break {
+      page-break-before: always;
+      break-before: page;
+    }
+
+    /* Preserve the clean 3-column A4 Class Code Card layout */
+    .print-code-grid {
+      display: grid !important;
+      grid-template-columns: repeat(3, 1fr) !important;
+      gap: 5mm !important;
+    }
+    .print-code-card {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      border: 1.5px dashed #334155 !important;
+      border-radius: 6px !important;
+      padding: 5mm !important;
+      background: #ffffff !important;
+    }
+  `;
+}
+

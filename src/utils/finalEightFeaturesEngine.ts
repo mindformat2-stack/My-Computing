@@ -508,32 +508,32 @@ export function buildPrintableSkillPassportHtml(db: AfLDatabase, student: Studen
     .join('');
 
   return `
-    <div style="border:2px solid #2554D4;border-radius:12px;padding:18px;">
-      <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #e2e8f0;padding-bottom:12px;margin-bottom:14px;">
+    <div class="hs-section" style="border-top:4px solid #2554D4;">
+      <div class="hs-meta-strip" style="justify-content:space-between;align-items:center;margin-bottom:12px;">
         <div>
-          <p style="margin:0;font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#2554D4;">KS2 Computing Skill Passport</p>
-          <h2 style="margin:4px 0 0;font-size:20px;font-weight:800;color:#0f172a;">${escapePrintHtml(student.displayName)}</h2>
-          <p style="margin:2px 0 0;font-size:12px;color:#475569;">${escapePrintHtml(student.className)} (${escapePrintHtml(student.yearGroup)}) · ${escapePrintHtml(schoolName)}</p>
+          <div style="font-size:9px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:#2554D4;">KS2 Computing Skill Passport</div>
+          <div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:1px;">${escapePrintHtml(student.displayName)}</div>
+          <div style="font-size:10px;color:#475569;">${escapePrintHtml(student.className)} (${escapePrintHtml(student.yearGroup)}) · ${escapePrintHtml(schoolName)}</div>
         </div>
-        <div style="text-align:right;background:#eef4ff;border:1px solid #bfdbfe;border-radius:10px;padding:8px 14px;">
-          <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:#1d4ed8;">Overall Mastery Tier</div>
-          <div style="font-size:20px;font-weight:800;color:#0f172a;">${escapePrintHtml(passport.overallTier)} (${passport.overallScorePct}%)</div>
+        <div style="text-align:right;background:#eef4ff;border:1px solid #bfdbfe;border-radius:8px;padding:6px 12px;">
+          <div style="font-size:8.5px;font-weight:800;text-transform:uppercase;color:#1d4ed8;">Overall Mastery Tier</div>
+          <div style="font-size:15px;font-weight:800;color:#0f172a;font-family:'IBM Plex Mono',monospace;">${escapePrintHtml(passport.overallTier)} (${passport.overallScorePct}%)</div>
         </div>
       </div>
 
-      <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <table>
         <thead>
-          <tr style="background:#f8fafc;text-align:left;">
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;">KS2 Strand</th>
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;">Tier</th>
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;text-align:right;">Progress</th>
-            <th style="padding:8px 10px;border-bottom:2px solid #cbd5e1;">Evidence Highlights</th>
+          <tr>
+            <th>KS2 Strand</th>
+            <th>Tier</th>
+            <th style="text-align:right;">Progress</th>
+            <th>Evidence Highlights</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
       </table>
 
-      <div style="margin-top:14px;display:flex;gap:12px;font-size:12px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;">
+      <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:14px;font-size:10.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:8px 12px;">
         <div><strong>Touch-Typing Best:</strong> ${passport.typingBestWpm} WPM</div>
         <div><strong>E-Safety Lab License:</strong> ${passport.esafetyLicensed ? 'Active' : 'Pending'}</div>
         <div><strong>Verified Green Outcomes:</strong> ${passport.verifiedGreenCount}</div>

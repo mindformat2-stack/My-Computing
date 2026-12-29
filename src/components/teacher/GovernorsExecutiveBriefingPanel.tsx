@@ -90,11 +90,11 @@ export function GovernorsExecutiveBriefingPanel({
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+          <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
             Executive Governance · 1-Click 2-Page A4 PDF
           </span>
-          <h3 className="mt-0.5 font-display text-lg font-extrabold text-[#111827] flex items-center gap-2">
-            <FileText className="h-5 w-5 text-[#2554D4]" />
+          <h3 className="mt-0.5 font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
+            <FileText className="h-5 w-5 text-strand-systems" />
             Governors &amp; Principal Termly Computing Briefing
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -145,55 +145,55 @@ export function GovernorsExecutiveBriefingPanel({
       {/* 4 Live Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>Expected+ Attainment</span>
             <TrendingUp className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-emerald-700">
             {metrics.expectedPlusPct}%
           </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600">
             Greater Depth: <span className="font-mono">{metrics.greaterDepthPct}%</span> ·{' '}
             {metrics.totalActivePupils} active pupils
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>DfE KS2 Coverage</span>
-            <CheckCircle2 className="h-4 w-4 text-[#2554D4]" />
+            <CheckCircle2 className="h-4 w-4 text-strand-systems" />
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-[#2554D4]">
+          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-strand-systems">
             {metrics.dfeCoveragePct}%
           </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600">
             {metrics.dfeCoveredStatements}/{metrics.dfeTotalStatements} statutory areas ·{' '}
             {metrics.qaCount} QA logs
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>E-Safety Compliance</span>
             <ShieldCheck className="h-4 w-4 text-emerald-700" />
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-[#111827]">
+          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink-primary">
             {metrics.esafetyCompliancePct}%
           </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600">
             Signed Digital Lab Licenses
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-[#FAFAF8] p-3.5">
-          <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-slate-500">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
             <span>Lab Readiness</span>
             <HardDrive className="h-4 w-4 text-amber-600" />
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-[#111827]">
+          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink-primary">
             {metrics.hardwareReadinessPct}%
           </div>
-          <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600">
             {metrics.openItTickets} open IT{' '}
             {metrics.openItTickets === 1 ? 'ticket' : 'tickets'} · {metrics.attendanceGapCount}{' '}
             attendance gaps
@@ -204,7 +204,7 @@ export function GovernorsExecutiveBriefingPanel({
       {/* Year 3 - Year 6 Summary Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-[#F7F6F2] text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+          <thead className="border-b border-slate-200 bg-canvas text-xs font-extrabold uppercase tracking-wider text-slate-600">
             <tr>
               <th className="px-3.5 py-2.5">Year Group</th>
               <th className="px-3.5 py-2.5 text-right">Active Pupils</th>
@@ -216,14 +216,14 @@ export function GovernorsExecutiveBriefingPanel({
           <tbody className="divide-y divide-slate-100">
             {metrics.yearBreakdown.map((row) => (
               <tr key={row.yearGroup} className="hover:bg-slate-50/70">
-                <td className="px-3.5 py-2.5 font-bold text-[#111827]">{row.yearGroup}</td>
+                <td className="px-3.5 py-2.5 font-bold text-ink-primary">{row.yearGroup}</td>
                 <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700">
                   {row.pupilCount}
                 </td>
                 <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-emerald-700">
                   {row.expectedPlusPct}%
                 </td>
-                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-[#2554D4]">
+                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-strand-systems">
                   {row.greaterDepthPct}%
                 </td>
                 <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700">
@@ -238,7 +238,7 @@ export function GovernorsExecutiveBriefingPanel({
       {/* Editable Leadership Commentary */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <label className="block space-y-1.5">
-          <span className="text-xs font-extrabold text-[#111827]">
+          <span className="text-xs font-extrabold text-ink-primary">
             Subject Leader Commentary (Curriculum, Attainment &amp; Next-Term Priorities)
           </span>
           <textarea
@@ -246,12 +246,12 @@ export function GovernorsExecutiveBriefingPanel({
             value={subjectLeaderCommentary}
             onChange={(e) => setSubjectLeaderCommentary(e.target.value)}
             placeholder="Summarise key strengths across Years 3–6, intervention impact, and curriculum priorities for next term..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#2554D4] focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-systems focus:outline-none"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-extrabold text-[#111827]">
+          <span className="text-xs font-extrabold text-ink-primary">
             Principal / Governing Board Note (Sign-Off, Safeguarding &amp; Resources)
           </span>
           <textarea
@@ -259,13 +259,13 @@ export function GovernorsExecutiveBriefingPanel({
             value={principalCommentary}
             onChange={(e) => setPrincipalCommentary(e.target.value)}
             placeholder="Record Principal endorsement, IT investment priorities, or Governors follow-up questions..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-[#2554D4] focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-systems focus:outline-none"
           />
         </label>
       </div>
 
       {matchingSaved && (
-        <p className="text-[11px] font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-slate-500">
           Last saved {new Date(matchingSaved.updatedAt).toLocaleString()} by{' '}
           {matchingSaved.preparedBy}.
         </p>

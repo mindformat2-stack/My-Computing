@@ -708,7 +708,7 @@ export function TeacherAdminHubTab() {
       {/* Top Header & Clean Sub-Navigation */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold text-[#1A3DA0]">
+          <p className="text-xs font-semibold text-strand-systems-deep">
             Teacher Admin Tools · {teacherProfile.schoolName}
           </p>
           <h1 className="mt-0.5 font-display text-2xl font-extrabold tracking-tight text-slate-900">
@@ -758,7 +758,7 @@ export function TeacherAdminHubTab() {
               onClick={() => setSubTab(tab.id)}
               className={`inline-flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs font-bold transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-[#2554D4] text-white shadow-xs'
+                  ? 'bg-strand-systems text-white shadow-xs'
                   : 'text-slate-700 hover:bg-slate-100 hover:text-slate-950'
               }`}
             >
@@ -775,13 +775,13 @@ export function TeacherAdminHubTab() {
       {/* ======================== SUB-TAB 1: COMPUTING STAR OF THE WEEK ======================== */}
       {subTab === 'star-of-week' && (
         <div className="space-y-6">
-          <div className="studio-card p-5 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#EEF3FF]/70 via-white to-amber-50/70">
+          <div className="studio-card p-5 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-strand-systems-tint/70 via-white to-amber-50/70">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D98A16]/30 bg-[#FFF8EB] shrink-0 shadow-xs">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-strand-data/30 bg-strand-data-tint shrink-0 shadow-xs">
                 <HouseStyleIcon id="star-of-week" className="h-8 w-8" />
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#1A3DA0]">
+                <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
                   {weekMeta.weekLabel} · Automatic Activity &amp; Points Selection
                 </p>
                 <h2 className="font-display text-lg font-extrabold text-slate-950">
@@ -818,11 +818,11 @@ export function TeacherAdminHubTab() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-[#1A3DA0] px-2.5 py-1 text-xs font-extrabold text-white">
+                      <span className="rounded-lg bg-strand-systems-deep px-2.5 py-1 text-xs font-extrabold text-white">
                         {yg}
                       </span>
                       {crowned && (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-[11px] font-extrabold text-emerald-900">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-extrabold text-emerald-900">
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
                           Crowned This Week
                         </span>
@@ -850,7 +850,7 @@ export function TeacherAdminHubTab() {
                           <h3 className="font-display text-lg font-extrabold text-slate-950 truncate">
                             {chosen.student.displayName}
                           </h3>
-                          <p className="text-xs font-semibold text-[#1A3DA0]">
+                          <p className="text-xs font-semibold text-strand-systems-deep">
                             Class {chosen.student.className}
                             {chosen.student.profile?.houseTeam
                               ? ` · ${chosen.student.profile.houseTeam}`
@@ -862,7 +862,7 @@ export function TeacherAdminHubTab() {
 
                       {/* Top 5 Candidate Selector (Teacher Override Option) */}
                       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
-                        <label className="text-[11px] font-bold text-slate-600">
+                        <label className="text-xs font-bold text-slate-600">
                           Top 5 in {yg}:
                         </label>
                         <PrismSelect
@@ -907,7 +907,7 @@ export function TeacherAdminHubTab() {
                             }
                             className="studio-btn-secondary text-xs px-3 py-2"
                           >
-                            <Printer className="h-3.5 w-3.5 text-[#1A3DA0]" />
+                            <Printer className="h-3.5 w-3.5 text-strand-systems-deep" />
                             Certificate PDF
                           </button>
                         )}
@@ -944,7 +944,7 @@ export function TeacherAdminHubTab() {
                         <td className="px-4 py-2.5 font-semibold text-slate-700 whitespace-nowrap">
                           {rec.weekLabel}
                         </td>
-                        <td className="px-4 py-2.5 font-bold text-[#1A3DA0] whitespace-nowrap">
+                        <td className="px-4 py-2.5 font-bold text-strand-systems-deep whitespace-nowrap">
                           {rec.yearGroup}
                         </td>
                         <td className="px-4 py-2.5 font-bold text-slate-950 whitespace-nowrap">
@@ -1089,7 +1089,7 @@ export function TeacherAdminHubTab() {
                     </span>
                   </div>
                   <div className="p-3 bg-white/90 space-y-2">
-                    <p className="text-[11px] font-semibold text-slate-600 tabular-nums">
+                    <p className="text-xs font-semibold text-slate-600 tabular-nums">
                       {item.meta.colourName} · {item.memberCount} pupils · +{item.bonusPts} bonus
                     </p>
                     <div className="flex items-center gap-1">
@@ -1098,7 +1098,7 @@ export function TeacherAdminHubTab() {
                           key={pts}
                           type="button"
                           onClick={() => handleAwardHouseBonus(item.meta.id, pts)}
-                          className="flex-1 rounded-lg border border-slate-300 bg-white py-1 text-[11px] font-extrabold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
+                          className="flex-1 rounded-lg border border-slate-300 bg-white py-1 text-xs font-extrabold text-slate-900 hover:bg-slate-900 hover:text-white transition-colors"
                         >
                           +{pts}
                         </button>
@@ -1168,7 +1168,7 @@ export function TeacherAdminHubTab() {
                                 );
                               }
                             }}
-                            className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-[11px] font-extrabold text-[#0057E7] hover:bg-[#0057E7] hover:text-white transition-colors"
+                            className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-[#0057E7] hover:bg-[#0057E7] hover:text-white transition-colors"
                           >
                             +1
                           </button>
@@ -1185,7 +1185,7 @@ export function TeacherAdminHubTab() {
                 <h3 className="font-display text-sm font-extrabold text-slate-900">
                   Recent Class Point Awards
                 </h3>
-                <span className="font-mono text-[11px] font-semibold text-slate-500">
+                <span className="font-mono text-xs font-semibold text-slate-500">
                   {recentClassPointHistory.length} recent
                 </span>
               </div>
@@ -1203,11 +1203,11 @@ export function TeacherAdminHubTab() {
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="font-bold text-slate-950">Class {aw.className}</span>
-                          <span className="rounded bg-[#0057E7] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                          <span className="rounded bg-[#0057E7] px-1.5 py-0.5 font-mono text-xs font-extrabold text-white">
                             +{aw.points}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-600 truncate">{aw.reason}</p>
+                        <p className="text-xs text-slate-600 truncate">{aw.reason}</p>
                       </div>
                       <button
                         type="button"
@@ -1215,7 +1215,7 @@ export function TeacherAdminHubTab() {
                           dataService.undoClassPointAward(aw.id);
                           flashNotice(`Undid +${aw.points} Class Points for Class ${aw.className}.`);
                         }}
-                        className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 hover:border-red-400 hover:text-[#B2361F]"
+                        className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-semibold text-slate-600 hover:border-red-400 hover:text-strand-media-deep"
                         title="Undo this Class Point award"
                       >
                         <RotateCcw className="h-3 w-3" />
@@ -1312,7 +1312,7 @@ export function TeacherAdminHubTab() {
                         <td className="px-4 py-2.5 text-slate-600">
                           {hm ? (
                             <span
-                              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide ${hm.badgeCls}`}
+                              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-display text-xs font-black uppercase tracking-wide ${hm.badgeCls}`}
                             >
                               {hm.name}
                             </span>
@@ -1338,10 +1338,10 @@ export function TeacherAdminHubTab() {
           </div>
 
           {/* Archive & Reset Term Points */}
-          <div className="studio-card p-5 border border-red-200 bg-[#FFF1EE]/30 space-y-4">
+          <div className="studio-card p-5 border border-red-200 bg-strand-media-tint/30 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <Archive className="h-5 w-5 text-[#B2361F]" />
+                <Archive className="h-5 w-5 text-strand-media-deep" />
                 <div>
                   <h3 className="font-display text-sm font-extrabold text-slate-950">
                     Archive &amp; Reset Points for a New Term
@@ -1363,7 +1363,7 @@ export function TeacherAdminHubTab() {
                   <button
                     type="button"
                     onClick={() => setConfirmTermReset(true)}
-                    className="rounded-xl border border-red-300 bg-white px-3.5 py-2 text-xs font-extrabold text-[#B2361F] hover:bg-[#FFF1EE]"
+                    className="rounded-xl border border-red-300 bg-white px-3.5 py-2 text-xs font-extrabold text-strand-media-deep hover:bg-strand-media-tint"
                   >
                     Archive &amp; Reset Points
                   </button>
@@ -1372,7 +1372,7 @@ export function TeacherAdminHubTab() {
                     <button
                       type="button"
                       onClick={handleConfirmTermReset}
-                      className="rounded-xl bg-[#B2361F] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#B2361F]"
+                      className="rounded-xl bg-strand-media-deep px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-media-deep"
                     >
                       Confirm Reset Now
                     </button>
@@ -1390,7 +1390,7 @@ export function TeacherAdminHubTab() {
 
             {(db.settings.schedule.termPointsArchives?.length ?? 0) > 0 && (
               <div className="border-t border-red-200/70 pt-3 space-y-2">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Archived Terms
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1404,7 +1404,7 @@ export function TeacherAdminHubTab() {
                         <span className="font-mono text-amber-800">{arch.totalPoints} pts total</span>
                       </div>
                       {arch.topStudents[0] && (
-                        <p className="text-[11px] text-slate-600">
+                        <p className="text-xs text-slate-600">
                           Top earner: <strong>{arch.topStudents[0].studentName}</strong> ({arch.topStudents[0].className} · {arch.topStudents[0].points} pts)
                         </p>
                       )}
@@ -1483,8 +1483,8 @@ export function TeacherAdminHubTab() {
           {reportStudent && reportSummaryData && (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/50 p-3.5">
-                  <div className="text-[11px] font-bold uppercase text-[#1A3DA0]">
+                <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/50 p-3.5">
+                  <div className="text-xs font-bold uppercase text-strand-systems-deep">
                     Practical Term Mark
                   </div>
                   <div className="mt-1 font-mono text-xl font-extrabold text-slate-950">
@@ -1494,7 +1494,7 @@ export function TeacherAdminHubTab() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                  <div className="text-[11px] font-bold uppercase text-emerald-800">
+                  <div className="text-xs font-bold uppercase text-emerald-800">
                     Mastered Objectives
                   </div>
                   <div className="mt-1 font-mono text-xl font-extrabold text-slate-950">
@@ -1502,7 +1502,7 @@ export function TeacherAdminHubTab() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
-                  <div className="text-[11px] font-bold uppercase text-amber-800">
+                  <div className="text-xs font-bold uppercase text-amber-800">
                     Classroom Points
                   </div>
                   <div className="mt-1 font-mono text-xl font-extrabold text-slate-950">
@@ -1510,7 +1510,7 @@ export function TeacherAdminHubTab() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                  <div className="text-[11px] font-bold uppercase text-slate-600">
+                  <div className="text-xs font-bold uppercase text-slate-600">
                     Computing Rank
                   </div>
                   <div className="mt-1 text-sm font-extrabold text-slate-950 truncate">
@@ -1588,14 +1588,14 @@ export function TeacherAdminHubTab() {
                 key={s.code}
                 className="rounded-xl border-2 border-dashed border-slate-300 bg-white p-3.5 space-y-2"
               >
-                <div className="flex items-center justify-between text-[10px] font-bold uppercase text-[#1A3DA0]">
+                <div className="flex items-center justify-between text-xs font-bold uppercase text-strand-systems-deep">
                   <span>{teacherProfile.schoolName.split(' ')[0]} Computing</span>
                   <span>Class {s.className}</span>
                 </div>
                 <div className="font-display text-sm font-extrabold text-slate-950 truncate">
                   {s.displayName}
                 </div>
-                <div className="rounded-lg border border-blue-200 bg-[#EEF3FF]/70 py-1.5 text-center font-mono text-base font-extrabold text-[#1A3DA0]">
+                <div className="rounded-lg border border-blue-200 bg-strand-systems-tint/70 py-1.5 text-center font-mono text-base font-extrabold text-strand-systems-deep">
                   {s.code}
                 </div>
               </div>
@@ -1615,7 +1615,7 @@ export function TeacherAdminHubTab() {
           {/* New Reflection Form */}
           <div className="lg:col-span-5 studio-card p-5 space-y-4 lg:sticky lg:top-24">
             <div className="flex items-center gap-2">
-              <ClipboardList className="h-4 w-4 text-[#1A3DA0]" />
+              <ClipboardList className="h-4 w-4 text-strand-systems-deep" />
               <h2 className="font-display text-base font-extrabold text-slate-900">
                 Log Teaching Reflection or Lab Issue
               </h2>
@@ -1702,14 +1702,14 @@ export function TeacherAdminHubTab() {
                   type="checkbox"
                   checked={onlyOpenIssues}
                   onChange={(e) => setOnlyOpenIssues(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-[#1A3DA0]"
+                  className="h-4 w-4 rounded border-slate-300 text-strand-systems-deep"
                 />
                 <span>Open PC/Lab issues only</span>
               </label>
             </div>
 
             {savedReflections.length === 0 ? (
-              <div className="house-placeholder-empty p-8 text-center text-xs font-medium text-[#475467]">
+              <div className="house-placeholder-empty p-8 text-center text-xs font-medium text-ink-secondary">
                 No reflection notes logged yet. Record quick post-lesson reminders or PC issues on the left.
               </div>
             ) : (
@@ -1720,11 +1720,11 @@ export function TeacherAdminHubTab() {
                     className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="text-xs font-bold text-[#1A3DA0]">
+                      <div className="text-xs font-bold text-strand-systems-deep">
                         Class {item.className} · {item.lessonTitle}
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-slate-500">
+                        <span className="text-xs text-slate-500">
                           {new Date(item.updatedAt).toLocaleDateString('en-GB', {
                             day: 'numeric',
                             month: 'short',
@@ -1733,7 +1733,7 @@ export function TeacherAdminHubTab() {
                         <button
                           type="button"
                           onClick={() => dataService.deleteLessonReflection(item.id)}
-                          className="text-slate-400 hover:text-[#E04E32]"
+                          className="text-slate-400 hover:text-strand-media"
                           title="Delete note"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -1760,7 +1760,7 @@ export function TeacherAdminHubTab() {
                         <button
                           type="button"
                           onClick={() => dataService.toggleLabIssueResolved(item.id)}
-                          className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-100"
+                          className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-bold text-slate-800 hover:bg-slate-100"
                         >
                           {item.labIssueResolved ? 'Re-open' : 'Mark Fixed ✓'}
                         </button>
@@ -1831,7 +1831,7 @@ export function TeacherAdminHubTab() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-slate-900">{item.lessonTitle}</div>
-                        <div className="text-[11px] text-slate-500">{item.unitTitle}</div>
+                        <div className="text-xs text-slate-500">{item.unitTitle}</div>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap">
                         {item.caughtUp ? (
@@ -1852,7 +1852,7 @@ export function TeacherAdminHubTab() {
                           onClick={() => handleSendCatchUpPack(item)}
                           className="studio-btn-secondary text-xs px-3 py-1.5"
                         >
-                          <Send className="h-3.5 w-3.5 text-[#1A3DA0]" />
+                          <Send className="h-3.5 w-3.5 text-strand-systems-deep" />
                           {sentCatchUpKey === item.key ? 'Sent!' : 'Send Catch-Up Pack'}
                         </button>
                       </td>

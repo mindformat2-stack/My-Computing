@@ -180,7 +180,7 @@ export function InteractiveVocabularyExplorer({
   return (
     <div className="border-t border-slate-200 pt-5 space-y-4">
       {/* Fancy Interactive Vocabulary Explorer Header Stage */}
-      <div className="relative overflow-hidden rounded-2xl border border-[#1A3DA0]/20 fancy-glass-banner text-white shadow-sm">
+      <div className="relative overflow-hidden rounded-2xl border border-strand-systems-deep/20 fancy-glass-banner text-white shadow-sm">
         <AmbientAuroraGlow variant={allMastered ? 'emerald' : 'indigo'} />
         <CelebrationBurst triggerKey={burstKey} particleCount={24} />
 
@@ -231,7 +231,7 @@ export function InteractiveVocabularyExplorer({
 
           {/* Animated Shimmering Mastery Charge Bar */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-blue-100 tabular-nums">
+            <div className="flex items-center justify-between text-xs font-semibold text-blue-100 tabular-nums">
               <span>
                 {allMastered
                   ? 'All unit vocabulary mastered — brilliant work!'
@@ -310,16 +310,16 @@ export function InteractiveVocabularyExplorer({
                 title={hideInSpell ? `Mystery term #${idx + 1} — forge it to reveal!` : w.term}
                 className={`relative h-10 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-bold transition-colors whitespace-nowrap overflow-hidden ${
                   active
-                    ? 'border-[#1B3FA8] bg-[#2554D4] text-white shadow-xs'
+                    ? 'border-[#1B3FA8] bg-strand-systems text-white shadow-xs'
                     : isDone
-                      ? 'border-[#0F8B6D]/45 bg-[#0F8B6D]/10 text-[#0B6650] hover:border-[#0F8B6D]'
-                      : 'border-[#111827]/15 bg-white text-[#111827] hover:border-[#2554D4] hover:bg-[#F7F6F2]'
+                      ? 'border-strand-programming/45 bg-strand-programming/10 text-strand-programming-deep hover:border-strand-programming'
+                      : 'border-ink-primary/15 bg-white text-ink-primary hover:border-strand-systems hover:bg-canvas'
                 }`}
               >
                 {isDone && (
                   <CheckCircle2
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      active ? 'text-amber-300' : 'text-[#0F8B6D]'
+                      active ? 'text-amber-300' : 'text-strand-programming'
                     }`}
                   />
                 )}
@@ -359,7 +359,7 @@ export function InteractiveVocabularyExplorer({
                 tabIndex={0}
                 aria-pressed={flipped}
                 aria-label={`Flip vocabulary card for ${activeWord.term}`}
-                className="w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3DA0] rounded-2xl"
+                className="w-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems-deep rounded-2xl"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   {!flipped ? (
@@ -380,7 +380,7 @@ export function InteractiveVocabularyExplorer({
                         variant="hero"
                       />
 
-                      <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] sm:text-xs text-[#475467] whitespace-nowrap">
+                      <div className="relative z-10 flex items-center justify-between gap-2 text-xs text-ink-secondary whitespace-nowrap">
                         <span className={`font-mono font-bold ${cardTheme.frontAccentTextClass} tabular-nums truncate`}>
                           Card {selectedIdx + 1}/{words.length} · {unit.yearGroup}
                         </span>
@@ -391,16 +391,16 @@ export function InteractiveVocabularyExplorer({
                       </div>
 
                       <div className="relative z-10 my-auto py-2 text-center space-y-2 min-w-0">
-                        <div className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-[#111827] leading-snug break-words px-1">
+                        <div className="font-display text-lg sm:text-2xl font-extrabold tracking-tight text-ink-primary leading-snug break-words px-1">
                           {activeWord.term}
                         </div>
-                        <p className="mx-auto max-w-md text-xs sm:text-sm text-[#475467] leading-relaxed">
-                          Say what <strong className="text-[#111827]">{activeWord.term}</strong> means in your own words, then tap to check.
+                        <p className="mx-auto max-w-md text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                          Say what <strong className="text-ink-primary">{activeWord.term}</strong> means in your own words, then tap to check.
                         </p>
                       </div>
 
-                      <div className="relative z-10 flex items-center justify-between gap-2 border-t border-[#111827]/10 pt-3 text-[11px] sm:text-xs whitespace-nowrap">
-                        <span className="text-[#475467] truncate min-w-0">
+                      <div className="relative z-10 flex items-center justify-between gap-2 border-t border-ink-primary/10 pt-3 text-xs whitespace-nowrap">
+                        <span className="text-ink-secondary truncate min-w-0">
                           {isCurrentMastered
                             ? 'Star collected for this term!'
                             : lesson
@@ -428,18 +428,18 @@ export function InteractiveVocabularyExplorer({
                         variant="hero"
                       />
 
-                      <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] sm:text-xs whitespace-nowrap">
+                      <div className="relative z-10 flex items-center justify-between gap-2 text-xs whitespace-nowrap">
                         <span className={`font-display font-extrabold ${cardTheme.backAccentTextClass} truncate min-w-0`}>
                           {activeWord.term}
                         </span>
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#475467] shrink-0">
+                        <span className="inline-flex items-center gap-1 font-semibold text-ink-secondary shrink-0">
                           <RotateCw className="h-3.5 w-3.5" />
                           Flip back
                         </span>
                       </div>
 
                       <div className="relative z-10 my-auto space-y-3 min-w-0">
-                        <p className="font-display text-sm sm:text-base font-bold text-[#111827] leading-relaxed">
+                        <p className="font-display text-sm sm:text-base font-bold text-ink-primary leading-relaxed">
                           {activeWord.definition}
                         </p>
                         {(() => {
@@ -457,7 +457,7 @@ export function InteractiveVocabularyExplorer({
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
-                                <span dir="ltr" className="text-[10px] font-mono font-bold text-amber-800">
+                                <span dir="ltr" className="text-xs font-mono font-bold text-amber-800">
                                   {ar.phonetic}
                                 </span>
                               </div>
@@ -467,16 +467,16 @@ export function InteractiveVocabularyExplorer({
                             </div>
                           );
                         })()}
-                        <div className="rounded-xl border border-[#111827]/12 bg-white/90 backdrop-blur-[2px] px-3.5 py-2.5 text-xs text-[#475467] flex items-start gap-2">
-                          <Lightbulb className="h-4 w-4 text-[#D98A16] shrink-0 mt-0.5" />
+                        <div className="rounded-xl border border-ink-primary/12 bg-white/90 backdrop-blur-[2px] px-3.5 py-2.5 text-xs text-ink-secondary flex items-start gap-2">
+                          <Lightbulb className="h-4 w-4 text-strand-data shrink-0 mt-0.5" />
                           <div className="min-w-0">
-                            <strong className="text-[#111827]">Spot It in Action: </strong>
+                            <strong className="text-ink-primary">Spot It in Action: </strong>
                             {buildContextPrompt(activeWord, unit)}
                           </div>
                         </div>
                       </div>
 
-                      <div className={`relative z-10 flex items-center justify-between gap-2 border-t border-[#111827]/12 pt-2.5 text-[11px] sm:text-xs ${cardTheme.backAccentTextClass} font-semibold whitespace-nowrap`}>
+                      <div className={`relative z-10 flex items-center justify-between gap-2 border-t border-ink-primary/12 pt-2.5 text-xs ${cardTheme.backAccentTextClass} font-semibold whitespace-nowrap`}>
                         <span className="truncate min-w-0">Tap “I Know This!” to collect your star.</span>
                         <span className="font-mono shrink-0">{unit.yearGroup}</span>
                       </div>
@@ -531,8 +531,8 @@ export function InteractiveVocabularyExplorer({
                 onClick={() => toggleTermMastered(activeWord.term)}
                 className={`col-span-3 sm:col-span-1 h-9 w-full inline-flex items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition-all whitespace-nowrap overflow-hidden ${
                   isCurrentMastered
-                    ? 'border-[#0B6650] bg-[#0F8B6D] text-white shadow-xs'
-                    : 'border-[#D98A16] bg-[#D98A16]/12 text-[#111827] hover:bg-[#D98A16]/20'
+                    ? 'border-strand-programming-deep bg-strand-programming text-white shadow-xs'
+                    : 'border-strand-data bg-strand-data/12 text-ink-primary hover:bg-strand-data/20'
                 }`}
               >
                 {isCurrentMastered ? (
@@ -542,7 +542,7 @@ export function InteractiveVocabularyExplorer({
                   </>
                 ) : (
                   <>
-                    <Star className="h-3.5 w-3.5 shrink-0 text-[#D98A16]" />
+                    <Star className="h-3.5 w-3.5 shrink-0 text-strand-data" />
                     <span className="truncate">I Know This!</span>
                   </>
                 )}
@@ -716,7 +716,7 @@ function ExplorerLightningQuiz({
       <CelebrationBurst triggerKey={burstKey} particleCount={18} />
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
-        <span className="text-[#1A3DA0]">
+        <span className="text-strand-systems-deep">
           Question {qIdx + 1} of {questions.length}
         </span>
         <div className="flex items-center gap-3">
@@ -737,9 +737,9 @@ function ExplorerLightningQuiz({
 
       {currentQ && (
         <>
-          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 p-4 flex items-start justify-between gap-3">
+          <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 p-4 flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold text-[#1A3DA0]">Which Computing term matches this meaning?</p>
+              <p className="text-xs font-bold text-strand-systems-deep">Which Computing term matches this meaning?</p>
               <p className="mt-1 font-display text-sm sm:text-base font-extrabold text-slate-900 leading-relaxed">
                 “{currentQ.definition}”
               </p>
@@ -754,12 +754,12 @@ function ExplorerLightningQuiz({
               const isPicked = pickedTerm === opt.term;
 
               let style =
-                'border-slate-300 bg-slate-50 text-slate-900 hover:border-[#2554D4] hover:bg-[#EEF3FF]';
+                'border-slate-300 bg-slate-50 text-slate-900 hover:border-strand-systems hover:bg-strand-systems-tint';
               if (answered) {
                 if (isRight) {
                   style = 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
                 } else if (isPicked) {
-                  style = 'border-red-500 bg-[#FFF1EE] text-[#B2361F]';
+                  style = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
                 } else {
                   style = 'border-slate-200 bg-slate-50 text-slate-400 opacity-70';
                 }
@@ -776,7 +776,7 @@ function ExplorerLightningQuiz({
                   className={`flex items-center justify-between gap-2 rounded-xl border-2 px-4 py-3 text-left font-display text-sm font-extrabold transition-colors ${style}`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-current font-mono text-[11px]">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-current font-mono text-xs">
                       {String.fromCharCode(65 + idx)}
                     </span>
                     <span>{opt.term}</span>
@@ -900,7 +900,7 @@ function ExplorerMiniSpellForge({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-[#1A3DA0]">
+          <p className="text-xs font-bold text-strand-systems-deep">
             Spelling Puzzle · Unscramble the {targetClean.length} letters below to spell the Computing word for this meaning:
           </p>
           <p className="mt-1 text-sm font-semibold text-slate-800">“{word.definition}”</p>
@@ -936,7 +936,7 @@ function ExplorerMiniSpellForge({
           solved
             ? 'border-emerald-500 bg-emerald-50'
             : wrongShake
-              ? 'border-red-400 bg-[#FFF1EE]'
+              ? 'border-red-400 bg-strand-media-tint'
               : 'border-slate-200 bg-slate-50'
         }`}
       >
@@ -959,7 +959,7 @@ function ExplorerMiniSpellForge({
               className={`flex h-10 min-w-[38px] items-center justify-center rounded-lg border-2 px-2 font-mono text-base font-extrabold shadow-xs ${
                 solved
                   ? 'border-emerald-700 bg-emerald-600 text-white'
-                  : 'border-[#1A3DA0] bg-[#2554D4] text-white hover:bg-[#2554D4]'
+                  : 'border-strand-systems-deep bg-strand-systems text-white hover:bg-strand-systems'
               }`}
             >
               {tile.ch}
@@ -1066,7 +1066,7 @@ function ExplorerAllCardsGrid({
                   setFlippedSet((prev) => ({ ...prev, [item.term]: !prev[item.term] }));
                 }
               }}
-              className="h-full w-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4]"
+              className="h-full w-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {!isFlipped ? (
@@ -1078,7 +1078,7 @@ function ExplorerAllCardsGrid({
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                     className={`relative h-full min-h-[172px] rounded-xl border-2 p-4 flex flex-col justify-between gap-2 overflow-hidden transition-colors shadow-xs ${
                       isDone
-                        ? 'border-[#0F8B6D]/55 bg-gradient-to-br from-[#FFFFFF] via-[#F2FBF7] to-[#E2F6EE]'
+                        ? 'border-strand-programming/55 bg-gradient-to-br from-[#FFFFFF] via-[#F2FBF7] to-[#E2F6EE]'
                         : `${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass}`
                     }`}
                   >
@@ -1090,7 +1090,7 @@ function ExplorerAllCardsGrid({
                     />
 
                     <div className="relative z-10 flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] font-bold text-[#475467]">
+                      <span className="font-mono text-xs font-bold text-ink-secondary">
                         #{String(idx + 1).padStart(2, '0')}
                       </span>
                       <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
@@ -1101,8 +1101,8 @@ function ExplorerAllCardsGrid({
                           title={isDone ? 'Mastered' : 'Mark as mastered'}
                           className={`rounded-lg p-1.5 transition-colors ${
                             isDone
-                              ? 'bg-[#0F8B6D] text-white'
-                              : 'bg-white/85 text-[#475467] hover:bg-[#D98A16]/20 hover:text-[#D98A16]'
+                              ? 'bg-strand-programming text-white'
+                              : 'bg-white/85 text-ink-secondary hover:bg-strand-data/20 hover:text-strand-data'
                           }`}
                         >
                           <Star className={`h-3.5 w-3.5 ${isDone ? 'fill-white' : ''}`} />
@@ -1110,11 +1110,11 @@ function ExplorerAllCardsGrid({
                       </div>
                     </div>
 
-                    <p className="relative z-10 font-display text-sm sm:text-base font-extrabold text-[#111827] leading-snug break-words">
+                    <p className="relative z-10 font-display text-sm sm:text-base font-extrabold text-ink-primary leading-snug break-words">
                       {item.term}
                     </p>
 
-                    <div className={`relative z-10 flex items-center justify-between text-[11px] font-semibold ${isDone ? 'text-[#0B6650]' : cardTheme.frontAccentTextClass} whitespace-nowrap`}>
+                    <div className={`relative z-10 flex items-center justify-between text-xs font-semibold ${isDone ? 'text-strand-programming-deep' : cardTheme.frontAccentTextClass} whitespace-nowrap`}>
                       <span>{isDone ? 'Star Earned' : 'Tap to flip'}</span>
                       <RotateCw className="h-3 w-3 shrink-0" />
                     </div>
@@ -1137,10 +1137,10 @@ function ExplorerAllCardsGrid({
                     <p className={`relative z-10 text-xs font-extrabold ${cardTheme.backAccentTextClass} truncate`}>
                       {item.term}
                     </p>
-                    <p className="relative z-10 text-xs font-medium text-[#111827] leading-relaxed">
+                    <p className="relative z-10 text-xs font-medium text-ink-primary leading-relaxed">
                       {item.definition}
                     </p>
-                    <span className={`relative z-10 text-[10px] font-bold ${cardTheme.backAccentTextClass} whitespace-nowrap`}>
+                    <span className={`relative z-10 text-xs font-bold ${cardTheme.backAccentTextClass} whitespace-nowrap`}>
                       Tap to flip back
                     </span>
                   </motion.div>

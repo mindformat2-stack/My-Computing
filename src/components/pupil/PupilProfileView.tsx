@@ -110,7 +110,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
       {/* Page Heading */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold text-[#2554D4]">
+          <p className="text-xs font-semibold text-strand-systems">
             My Computing Profile · {liveStudent.className} · {liveStudent.yearGroup}
           </p>
           <h1 className="mt-0.5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
@@ -154,11 +154,11 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               )}
-              <span className="relative z-10 inline-flex items-center gap-1 rounded-lg bg-white/92 px-2 py-0.5 text-[10px] font-extrabold text-[#111827] shadow-xs">
-                <Sparkles className="h-3 w-3 text-[#D98A16]" />
+              <span className="relative z-10 inline-flex items-center gap-1 rounded-lg bg-white/92 px-2 py-0.5 text-xs font-extrabold text-ink-primary shadow-xs">
+                <Sparkles className="h-3 w-3 text-strand-data" />
                 {draft.saduBannerSvg ? 'Woven Sadu Banner' : equippedEffects.theme.name}
               </span>
-              <span className="relative z-10 rounded-lg bg-black/45 px-2 py-0.5 font-mono text-[10px] font-bold text-white backdrop-blur-xs">
+              <span className="relative z-10 rounded-lg bg-black/45 px-2 py-0.5 font-mono text-xs font-bold text-white backdrop-blur-xs">
                 {gamification.hatchedBirds.length} Bird{gamification.hatchedBirds.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -178,7 +178,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   >
                     {displayLabel}
                   </h2>
-                  <p className="text-xs font-semibold text-[#2554D4] truncate">
+                  <p className="text-xs font-semibold text-strand-systems truncate">
                     Class {liveStudent.className} · {liveStudent.yearGroup}
                   </p>
                   <p className="mt-0.5 font-mono text-xs text-slate-500">
@@ -207,7 +207,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   }
                   return (
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-display text-[11px] font-black uppercase tracking-wide ${hm.badgeCls}`}
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-display text-xs font-black uppercase tracking-wide ${hm.badgeCls}`}
                     >
                       {hm.name} · {hm.colourName}
                     </span>
@@ -230,7 +230,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
 
             {draft.codingGoal && (
               <div className="border-t border-slate-200/80 pt-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1A3DA0]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-strand-systems-deep">
                   <Target className="h-3.5 w-3.5" />
                   <span>My Term Goal</span>
                 </div>
@@ -244,14 +244,14 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
                   {liveStudent.profile?.classroomPoints ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-amber-900">My Pts</div>
+                <div className="text-xs font-semibold text-amber-900">My Pts</div>
               </div>
               <div className="rounded-lg bg-blue-50/80 border border-blue-200/80 py-1.5 px-1">
                 <div className="inline-flex items-center justify-center gap-1 font-mono text-base font-extrabold text-[#0057E7]">
                   <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
                   {db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0}
                 </div>
-                <div className="text-[11px] font-semibold text-[#1E3A8A]">
+                <div className="text-xs font-semibold text-[#1E3A8A]">
                   Class {liveStudent.className}
                 </div>
               </div>
@@ -259,13 +259,13 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 <div className="font-mono text-base font-bold text-slate-900">
                   {awardsProfile.xp}
                 </div>
-                <div className="text-[11px] text-slate-500">XP</div>
+                <div className="text-xs text-slate-500">XP</div>
               </div>
               <div className="py-1.5">
                 <div className="font-mono text-base font-bold text-slate-900">
                   {awardsProfile.unlockedBadgeCount}
                 </div>
-                <div className="text-[11px] text-slate-500">Badges</div>
+                <div className="text-xs text-slate-500">Badges</div>
               </div>
             </div>
 
@@ -273,22 +273,22 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
               draft.aiFactCheckerEarned ||
               (draft.kudosReceived?.length ?? 0) > 0) && (
               <div className="border-t border-slate-200/80 pt-4 space-y-2">
-                <div className="text-xs font-semibold text-[#2554D4]">Creative Studio &amp; Kudos</div>
+                <div className="text-xs font-semibold text-strand-systems">Creative Studio &amp; Kudos</div>
                 <div className="flex flex-wrap gap-1.5">
                   {(draft.codeDoctorStamps ?? 0) > 0 && (
-                    <span className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-900">
+                    <span className="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-900">
                       Code Doctor ({draft.codeDoctorStamps})
                     </span>
                   )}
                   {draft.aiFactCheckerEarned && (
-                    <span className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-[#1E3A8A]">
+                    <span className="rounded-lg border border-blue-300 bg-blue-50 px-2 py-0.5 text-xs font-bold text-[#1E3A8A]">
                       ★ AI Fact-Checker
                     </span>
                   )}
                   {(draft.kudosReceived ?? []).slice(0, 3).map((k) => (
                     <span
                       key={k.id}
-                      className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-950"
+                      className="rounded-lg border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-bold text-amber-950"
                     >
                       ★ {k.stampId}
                     </span>
@@ -304,7 +304,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                     <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-600" />
                     Recent Classroom Points
                   </span>
-                  <span className="font-mono text-[11px] text-slate-500">
+                  <span className="font-mono text-xs text-slate-500">
                     {liveStudent.profile?.classroomPoints ?? 0} total
                   </span>
                 </div>
@@ -317,10 +317,10 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-800 truncate">{entry.reason}</p>
                         {entry.lessonTitle && (
-                          <p className="text-[10px] text-slate-500 truncate">{entry.lessonTitle}</p>
+                          <p className="text-xs text-slate-500 truncate">{entry.lessonTitle}</p>
                         )}
                       </div>
-                      <span className="shrink-0 rounded-md bg-amber-500 px-2 py-0.5 font-mono text-[11px] font-extrabold text-slate-950">
+                      <span className="shrink-0 rounded-md bg-amber-500 px-2 py-0.5 font-mono text-xs font-extrabold text-slate-950">
                         +{entry.points}
                       </span>
                     </div>
@@ -337,7 +337,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                     <Trophy className="h-3.5 w-3.5 text-[#0057E7]" />
                     Class {liveStudent.className} Team Points
                   </span>
-                  <span className="font-mono text-[11px] font-bold text-slate-600">
+                  <span className="font-mono text-xs font-bold text-slate-600">
                     {db.settings.schedule.classPointsByClass?.[liveStudent.className] ?? 0} total
                   </span>
                 </div>
@@ -351,7 +351,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                         className="flex items-center justify-between gap-2 rounded-lg border border-blue-200/70 bg-blue-50/50 px-2.5 py-1.5 text-xs"
                       >
                         <p className="font-semibold text-slate-800 truncate">{entry.reason}</p>
-                        <span className="shrink-0 rounded-md bg-[#0057E7] px-2 py-0.5 font-mono text-[11px] font-extrabold text-white">
+                        <span className="shrink-0 rounded-md bg-[#0057E7] px-2 py-0.5 font-mono text-xs font-extrabold text-white">
                           +{entry.points}
                         </span>
                       </div>
@@ -365,7 +365,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
           {/* My Computing Teacher Card (Overflow-Safe) */}
           <section className="studio-card p-5 space-y-3.5 overflow-hidden">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-              <Award className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+              <Award className="h-3.5 w-3.5 text-strand-systems shrink-0" />
               <span className="truncate">My Computing Teacher</span>
             </div>
 
@@ -435,22 +435,22 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="inline-flex items-center gap-2 font-display text-base font-extrabold text-slate-900">
-                  <Wand2 className="h-4 w-4 text-[#2554D4]" />
+                  <Wand2 className="h-4 w-4 text-strand-systems" />
                   <span>Bird-Powered Profile Upgrades ({unlockedCount}/{totalPerksCount} Unlocked)</span>
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
                   Hatch Magical Birds and trade in your Class {liveStudent.className} Market to unlock fancy House-Style themes, shimmering name styles, and 3D buttons!
                 </p>
               </div>
-              <span className="rounded-lg bg-amber-50 border border-[#D98A16]/40 px-2.5 py-1 font-mono text-[11px] font-extrabold text-[#92400E]">
+              <span className="rounded-lg bg-amber-50 border border-strand-data/40 px-2.5 py-1 font-mono text-xs font-extrabold text-[#92400E]">
                 {gamification.hatchedBirds.length} Birds · {gamification.tradesCompleted ?? 0} Swaps
               </span>
             </div>
 
             {/* 1. House-Style Profile Themes */}
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#111827]">
-                <Palette className="h-3.5 w-3.5 text-[#2554D4]" />
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-primary">
+                <Palette className="h-3.5 w-3.5 text-strand-systems" />
                 House-Style Profile Themes
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -467,9 +467,9 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       }
                       className={`text-left rounded-xl border-2 p-2.5 transition-all min-w-0 overflow-hidden ${
                         active
-                          ? 'border-[#2554D4] bg-blue-50/70 ring-2 ring-[#2554D4]/20'
+                          ? 'border-strand-systems bg-blue-50/70 ring-2 ring-strand-systems/20'
                           : unlocked
-                            ? 'border-slate-200 bg-white hover:border-[#2554D4]/60'
+                            ? 'border-slate-200 bg-white hover:border-strand-systems/60'
                             : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
                       }`}
                     >
@@ -477,16 +477,16 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                         className={`h-5 w-full rounded-md bg-gradient-to-r ${theme.previewGradient} mb-2`}
                       />
                       <div className="flex items-center justify-between gap-1">
-                        <span className="truncate text-xs font-extrabold text-[#111827]">
+                        <span className="truncate text-xs font-extrabold text-ink-primary">
                           {theme.name}
                         </span>
                         {active ? (
-                          <Check className="h-3.5 w-3.5 text-[#2554D4] shrink-0" />
+                          <Check className="h-3.5 w-3.5 text-strand-systems shrink-0" />
                         ) : !unlocked ? (
                           <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                         ) : null}
                       </div>
-                      <p className="mt-0.5 text-[10.5px] font-medium text-slate-500 leading-snug">
+                      <p className="mt-0.5 text-xs font-medium text-slate-500 leading-snug">
                         {unlocked ? theme.shortDesc : `Unlock: ${theme.unlockRuleLabel}`}
                       </p>
                     </button>
@@ -497,8 +497,8 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
 
             {/* 2. Fancy Animated Name Effects */}
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#111827]">
-                <Sparkles className="h-3.5 w-3.5 text-[#D98A16]" />
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-primary">
+                <Sparkles className="h-3.5 w-3.5 text-strand-data" />
                 Fancy Name Text Effects
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -515,9 +515,9 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       }
                       className={`text-left rounded-xl border-2 p-3 transition-all min-w-0 overflow-hidden ${
                         active
-                          ? 'border-[#D98A16] bg-amber-50/70 ring-2 ring-[#D98A16]/25'
+                          ? 'border-strand-data bg-amber-50/70 ring-2 ring-strand-data/25'
                           : unlocked
-                            ? 'border-slate-200 bg-white hover:border-[#D98A16]/60'
+                            ? 'border-slate-200 bg-white hover:border-strand-data/60'
                             : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
                       }`}
                     >
@@ -526,15 +526,15 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                           {displayLabel}
                         </span>
                         {active ? (
-                          <Check className="h-3.5 w-3.5 text-[#D98A16] shrink-0" />
+                          <Check className="h-3.5 w-3.5 text-strand-data shrink-0" />
                         ) : !unlocked ? (
                           <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                         ) : null}
                       </div>
-                      <p className="mt-1 text-[10.5px] font-bold text-[#111827] truncate">
+                      <p className="mt-1 text-xs font-bold text-ink-primary truncate">
                         {fx.name}
                       </p>
-                      <p className="text-[10px] font-medium text-slate-500 leading-snug">
+                      <p className="text-xs font-medium text-slate-500 leading-snug">
                         {unlocked ? fx.shortDesc : `Unlock: ${fx.unlockRuleLabel}`}
                       </p>
                     </button>
@@ -545,8 +545,8 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
 
             {/* 3. Fancy 3D Button Styles */}
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#111827]">
-                <Wand2 className="h-3.5 w-3.5 text-[#0F8B6D]" />
+              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-ink-primary">
+                <Wand2 className="h-3.5 w-3.5 text-strand-programming" />
                 Fancy Button Effects
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
@@ -563,25 +563,25 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                       }
                       className={`text-left rounded-xl border-2 p-2.5 transition-all min-w-0 overflow-hidden ${
                         active
-                          ? 'border-[#0F8B6D] bg-emerald-50/70 ring-2 ring-[#0F8B6D]/25'
+                          ? 'border-strand-programming bg-emerald-50/70 ring-2 ring-strand-programming/25'
                           : unlocked
-                            ? 'border-slate-200 bg-white hover:border-[#0F8B6D]/60'
+                            ? 'border-slate-200 bg-white hover:border-strand-programming/60'
                             : 'border-slate-200/80 bg-slate-50 opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <div
-                        className={`mb-2 inline-flex w-full items-center justify-center rounded-lg px-2.5 py-1 text-[10.5px] font-extrabold ${
-                          btn.cssClass || 'bg-[#2554D4] text-white'
+                        className={`mb-2 inline-flex w-full items-center justify-center rounded-lg px-2.5 py-1 text-xs font-extrabold ${
+                          btn.cssClass || 'bg-strand-systems text-white'
                         }`}
                       >
                         {btn.name}
                       </div>
-                      <div className="flex items-center justify-between gap-1 text-[10px] font-medium text-slate-500">
+                      <div className="flex items-center justify-between gap-1 text-xs font-medium text-slate-500">
                         <span className="leading-snug">
                           {unlocked ? btn.shortDesc : `Unlock: ${btn.unlockRuleLabel}`}
                         </span>
                         {active ? (
-                          <Check className="h-3.5 w-3.5 text-[#0F8B6D] shrink-0" />
+                          <Check className="h-3.5 w-3.5 text-strand-programming shrink-0" />
                         ) : !unlocked ? (
                           <Lock className="h-3 w-3 text-slate-400 shrink-0" />
                         ) : null}
@@ -617,7 +617,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                   className="studio-input w-full text-sm"
                   placeholder={firstName}
                 />
-                <p className="mt-1 text-[11px] text-slate-400">
+                <p className="mt-1 text-xs text-slate-400">
                   Leave blank to use {firstName}.
                 </p>
               </div>
@@ -715,7 +715,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 >
                   My Computing Goal This Term
                 </label>
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="font-mono text-xs text-slate-400 tabular-nums">
                   {(draft.codingGoal ?? '').length}/{PROFILE_LIMITS.studentCodingGoal}
                 </span>
               </div>
@@ -740,7 +740,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 >
                   About Me (hobbies or things I enjoy building)
                 </label>
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="font-mono text-xs text-slate-400 tabular-nums">
                   {(draft.aboutMe ?? '').length}/{PROFILE_LIMITS.studentAboutMe}
                 </span>
               </div>
@@ -804,7 +804,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
               </span>
             )}
             {liveStudent.profile?.binaryLabMastered && (
-              <span className="rounded-lg border border-blue-300 bg-[#EEF3FF] px-2.5 py-1 text-[#1A3DA0]">
+              <span className="rounded-lg border border-blue-300 bg-strand-systems-tint px-2.5 py-1 text-strand-systems-deep">
                 Binary &amp; Logic Master
               </span>
             )}
@@ -812,7 +812,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
         </div>
 
         {(liveStudent.profile?.evidencePortfolio?.length ?? 0) === 0 ? (
-          <div className="house-placeholder-empty px-4 py-6 text-center text-xs font-medium text-[#475467]">
+          <div className="house-placeholder-empty px-4 py-6 text-center text-xs font-medium text-ink-secondary">
             No portfolio snapshots yet — visit <strong>Creative Studio</strong> to weave a Sadu banner, decode 8×8 Binary Pixel Art, or complete the Cyber Escape Room!
           </div>
         ) : (
@@ -833,11 +833,11 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 )}
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-slate-900 truncate">{item.title}</span>
-                  <span className="font-mono text-[10px] text-slate-500 shrink-0">
+                  <span className="font-mono text-xs text-slate-500 shrink-0">
                     {item.savedAt.slice(0, 10)}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600 leading-snug">{item.summary}</p>
+                <p className="text-xs text-slate-600 leading-snug">{item.summary}</p>
               </div>
             ))}
           </div>

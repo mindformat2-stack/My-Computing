@@ -12,14 +12,23 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useAfLDatabase } from '../../services/dataService';
-import type { TermId, YearGroup } from '../../types/afl';
+import { dataService, useAfLDatabase } from '../../services/dataService';
+import type {
+  SchoolAchievementCode,
+  SchoolEffortCode,
+  TermId,
+  YearGroup,
+} from '../../types/afl';
 import { getVisibleSchoolStudents } from '../../utils/aflHelpers';
 import {
   printBilingualFamilyInviteLetters,
   printBulkClassYearbooks,
   printParentsEveningPrepSheet,
 } from '../../utils/parentSuitePrintEngine';
+import {
+  SCHOOL_ACHIEVEMENT_SCALE,
+  SCHOOL_EFFORT_SCALE,
+} from '../../utils/schoolGradingSystem';
 import {
   buildParentFamilyCode,
   buildSimsReportCommentsCsv,
@@ -28,6 +37,10 @@ import {
 } from '../../utils/schoolIntelligenceEngine';
 import { printPupilComputingYearbook } from '../../utils/yearbookPdfEngine';
 import { PrismSelect } from '../shared/PrismSelect';
+import {
+  AchievementGradeBadge,
+  EffortGradeBadge,
+} from '../shared/SchoolGradingKeyTable';
 import { ParentNoticeboardPanel } from './ParentNoticeboardPanel';
 
 const TERMS: TermId[] = ['Term 1', 'Term 2', 'Term 3'];
@@ -150,11 +163,11 @@ export function ReportCommentsAndYearbookPanel() {
     <section className="studio-card p-5 space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2554D4]">
+          <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
             SIMS Report Suite · Computing Yearbooks · Family QR Letters · Parents’ Evening
           </p>
-          <h3 className="font-display text-lg font-extrabold text-[#111827] flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-[#2554D4]" />
+          <h3 className="font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-strand-systems" />
             Bulk Termly Report Comments, Yearbooks &amp; Family Suite
           </h3>
           <p className="text-xs text-slate-600 mt-0.5">
@@ -167,7 +180,7 @@ export function ReportCommentsAndYearbookPanel() {
             type="button"
             onClick={() => void handleBulkQrLetters()}
             disabled={filteredStudents.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#2554D4]/30 bg-[#EEF3FF] px-3 py-2 text-xs font-extrabold text-[#1A3DA0] hover:bg-blue-100 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-strand-systems/30 bg-strand-systems-tint px-3 py-2 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 disabled:opacity-50"
           >
             <QrCode className="h-3.5 w-3.5" />
             Bilingual QR Letters ({filteredStudents.length})
@@ -201,9 +214,9 @@ export function ReportCommentsAndYearbookPanel() {
       )}
 
       {/* Filter & Tone Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-[#F7F6F2] p-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-slate-200 bg-canvas p-3.5">
         <div>
-          <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Year Group</label>
+          <label className="block text-xs font-extrabold text-slate-700 mb-1">Year Group</label>
           <PrismSelect
             value={selectedYear}
             onChange={(e) => {
@@ -221,7 +234,7 @@ export function ReportCommentsAndYearbookPanel() {
         </div>
 
         <div>
-          <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Class</label>
+          <label className="block text-xs font-extrabold text-slate-700 mb-1">Class</label>
           <PrismSelect
             value={selectedClass}
             onChange={(e) => setSelectedClass(e.target.value)}
@@ -237,7 +250,7 @@ export function ReportCommentsAndYearbookPanel() {
         </div>
 
         <div>
-          <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Academic Term</label>
+          <label className="block text-xs font-extrabold text-slate-700 mb-1">Academic Term</label>
           <PrismSelect
             value={selectedTerm}
             onChange={(e) => setSelectedTerm(e.target.value as TermId)}
@@ -252,7 +265,7 @@ export function ReportCommentsAndYearbookPanel() {
         </div>
 
         <div>
-          <label className="block text-[11px] font-extrabold text-slate-700 mb-1">Comment Tone</label>
+          <label className="block text-xs font-extrabold text-slate-700 mb-1">Comment Tone</label>
           <PrismSelect
             value={tone}
             onChange={(e) => setTone(e.target.value as ReportCommentTone)}
@@ -273,36 +286,62 @@ export function ReportCommentsAndYearbookPanel() {
           return (
             <div
               key={student.code}
-              className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5 shadow-xs"
+              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 space-y-2.5 shadow-xs"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-sm font-extrabold text-[#111827]">
+                  <span className="font-display text-sm font-extrabold text-ink-primary">
                     {student.displayName}
                   </span>
-                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                  <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                     {student.className}
                   </span>
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold ${
-                      row.attainmentBand === 'Greater Depth'
-                        ? 'bg-emerald-100 text-emerald-900'
-                        : row.attainmentBand === 'Expected'
-                          ? 'bg-blue-100 text-[#1E3A8A]'
-                          : row.attainmentBand === 'Working Towards'
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-slate-100 text-slate-600'
-                    }`}
+                  <AchievementGradeBadge code={row.achievementCode} />
+                  <EffortGradeBadge code={row.effortCode} />
+                  <PrismSelect
+                    aria-label={`Achievement grade for ${student.displayName}`}
+                    value={row.achievementCode === 'Unassessed' ? '' : row.achievementCode}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      dataService.savePupilTermAchievement(
+                        student.code,
+                        selectedTerm,
+                        val ? (val as SchoolAchievementCode) : null
+                      );
+                    }}
+                    className="studio-input py-0.5 px-1.5 text-xs font-bold"
                   >
-                    {row.attainmentBand}
-                    {row.termMarkOutOf25 !== null ? ` · ${row.termMarkOutOf25}/25` : ''}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-[#EEF3FF] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1A3DA0]">
+                    <option value="">Auto Grade</option>
+                    {SCHOOL_ACHIEVEMENT_SCALE.map((g) => (
+                      <option key={g.code} value={g.code}>
+                        {g.code} ({g.shortLabel})
+                      </option>
+                    ))}
+                  </PrismSelect>
+                  <PrismSelect
+                    aria-label={`Effort grade for ${student.displayName}`}
+                    value={String(row.effortCode)}
+                    onChange={(e) =>
+                      dataService.savePupilTermEffort(
+                        student.code,
+                        selectedTerm,
+                        Number(e.target.value) as SchoolEffortCode
+                      )
+                    }
+                    className="studio-input py-0.5 px-1.5 text-xs font-bold"
+                  >
+                    {SCHOOL_EFFORT_SCALE.map((ef) => (
+                      <option key={ef.code} value={String(ef.code)}>
+                        Effort {ef.code}: {ef.label}
+                      </option>
+                    ))}
+                  </PrismSelect>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-strand-systems-tint px-2 py-0.5 font-mono text-xs font-bold text-strand-systems-deep">
                     <KeyRound className="h-3 w-3" />
                     {famCode}
                   </span>
                   {receipt && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">
+                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-emerald-800">
                       <CheckCircle2 className="h-3 w-3" />
                       Parent Signed ({receipt.guardianName})
                     </span>
@@ -313,7 +352,7 @@ export function ReportCommentsAndYearbookPanel() {
                   <button
                     type="button"
                     onClick={() => void handleCopy(student.code, row.comment)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100"
                   >
                     {copiedCode === student.code ? (
                       <>
@@ -330,7 +369,7 @@ export function ReportCommentsAndYearbookPanel() {
                   <button
                     type="button"
                     onClick={() => printParentsEveningPrepSheet(db, student)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-[#EEF3FF] px-2.5 py-1 text-[11px] font-bold text-[#1A3DA0] hover:bg-blue-100"
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-strand-systems-tint px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-blue-100"
                   >
                     <ClipboardList className="h-3 w-3" />
                     Parents’ Evening
@@ -338,7 +377,7 @@ export function ReportCommentsAndYearbookPanel() {
                   <button
                     type="button"
                     onClick={() => printPupilComputingYearbook(db, student)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-900 hover:bg-emerald-100"
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
                   >
                     <BookOpen className="h-3 w-3" />
                     Yearbook PDF

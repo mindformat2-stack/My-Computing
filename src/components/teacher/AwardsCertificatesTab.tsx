@@ -494,7 +494,7 @@ export function AwardsCertificatesTab() {
       <section className="studio-card p-5 space-y-4 no-print">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="font-mono text-xs font-semibold text-[#2554D4]">
+            <p className="font-mono text-xs font-semibold text-strand-systems">
               MyComputing Rewards · 10 Ranks · 16 Badges · Printable Certificates
             </p>
             <h1 className="mt-1 font-display text-xl font-extrabold text-slate-900">
@@ -515,8 +515,8 @@ export function AwardsCertificatesTab() {
                   onClick={() => setSelectedYear(yg)}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
                     selectedYear === yg
-                      ? 'border-[#1A3DA0] bg-[#2554D4] text-white shadow-xs'
-                      : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-[#EEF3FF]'
+                      ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
+                      : 'border-slate-300 bg-white text-slate-800 hover:border-blue-500 hover:bg-strand-systems-tint'
                   }`}
                 >
                   {yg}
@@ -547,9 +547,9 @@ export function AwardsCertificatesTab() {
               {classProfiles.length}
             </p>
           </div>
-          <div className="rounded-xl border border-blue-200 bg-[#EEF3FF]/70 px-4 py-3">
-            <p className="text-xs font-semibold text-[#1A3DA0]">Average Computing XP</p>
-            <p className="mt-0.5 font-display text-2xl font-extrabold text-[#1A3DA0] tabular-nums">
+          <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 px-4 py-3">
+            <p className="text-xs font-semibold text-strand-systems-deep">Average Computing XP</p>
+            <p className="mt-0.5 font-display text-2xl font-extrabold text-strand-systems-deep tabular-nums">
               {classStats.avgXp} XP
             </p>
           </div>
@@ -640,7 +640,7 @@ export function AwardsCertificatesTab() {
                       onClick={() => handleSelectPreset(preset.kind)}
                       className={`rounded-xl border-2 px-3.5 py-2.5 text-left transition-all ${
                         active
-                          ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0] shadow-xs'
+                          ? 'border-strand-systems-deep bg-strand-systems-tint text-strand-systems-deep shadow-xs'
                           : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400 hover:bg-slate-50'
                       }`}
                     >
@@ -715,7 +715,7 @@ export function AwardsCertificatesTab() {
               <h2 className="font-display text-lg font-extrabold text-slate-900">
                 Class {selectedClass} Hall of Commendations
               </h2>
-              <span className="text-xs font-bold text-[#1A3DA0] tabular-nums">
+              <span className="text-xs font-bold text-strand-systems-deep tabular-nums">
                 {classTeacherAwards.length} awarded
               </span>
             </div>
@@ -748,7 +748,7 @@ export function AwardsCertificatesTab() {
                         <button
                           type="button"
                           onClick={() => openSingleCertForPupil(aw.studentCode, 'star-award')}
-                          className="rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-xs font-bold text-[#1A3DA0] hover:bg-[#EEF3FF]"
+                          className="rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint"
                         >
                           Cert
                         </button>
@@ -756,14 +756,14 @@ export function AwardsCertificatesTab() {
                           type="button"
                           aria-label="Remove award"
                           onClick={() => dataService.removeTeacherAward(aw.id)}
-                          className="rounded-lg border border-red-300 bg-white p-1 text-[#B2361F] hover:bg-[#FFF1EE]"
+                          className="rounded-lg border border-red-300 bg-white p-1 text-strand-media-deep hover:bg-strand-media-tint"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </div>
                     <p className="text-xs leading-relaxed text-slate-700">“{aw.citation}”</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-500">
                       Awarded {new Date(aw.awardedAt).toLocaleDateString('en-GB')} · {aw.awardedBy}
                     </p>
                   </div>
@@ -785,7 +785,7 @@ export function AwardsCertificatesTab() {
                     <span className="font-bold text-slate-800 truncate">
                       Lv {r.level} · {r.title}
                     </span>
-                    <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                    <span className="font-mono text-xs text-slate-500 tabular-nums">
                       {r.minXp}
                     </span>
                   </div>
@@ -839,7 +839,7 @@ export function AwardsCertificatesTab() {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {classProfiles.map((p, idx) => (
-                  <tr key={p.student.code} className="hover:bg-[#EEF3FF]/30">
+                  <tr key={p.student.code} className="hover:bg-strand-systems-tint/30">
                     <td className="px-4 py-3 font-mono text-xs font-bold text-slate-500 tabular-nums">
                       {idx + 1}
                     </td>
@@ -848,7 +848,7 @@ export function AwardsCertificatesTab() {
                       <p className="font-mono text-xs text-slate-500">{p.student.code}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-bold text-[#1A3DA0]">
+                      <span className="font-bold text-strand-systems-deep">
                         Lv {p.rank.level} · {p.rank.title}
                       </span>
                     </td>
@@ -859,7 +859,7 @@ export function AwardsCertificatesTab() {
                       </div>
                       <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-200">
                         <div
-                          className="h-full rounded-full bg-[#2554D4] transition-all"
+                          className="h-full rounded-full bg-strand-systems transition-all"
                           style={{ width: `${p.progressToNextPct}%` }}
                         />
                       </div>
@@ -885,7 +885,7 @@ export function AwardsCertificatesTab() {
                         <button
                           type="button"
                           onClick={() => openSingleCertForPupil(p.student.code, 'rank-level')}
-                          className="rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-xs font-bold text-[#1A3DA0] hover:bg-[#EEF3FF]"
+                          className="rounded-lg border border-blue-400 bg-white px-2.5 py-1 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint"
                         >
                           Certificate
                         </button>
@@ -1006,7 +1006,7 @@ export function AwardsCertificatesTab() {
                         }}
                         className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition-colors ${
                           active
-                            ? 'border-[#1A3DA0] bg-[#EEF3FF] text-[#1A3DA0]'
+                            ? 'border-strand-systems-deep bg-strand-systems-tint text-strand-systems-deep'
                             : 'border-slate-300 bg-white text-slate-800 hover:border-blue-400'
                         }`}
                       >
@@ -1015,9 +1015,9 @@ export function AwardsCertificatesTab() {
                           <span className="truncate">{item.label}</span>
                         </span>
                         <span
-                          className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-extrabold tabular-nums ${
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs font-extrabold tabular-nums ${
                             active
-                              ? 'bg-[#2554D4] text-white'
+                              ? 'bg-strand-systems text-white'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
@@ -1151,7 +1151,7 @@ export function AwardsCertificatesTab() {
                   onChange={(e) => setCertCustomCitation(e.target.value)}
                   className="studio-input w-full text-xs"
                 />
-                <div className="rounded-xl border border-amber-300/80 bg-[#FFF8EB] px-3 py-2 text-[11px] font-semibold text-[#9A5D0A]">
+                <div className="rounded-xl border border-amber-300/80 bg-strand-data-tint px-3 py-2 text-xs font-semibold text-strand-data-deep">
                   <span className="inline-flex items-center gap-1.5 font-extrabold">
                     <GraduationCap className="h-3.5 w-3.5 shrink-0" />
                     Ready to export: {certificatesToRender.length} A4 landscape{' '}
@@ -1164,12 +1164,12 @@ export function AwardsCertificatesTab() {
 
           {/* Bulk Preview Summary Bar when generating > 3 certificates */}
           {certificatesToRender.length > 3 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#2554D4]/40 bg-[#EEF3FF] px-4 py-3 text-xs text-[#1A3DA0] no-print">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-strand-systems/40 bg-strand-systems-tint px-4 py-3 text-xs text-strand-systems-deep no-print">
               <div className="space-y-0.5">
                 <p className="font-extrabold">
                   Bulk Pack Ready: {certificatesToRender.length} Formal Certificates ({certScopeLabel})
                 </p>
-                <p className="text-[11px] text-slate-700">
+                <p className="text-xs text-slate-700">
                   Showing {showAllPreview ? certificatesToRender.length : 3} sample{' '}
                   {showAllPreview ? 'certificates' : 'previews'} below to keep your browser fast — clicking{' '}
                   <strong>Download Formal PDF ({certificatesToRender.length})</strong> exports every single pupil on their own formal A4 landscape page.
@@ -1220,7 +1220,7 @@ export function AwardsCertificatesTab() {
                     <BadgeEmblem icon={b.icon} tier={b.tier} unlocked size="sm" />
                     <div className="min-w-0">
                       <p className="text-xs font-extrabold text-slate-900 truncate">{b.title}</p>
-                      <p className="text-[11px] text-slate-600">{b.unlockHint}</p>
+                      <p className="text-xs text-slate-600">{b.unlockHint}</p>
                     </div>
                   </div>
                 ))}

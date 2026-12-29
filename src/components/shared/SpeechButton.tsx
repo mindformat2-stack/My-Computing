@@ -37,10 +37,10 @@ export function SpeechButton({ text, label = 'Read aloud', size = 'sm', classNam
       onClick={handleToggle}
       title={speaking ? 'Stop reading' : label}
       aria-label={speaking ? 'Stop reading' : label}
-      className={`inline-flex shrink-0 items-center justify-center rounded-xl border-2 shadow-2xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A3DA0] ${dimension} ${
+      className={`inline-flex shrink-0 items-center justify-center rounded-xl border-2 shadow-2xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems-deep ${dimension} ${
         speaking
-          ? 'border-[#1A3DA0] bg-[#2554D4] text-white'
-          : 'border-slate-400 bg-slate-100 text-slate-800 hover:border-[#1A3DA0] hover:bg-[#EEF3FF] hover:text-[#1A3DA0]'
+          ? 'border-strand-systems-deep bg-strand-systems text-white'
+          : 'border-slate-400 bg-slate-100 text-slate-800 hover:border-strand-systems-deep hover:bg-strand-systems-tint hover:text-strand-systems-deep'
       } ${className}`}
     >
       {speaking ? <Square className="h-3.5 w-3.5 fill-current" /> : <Volume2 className="h-4 w-4" />}

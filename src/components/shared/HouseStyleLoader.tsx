@@ -232,7 +232,7 @@ export function HouseStyleLoader({
 
   if (isFullscreen) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-[#F7F6F2] p-6">
+      <div className="min-h-screen w-full flex items-center justify-center bg-canvas p-6">
         {logoSvg}
       </div>
     );
