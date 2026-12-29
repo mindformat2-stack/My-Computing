@@ -325,7 +325,9 @@ export function PupilVirtualClassroomBar({
 
                   {pushed.kind === 'visual-aid' && (
                     <InteractiveVisualAidsDeck
-                      initialAidId={(pushed.visualAidId as VisualAidId) || 'computer-anatomy'}
+                      initialAidId={(pushed.visualAidId as VisualAidId) || 'y3-u1'}
+                      unit={pushedUnit ?? undefined}
+                      lesson={pushedLesson ?? undefined}
                       compact
                     />
                   )}

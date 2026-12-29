@@ -21,7 +21,7 @@ import {
   Video,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   QuizQuestion,
@@ -32,6 +32,7 @@ import type {
 import {
   INTERACTIVE_VISUAL_AIDS,
   InteractiveVisualAidsDeck,
+  getSuggestedVisualAidForStrand,
   type VisualAidId,
 } from '../shared/InteractiveVisualAidsDeck';
 import { FourStrandBar, HouseStyleIcon } from '../shared/SchoolBrandMark';
@@ -154,8 +155,15 @@ export function VirtualClassroomTab({
     () => unitLessons.find((l) => l.id === selectedLessonId) ?? unitLessons[0] ?? null,
     [unitLessons, selectedLessonId]
   );
-  const [selectedVisualAidId, setSelectedVisualAidId] = useState<VisualAidId>('microbit-hardware');
+  const [selectedVisualAidId, setSelectedVisualAidId] = useState<VisualAidId>('y3-u1');
   const [pushInstruction, setPushInstruction] = useState('');
+
+  useEffect(() => {
+    if (!effectiveUnit) return;
+    setSelectedVisualAidId(
+      getSuggestedVisualAidForStrand(effectiveUnit.strand ?? '', effectiveUnit.title, effectiveUnit)
+    );
+  }, [effectiveUnit]);
 
   // Push Live Poll / Quick Assessment state
   const [pollQuestion, setPollQuestion] = useState(
@@ -1017,7 +1025,13 @@ export function VirtualClassroomTab({
       <PlenaryRaceAndCoverPanel />
 
       {/* Interactive Hardware & Visual Aids Previewer (Teacher Can Present Live) */}
-      <InteractiveVisualAidsDeck initialAidId={selectedVisualAidId} />
+      <InteractiveVisualAidsDeck
+        initialAidId={selectedVisualAidId}
+        unit={effectiveUnit ?? undefined}
+        lesson={effectiveLesson ?? undefined}
+        teacherMode
+        onSelectAidId={setSelectedVisualAidId}
+      />
     </div>
   );
 }

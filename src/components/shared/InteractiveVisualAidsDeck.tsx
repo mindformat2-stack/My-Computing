@@ -1,446 +1,984 @@
-import { Cpu, Eye, GitBranch, Layers, Network, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Eye,
+  EyeOff,
+  Focus,
+  GitBranch,
+  Layers,
+  Link2,
+  Network,
+  Power,
+  RotateCcw,
+  Sparkles,
+  Unlink2,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  createInitialBoardState,
+  disconnectAllBoard,
+  getSuggestedVisualAidForStrand,
+  INTERACTIVE_VISUAL_AIDS,
+  isEdgeActive,
+  isItemEffectivelyConnected,
+  removeConnectionById,
+  resetBoardConnections,
+  resolveVisualAidBoard,
+  resolveVisualAidForContext,
+  toggleConnectionEdge,
+  toggleItemDisconnected,
+  toggleItemIsolated,
+  type VisualAidBoardDefinition,
+  type VisualAidBoardState,
+  type VisualAidId,
+  type VisualAidItem,
+} from '../../data/interactiveVisualAidsCatalog';
+import type { Lesson, Unit, YearGroup } from '../../types/afl';
+import { SpeechButton } from './SpeechButton';
 
-export type VisualAidId =
-  | 'computer-anatomy'
-  | 'school-network'
-  | 'microbit-hardware'
-  | 'vector-vs-bitmap'
-  | 'coding-constructs';
+export {
+  INTERACTIVE_VISUAL_AIDS,
+  getSuggestedVisualAidForStrand,
+  type VisualAidId,
+  type VisualAidBoardDefinition,
+};
 
-interface HotspotItem {
-  id: string;
-  label: string;
-  badge: string;
-  explanation: string;
-  x: number;
-  y: number;
-  color: string;
-}
+// Keep icon imports referenced for potential toolbar extensions
+export const VISUAL_AID_ICONS = { Cpu, Network, Layers, GitBranch };
 
-export interface VisualAidDefinition {
-  id: VisualAidId;
-  title: string;
-  shortLabel: string;
-  strandTag: string;
-  summary: string;
-  hotspots: HotspotItem[];
-}
-
-export const INTERACTIVE_VISUAL_AIDS: VisualAidDefinition[] = [
-  {
-    id: 'computer-anatomy',
-    title: 'Inside a Computer: Input → Process → Storage → Output',
-    shortLabel: 'Inside a PC',
-    strandTag: 'Systems · Y3–Y6',
-    summary: 'Tap each numbered hardware hotspot to inspect how digital devices turn inputs into outputs.',
-    hotspots: [
-      {
-        id: 'input',
-        label: 'Input Devices',
-        badge: '1',
-        explanation: 'Keyboard, mouse, touchscreen, microphone, or sensor—these send raw data INTO the computer.',
-        x: 56,
-        y: 86,
-        color: '#2554D4',
-      },
-      {
-        id: 'cpu',
-        label: 'CPU (Processor)',
-        badge: '2',
-        explanation: 'The Central Processing Unit fetches and executes program instructions billions of times per second.',
-        x: 160,
-        y: 62,
-        color: '#E04E32',
-      },
-      {
-        id: 'ram',
-        label: 'RAM & SSD Storage',
-        badge: '3',
-        explanation: 'RAM holds active open apps temporarily while SSD/Cloud keeps your Computing files safe after shutdown.',
-        x: 160,
-        y: 122,
-        color: '#D98A16',
-      },
-      {
-        id: 'output',
-        label: 'Output Devices',
-        badge: '4',
-        explanation: 'Monitor, speakers, printer, or micro:bit LEDs show or play the processed result for humans.',
-        x: 266,
-        y: 86,
-        color: '#0F8B6D',
-      },
-    ],
-  },
-  {
-    id: 'school-network',
-    title: 'School LAN & Global Internet Topology',
-    shortLabel: 'School Network',
-    strandTag: 'Networks · Y3–Y6',
-    summary: 'Trace how your 25-PC Lab workstation connects through switches, Wi-Fi, and routers to the Web.',
-    hotspots: [
-      {
-        id: 'pc',
-        label: 'Lab PC / Tablet',
-        badge: '1',
-        explanation: 'Every classroom device has an IP address and splits requests into numbered data packets.',
-        x: 48,
-        y: 88,
-        color: '#2554D4',
-      },
-      {
-        id: 'switch',
-        label: 'Network Switch & WAP',
-        badge: '2',
-        explanation: 'The Switch links wired PCs (PC 01–PC 25) and the Wireless Access Point links iPads inside school.',
-        x: 128,
-        y: 88,
-        color: '#0F8B6D',
-      },
-      {
-        id: 'router',
-        label: 'Router & Firewall',
-        badge: '3',
-        explanation: 'Directs packets onto the global Internet while the Firewall blocks unsafe or malicious traffic.',
-        x: 204,
-        y: 88,
-        color: '#E04E32',
-      },
-      {
-        id: 'server',
-        label: 'Web Server',
-        badge: '4',
-        explanation: 'Stores website files (HTML, images, videos) and returns encrypted HTTPS packets to your browser.',
-        x: 274,
-        y: 88,
-        color: '#D98A16',
-      },
-    ],
-  },
-  {
-    id: 'microbit-hardware',
-    title: 'Physical Computing Anatomy: micro:bit & Crumble',
-    shortLabel: 'micro:bit & Crumble',
-    strandTag: 'Hardware · Y5–Y6',
-    summary: 'Learn every sensor, button, and output pin—even if you do not have the physical board at home!',
-    hotspots: [
-      {
-        id: 'leds',
-        label: '5×5 LED Display & Light Sensor',
-        badge: '1',
-        explanation: '25 red LEDs show icons, numbers, or scrolling text—and double as an ambient light sensor!',
-        x: 160,
-        y: 74,
-        color: '#E04E32',
-      },
-      {
-        id: 'buttons',
-        label: 'Buttons A & B (Inputs)',
-        badge: '2',
-        explanation: 'Physical event triggers: run different code when Button A, Button B, or A+B are pressed.',
-        x: 84,
-        y: 82,
-        color: '#2554D4',
-      },
-      {
-        id: 'accel',
-        label: 'Accelerometer & Compass',
-        badge: '3',
-        explanation: 'Detects tilt, shake, free-fall, and compass bearing—great for step counters and alarms!',
-        x: 236,
-        y: 82,
-        color: '#0F8B6D',
-      },
-      {
-        id: 'pins',
-        label: 'Gold Edge Pins / Crumble Pads',
-        badge: '4',
-        explanation: 'Connect crocodile clips to external Sparkle RGB LEDs, buzzers, or DC motors.',
-        x: 160,
-        y: 132,
-        color: '#D98A16',
-      },
-    ],
-  },
-  {
-    id: 'vector-vs-bitmap',
-    title: 'Creating Media: Vector Shapes vs Bitmap Pixels',
-    shortLabel: 'Vector vs Bitmap',
-    strandTag: 'Media · Y4–Y6',
-    summary: 'See why Vector graphics stay razor-sharp at any zoom while Bitmap photos are built from pixel grids.',
-    hotspots: [
-      {
-        id: 'bitmap',
-        label: 'Bitmap (Pixel Grid)',
-        badge: '1',
-        explanation: 'Photos (JPG/PNG) store colour values for tiny square pixels—zooming far in shows blocky edges.',
-        x: 88,
-        y: 86,
-        color: '#E04E32',
-      },
-      {
-        id: 'vector',
-        label: 'Vector (Maths Paths)',
-        badge: '2',
-        explanation: 'SVG & CAD shapes store geometric coordinates and curves—they scale infinitely crisp on billboards!',
-        x: 232,
-        y: 86,
-        color: '#2554D4',
-      },
-    ],
-  },
-  {
-    id: 'coding-constructs',
-    title: 'The 4 KS2 Programming Superpowers (Y3 → Y6 Spiral)',
-    shortLabel: '4 Coding Pillars',
-    strandTag: 'Programming · Y3–Y6',
-    summary: 'Tap each construct to see how your coding toolkit grows from Year 3 through Year 6.',
-    hotspots: [
-      {
-        id: 'seq',
-        label: 'Year 3 · Sequence',
-        badge: 'Y3',
-        explanation: 'Instructions run one after another in exact top-to-bottom order.',
-        x: 56,
-        y: 86,
-        color: '#E04E32',
-      },
-      {
-        id: 'rep',
-        label: 'Year 4 · Repetition',
-        badge: 'Y4',
-        explanation: 'Loops (repeat N or forever) run blocks again without duplicating code.',
-        x: 126,
-        y: 86,
-        color: '#D98A16',
-      },
-      {
-        id: 'sel',
-        label: 'Year 5 · Selection',
-        badge: 'Y5',
-        explanation: 'IF / THEN / ELSE conditions let a program choose different paths dynamically.',
-        x: 196,
-        y: 86,
-        color: '#2554D4',
-      },
-      {
-        id: 'var',
-        label: 'Year 6 · Variables',
-        badge: 'Y6',
-        explanation: 'Named memory boxes (score, timer, steps) store data that changes while the program runs.',
-        x: 266,
-        y: 86,
-        color: '#0F8B6D',
-      },
-    ],
-  },
-];
+const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
 interface InteractiveVisualAidsDeckProps {
   initialAidId?: VisualAidId;
+  unit?: Unit;
+  lesson?: Lesson;
   compact?: boolean;
+  teacherMode?: boolean;
+  onSelectAidId?: (id: VisualAidId) => void;
 }
 
-export function InteractiveVisualAidsDeck({
-  initialAidId = 'computer-anatomy',
-  compact = false,
-}: InteractiveVisualAidsDeckProps) {
-  const [selectedAidId, setSelectedAidId] = useState<VisualAidId>(initialAidId);
-  const aid = INTERACTIVE_VISUAL_AIDS.find((a) => a.id === selectedAidId) ?? INTERACTIVE_VISUAL_AIDS[0];
-  const [activeHotspotId, setActiveHotspotId] = useState<string>(aid.hotspots[0].id);
-
-  const activeHotspot =
-    aid.hotspots.find((h) => h.id === activeHotspotId) ?? aid.hotspots[0];
-
-  const handleSelectAid = (nextId: VisualAidId) => {
-    setSelectedAidId(nextId);
-    const nextAid = INTERACTIVE_VISUAL_AIDS.find((a) => a.id === nextId);
-    if (nextAid?.hotspots[0]) {
-      setActiveHotspotId(nextAid.hotspots[0].id);
-    }
-  };
-
+function RealPhotoCardMedia({
+  item,
+  failed,
+  onError,
+  heightClass,
+}: {
+  item: VisualAidItem;
+  failed: boolean;
+  onError: () => void;
+  heightClass: string;
+}) {
   return (
-    <div className="rounded-2xl border-2 border-strand-systems/25 bg-white p-4 space-y-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Eye className="h-4 w-4 text-strand-systems" />
-          <span className="font-display text-sm font-extrabold text-ink-primary">
-            Interactive Visual Aid &amp; Hardware Diagram
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {INTERACTIVE_VISUAL_AIDS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => handleSelectAid(item.id)}
-              className={`rounded-lg border px-2 py-1 text-xs font-bold transition-colors ${
-                selectedAidId === item.id
-                  ? 'border-strand-systems bg-strand-systems text-white'
-                  : 'border-slate-200 bg-canvas text-slate-700 hover:bg-blue-50'
-              }`}
-            >
-              {item.shortLabel}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-        {/* Interactive Hotspot SVG Diagram */}
-        <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-canvas p-2.5">
-          <svg viewBox="0 0 320 160" className={`w-full ${compact ? 'h-36' : 'h-44'} rounded-lg bg-white border border-slate-100`}>
-            {/* Background diagram cues per aid */}
-            {aid.id === 'computer-anatomy' && (
-              <>
-                <line x1="80" y1="86" x2="132" y2="66" stroke="#94A3B8" strokeWidth="2.5" strokeDasharray="4 3" />
-                <line x1="160" y1="84" x2="160" y2="104" stroke="#94A3B8" strokeWidth="2.5" />
-                <line x1="188" y1="66" x2="242" y2="86" stroke="#94A3B8" strokeWidth="2.5" strokeDasharray="4 3" />
-                <rect x="122" y="34" width="76" height="108" rx="10" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.5" />
-                <text x="160" y="26" textAnchor="middle" fontSize="9" fontWeight="700" fill="#475569">SYSTEM UNIT</text>
-              </>
-            )}
-            {aid.id === 'school-network' && (
-              <>
-                <line x1="56" y1="88" x2="268" y2="88" stroke="#2554D4" strokeWidth="3" strokeDasharray="6 4" />
-                <rect x="20" y="42" width="142" height="90" rx="10" fill="#EFF6FF" stroke="#93C5FD" strokeDasharray="4 3" />
-                <text x="90" y="35" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#1E3A8A">NIS WEST BAY SCHOOL LAN</text>
-                <text x="242" y="35" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#991B1B">GLOBAL INTERNET</text>
-              </>
-            )}
-            {aid.id === 'microbit-hardware' && (
-              <>
-                <rect x="64" y="24" width="192" height="118" rx="14" fill="#1E293B" stroke="#0F172A" strokeWidth="2.5" />
-                <rect x="134" y="48" width="52" height="52" rx="6" fill="#0F172A" stroke="#EF4444" strokeWidth="1.5" />
-                <rect x="78" y="128" width="164" height="14" rx="4" fill="#F59E0B" />
-              </>
-            )}
-            {aid.id === 'vector-vs-bitmap' && (
-              <>
-                <rect x="28" y="34" width="120" height="100" rx="10" fill="#FEF2F2" stroke="#FCA5A5" />
-                <text x="88" y="26" textAnchor="middle" fontSize="9" fontWeight="700" fill="#991B1B">BITMAP (PIXELS)</text>
-                <rect x="172" y="34" width="120" height="100" rx="10" fill="#EFF6FF" stroke="#93C5FD" />
-                <text x="232" y="26" textAnchor="middle" fontSize="9" fontWeight="700" fill="#1E3A8A">VECTOR (SHAPES)</text>
-              </>
-            )}
-            {aid.id === 'coding-constructs' && (
-              <line x1="56" y1="86" x2="266" y2="86" stroke="#CBD5E1" strokeWidth="4" strokeLinecap="round" />
-            )}
-
-            {/* Interactive Clickable Hotspots */}
-            {aid.hotspots.map((spot) => {
-              const active = spot.id === activeHotspot.id;
-              return (
-                <g
-                  key={spot.id}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Hotspot ${spot.badge}: ${spot.label}`}
-                  aria-pressed={active}
-                  onClick={() => setActiveHotspotId(spot.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setActiveHotspotId(spot.id);
-                    }
-                  }}
-                  className="cursor-pointer focus:outline-none focus-visible:ring-2"
-                >
-                  {active && (
-                    <circle cx={spot.x} cy={spot.y} r="23" fill={spot.color} opacity="0.2" />
-                  )}
-                  <circle
-                    cx={spot.x}
-                    cy={spot.y}
-                    r={active ? 17 : 14}
-                    fill={spot.color}
-                    stroke="#FFFFFF"
-                    strokeWidth="2.5"
-                  />
-                  <text
-                    x={spot.x}
-                    y={spot.y + 4}
-                    textAnchor="middle"
-                    fontSize="10"
-                    fontWeight="800"
-                    fill="#FFFFFF"
-                  >
-                    {spot.badge}
-                  </text>
-                  <text
-                    x={spot.x}
-                    y={spot.y + 28}
-                    textAnchor="middle"
-                    fontSize="8"
-                    fontWeight="700"
-                    fill="#111827"
-                  >
-                    {spot.label.slice(0, 18)}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        {/* Active Hotspot Detail Card */}
-        <div className="lg:col-span-5 space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 rounded-md bg-blue-50 px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems">
-            <Sparkles className="h-3 w-3" />
-            {aid.strandTag}
-          </div>
-          <h4 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
-            {aid.title}
-          </h4>
-          <div
-            className="rounded-xl border-2 p-3 space-y-1 bg-canvas"
-            style={{ borderColor: activeHotspot.color }}
-          >
-            <div className="text-xs font-extrabold" style={{ color: activeHotspot.color }}>
-              Hotspot {activeHotspot.badge}: {activeHotspot.label}
-            </div>
-            <p className="text-xs leading-relaxed text-slate-700">{activeHotspot.explanation}</p>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {aid.hotspots.map((spot) => (
-              <button
-                key={`pill-${spot.id}`}
-                type="button"
-                onClick={() => setActiveHotspotId(spot.id)}
-                className={`rounded-lg border px-2 py-1 text-xs font-bold ${
-                  spot.id === activeHotspot.id
-                    ? 'border-ink-primary bg-ink-primary text-white'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                }`}
-              >
-                {spot.badge}. {spot.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+    <div className={`relative w-full overflow-hidden bg-slate-900 ${heightClass}`}>
+      <img
+        src={failed ? item.fallbackImageSrc : item.imageSrc}
+        alt={item.name}
+        loading="lazy"
+        decoding="async"
+        onError={onError}
+        className="h-full w-full object-cover"
+      />
     </div>
   );
 }
 
-export function getSuggestedVisualAidForStrand(strand: string, unitTitle: string): VisualAidId {
-  const text = `${strand} ${unitTitle}`.toLowerCase();
-  if (text.includes('micro:bit') || text.includes('physical') || text.includes('sensing')) {
-    return 'microbit-hardware';
-  }
-  if (text.includes('network') || text.includes('internet') || text.includes('communication') || text.includes('search')) {
-    return 'school-network';
-  }
-  if (text.includes('vector') || text.includes('photo') || text.includes('media') || text.includes('3d')) {
-    return 'vector-vs-bitmap';
-  }
-  if (text.includes('program') || text.includes('scratch') || text.includes('logo') || text.includes('variable')) {
-    return 'coding-constructs';
-  }
-  return 'computer-anatomy';
-}
+export function InteractiveVisualAidsDeck({
+  initialAidId = 'y3-u1',
+  unit,
+  lesson,
+  compact = false,
+  teacherMode = false,
+  onSelectAidId,
+}: InteractiveVisualAidsDeckProps) {
+  const contextInfo = useMemo(
+    () => resolveVisualAidForContext({ unit, lesson, initialAidId }),
+    [unit, lesson, initialAidId]
+  );
 
-// Keep icon imports referenced for potential toolbar extensions
-export const VISUAL_AID_ICONS = { Cpu, Network, Layers, GitBranch };
+  const [selectedAidId, setSelectedAidId] = useState<VisualAidId>(contextInfo.board.id);
+  const [browseYear, setBrowseYear] = useState<YearGroup>(contextInfo.board.yearGroup);
+  const [showUnitSwitcher, setShowUnitSwitcher] = useState<boolean>(!lesson);
+
+  const activeBoard = useMemo(
+    () => resolveVisualAidBoard(selectedAidId),
+    [selectedAidId]
+  );
+
+  const [boardState, setBoardState] = useState<VisualAidBoardState>(() =>
+    createInitialBoardState(contextInfo.board, contextInfo.lessonFocusItemId)
+  );
+  const [connectMode, setConnectMode] = useState(false);
+  const [connectSourceId, setConnectSourceId] = useState<string | null>(null);
+  const [statusToast, setStatusToast] = useState<string | null>(null);
+  const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
+
+  // Sync automatically whenever the caller changes unit / lesson / initialAidId
+  useEffect(() => {
+    const nextBoard = contextInfo.board;
+    setSelectedAidId(nextBoard.id);
+    setBrowseYear(nextBoard.yearGroup);
+    setBoardState(createInitialBoardState(nextBoard, contextInfo.lessonFocusItemId));
+    setConnectMode(false);
+    setConnectSourceId(null);
+    setStatusToast(null);
+    setFailedPhotos({});
+  }, [contextInfo.board.id, contextInfo.lessonFocusItemId, lesson?.id]);
+
+  useEffect(() => {
+    if (!statusToast) return;
+    const t = window.setTimeout(() => setStatusToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [statusToast]);
+
+  const yearUnits = useMemo(
+    () => INTERACTIVE_VISUAL_AIDS.filter((b) => b.yearGroup === browseYear),
+    [browseYear]
+  );
+
+  const selectedItem =
+    activeBoard.items.find((i) => i.id === boardState.selectedItemId) ??
+    activeBoard.items[0];
+
+  const isSelectedDisconnected = selectedItem
+    ? boardState.disconnectedItemIds.includes(selectedItem.id)
+    : false;
+  const isSelectedIsolated = selectedItem
+    ? boardState.isolatedItemId === selectedItem.id
+    : false;
+  const isSelectedConnected = selectedItem
+    ? isItemEffectivelyConnected(boardState, selectedItem.id)
+    : false;
+
+  const isMatchedContextBoard = activeBoard.id === contextInfo.board.id;
+
+  const handleSelectBoard = (nextId: VisualAidId) => {
+    const nextBoard = resolveVisualAidBoard(nextId);
+    setSelectedAidId(nextBoard.id);
+    setBrowseYear(nextBoard.yearGroup);
+    const focusId =
+      nextBoard.id === contextInfo.board.id
+        ? contextInfo.lessonFocusItemId
+        : nextBoard.items[0]?.id;
+    setBoardState(createInitialBoardState(nextBoard, focusId));
+    setConnectMode(false);
+    setConnectSourceId(null);
+    setFailedPhotos({});
+    setStatusToast(`Loaded ${nextBoard.shortLabel}`);
+    onSelectAidId?.(nextBoard.id);
+  };
+
+  const handleItemActivate = (clicked: VisualAidItem) => {
+    if (connectMode) {
+      if (!connectSourceId) {
+        setConnectSourceId(clicked.id);
+        setBoardState((prev) => ({ ...prev, selectedItemId: clicked.id }));
+        setStatusToast(`Select a second item to connect or disconnect with ${clicked.name}.`);
+        return;
+      }
+      if (connectSourceId === clicked.id) {
+        setConnectSourceId(null);
+        setStatusToast('Connection selection cleared.');
+        return;
+      }
+      const sourceItem = activeBoard.items.find((i) => i.id === connectSourceId);
+      const alreadyLinked = boardState.connections.some(
+        (c) =>
+          (c.fromId === connectSourceId && c.toId === clicked.id) ||
+          (c.fromId === clicked.id && c.toId === connectSourceId)
+      );
+      setBoardState((prev) => toggleConnectionEdge(prev, connectSourceId, clicked.id));
+      setStatusToast(
+        alreadyLinked
+          ? `Disconnected ${sourceItem?.name ?? 'item'} ↔ ${clicked.name}`
+          : `Connected ${sourceItem?.name ?? 'item'} ↔ ${clicked.name}`
+      );
+      setConnectSourceId(null);
+      return;
+    }
+
+    setBoardState((prev) => ({ ...prev, selectedItemId: clicked.id }));
+  };
+
+  const handleToggleIsolate = (itemId: string) => {
+    const target = activeBoard.items.find((i) => i.id === itemId);
+    const entering = boardState.isolatedItemId !== itemId;
+    setConnectMode(false);
+    setConnectSourceId(null);
+    setBoardState((prev) => toggleItemIsolated(prev, itemId));
+    setStatusToast(
+      entering
+        ? `Isolated ${target?.name ?? 'item'} — all other items paused for focused study.`
+        : 'Exited isolation — full system restored.'
+    );
+  };
+
+  const handleToggleDisconnect = (itemId: string) => {
+    const target = activeBoard.items.find((i) => i.id === itemId);
+    const turningOff = !boardState.disconnectedItemIds.includes(itemId);
+    setBoardState((prev) => toggleItemDisconnected(prev, itemId));
+    setStatusToast(
+      turningOff
+        ? `Disconnected ${target?.name ?? 'item'} — observe what stops working.`
+        : `Reconnected ${target?.name ?? 'item'} to the system.`
+    );
+  };
+
+  const handleDisconnectAll = () => {
+    setConnectMode(false);
+    setConnectSourceId(null);
+    setBoardState((prev) => disconnectAllBoard(prev, activeBoard));
+    setStatusToast('All cables disconnected — wire any 2 items live to build the system.');
+  };
+
+  const handleConnectAll = () => {
+    setConnectMode(false);
+    setConnectSourceId(null);
+    setBoardState((prev) => resetBoardConnections(activeBoard, prev.selectedItemId));
+    setStatusToast('All default connections restored.');
+  };
+
+  const connectedEdgesForSelected = useMemo(
+    () =>
+      selectedItem
+        ? boardState.connections.filter(
+            (c) => c.fromId === selectedItem.id || c.toId === selectedItem.id
+          )
+        : [],
+    [boardState.connections, selectedItem]
+  );
+
+  const unconnectedItemsForSelected = useMemo(() => {
+    if (!selectedItem) return [];
+    const linkedIds = new Set(
+      connectedEdgesForSelected.map((c) =>
+        c.fromId === selectedItem.id ? c.toId : c.fromId
+      )
+    );
+    return activeBoard.items.filter(
+      (i) => i.id !== selectedItem.id && !linkedIds.has(i.id)
+    );
+  }, [activeBoard.items, connectedEdgesForSelected, selectedItem]);
+
+  return (
+    <section
+      aria-label="Real-world interactive visual aid"
+      className="rounded-2xl border-2 border-strand-systems/25 bg-surface p-3.5 sm:p-4 space-y-3.5 shadow-xs"
+    >
+      {/* Top Header + Unit Switcher Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-strand-systems text-white">
+            <Eye className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-display text-sm font-extrabold text-ink-primary">
+                Real-World Interactive Visual Aid
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-md bg-strand-systems-tint px-2 py-0.5 font-mono text-xs font-extrabold text-strand-systems-deep">
+                <Sparkles className="h-3 w-3 shrink-0" />
+                {activeBoard.strandTag}
+              </span>
+            </div>
+            <p className="text-xs text-ink-secondary line-clamp-1">{activeBoard.title}</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowUnitSwitcher((v) => !v)}
+          className="studio-btn-sm rounded-xl border border-slate-300 bg-canvas px-3 text-xs font-bold text-ink-primary hover:border-strand-systems shrink-0"
+        >
+          <Layers className="h-3.5 w-3.5 shrink-0" />
+          <span>{showUnitSwitcher ? 'Hide Units' : 'Switch Unit (24)'}</span>
+        </button>
+      </div>
+
+      {/* Lesson Spotlight Strip (Links All 144 Lessons to Their Exact Focus Item) */}
+      {lesson && isMatchedContextBoard && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-systems/25 bg-strand-systems-tint/60 px-3 py-2 text-xs">
+          <p className="text-ink-primary leading-snug min-w-0 flex-1">
+            <span className="mr-1.5 inline-block rounded bg-strand-systems px-1.5 py-0.5 font-mono text-xs font-extrabold text-white">
+              {contextInfo.lessonFocusBadge}
+            </span>
+            <span className="font-semibold">{contextInfo.lessonFocusNote}</span>
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              setBoardState((prev) => ({
+                ...prev,
+                isolatedItemId: null,
+                selectedItemId: contextInfo.lessonFocusItemId,
+              }))
+            }
+            className="studio-btn-sm rounded-lg border border-strand-systems/40 bg-surface px-2.5 text-xs font-bold text-strand-systems-deep hover:bg-blue-50 shrink-0"
+          >
+            Jump to Focus Item
+          </button>
+        </div>
+      )}
+
+      {/* All-24-Units Year 3–6 Switcher */}
+      {showUnitSwitcher && (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas p-2.5 space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {YEAR_GROUPS.map((yg) => (
+              <button
+                key={yg}
+                type="button"
+                onClick={() => setBrowseYear(yg)}
+                className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                  browseYear === yg
+                    ? 'border-ink-primary bg-ink-primary text-white'
+                    : 'border-slate-200 dark:border-slate-700 bg-surface text-ink-secondary hover:border-strand-systems'
+                }`}
+              >
+                {yg}
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {yearUnits.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                onClick={() => handleSelectBoard(b.id)}
+                className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-bold transition-colors ${
+                  activeBoard.id === b.id
+                    ? 'border-strand-systems bg-strand-systems text-white'
+                    : 'border-slate-200 dark:border-slate-700 bg-surface text-ink-primary hover:border-strand-systems'
+                }`}
+              >
+                {b.shortLabel}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Control Toolbar (Full Teacher Controls + Interactive Explore Controls) */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas p-2">
+        {teacherMode ? (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setConnectMode((prev) => {
+                  const next = !prev;
+                  setConnectSourceId(null);
+                  setStatusToast(
+                    next
+                      ? 'Connect Mode ON: Click any 2 items to link or unlink them.'
+                      : 'Connect Mode OFF.'
+                  );
+                  return next;
+                });
+              }}
+              aria-pressed={connectMode}
+              className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                connectMode
+                  ? 'border-strand-systems bg-strand-systems text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-strand-systems'
+              }`}
+            >
+              <Link2 className="h-3.5 w-3.5 shrink-0" />
+              <span>{connectMode ? 'Done Connecting' : 'Connect Items'}</span>
+            </button>
+
+            {selectedItem && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleToggleIsolate(selectedItem.id)}
+                  aria-pressed={isSelectedIsolated}
+                  className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                    isSelectedIsolated
+                      ? 'border-amber-600 bg-amber-500 text-white'
+                      : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-amber-500'
+                  }`}
+                >
+                  <Focus className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isSelectedIsolated ? 'Exit Isolation' : 'Isolate Item'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleToggleDisconnect(selectedItem.id)}
+                  aria-pressed={isSelectedDisconnected}
+                  className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                    isSelectedDisconnected
+                      ? 'border-emerald-700 bg-emerald-600 text-white'
+                      : 'border-rose-300 dark:border-rose-800 bg-surface text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                  }`}
+                >
+                  <Power className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isSelectedDisconnected ? 'Reconnect Item' : 'Disconnect Item'}</span>
+                </button>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={handleDisconnectAll}
+              className="studio-btn-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-surface px-2.5 text-xs font-bold text-ink-primary hover:border-rose-400"
+            >
+              <Unlink2 className="h-3.5 w-3.5 shrink-0" />
+              <span>Disconnect All</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleConnectAll}
+              className="studio-btn-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-surface px-2.5 text-xs font-bold text-ink-primary hover:border-emerald-500"
+            >
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+              <span>Connect All</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setBoardState((prev) => ({ ...prev, hideLabels: !prev.hideLabels }))
+              }
+              aria-pressed={boardState.hideLabels}
+              className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-bold transition-colors sm:ml-auto ${
+                boardState.hideLabels
+                  ? 'border-strand-data bg-strand-data text-white'
+                  : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-strand-data'
+              }`}
+            >
+              {boardState.hideLabels ? (
+                <Eye className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>{boardState.hideLabels ? 'Show Names' : 'Hide Names'}</span>
+            </button>
+          </>
+        ) : (
+          <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-ink-secondary">
+              Click any real-world picture to see its name &amp; job — or test disconnecting a part.
+            </span>
+            {selectedItem && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleToggleDisconnect(selectedItem.id)}
+                  className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-bold ${
+                    isSelectedDisconnected
+                      ? 'border-emerald-700 bg-emerald-600 text-white'
+                      : 'border-rose-300 bg-surface text-rose-700'
+                  }`}
+                >
+                  <Power className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isSelectedDisconnected ? 'Reconnect' : 'Test Disconnect'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConnectAll}
+                  className="studio-btn-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-surface px-2.5 text-xs font-bold text-ink-primary"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 shrink-0" />
+                  <span>Reset</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Live Feedback Banner (Connect Mode / Isolation / Status Toast) */}
+      {(connectMode || boardState.isolatedItemId !== null || statusToast) && (
+        <div
+          role="status"
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-bold ${
+            connectMode
+              ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep'
+              : boardState.isolatedItemId !== null
+                ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200'
+                : 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
+          }`}
+        >
+          <span>
+            {connectMode
+              ? connectSourceId
+                ? `Selected: ${activeBoard.items.find((i) => i.id === connectSourceId)?.name ?? 'Item'}. Click a second item to link or unlink.`
+                : 'Connect Mode: Click any 2 items on the board to connect or disconnect them.'
+              : statusToast
+                ? statusToast
+                : `Isolated Focus: Studying ${activeBoard.items.find((i) => i.id === boardState.isolatedItemId)?.name ?? 'item'} — all other connections paused.`}
+          </span>
+          {boardState.isolatedItemId !== null && (
+            <button
+              type="button"
+              onClick={() => handleToggleIsolate(boardState.isolatedItemId!)}
+              className="rounded-lg border border-amber-500 bg-surface px-2 py-0.5 text-xs font-extrabold text-amber-900 dark:text-amber-200"
+            >
+              Show Full System
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ================= DESKTOP / TABLET INTERACTIVE WORKBENCH (sm+) ================= */}
+      <div
+        className={`hidden sm:block relative w-full overflow-hidden rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-950/5 dark:bg-slate-950 ${
+          compact ? 'min-h-[340px]' : 'min-h-[410px]'
+        }`}
+      >
+        {/* Subtle Real-World Unit Studio Backdrop */}
+        <img
+          src={activeBoard.backdropImage}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-15"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-canvas/85 via-canvas/70 to-canvas/85"
+        />
+
+        {/* Animated Curved Connection Cables SVG */}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {boardState.connections.map((conn) => {
+            const from = activeBoard.items.find((i) => i.id === conn.fromId);
+            const to = activeBoard.items.find((i) => i.id === conn.toId);
+            if (!from || !to) return null;
+            const active = isEdgeActive(boardState, conn);
+            const mx = (from.x + to.x) / 2;
+            const my = (from.y + to.y) / 2;
+            const curveLift = from.y === to.y ? -8 : from.x < to.x ? -5 : 5;
+            const d = `M ${from.x} ${from.y} Q ${mx} ${my + curveLift} ${to.x} ${to.y}`;
+            return (
+              <g key={conn.id}>
+                <path
+                  d={d}
+                  fill="none"
+                  stroke={active ? from.accentColor : '#94A3B8'}
+                  strokeWidth={active ? 0.9 : 0.55}
+                  strokeOpacity={active ? 0.85 : 0.35}
+                  strokeDasharray={active ? undefined : '1.8 1.5'}
+                />
+                {active && (
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="0.38"
+                    strokeDasharray="2.2 2.4"
+                    className="arcade-fibre-flow"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+
+        {/* Positioned Real-World Photo Item Cards */}
+        {activeBoard.items.map((item) => {
+          const isSelected = selectedItem?.id === item.id;
+          const isIsolated = boardState.isolatedItemId === item.id;
+          const isDisconnected = boardState.disconnectedItemIds.includes(item.id);
+          const isDimmed =
+            boardState.isolatedItemId !== null && boardState.isolatedItemId !== item.id;
+          const isConnectSource = connectSourceId === item.id;
+          const showRevealedName = !boardState.hideLabels || isSelected;
+          const effectivelyConnected = isItemEffectivelyConnected(boardState, item.id);
+
+          return (
+            <div
+              key={item.id}
+              style={{ left: `${item.x}%`, top: `${item.y}%` }}
+              className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 transition-all duration-200 ${
+                compact ? 'w-[140px] md:w-[152px]' : 'w-[148px] lg:w-[172px]'
+              } ${isDimmed ? 'opacity-30 scale-95 grayscale' : 'opacity-100'} ${
+                isSelected ? 'z-30 scale-[1.04]' : ''
+              }`}
+            >
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label={`${item.name} — ${isDisconnected ? 'Disconnected' : isIsolated ? 'Isolated' : effectivelyConnected ? 'Connected' : 'Unlinked'}`}
+                aria-pressed={isSelected}
+                onClick={() => handleItemActivate(item)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleItemActivate(item);
+                  }
+                }}
+                style={{
+                  borderColor: isConnectSource
+                    ? '#2554D4'
+                    : isSelected
+                      ? item.accentColor
+                      : isDisconnected
+                        ? '#E11D48'
+                        : undefined,
+                }}
+                className={`group overflow-hidden rounded-2xl border-2 bg-surface text-left shadow-md transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
+                  isSelected
+                    ? 'shadow-lg'
+                    : 'border-slate-200 dark:border-slate-700 hover:border-strand-systems'
+                } ${isDisconnected ? 'grayscale opacity-75' : ''} ${
+                  isConnectSource ? 'ring-4 ring-strand-systems/40' : ''
+                }`}
+              >
+                <div className="relative">
+                  <RealPhotoCardMedia
+                    item={item}
+                    failed={Boolean(failedPhotos[item.id])}
+                    onError={() =>
+                      setFailedPhotos((prev) => ({ ...prev, [item.id]: true }))
+                    }
+                    heightClass={compact ? 'h-[82px]' : 'h-[94px] lg:h-[104px]'}
+                  />
+                  {/* Badge Pill */}
+                  <span
+                    style={{ backgroundColor: item.accentColor }}
+                    className="absolute left-1.5 top-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-xs font-extrabold text-white shadow-xs"
+                  >
+                    {item.badge}
+                  </span>
+                  {/* Connection Status Pill */}
+                  <span
+                    className={`absolute right-1.5 top-1.5 inline-flex h-3 w-3 rounded-full border-2 border-white shadow-xs ${
+                      isDisconnected
+                        ? 'bg-rose-500'
+                        : isIsolated
+                          ? 'bg-amber-400'
+                          : effectivelyConnected
+                            ? 'bg-emerald-500'
+                            : 'bg-slate-400'
+                    }`}
+                    title={
+                      isDisconnected
+                        ? 'Disconnected'
+                        : isIsolated
+                          ? 'Isolated focus'
+                          : effectivelyConnected
+                            ? 'Connected'
+                            : 'Not linked'
+                    }
+                  />
+                </div>
+                <div className="p-2">
+                  <p className="font-display text-xs font-extrabold text-ink-primary leading-tight line-clamp-2">
+                    {showRevealedName ? item.name : `Item ${item.badge} · Tap to Reveal`}
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-ink-secondary truncate">
+                    {isDisconnected
+                      ? 'Disconnected'
+                      : isIsolated
+                        ? 'Isolated Focus'
+                        : showRevealedName
+                          ? item.roleTag
+                          : 'Hidden for quiz'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* ================= MOBILE PORTRAIT GRID (<640px) ================= */}
+      <div className="sm:hidden space-y-2.5">
+        <div className="grid grid-cols-2 gap-2.5">
+          {activeBoard.items.map((item) => {
+            const isSelected = selectedItem?.id === item.id;
+            const isDisconnected = boardState.disconnectedItemIds.includes(item.id);
+            const isIsolated = boardState.isolatedItemId === item.id;
+            const isDimmed =
+              boardState.isolatedItemId !== null && boardState.isolatedItemId !== item.id;
+            const effectivelyConnected = isItemEffectivelyConnected(boardState, item.id);
+            const showRevealedName = !boardState.hideLabels || isSelected;
+
+            return (
+              <div
+                key={`mob-${item.id}`}
+                role="button"
+                tabIndex={0}
+                aria-label={item.name}
+                aria-pressed={isSelected}
+                onClick={() => handleItemActivate(item)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleItemActivate(item);
+                  }
+                }}
+                style={{ borderColor: isSelected ? item.accentColor : undefined }}
+                className={`overflow-hidden rounded-2xl border-2 bg-surface text-left shadow-xs cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
+                  isDimmed ? 'opacity-35 grayscale' : ''
+                } ${isDisconnected ? 'grayscale opacity-75 border-rose-400' : isSelected ? '' : 'border-slate-200 dark:border-slate-700'}`}
+              >
+                <div className="relative">
+                  <RealPhotoCardMedia
+                    item={item}
+                    failed={Boolean(failedPhotos[item.id])}
+                    onError={() =>
+                      setFailedPhotos((prev) => ({ ...prev, [item.id]: true }))
+                    }
+                    heightClass="h-[92px]"
+                  />
+                  <span
+                    style={{ backgroundColor: item.accentColor }}
+                    className="absolute left-1.5 top-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-xs font-extrabold text-white"
+                  >
+                    {item.badge}
+                  </span>
+                  <span
+                    className={`absolute right-1.5 top-1.5 inline-flex h-3 w-3 rounded-full border-2 border-white ${
+                      isDisconnected
+                        ? 'bg-rose-500'
+                        : isIsolated
+                          ? 'bg-amber-400'
+                          : effectivelyConnected
+                            ? 'bg-emerald-500'
+                            : 'bg-slate-400'
+                    }`}
+                  />
+                </div>
+                <div className="p-2">
+                  <p className="font-display text-xs font-extrabold text-ink-primary leading-tight line-clamp-2">
+                    {showRevealedName ? item.name : `Item ${item.badge} · Reveal`}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-secondary truncate">
+                    {isDisconnected
+                      ? 'Disconnected'
+                      : isIsolated
+                        ? 'Isolated'
+                        : item.roleTag}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ================= SHARED ACTIVE LINKS STRIP (DESKTOP & MOBILE) ================= */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas px-3 py-2">
+        <span className="text-xs font-extrabold text-ink-secondary mr-1">Active Links:</span>
+        {boardState.connections.length === 0 ? (
+          <span className="text-xs font-semibold text-ink-secondary">
+            {teacherMode
+              ? 'No active links — use Connect Items or Connect All to link items.'
+              : 'All links disconnected — click Reset to restore.'}
+          </span>
+        ) : (
+          boardState.connections.map((conn) => {
+            const from = activeBoard.items.find((i) => i.id === conn.fromId);
+            const to = activeBoard.items.find((i) => i.id === conn.toId);
+            if (!from || !to) return null;
+            const active = isEdgeActive(boardState, conn);
+            return (
+              <button
+                key={`link-pill-${conn.id}`}
+                type="button"
+                onClick={() => {
+                  if (!teacherMode) {
+                    setStatusToast(`${conn.label}: ${from.name} ↔ ${to.name}`);
+                    return;
+                  }
+                  setBoardState((prev) => removeConnectionById(prev, conn.id));
+                  setStatusToast(`Removed link "${conn.label}" (${from.name} ↔ ${to.name}).`);
+                }}
+                title={
+                  teacherMode
+                    ? `Click to disconnect: ${conn.label}`
+                    : `${conn.label}: ${from.name} ↔ ${to.name}`
+                }
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors ${
+                  active
+                    ? 'border-strand-systems/40 bg-surface text-ink-primary hover:border-strand-systems'
+                    : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 line-through'
+                }`}
+              >
+                {active ? (
+                  <Link2 className="h-3 w-3 text-strand-systems shrink-0" />
+                ) : (
+                  <Unlink2 className="h-3 w-3 text-rose-500 shrink-0" />
+                )}
+                <span>
+                  {from.badge} ↔ {to.badge} · {conn.label}
+                </span>
+                {teacherMode && <X className="h-3 w-3 text-rose-500 shrink-0" />}
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      {/* ================= CLICKED ITEM LABEL & FUNCTIONING PANEL ================= */}
+      {selectedItem && (
+        <div
+          style={{ borderColor: selectedItem.accentColor }}
+          className="rounded-2xl border-2 bg-canvas p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
+        >
+          {/* Large Real-World Photo Thumbnail */}
+          <div className="md:col-span-4 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900">
+            <img
+              src={
+                failedPhotos[selectedItem.id]
+                  ? selectedItem.fallbackImageSrc
+                  : selectedItem.imageSrc
+              }
+              alt={selectedItem.name}
+              loading="lazy"
+              decoding="async"
+              onError={() =>
+                setFailedPhotos((prev) => ({ ...prev, [selectedItem.id]: true }))
+              }
+              className="aspect-[4/3] w-full object-cover"
+            />
+          </div>
+
+          {/* Item Name, Functioning & Connection Controls */}
+          <div className="md:col-span-8 space-y-2.5 min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    style={{ backgroundColor: selectedItem.accentColor }}
+                    className="inline-flex h-5 items-center rounded-md px-1.5 font-mono text-xs font-extrabold text-white"
+                  >
+                    #{selectedItem.badge}
+                  </span>
+                  <span className="text-xs font-bold text-ink-secondary">
+                    {selectedItem.roleTag}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold ${
+                      isSelectedDisconnected
+                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200'
+                        : isSelectedIsolated
+                          ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                          : isSelectedConnected
+                            ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200'
+                            : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                    }`}
+                  >
+                    {isSelectedDisconnected ? (
+                      <>
+                        <AlertTriangle className="h-3 w-3 shrink-0" /> Disconnected
+                      </>
+                    ) : isSelectedIsolated ? (
+                      <>
+                        <Focus className="h-3 w-3 shrink-0" /> Isolated Focus
+                      </>
+                    ) : isSelectedConnected ? (
+                      <>
+                        <CheckCircle2 className="h-3 w-3 shrink-0" /> Connected
+                      </>
+                    ) : (
+                      <>
+                        <Unlink2 className="h-3 w-3 shrink-0" /> Unlinked
+                      </>
+                    )}
+                  </span>
+                </div>
+                <h4 className="mt-1 font-display text-base sm:text-lg font-extrabold text-ink-primary">
+                  {selectedItem.name}
+                </h4>
+              </div>
+
+              <SpeechButton
+                text={`${selectedItem.name}. ${selectedItem.roleTag}. ${selectedItem.functioning} ${isSelectedDisconnected ? `Because it is disconnected: ${selectedItem.disconnectImpact}` : ''}`}
+                label={`Read ${selectedItem.name} aloud`}
+                size="md"
+              />
+            </div>
+
+            <div className="space-y-1.5 text-xs sm:text-sm">
+              <p className="text-ink-primary leading-relaxed">
+                <strong className="text-strand-systems-deep dark:text-blue-300">
+                  Functioning (What It Does):{' '}
+                </strong>
+                {selectedItem.functioning}
+              </p>
+
+              <div
+                className={`rounded-xl border px-3 py-2 text-xs leading-relaxed ${
+                  isSelectedDisconnected || isSelectedIsolated
+                    ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/50 text-rose-950 dark:text-rose-100 font-semibold'
+                    : 'border-amber-300/80 bg-amber-50/70 dark:bg-amber-950/35 text-amber-950 dark:text-amber-100'
+                }`}
+              >
+                <strong>If Disconnected: </strong>
+                {selectedItem.disconnectImpact}
+              </div>
+            </div>
+
+            {/* 1-Tap Link / Unlink Controls for iPad & Classroom Touchscreens */}
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              {connectedEdgesForSelected.map((conn) => {
+                const otherId =
+                  conn.fromId === selectedItem.id ? conn.toId : conn.fromId;
+                const other = activeBoard.items.find((i) => i.id === otherId);
+                if (!other) return null;
+                return (
+                  <button
+                    key={`chip-${conn.id}`}
+                    type="button"
+                    onClick={() => {
+                      if (!teacherMode) {
+                        setBoardState((prev) => ({
+                          ...prev,
+                          selectedItemId: other.id,
+                        }));
+                        return;
+                      }
+                      setBoardState((prev) => removeConnectionById(prev, conn.id));
+                      setStatusToast(`Disconnected ${selectedItem.name} ↔ ${other.name}`);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-surface px-2.5 py-1 text-xs font-bold text-ink-primary hover:border-rose-400"
+                    title={
+                      teacherMode
+                        ? `Disconnect from ${other.name}`
+                        : `Inspect ${other.name}`
+                    }
+                  >
+                    <Link2 className="h-3 w-3 text-emerald-600 shrink-0" />
+                    <span>{other.name}</span>
+                    {teacherMode && <X className="h-3 w-3 text-rose-500 shrink-0" />}
+                  </button>
+                );
+              })}
+
+              {teacherMode &&
+                unconnectedItemsForSelected.map((other) => (
+                  <button
+                    key={`add-${other.id}`}
+                    type="button"
+                    onClick={() => {
+                      setBoardState((prev) =>
+                        toggleConnectionEdge(prev, selectedItem.id, other.id)
+                      );
+                      setStatusToast(`Connected ${selectedItem.name} ↔ ${other.name}`);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-400 dark:border-slate-600 bg-surface px-2.5 py-1 text-xs font-semibold text-ink-secondary hover:border-strand-systems hover:text-strand-systems-deep"
+                  >
+                    <Link2 className="h-3 w-3 shrink-0" />
+                    <span>Connect {other.name}</span>
+                  </button>
+                ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

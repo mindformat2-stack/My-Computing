@@ -162,7 +162,7 @@ export function LessonVisualConceptBoard({
   }, [primmStorageKey]);
 
   const [imgFailed, setImgFailed] = useState(false);
-  const [showVisualAid, setShowVisualAid] = useState(false);
+  const [showVisualAid, setShowVisualAid] = useState(!compact);
 
   useEffect(() => {
     setImgFailed(false);
@@ -181,8 +181,8 @@ export function LessonVisualConceptBoard({
   }, [lesson.lessonNumber]);
 
   const suggestedVisualAid = useMemo(
-    () => getSuggestedVisualAidForStrand(strand, unit.title),
-    [strand, unit.title]
+    () => getSuggestedVisualAidForStrand(strand, unit.title, unit),
+    [strand, unit]
   );
 
   const initialVocabIdx =
@@ -238,7 +238,7 @@ export function LessonVisualConceptBoard({
               onClick={() => setShowVisualAid((v) => !v)}
               className="rounded-xl border border-white/30 bg-white/15 px-3 py-1.5 text-xs font-extrabold text-white backdrop-blur-xs hover:bg-white/25 transition-colors"
             >
-              {showVisualAid ? 'Hide Visual Diagram' : 'Inspect Hardware / Concept Diagram'}
+              {showVisualAid ? 'Hide Real-World Visual Aid' : 'Open Real-World Visual Aid'}
             </button>
           </div>
         </div>
@@ -266,7 +266,10 @@ export function LessonVisualConceptBoard({
         {showVisualAid && (
           <InteractiveVisualAidsDeck
             initialAidId={suggestedVisualAid}
+            unit={unit}
+            lesson={lesson}
             compact={compact}
+            teacherMode={!student}
           />
         )}
 
