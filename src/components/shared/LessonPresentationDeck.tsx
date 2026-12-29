@@ -6,6 +6,8 @@ import {
   ChevronRight,
   Compass,
   ExternalLink,
+  Film,
+  Image as ImageIcon,
   Lightbulb,
   Loader2,
   Maximize2,
@@ -20,8 +22,9 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import presentationCoverImg from '../../assets/images/presentation_studio_cover_1796897208248.jpg';
+import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
-import { useAfLSelector } from '../../services/dataService';
+import { useAfLDatabase, useAfLSelector } from '../../services/dataService';
 import {
   type AiLessonSlidesDeck,
   type AiPresentationSlide,
@@ -34,7 +37,9 @@ import { getLessonKeyWords, isQuizQuestion } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { VisualCodePreview } from '../pupil/VisualCodePreview';
+import { LessonExplainerVideoPlayer } from './LessonExplainerVideoPlayer';
 import { LessonVisualConceptBoard } from './LessonVisualConceptBoard';
+import { LessonPictureLightbox, SafeLessonMediaStrip } from './SafeLessonMediaStrip';
 import { SpeechButton } from './SpeechButton';
 
 const PRESENTATION_COVER_IMG = presentationCoverImg;
@@ -236,12 +241,21 @@ export function LessonPresentationDeck({
   onFinish,
   finishLabel = 'Finish',
 }: LessonPresentationDeckProps) {
+  const db = useAfLDatabase();
   const teacherProfile = useAfLSelector((d) => d.settings.teacherProfile);
   const liveTeacherName = sanitiseTeacherProfile(teacherProfile).displayName;
+  const mediaBundle = useMemo(
+    () => resolveLessonMediaBundle(unit, lesson, db),
+    [unit, lesson, db]
+  );
   const builtInDeck = useMemo(
     () => buildBuiltInDeck(lesson, unit, weekLabel),
     [lesson, unit, weekLabel]
   );
+
+  const [viewMode, setViewMode] = useState<'slides' | 'video' | 'pictures'>('slides');
+  const [videoStartChapter, setVideoStartChapter] = useState(0);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const [deckMode, setDeckMode] = useState<'builtin' | 'ai'>('builtin');
   const [aiDeck, setAiDeck] = useState<AiLessonSlidesDeck | null>(null);
@@ -298,6 +312,10 @@ export function LessonPresentationDeck({
   useEffect(() => {
     stopAiStudioAudio();
     shouldScrollTopRef.current = false;
+    setViewMode('slides');
+    setVideoStartChapter(0);
+    setLightboxIdx(null);
+    setCoverImgFailed(false);
     setDeckMode('builtin');
     setAiDeck(null);
     setAiError(null);
@@ -489,13 +507,16 @@ export function LessonPresentationDeck({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Switch between Built-in & AI-Enhanced Deck */}
-          <div className="inline-flex items-center gap-1 rounded-xl border-2 border-slate-300 bg-slate-100 p-0.5">
+          {/* Switch between Class Slides, Lesson Video, Pictures & AI Deck */}
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border-2 border-slate-300 bg-slate-100 p-0.5">
             <button
               type="button"
-              onClick={() => setDeckMode('builtin')}
+              onClick={() => {
+                setViewMode('slides');
+                setDeckMode('builtin');
+              }}
               className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
-                deckMode === 'builtin'
+                viewMode === 'slides' && deckMode === 'builtin'
                   ? 'bg-strand-systems text-white shadow-xs'
                   : 'text-slate-700 hover:bg-white'
               }`}
@@ -504,8 +525,42 @@ export function LessonPresentationDeck({
             </button>
             <button
               type="button"
+              onClick={() => {
+                stopAiStudioAudio();
+                setVoicePlaying(false);
+                setVideoStartChapter(0);
+                setViewMode('video');
+              }}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
+                viewMode === 'video'
+                  ? 'bg-strand-programming text-white shadow-xs'
+                  : 'text-strand-programming-deep hover:bg-white'
+              }`}
+            >
+              <Film className="h-3.5 w-3.5 shrink-0" />
+              <span>Lesson Video</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopAiStudioAudio();
+                setVoicePlaying(false);
+                setViewMode('pictures');
+              }}
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
+                viewMode === 'pictures'
+                  ? 'bg-strand-systems-deep text-white shadow-xs'
+                  : 'text-slate-700 hover:bg-white'
+              }`}
+            >
+              <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>Pictures ({mediaBundle.pictures.length})</span>
+            </button>
+            <button
+              type="button"
               disabled={aiLoading}
               onClick={() => {
+                setViewMode('slides');
                 if (aiDeck) {
                   setDeckMode('ai');
                 } else {
@@ -513,7 +568,7 @@ export function LessonPresentationDeck({
                 }
               }}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
-                deckMode === 'ai'
+                viewMode === 'slides' && deckMode === 'ai'
                   ? 'bg-strand-systems text-white shadow-xs'
                   : 'text-strand-systems-deep hover:bg-white'
               }`}
@@ -629,219 +684,396 @@ export function LessonPresentationDeck({
           compact && !isFullscreen ? 'p-5 sm:p-6' : 'p-6 sm:p-8'
         } bg-gradient-to-br from-slate-50 via-white to-strand-systems-tint/40`}
       >
-        {/* Hero Slide Cover Banner on Slide 1 */}
-        {currentSlide.theme === 'hero' && (
-          <div className="mb-6 overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-900 relative min-h-[170px] sm:min-h-[210px] flex items-end">
-            {!coverImgFailed ? (
-              <img
-                src={PRESENTATION_COVER_IMG}
-                alt="Computing presentation studio illustration"
-                referrerPolicy="no-referrer"
-                onError={() => setCoverImgFailed(true)}
-                className="absolute inset-0 h-full w-full object-cover opacity-90"
+        {viewMode === 'video' && (
+          <div className="space-y-4">
+            {mediaBundle.attachedVideos.length > 0 ? (
+              <SafeLessonMediaStrip
+                unit={unit}
+                lesson={lesson}
+                defaultTab="video"
+                initialVideoChapter={videoStartChapter}
               />
             ) : (
-              <div className="absolute inset-0 bg-gradient-to-br from-arcade-surface via-strand-systems-deep to-slate-900" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/15" />
-            <div className="relative z-10 w-full p-5 sm:p-6 text-white">
-              <div className="text-xs font-bold tracking-wide text-amber-300">
-                {currentSlide.kicker}
-              </div>
-              <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white max-w-3xl">
-                {currentSlide.headline}
-              </h2>
-              <p className="mt-1.5 text-sm sm:text-base text-slate-100 max-w-3xl leading-relaxed">
-                {currentSlide.leadText}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Standard Slide Header for Slides 2–6 */}
-        {currentSlide.theme !== 'hero' && (
-          <div className="mb-5 space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-strand-systems-deep">
-              <ThemeIcon className="h-4 w-4 shrink-0" />
-              <span>{currentSlide.kicker}</span>
-              {deckMode === 'ai' && (
-                <>
-                  <span aria-hidden="true" className="text-slate-300">·</span>
-                  <span className="text-strand-systems-deep">AI-Enhanced Teaching Aid</span>
-                </>
-              )}
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              {currentSlide.headline}
-            </h2>
-            <p className="max-w-3xl text-sm sm:text-base leading-relaxed text-slate-700">
-              {currentSlide.leadText}
-            </p>
-          </div>
-        )}
-
-        {/* Slide Body Layout — Balanced top row + full-width interactive visual stage below (no empty side gaps) */}
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
-            {/* Main Bullet / Content Area */}
-            <div className="lg:col-span-7 flex flex-col justify-between space-y-3">
-              {currentSlide.theme === 'hero' && (
-                <div className="text-xs font-bold text-slate-700">
-                  By the end of this lesson, you will be able to:
-                </div>
-              )}
-
-              <ul className="space-y-2.5 flex-1 flex flex-col justify-between">
-                {currentSlide.bullets.map((b, i) => (
-                  <li
-                    key={i}
-                    className="flex items-start gap-3 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm sm:text-base text-slate-800 shadow-2xs"
-                  >
-                    <span
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold text-white ${themeAccent.bar}`}
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="leading-relaxed">{b}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Right Spotlight / Classroom Callout Box */}
-            <aside className="lg:col-span-5 flex flex-col gap-4">
-              <div className={`flex-1 flex flex-col justify-center rounded-2xl border-2 p-5 ${themeAccent.badge}`}>
-                <div className="text-xs font-extrabold uppercase tracking-wide opacity-80">
-                  {currentSlide.spotlightLabel}
-                </div>
-                <p className="mt-2 text-sm sm:text-base font-medium leading-relaxed">
-                  {currentSlide.spotlightText}
-                </p>
-              </div>
-
-              <div
-                className={`rounded-2xl border-2 border-slate-200 bg-white p-4 space-y-2 ${
-                  showNotes ? '' : 'no-print'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-slate-700">Presenter Script</span>
-                  <button
-                    type="button"
-                    onClick={() => setShowNotes((n) => !n)}
-                    className="text-xs font-bold text-strand-systems-deep hover:underline no-print"
-                  >
-                    {showNotes ? 'Hide Notes' : 'Show Notes'}
-                  </button>
-                </div>
-                {showNotes ? (
-                  <p className="text-xs leading-relaxed text-slate-600">
-                    “{currentSlide.speakerScript}”
-                  </p>
-                ) : (
-                  <p className="text-xs text-slate-500">
-                    Tap <strong>AI Voice</strong> above to hear this slide narrated aloud clearly.
-                  </p>
-                )}
-              </div>
-            </aside>
-          </div>
-
-          {/* Interactive Visual Concept Simulator on Slide 2 (The Big Idea) — Full Width */}
-          {currentSlide.theme === 'concept' && (
-            <div className="w-full">
-              <LessonVisualConceptBoard
-                lesson={lesson}
+              <LessonExplainerVideoPlayer
                 unit={unit}
-                compact
-                showWordWall={false}
+                lesson={lesson}
+                bundle={mediaBundle}
+                initialChapterIndex={videoStartChapter}
+                compact={compact && !isFullscreen}
               />
-            </div>
-          )}
+            )}
+          </div>
+        )}
 
-          {/* Visual Computing Preview on Slide 4 (Worked Example) — Full Width across all 144 lessons */}
-          {currentSlide.theme === 'example' && (
-            <div className="w-full">
-              {lesson.visualPreview ? (
-                <VisualCodePreview preview={lesson.visualPreview} />
-              ) : (
-                <LessonVisualConceptBoard
-                  lesson={lesson}
-                  unit={unit}
-                  compact
-                  showWordWall={false}
-                />
-              )}
-            </div>
-          )}
+        {viewMode === 'pictures' && (
+          <SafeLessonMediaStrip
+            unit={unit}
+            lesson={lesson}
+            defaultTab="pictures"
+          />
+        )}
 
-          {/* Interactive Slide Check Question on Slide 6 — Full Width */}
-          {currentSlide.checkQuestion && (
-            <div className="w-full rounded-2xl border-2 border-blue-300 bg-strand-systems-tint/70 p-5 space-y-3.5">
-              <div className="text-xs font-bold text-strand-systems-deep">
-                Interactive Slide Check — Tap Your Answer
-              </div>
-              <p className="font-display text-base font-bold text-slate-900">
-                {currentSlide.checkQuestion.prompt}
-              </p>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {currentSlide.checkQuestion.options.map((opt, oIdx) => {
-                  const picked = checkPicked === oIdx;
-                  const answered = checkPicked !== null;
-                  const isRight = oIdx === currentSlide.checkQuestion?.correctIndex;
+        {viewMode === 'slides' && (() => {
+          const heroPicIndex = 0;
+          const blueprintPicIndex = mediaBundle.pictures.findIndex((p) => p.kind === 'blueprint');
+          const scratchPicIndex = mediaBundle.pictures.findIndex((p) => p.kind === 'scratch');
+          const stepRefIndex = scratchPicIndex >= 0 ? scratchPicIndex : heroPicIndex;
+          const stepRefPic = mediaBundle.pictures[stepRefIndex] ?? mediaBundle.pictures[0];
+          const blueprintPic = blueprintPicIndex >= 0 ? mediaBundle.pictures[blueprintPicIndex] : null;
+          const firstMisconception = lesson.teachingAids?.commonMisconceptions?.[0];
+          const firstRescue = lesson.homePack?.quickRescue?.[0];
 
-                  let cls =
-                    'border-slate-400 bg-white text-slate-900 hover:border-strand-systems-deep hover:bg-strand-systems-tint';
-                  if (answered) {
-                    if (isRight) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
-                    else if (picked) cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
-                    else cls = 'border-slate-200 bg-slate-100 text-slate-400';
-                  }
-
-                  return (
-                    <button
-                      key={oIdx}
-                      type="button"
-                      disabled={answered}
-                      onClick={() => handleCheckOption(oIdx)}
-                      className={`flex items-start gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-all ${cls}`}
-                    >
-                      <span className="font-mono text-xs font-extrabold mt-0.5">
-                        {String.fromCharCode(65 + oIdx)}.
-                      </span>
-                      <span className="leading-snug">{opt}</span>
-                    </button>
-                  );
-                })}
-              </div>
-              {checkPicked !== null && (
-                <div
-                  className={`flex items-start gap-2.5 rounded-xl border-2 p-3.5 text-sm ${
-                    checkPicked === currentSlide.checkQuestion.correctIndex
-                      ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
-                      : 'border-amber-400 bg-amber-50 text-amber-950'
-                  }`}
-                >
-                  {checkPicked === currentSlide.checkQuestion.correctIndex ? (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700 mt-0.5" />
+          return (
+            <>
+              {/* Hero Slide Cover Banner on Slide 1 (Unit-Specific Bespoke Illustration) */}
+              {currentSlide.theme === 'hero' && (
+                <div className="mb-6 overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-900 relative min-h-[190px] sm:min-h-[240px] flex items-end">
+                  {!coverImgFailed ? (
+                    <img
+                      src={mediaBundle.heroImage || PRESENTATION_COVER_IMG}
+                      alt={mediaBundle.heroAlt}
+                      referrerPolicy="no-referrer"
+                      onError={() => setCoverImgFailed(true)}
+                      className="absolute inset-0 h-full w-full object-cover opacity-95"
+                    />
                   ) : (
-                    <XCircle className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
+                    <img
+                      src={PRESENTATION_COVER_IMG}
+                      alt="Computing presentation studio illustration"
+                      className="absolute inset-0 h-full w-full object-cover opacity-85"
+                    />
                   )}
-                  <div>
-                    <p className="font-bold">
-                      {checkPicked === currentSlide.checkQuestion.correctIndex
-                        ? 'Brilliant! You nailed the slide check.'
-                        : 'Good try — here is the key idea:'}
-                    </p>
-                    <p className="mt-0.5 leading-relaxed">
-                      {currentSlide.checkQuestion.explanation}
-                    </p>
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/45 to-slate-950/10" />
+                  <div className="relative z-10 flex w-full flex-wrap items-end justify-between gap-3 p-5 sm:p-6 text-white">
+                    <div className="max-w-3xl">
+                      <div className="text-xs font-bold tracking-wide text-amber-300">
+                        {currentSlide.kicker}
+                      </div>
+                      <h2 className="mt-1 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                        {currentSlide.headline}
+                      </h2>
+                      <p className="mt-1.5 text-sm sm:text-base text-slate-100 leading-relaxed">
+                        {currentSlide.leadText}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setVideoStartChapter(0);
+                        setViewMode('video');
+                      }}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/30 bg-strand-programming/90 px-3.5 py-2 text-xs font-extrabold text-white shadow-md hover:bg-strand-programming-deep whitespace-nowrap no-print"
+                    >
+                      <PlayCircle className="h-4 w-4 shrink-0" />
+                      <span>Watch 1-Min Video</span>
+                    </button>
                   </div>
                 </div>
               )}
-            </div>
-          )}
-        </div>
+
+              {/* Standard Slide Header for Slides 2–6 */}
+              {currentSlide.theme !== 'hero' && (
+                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-2 max-w-3xl">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-strand-systems-deep">
+                      <ThemeIcon className="h-4 w-4 shrink-0" />
+                      <span>{currentSlide.kicker}</span>
+                      {deckMode === 'ai' && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="text-strand-systems-deep">AI-Enhanced Teaching Aid</span>
+                        </>
+                      )}
+                    </div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                      {currentSlide.headline}
+                    </h2>
+                    <p className="text-sm sm:text-base leading-relaxed text-slate-700">
+                      {currentSlide.leadText}
+                    </p>
+                  </div>
+
+                  {/* Compact Context Thumbnail on Slide 6 */}
+                  {currentSlide.theme === 'check' && (
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIdx(heroPicIndex)}
+                      aria-label="Enlarge unit visual"
+                      className="hidden sm:block overflow-hidden rounded-xl border-2 border-slate-200 bg-white w-36 shrink-0 shadow-xs hover:border-strand-systems transition-colors no-print"
+                    >
+                      <img
+                        src={mediaBundle.heroImage}
+                        alt={mediaBundle.heroAlt}
+                        className="aspect-video w-full object-cover"
+                      />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Slide Body Layout — Balanced top row + full-width interactive visual stage below */}
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+                  {/* Main Bullet / Content Area */}
+                  <div className="lg:col-span-7 flex flex-col justify-between space-y-3">
+                    {currentSlide.theme === 'hero' && (
+                      <div className="text-xs font-bold text-slate-700">
+                        By the end of this lesson, you will be able to:
+                      </div>
+                    )}
+
+                    <ul className="space-y-2.5 flex-1 flex flex-col justify-between">
+                      {currentSlide.bullets.map((b, i) => (
+                        <li
+                          key={i}
+                          className="flex items-start gap-3 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm sm:text-base text-slate-800 shadow-2xs"
+                        >
+                          <span
+                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold text-white ${themeAccent.bar}`}
+                          >
+                            {i + 1}
+                          </span>
+                          <span className="leading-relaxed">{b}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* Right Visual Reference + Spotlight Box */}
+                  <aside className="lg:col-span-5 flex flex-col gap-3.5">
+                    {/* Slide 2: Clickable Unit Concept Blueprint */}
+                    {currentSlide.theme === 'concept' && blueprintPic && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIdx(blueprintPicIndex)}
+                        className="group overflow-hidden rounded-2xl border-2 border-blue-200 bg-white text-left shadow-xs hover:border-strand-systems transition-all"
+                      >
+                        <div className="relative aspect-video w-full bg-canvas p-1.5">
+                          <img
+                            src={blueprintPic.src}
+                            alt={blueprintPic.alt}
+                            className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                          <span className="absolute right-2 bottom-2 rounded-md bg-slate-900/75 px-2 py-0.5 text-xs font-bold text-white">
+                            Click to Zoom
+                          </span>
+                        </div>
+                      </button>
+                    )}
+
+                    {/* Slide 3: Real Scratch Screenshot OR Unit Visual Reference */}
+                    {currentSlide.theme === 'steps' && stepRefPic && (
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIdx(stepRefIndex)}
+                        className="group overflow-hidden rounded-2xl border-2 border-emerald-200 bg-white text-left shadow-xs hover:border-strand-programming transition-all"
+                      >
+                        <div className="relative aspect-video w-full bg-canvas border-b border-emerald-100">
+                          <img
+                            src={stepRefPic.src}
+                            alt={stepRefPic.alt}
+                            className={`h-full w-full transition-transform duration-300 group-hover:scale-[1.03] ${
+                              stepRefPic.kind === 'scratch' ? 'object-contain bg-white p-1.5' : 'object-cover'
+                            }`}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-emerald-50/70">
+                          <span className="font-mono text-xs font-bold text-strand-programming-deep truncate">
+                            {stepRefPic.badge}
+                          </span>
+                          <span className="text-xs font-bold text-slate-600 shrink-0">
+                            Tap to Enlarge
+                          </span>
+                        </div>
+                      </button>
+                    )}
+
+                    {/* Slide 4: Quick Walkthrough Video Button */}
+                    {currentSlide.theme === 'example' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVideoStartChapter(2);
+                          setViewMode('video');
+                        }}
+                        className="group relative overflow-hidden rounded-2xl border-2 border-strand-systems/40 bg-slate-900 text-left shadow-xs hover:border-strand-systems no-print"
+                      >
+                        <img
+                          src={mediaBundle.heroImage}
+                          alt={mediaBundle.heroAlt}
+                          className="aspect-video w-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent flex items-end justify-between p-3.5 text-white">
+                          <div>
+                            <p className="font-mono text-xs font-bold uppercase text-amber-300">
+                              Walkthrough Video
+                            </p>
+                            <p className="text-xs font-extrabold">Watch Step-by-Step Clip</p>
+                          </div>
+                          <PlayCircle className="h-8 w-8 text-white shrink-0" />
+                        </div>
+                      </button>
+                    )}
+
+                    <div className={`flex-1 flex flex-col justify-center rounded-2xl border-2 p-4 ${themeAccent.badge}`}>
+                      <div className="text-xs font-extrabold uppercase tracking-wide opacity-80">
+                        {currentSlide.spotlightLabel}
+                      </div>
+                      <p className="mt-1.5 text-sm font-medium leading-relaxed">
+                        {currentSlide.spotlightText}
+                      </p>
+                    </div>
+
+                    <div
+                      className={`rounded-2xl border-2 border-slate-200 bg-white p-3.5 space-y-1.5 ${
+                        showNotes ? '' : 'no-print'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-700">Presenter Script</span>
+                        <button
+                          type="button"
+                          onClick={() => setShowNotes((n) => !n)}
+                          className="text-xs font-bold text-strand-systems-deep hover:underline no-print"
+                        >
+                          {showNotes ? 'Hide Notes' : 'Show Notes'}
+                        </button>
+                      </div>
+                      {showNotes ? (
+                        <p className="text-xs leading-relaxed text-slate-600">
+                          “{currentSlide.speakerScript}”
+                        </p>
+                      ) : (
+                        <p className="text-xs text-slate-500">
+                          Tap <strong>Narrate Slide</strong> above to hear this slide aloud, or switch to <strong>Lesson Video</strong>.
+                        </p>
+                      )}
+                    </div>
+                  </aside>
+                </div>
+
+                {/* Slide 5: Illustrated Common Trap vs Smart Fix Visual Comparison */}
+                {currentSlide.theme === 'detective' && (
+                  <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                    <div className="rounded-2xl border-2 border-rose-300 bg-rose-50/80 p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-900">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        <span>Common Trap to Spot</span>
+                      </div>
+                      <p className="text-sm font-semibold text-rose-950 leading-relaxed">
+                        {firstMisconception?.misconception ?? firstRescue?.problem ?? 'Skipping testing or rushing through steps without checking output.'}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/80 p-4 space-y-1.5">
+                      <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-900">
+                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                        <span>Smart Debugging Fix</span>
+                      </div>
+                      <p className="text-sm font-semibold text-emerald-950 leading-relaxed">
+                        {firstMisconception?.quickFix ?? firstRescue?.fix ?? lesson.quickTip}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Interactive Visual Concept Simulator on Slide 2 (The Big Idea) — Full Width */}
+                {currentSlide.theme === 'concept' && (
+                  <div className="w-full">
+                    <LessonVisualConceptBoard
+                      lesson={lesson}
+                      unit={unit}
+                      compact
+                      showWordWall={false}
+                    />
+                  </div>
+                )}
+
+                {/* Visual Computing Preview on Slide 4 (Worked Example) — Full Width across all 144 lessons */}
+                {currentSlide.theme === 'example' && (
+                  <div className="w-full">
+                    {lesson.visualPreview ? (
+                      <VisualCodePreview preview={lesson.visualPreview} />
+                    ) : (
+                      <LessonVisualConceptBoard
+                        lesson={lesson}
+                        unit={unit}
+                        compact
+                        showWordWall={false}
+                      />
+                    )}
+                  </div>
+                )}
+
+                {/* Interactive Slide Check Question on Slide 6 — Full Width */}
+                {currentSlide.checkQuestion && (
+                  <div className="w-full rounded-2xl border-2 border-blue-300 bg-strand-systems-tint/70 p-5 space-y-3.5">
+                    <div className="text-xs font-bold text-strand-systems-deep">
+                      Interactive Slide Check — Tap Your Answer
+                    </div>
+                    <p className="font-display text-base font-bold text-slate-900">
+                      {currentSlide.checkQuestion.prompt}
+                    </p>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {currentSlide.checkQuestion.options.map((opt, oIdx) => {
+                        const picked = checkPicked === oIdx;
+                        const answered = checkPicked !== null;
+                        const isRight = oIdx === currentSlide.checkQuestion?.correctIndex;
+
+                        let cls =
+                          'border-slate-400 bg-white text-slate-900 hover:border-strand-systems-deep hover:bg-strand-systems-tint';
+                        if (answered) {
+                          if (isRight) cls = 'border-emerald-600 bg-emerald-50 text-emerald-950';
+                          else if (picked) cls = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
+                          else cls = 'border-slate-200 bg-slate-100 text-slate-400';
+                        }
+
+                        return (
+                          <button
+                            key={oIdx}
+                            type="button"
+                            disabled={answered}
+                            onClick={() => handleCheckOption(oIdx)}
+                            className={`flex items-start gap-2.5 rounded-xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition-all ${cls}`}
+                          >
+                            <span className="font-mono text-xs font-extrabold mt-0.5">
+                              {String.fromCharCode(65 + oIdx)}.
+                            </span>
+                            <span className="leading-snug">{opt}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {checkPicked !== null && (
+                      <div
+                        className={`flex items-start gap-2.5 rounded-xl border-2 p-3.5 text-sm ${
+                          checkPicked === currentSlide.checkQuestion.correctIndex
+                            ? 'border-emerald-400 bg-emerald-50 text-emerald-950'
+                            : 'border-amber-400 bg-amber-50 text-amber-950'
+                        }`}
+                      >
+                        {checkPicked === currentSlide.checkQuestion.correctIndex ? (
+                          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700 mt-0.5" />
+                        ) : (
+                          <XCircle className="h-5 w-5 shrink-0 text-amber-700 mt-0.5" />
+                        )}
+                        <div>
+                          <p className="font-bold">
+                            {checkPicked === currentSlide.checkQuestion.correctIndex
+                              ? 'Brilliant! You nailed the slide check.'
+                              : 'Good try — here is the key idea:'}
+                          </p>
+                          <p className="mt-0.5 leading-relaxed">
+                            {currentSlide.checkQuestion.explanation}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </>
+          );
+        })()}
       </div>
 
       {/* Bottom Slide Strip & Navigation Controls */}
@@ -1069,6 +1301,26 @@ export function LessonPresentationDeck({
             );
           })()}
         </section>
+      )}
+
+      {/* Teacher-Attached Videos & Pictures (inline safe playback beneath slides) */}
+      {viewMode === 'slides' && mediaBundle.attachedVideos.length > 0 && (
+        <SafeLessonMediaStrip
+          unit={unit}
+          lesson={lesson}
+          mode="compact"
+          defaultTab="video"
+        />
+      )}
+
+      {/* Zoomable Picture Lightbox triggered from Slides 2, 3 & 6 */}
+      {lightboxIdx !== null && (
+        <LessonPictureLightbox
+          pictures={mediaBundle.pictures}
+          activeIndex={lightboxIdx}
+          onChangeIndex={setLightboxIdx}
+          onClose={() => setLightboxIdx(null)}
+        />
       )}
     </div>
   );

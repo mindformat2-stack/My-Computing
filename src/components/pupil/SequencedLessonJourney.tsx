@@ -5,10 +5,13 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Film,
   Gamepad2,
   Home,
+  Image as ImageIcon,
   Lightbulb,
   Lock,
+  PlayCircle,
   RotateCcw,
   Sparkles,
   Target,
@@ -17,7 +20,8 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { dataService, useAfLSelector } from '../../services/dataService';
+import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
+import { dataService, useAfLDatabase, useAfLSelector } from '../../services/dataService';
 import type { Lesson, Student, Unit } from '../../types/afl';
 import { getPupilFirstName } from '../../utils/aflHelpers';
 import { buildUnitPreBaselineQuestions } from '../../utils/pedagogyUpgradesEngine';
@@ -33,7 +37,9 @@ import {
   buildBilingualGlossaryMicroCards,
   buildInterleavedSpiralWarmUp,
 } from '../../utils/spiralWarmUpEngine';
+import { LessonExplainerVideoPlayer } from '../shared/LessonExplainerVideoPlayer';
 import { PrismExpandable } from '../shared/PrismExpandable';
+import { LessonPictureLightbox } from '../shared/SafeLessonMediaStrip';
 import { FourStrandBar } from '../shared/SchoolBrandMark';
 import { SpeechButton } from '../shared/SpeechButton';
 
@@ -147,11 +153,21 @@ export function SequencedLessonJourney({
   const [spiralOpen, setSpiralOpen] = useState(false);
   const [spiralAnswers, setSpiralAnswers] = useState<Record<string, number>>({});
 
+  const db = useAfLDatabase();
+  const mediaBundle = useMemo(
+    () => resolveLessonMediaBundle(unit, lesson, db, { pupilOnly: true }),
+    [unit, lesson, db]
+  );
+  const [showStep1Video, setShowStep1Video] = useState(false);
+  const [step1LightboxIdx, setStep1LightboxIdx] = useState<number | null>(null);
+
   const bilingualMicroCards = useMemo(() => buildBilingualGlossaryMicroCards(unit, 4), [unit]);
 
   useEffect(() => {
     setSpiralAnswers({});
     setSpiralOpen(false);
+    setShowStep1Video(false);
+    setStep1LightboxIdx(null);
   }, [lesson.id]);
 
   const topAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -702,6 +718,65 @@ export function SequencedLessonJourney({
                   </p>
                 </div>
               </div>
+
+              {/* Unit Hero Illustration & 1-Click Lesson Explainer Video */}
+              <div className="overflow-hidden rounded-2xl border-2 border-ink-primary/10 bg-slate-950 relative no-print">
+                <img
+                  src={mediaBundle.heroImage}
+                  alt={mediaBundle.heroAlt}
+                  className="aspect-video max-h-[260px] w-full object-cover opacity-95"
+                />
+                <div className="relative bg-slate-950 p-3.5 sm:absolute sm:inset-0 sm:bg-transparent sm:bg-gradient-to-t sm:from-slate-950/92 sm:via-slate-950/45 sm:to-transparent flex flex-col justify-end sm:p-4 text-white">
+                  <p className="text-xs sm:text-sm font-semibold text-white leading-snug max-w-2xl">
+                    {mediaBundle.captionEn}
+                  </p>
+                  <p
+                    dir="rtl"
+                    lang="ar"
+                    className="mt-0.5 text-xs font-medium text-amber-200 leading-snug max-w-2xl"
+                  >
+                    {mediaBundle.captionAr}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowStep1Video((v) => !v)}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-programming px-3.5 py-2 text-xs font-extrabold text-white shadow-md hover:bg-strand-programming-deep transition-colors"
+                    >
+                      {showStep1Video ? (
+                        <Film className="h-4 w-4 shrink-0" />
+                      ) : (
+                        <PlayCircle className="h-4 w-4 shrink-0" />
+                      )}
+                      <span>
+                        {showStep1Video ? 'Hide Lesson Video' : 'Watch 1-Min Lesson Video'}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const bpIdx = mediaBundle.pictures.findIndex((p) => p.kind === 'blueprint');
+                        setStep1LightboxIdx(bpIdx >= 0 ? bpIdx : 0);
+                      }}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-3 py-2 text-xs font-extrabold text-white backdrop-blur-xs hover:bg-white/25 transition-colors"
+                    >
+                      <ImageIcon className="h-4 w-4 shrink-0" />
+                      <span>View Diagram ({mediaBundle.pictures.length})</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {showStep1Video && (
+                <div className="no-print">
+                  <LessonExplainerVideoPlayer
+                    unit={unit}
+                    lesson={lesson}
+                    bundle={mediaBundle}
+                    compact
+                  />
+                </div>
+              )}
 
               {isModern ? (
                 <PrismExpandable
@@ -1428,6 +1503,15 @@ export function SequencedLessonJourney({
           </section>
         )}
       </motion.div>
+
+      {step1LightboxIdx !== null && (
+        <LessonPictureLightbox
+          pictures={mediaBundle.pictures}
+          activeIndex={step1LightboxIdx}
+          onChangeIndex={setStep1LightboxIdx}
+          onClose={() => setStep1LightboxIdx(null)}
+        />
+      )}
     </div>
   );
 }

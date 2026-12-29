@@ -11,9 +11,13 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Film,
   Gift,
+  Image as ImageIcon,
   Layers,
   Lightbulb,
+  PlayCircle,
+  Plus,
   Presentation,
   Printer,
   Send,
@@ -24,6 +28,7 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { getComputingToolForLesson } from '../../data/ks2ToolsLibrary';
+import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { getScratchGuideForLesson, isScratchUnit } from '../../data/scratchVisualLibrary';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Lesson, TeachingAidCard, TermId, Unit } from '../../types/afl';
@@ -38,7 +43,10 @@ import {
   generateShortTermPlan,
 } from '../../utils/shortTermPlanGenerator';
 import { toSafeResourceHref } from '../../utils/urlSafety';
+import { VisualCodePreview } from '../pupil/VisualCodePreview';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
+import { LessonPictureLightbox, SafeLessonMediaStrip } from '../shared/SafeLessonMediaStrip';
+import { UniversalResourceUploader } from './UniversalResourceUploader';
 
 const LessonPresentationDeck = lazy(() =>
   import('../shared/LessonPresentationDeck').then((m) => ({ default: m.LessonPresentationDeck }))
@@ -125,12 +133,23 @@ export function ProjectorLessonResourcesPanel({
   const [checkedPracticeSteps, setCheckedPracticeSteps] = useState<number[]>([]);
   const [pushedAidIds, setPushedAidIds] = useState<Record<string, boolean>>({});
   const [showExceedingAnswer, setShowExceedingAnswer] = useState(false);
+  const [showStarterVideo, setShowStarterVideo] = useState(false);
+  const [showMediaUploader, setShowMediaUploader] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const mediaBundle = useMemo(
+    () => resolveLessonMediaBundle(activeUnit, activeLesson, db),
+    [activeUnit, activeLesson, db]
+  );
 
   useEffect(() => {
     setActiveStep('starter');
     setCheckedPracticeSteps([]);
     setPushedAidIds({});
     setShowExceedingAnswer(false);
+    setShowStarterVideo(false);
+    setShowMediaUploader(false);
+    setLightboxIdx(null);
   }, [activeLesson.id, activeUnit.id]);
 
   const teacherName = useMemo(
@@ -261,6 +280,14 @@ export function ProjectorLessonResourcesPanel({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            onClick={() => setShowMediaUploader((v) => !v)}
+            className="studio-btn-accent text-xs px-3 py-2 whitespace-nowrap"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{showMediaUploader ? 'Close Uploader' : 'Add Video / Picture'}</span>
+          </button>
+          <button
+            type="button"
             onClick={handlePrintLessonPlan}
             className="studio-btn-secondary text-xs px-3 py-2 whitespace-nowrap"
           >
@@ -294,6 +321,24 @@ export function ProjectorLessonResourcesPanel({
           </div>
         </div>
       </div>
+
+      {showMediaUploader && (
+        <div className="rounded-2xl border-2 border-strand-systems/30 bg-strand-systems-tint/30 p-4">
+          <UniversalResourceUploader
+            teacherName={teacherName}
+            defaultScope="lesson"
+            defaultYearGroup={activeUnit.yearGroup}
+            defaultTerm={activeUnit.term as TermId}
+            defaultUnitId={activeUnit.id}
+            defaultLessonId={activeLesson.id}
+            defaultVisibleToPupils
+            heading={`Attach Video or Picture to L${activeLesson.lessonNumber}: ${activeLesson.title}`}
+            subtitle="Paste a YouTube link (auto-converted to safe no-cookie embed), Google Drive video, or upload MP4/WebM/PNG/JPG up to 15 MB."
+            compact
+            onUploaded={() => setShowMediaUploader(false)}
+          />
+        </div>
+      )}
 
       {/* 5-Step Lesson Plan Sequence Rail */}
       <nav
@@ -332,7 +377,58 @@ export function ProjectorLessonResourcesPanel({
 
       {/* ======================== STEP 1: STARTER, WALT/WILF & CURRENT LESSON KEY WORDS ======================== */}
       {activeStep === 'starter' && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="space-y-4">
+          {/* Visual Hook Banner & 1-Click Starter Video */}
+          <div className="overflow-hidden rounded-2xl border-2 border-slate-200 bg-slate-950 relative">
+            <img
+              src={mediaBundle.heroImage}
+              alt={mediaBundle.heroAlt}
+              className="aspect-video max-h-[240px] w-full object-cover opacity-95"
+            />
+            <div className="relative bg-slate-950 p-3.5 sm:absolute sm:inset-0 sm:bg-transparent sm:bg-gradient-to-t sm:from-slate-950/92 sm:via-slate-950/40 sm:to-transparent flex flex-wrap items-end justify-between gap-3 sm:p-5 text-white">
+              <div className="max-w-2xl">
+                <p className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
+                  Visual Lesson Hook · {activeUnit.yearGroup}
+                </p>
+                <p className="mt-0.5 text-sm sm:text-base font-bold leading-snug">
+                  {mediaBundle.captionEn}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowStarterVideo((v) => !v)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-strand-programming px-3.5 py-2 text-xs font-extrabold text-white shadow-md hover:bg-strand-programming-deep"
+                >
+                  {showStarterVideo ? (
+                    <Film className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <PlayCircle className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>{showStarterVideo ? 'Hide Starter Video' : 'Play 1-Min Starter Video'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLightboxIdx(0)}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/30 bg-white/15 px-3 py-2 text-xs font-extrabold text-white hover:bg-white/25"
+                >
+                  <ImageIcon className="h-4 w-4 shrink-0" />
+                  <span>Pictures ({mediaBundle.pictures.length})</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {showStarterVideo && (
+            <SafeLessonMediaStrip
+              unit={activeUnit}
+              lesson={activeLesson}
+              defaultTab="video"
+              onAddMediaClick={() => setShowMediaUploader(true)}
+            />
+          )}
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-4">
             {/* WALT & Success Criteria */}
             <div className="rounded-2xl border-2 border-strand-systems bg-blue-50/40 p-5 space-y-3">
@@ -416,6 +512,7 @@ export function ProjectorLessonResourcesPanel({
               <p className="leading-relaxed">{activeLesson.quickTip}</p>
             </div>
           </div>
+        </div>
         </div>
       )}
 
@@ -507,17 +604,39 @@ export function ProjectorLessonResourcesPanel({
                 Scratch Blocks Needed For This Lesson ({scratchGuide.visuals.length})
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {scratchGuide.visuals.slice(0, 6).map((vis) => (
-                  <div
-                    key={vis.id}
-                    className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-1"
-                  >
-                    <div className="font-display text-sm font-extrabold text-slate-900">
-                      {vis.title}
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{vis.beginnerSummary}</p>
-                  </div>
-                ))}
+                {scratchGuide.visuals.slice(0, 6).map((vis) => {
+                  const lbIdx = mediaBundle.pictures.findIndex(
+                    (p) => p.src === vis.imageUrl
+                  );
+                  return (
+                    <button
+                      key={vis.id}
+                      type="button"
+                      onClick={() => setLightboxIdx(lbIdx >= 0 ? lbIdx : 0)}
+                      className="group overflow-hidden rounded-xl border border-slate-200 bg-white text-left hover:border-strand-programming hover:shadow-xs transition-all"
+                    >
+                      <div className="relative aspect-video w-full bg-canvas p-1.5 border-b border-slate-100">
+                        <img
+                          src={vis.imageUrl}
+                          alt={`${vis.title} — ${vis.subtitle}`}
+                          loading="lazy"
+                          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <span className="absolute right-2 bottom-2 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                          Zoom
+                        </span>
+                      </div>
+                      <div className="p-3 space-y-1">
+                        <div className="font-display text-sm font-extrabold text-slate-900">
+                          {vis.title}
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                          {vis.beginnerSummary}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -534,13 +653,29 @@ export function ProjectorLessonResourcesPanel({
                     href={toolGuide.primaryUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1D4ED8]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-strand-systems px-3 py-1.5 text-xs font-bold text-white hover:bg-strand-systems-deep"
                   >
                     Open {toolGuide.name}
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 )}
               </div>
+              {mediaBundle.blueprintSvg && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const bpIdx = mediaBundle.pictures.findIndex((p) => p.kind === 'blueprint');
+                    setLightboxIdx(bpIdx >= 0 ? bpIdx : 0);
+                  }}
+                  className="block w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-2 hover:border-strand-systems transition-colors"
+                >
+                  <img
+                    src={mediaBundle.blueprintSvg}
+                    alt={`${activeUnit.title} workspace concept blueprint`}
+                    className="max-h-52 w-full object-contain mx-auto"
+                  />
+                </button>
+              )}
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 {toolGuide.workspaceCallouts.slice(0, 6).map((callout, i) => (
                   <div
@@ -566,16 +701,40 @@ export function ProjectorLessonResourcesPanel({
             {/* Interactive Practical Checklist */}
             <div className="lg:col-span-7 space-y-4">
               {activeLesson.homePack?.workedExample && (
-                <div className="rounded-2xl border border-emerald-300 bg-emerald-50/50 p-5 space-y-2">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
-                    Guided Worked Example (We Do)
+                <div className="rounded-2xl border border-emerald-300 bg-emerald-50/50 p-5 space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1 flex-1 min-w-0">
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                        Guided Worked Example (We Do)
+                      </div>
+                      <h4 className="font-display text-lg font-extrabold text-slate-950">
+                        {activeLesson.homePack.workedExample.title}
+                      </h4>
+                    </div>
+                    {mediaBundle.blueprintSvg && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const bpIdx = mediaBundle.pictures.findIndex((p) => p.kind === 'blueprint');
+                          setLightboxIdx(bpIdx >= 0 ? bpIdx : 0);
+                        }}
+                        aria-label="Zoom unit concept diagram"
+                        className="overflow-hidden rounded-lg border border-emerald-300 bg-white w-28 shrink-0 hover:border-strand-systems"
+                      >
+                        <img
+                          src={mediaBundle.blueprintSvg}
+                          alt={`${activeUnit.title} concept diagram`}
+                          className="aspect-video w-full object-contain p-0.5"
+                        />
+                      </button>
+                    )}
                   </div>
-                  <h4 className="font-display text-lg font-extrabold text-slate-950">
-                    {activeLesson.homePack.workedExample.title}
-                  </h4>
                   <p className="text-sm text-slate-800 leading-relaxed">
                     {activeLesson.homePack.workedExample.walkthrough}
                   </p>
+                  {activeLesson.visualPreview && (
+                    <VisualCodePreview preview={activeLesson.visualPreview} />
+                  )}
                   <p className="text-xs font-bold text-emerald-900 pt-1">
                     Key Takeaway: {activeLesson.homePack.workedExample.takeaway}
                   </p>
@@ -905,6 +1064,15 @@ export function ProjectorLessonResourcesPanel({
             </div>
           </div>
         </div>
+      )}
+
+      {lightboxIdx !== null && (
+        <LessonPictureLightbox
+          pictures={mediaBundle.pictures}
+          activeIndex={lightboxIdx}
+          onChangeIndex={setLightboxIdx}
+          onClose={() => setLightboxIdx(null)}
+        />
       )}
     </section>
   );

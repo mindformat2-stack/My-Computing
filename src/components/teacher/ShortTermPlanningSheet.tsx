@@ -3,6 +3,8 @@ import {
   Edit3,
   ExternalLink,
   FileText,
+  Film,
+  Image as ImageIcon,
   Layers,
   Printer,
   RotateCcw,
@@ -12,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
   AcademicCalendarWeek,
@@ -38,6 +41,7 @@ import {
 } from '../../utils/shortTermPlanGenerator';
 import { buildTwoMinuteTeacherBrief } from '../../utils/pedagogyUpgradesEngine';
 import { PrismExpandable } from '../shared/PrismExpandable';
+import { SafeLessonMediaStrip } from '../shared/SafeLessonMediaStrip';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { UniversalResourceUploader } from './UniversalResourceUploader';
@@ -97,12 +101,19 @@ export function ShortTermPlanningSheet({
 
   const [isEditing, setIsEditing] = useState(false);
   const [showUploader, setShowUploader] = useState(false);
+  const [showLessonVideo, setShowLessonVideo] = useState(false);
   const [draft, setDraft] = useState<ShortTermPlanData>(generated.data);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+
+  const mediaBundle = useMemo(
+    () => resolveLessonMediaBundle(unit, lesson, db),
+    [unit, lesson, db]
+  );
 
   useEffect(() => {
     setDraft(generated.data);
     setIsEditing(false);
+    setShowLessonVideo(false);
   }, [lesson.id, generated.data]);
 
   const handleFieldChange = (field: keyof ShortTermPlanData, value: string) => {
@@ -228,6 +239,65 @@ export function ShortTermPlanningSheet({
             </div>
           </div>
         </PrismExpandable>
+      </div>
+
+      {/* Visual Teaching Aids & Video Reference Strip (Printable thumbnails + screen-only actions) */}
+      <div className="hs-keep-together rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 space-y-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-12 items-center">
+          <div className="sm:col-span-3 overflow-hidden rounded-xl border border-slate-200 bg-canvas">
+            <img
+              src={mediaBundle.heroImage}
+              alt={mediaBundle.heroAlt}
+              className="aspect-video w-full object-cover"
+            />
+          </div>
+          {mediaBundle.blueprintSvg && (
+            <div className="sm:col-span-3 overflow-hidden rounded-xl border border-slate-200 bg-white p-1">
+              <img
+                src={mediaBundle.blueprintSvg}
+                alt={`${unit.title} concept blueprint diagram`}
+                className="aspect-video w-full object-contain"
+              />
+            </div>
+          )}
+          <div className={`${mediaBundle.blueprintSvg ? 'sm:col-span-6' : 'sm:col-span-9'} space-y-1.5 text-xs`}>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems-deep">
+              <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>Visual Teaching Aids ({mediaBundle.pictures.length} pictures · {mediaBundle.attachedVideos.length + 1} video{mediaBundle.attachedVideos.length > 0 ? 's' : ''})</span>
+            </div>
+            <p className="text-slate-700 leading-relaxed">{mediaBundle.captionEn}</p>
+            <div className="flex flex-wrap items-center gap-2 pt-1 no-print">
+              <button
+                type="button"
+                onClick={() => setShowLessonVideo((v) => !v)}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-strand-programming px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
+              >
+                <Film className="h-3.5 w-3.5" />
+                <span>{showLessonVideo ? 'Hide Lesson Video' : 'Watch 1-Min Video'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowUploader((v) => !v)}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-strand-systems/40 bg-strand-systems-tint/60 px-3 py-1.5 text-xs font-bold text-strand-systems-deep hover:bg-strand-systems-tint"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Attach Video / Picture</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {showLessonVideo && (
+          <div className="no-print">
+            <SafeLessonMediaStrip
+              unit={unit}
+              lesson={lesson}
+              mode="compact"
+              defaultTab="video"
+              onAddMediaClick={() => setShowUploader(true)}
+            />
+          </div>
+        )}
       </div>
 
       {/* Action Toolbar */}

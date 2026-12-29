@@ -28,6 +28,7 @@ import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { toSafeResourceHref } from '../../utils/urlSafety';
 import { ComputingToolSpotlight } from '../shared/ComputingToolStudio';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
+import { SafeLessonMediaStrip } from '../shared/SafeLessonMediaStrip';
 import { HouseStyleIcon } from '../shared/SchoolBrandMark';
 
 const LessonVisualConceptBoard = lazy(() =>
@@ -102,7 +103,7 @@ export function HomeLearningPackView({
     () => requestedCategory?.category ?? 'steps'
   );
   const [selectedTier, setSelectedTier] = useState<'support' | 'core' | 'stretch'>('core');
-  const [showBlueprint, setShowBlueprint] = useState(false);
+  const [showBlueprint, setShowBlueprint] = useState(true);
   const [openHelpDrawer, setOpenHelpDrawer] = useState<'example' | 'fixes' | 'links' | null>(null);
   const packRef = useRef<HTMLDivElement | null>(null);
   const pack = lesson.homePack;
@@ -111,7 +112,7 @@ export function HomeLearningPackView({
   useEffect(() => {
     setActiveCategory(requestedCategory?.category ?? 'steps');
     setSelectedTier('core');
-    setShowBlueprint(false);
+    setShowBlueprint(true);
     setOpenHelpDrawer(null);
     setCheckedSteps(loadCheckedStepsMap(studentCode, lesson.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -326,6 +327,19 @@ export function HomeLearningPackView({
               </div>
             )}
           </section>
+          )}
+
+          {/* Visual Picture, Blueprint & 1-Min Lesson Video Guide in Step 2 Checklist */}
+          {sequencedMode === 'learn-steps' && (
+            <div className="no-print">
+              <SafeLessonMediaStrip
+                unit={unit}
+                lesson={lesson}
+                mode="compact"
+                pupilOnly
+                reducedMotion={reducedMotion}
+              />
+            </div>
           )}
 
           {/* Step-by-Step Guide RIGHT AT THE TOP */}
@@ -866,6 +880,17 @@ export function HomeLearningPackView({
           {unit.yearGroup === 'Year 3' && unit.term === 'Term 1' && (
             <Year3OnlineSafetyCharter studentCode={studentCode} />
           )}
+
+          <div className="no-print">
+            <SafeLessonMediaStrip
+              unit={unit}
+              lesson={lesson}
+              mode="full"
+              pupilOnly
+              defaultTab="video"
+              reducedMotion={reducedMotion}
+            />
+          </div>
 
           {(() => {
             const safeExternal = (pack.externalResources ?? []).filter((res) =>

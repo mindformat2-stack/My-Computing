@@ -2382,6 +2382,24 @@ select:not(.no-glass):focus {
   color: #ffffff;
 }
 
+[data-color-mode='dark'] .studio-btn-accent {
+  background: rgba(37, 84, 212, 0.24) !important;
+  border-color: rgba(147, 197, 253, 0.5) !important;
+  color: #dbeafe !important;
+}
+
+[data-color-mode='dark'] .studio-btn-accent:hover:not(:disabled) {
+  background: rgba(37, 84, 212, 0.38) !important;
+  border-color: rgba(191, 219, 254, 0.75) !important;
+  color: #ffffff !important;
+}
+
+[data-color-mode='dark'] .studio-btn-danger {
+  background: rgba(224, 78, 50, 0.2) !important;
+  border-color: rgba(252, 165, 165, 0.45) !important;
+  color: #fee2e2 !important;
+}
+
 [data-color-mode='dark'] .studio-input,
 [data-color-mode='dark'] input:not([type='checkbox']):not([type='radio']):not([type='range']),
 [data-color-mode='dark'] textarea,

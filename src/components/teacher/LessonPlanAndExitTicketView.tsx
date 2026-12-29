@@ -1,5 +1,6 @@
-import { ClipboardList, Eye, EyeOff, Printer, Scissors, ShieldCheck } from 'lucide-react';
+import { ClipboardList, Eye, EyeOff, Film, Printer, Scissors, ShieldCheck } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { useAfLDatabase } from '../../services/dataService';
 import type { Lesson, Unit } from '../../types/afl';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../../utils/awardsAndLabHelpers';
 import { printDomElement } from '../../utils/printHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import { SafeLessonMediaStrip } from '../shared/SafeLessonMediaStrip';
 
 interface LessonPlanAndExitTicketViewProps {
   lesson: Lesson;
@@ -25,7 +27,13 @@ export function LessonPlanAndExitTicketView({
   );
   const [subView, setSubView] = useState<'plan' | 'exit-ticket'>('plan');
   const [showAnswerKey, setShowAnswerKey] = useState(false);
+  const [showLessonVideo, setShowLessonVideo] = useState(false);
   const printAreaRef = useRef<HTMLDivElement | null>(null);
+
+  const mediaBundle = useMemo(
+    () => resolveLessonMediaBundle(unit, lesson, db),
+    [unit, lesson, db]
+  );
 
   const plan = useMemo(
     () => generateFormalLessonPlan(lesson, unit, teacherProfile.displayName),
@@ -89,6 +97,44 @@ export function LessonPlanAndExitTicketView({
               <p className="text-strand-systems-deep font-semibold">{plan.header.labSetup}</p>
             </div>
           </header>
+
+          {/* Visual Teaching Reference Strip (Printable + Screen Video Preview) */}
+          <div className="hs-keep-together grid grid-cols-1 gap-3 sm:grid-cols-12 items-center rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <div className="sm:col-span-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
+              <img
+                src={mediaBundle.heroImage}
+                alt={mediaBundle.heroAlt}
+                className="aspect-video w-full object-cover"
+              />
+            </div>
+            {mediaBundle.blueprintSvg && (
+              <div className="sm:col-span-4 overflow-hidden rounded-lg border border-slate-200 bg-white p-1">
+                <img
+                  src={mediaBundle.blueprintSvg}
+                  alt={`${unit.title} concept diagram`}
+                  className="aspect-video w-full object-contain"
+                />
+              </div>
+            )}
+            <div className={`${mediaBundle.blueprintSvg ? 'sm:col-span-4' : 'sm:col-span-8'} space-y-2 text-xs`}>
+              <p className="font-bold text-slate-900">Visual Teaching Aid</p>
+              <p className="text-slate-600 leading-relaxed">{mediaBundle.captionEn}</p>
+              <button
+                type="button"
+                onClick={() => setShowLessonVideo((v) => !v)}
+                className="no-print inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-strand-programming px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-programming-deep"
+              >
+                <Film className="h-3.5 w-3.5" />
+                <span>{showLessonVideo ? 'Hide Lesson Video' : 'Watch 1-Min Lesson Video'}</span>
+              </button>
+            </div>
+          </div>
+
+          {showLessonVideo && (
+            <div className="no-print">
+              <SafeLessonMediaStrip unit={unit} lesson={lesson} mode="compact" defaultTab="video" />
+            </div>
+          )}
 
           {/* Learning Objective & Success Criteria */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
