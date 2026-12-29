@@ -1619,6 +1619,18 @@ service cloud.firestore {
         allow create: if isSchoolOwner(schoolId) && isValidId(eventId);
         allow update, delete: if false;
       }
+
+      // 23. Per-Teacher Timetables & Duty Allocations (eliminates multi-teacher overwrite races)
+      match /teacherTimetables/{teacherId} {
+        allow get, list: if isSchoolOwner(schoolId);
+        allow create, update: if isSchoolOwner(schoolId)
+          && isValidId(teacherId)
+          && incoming().ownerUid == schoolId
+          && incoming().teacherId == teacherId
+          && (isSchoolAdmin(schoolId)
+            || get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule.schoolBellSchedule.get('lockDutyAllocationByAdmin', false) != true);
+        allow delete: if isSchoolAdmin(schoolId);
+      }
     }
   }
 }

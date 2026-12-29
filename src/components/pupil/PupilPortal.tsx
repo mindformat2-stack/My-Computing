@@ -1448,7 +1448,7 @@ export function PupilPortal({
     : [
         {
           id: 'learn' as const,
-          label: 'My Lesson',
+          label: isModern ? "Today's Lesson" : 'My Lesson',
           icon: BookOpen,
           active: isLearnHub,
           activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
@@ -1460,7 +1460,7 @@ export function PupilPortal({
         },
         {
           id: 'play' as const,
-          label: 'Play & Create',
+          label: isModern ? 'Practice & Arcade' : 'Play & Create',
           icon: Gamepad2,
           active: isPlayHub,
           activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
@@ -1472,7 +1472,8 @@ export function PupilPortal({
         },
         {
           id: 'rewards' as const,
-          label: 'My Rewards',
+          label: isModern ? 'My Passport' : 'My Rewards',
+          title: isModern ? 'My Passport & Portfolio' : 'My Rewards',
           icon: Trophy,
           active: isRewardsHub,
           activeClass: 'border-strand-data bg-strand-data text-white shadow-sm',

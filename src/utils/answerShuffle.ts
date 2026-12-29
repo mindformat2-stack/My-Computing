@@ -118,3 +118,55 @@ export function shuffleQuestionOptionsDeterministic(
   };
 }
 
+export interface McqLengthAuditResult {
+  total: number;
+  strictlyLongestCorrect: number;
+  strictlyLongestPct: number;
+  avgCorrectChars: number;
+  avgDistractorChars: number;
+}
+
+/**
+ * Measures whether the correct answer option is disproportionately longer than
+ * distractors across a bank of multiple-choice questions.
+ */
+export function auditMcqOptionLengthBalance(
+  items: ReadonlyArray<{ options: readonly string[]; correctIndex: number }>
+): McqLengthAuditResult {
+  let total = 0;
+  let strictlyLongestCorrect = 0;
+  let sumCorrect = 0;
+  let sumDistractor = 0;
+  let distractorCount = 0;
+
+  for (const item of items) {
+    if (!item.options || item.options.length < 2) continue;
+    if (item.correctIndex < 0 || item.correctIndex >= item.options.length) continue;
+    total += 1;
+    const lengths = item.options.map((o) => o.trim().length);
+    const correctLen = lengths[item.correctIndex];
+    const maxLen = Math.max(...lengths);
+    const maxCount = lengths.filter((l) => l === maxLen).length;
+    if (correctLen === maxLen && maxCount === 1) {
+      strictlyLongestCorrect += 1;
+    }
+    sumCorrect += correctLen;
+    lengths.forEach((len, idx) => {
+      if (idx !== item.correctIndex) {
+        sumDistractor += len;
+        distractorCount += 1;
+      }
+    });
+  }
+
+  return {
+    total,
+    strictlyLongestCorrect,
+    strictlyLongestPct: total > 0 ? Math.round((strictlyLongestCorrect / total) * 1000) / 10 : 0,
+    avgCorrectChars: total > 0 ? Math.round((sumCorrect / total) * 10) / 10 : 0,
+    avgDistractorChars:
+      distractorCount > 0 ? Math.round((sumDistractor / distractorCount) * 10) / 10 : 0,
+  };
+}
+
+

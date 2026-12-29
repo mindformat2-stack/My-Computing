@@ -346,24 +346,12 @@ export function ClassroomLabMagicTab({
             </button>
             <button
               type="button"
-              onClick={() => setSubTab('it-helpdesk')}
-              className={subTab === 'it-helpdesk' ? 'studio-tab-active' : 'studio-tab-inactive'}
-            >
-              <Wrench className="h-4 w-4" />
-              <span>
-                5. IT Helpdesk &amp; Assets (
-                {(db.settings.schedule.itHelpdeskTickets ?? []).filter((t) => t.status !== 'resolved').length}
-                )
-              </span>
-            </button>
-            <button
-              type="button"
               onClick={() => setSubTab('digital-leaders')}
               className={subTab === 'digital-leaders' ? 'studio-tab-active' : 'studio-tab-inactive'}
             >
               <Award className="h-4 w-4" />
               <span>
-                6. Digital Leaders (
+                5. Digital Leaders (
                 {(db.settings.schedule.digitalLeaders ?? []).filter((d) => d.kind === 'leader' && d.active !== false).length}
                 )
               </span>

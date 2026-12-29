@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it } from 'node:test';
 import { createSeedDatabase } from '../../data/seedData';
+import { PRIMM_TRACE_BY_UNIT } from '../../data/unitParsonsAndTraceBank';
 import type { StaffAccount, Student, TeacherTimetable } from '../../types/afl';
+import { auditMcqOptionLengthBalance } from '../answerShuffle';
 import { buildUtf8Csv, escapeSafeCsvCell, splitArabicAwareName } from '../csvExportHelper';
 import {
   buildOfficialGradingKeyHtml,
@@ -342,4 +344,82 @@ describe('Master Five-Team Enhancement Suite (Waves 1-4)', () => {
     assert.ok(rules.includes('allow update, delete: if false;'));
   });
 });
+
+describe('Wave 5 — Concurrency, Balanced MCQs & Focused UX', () => {
+  it('defines /schools/{schoolId}/teacherTimetables/{teacherId} in firestore.rules and firebase-blueprint.json', () => {
+    const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
+    const bp = readFileSync(resolve(process.cwd(), 'firebase-blueprint.json'), 'utf8');
+    assert.ok(rules.includes('match /teacherTimetables/{teacherId}'));
+    assert.ok(rules.includes("lockDutyAllocationByAdmin"));
+    assert.ok(bp.includes('"TeacherTimetableDoc"'));
+    assert.ok(bp.includes('"/schools/{schoolId}/teacherTimetables/{teacherId}"'));
+  });
+
+  it('uses per-teacher subcollection writes and FieldPath dot-path partial updates in dataService.ts', () => {
+    const ds = readFileSync(resolve(process.cwd(), 'src/services/dataService.ts'), 'utf8');
+    assert.ok(ds.includes('syncSingleTeacherTimetable'));
+    assert.ok(ds.includes("schools/${uid}/teacherTimetables"));
+    assert.ok(ds.includes('patchScheduleMapEntry'));
+    assert.ok(ds.includes("new FieldPath('schedule', field, key)"));
+    assert.ok(ds.includes('deleteField()'));
+  });
+
+  it('keeps MCQ option-length bias strictly bounded (<= 35%) across all 325 lesson MCQs and 24 PRIMM traces', () => {
+    const db = createSeedDatabase();
+    const lessonMcqs: Array<{ options: string[]; correctIndex: number }> = [];
+    for (const l of db.lessons) {
+      if (l.gameType === 'quiz') {
+        for (const q of l.gameData as Array<{ options: string[]; correctIndex: number }>) {
+          lessonMcqs.push({ options: q.options, correctIndex: q.correctIndex });
+        }
+      }
+      if (l.exceedingChallenge) {
+        lessonMcqs.push({
+          options: l.exceedingChallenge.options,
+          correctIndex: l.exceedingChallenge.correctIndex,
+        });
+      }
+    }
+    const lessonAudit = auditMcqOptionLengthBalance(lessonMcqs);
+    assert.ok(lessonAudit.total >= 320, `Expected >= 320 lesson MCQs, got ${lessonAudit.total}`);
+    assert.ok(
+      lessonAudit.strictlyLongestPct <= 35,
+      `Expected lesson MCQ strictlyLongestPct <= 35%, got ${lessonAudit.strictlyLongestPct}%`
+    );
+
+    const traceAudit = auditMcqOptionLengthBalance(Object.values(PRIMM_TRACE_BY_UNIT));
+    assert.equal(traceAudit.total, 24);
+    assert.ok(
+      traceAudit.strictlyLongestPct <= 35,
+      `Expected PRIMM trace strictlyLongestPct <= 35%, got ${traceAudit.strictlyLongestPct}%`
+    );
+  });
+
+  it('retires daily IT Helpdesk and House Style buttons from daily teacher chrome', () => {
+    const labSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/teacher/ClassroomLabMagicTab.tsx'),
+      'utf8'
+    );
+    const tccSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/teacher/TeacherCommandCentre.tsx'),
+      'utf8'
+    );
+    assert.ok(!labSrc.includes("setSubTab('it-helpdesk')"));
+    assert.ok(labSrc.includes('5. Digital Leaders'));
+    assert.ok(!tccSrc.includes('<span>House Style</span>'));
+    assert.ok(!tccSrc.includes('<span className="truncate">House Style</span>'));
+  });
+
+  it('aligns Modern PupilPortal navigation to the 3-Space L&D architecture', () => {
+    const portalSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/pupil/PupilPortal.tsx'),
+      'utf8'
+    );
+    assert.ok(portalSrc.includes("Today's Lesson"));
+    assert.ok(portalSrc.includes('Practice & Arcade'));
+    assert.ok(portalSrc.includes('My Passport'));
+    assert.ok(portalSrc.includes('My Passport & Portfolio'));
+  });
+});
+
 

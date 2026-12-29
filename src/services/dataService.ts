@@ -2,7 +2,9 @@ import { onAuthStateChanged, type User } from 'firebase/auth';
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
+  FieldPath,
   getDoc,
   limit,
   onSnapshot,
@@ -835,6 +837,44 @@ class AfLDataService {
       }
     );
     this.cloudUnsubs.push(unsubGamif);
+
+    // Per-teacher timetables & duty allocations subcollection (eliminates multi-teacher overwrite races)
+    const unsubTimetables = onSnapshot(
+      query(collection(firestoreDb, `schools/${uid}/teacherTimetables`), where('ownerUid', '==', uid), limit(60)),
+      (snap) => {
+        if (snap.empty) return;
+        const current = this.load();
+        const merged: Record<string, TeacherTimetable> = {
+          ...(current.settings.schedule.teacherTimetables ?? {}),
+        };
+        let changed = false;
+        snap.docs.forEach((d) => {
+          const raw = d.data() as TeacherTimetable & { ownerUid?: string };
+          const id = raw.teacherId || d.id;
+          if (!id) return;
+          const { ownerUid: _owner, ...clean } = raw;
+          merged[id] = { ...clean, teacherId: id };
+          changed = true;
+        });
+        if (changed) {
+          this.saveLocalOnly({
+            ...current,
+            settings: {
+              ...current.settings,
+              schedule: { ...current.settings.schedule, teacherTimetables: merged },
+            },
+          });
+        }
+      },
+      (err) => {
+        try {
+          handleFirestoreError(err, OperationType.GET, `schools/${uid}/teacherTimetables`);
+        } catch {
+          // Graceful local fallback
+        }
+      }
+    );
+    this.cloudUnsubs.push(unsubTimetables);
 
     // Keyed operational extended docs (timetables, daily arcade claims, activity, homework, exams, showcase, longitudinal, recycle bin, SEND, typing, IT helpdesk/assets, rollover, governors & peer critiques)
     const extPath = `schools/${uid}/schoolExtendedDocs`;
@@ -2737,61 +2777,101 @@ class AfLDataService {
     });
   }
 
+  private patchScheduleMapEntry(
+    field: 'termMarkOverrides' | 'termAchievementOverrides' | 'termEffortOverrides',
+    key: string,
+    value: number | string | null
+  ): void {
+    const db = this.load();
+    const nextMap = { ...((db.settings.schedule[field] ?? {}) as Record<string, number | string>) };
+    if (value === null) {
+      delete nextMap[key];
+    } else {
+      nextMap[key] = value;
+    }
+    const nextSchedule: ScheduleSettings = {
+      ...db.settings.schedule,
+      [field]: nextMap,
+    };
+    this.saveLocalOnly({
+      ...db,
+      settings: { ...db.settings, schedule: nextSchedule },
+    });
+
+    const uid = this.schoolUid();
+    if (this.isCloudActive() && uid) {
+      void updateDoc(
+        doc(firestoreDb, 'schools', uid),
+        new FieldPath('schedule', field, key),
+        value === null ? deleteField() : value,
+        'updatedAt',
+        serverTimestamp()
+      ).catch(() => {
+        // Fallback when root doc or nested map has not yet been initialized
+        this.persistSchedule(nextSchedule);
+      });
+    }
+  }
+
   public savePupilTermMark(
     studentCode: string,
     term: TermId,
-    mark: number | null
+    mark: number | null,
+    actorName = 'Teacher'
   ): void {
     const db = this.load();
     const key = `${studentCode}::${term}`;
-    const nextOverrides = { ...(db.settings.schedule.termMarkOverrides ?? {}) };
-    if (mark === null || Number.isNaN(mark)) {
-      delete nextOverrides[key];
-    } else {
-      const clamped = Math.max(0, Math.min(25, Math.round(mark * 2) / 2));
-      nextOverrides[key] = clamped;
-    }
-    this.persistSchedule({
-      ...db.settings.schedule,
-      termMarkOverrides: nextOverrides,
+    const prev = db.settings.schedule.termMarkOverrides?.[key] ?? null;
+    const clamped =
+      mark === null || Number.isNaN(mark)
+        ? null
+        : Math.max(0, Math.min(25, Math.round(mark * 2) / 2));
+    this.patchScheduleMapEntry('termMarkOverrides', key, clamped);
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: 'Updated term mark (/25)',
+      detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${clamped ?? 'auto'}`,
     });
   }
 
   public savePupilTermAchievement(
     studentCode: string,
     term: TermId,
-    grade: SchoolAchievementCode | null
+    grade: SchoolAchievementCode | null,
+    actorName = 'Teacher'
   ): void {
     const db = this.load();
     const key = `${studentCode}::${term}`;
-    const nextOverrides = { ...(db.settings.schedule.termAchievementOverrides ?? {}) };
-    if (!grade || grade === 'Unassessed') {
-      delete nextOverrides[key];
-    } else {
-      nextOverrides[key] = grade;
-    }
-    this.persistSchedule({
-      ...db.settings.schedule,
-      termAchievementOverrides: nextOverrides,
+    const prev = db.settings.schedule.termAchievementOverrides?.[key] ?? null;
+    const next = !grade || grade === 'Unassessed' ? null : grade;
+    this.patchScheduleMapEntry('termAchievementOverrides', key, next);
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: 'Updated achievement grade (M–D)',
+      detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${next ?? 'auto'}`,
     });
   }
 
   public savePupilTermEffort(
     studentCode: string,
     term: TermId,
-    effort: SchoolEffortCode | null
+    effort: SchoolEffortCode | null,
+    actorName = 'Teacher'
   ): void {
     const db = this.load();
     const key = `${studentCode}::${term}`;
-    const nextOverrides = { ...(db.settings.schedule.termEffortOverrides ?? {}) };
-    if (effort === null) {
-      delete nextOverrides[key];
-    } else {
-      nextOverrides[key] = effort;
-    }
-    this.persistSchedule({
-      ...db.settings.schedule,
-      termEffortOverrides: nextOverrides,
+    const prev = db.settings.schedule.termEffortOverrides?.[key] ?? null;
+    this.patchScheduleMapEntry('termEffortOverrides', key, effort);
+    this.logPlatformActivity({
+      actorRole: 'teacher',
+      actorName,
+      category: 'teacher',
+      action: 'Updated effort grade (1–5)',
+      detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${effort ?? 'auto'}`,
     });
   }
 
@@ -8832,30 +8912,66 @@ class AfLDataService {
     };
   }
 
+  private syncSingleTeacherTimetable(timetable: TeacherTimetable): void {
+    const uid = this.schoolUid();
+    if (!this.isCloudActive() || !uid || !timetable.teacherId) return;
+    void setDoc(
+      doc(firestoreDb, 'schools', uid, 'teacherTimetables', timetable.teacherId),
+      {
+        ...timetable,
+        ownerUid: uid,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    ).catch((err) => {
+      try {
+        handleFirestoreError(
+          err,
+          OperationType.WRITE,
+          `schools/${uid}/teacherTimetables/${timetable.teacherId}`
+        );
+      } catch {
+        // Keep classroom workflow resilient offline
+      }
+    });
+  }
+
   public saveTeacherTimetable(timetable: TeacherTimetable): void {
     const db = this.load();
-    const all = { ...(db.settings.schedule.teacherTimetables ?? {}) };
-    all[timetable.teacherId] = {
+    const saved: TeacherTimetable = {
       ...timetable,
       updatedAt: new Date().toISOString(),
     };
-    this.persistSchedule({
-      ...db.settings.schedule,
-      teacherTimetables: all,
+    const all = { ...(db.settings.schedule.teacherTimetables ?? {}) };
+    all[timetable.teacherId] = saved;
+    this.saveLocalOnly({
+      ...db,
+      settings: {
+        ...db.settings,
+        schedule: { ...db.settings.schedule, teacherTimetables: all },
+      },
     });
-    this.syncExtendedScheduleDoc('teacherTimetables', all);
+    this.syncSingleTeacherTimetable(saved);
   }
 
   public setShowLiveTimer(teacherId: string, show: boolean): void {
     const db = this.load();
     const all = { ...(db.settings.schedule.teacherTimetables ?? {}) };
     const existing = all[teacherId] ?? { teacherId, slots: [], showLiveTimer: true };
-    all[teacherId] = { ...existing, showLiveTimer: show, updatedAt: new Date().toISOString() };
-    this.persistSchedule({
-      ...db.settings.schedule,
-      teacherTimetables: all,
+    const saved: TeacherTimetable = {
+      ...existing,
+      showLiveTimer: show,
+      updatedAt: new Date().toISOString(),
+    };
+    all[teacherId] = saved;
+    this.saveLocalOnly({
+      ...db,
+      settings: {
+        ...db.settings,
+        schedule: { ...db.settings.schedule, teacherTimetables: all },
+      },
     });
-    this.syncExtendedScheduleDoc('teacherTimetables', all);
+    this.syncSingleTeacherTimetable(saved);
   }
 
   public saveAcademicCalendarOverride(override: AcademicCalendarOverride): void {

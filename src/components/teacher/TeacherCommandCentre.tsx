@@ -1281,7 +1281,7 @@ export function TeacherCommandCentre({
                   )
                 )}
                 {activeWorkspace.id === 'ws-leadership-admin' && isAdmin && (
-                  <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
+                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
                     <button
                       type="button"
                       onClick={openSettingsModal}
@@ -1289,17 +1289,6 @@ export function TeacherCommandCentre({
                     >
                       <Settings className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                       <span className="truncate">Staff &amp; PINs</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        closeAllModals();
-                        setShowBrandStudio(true);
-                      }}
-                      className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-bold text-slate-700 hover:border-strand-programming truncate"
-                    >
-                      <Palette className="h-3.5 w-3.5 shrink-0 text-strand-programming" />
-                      <span className="truncate">House Style</span>
                     </button>
                     <button
                       type="button"

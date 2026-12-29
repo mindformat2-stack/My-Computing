@@ -416,6 +416,22 @@
       },
       "required": ["ownerUid", "id", "actorName", "action", "createdAt"]
     },
+    "TeacherTimetableDoc": {
+      "title": "TeacherTimetableDoc",
+      "description": "Per-teacher timetable, weather break duties, after-school gate duty, and weekly club allocation offloaded to its own subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "teacherId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "slots": { "type": "array" },
+        "showLiveTimer": { "type": "boolean" },
+        "breakDuties": { "type": "object" },
+        "afterSchoolDuties": { "type": "object" },
+        "afterSchoolClub": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "teacherId"]
+    },
     "ServerPrivateDoc": {
       "title": "ServerPrivateDoc",
       "description": "Server-only private operational state (PIN hashes, active staff snapshots, anti-sharing policy, and pupil device locks) inaccessible to client SDKs.",
@@ -517,6 +533,10 @@
     "/schools/{schoolId}/governanceAuditLogs/{eventId}": {
       "schema": { "$ref": "#/entities/GovernanceAuditLog" },
       "description": "Append-only governance audit log capturing grade overrides, duty lock changes, and PDPPL erasures."
+    },
+    "/schools/{schoolId}/teacherTimetables/{teacherId}": {
+      "schema": { "$ref": "#/entities/TeacherTimetableDoc" },
+      "description": "Per-teacher timetable and duty allocations preventing multi-teacher last-write-wins overwrite races."
     },
     "/serverPrivate/{docId}": {
       "schema": { "$ref": "#/entities/ServerPrivateDoc" },
