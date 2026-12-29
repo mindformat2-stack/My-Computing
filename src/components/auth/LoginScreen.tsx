@@ -27,6 +27,7 @@ import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
 import { AudioControlPill } from '../shared/AudioControlPill';
 import { ColorModeToggle } from '../shared/ColorModeToggle';
 import { ModalDialog } from '../shared/ModalDialog';
+import { PrivacyNoticeModal } from '../shared/PrivacyNoticeModal';
 import { PrismSegmentedTabs } from '../shared/PrismSegmentedTabs';
 import { PWAInstallButton } from '../shared/PWAInstallButton';
 import { HOUSE_COLOR_ORDER, HOUSE_COLORS } from '../../utils/houseStyleColors';
@@ -138,7 +139,7 @@ export function LoginScreen({
       setVerifyingFamily(true);
       setFamilyError(null);
       try {
-        const res = await apiClient.verifyFamilyCode(cleaned).catch(() => null);
+        const res = await apiClient.verifyFamilyCode(cleaned, cleanedName).catch(() => null);
         if (res?.ok && res.data?.student) {
           const remoteCheck = verifyParentPortalAccess(cleaned, cleanedName, [res.data.student]);
           if (remoteCheck.ok) {
@@ -1094,6 +1095,7 @@ export function LoginScreen({
             <span>© 2026–2027 Mohammed Omar. All Rights Reserved.</span>
           </div>
         </footer>
+        <PrivacyNoticeModal open={showPrivacyNotice} onClose={() => setShowPrivacyNotice(false)} />
       </div>
     );
   }
@@ -1814,47 +1816,7 @@ export function LoginScreen({
       </ModalDialog>
 
       {/* Bilingual Qatar PDPPL (Law No. 13 of 2016) Child Data Privacy Notice */}
-      <ModalDialog
-        open={showPrivacyNotice}
-        onClose={() => setShowPrivacyNotice(false)}
-        title="Data Protection & Child Privacy Notice"
-        subtitle="Qatar Personal Data Privacy Protection Law (Law No. 13 of 2016 · PDPPL)"
-        maxWidthClass="max-w-lg"
-      >
-        <div className="space-y-4 text-xs text-ink-secondary leading-relaxed">
-          <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas p-3.5 space-y-1.5">
-            <h3 className="font-bold text-ink-primary">English</h3>
-            <p>
-              MyComputing collects only essential KS2 educational progress records (lesson check-ins, practical Computing tasks, official school Achievement <bdi dir="ltr">M/WD/P/C/D</bdi> &amp; Effort <bdi dir="ltr">1–5</bdi> grades, and awards) strictly for teaching and parent reporting at Newton International School West Bay.
-            </p>
-            <p>
-              Family access requires your private <bdi dir="ltr">FAM-</bdi> code plus your child’s name. Private staff notes are never shared with parents or other pupils. Parents may request access, correction, or erasure of pupil records at any time through the Computing Department.
-            </p>
-          </div>
-          <div
-            dir="rtl"
-            lang="ar"
-            className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas p-3.5 space-y-1.5"
-          >
-            <h3 className="font-bold text-ink-primary">العربية — إشعار حماية بيانات الطلبة (قانون رقم 13 لسنة 2016)</h3>
-            <p>
-              تجمع منصة MyComputing بيانات التقدم الدراسي الأساسية فقط (التقييمات الصفية، المهام العملية، وتقديرات المدرسة الرسمية <bdi dir="ltr">M/WD/P/C/D</bdi> ومقياس الجهد <bdi dir="ltr">1–5</bdi>) لأغراض التعليم وإعداد التقارير لأولياء الأمور في مدرسة نيوتن الدولية — الخليج الغربي.
-            </p>
-            <p>
-              يتطلب دخول ولي الأمر رمز العائلة الخاص (<bdi dir="ltr">FAM-</bdi>) بالإضافة إلى اسم الطالب للتحقق. ولا تُعرض الملاحظات الداخلية للمعلمين أو البيانات الحساسة لأولياء الأمور أو للطلبة الآخرين. يحق لولي الأمر طلب الاطلاع على بيانات طفله أو تصحيحها أو حذفها في أي وقت عبر قسم الحوسبة.
-            </p>
-          </div>
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => setShowPrivacyNotice(false)}
-              className="studio-btn-primary studio-btn-sm"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      </ModalDialog>
+      <PrivacyNoticeModal open={showPrivacyNotice} onClose={() => setShowPrivacyNotice(false)} />
     </div>
   );
 }

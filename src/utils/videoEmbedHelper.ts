@@ -197,6 +197,9 @@ export function isSafeImageUrl(rawUrl: string | undefined | null): boolean {
   if (trimmed.startsWith('/')) {
     return !trimmed.startsWith('//');
   }
+  if (lower.startsWith('data:image/svg+xml')) {
+    return false;
+  }
   if (lower.startsWith('data:image/') || lower.startsWith('blob:')) {
     return true;
   }

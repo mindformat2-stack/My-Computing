@@ -223,7 +223,12 @@ export function parseStudentTransferCsv(
     for (let i = 0; i < line.length; i += 1) {
       const ch = line[i];
       if (ch === '"') {
-        inQuotes = !inQuotes;
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
       } else if ((ch === ',' || ch === '\t') && !inQuotes) {
         out.push(current.trim());
         current = '';
@@ -247,21 +252,22 @@ export function parseStudentTransferCsv(
     firstCells.includes('ncyear') ||
     firstCells.includes('code') ||
     firstCells.includes('upn') ||
-    firstCells.includes('admissionnumber');
+    firstCells.includes('admissionnumber') ||
+    firstCells.includes('adno');
 
   const startIdx = hasHeader ? 1 : 0;
   const colIdx = {
     code: hasHeader
       ? firstCells.findIndex(
-          (c) =>
-            c === 'code' ||
-            c === 'passcode' ||
-            c === 'studentcode' ||
-            c === 'upn' ||
-            c === 'admissionnumber' ||
-            c === 'admissionno'
+          (c) => c === 'code' || c === 'passcode' || c === 'studentcode' || c === 'pupilcode'
         )
       : 0,
+    adNo: hasHeader
+      ? firstCells.findIndex(
+          (c) => c === 'adno' || c === 'admissionnumber' || c === 'admissionno'
+        )
+      : -1,
+    upn: hasHeader ? firstCells.findIndex((c) => c === 'upn') : -1,
     firstName: hasHeader
       ? firstCells.findIndex(
           (c) =>

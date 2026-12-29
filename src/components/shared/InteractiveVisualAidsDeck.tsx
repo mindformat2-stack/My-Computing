@@ -335,8 +335,18 @@ export function InteractiveVisualAidsDeck({
               return (
                 <g
                   key={spot.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Hotspot ${spot.badge}: ${spot.label}`}
+                  aria-pressed={active}
                   onClick={() => setActiveHotspotId(spot.id)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveHotspotId(spot.id);
+                    }
+                  }}
+                  className="cursor-pointer focus:outline-none focus-visible:ring-2"
                 >
                   {active && (
                     <circle cx={spot.x} cy={spot.y} r="23" fill={spot.color} opacity="0.2" />

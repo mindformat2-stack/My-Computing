@@ -1,4 +1,5 @@
 import type { WordWallItem, YearGroup } from '../types/afl';
+import { magicSoundFx } from '../utils/magicSoundFx';
 
 export interface AiSlideCheckQuestion {
   prompt: string;
@@ -64,6 +65,7 @@ export type StudyCoachMode = 'explain' | 'analogy' | 'practice' | 'mnemonic' | '
 
 // Session caches to avoid redundant API calls while pupils revisit slides or audio
 const slideCache = new Map<string, AiLessonSlidesDeck>();
+const TTS_CACHE_MAX_ENTRIES = 10;
 const ttsAudioCache = new Map<string, string>();
 
 let activeAudioEl: HTMLAudioElement | null = null;
@@ -75,6 +77,8 @@ export function stopAiStudioAudio(): void {
     activeAudioEl = null;
   }
 }
+
+magicSoundFx.registerNarrationStopper(stopAiStudioAudio);
 
 async function postJson<T>(url: string, body: Record<string, unknown>): Promise<T> {
   const res = await fetch(url, {
@@ -165,21 +169,39 @@ export async function playAiStudioVoice(params: {
   onEnd?: () => void;
 }): Promise<void> {
   stopAiStudioAudio();
+  if (magicSoundFx.isMuted()) {
+    params.onEnd?.();
+    return;
+  }
   const cacheKey = `${params.voice ?? 'Kore'}::${params.text.trim()}`;
   let dataUrl = ttsAudioCache.get(cacheKey);
 
-  if (!dataUrl) {
+  if (dataUrl) {
+    // Refresh MRU position
+    ttsAudioCache.delete(cacheKey);
+    ttsAudioCache.set(cacheKey, dataUrl);
+  } else {
     const result = await postJson<{ audioBase64: string; mimeType: string }>('/api/ai/tts', {
       text: params.text,
       voice: params.voice ?? 'Kore',
       style: params.style,
     });
+    if (magicSoundFx.isMuted()) {
+      params.onEnd?.();
+      return;
+    }
     dataUrl = `data:${result.mimeType || 'audio/wav'};base64,${result.audioBase64}`;
+    while (ttsAudioCache.size >= TTS_CACHE_MAX_ENTRIES) {
+      const oldestKey = ttsAudioCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      ttsAudioCache.delete(oldestKey);
+    }
     ttsAudioCache.set(cacheKey, dataUrl);
   }
 
   return new Promise<void>((resolve, reject) => {
     const audio = new Audio(dataUrl);
+    audio.volume = magicSoundFx.getVolume();
     activeAudioEl = audio;
     audio.onplay = () => params.onStart?.();
     audio.onended = () => {

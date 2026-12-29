@@ -83,6 +83,12 @@ export function VoiceNoteRecorder({
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const startedAtRef = useRef<number>(0);
+  const mountedRef = useRef(true);
+  const draftPreviewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    draftPreviewUrlRef.current = draftPreviewUrl;
+  }, [draftPreviewUrl]);
 
   const notes = useMemo(
     () =>
@@ -142,10 +148,27 @@ export function VoiceNoteRecorder({
   };
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
-      if (timerRef.current) window.clearInterval(timerRef.current);
+      mountedRef.current = false;
+      if (timerRef.current) {
+        window.clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        try {
+          recorderRef.current.stop();
+        } catch {
+          // Ignore recorder teardown errors
+        }
+      }
       cleanupAudioMeter();
       streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      if (draftPreviewUrlRef.current) {
+        URL.revokeObjectURL(draftPreviewUrlRef.current);
+        draftPreviewUrlRef.current = null;
+      }
     };
   }, []);
 
@@ -187,6 +210,10 @@ export function VoiceNoteRecorder({
           autoGainControl: true,
         },
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       setMicPermissionState('granted');
       streamRef.current = stream;
 
@@ -341,7 +368,7 @@ export function VoiceNoteRecorder({
           (authorRole === 'teacher' ? 'Teacher Spoken Feedback' : 'My Audio Reflection'),
         mimeType: draftMime,
         durationSec: draftDuration || 5,
-        audioDataUrl: draftAudioUrl || '',
+        audioDataUrl: driveUrl ? '' : (draftAudioUrl || ''),
         ...(driveUrl ? { driveUrl } : {}),
         ...(driveFileId ? { driveFileId } : {}),
         ...(driveFolderName ? { driveFolderName } : {}),

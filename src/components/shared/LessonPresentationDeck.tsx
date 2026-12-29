@@ -127,7 +127,7 @@ function buildBuiltInDeck(lesson: Lesson, unit: Unit, weekLabel?: string): AiLes
     for (let i = 0; i < lesson.id.length; i += 1) {
       hash = (hash * 31 + lesson.id.charCodeAt(i)) >>> 0;
     }
-    const shift = (hash % (n - 1)) + 1;
+    const shift = hash % n;
     const rotated = rawCheckQ.options.map((_, i) => rawCheckQ.options[(i + shift) % n]);
     const newCorrect = (rawCheckQ.correctIndex - shift + n) % n;
     return {
@@ -350,13 +350,14 @@ export function LessonPresentationDeck({
   useEffect(() => {
     if (!isFullscreen) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (lightboxIdx !== null) return;
       if (e.key === 'Escape') setIsFullscreen(false);
       if (e.key === 'ArrowRight') navigateToSlide((i) => Math.min(slides.length - 1, i + 1));
       if (e.key === 'ArrowLeft') navigateToSlide((i) => Math.max(0, i - 1));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isFullscreen, slides.length]);
+  }, [isFullscreen, lightboxIdx, slides.length]);
 
   useLockBodyScroll(isFullscreen);
 
@@ -384,7 +385,7 @@ export function LessonPresentationDeck({
       setSlideIdx(0);
       magicSoundFx.playSpellMatch(2);
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Could not generate AI slides right now.');
+      setAiError(err instanceof Error ? err.message : 'Could not prepare enhanced slides right now.');
     } finally {
       setAiLoading(false);
     }
@@ -682,7 +683,7 @@ export function LessonPresentationDeck({
         ref={slideStageRef}
         className={`relative flex-1 overflow-y-auto ${
           compact && !isFullscreen ? 'p-5 sm:p-6' : 'p-6 sm:p-8'
-        } bg-gradient-to-br from-slate-50 via-white to-strand-systems-tint/40`}
+        } bg-gradient-to-br from-slate-50 via-white to-strand-systems-tint/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 dark:text-slate-100`}
       >
         {viewMode === 'video' && (
           <div className="space-y-4">
@@ -804,6 +805,11 @@ export function LessonPresentationDeck({
                       <img
                         src={mediaBundle.heroImage}
                         alt={mediaBundle.heroAlt}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          e.currentTarget.style.opacity = '0';
+                        }}
                         className="aspect-video w-full object-cover"
                       />
                     </button>
@@ -852,6 +858,11 @@ export function LessonPresentationDeck({
                           <img
                             src={blueprintPic.src}
                             alt={blueprintPic.alt}
+                            loading="lazy"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.style.opacity = '0';
+                            }}
                             className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                           <span className="absolute right-2 bottom-2 rounded-md bg-slate-900/75 px-2 py-0.5 text-xs font-bold text-white">
@@ -872,6 +883,11 @@ export function LessonPresentationDeck({
                           <img
                             src={stepRefPic.src}
                             alt={stepRefPic.alt}
+                            loading="lazy"
+                            decoding="async"
+                            onError={(e) => {
+                              e.currentTarget.style.opacity = '0';
+                            }}
                             className={`h-full w-full transition-transform duration-300 group-hover:scale-[1.03] ${
                               stepRefPic.kind === 'scratch' ? 'object-contain bg-white p-1.5' : 'object-cover'
                             }`}
@@ -901,6 +917,11 @@ export function LessonPresentationDeck({
                         <img
                           src={mediaBundle.heroImage}
                           alt={mediaBundle.heroAlt}
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            e.currentTarget.style.opacity = '0';
+                          }}
                           className="aspect-video w-full object-cover opacity-80 transition-transform duration-300 group-hover:scale-105"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent flex items-end justify-between p-3.5 text-white">

@@ -25,20 +25,28 @@ import { PrismSelect } from '../shared/PrismSelect';
 
 interface SendPassportManagerPanelProps {
   actorName: string;
+  isAdmin?: boolean;
+  assignedClasses?: string[];
 }
 
-export function SendPassportManagerPanel({ actorName }: SendPassportManagerPanelProps) {
+export function SendPassportManagerPanel({
+  actorName,
+  isAdmin = true,
+  assignedClasses = [],
+}: SendPassportManagerPanelProps) {
   const db = useAfLDatabase();
   const passports = db.settings.schedule.sendPassports ?? {};
 
   const activeStudents = useMemo(
     () =>
-      getVisibleSchoolStudents(db.students).sort(
-        (a, b) =>
-          a.className.localeCompare(b.className, undefined, { numeric: true }) ||
-          a.displayName.localeCompare(b.displayName)
-      ),
-    [db.students]
+      getVisibleSchoolStudents(db.students)
+        .filter((s) => isAdmin || assignedClasses.length === 0 || assignedClasses.includes(s.className))
+        .sort(
+          (a, b) =>
+            a.className.localeCompare(b.className, undefined, { numeric: true }) ||
+            a.displayName.localeCompare(b.displayName)
+        ),
+    [db.students, isAdmin, assignedClasses]
   );
 
   const [yearFilter, setYearFilter] = useState<'ALL' | YearGroup>('ALL');

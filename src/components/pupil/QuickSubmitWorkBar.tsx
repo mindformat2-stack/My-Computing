@@ -405,7 +405,7 @@ export function QuickSubmitWorkBar({
         toolName,
         reflection,
         ...(snapshotDataUrl ? { snapshotDataUrl } : {}),
-        ...(voiceNoteDataUrl ? { voiceNoteDataUrl } : {}),
+        ...(voiceNoteDataUrl && !voiceDriveMeta.voiceNoteDriveUrl ? { voiceNoteDataUrl } : {}),
         ...(voiceBlob ? { voiceNoteDurationSec } : {}),
         ...voiceDriveMeta,
         ...fileMeta,

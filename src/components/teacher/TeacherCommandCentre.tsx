@@ -708,8 +708,11 @@ export function TeacherCommandCentre({
 
   const combinedUnreadInbox = unreadStudentMessagesCount + unreadTeacherNotifsCount;
   const unreviewedSafeguardingConcerns = useMemo(
-    () => (db.settings.schedule.safeguardingAlerts ?? []).filter((a) => !a.reviewedByDslAt),
-    [db.settings.schedule.safeguardingAlerts]
+    () =>
+      isAdmin
+        ? (db.settings.schedule.safeguardingAlerts ?? []).filter((a) => !a.reviewedByDslAt)
+        : [],
+    [db.settings.schedule.safeguardingAlerts, isAdmin]
   );
   const openSafeguardingQueue = useCallback(() => {
     closeAllModals();
@@ -870,7 +873,7 @@ export function TeacherCommandCentre({
               },
               {
                 heading: 'Leadership',
-                ids: ['ws-assessment-evidence', 'ws-leadership-admin'],
+                ids: ['ws-assessment-evidence', 'ws-leadership-admin', 'ws-settings'],
               },
             ]
           : [{ heading: '', ids: workspaces.map((w) => w.id) }]
@@ -1171,7 +1174,7 @@ export function TeacherCommandCentre({
                     </span>
                   </button>
 
-                  <div className="hidden xl:block">
+                  <div className="hidden md:block">
                     <LiveLessonCountdownBar
                       teacherId={activeTeacherId}
                       compact
@@ -1644,6 +1647,8 @@ export function TeacherCommandCentre({
             open={Boolean(pupilProfileTarget)}
             studentCode={pupilProfileTarget?.studentCode ?? null}
             focusLessonId={pupilProfileTarget?.focusLessonId ?? null}
+            isAdmin={isAdmin}
+            assignedClasses={assignedClasses}
             onClose={() => setPupilProfileTarget(null)}
           />
         </Suspense>
@@ -1716,7 +1721,7 @@ export function TeacherCommandCentre({
           aria-label="Mobile teacher navigation"
           className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur-md pb-safe shadow-[0_-4px_16px_rgba(15,23,42,0.06)] no-print"
         >
-          <div className="grid grid-cols-5">
+          <div className="flex items-stretch justify-around">
             {(
               [
                 {

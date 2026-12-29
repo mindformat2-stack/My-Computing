@@ -107,3 +107,21 @@ export async function writeIndexedDbSnapshot<T>(key: string, data: T): Promise<b
     }
   });
 }
+
+export async function deleteIndexedDbSnapshot(key: string): Promise<boolean> {
+  const db = await openMirrorDb();
+  if (!db) return false;
+
+  return new Promise<boolean>((resolve) => {
+    try {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      store.delete(key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+      tx.onabort = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}

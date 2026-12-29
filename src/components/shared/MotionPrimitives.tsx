@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { type MouseEvent, type ReactNode, useMemo, useState } from 'react';
+import { type MouseEvent, type ReactNode, useMemo, useRef } from 'react';
 
 const SPRING_CURVE = [0.16, 1, 0.3, 1] as const;
 
@@ -122,31 +122,36 @@ export function SpotlightCard({
   className?: string;
   glowColor?: string;
 }) {
-  const [spot, setSpot] = useState<{ x: number; y: number; visible: boolean }>({
-    x: 50,
-    y: 50,
-    visible: false,
-  });
+  const cardRef = useRef<HTMLDivElement | null>(null);
 
   const handleMove = (e: MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
+    const el = cardRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
     const x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
     const y = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 100;
-    setSpot({ x, y, visible: true });
+    el.style.setProperty('--spot-x', `${x.toFixed(1)}%`);
+    el.style.setProperty('--spot-y', `${y.toFixed(1)}%`);
+    el.style.setProperty('--spot-opacity', '1');
+  };
+
+  const handleLeave = () => {
+    cardRef.current?.style.setProperty('--spot-opacity', '0');
   };
 
   return (
     <div
+      ref={cardRef}
       onMouseMove={handleMove}
-      onMouseLeave={() => setSpot((s) => ({ ...s, visible: false }))}
+      onMouseLeave={handleLeave}
       className={`relative overflow-hidden ${className}`}
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
-          opacity: spot.visible ? 1 : 0,
-          background: `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, ${glowColor}, transparent 70%)`,
+          opacity: 'var(--spot-opacity, 0)',
+          background: `radial-gradient(360px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${glowColor}, transparent 70%)`,
         }}
       />
       <div className="relative z-10">{children}</div>

@@ -417,11 +417,15 @@ export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
       if (wordBankItems.length >= 2) {
         const targetA = wordBankItems[0];
         const targetB = wordBankItems[1];
-        const shuffledBank = [...wordBankItems.map((w) => w.term)].sort(() => Math.random() - 0.5);
+        const shuffledBank = [...wordBankItems.map((w) => w.term)];
+        for (let i = shuffledBank.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffledBank[i], shuffledBank[j]] = [shuffledBank[j], shuffledBank[i]];
+        }
         theoreticalQuestions.push({
           id: `ex_fill_${Date.now()}_${theoreticalQuestions.length}`,
           section: 'fill-blank',
-          prompt: `Complete the two Computing sentences using words from the Word Bank [ ${shuffledBank.join('  |  ')} ]:\n(a) A _______________ is used when ${targetA.definition.charAt(0).toLowerCase()}${targetA.definition.slice(1)}\n(b) _______________ means ${targetB.definition.charAt(0).toLowerCase()}${targetB.definition.slice(1)}`,
+          prompt: `Complete the two Computing sentences using words from the Word Bank [ ${shuffledBank.join('  |  ')} ]:\n(a) The term _______________ describes when ${targetA.definition.charAt(0).toLowerCase()}${targetA.definition.slice(1)}\n(b) _______________ means ${targetB.definition.charAt(0).toLowerCase()}${targetB.definition.slice(1)}`,
           modelAnswer: `(a) ${targetA.term} (1 mark)   |   (b) ${targetB.term} (1 mark)`,
           acceptedVariants: ['Accept minor spelling slips if phonetically clear'],
           marks: 2,
@@ -431,6 +435,18 @@ export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
       }
     }
 
+    const shuffleDeranged = (items: readonly string[]): string[] => {
+      const out = [...items];
+      for (let i = out.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      if (out.length >= 2 && out.every((v, idx) => v === items[idx])) {
+        [out[0], out[1]] = [out[1], out[0]];
+      }
+      return out;
+    };
+
     // 4. Algorithm / Step Ordering (from SequenceQuestion or 24-unit Parsons Puzzle)
     if (qTypes.sequence) {
       const seqFromLesson = unitLessons.flatMap((l) => l.gameData.filter(isSequenceQuestion))[0];
@@ -439,7 +455,7 @@ export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
         : null;
 
       if (seqFromLesson && seqFromLesson.steps.length >= 3) {
-        const jumbled = [...seqFromLesson.steps].sort(() => Math.random() - 0.5);
+        const jumbled = shuffleDeranged(seqFromLesson.steps);
         theoreticalQuestions.push({
           id: `ex_seq_${Date.now()}_${theoreticalQuestions.length}`,
           section: 'sequence',
@@ -453,7 +469,7 @@ export function generateExamPaper(params: GenerateExamParams): SavedExamPaper {
         });
       } else if (parsons && parsons.ordered.length >= 3) {
         const canonicalSteps = parsons.ordered.map((st) => st.label);
-        const jumbled = [...canonicalSteps].sort(() => Math.random() - 0.5);
+        const jumbled = shuffleDeranged(canonicalSteps);
         theoreticalQuestions.push({
           id: `ex_parsons_${Date.now()}_${theoreticalQuestions.length}`,
           section: 'sequence',

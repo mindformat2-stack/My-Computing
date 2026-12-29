@@ -524,7 +524,7 @@ export function MiniGameEngine({
                     const isCorrect = idx === shuffledBoss.correctIndex;
                     let style =
                       'border-slate-200 bg-white text-slate-800 hover:border-blue-300 hover:bg-slate-50';
-                    if (bossSubmitted && isCorrect) {
+                    if (bossSubmitted && isCorrect && isSelected) {
                       style = 'border-emerald-500 bg-emerald-50 text-emerald-950';
                     } else if (bossSubmitted && isSelected && !isCorrect) {
                       style = 'border-red-400 bg-strand-media-tint text-strand-media-deep';
@@ -658,7 +658,7 @@ function LightningQuizRunner({
       } else {
         setIndex((i) => Math.min(total - 1, i + 1));
       }
-    }, 1800);
+    }, 2600);
     return () => window.clearTimeout(timer);
   }, [autoAdvancePending, index, total, answers, shuffledQuestions, onComplete]);
 

@@ -116,7 +116,7 @@ export function ModalDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-start sm:items-center justify-center overflow-y-auto bg-ink-primary/55 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-[90] flex items-start sm:items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-[2px]"
       onPointerDown={(e) => {
         backdropPointerDownRef.current = e.target === e.currentTarget;
       }}

@@ -443,7 +443,11 @@ export function UnifiedStudentsHubTab({
         )}
 
         {subTab === 'manage' && (
-          <StudentOperationsPanel onOpenStudentProfile={onOpenStudentProfile} />
+          <StudentOperationsPanel
+            onOpenStudentProfile={onOpenStudentProfile}
+            isAdmin={isAdmin}
+            assignedClasses={assignedClasses}
+          />
         )}
 
         {subTab === 'codes' && (
@@ -609,7 +613,13 @@ export function UnifiedStudentsHubTab({
           </section>
         )}
 
-        {subTab === 'send' && <SendPassportManagerPanel actorName={actorName} />}
+        {subTab === 'send' && (
+          <SendPassportManagerPanel
+            actorName={actorName}
+            isAdmin={isAdmin}
+            assignedClasses={assignedClasses}
+          />
+        )}
         {subTab === 'transition' && <Ks2TransitionPassportPanel actorName={actorName} />}
         {subTab === 'homework' && <HomeworkTrackerPanel teacherName={actorName} />}
         {subTab === 'seating' && (
@@ -619,7 +629,12 @@ export function UnifiedStudentsHubTab({
             <LabSeatingPlanPanel />
           </div>
         )}
-        {subTab === 'behaviour' && <BehaviourAndFeedbackHub />}
+        {subTab === 'behaviour' && (
+          <BehaviourAndFeedbackHub
+            isAdmin={isAdmin}
+            assignedClasses={assignedClasses}
+          />
+        )}
         {subTab === 'stars' && <TeacherAdminHubTab />}
         {subTab === 'logs' && (
           <PupilActivityLogsPanel actorName={actorName} isAdmin={isAdmin} />

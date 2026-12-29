@@ -36,12 +36,51 @@ export function resolveStudentFromFamilyCode(
   return students.find((s) => s.active && s.code.toUpperCase() === cleaned) ?? null;
 }
 
+function normaliseParentName(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '') // Strip Arabic diacritics
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\bmuham+ad\b|\bmoham+ed\b|\bmoham+ad\b|\bmuham+ed\b/g, 'mohammed')
+    .replace(/\byous+uf\b|\byous+ef\b|\byus+uf\b/g, 'youssef')
+    .replace(/\bomer\b/g, 'omar')
+    .replace(/\s+/g, ' ');
+}
+
+function isWithinOneEdit(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      edits += 1;
+      if (edits > 1) return false;
+      if (a.length > b.length) i += 1;
+      else if (b.length > a.length) j += 1;
+      else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
 export function verifyParentPortalAccess(
   rawFamilyCode: string,
   rawChildName: string,
   students: readonly Student[]
 ): { ok: true; student: Student } | { ok: false; error: string } {
-  const code = rawFamilyCode.trim().toUpperCase().replace(/\s+/g, '');
+  const code = rawFamilyCode.trim().toUpperCase().replace(/\s+/g, '').replace(/^FAM(?=[A-Z0-9])/, 'FAM-');
   if (!code.startsWith('FAM-')) {
     return {
       ok: false,
@@ -49,7 +88,7 @@ export function verifyParentPortalAccess(
         'Please enter your official Family Code starting with FAM- (from your parent letter), not the classroom desk code.',
     };
   }
-  const childName = rawChildName.trim().toLowerCase();
+  const childName = normaliseParentName(rawChildName);
   if (childName.length < 2) {
     return {
       ok: false,
@@ -64,16 +103,25 @@ export function verifyParentPortalAccess(
         'Family Code not recognised. Please check your parent letter (e.g. FAM-3B01).',
     };
   }
-  const candidateTokens = new Set(
-    [
-      matched.firstName ?? '',
-      matched.lastName ?? '',
-      ...matched.displayName.split(/\s+/),
-    ]
-      .map((t) => t.trim().toLowerCase())
-      .filter((t) => t.length >= 2)
+  const normDisplay = normaliseParentName(matched.displayName);
+  const candidateTokens = Array.from(
+    new Set(
+      [
+        matched.firstName ?? '',
+        matched.lastName ?? '',
+        matched.displayName,
+        ...matched.displayName.split(/\s+/),
+      ]
+        .map(normaliseParentName)
+        .filter((t) => t.length >= 2)
+    )
   );
-  if (!candidateTokens.has(childName)) {
+  const enteredParts = childName.split(' ').filter((t) => t.length >= 2);
+  const matches =
+    childName === normDisplay ||
+    candidateTokens.some((tok) => tok === childName || isWithinOneEdit(tok, childName)) ||
+    enteredParts.some((part) => candidateTokens.some((tok) => tok === part || isWithinOneEdit(tok, part)));
+  if (!matches) {
     return {
       ok: false,
       error:

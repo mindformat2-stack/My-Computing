@@ -391,7 +391,7 @@ export function ShortTermPlanningSheet({
                 { ...generated, data: isEditing ? draft : generated.data },
                 teacherProfile.displayName
               );
-              return `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#ffffff;color:#0f172a;"><head><meta charset="utf-8"><meta name="color-scheme" content="only light" /><title>${title}</title><style>@page{size:A4 landscape;margin:10mm;}${buildHouseStylePrintCss()}</style></head><body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildHouseStyleWatermarkHtml()}<div style="position:relative;z-index:1;">${header}${body}${buildHouseStyleFooterHtml()}</div></body></html>`;
+              return `<!DOCTYPE html><html lang="en" style="color-scheme:only light;background:#ffffff;color:#0f172a;"><head><meta charset="utf-8"><meta name="color-scheme" content="only light" /><title>${title}</title><style>${buildHouseStylePrintCss({ landscape: true })}</style></head><body style="background:#ffffff;color:#0f172a;font-family:'Plus Jakarta Sans',Arial,sans-serif;padding:18px;">${buildHouseStyleWatermarkHtml()}<div style="position:relative;z-index:1;">${header}${body}${buildHouseStyleFooterHtml()}</div></body></html>`;
             }}
           />
 

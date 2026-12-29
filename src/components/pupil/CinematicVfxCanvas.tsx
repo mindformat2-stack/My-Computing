@@ -101,9 +101,15 @@ export function CinematicVfxCanvas({
 
     let animId = 0;
     let tick = 0;
+    let canvasW = 0;
+    let canvasH = 0;
+    let lastTs = performance.now();
+    let pausedByHidden = false;
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
+      canvasW = rect.width;
+      canvasH = rect.height;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
@@ -114,11 +120,14 @@ export function CinematicVfxCanvas({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const frame = () => {
+    const frame = (now: number) => {
+      if (pausedByHidden) return;
       tick++;
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
+      const dtScale = Math.min(3, Math.max(0.25, ((now - lastTs) / 1000) * 60));
+      lastTs = now;
+
+      const w = canvasW;
+      const h = canvasH;
       const cx = w / 2;
       const cy = h / 2;
       const activeMode = modeRef.current;
@@ -199,14 +208,14 @@ export function CinematicVfxCanvas({
         });
       }
 
-      // Render & update all active particles
+      // Render & update all active particles (no shadowBlur for smooth 60fps on school PCs)
       const next: Particle[] = [];
       for (const p of particlesRef.current) {
-        p.alpha -= p.decay;
+        p.alpha -= p.decay * dtScale;
         if (p.alpha <= 0.02) continue;
 
         if (p.kind === 'ring') {
-          p.size += 16;
+          p.size += 16 * dtScale;
           ctx.save();
           ctx.globalAlpha = p.alpha;
           ctx.strokeStyle = p.color;
@@ -219,15 +228,16 @@ export function CinematicVfxCanvas({
           continue;
         }
 
-        p.x += p.vx;
-        p.y += p.vy;
+        p.x += p.vx * dtScale;
+        p.y += p.vy * dtScale;
         if (p.kind === 'shard') {
-          p.vy += 0.14; // gentle slow-mo gravity
-          p.vx *= 0.985;
-          p.angle += p.spin;
+          p.vy += 0.14 * dtScale; // gentle slow-mo gravity
+          p.vx *= Math.pow(0.985, dtScale);
+          p.angle += p.spin * dtScale;
         } else if (p.kind === 'spark') {
-          p.vx *= 0.96;
-          p.vy *= 0.96;
+          const drag = Math.pow(0.96, dtScale);
+          p.vx *= drag;
+          p.vy *= drag;
         }
 
         ctx.save();
@@ -236,8 +246,6 @@ export function CinematicVfxCanvas({
         if (p.kind === 'shard') {
           ctx.rotate(p.angle);
           ctx.fillStyle = p.color;
-          ctx.shadowColor = '#60A5FA';
-          ctx.shadowBlur = 10;
           ctx.beginPath();
           ctx.moveTo(0, -p.size);
           ctx.lineTo(p.size * 0.7, 0);
@@ -247,8 +255,6 @@ export function CinematicVfxCanvas({
           ctx.fill();
         } else {
           ctx.fillStyle = p.color;
-          ctx.shadowColor = p.color;
-          ctx.shadowBlur = p.kind === 'spark' ? 12 : 8;
           ctx.beginPath();
           ctx.arc(0, 0, p.size, 0, Math.PI * 2);
           ctx.fill();
@@ -261,9 +267,23 @@ export function CinematicVfxCanvas({
       animId = window.requestAnimationFrame(frame);
     };
 
+    const handleVisibility = () => {
+      if (document.hidden) {
+        pausedByHidden = true;
+        window.cancelAnimationFrame(animId);
+      } else if (pausedByHidden) {
+        pausedByHidden = false;
+        lastTs = performance.now();
+        animId = window.requestAnimationFrame(frame);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
     animId = window.requestAnimationFrame(frame);
     return () => {
+      pausedByHidden = true;
       window.cancelAnimationFrame(animId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       ro.disconnect();
     };
   }, []);

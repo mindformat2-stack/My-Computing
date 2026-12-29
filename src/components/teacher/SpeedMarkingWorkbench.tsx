@@ -96,7 +96,7 @@ export function SpeedMarkingWorkbench({
       if (a.currentRating) {
         studentMap.set(a.objectiveId, a.currentRating);
       }
-      if (a.needsHelp) {
+      if (a.needsHelp && !a.absent) {
         helpSet.add(a.studentCode);
       }
     }

@@ -69,6 +69,7 @@ export function MasterBreakDutyRotaPanel({
 
   const totalDoubleBookings = coverage.reduce((sum, d) => sum + d.doubleBookedAlerts.length, 0);
   const totalClubConflicts = coverage.reduce((sum, d) => sum + d.clubRoomConflicts.length, 0);
+  const totalSafeguardingAlerts = coverage.reduce((sum, d) => sum + d.safeguardingAlerts.length, 0);
 
   const getTimetable = (staffId: string): TeacherTimetable =>
     allTimetables[staffId] ?? { teacherId: staffId, slots: [], showLiveTimer: true };
@@ -165,12 +166,17 @@ export function MasterBreakDutyRotaPanel({
             tt.afterSchoolClub?.enabled && tt.afterSchoolClub.day === day
               ? `${tt.afterSchoolClub.clubName || 'Club'} (${getAfterSchoolClubRoomLabel(tt.afterSchoolClub.room)})`
               : '';
+          const gateWin = ramadanActive
+            ? { startTime: '12:35', endTime: '12:50' }
+            : (schedule.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' });
+          const clubStart = tt.afterSchoolClub?.startTime || schedule.afterSchoolClubWindow?.startTime || '13:40';
+          const clubEnd = tt.afterSchoolClub?.endTime || schedule.afterSchoolClubWindow?.endTime || '14:20';
           return `
             <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;vertical-align:top;">
               <div><strong>${b1Label}:</strong> ${escapePrintHtml(b1)}</div>
               ${ramadanActive ? '' : `<div><strong>B2:</strong> ${escapePrintHtml(b2)}</div>`}
-              <div><strong>Gate (13:30–13:45):</strong> ${escapePrintHtml(gateStr)}</div>
-              ${clubStr ? `<div style="color:#5B21B6;font-weight:700;"><strong>Club (13:40–14:20):</strong> ${escapePrintHtml(clubStr)}</div>` : ''}
+              <div><strong>Gate (${escapePrintHtml(gateWin.startTime)}–${escapePrintHtml(gateWin.endTime)}):</strong> ${escapePrintHtml(gateStr)}</div>
+              ${clubStr ? `<div style="color:#5B21B6;font-weight:700;"><strong>Club (${escapePrintHtml(clubStart)}–${escapePrintHtml(clubEnd)}):</strong> ${escapePrintHtml(clubStr)}</div>` : ''}
             </td>
           `;
         }).join('');
@@ -361,6 +367,19 @@ export function MasterBreakDutyRotaPanel({
               Zero double-booked outdoor zones across Sun–Thu.
             </div>
           )}
+          {totalSafeguardingAlerts > 0 && (
+            <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-950 dark:text-amber-100 space-y-1">
+              <div className="font-extrabold flex items-center gap-1.5">
+                <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                {totalSafeguardingAlerts} Safeguarding Coverage Gap{totalSafeguardingAlerts > 1 ? 's' : ''}
+              </div>
+              <ul className="list-disc ps-5 space-y-0.5">
+                {coverage.flatMap((d) => d.safeguardingAlerts).map((alert) => (
+                  <li key={alert}>{alert}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {totalClubConflicts > 0 && (
             <div className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-900 dark:text-amber-200 space-y-1">
@@ -501,7 +520,7 @@ export function MasterBreakDutyRotaPanel({
                 const tt = getTimetable(staff.id);
                 const club = tt.afterSchoolClub;
                 return (
-                  <tr key={staff.id} className="bg-surface-card dark:bg-slate-900">
+                  <tr key={staff.id} className="bg-surface dark:bg-slate-900">
                     <td className="border border-slate-200 dark:border-slate-700 p-2.5 align-top space-y-2">
                       <div>
                         <div className="font-extrabold text-ink-primary">{staff.displayName}</div>

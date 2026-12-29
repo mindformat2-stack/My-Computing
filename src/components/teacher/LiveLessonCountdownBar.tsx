@@ -177,6 +177,16 @@ export function LiveLessonCountdownBar({
           <span className="font-mono text-xs font-black tracking-tight">
             {formatCountdownMmSs(status.remainingSec)}
           </span>
+          {previewPeriodId && (
+            <button
+              type="button"
+              onClick={() => setPreviewPeriodId(null)}
+              className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-extrabold text-amber-950 hover:bg-amber-200"
+              title="Exit countdown preview"
+            >
+              Exit
+            </button>
+          )}
         </div>
       ) : (
         <div className="flex items-center gap-1.5 whitespace-nowrap">

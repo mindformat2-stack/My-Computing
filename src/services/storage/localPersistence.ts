@@ -1,5 +1,6 @@
 import type { AfLDatabase } from '../../types/afl';
 import {
+  deleteIndexedDbSnapshot,
   isIndexedDbAvailable,
   readIndexedDbSnapshot,
   writeIndexedDbSnapshot,
@@ -7,6 +8,56 @@ import {
 
 const OFFLINE_QUEUE_KEY = 'mycomputing_offline_queue_count_v1';
 const LAST_WRITE_TS_KEY = 'mycomputing_local_write_ts_v1';
+
+/**
+ * Redacts plaintext teacher/cover/SLT/staff quick PINs before persisting to
+ * shared browser storage (localStorage / IndexedDB).
+ */
+export function redactSecretsForLocalCache(
+  snapshot: AfLDatabase,
+  options?: { stripInlineMedia?: boolean }
+): AfLDatabase {
+  const sched = snapshot.settings?.schedule;
+  if (!sched) return snapshot;
+  const sanitisedStaff = Array.isArray(sched.staffAccounts)
+    ? sched.staffAccounts.map((s) => {
+        if (!s.quickPin) return s;
+        const { quickPin: _qp, ...rest } = s;
+        return rest;
+      })
+    : sched.staffAccounts;
+  const { coverPin: _cp, sltPin: _sp, ...cleanSched } = sched;
+  const nextSubmissions =
+    options?.stripInlineMedia && Array.isArray(cleanSched.pupilSubmissions)
+      ? cleanSched.pupilSubmissions.map((sub) =>
+          sub.snapshotDataUrl || sub.voiceNoteDataUrl
+            ? { ...sub, snapshotDataUrl: undefined, voiceNoteDataUrl: undefined }
+            : sub
+        )
+      : cleanSched.pupilSubmissions;
+  const nextVoiceNotes =
+    options?.stripInlineMedia && Array.isArray(cleanSched.voiceNotes)
+      ? cleanSched.voiceNotes.map((vn) =>
+          vn.audioDataUrl && vn.driveUrl ? { ...vn, audioDataUrl: '' } : vn
+        )
+      : cleanSched.voiceNotes;
+  return {
+    ...snapshot,
+    settings: {
+      ...snapshot.settings,
+      teacherPin:
+        snapshot.settings.teacherPin && snapshot.settings.teacherPin !== 'server-managed'
+          ? 'server-managed'
+          : snapshot.settings.teacherPin,
+      schedule: {
+        ...cleanSched,
+        ...(nextSubmissions ? { pupilSubmissions: nextSubmissions } : {}),
+        ...(nextVoiceNotes ? { voiceNotes: nextVoiceNotes } : {}),
+        ...(sanitisedStaff ? { staffAccounts: sanitisedStaff } : {}),
+      },
+    },
+  };
+}
 
 /**
  * Hybrid browser persistence adapter for AfLDatabase.
@@ -74,6 +125,25 @@ export class LocalPersistenceAdapter {
     this.setPendingOfflineCount(0);
   }
 
+  public purgeBrowserCaches(): void {
+    if (this.pendingTimer) {
+      clearTimeout(this.pendingTimer);
+      this.pendingTimer = null;
+    }
+    this.latestSnapshot = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(this.storageKey);
+        localStorage.removeItem(LAST_WRITE_TS_KEY);
+      }
+    } catch {
+      // Non-fatal
+    }
+    if (typeof window !== 'undefined' && isIndexedDbAvailable()) {
+      void deleteIndexedDbSnapshot(this.storageKey);
+    }
+  }
+
   public readRaw(): string | null {
     if (typeof localStorage === 'undefined') return null;
     try {
@@ -85,10 +155,12 @@ export class LocalPersistenceAdapter {
 
   public writeImmediate(snapshot: AfLDatabase): AfLDatabase {
     this.latestSnapshot = snapshot;
+    const safeForDisk = redactSecretsForLocalCache(snapshot);
+    const compactForLocalStorage = redactSecretsForLocalCache(snapshot, { stripInlineMedia: true });
 
-    // Mirror full unpruned snapshot asynchronously to IndexedDB when available
+    // Mirror sanitised snapshot (with media blobs) asynchronously to IndexedDB when available
     if (typeof window !== 'undefined' && isIndexedDbAvailable()) {
-      void writeIndexedDbSnapshot(this.storageKey, snapshot);
+      void writeIndexedDbSnapshot(this.storageKey, safeForDisk);
     }
 
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -97,12 +169,12 @@ export class LocalPersistenceAdapter {
 
     if (typeof localStorage === 'undefined') return snapshot;
     try {
-      localStorage.setItem(this.storageKey, JSON.stringify(snapshot));
+      localStorage.setItem(this.storageKey, JSON.stringify(compactForLocalStorage));
       localStorage.setItem(LAST_WRITE_TS_KEY, String(Date.now()));
       this.quotaWarning = null;
       return snapshot;
     } catch {
-      return this.pruneAndRetry(snapshot);
+      return this.pruneAndRetry(compactForLocalStorage);
     }
   }
 

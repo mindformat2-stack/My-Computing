@@ -1,15 +1,23 @@
 import { Volume2, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { speakBritishText, stopSpeech } from '../../utils/aflHelpers';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
 interface SpeechButtonProps {
   text: string;
   label?: string;
   size?: 'sm' | 'md';
+  lang?: string;
   className?: string;
 }
 
-export function SpeechButton({ text, label = 'Read aloud', size = 'sm', className = '' }: SpeechButtonProps) {
+export function SpeechButton({
+  text,
+  label = 'Read aloud',
+  size = 'sm',
+  lang = 'en-GB',
+  className = '',
+}: SpeechButtonProps) {
   const [speaking, setSpeaking] = useState(false);
 
   useEffect(() => {
@@ -18,13 +26,38 @@ export function SpeechButton({ text, label = 'Read aloud', size = 'sm', classNam
     };
   }, [speaking]);
 
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      if (magicSoundFx.isMuted()) {
+        setSpeaking(false);
+      }
+    });
+  }, []);
+
   const handleToggle = () => {
     if (speaking) {
       stopSpeech();
       setSpeaking(false);
       return;
     }
+    if (magicSoundFx.isMuted()) return;
     setSpeaking(true);
+    if (lang && lang !== 'en-GB' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        utter.rate = 0.95;
+        utter.volume = magicSoundFx.getVolume();
+        utter.onend = () => setSpeaking(false);
+        utter.onerror = () => setSpeaking(false);
+        window.speechSynthesis.speak(utter);
+        return;
+      } catch {
+        setSpeaking(false);
+        return;
+      }
+    }
     const ok = speakBritishText(text, () => setSpeaking(false));
     if (!ok) setSpeaking(false);
   };

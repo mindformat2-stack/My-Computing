@@ -47,16 +47,30 @@ export function LessonPictureLightbox({
   onClose: () => void;
 }) {
   useLockBodyScroll(true);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [activeIndex, pictures]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') onChangeIndex((activeIndex + 1) % pictures.length);
-      if (e.key === 'ArrowLeft')
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onClose();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        onChangeIndex((activeIndex + 1) % pictures.length);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
         onChangeIndex((activeIndex - 1 + pictures.length) % pictures.length);
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [activeIndex, onChangeIndex, onClose, pictures.length]);
 
   const current = pictures[activeIndex] ?? pictures[0];
@@ -96,11 +110,21 @@ export function LessonPictureLightbox({
 
         {/* Image Stage */}
         <div className="relative flex min-h-0 flex-1 items-center justify-center bg-slate-900 p-3 sm:p-5">
-          <img
-            src={current.src}
-            alt={current.alt}
-            className="max-h-[65vh] w-auto max-w-full rounded-xl object-contain shadow-lg"
-          />
+          {imgError ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-white/15 bg-slate-800/80 px-6 py-10 text-center text-slate-200">
+              <ImageIcon className="h-8 w-8 text-amber-300" />
+              <p className="text-sm font-bold">This picture could not be loaded right now.</p>
+              <p className="text-xs text-slate-400">{current.alt}</p>
+            </div>
+          ) : (
+            <img
+              src={current.src}
+              alt={current.alt}
+              decoding="async"
+              onError={() => setImgError(true)}
+              className="max-h-[65vh] w-auto max-w-full rounded-xl object-contain shadow-lg"
+            />
+          )}
 
           {pictures.length > 1 && (
             <>
@@ -163,12 +187,20 @@ export function SafeLessonMediaStrip({
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [iframeTimedOut, setIframeTimedOut] = useState(false);
+  const [failedImgIds, setFailedImgIds] = useState<Record<string, boolean>>({});
+  const [videoFailed, setVideoFailed] = useState(false);
 
   useEffect(() => {
     setActiveTab(defaultTab);
     setSelectedVideoId('builtin');
     setLightboxIdx(null);
+    setFailedImgIds({});
+    setVideoFailed(false);
   }, [lesson.id, defaultTab]);
+
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [selectedVideoId]);
 
   const activeAttachedVideo =
     selectedVideoId === 'builtin'
@@ -263,16 +295,27 @@ export function SafeLessonMediaStrip({
                 className="group flex flex-col overflow-hidden rounded-xl border-2 border-slate-200 bg-canvas text-left transition-all hover:border-strand-systems hover:shadow-sm"
               >
                 <div className="relative aspect-video w-full overflow-hidden bg-slate-900/5 border-b border-slate-100">
-                  <img
-                    src={pic.src}
-                    alt={pic.alt}
-                    loading="lazy"
-                    className={`h-full w-full transition-transform duration-300 group-hover:scale-105 ${
-                      pic.kind === 'blueprint' || pic.kind === 'scratch'
-                        ? 'object-contain bg-white p-1'
-                        : 'object-cover'
-                    }`}
-                  />
+                  {failedImgIds[pic.id] ? (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-slate-100 text-slate-500 p-2 text-center">
+                      <ImageIcon className="h-5 w-5" />
+                      <span className="text-xs font-semibold">Preview unavailable</span>
+                    </div>
+                  ) : (
+                    <img
+                      src={pic.src}
+                      alt={pic.alt}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() =>
+                        setFailedImgIds((prev) => ({ ...prev, [pic.id]: true }))
+                      }
+                      className={`h-full w-full transition-transform duration-300 group-hover:scale-105 ${
+                        pic.kind === 'blueprint' || pic.kind === 'scratch'
+                          ? 'object-contain bg-white p-1'
+                          : 'object-cover'
+                      }`}
+                    />
+                  )}
                   <span className="absolute right-2 bottom-2 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-slate-950/70 text-white opacity-0 transition-opacity group-hover:opacity-100">
                     <Maximize2 className="h-3.5 w-3.5" />
                   </span>
@@ -348,16 +391,31 @@ export function SafeLessonMediaStrip({
             />
           ) : activeAttachedVideo.source.kind === 'html5-video' && activeAttachedVideo.source.src ? (
             <div className="overflow-hidden rounded-2xl border-2 border-slate-800 bg-slate-950 text-white">
-              <video
-                key={activeAttachedVideo.source.src}
-                src={activeAttachedVideo.source.src}
-                controls
-                playsInline
-                preload="metadata"
-                className="aspect-video w-full bg-black"
-              >
-                Your browser cannot play this video clip inline.
-              </video>
+              {videoFailed ? (
+                <div
+                  role="status"
+                  className="flex aspect-video w-full flex-col items-center justify-center gap-2 bg-slate-900 p-6 text-center text-slate-200"
+                >
+                  <AlertTriangle className="h-7 w-7 text-amber-300" />
+                  <p className="text-sm font-bold">This video clip could not load right now.</p>
+                  <p className="text-xs text-slate-400">
+                    Switch back to the 1-Min Lesson Explainer tab above to keep learning.
+                  </p>
+                </div>
+              ) : (
+                <video
+                  key={activeAttachedVideo.source.src}
+                  src={activeAttachedVideo.source.src}
+                  poster={bundle.pictures[0]?.src}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onError={() => setVideoFailed(true)}
+                  className="aspect-video w-full bg-black"
+                >
+                  Your browser cannot play this video clip inline.
+                </video>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-xs">
                 <div>
                   <p className="font-bold text-white">{activeAttachedVideo.title}</p>
@@ -366,7 +424,7 @@ export function SafeLessonMediaStrip({
                     {activeAttachedVideo.note ? ` · ${activeAttachedVideo.note}` : ''}
                   </p>
                 </div>
-                {activeAttachedVideo.source.safeHref && (
+                {!pupilOnly && activeAttachedVideo.source.safeHref && (
                   <a
                     href={activeAttachedVideo.source.safeHref}
                     target="_blank"
@@ -385,7 +443,7 @@ export function SafeLessonMediaStrip({
                   {activeAttachedVideo.title} ·{' '}
                   <span className="text-amber-300">{activeAttachedVideo.source.providerLabel}</span>
                 </span>
-                {activeAttachedVideo.source.safeHref && (
+                {!pupilOnly && activeAttachedVideo.source.safeHref && (
                   <a
                     href={activeAttachedVideo.source.safeHref}
                     target="_blank"
@@ -397,23 +455,27 @@ export function SafeLessonMediaStrip({
                 )}
               </div>
 
-              {iframeTimedOut && !iframeLoaded && activeAttachedVideo.source.safeHref && (
+              {iframeTimedOut && !iframeLoaded && (
                 <div
                   role="status"
                   className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950"
                 >
                   <span className="inline-flex items-center gap-1.5 font-semibold">
                     <AlertTriangle className="h-4 w-4 text-amber-700 shrink-0" />
-                    School Wi-Fi blocking this video embed? Watch our Built-In Explainer or open the link directly.
+                    {pupilOnly
+                      ? 'School Wi-Fi blocking this video preview? Switch to our Built-In Explainer tab above!'
+                      : 'School Wi-Fi blocking this video embed? Watch our Built-In Explainer or open the link directly.'}
                   </span>
-                  <a
-                    href={activeAttachedVideo.source.safeHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-lg bg-strand-systems px-2.5 py-1 font-bold text-white"
-                  >
-                    Open Video
-                  </a>
+                  {!pupilOnly && activeAttachedVideo.source.safeHref && (
+                    <a
+                      href={activeAttachedVideo.source.safeHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-lg bg-strand-systems px-2.5 py-1 font-bold text-white"
+                    >
+                      Open Video
+                    </a>
+                  )}
                 </div>
               )}
 
@@ -434,7 +496,11 @@ export function SafeLessonMediaStrip({
                     setIframeLoaded(true);
                     setIframeTimedOut(false);
                   }}
-                  sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+                  sandbox={
+                    pupilOnly
+                      ? 'allow-scripts allow-same-origin allow-presentation'
+                      : 'allow-scripts allow-same-origin allow-presentation allow-popups'
+                  }
                 />
               </div>
             </div>
@@ -447,7 +513,7 @@ export function SafeLessonMediaStrip({
                     `Opens on ${activeAttachedVideo.source.providerLabel}`}
                 </p>
               </div>
-              {activeAttachedVideo.source.safeHref && (
+              {!pupilOnly && activeAttachedVideo.source.safeHref && (
                 <a
                   href={activeAttachedVideo.source.safeHref}
                   target="_blank"

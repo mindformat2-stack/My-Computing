@@ -1495,6 +1495,35 @@ export function PupilPortal({
     (accessibilityPrefs.extraTimeNoPressure ? 1 : 0) +
     (accessibilityPrefs.readingOverlay && accessibilityPrefs.readingOverlay !== 'none' ? 1 : 0);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    const sync = (attr: string, value: string | undefined) => {
+      if (value) root.setAttribute(attr, value);
+      else root.removeAttribute(attr);
+    };
+    sync('data-high-contrast', accessibilityPrefs.highContrast ? 'true' : undefined);
+    sync('data-reading-friendly', accessibilityPrefs.readingFriendly ? 'true' : undefined);
+    sync('data-reduced-motion', accessibilityPrefs.reducedMotion ? 'true' : undefined);
+    sync(
+      'data-reading-overlay',
+      accessibilityPrefs.readingOverlay && accessibilityPrefs.readingOverlay !== 'none'
+        ? accessibilityPrefs.readingOverlay
+        : undefined
+    );
+    return () => {
+      root.removeAttribute('data-high-contrast');
+      root.removeAttribute('data-reading-friendly');
+      root.removeAttribute('data-reduced-motion');
+      root.removeAttribute('data-reading-overlay');
+    };
+  }, [
+    accessibilityPrefs.highContrast,
+    accessibilityPrefs.readingFriendly,
+    accessibilityPrefs.reducedMotion,
+    accessibilityPrefs.readingOverlay,
+  ]);
+
   const handleGoHome = () => {
     setActiveTab('pack');
     setShowAccessibilityMenu(false);
@@ -1519,7 +1548,7 @@ export function PupilPortal({
       data-home-mode={isHomeMode ? 'true' : undefined}
       className={`min-h-screen flex flex-col text-ink-primary overflow-x-hidden ${
         isHomeMode
-          ? 'bg-gradient-to-b from-[#F5F1E8] via-[#FAF7F0] to-[#F1F6F3]'
+          ? 'bg-gradient-to-b from-[#F5F1E8] via-[#FAF7F0] to-[#F1F6F3] dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950/40'
           : 'atelier-canvas'
       }`}
     >
@@ -1537,9 +1566,9 @@ export function PupilPortal({
       </a>
       {/* Clean Single Top Bar: Brand + Student Name | 3 Big Tabs | Help, Theme, Sound, Aa, Exit */}
       <header className="studio-header no-print">
-        <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="min-w-0 overflow-hidden shrink-0">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="shrink-0">
               <SchoolBrandMark
                 compact
                 showTagline={false}
@@ -1553,7 +1582,7 @@ export function PupilPortal({
             <button
               type="button"
               onClick={() => openSecondaryTab('profile')}
-              className="hidden sm:inline-flex studio-btn-sm items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-left transition-colors hover:border-strand-systems min-w-0"
+              className="hidden sm:inline-flex studio-btn-sm items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 text-left transition-colors hover:border-strand-systems shrink-0 whitespace-nowrap"
               title="Open My Profile"
             >
               <ProfileAvatar
@@ -1562,10 +1591,13 @@ export function PupilPortal({
                 avatarPresetId={liveStudent.profile?.avatarPresetId}
                 size="xs"
               />
-              <span className="font-display text-xs font-extrabold text-ink-primary truncate max-w-[110px]">
+              <span className="hidden xl:inline font-display text-xs font-extrabold text-ink-primary truncate max-w-[96px]">
                 {greetingName}
               </span>
-              <span className="rounded bg-white px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 border border-slate-200">
+              <span className="xl:hidden font-display text-xs font-extrabold text-ink-primary">
+                {greetingName.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="rounded bg-white dark:bg-slate-900 px-1.5 py-0.5 font-mono text-xs font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 {liveStudent.className}
               </span>
             </button>
@@ -1573,9 +1605,9 @@ export function PupilPortal({
 
           <nav
             aria-label="Primary pupil navigation"
-            className="hidden lg:flex items-center gap-1.5"
+            className="hidden lg:flex items-center gap-1 min-w-0 overflow-x-auto"
           >
-            <div role="tablist" aria-label="Pupil hubs" className="flex items-center gap-1.5">
+            <div role="tablist" aria-label="Pupil hubs" className="flex items-center gap-1">
               {primaryHubs.map((hub, hubIdx) => {
                 const Icon = hub.icon;
                 return (
@@ -1603,7 +1635,7 @@ export function PupilPortal({
                       }
                     }}
                     onClick={hub.onClick}
-                    className={`inline-flex studio-btn-sm items-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
+                    className={`inline-flex studio-btn-sm items-center gap-1 xl:gap-1.5 rounded-xl border-2 px-2.5 xl:px-3 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
                       hub.active ? hub.activeClass : hub.idleClass
                     }`}
                   >
@@ -1632,7 +1664,7 @@ export function PupilPortal({
               aria-label="Help, Notices and Message Teacher"
             >
               <HelpCircle className="h-4 w-4 shrink-0" />
-              <span className="hidden sm:inline">Help</span>
+              <span className="hidden 2xl:inline">Help</span>
               {combinedHelpBadge > 0 && (
                 <span className="absolute -top-1 -right-1 sm:static inline-flex h-5 min-w-[20px] items-center justify-center rounded-full sm:rounded-md bg-strand-media px-1 font-mono text-xs font-extrabold text-white shadow-xs">
                   {combinedHelpBadge > 9 ? '9+' : combinedHelpBadge}
@@ -2007,7 +2039,7 @@ export function PupilPortal({
           isModern ? 'pb-24 lg:pb-8' : 'pb-6'
         }`}
       >
-        {/* Compact After-School Home Mode Banner & E-Safety Pledge */}
+        {/* Compact After-School Home Mode Banner & Blocking E-Safety Pledge */}
         {isHomeMode && (
           <HomeModePanel
             student={liveStudent}
@@ -2039,6 +2071,7 @@ export function PupilPortal({
               });
             }}
             onLaunchIndependentTask={(task, label) => {
+              if (homeModeSettings.requireESafetyPledge !== false && !homePledgeConfirmed) return;
               dataService.logPupilActivity({
                 student: liveStudent,
                 mode: 'home',
@@ -2061,6 +2094,18 @@ export function PupilPortal({
             }}
           />
         )}
+
+        {isHomeMode && homeModeSettings.requireESafetyPledge !== false && !homePledgeConfirmed ? (
+          <div className="my-6 rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 p-6 text-center space-y-2">
+            <h2 className="font-display text-lg font-extrabold text-amber-950 dark:text-amber-100">
+              Confirm your Home E-Safety Pledge first
+            </h2>
+            <p className="text-sm text-amber-900 dark:text-amber-200 max-w-md mx-auto">
+              Please tick and accept the 3 safety rules above to unlock your lesson, slides, and practice activities at home.
+            </p>
+          </div>
+        ) : (
+        <>
 
         {/* Lower KS2 Focus Layout: Calm More Tools Drawer & Mode Switch */}
         {lowerKs2FocusMode && showMoreToolsDrawer && (
@@ -3643,6 +3688,8 @@ export function PupilPortal({
         </StageReveal>
         </Suspense>
         </ErrorBoundary>
+        </>
+        )}
       </main>
 
       {/* Assigned Help Pack Modal */}

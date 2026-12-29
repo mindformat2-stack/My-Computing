@@ -729,7 +729,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                             className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors ${
                               picked
                                 ? 'border-strand-systems bg-strand-systems text-white'
-                                : 'border-slate-300 dark:border-slate-700 bg-surface-card text-ink-primary hover:bg-blue-50'
+                                : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:bg-blue-50'
                             }`}
                           >
                             {item.className}
@@ -812,7 +812,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
 
                 {/* Inline Edit Classes & Login Drawer */}
                 {isEditingThis && !staff.isPrimarySuperAdmin && (
-                  <div className="rounded-xl border border-strand-systems/40 bg-surface-card p-3 space-y-2.5 text-xs">
+                  <div className="rounded-xl border border-strand-systems/40 bg-surface p-3 space-y-2.5 text-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <div>
                         <label className="block font-bold text-ink-secondary mb-0.5">Name</label>
@@ -977,7 +977,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                           `${staff.active ? 'Paused' : 'Restored'} access for ${staff.displayName}.`
                         );
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface-card px-2.5 py-1 text-xs font-bold text-ink-primary hover:bg-canvas"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface px-2.5 py-1 text-xs font-bold text-ink-primary hover:bg-canvas"
                     >
                       <UserX className="h-3 w-3" />
                       {staff.active ? 'Disable' : 'Reactivate'}

@@ -85,6 +85,7 @@ self.addEventListener('fetch', (event) => {
   // 3. Stale-While-Revalidate for static images, crests, icons, and curriculum scenes
   if (
     url.pathname.startsWith('/assets/') ||
+    url.pathname.startsWith('/src/assets/') ||
     url.pathname.startsWith('/pwa-') ||
     url.pathname === '/apple-touch-icon.png' ||
     url.pathname === '/manifest.webmanifest' ||
@@ -96,7 +97,18 @@ self.addEventListener('fetch', (event) => {
           const networkPromise = fetch(req)
             .then((res) => {
               if (res.ok) {
-                cache.put(req, res.clone()).catch(() => {});
+                cache.put(req, res.clone()).then(() => {
+                  // Bound cache growth to the newest 160 entries
+                  cache.keys().then((keys) => {
+                    if (keys.length > 160) {
+                      keys.slice(0, keys.length - 160).forEach((k) => {
+                        if (!PRECACHE_URLS.includes(new URL(k.url).pathname)) {
+                          cache.delete(k).catch(() => {});
+                        }
+                      });
+                    }
+                  }).catch(() => {});
+                }).catch(() => {});
               }
               return res;
             })

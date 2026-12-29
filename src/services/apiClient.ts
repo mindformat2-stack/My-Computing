@@ -114,6 +114,26 @@ export const apiClient = {
     return postApiJson<{ ok: boolean }>('/api/auth/logout', {});
   },
 
+  revokeStaffSession(params: { email?: string; uid?: string }) {
+    return postApiJson<{ ok: boolean; error?: string }>('/api/staff/revoke-session', params);
+  },
+
+  async eraseStudentServer(code: string): Promise<ApiResult<{ ok: boolean; erasedCode?: string; error?: string }>> {
+    const resp = await fetch(`/api/staff/students/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      erasedCode?: string;
+      error?: string;
+    };
+    if (!resp.ok) {
+      return { ok: false, status: resp.status, error: payload.error || `Request failed (${resp.status})` };
+    }
+    return { ok: true, status: resp.status, data: payload };
+  },
+
   syncSessionPolicy(params: {
     enforceAntiSharing: boolean;
     deviceLockMode: 'auto' | '30' | '45' | '60' | 'until_unlock' | 'off';
@@ -149,12 +169,12 @@ export const apiClient = {
     });
   },
 
-  verifyFamilyCode(code: string) {
+  verifyFamilyCode(code: string, childName?: string) {
     return postApiJson<{
       ok: boolean;
       student?: Student;
       error?: string;
-    }>('/api/parent/verify-code', { code });
+    }>('/api/parent/verify-code', { code, ...(childName ? { childName } : {}) });
   },
 
   verifyPupilCode(params: string | {

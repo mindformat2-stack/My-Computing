@@ -174,6 +174,11 @@ function readCookieValue(req: Request, cookieName: string): string | null {
   return match.slice(prefix.length);
 }
 
+const revokedStaffKeys = new Set<string>();
+let liveStaffDirectoryLookup:
+  | ((email?: string, uid?: string) => { active: boolean; role: ServerStaffRole } | null)
+  | null = null;
+
 function verifyStaffSessionCookie(
   req: Request
 ): { role: ServerStaffRole; uid?: string; email?: string } | null {
@@ -196,14 +201,27 @@ function verifyStaffSessionCookie(
       exp?: number;
     };
     if (typeof decoded.exp !== 'number' || decoded.exp < Date.now()) return null;
+    const emailKey = typeof decoded.email === 'string' ? decoded.email.trim().toLowerCase() : '';
+    const uidKey = typeof decoded.uid === 'string' ? decoded.uid.trim() : '';
+    if ((emailKey && revokedStaffKeys.has(emailKey)) || (uidKey && revokedStaffKeys.has(uidKey))) {
+      return null;
+    }
+    let resolvedRole = decoded.role;
+    if (liveStaffDirectoryLookup && (emailKey || uidKey)) {
+      const entry = liveStaffDirectoryLookup(emailKey || undefined, uidKey || undefined);
+      if (entry) {
+        if (!entry.active) return null;
+        resolvedRole = entry.role;
+      }
+    }
     if (
-      decoded.role === 'super_admin' ||
-      decoded.role === 'admin' ||
-      decoded.role === 'teacher' ||
-      decoded.role === 'cover' ||
-      decoded.role === 'slt'
+      resolvedRole === 'super_admin' ||
+      resolvedRole === 'admin' ||
+      resolvedRole === 'teacher' ||
+      resolvedRole === 'cover' ||
+      resolvedRole === 'slt'
     ) {
-      return { role: decoded.role, uid: decoded.uid, email: decoded.email };
+      return { role: resolvedRole, uid: decoded.uid, email: decoded.email };
     }
     return null;
   } catch {
@@ -697,9 +715,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   });
 
   app.post('/api/classroom/silent-hand', (req: Request, res: Response) => {
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    const pupil = verifyPupilSessionCookie(req);
+    if (!staff && !pupil) {
+      res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const studentCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const bodyCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const studentCode = pupil ? pupil.code : bodyCode;
     const studentName = String(body.studentName ?? studentCode).trim().slice(0, 80);
     const className = String(body.className ?? '').trim().slice(0, 24);
     const lessonId = String(body.lessonId ?? '').trim().slice(0, 64);
@@ -720,9 +744,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   });
 
   app.post('/api/classroom/poll-vote', (req: Request, res: Response) => {
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    const pupil = verifyPupilSessionCookie(req);
+    if (!staff && !pupil) {
+      res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
     const body = (req.body ?? {}) as Record<string, unknown>;
-    const studentCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const bodyCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const studentCode = pupil ? pupil.code : bodyCode;
     const optionIndex = Number(body.optionIndex);
     if (!studentCode || !Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex > 10) {
       res.status(400).json({ ok: false, error: 'Valid studentCode and optionIndex are required.' });
@@ -917,7 +947,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   });
 
   app.post('/api/classroom/quiz-answer', (req: Request, res: Response) => {
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    const pupil = verifyPupilSessionCookie(req);
+    if (!staff && !pupil) {
+      res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
     if (!activeQuizArena) {
       res.status(404).json({ ok: false, error: 'No active Live Quiz Arena.' });
       return;
@@ -926,7 +961,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const body = (req.body ?? {}) as Record<string, unknown>;
     const arenaId = String(body.arenaId ?? '').trim();
     const questionIndex = Number(body.questionIndex);
-    const studentCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const bodyCode = String(body.studentCode ?? '').trim().slice(0, 32);
+    const studentCode = pupil ? pupil.code : bodyCode;
     const studentName = String(body.studentName ?? studentCode).trim().slice(0, 80);
     const className = String(body.className ?? '').trim().slice(0, 24);
     const optionIndex = Number(body.optionIndex);
@@ -1053,13 +1089,27 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     if (role === 'slt' && runtimePins.sltHash) {
       return verifyStoredPinHash(enteredPin, runtimePins.sltHash);
     }
+    if (IS_PROD && !process.env.TEACHER_PIN && !process.env.COVER_PIN && !process.env.SLT_PIN) {
+      return false;
+    }
     const fallbackPins: Record<'admin' | 'cover' | 'slt', string> = {
-      admin: (process.env.TEACHER_PIN || '2361').trim(),
-      cover: (process.env.COVER_PIN || '2468').trim(),
-      slt: (process.env.SLT_PIN || '7890').trim(),
+      admin: (process.env.TEACHER_PIN || (IS_PROD ? '' : '2361')).trim(),
+      cover: (process.env.COVER_PIN || (IS_PROD ? '' : '2468')).trim(),
+      slt: (process.env.SLT_PIN || (IS_PROD ? '' : '7890')).trim(),
     };
+    if (!fallbackPins[role]) return false;
     return timingSafePinEqual(enteredPin.trim(), fallbackPins[role]);
   }
+
+  liveStaffDirectoryLookup = (email?: string, uid?: string) => {
+    const entry = runtimePins.staffDirectory.find(
+      (s) =>
+        (email && s.email.toLowerCase() === email.toLowerCase()) ||
+        (uid && s.id === uid)
+    );
+    if (!entry) return null;
+    return { active: entry.active !== false, role: entry.role };
+  };
 
   const PRIVATE_STATE_TTL_MS = 45_000;
   let privateStateHydratePromise: Promise<void> | null = null;
@@ -1135,10 +1185,32 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.status(200).json({ ok: true, schoolWorkspaceId: runtimePins.primarySchoolUid || null });
   });
 
+  app.post('/api/staff/revoke-session', (req: Request, res: Response) => {
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin') {
+      res.status(403).json({ ok: false, error: 'Admin sign-in required to revoke staff sessions.' });
+      return;
+    }
+    const body = (req.body ?? {}) as { email?: unknown; uid?: unknown };
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const uid = typeof body.uid === 'string' ? body.uid.trim() : '';
+    if (email) revokedStaffKeys.add(email);
+    if (uid) revokedStaffKeys.add(uid);
+    res.status(200).json({ ok: true, revoked: { email: email || null, uid: uid || null } });
+  });
+
   app.post('/api/staff/session-policy', async (req: Request, res: Response) => {
     const staff = verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin') {
+      res.status(403).json({ ok: false, error: 'Admin sign-in required to update session policy.' });
       return;
     }
     await ensureServerPrivateHydrated();
@@ -1572,7 +1644,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
     const staff = verifyStaffSessionCookie(req);
-    if (!staff) {
+    if (
+      !staff ||
+      !['super_admin', 'admin', 'teacher', 'slt', 'cover'].includes(staff.role)
+    ) {
       res.status(401).json({ ok: false, error: 'Staff sign-in required to load the school roster.' });
       return;
     }
@@ -1622,6 +1697,37 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       await saveRosterToFirestore(merged);
     }
     res.status(200).json({ ok: true, count: updated, totalCount: merged.length });
+  });
+
+  app.delete('/api/staff/students/:code', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!checkRateLimit(req, res)) return;
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ ok: false, error: 'Staff sign-in required.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin') {
+      res.status(403).json({ ok: false, error: 'Admin sign-in required for permanent student erasure.' });
+      return;
+    }
+    const code = String(req.params.code ?? '').trim().toUpperCase();
+    if (!/^[A-Z0-9_-]{3,24}$/.test(code)) {
+      res.status(400).json({ ok: false, error: 'Invalid student code.' });
+      return;
+    }
+    runtimeRosterOverrides.delete(code);
+    for (const [devId, session] of pupilDeviceSessions.entries()) {
+      if (session.code === code) pupilDeviceSessions.delete(devId);
+    }
+    for (let i = serverPupilConcerns.length - 1; i >= 0; i -= 1) {
+      if (serverPupilConcerns[i].studentCode === code) serverPupilConcerns.splice(i, 1);
+    }
+    const merged = (await getMergedServerRosterAsync()).filter((s) => s.code !== code);
+    await saveRosterToFirestore(merged);
+    void persistPupilSessionsBestEffort();
+    void persistPupilConcernsBestEffort();
+    res.status(200).json({ ok: true, erasedCode: code });
   });
 
   interface ServerPupilDeviceSession {
@@ -2099,6 +2205,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       res.status(401).json({ ok: false, error: 'Staff session required.' });
       return;
     }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin') {
+      res.status(403).json({ ok: false, error: 'DSL / Admin session required to view safeguarding concerns.' });
+      return;
+    }
     await ensureServerPrivateHydrated();
     res.status(200).json({
       ok: true,
@@ -2111,6 +2221,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const staff = verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff session required.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin') {
+      res.status(403).json({ ok: false, error: 'DSL / Admin session required to review safeguarding concerns.' });
       return;
     }
     await ensureServerPrivateHydrated();
@@ -2165,7 +2279,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const lockMinutes = resolveServerLockMinutes(runtimeSessionPolicy.deviceLockMode);
     const now = Date.now();
 
-    if (enforce && deviceId && lockMinutes > 0) {
+    if (enforce && lockMinutes > 0) {
+      if (!deviceId) {
+        res.status(400).json({
+          ok: false,
+          blockedReason: 'device_id_required',
+          error: 'A valid device identifier is required to sign in with anti-sharing enabled.',
+        });
+        return;
+      }
       // 1. Check if this device is locked to a different student code
       const existingDevice = pupilDeviceSessions.get(deviceId);
       if (existingDevice && existingDevice.code !== clean && existingDevice.lockedUntil > now) {
@@ -2225,17 +2347,40 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
     await ensureServerPrivateHydrated();
-    const body = (req.body ?? {}) as { code?: unknown };
+    const body = (req.body ?? {}) as { code?: unknown; childName?: unknown };
     const raw = typeof body.code === 'string' ? body.code.replace(/\s+/g, '').toUpperCase() : '';
     const clean = raw.replace(/^FAM-/, '');
     if (!/^[A-Z0-9_-]{3,24}$/.test(clean)) {
       res.status(400).json({ ok: false, error: 'Please enter a valid family or pupil code.' });
       return;
     }
+    const providedName =
+      typeof body.childName === 'string'
+        ? body.childName.trim().toLowerCase().replace(/\s+/g, ' ')
+        : '';
+    if (!providedName || providedName.length < 2) {
+      res.status(400).json({
+        ok: false,
+        error: 'Please also enter your child’s first name to verify Family View access.',
+      });
+      return;
+    }
     const roster = await getMergedServerRosterAsync();
     const matched = roster.find((s) => s.active && s.code.toUpperCase() === clean);
     if (!matched) {
-      res.status(404).json({ ok: false, error: 'Family or pupil code not found.' });
+      res.status(404).json({ ok: false, error: 'Family code and child name did not match an active pupil.' });
+      return;
+    }
+    const first = (matched.firstName || '').trim().toLowerCase();
+    const display = (matched.displayName || '').trim().toLowerCase();
+    const tokens = display.split(/\s+/).filter(Boolean);
+    const matchesName =
+      providedName === first ||
+      providedName === display ||
+      (tokens.length > 0 && providedName === tokens[0]) ||
+      (providedName.length >= 3 && first.startsWith(providedName));
+    if (!matchesName) {
+      res.status(403).json({ ok: false, error: 'Family code and child name did not match an active pupil.' });
       return;
     }
     res.status(200).json({ ok: true, student: matched });
@@ -2589,6 +2734,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const staff = verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff sign-in required to save to School Google Drive.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher') {
+      res.status(403).json({ ok: false, error: 'Teacher or Admin sign-in required to save to School Google Drive.' });
       return;
     }
     const { folderId, subfolder, fileName, mimeType, content, encoding, visibleToPupils } = (req.body ?? {}) as {
@@ -3848,7 +3997,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     try {
       const { ai } = getAiClients();
       const rawJson = await generateStructuredJson(ai, {
-        contents: `Pupil First Name: ${studentName}
+        contents: `Pupil: KS2 Learner (name redacted for privacy)
 Year Group: ${yearGroup}
 Active Unit: ${unitTitle}
 Active Lesson: ${lessonTitle}

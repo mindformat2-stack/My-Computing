@@ -591,8 +591,10 @@ export function PixelForge3DViewport({
     scene.fog = new THREE.FogExp2('#070D1D', 0.028);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const roomEnv = new RoomEnvironment();
+    const envTex = pmrem.fromScene(roomEnv, 0.04).texture;
     scene.environment = envTex;
+    roomEnv.dispose();
     pmrem.dispose();
 
     const camera = new THREE.PerspectiveCamera(44, initW / initH, 0.1, 100);
@@ -606,7 +608,7 @@ export function PixelForge3DViewport({
     const keyLight = new THREE.DirectionalLight('#FFF6E5', 2.45);
     keyLight.position.set(8.5, 13.5, 7.5);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(isSwGl ? 1024 : 2048, isSwGl ? 1024 : 2048);
+    keyLight.shadow.mapSize.set(1024, 1024);
     keyLight.shadow.camera.near = 2;
     keyLight.shadow.camera.far = 32;
     keyLight.shadow.camera.left = -7.5;
@@ -817,8 +819,12 @@ export function PixelForge3DViewport({
     });
     resizeObserver.observe(container);
 
-    // Frame loop with software WebGL pacing
+    // Frame loop with software WebGL pacing, visibility pause & reduced-motion support
+    const reducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
     let disposed = false;
+    let pausedByHidden = false;
     let rafId = 0;
     let timerId = 0;
     let lastTime = performance.now();
@@ -826,7 +832,7 @@ export function PixelForge3DViewport({
     let shakeIntensity = 0;
 
     const scheduleNext = (fn: () => void) => {
-      if (disposed) return;
+      if (disposed || pausedByHidden) return;
       if (isSwGl) {
         timerId = window.setTimeout(fn, 32);
       } else {
@@ -849,11 +855,11 @@ export function PixelForge3DViewport({
     };
 
     const renderFrame = () => {
-      if (disposed) return;
+      if (disposed || pausedByHidden) return;
       const now = performance.now();
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
-      elapsed += dt;
+      if (!reducedMotion) elapsed += dt;
 
       // 1. Sync & smoothly damp Cyber Rover position + heading + wheel spin
       const targetRover = gridToWorld(roverRef.current.x, roverRef.current.y, gridSize);
@@ -874,12 +880,14 @@ export function PixelForge3DViewport({
       roverRig.root.rotation.y += deltaYaw * Math.min(1, dt * 14);
 
       // Spin wheels proportionally to travel + idle hover bounce + radar rotation
-      const wheelSpin = movedDist * 4.8 + dt * 0.45;
+      const wheelSpin = movedDist * 4.8 + (reducedMotion ? 0 : dt * 0.45);
       for (const w of roverRig.wheels) w.rotation.x += wheelSpin;
-      roverRig.bodyTilt.position.y = Math.sin(elapsed * 5.2) * 0.014;
-      roverRig.bodyTilt.rotation.x = THREE.MathUtils.clamp(-movedDist * 1.4, -0.14, 0.14);
-      roverRig.radar.rotation.y += dt * 2.4;
-      const thrusterPulse = 0.85 + Math.sin(elapsed * 14) * 0.18;
+      roverRig.bodyTilt.position.y = reducedMotion ? 0 : Math.sin(elapsed * 5.2) * 0.014;
+      roverRig.bodyTilt.rotation.x = reducedMotion
+        ? 0
+        : THREE.MathUtils.clamp(-movedDist * 1.4, -0.14, 0.14);
+      if (!reducedMotion) roverRig.radar.rotation.y += dt * 2.4;
+      const thrusterPulse = reducedMotion ? 1 : 0.85 + Math.sin(elapsed * 14) * 0.18;
       roverRig.thruster.scale.set(thrusterPulse, 1, thrusterPulse);
 
       // Hit flash visual on chassis
@@ -889,7 +897,7 @@ export function PixelForge3DViewport({
       // Ground pulse ring follows rover
       roverPulseRing.position.x = roverRig.root.position.x;
       roverPulseRing.position.z = roverRig.root.position.z;
-      const ringScale = 0.96 + Math.sin(elapsed * 4.5) * 0.08;
+      const ringScale = reducedMotion ? 1 : 0.96 + Math.sin(elapsed * 4.5) * 0.08;
       roverPulseRing.scale.set(ringScale, ringScale, 1);
 
       // 2. Sync 3D Data Tokens
@@ -912,10 +920,12 @@ export function PixelForge3DViewport({
           scene.add(entry.root);
           tokenMap.set(t.id, entry);
         }
-        entry.cube.rotation.y = elapsed * 1.15 + t.id * 0.7;
-        entry.cube.position.y = 0.52 + Math.sin(elapsed * 3.1 + t.id) * 0.075;
-        const rPulse = 0.94 + Math.sin(elapsed * 3.6 + t.id) * 0.08;
-        entry.ring.scale.set(rPulse, rPulse, 1);
+        if (!reducedMotion) {
+          entry.cube.rotation.y = elapsed * 1.15 + t.id * 0.7;
+          entry.cube.position.y = 0.52 + Math.sin(elapsed * 3.1 + t.id) * 0.075;
+          const rPulse = 0.94 + Math.sin(elapsed * 3.6 + t.id) * 0.08;
+          entry.ring.scale.set(rPulse, rPulse, 1);
+        }
       }
 
       // 3. Sync 3D Glitch Drones
@@ -940,17 +950,21 @@ export function PixelForge3DViewport({
           entry.root.position.x = THREE.MathUtils.damp(entry.root.position.x, pos.wx, 7.5, dt);
           entry.root.position.z = THREE.MathUtils.damp(entry.root.position.z, pos.wz, 7.5, dt);
         }
-        entry.root.position.y = Math.sin(elapsed * 4.4 + d.id * 1.5) * 0.08;
-        entry.root.rotation.y = Math.sin(elapsed * 1.8 + d.id) * 0.35;
-        for (const r of entry.rotors) r.rotation.z += dt * 18;
+        if (!reducedMotion) {
+          entry.root.position.y = Math.sin(elapsed * 4.4 + d.id * 1.5) * 0.08;
+          entry.root.rotation.y = Math.sin(elapsed * 1.8 + d.id) * 0.35;
+          for (const r of entry.rotors) r.rotation.z += dt * 18;
+        }
       }
 
       // 4. Consume burst VFX events + animate sparks
       if (burstQueueRef.current) {
         const evt = burstQueueRef.current;
         burstQueueRef.current = null;
-        spawnBurst(evt);
-        if (evt.tone === 'rose') shakeIntensity = 0.28;
+        if (!reducedMotion) {
+          spawnBurst(evt);
+          if (evt.tone === 'rose') shakeIntensity = 0.28;
+        }
       }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
@@ -982,7 +996,7 @@ export function PixelForge3DViewport({
       camera.position.y = THREE.MathUtils.damp(camera.position.y, camTargetY, 5.5, dt);
       camera.position.z = THREE.MathUtils.damp(camera.position.z, camTargetZ, 5.5, dt);
 
-      if (shakeIntensity > 0.005) {
+      if (!reducedMotion && shakeIntensity > 0.005) {
         camera.position.x += (Math.random() - 0.5) * shakeIntensity;
         camera.position.y += (Math.random() - 0.5) * shakeIntensity;
         shakeIntensity = THREE.MathUtils.damp(shakeIntensity, 0, 10, dt);
@@ -998,12 +1012,27 @@ export function PixelForge3DViewport({
       scheduleNext(renderFrame);
     };
 
+    const handleVisibility = () => {
+      if (document.hidden) {
+        pausedByHidden = true;
+        window.cancelAnimationFrame(rafId);
+        window.clearTimeout(timerId);
+      } else if (pausedByHidden && !disposed) {
+        pausedByHidden = false;
+        lastTime = performance.now();
+        scheduleNext(renderFrame);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
     scheduleNext(renderFrame);
 
     return () => {
       disposed = true;
+      pausedByHidden = true;
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', handleVisibility);
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
@@ -1021,7 +1050,7 @@ export function PixelForge3DViewport({
       sparkGeo.dispose();
       tileGeo.dispose();
       for (const tex of tileTextures) tex.dispose();
-      disposeGroup(roverRig.root);
+      disposeGroup(scene);
       envTex.dispose();
       renderer.dispose();
     };

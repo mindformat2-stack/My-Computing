@@ -116,6 +116,22 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid)).data.get('active', false) == true;
     }
 
+    function staffRole(schoolId) {
+      return isSchoolStaff(schoolId)
+        ? get(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid)).data.get('role', '')
+        : '';
+    }
+
+    function isSuperAdmin(schoolId) {
+      return isVerifiedUser() && isValidId(schoolId) && (
+        isAdmin() ||
+        (schoolId == request.auth.uid &&
+          exists(/databases/$(database)/documents/schools/$(schoolId)) &&
+          get(/databases/$(database)/documents/schools/$(schoolId)).data.get('ownerUid', '') == request.auth.uid) ||
+        (isSchoolStaff(schoolId) && staffRole(schoolId) == 'super_admin')
+      );
+    }
+
     function isSchoolAdmin(schoolId) {
       return isVerifiedUser() && isValidId(schoolId) && (
         isAdmin() ||
@@ -128,12 +144,29 @@ service cloud.firestore {
       );
     }
 
+    function isActiveTeacherOrAdmin(schoolId) {
+      return isSchoolAdmin(schoolId) || (isSchoolStaff(schoolId) && staffRole(schoolId) == 'teacher');
+    }
+
     function isSchoolOwner(schoolId) {
       return isSchoolAdmin(schoolId) || isSchoolStaff(schoolId);
     }
 
+    function isDutyUnlocked(schoolId) {
+      return !exists(/databases/$(database)/documents/schools/$(schoolId))
+        || !('schedule' in get(/databases/$(database)/documents/schools/$(schoolId)).data)
+        || !(get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule is map)
+        || !('schoolBellSchedule' in get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule)
+        || !(get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule.schoolBellSchedule is map)
+        || get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule.schoolBellSchedule.get('lockDutyAllocationByAdmin', false) != true;
+    }
+
+    function isSafeListLimit() {
+      return request.query.limit == null || request.query.limit <= 500;
+    }
+
     function canListSchoolSubcollection(schoolId) {
-      return isVerifiedUser() && isValidId(schoolId) && (
+      return isVerifiedUser() && isValidId(schoolId) && isSafeListLimit() && (
         isAdmin() ||
         isSchoolAdmin(schoolId) ||
         isSchoolStaff(schoolId) ||
@@ -939,7 +972,7 @@ service cloud.firestore {
     // =========================================================================
     match /schools/{schoolId} {
       allow get: if isVerifiedUser() && isValidId(schoolId) && (schoolId == request.auth.uid || isAdmin() || isSchoolOwner(schoolId));
-      allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && isSafeListLimit() && (resource.data.ownerUid == request.auth.uid || isAdmin());
       allow create: if isVerifiedUser()
         && isValidId(schoolId)
         && isValidSchool(incoming(), schoolId)
@@ -955,8 +988,25 @@ service cloud.firestore {
         && (
           (((schoolId == request.auth.uid && existing().ownerUid == request.auth.uid) || isSchoolAdmin(schoolId))
             && incoming().diff(existing()).affectedKeys().hasOnly(['schoolName', 'teacherName', 'teacherPin', 'schedule', 'teacherProfile', 'updatedAt'])) ||
-          (isSchoolStaff(schoolId)
-            && incoming().diff(existing()).affectedKeys().hasOnly(['schedule', 'updatedAt']))
+          (isActiveTeacherOrAdmin(schoolId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['schedule', 'updatedAt'])
+            && 'schedule' in existing()
+            && incoming().schedule.diff(existing().schedule).affectedKeys().hasOnly([
+              'activeTerm', 'unlockMode', 'manualUnlockedWeekByTerm', 'weekOverrides',
+              'weeklyLessonOrder', 'teacherAwards', 'labSeatingPlans', 'labPcFaults',
+              'longTermPlan', 'mediumTermPlans', 'shortTermPlans',
+              'termMarkOverrides', 'termAchievementOverrides', 'termEffortOverrides',
+              'directMessages', 'notifications', 'lessonReflections', 'starOfTheWeekHistory',
+              'activeExitPoll', 'forcedLessonsByClass', 'forcedLessonsByYear',
+              'classroomFocusLight', 'pushedFocusSignal', 'virtualClassroom', 'plenaryRace',
+              'customQuestionsByLesson', 'behaviourRecords', 'lessonFeedback', 'adaptiveRagPacks',
+              'classPointsByClass', 'classPointHistory', 'houseBonusPoints', 'bugJournalEntries',
+              'starterStreaksByStudent', 'pupilSubmissions', 'labObservations', 'homeModeSettings',
+              'uiLayoutSettings', 'mutePupilAudio', 'examLockdownClasses', 'weeklyBossQuest',
+              'classHandoverNotes', 'schoolExtraResourceLinks', 'dismissedNotificationIds', 'unitBaselines',
+              'pupilGamification', 'birdTradeOffers', 'allowBirdTrading', 'allowStudentMessages',
+              'autoReplyToMessages', 'autoRagAdaptivePacks'
+            ]))
         );
       allow delete: if isAdmin() && isValidId(schoolId);
 
@@ -978,7 +1028,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['firstName', 'lastName', 'displayName', 'className', 'yearGroup', 'active', 'profile', 'supportFlags', 'updatedAt']);
-        allow delete: if isValidId(studentId) && isSchoolOwner(schoolId);
+        allow delete: if isValidId(studentId) && isSchoolAdmin(schoolId);
       }
 
       // 2. Units
@@ -1062,7 +1112,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['currentRating', 'verifiedGreen', 'needsHelp', 'absent', 'reflection', 'updatedAt']);
-        allow delete: if isValidId(assessmentId) && isSchoolOwner(schoolId);
+        allow delete: if isValidId(assessmentId) && isSchoolAdmin(schoolId);
       }
 
       // 6. Game Scores
@@ -1275,7 +1325,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['parentNotifiedAt', 'parentChannel', 'comment', 'updatedAt']);
-        allow delete: if isValidId(recordId) && isSchoolOwner(schoolId);
+        allow delete: if isValidId(recordId) && isSchoolAdmin(schoolId);
       }
 
       // 12. Structured WWW / EBI Lesson Feedback (+ Pupil Green-Pen DIRT Fix)
@@ -1445,11 +1495,25 @@ service cloud.firestore {
       // 15. Multi-Teacher Staff Registry (Admin-managed, never stores plaintext quickPin)
       match /staffMembers/{staffId} {
         allow get: if isValidId(staffId) && (isSchoolAdmin(schoolId) || request.auth.uid == staffId);
-        allow list: if isSchoolAdmin(schoolId);
-        allow create, update: if isSchoolAdmin(schoolId)
+        allow list: if isSchoolAdmin(schoolId) && isSafeListLimit();
+        allow create: if isSchoolAdmin(schoolId)
           && isValidId(staffId)
-          && incoming().keys().hasAll(['id', 'email', 'displayName', 'role', 'active'])
+          && incoming().size() <= 20
+          && incoming().keys().hasAll(['id', 'email', 'displayName', 'role', 'active', 'ownerUid'])
+          && incoming().ownerUid == schoolId
           && incoming().role in ['super_admin', 'admin', 'teacher', 'cover', 'slt']
+          && (incoming().role != 'super_admin' || isSuperAdmin(schoolId))
+          && (!('isPrimarySuperAdmin' in incoming()) || incoming().isPrimarySuperAdmin != true || isSuperAdmin(schoolId))
+          && incoming().active is bool
+          && !('quickPin' in incoming());
+        allow update: if isSchoolAdmin(schoolId)
+          && isValidId(staffId)
+          && incoming().size() <= 20
+          && incoming().keys().hasAll(['id', 'email', 'displayName', 'role', 'active', 'ownerUid'])
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().role in ['super_admin', 'admin', 'teacher', 'cover', 'slt']
+          && ((incoming().role == existing().role) || isSuperAdmin(schoolId) || incoming().role != 'super_admin')
+          && (incoming().get('isPrimarySuperAdmin', false) == existing().get('isPrimarySuperAdmin', false) || isSuperAdmin(schoolId))
           && incoming().active is bool
           && !('quickPin' in incoming());
         allow delete: if isSchoolAdmin(schoolId) && isValidId(staffId) && existing().get('isPrimarySuperAdmin', false) != true;
@@ -1457,35 +1521,45 @@ service cloud.firestore {
 
       // 16. Standalone Practical & Theoretical Exams Bank
       match /exams/{examId} {
-        allow get, list: if isSchoolOwner(schoolId);
-        allow create, update: if isSchoolOwner(schoolId) && isValidId(examId)
-          && incoming().keys().hasAll(['id', 'title', 'examType', 'yearGroup']);
+        allow get: if isValidId(examId) && isSchoolOwner(schoolId);
+        allow list: if canListSchoolSubcollection(schoolId);
+        allow create, update: if isActiveTeacherOrAdmin(schoolId) && isValidId(examId)
+          && incoming().size() <= 40
+          && incoming().keys().hasAll(['id', 'title', 'examType', 'yearGroup', 'ownerUid'])
+          && incoming().ownerUid == schoolId;
         allow delete: if isSchoolAdmin(schoolId) && isValidId(examId);
       }
 
       // 17. Department Action Plans (Develop -> Execute -> Evaluate)
       match /actionPlans/{planId} {
-        allow get, list: if isSchoolOwner(schoolId);
-        allow create, update, delete: if isSchoolAdmin(schoolId) && isValidId(planId);
+        allow get: if isValidId(planId) && isSchoolOwner(schoolId);
+        allow list: if canListSchoolSubcollection(schoolId);
+        allow create, update: if isSchoolAdmin(schoolId) && isValidId(planId)
+          && incoming().size() <= 40
+          && incoming().ownerUid == schoolId;
+        allow delete: if isSchoolAdmin(schoolId) && isValidId(planId);
       }
 
       // 18. Google Drive Saved Files Ledger
       match /driveFiles/{fileId} {
         allow get: if isValidId(fileId) && isSchoolOwner(schoolId);
         allow list: if canListSchoolSubcollection(schoolId);
-        allow create, update: if isSchoolOwner(schoolId) && isValidId(fileId);
+        allow create, update: if isActiveTeacherOrAdmin(schoolId) && isValidId(fileId)
+          && incoming().size() <= 24
+          && incoming().ownerUid == schoolId;
         allow delete: if isSchoolAdmin(schoolId) && isValidId(fileId);
       }
 
-      // 19. DSL Safeguarding & PII Filter Alerts
+      // 19. DSL Safeguarding & PII Filter Alerts (Admin / DSL read & review only; create open for reporting)
       match /safeguardingAlerts/{alertId} {
-        allow get: if isValidId(alertId) && isSchoolOwner(schoolId);
-        allow list: if canListSchoolSubcollection(schoolId);
+        allow get: if isValidId(alertId) && isSchoolAdmin(schoolId);
+        allow list: if isSchoolAdmin(schoolId) && isSafeListLimit();
         allow create: if isSchoolOwner(schoolId)
           && isValidId(alertId)
+          && incoming().size() <= 24
           && incoming().keys().hasAll(['id', 'studentCode', 'studentName', 'className', 'source', 'severity', 'ownerUid'])
           && incoming().ownerUid == schoolId;
-        allow update: if isSchoolOwner(schoolId)
+        allow update: if isSchoolAdmin(schoolId)
           && isValidId(alertId)
           && incoming().ownerUid == existing().ownerUid
           && incoming().diff(existing()).affectedKeys().hasOnly(['reviewedByDslAt', 'dslNote', 'updatedAt']);
@@ -1498,6 +1572,7 @@ service cloud.firestore {
         allow list: if canListSchoolSubcollection(schoolId);
         allow create, update: if isSchoolOwner(schoolId)
           && isValidStudentCode(studentCode)
+          && incoming().size() <= 8
           && incoming().keys().hasAll(['studentCode', 'state', 'ownerUid'])
           && incoming().studentCode == studentCode
           && incoming().state is map
@@ -1575,8 +1650,10 @@ service cloud.firestore {
           && (!(docKey in ['rolloverHistory', 'governorBriefings']) || isSchoolAdmin(schoolId))
           && (docKey != 'teacherTimetables'
             || isSchoolAdmin(schoolId)
-            || get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule.schoolBellSchedule.get('lockDutyAllocationByAdmin', false) != true)
+            || isDutyUnlocked(schoolId))
+          && incoming().size() <= 8
           && incoming().keys().hasAll(['docKey', 'payload', 'ownerUid'])
+          && incoming().keys().hasOnly(['docKey', 'payload', 'ownerUid', 'createdAt', 'updatedAt'])
           && incoming().docKey == docKey
           && incoming().ownerUid == schoolId;
         allow delete: if isSchoolAdmin(schoolId)
@@ -1615,21 +1692,37 @@ service cloud.firestore {
 
       // 22. Append-Only Governance Audit Logs (BSO & Qatar PDPPL)
       match /governanceAuditLogs/{eventId} {
-        allow get, list: if isSchoolAdmin(schoolId);
-        allow create: if isSchoolOwner(schoolId) && isValidId(eventId);
+        allow get: if isSchoolAdmin(schoolId) && isValidId(eventId);
+        allow list: if isSchoolAdmin(schoolId) && isSafeListLimit();
+        allow create: if isSchoolOwner(schoolId)
+          && isValidId(eventId)
+          && incoming().size() <= 14
+          && incoming().keys().hasAll(['id', 'ownerUid', 'actorUid', 'actorName', 'actorRole', 'action', 'category', 'timestamp'])
+          && incoming().keys().hasOnly(['id', 'ownerUid', 'actorUid', 'actorName', 'actorRole', 'action', 'category', 'targetId', 'detail', 'beforeSummary', 'afterSummary', 'timestamp', 'clientTimestamp'])
+          && incoming().id == eventId
+          && incoming().ownerUid == schoolId
+          && incoming().actorUid == request.auth.uid
+          && incoming().actorName is string && incoming().actorName.size() >= 1 && incoming().actorName.size() <= 120
+          && incoming().actorRole is string && incoming().actorRole.size() >= 1 && incoming().actorRole.size() <= 40
+          && incoming().action is string && incoming().action.size() >= 1 && incoming().action.size() <= 200
+          && incoming().category is string && incoming().category.size() >= 1 && incoming().category.size() <= 60
+          && (!('detail' in incoming()) || (incoming().detail is string && incoming().detail.size() <= 600))
+          && incoming().timestamp == request.time;
         allow update, delete: if false;
       }
 
       // 23. Per-Teacher Timetables & Duty Allocations (eliminates multi-teacher overwrite races)
       match /teacherTimetables/{teacherId} {
-        allow get, list: if isSchoolOwner(schoolId);
+        allow get: if isValidId(teacherId) && isSchoolOwner(schoolId);
+        allow list: if canListSchoolSubcollection(schoolId);
         allow create, update: if isSchoolOwner(schoolId)
           && isValidId(teacherId)
+          && incoming().size() <= 20
           && incoming().ownerUid == schoolId
           && incoming().teacherId == teacherId
           && (isSchoolAdmin(schoolId)
-            || get(/databases/$(database)/documents/schools/$(schoolId)).data.schedule.schoolBellSchedule.get('lockDutyAllocationByAdmin', false) != true);
-        allow delete: if isSchoolAdmin(schoolId);
+            || (request.auth.uid == teacherId && isDutyUnlocked(schoolId)));
+        allow delete: if isSchoolAdmin(schoolId) && isValidId(teacherId);
       }
     }
   }

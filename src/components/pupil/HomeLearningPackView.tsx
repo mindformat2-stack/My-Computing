@@ -648,10 +648,10 @@ export function HomeLearningPackView({
               </div>
             </div>
 
-            {pack.tryAtHome.toolUrl && (
+            {pack.tryAtHome.toolUrl && /^https?:\/\//i.test(pack.tryAtHome.toolUrl.trim()) && (
               <div className="flex flex-wrap items-center gap-2 no-print">
                 <a
-                  href={pack.tryAtHome.toolUrl}
+                  href={pack.tryAtHome.toolUrl.trim()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="studio-btn-primary min-h-[44px] text-xs px-4 whitespace-nowrap"
@@ -660,7 +660,7 @@ export function HomeLearningPackView({
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
                 {pack.tryAtHome.toolUrl.includes('scratch.mit.edu') && (
-                  <ScratchCopyLinkButton url={pack.tryAtHome.toolUrl} label="Copy Link" />
+                  <ScratchCopyLinkButton url={pack.tryAtHome.toolUrl.trim()} label="Copy Link" />
                 )}
               </div>
             )}

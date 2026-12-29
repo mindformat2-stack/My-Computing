@@ -465,7 +465,7 @@ export function TeacherTimetableTab({
           <div className="studio-btn-row">
             <button
               type="button"
-              onClick={() => dataService.setShowLiveTimer(teacherId, !myTimetable.showLiveTimer)}
+              onClick={() => dataService.setShowLiveTimer(activeTargetTeacherId, !myTimetable.showLiveTimer)}
               className="studio-btn-secondary studio-btn-sm"
             >
               {myTimetable.showLiveTimer !== false ? (
@@ -1021,7 +1021,7 @@ export function TeacherTimetableTab({
                   }
 
                   return (
-                    <tr key={period.id} className="bg-surface-card">
+                    <tr key={period.id} className="bg-surface">
                       <td className="border border-slate-200 dark:border-slate-700 px-3 py-2.5 bg-canvas/60">
                         <div className="font-extrabold text-ink-primary">{period.label}</div>
                         <div className="font-mono text-xs text-ink-secondary">
@@ -1079,7 +1079,7 @@ export function TeacherTimetableTab({
                                   <button
                                     type="button"
                                     onClick={() => setEditingCell(null)}
-                                    className="rounded px-2 py-0.5 text-xs font-bold text-ink-secondary hover:bg-surface-card"
+                                    className="rounded px-2 py-0.5 text-xs font-bold text-ink-secondary hover:bg-surface"
                                   >
                                     Cancel
                                   </button>

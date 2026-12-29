@@ -446,9 +446,12 @@ export function TeacherControlsAndLogsTab({
       e.action,
       e.detail ?? '',
     ]);
-    const csv = [header, ...rows]
-      .map((cols) => cols.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    const safeCell = (c: unknown) => {
+      const raw = String(c ?? '');
+      const safe = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const csv = `\uFEFF${[header, ...rows].map((cols) => cols.map(safeCell).join(',')).join('\r\n')}`;
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -1713,7 +1716,16 @@ export function TeacherControlsAndLogsTab({
       {/* SECTION GROUP 2: SAFETY & UKCIS */}
       {activeSection === 'safety' && (
         <div className="space-y-6">
-          <DslSafeguardingPanel />
+          {isAdmin ? (
+            <DslSafeguardingPanel />
+          ) : (
+            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+              <h2 className="font-display font-extrabold">DSL Safeguarding Vault (Restricted)</h2>
+              <p className="mt-1 text-xs">
+                Under KCSIE need-to-know guidance, safeguarding concern records are visible only to the Designated Safeguarding Lead (DSL) and Computing Admin. If you have an urgent concern, speak directly with the DSL immediately.
+              </p>
+            </section>
+          )}
           <ESafetyCompliancePanel />
           <UkcisConnectedWorldPanel
             teacherName={db.settings.teacherProfile?.displayName || 'Computing Lead'}
@@ -1737,7 +1749,7 @@ export function TeacherControlsAndLogsTab({
                 4. Live Platform Activity Log
               </h2>
               <p className="text-xs text-ink-secondary">
-                Automatic record of pupil lessons, games, egg hatches, rare birds, market swaps, certificate printing and teacher changes.
+                Automatic record of pupil lessons, games, awards, certificate printing and teacher changes.
               </p>
             </div>
           </div>
@@ -1752,7 +1764,7 @@ export function TeacherControlsAndLogsTab({
               <Download className="h-3.5 w-3.5" />
               Export CSV
             </button>
-            {!confirmClearLog ? (
+            {isAdmin && (!confirmClearLog ? (
               <button
                 type="button"
                 onClick={() => setConfirmClearLog(true)}
@@ -1782,7 +1794,7 @@ export function TeacherControlsAndLogsTab({
                   Cancel
                 </button>
               </div>
-            )}
+            ))}
           </div>
         </div>
 

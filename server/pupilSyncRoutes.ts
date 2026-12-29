@@ -457,6 +457,10 @@ export function registerPupilSyncRoutes(
       res.status(401).json({ ok: false, error: 'Staff session required.' });
       return;
     }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher') {
+      res.status(403).json({ ok: false, error: 'Teacher or Admin session required.' });
+      return;
+    }
     await deps.ensureServerPrivateHydrated();
 
     res.status(200).json({
@@ -471,6 +475,10 @@ export function registerPupilSyncRoutes(
     const staff = deps.verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff session required.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher') {
+      res.status(403).json({ ok: false, error: 'Teacher or Admin session required.' });
       return;
     }
     await deps.ensureServerPrivateHydrated();

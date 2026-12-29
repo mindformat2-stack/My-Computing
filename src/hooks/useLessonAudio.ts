@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { lookupArabicComputingTerm } from '../data/arabicComputingGlossary';
 import type { Lesson, Unit } from '../types/afl';
 import { stopSpeech } from '../utils/aflHelpers';
+import { magicSoundFx } from '../utils/magicSoundFx';
 
 interface UseLessonAudioOptions {
   lesson: Lesson | null;
@@ -30,6 +31,12 @@ export function useLessonAudio({
   }, []);
 
   useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      if (magicSoundFx.isMuted()) stop();
+    });
+  }, [stop]);
+
+  useEffect(() => {
     setPlaying(false);
     return () => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -43,6 +50,7 @@ export function useLessonAudio({
       stop();
       return;
     }
+    if (magicSoundFx.isMuted()) return;
     if (!lesson || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
 
@@ -68,6 +76,7 @@ export function useLessonAudio({
     const utterance = new SpeechSynthesisUtterance(fullNarration);
     utterance.lang = 'en-GB';
     utterance.rate = rate;
+    utterance.volume = magicSoundFx.getVolume();
     utterance.onend = () => setPlaying(false);
     utterance.onerror = () => setPlaying(false);
     setPlaying(true);

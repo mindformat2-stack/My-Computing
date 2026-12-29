@@ -50,14 +50,18 @@ describe('Mobile on-screen keyboard, modal focus stability & family login safegu
     assert.ok(src.includes('apiClient.verifyFamilyCode'));
   });
 
-  it('exposes rate-limited read-only POST /api/parent/verify-code and supports #/parent/<CODE> QR hash links', () => {
+  it('exposes rate-limited read-only POST /api/parent/verify-code and requires 2FA instead of #/parent/<CODE> auto-login', () => {
     const serverSrc = readSource('server.ts');
     assert.ok(serverSrc.includes("app.post('/api/parent/verify-code'"));
     assert.ok(serverSrc.includes("raw.replace(/^FAM-/, '')"));
+    assert.ok(serverSrc.includes('childName'));
+
+    const loginSrc = readSource('src/components/auth/LoginScreen.tsx');
+    assert.ok(loginSrc.includes('apiClient.verifyFamilyCode(cleaned, cleanedName)'));
 
     const routerSrc = readSource('src/hooks/useAppRouter.ts');
     assert.ok(routerSrc.includes('pendingFamilyCode'));
-    assert.ok(routerSrc.includes('apiClient.verifyFamilyCode'));
+    assert.ok(routerSrc.includes('second-factor'));
   });
 
   it('prevents SSE EventSource reconnect churn in useTeacherClassroomLiveAlerts', () => {

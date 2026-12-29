@@ -30,10 +30,14 @@ type OpsSubView = 'roster' | 'promotion' | 'csv';
 
 interface StudentOperationsPanelProps {
   onOpenStudentProfile: (studentCode: string) => void;
+  isAdmin?: boolean;
+  assignedClasses?: string[];
 }
 
 export function StudentOperationsPanel({
   onOpenStudentProfile,
+  isAdmin = true,
+  assignedClasses = [],
 }: StudentOperationsPanelProps) {
   const db = useAfLDatabase();
   const [view, setView] = useState<OpsSubView>('roster');
@@ -93,6 +97,7 @@ export function StudentOperationsPanel({
     const q = search.trim().toLowerCase();
     return getVisibleSchoolStudents(db.students, { includeInactive: true })
       .filter((s) => {
+        if (!isAdmin && assignedClasses.length > 0 && !assignedClasses.includes(s.className)) return false;
         if (statusFilter === 'active' && !s.active) return false;
         if (statusFilter === 'archived' && s.active) return false;
         if (classFilter !== 'ALL' && s.className !== classFilter) return false;
@@ -218,17 +223,25 @@ export function StudentOperationsPanel({
   };
 
   const handleExportCurrentCsv = () => {
-    const header = 'code,firstName,lastName,className,yearGroup,houseTeam';
+    const safeCell = (v: string) => {
+      const s = /^[=+\-@\t\r]/.test(v.trimStart()) ? `'${v}` : v;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const header = ['code', 'adNo', 'upn', 'firstName', 'lastName', 'className', 'yearGroup', 'houseTeam']
+      .map(safeCell)
+      .join(',');
     const lines = db.students
       .filter((s) => s.active)
       .sort((a, b) => a.className.localeCompare(b.className) || a.displayName.localeCompare(b.displayName))
       .map((s) => {
-        const first = (s.firstName ?? s.displayName.split(' ')[0] ?? '').replace(/,/g, '');
-        const last = (s.lastName ?? s.displayName.split(' ').slice(1).join(' ') ?? '').replace(/,/g, '');
+        const first = s.firstName ?? s.displayName.split(' ')[0] ?? '';
+        const last = s.lastName ?? s.displayName.split(' ').slice(1).join(' ') ?? '';
         const house = s.profile?.houseTeam ?? '';
-        return `${s.code},${first},${last},${s.className},${s.yearGroup},${house}`;
+        return [s.code, s.admissionNumber ?? '', s.upn ?? '', first, last, s.className, s.yearGroup, house]
+          .map(safeCell)
+          .join(',');
       });
-    const blob = new Blob([[header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([`\uFEFF${[header, ...lines].join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

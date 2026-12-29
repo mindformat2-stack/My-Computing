@@ -156,6 +156,13 @@ export function SchoolGradingKeyTable({
           })}
         </tbody>
       </table>
+      <p className="border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 px-3 py-1.5 text-xs font-semibold text-ink-secondary">
+        {isAr
+          ? 'ملاحظة: في مقياس الجهد، الدرجة 1 هي الأعلى والأفضل (ممتاز)، والدرجة 5 هي الأدنى.'
+          : isBilingual
+            ? 'Note: Effort 1 is the highest grade (Excellent) and 5 is the lowest. · ملاحظة: 1 أعلى درجة للجهد و5 الأدنى.'
+            : 'Note: On the Effort scale, 1 is the highest grade (Excellent) and 5 is the lowest.'}
+      </p>
     </div>
   );
 }

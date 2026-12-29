@@ -16,6 +16,7 @@ import type { LessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import type { Lesson, Unit } from '../../types/afl';
 import { VisualCodePreview } from '../pupil/VisualCodePreview';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
 interface LessonExplainerVideoPlayerProps {
   unit: Unit;
@@ -103,7 +104,14 @@ export function LessonExplainerVideoPlayer({
 
   const speakChapter = useCallback(
     (idx: number) => {
-      if (!voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+      if (
+        !voiceEnabled ||
+        magicSoundFx.isMuted() ||
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window)
+      ) {
+        return;
+      }
       const ch = chapters[idx];
       if (!ch) return;
       try {
@@ -111,6 +119,7 @@ export function LessonExplainerVideoPlayer({
         const utter = new SpeechSynthesisUtterance(ch.narrationText);
         utter.lang = 'en-GB';
         utter.rate = Math.min(1.15, Math.max(0.75, speed * 0.95));
+        utter.volume = magicSoundFx.getVolume();
         window.speechSynthesis.speak(utter);
       } catch {
         // Ignore synthesis failure on headless/muted devices
@@ -118,6 +127,15 @@ export function LessonExplainerVideoPlayer({
     },
     [chapters, speed, voiceEnabled]
   );
+
+  // Stop narration immediately if universal lab mute is enabled
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      if (magicSoundFx.isMuted()) {
+        stopSpeech();
+      }
+    });
+  }, [stopSpeech]);
 
   // Reset when switching lessons
   useEffect(() => {
@@ -170,7 +188,7 @@ export function LessonExplainerVideoPlayer({
   // Narrate each chapter once as playback enters it
   useEffect(() => {
     if (!isPlaying) return;
-    if (!voiceEnabled) {
+    if (!voiceEnabled || magicSoundFx.isMuted()) {
       stopSpeech();
       return;
     }
@@ -188,16 +206,13 @@ export function LessonExplainerVideoPlayer({
       setIsPlaying(true);
       return;
     }
-    setIsPlaying((prev) => {
-      const next = !prev;
-      if (!next) {
-        stopSpeech();
-      } else {
-        lastSpokenChapterRef.current = activeChapterIdx;
-        speakChapter(activeChapterIdx);
-      }
-      return next;
-    });
+    if (isPlaying) {
+      stopSpeech();
+      setIsPlaying(false);
+    } else {
+      lastSpokenChapterRef.current = null;
+      setIsPlaying(true);
+    }
   };
 
   const seekTo = (sec: number) => {
@@ -270,18 +285,17 @@ export function LessonExplainerVideoPlayer({
       </div>
 
       {/* 16:9 Animated Visual Stage */}
-      <div
+      <button
+        type="button"
         onClick={togglePlay}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === ' ' || e.key === 'Enter') {
-            e.preventDefault();
-            togglePlay();
-          }
-        }}
-        aria-label={isPlaying ? 'Pause lesson explainer video' : 'Play lesson explainer video'}
-        className={`relative w-full overflow-hidden cursor-pointer select-none ${
+        aria-label={
+          isPlaying
+            ? 'Pause lesson explainer video'
+            : activeChapterIdx === chapters.length - 1 && chapterProgress >= 0.99
+              ? 'Replay lesson explainer video'
+              : 'Play lesson explainer video'
+        }
+        className={`relative block w-full text-left overflow-hidden cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
           isFullscreen
             ? 'flex-1 min-h-0'
             : compact
@@ -422,7 +436,7 @@ export function LessonExplainerVideoPlayer({
             </div>
           )}
         </div>
-      </div>
+      </button>
 
       {/* Video Control Bar */}
       <div className="border-t border-white/10 bg-slate-950 px-3.5 py-2.5 sm:px-4 space-y-2">

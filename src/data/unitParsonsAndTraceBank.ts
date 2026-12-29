@@ -583,7 +583,7 @@ export const PRIMM_TRACE_BY_UNIT: Record<string, PrimmTraceChallenge> = {
     question: 'If the logger starts at 0 minutes and logs every 10 minutes for 1 hour, how many data points are recorded?',
     variables: ['interval', 'duration', 'data_points'],
     options: [
-      '7 readings (0 to 60s)',
+      '7 readings (0 to 60 min)',
       '10 readings saved every second',
       '60 readings saved over one hour',
       '1 single reading saved at the end',

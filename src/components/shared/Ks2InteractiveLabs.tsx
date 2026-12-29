@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PrismSelect } from './PrismSelect';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
 /* ============================================================================
  * 1. YEAR 4 AUDIO PRODUCTION — INTERACTIVE MULTI-TRACK PODCAST LAB
@@ -76,6 +77,16 @@ export function InteractiveAudioPodcastLab() {
   const [tracks, setTracks] = useState<AudioTrackState[]>(INITIAL_AUDIO_TRACKS);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playStep, setPlayStep] = useState(0);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!isPlaying) return;
@@ -103,13 +114,21 @@ export function InteractiveAudioPodcastLab() {
   const playPreviewChime = () => {
     setPlayStep(0);
     setIsPlaying(true);
+    if (magicSoundFx.isMuted()) return;
     try {
       const AudioCtx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      const masterVol = magicSoundFx.getVolume();
       const now = ctx.currentTime;
       const voice = tracks.find((t) => t.id === 'voice');
       const music = tracks.find((t) => t.id === 'music');
@@ -122,13 +141,14 @@ export function InteractiveAudioPodcastLab() {
         gainLevel: number,
         type: OscillatorType
       ) => {
-        if (gainLevel <= 0.005) return;
+        const scaled = gainLevel * masterVol;
+        if (scaled <= 0.005) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, now + startOffset);
         gain.gain.setValueAtTime(0.001, now + startOffset);
-        gain.gain.linearRampToValueAtTime(gainLevel, now + startOffset + 0.04);
+        gain.gain.linearRampToValueAtTime(scaled, now + startOffset + 0.04);
         gain.gain.exponentialRampToValueAtTime(
           0.001,
           now + startOffset + duration
@@ -151,9 +171,6 @@ export function InteractiveAudioPodcastLab() {
         playTone(440, 0.35, 0.35, (voice.volume / 100) * 0.12, 'sine');
         playTone(493.88, 0.72, 0.35, (voice.volume / 100) * 0.12, 'sine');
       }
-      window.setTimeout(() => {
-        void ctx.close().catch(() => {});
-      }, 1500);
     } catch {
       // Safe no-op if Web Audio is blocked in headless/muted browser
     }

@@ -383,6 +383,11 @@ export function ProjectorLessonResourcesPanel({
             <img
               src={mediaBundle.heroImage}
               alt={mediaBundle.heroAlt}
+              loading="lazy"
+              decoding="async"
+              onError={(e) => {
+                e.currentTarget.style.opacity = '0';
+              }}
               className="aspect-video max-h-[240px] w-full object-cover opacity-95"
             />
             <div className="relative bg-slate-950 p-3.5 sm:absolute sm:inset-0 sm:bg-transparent sm:bg-gradient-to-t sm:from-slate-950/92 sm:via-slate-950/40 sm:to-transparent flex flex-wrap items-end justify-between gap-3 sm:p-5 text-white">
@@ -620,6 +625,10 @@ export function ProjectorLessonResourcesPanel({
                           src={vis.imageUrl}
                           alt={`${vis.title} — ${vis.subtitle}`}
                           loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            e.currentTarget.style.opacity = '0';
+                          }}
                           className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
                         />
                         <span className="absolute right-2 bottom-2 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-xs font-bold text-white opacity-0 group-hover:opacity-100 transition-opacity">
@@ -672,6 +681,11 @@ export function ProjectorLessonResourcesPanel({
                   <img
                     src={mediaBundle.blueprintSvg}
                     alt={`${activeUnit.title} workspace concept blueprint`}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.style.opacity = '0';
+                    }}
                     className="max-h-52 w-full object-contain mx-auto"
                   />
                 </button>
@@ -724,6 +738,11 @@ export function ProjectorLessonResourcesPanel({
                         <img
                           src={mediaBundle.blueprintSvg}
                           alt={`${activeUnit.title} concept diagram`}
+                          loading="lazy"
+                          decoding="async"
+                          onError={(e) => {
+                            e.currentTarget.style.opacity = '0';
+                          }}
                           className="aspect-video w-full object-contain p-0.5"
                         />
                       </button>

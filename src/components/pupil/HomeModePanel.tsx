@@ -59,23 +59,23 @@ export function HomeModePanel({
     if (isModern) {
       return (
         <section aria-label="Home Practice Mode Status" className="mb-3 space-y-2 no-print">
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-200/80 bg-white/80 px-3 py-1.5 text-xs font-bold text-strand-programming-deep shadow-xs backdrop-blur-md">
+          <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-emerald-200/80 dark:border-emerald-700/70 bg-white/80 dark:bg-slate-900/90 px-3 py-1.5 text-xs font-bold text-strand-programming-deep dark:text-emerald-300 shadow-xs backdrop-blur-md">
             <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-strand-programming text-white">
               <Home className="h-3 w-3" />
             </span>
             <span className="text-ink-primary">Home Mode</span>
-            <span className="text-slate-300" aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1 text-emerald-800">
-              <ShieldCheck className="h-3.5 w-3.5 text-strand-programming" />
+            <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5 text-strand-programming dark:text-emerald-400" />
               E-Safety Confirmed
             </span>
             {settings.showParentTipCard && (
               <>
-                <span className="text-slate-300" aria-hidden="true">·</span>
+                <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
                 <button
                   type="button"
                   onClick={() => setShowParentTip((v) => !v)}
-                  className="font-extrabold text-strand-systems hover:underline"
+                  className="font-extrabold text-strand-systems dark:text-blue-400 hover:underline"
                 >
                   {showParentTip ? 'Hide Family Tip' : 'Family Tip'}
                 </button>
@@ -83,7 +83,7 @@ export function HomeModePanel({
             )}
           </div>
           {settings.showParentTipCard && showParentTip && (
-            <div className="rounded-2xl border border-blue-200/70 bg-white/85 px-4 py-3 text-xs text-slate-700 shadow-xs backdrop-blur-md">
+            <div className="rounded-2xl border border-blue-200/70 dark:border-slate-700 bg-white/85 dark:bg-slate-900/95 px-4 py-3 text-xs text-slate-700 dark:text-slate-200 shadow-xs backdrop-blur-md">
               <strong className="text-ink-primary">Parent &amp; Carer Tip:</strong> Ask your child to explain ONE Computing keyword from today’s Word Wall in their own words. Classroom timers are paused at home so your child can learn calmly.
             </div>
           )}
@@ -142,21 +142,21 @@ export function HomeModePanel({
   return (
     <section
       aria-label="Home Practice Mode and E-Safety"
-      className="mb-4 rounded-2xl border-2 border-strand-programming/35 bg-gradient-to-br from-canvas via-canvas to-strand-programming-tint p-4 sm:p-5 shadow-xs space-y-4 no-print"
+      className="mb-4 rounded-2xl border-2 border-strand-programming/35 dark:border-emerald-700/60 bg-gradient-to-br from-canvas via-canvas to-strand-programming-tint dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/50 p-4 sm:p-5 shadow-xs space-y-4 no-print"
     >
       {/* Header Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-strand-programming/20 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-strand-programming/20 dark:border-emerald-800/60 pb-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-programming text-white">
             <Home className="h-4.5 w-4.5" />
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded-md bg-strand-programming/15 px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
+              <span className="inline-flex items-center gap-1 rounded-md bg-strand-programming/15 dark:bg-emerald-900/60 px-2 py-0.5 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep dark:text-emerald-200">
                 <Moon className="h-3 w-3" />
                 {reasonText}
               </span>
-              <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 text-xs font-bold text-slate-600">
+              <span className="rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-xs font-bold text-slate-600 dark:text-slate-200">
                 {effectiveMode === 'full-lesson-pack'
                   ? 'Full Lesson Pack Unlocked'
                   : 'Independent Work · Current Lesson Only'}
@@ -168,25 +168,25 @@ export function HomeModePanel({
                 : 'Home Practice Mode — Current Lesson Independent Study'}
             </h2>
             {restrictToCurrentLesson && activeLesson && (
-              <p className="mt-0.5 text-xs font-semibold text-strand-programming-deep">
+              <p className="mt-0.5 text-xs font-semibold text-strand-programming-deep dark:text-emerald-300">
                 {activeUnit?.title ?? student.yearGroup} · Lesson {activeLesson.lessonNumber} — {activeLesson.title}
               </p>
             )}
           </div>
         </div>
-        <span className="rounded-lg bg-white/90 border border-strand-programming/25 px-2.5 py-1 font-mono text-xs font-bold text-strand-programming-deep">
+        <span className="rounded-lg bg-white/90 dark:bg-slate-800 border border-strand-programming/25 dark:border-emerald-700/60 px-2.5 py-1 font-mono text-xs font-bold text-strand-programming-deep dark:text-emerald-200">
           School hours: {schoolWindowLabel}
         </span>
       </div>
 
       {/* Mandatory 1-Tap Home E-Safety Pledge */}
-      <div className="rounded-xl border-2 border-amber-400 bg-amber-50/90 p-4 space-y-3">
+      <div className="rounded-xl border-2 border-amber-400 dark:border-amber-600/80 bg-amber-50/90 dark:bg-amber-950/45 p-4 space-y-3">
         <div className="flex items-start gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white">
             <ShieldCheck className="h-4.5 w-4.5" />
           </div>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
               Required E-Safety Check Before Home Practice
             </p>
             <h3 className="font-display text-sm font-extrabold text-ink-primary">

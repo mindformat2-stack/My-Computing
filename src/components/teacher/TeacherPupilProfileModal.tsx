@@ -131,6 +131,8 @@ interface TeacherPupilProfileModalProps {
   focusLessonId?: string | null;
   initialTab?: ProfileTabId;
   onClose: () => void;
+  isAdmin?: boolean;
+  assignedClasses?: string[];
 }
 
 export function TeacherPupilProfileModal({
@@ -139,6 +141,8 @@ export function TeacherPupilProfileModal({
   focusLessonId,
   initialTab = 'overview',
   onClose,
+  isAdmin = true,
+  assignedClasses = [],
 }: TeacherPupilProfileModalProps) {
   const db = useAfLDatabase();
   useLockBodyScroll(open && Boolean(studentCode));
@@ -262,7 +266,9 @@ export function TeacherPupilProfileModal({
   useEffect(() => {
     if (!open || !student) return;
     setActiveTab(initialTab);
-    setPrivateNoteDraft(student.supportFlags?.privateNote ?? '');
+    const canViewPrivateNote =
+      isAdmin || assignedClasses.length === 0 || assignedClasses.includes(student.className);
+    setPrivateNoteDraft(canViewPrivateNote ? (student.supportFlags?.privateNote ?? '') : '');
     setCopiedCode(false);
     setCopiedReport(false);
 

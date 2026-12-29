@@ -31,7 +31,6 @@ import { magicSoundFx } from '../../utils/magicSoundFx';
 import { printDomElement } from '../../utils/printHelper';
 import labBannerImg from '../../assets/images/classroom_lab_magic_banner_1796905038237.jpg';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
-import { ItHelpdeskAndAssetsPanel } from './ItHelpdeskAndAssetsPanel';
 import { DigitalLeadersHubPanel } from './DigitalLeadersHubPanel';
 import { LabSeatingPlanPanel } from './LabSeatingPlanPanel';
 import { LiveQuizArenaPanel } from './LiveQuizArenaPanel';
@@ -48,7 +47,6 @@ type LabSubTab =
   | 'magic-hat'
   | 'celebration'
   | 'live-quiz'
-  | 'it-helpdesk'
   | 'digital-leaders';
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -859,12 +857,6 @@ export function ClassroomLabMagicTab({
         <LiveQuizArenaPanel
           defaultYearGroup={selectedYear}
           defaultClassName={selectedClass}
-        />
-      )}
-
-      {subTab === 'it-helpdesk' && (
-        <ItHelpdeskAndAssetsPanel
-          actorName={db.settings.teacherProfile?.displayName || SCHOOL_INFO.teacherName}
         />
       )}
 

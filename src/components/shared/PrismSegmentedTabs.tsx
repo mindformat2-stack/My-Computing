@@ -47,8 +47,8 @@ export function PrismSegmentedTabs<T extends string>({
 }: PrismSegmentedTabsProps<T>) {
   const heightCls =
     size === 'sm'
-      ? 'min-h-[38px] sm:min-h-[36px] px-2.5 sm:px-3 text-xs'
-      : 'min-h-[42px] sm:min-h-[40px] px-2.5 sm:px-3.5 text-xs sm:text-[13px]';
+      ? 'min-h-[38px] sm:min-h-[36px] px-1.5 sm:px-3 text-xs'
+      : 'min-h-[42px] sm:min-h-[40px] px-1.5 sm:px-3.5 text-xs sm:text-[13px]';
 
   const equalGridCols =
     fullWidth && items.length === 2
@@ -66,7 +66,7 @@ export function PrismSegmentedTabs<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       data-custom-sfx="true"
-      className={`prism-segmented-track ${equalGridCols} items-center gap-1 rounded-2xl border border-white/85 bg-white/60 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+      className={`prism-segmented-track ${equalGridCols} items-center gap-0.5 sm:gap-1 rounded-2xl border border-white/85 dark:border-slate-700/80 bg-white/60 dark:bg-slate-900/70 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {items.map((item, idx) => {
         const Icon = item.icon;
@@ -114,9 +114,9 @@ export function PrismSegmentedTabs<T extends string>({
                 aria-hidden="true"
               />
             )}
-            <span className="relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 truncate">
-              {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
-              <span className="truncate">{item.label}</span>
+            <span className="relative z-10 inline-flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
+              {Icon && <Icon className="hidden sm:block h-3.5 w-3.5 shrink-0" />}
+              <span className="whitespace-nowrap">{item.label}</span>
               {item.badge !== undefined && Number(item.badge) !== 0 && (
                 <span
                   className={`inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full px-1 font-mono text-xs font-black ${

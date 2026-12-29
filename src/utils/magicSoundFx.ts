@@ -85,6 +85,7 @@ class MagicSoundEngine {
   private volume = 0.7;
   private teacherSilentLab = false;
   private listeners = new Set<AudioListener>();
+  private narrationStoppers = new Set<() => void>();
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -111,17 +112,57 @@ class MagicSoundEngine {
     };
   }
 
+  public registerNarrationStopper(stopper: () => void): () => void {
+    this.narrationStoppers.add(stopper);
+    return () => {
+      this.narrationStoppers.delete(stopper);
+    };
+  }
+
+  public stopAllNarration(): void {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speechSynthesis errors in restricted environments
+      }
+    }
+    this.narrationStoppers.forEach((fn) => {
+      try {
+        fn();
+      } catch {
+        // Ignore stopper cleanup errors
+      }
+    });
+  }
+
   private notify(): void {
     this.listeners.forEach((fn) => fn());
   }
 
   private syncMasterGain(): void {
-    if (!this.bus) return;
-    const target = this.isMuted() ? 0 : this.volume;
-    try {
-      this.bus.masterGain.gain.setTargetAtTime(target, this.bus.ctx.currentTime, 0.02);
-    } catch {
-      this.bus.masterGain.gain.value = target;
+    const muted = this.isMuted();
+    if (muted) {
+      this.stopAllNarration();
+    }
+    if (this.bus) {
+      const target = muted ? 0 : this.volume;
+      try {
+        this.bus.masterGain.gain.setTargetAtTime(target, this.bus.ctx.currentTime, 0.02);
+      } catch {
+        this.bus.masterGain.gain.value = target;
+      }
+    }
+    if (this.ctx) {
+      try {
+        if (muted && this.ctx.state === 'running') {
+          this.ctx.suspend().catch(() => {});
+        } else if (!muted && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      } catch {
+        // Ignore AudioContext state errors
+      }
     }
   }
 

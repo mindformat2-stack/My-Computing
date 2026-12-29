@@ -2658,9 +2658,14 @@ select:not(.no-glass):focus {
 
   :root,
   [data-color-mode='dark'],
+  html[data-color-mode='dark'],
   html,
   body,
   .atelier-canvas {
+    --color-canvas: #ffffff !important;
+    --color-surface: #ffffff !important;
+    --color-ink-primary: #111827 !important;
+    --color-ink-secondary: #334155 !important;
     color-scheme: only light !important;
     position: static !important;
     overflow: visible !important;
@@ -2673,11 +2678,14 @@ select:not(.no-glass):focus {
     color: #111827 !important;
   }
 
+  [data-color-mode='dark'] .studio-card,
+  [data-color-mode='dark'] .studio-panel,
   .studio-card,
   .studio-card-interactive,
   .studio-panel,
   .studio-header,
   header.sticky,
+  .print-card,
   .house-card-blue,
   .house-card-cobalt,
   .house-card-red,
@@ -2710,6 +2718,29 @@ select:not(.no-glass):focus {
     -webkit-backdrop-filter: none !important;
     box-shadow: none !important;
     color: #111827 !important;
+  }
+
+  .print-card {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    padding: 12px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    margin-bottom: 10px !important;
+  }
+
+  .print-exit-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .print-exit-card {
+    border: 1.5px dashed #94a3b8 !important;
+    border-radius: 10px !important;
+    padding: 10px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .liquid-glass::before,

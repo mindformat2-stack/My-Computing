@@ -471,15 +471,18 @@ export function PupilCodesDirectoryModal({
   const handleExportCsv = () => {
     if (targetStudents.length === 0) return;
     const header = ['Pupil Name', 'Year Group', 'Class', 'Login Code'];
+    const safeCell = (field: unknown) => {
+      const raw = String(field ?? '');
+      const safe = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const lines = [
-      header.join(','),
+      header.map(safeCell).join(','),
       ...targetStudents.map((s) =>
-        [s.displayName, s.yearGroup, s.className, s.code]
-          .map((field) => `"${String(field).replace(/"/g, '""')}"`)
-          .join(',')
+        [s.displayName, s.yearGroup, s.className, s.code].map(safeCell).join(',')
       ),
     ];
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const slug = filterSummaryLabel.replace(/[^a-z0-9]+/gi, '_').toLowerCase();

@@ -43,16 +43,16 @@ const COMMON_ISSUES = [
     a: 'Tap "Print" when you want to send your chosen certificates or badges straight to a real printer. Tap "Download PDF" when you want to save a copy onto your computer or tablet without printing.',
   },
   {
-    q: 'How do I get a Super Rare or Legendary bird?',
-    a: 'Super Rare and Legendary birds are extra special! Only a few pupils in your class can hatch them during each unit. Keep finishing your lessons, look out for a Golden Spark from your teacher, or swap birds with classmates in the Class Market.',
+    q: 'How do I earn Curriculum Badges and House Points?',
+    a: 'Complete your lesson steps carefully, check your code before running it, finish the Lesson Check-In, and try the Exceeding Challenge. Your teacher awards House Points and Curriculum Badges directly into your Skill Passport!',
   },
   {
-    q: 'Why is the Class Market or Shop paused?',
-    a: 'Your teacher can pause games, trading, or the shop during class time so everyone can concentrate on Computing. All your Coins, Gems, and birds stay safe until it opens again.',
+    q: 'Why is the Practice Arcade paused?',
+    a: 'Your teacher can pause arcade practice during direct teaching or tests so everyone can focus on Computing. All your badges, saved projects, and Skill Passport progress stay completely safe.',
   },
   {
     q: 'My screen looks stuck or a button did not work. What should I do?',
-    a: 'Wait two seconds and tap the button once more. If it still looks stuck, refresh the page and sign back in with your secret class code — all your Coins, Gems, badges, and birds are saved!',
+    a: 'Wait two seconds and tap the button once more. If it still looks stuck, refresh the page and sign back in with your class code — all your saved work, badges, and Skill Passport progress are safe!',
   },
   {
     q: 'I am stuck on a Computing task and feel shy to put my hand up!',

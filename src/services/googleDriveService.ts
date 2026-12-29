@@ -251,9 +251,25 @@ export async function saveFileToGoogleDrive(params: {
  */
 export async function backupWholeWebsiteToGoogleDrive(
   savedBy: string,
-  target: 'school' | 'personal' | 'both' = 'school'
+  _target: 'school' | 'personal' | 'both' = 'school'
 ): Promise<DualDriveSaveResult> {
   const snapshot = dataService.getSnapshot();
+  const safeDatabase = {
+    ...snapshot,
+    settings: {
+      ...snapshot.settings,
+      teacherPin: 'redacted',
+      schedule: {
+        ...snapshot.settings.schedule,
+        coverPin: undefined,
+        sltPin: undefined,
+        staffAccounts: (snapshot.settings.schedule.staffAccounts ?? []).map((s) => {
+          const { quickPin: _qp, ...rest } = s;
+          return rest;
+        }),
+      },
+    },
+  };
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const payload = JSON.stringify(
     {
@@ -262,7 +278,7 @@ export async function backupWholeWebsiteToGoogleDrive(
       exportedAt: new Date().toISOString(),
       exportedBy: savedBy,
       version: '2026.12-enterprise',
-      database: snapshot,
+      database: safeDatabase,
     },
     null,
     2
@@ -273,7 +289,7 @@ export async function backupWholeWebsiteToGoogleDrive(
     content: payload,
     mimeType: 'application/json; charset=utf-8',
     category: 'backup',
-    target,
+    target: 'school',
     savedBy,
     alsoDownloadLocally: false,
   });

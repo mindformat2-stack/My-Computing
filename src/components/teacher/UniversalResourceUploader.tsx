@@ -325,6 +325,12 @@ export function UniversalResourceUploader({
 
       resetInputs();
       onUploaded?.(payload, parsedPlan);
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? `Upload failed: ${err.message}`
+          : 'Upload failed due to a network error. Please try again.'
+      );
     } finally {
       setUploading(false);
     }
@@ -432,7 +438,16 @@ export function UniversalResourceUploader({
             <input aria-label="url input"
               type="url"
               value={url}
-              onChange={(e) => setUrl(e.target.value)}
+              onChange={(e) => {
+                const nextUrl = e.target.value;
+                setUrl(nextUrl);
+                if (
+                  planLevel === 'resource' &&
+                  /(youtube\.com|youtu\.be|vimeo\.com|loom\.com|\.(mp4|webm|mov)(\?|$))/i.test(nextUrl)
+                ) {
+                  setCategory('video');
+                }
+              }}
               placeholder="https://..."
               className="studio-input w-full py-1.5 px-3 text-xs bg-white"
             />
@@ -579,18 +594,16 @@ export function UniversalResourceUploader({
           </div>
         )}
 
-        {(scope === 'school' || scope === 'year' || scope === 'unit') && (
-          <div>
-            <label className="block font-bold text-slate-700 mb-1">Teacher Note (Optional)</label>
-            <input aria-label="text input"
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="When to use this resource"
-              className="studio-input w-full py-1.5 px-3 text-xs bg-white"
-            />
-          </div>
-        )}
+        <div>
+          <label className="block font-bold text-slate-700 mb-1">Teacher Note (Optional)</label>
+          <input aria-label="text input"
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="When to use this resource"
+            className="studio-input w-full py-1.5 px-3 text-xs bg-white"
+          />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-2.5">

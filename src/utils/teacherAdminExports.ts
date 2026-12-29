@@ -7,6 +7,7 @@ import {
   generateBritishReportComment,
   getAttainmentBand,
   getAttainmentBandFromMark25,
+  getVisibleSchoolStudents,
 } from './aflHelpers';
 import { computePupilAwardsProfile } from './awardsAndLabHelpers';
 import { buildUtf8Csv, splitArabicAwareName } from './csvExportHelper';
@@ -26,8 +27,8 @@ export function buildSimsMarkbookCsv(params: {
   termFilter: 'All Terms' | 'Term 1' | 'Term 2' | 'Term 3';
 }): { csv: string; rowCount: number } {
   const { db, yearFilter, termFilter } = params;
-  const students = db.students
-    .filter((s) => s.active && (yearFilter === 'All KS2' || s.yearGroup === yearFilter))
+  const students = getVisibleSchoolStudents(db.students)
+    .filter((s) => yearFilter === 'All KS2' || s.yearGroup === yearFilter)
     .sort(
       (a, b) =>
         a.yearGroup.localeCompare(b.yearGroup) ||
@@ -98,9 +99,10 @@ export function buildSimsMarkbookCsv(params: {
     });
 
     const band =
-      mark25 !== null && quizBest === null
+      ach.bsoBand ||
+      (mark25 !== null && quizBest === null
         ? getAttainmentBandFromMark25(mark25)
-        : getAttainmentBand(quizBest, exceedingCount);
+        : getAttainmentBand(quizBest, exceedingCount));
 
     const assessments = db.assessments.filter(
       (a) => a.studentCode === student.code && allowedUnitIds.has(a.unitId) && !a.absent

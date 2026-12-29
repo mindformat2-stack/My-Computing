@@ -907,9 +907,9 @@ function mapDictToStp(dict: Record<string, string>): ShortTermPlanOverride {
 }
 
 function csvEscape(val: string | number | undefined): string {
-  const s = String(val ?? '');
-  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
+  const raw = String(val ?? '');
+  const s = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
 export function buildLongTermPlanCsvTemplate(db: AfLDatabase): string {

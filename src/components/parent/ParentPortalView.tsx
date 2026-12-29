@@ -34,6 +34,7 @@ import {
 import { buildParentFamilyCode } from '../../utils/schoolIntelligenceEngine';
 import { getBilingualFamilyMission } from '../../utils/unitFamilyMissions';
 import { ColorModeToggle } from '../shared/ColorModeToggle';
+import { PrivacyNoticeModal } from '../shared/PrivacyNoticeModal';
 import { EducatorAttribution, SCHOOL_INFO, SchoolBrandMark } from '../shared/SchoolBrandMark';
 import {
   AchievementGradeBadge,
@@ -41,6 +42,7 @@ import {
   SchoolGradingKeyTable,
 } from '../shared/SchoolGradingKeyTable';
 import { SpeechButton } from '../shared/SpeechButton';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
 interface ParentPortalViewProps {
   student: Student;
@@ -118,6 +120,19 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
   const db = useAfLDatabase();
   const [lang, setLang] = useState<'en' | 'ar'>('en');
   const [parentName, setParentName] = useState('');
+  const [showPrivacyNotice, setShowPrivacyNotice] = useState(false);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const prevDir = document.documentElement.dir;
+    const prevLang = document.documentElement.lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang === 'ar' ? 'ar' : 'en';
+    return () => {
+      document.documentElement.dir = prevDir || 'ltr';
+      document.documentElement.lang = prevLang || 'en';
+    };
+  }, [lang]);
   const [parentNote, setParentNote] = useState('');
   const [justConfirmed, setJustConfirmed] = useState(false);
   const [largeText, setLargeText] = useState(false);
@@ -239,6 +254,14 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
     };
   }, [db, student.code, student.yearGroup, student.className, activeTerm]);
 
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      if (magicSoundFx.isMuted()) {
+        setIsSpeaking(false);
+      }
+    });
+  }, []);
+
   const handleToggleReadAloud = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     if (isSpeaking) {
@@ -246,6 +269,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       setIsSpeaking(false);
       return;
     }
+    if (magicSoundFx.isMuted()) return;
     const summaryText =
       lang === 'ar'
         ? `تقرير الحوسبة للطالب ${student.displayName} في الصف ${student.className}. نسبة الأهداف المتقنة ${stats.greenPct} بالمئة، ومتوسط الاختبارات ${stats.quizPct} بالمئة.`
@@ -254,6 +278,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           }`;
     const utter = new SpeechSynthesisUtterance(summaryText);
     utter.lang = lang === 'ar' ? 'ar-SA' : 'en-GB';
+    utter.volume = magicSoundFx.getVolume();
     utter.onend = () => setIsSpeaking(false);
     utter.onerror = () => setIsSpeaking(false);
     window.speechSynthesis.cancel();
@@ -435,7 +460,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             >
               <Printer className="h-4 w-4 shrink-0" />
               <span className="sm:hidden truncate">
-                {lang === 'ar' ? 'طباعة الشهادة' : 'Print Skill Passport'}
+                {lang === 'ar' ? 'طباعة الشهادة' : 'Print Passport'}
               </span>
               <span className="hidden sm:inline">
                 {lang === 'ar' ? 'طباعة شهادة المهارات' : 'Print Certificate & Skill Passport'}
@@ -471,6 +496,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                   : `This week in Computing, ${student.displayName} is exploring ${activeLesson?.title ?? activeUnit?.title ?? 'Computing'}. Home conversation starter: ${familyMission.promptEn || t.homeTips[0]}`
               }
               label={lang === 'ar' ? 'استمع لملخص الأسبوع' : 'Listen to weekly digest'}
+              lang={lang === 'ar' ? 'ar-SA' : 'en-GB'}
             />
           </div>
 
@@ -786,6 +812,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                 <SpeechButton
                   text={lang === 'ar' ? familyMission.promptAr : familyMission.promptEn}
                   label={lang === 'ar' ? 'استماع' : 'Listen'}
+                  lang={lang === 'ar' ? 'ar-SA' : 'en-GB'}
                   size="sm"
                 />
               </div>
@@ -871,6 +898,28 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           </section>
         </div>
       </main>
+
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-surface/80 py-4 px-4 text-center text-xs text-ink-secondary">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <span>
+            <bdi dir="ltr">{SCHOOL_INFO.schoolName}</bdi> · © 2026–2027 Mohammed Omar
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowPrivacyNotice(true)}
+            className="inline-flex items-center gap-1.5 font-semibold text-strand-systems-deep dark:text-strand-systems underline underline-offset-2 hover:opacity-80"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              {lang === 'ar'
+                ? 'سياسة حماية بيانات الطلبة (قانون رقم 13 لسنة 2016)'
+                : 'Privacy & Child Data Notice (Qatar PDPPL)'}
+            </span>
+          </button>
+        </div>
+      </footer>
+
+      <PrivacyNoticeModal open={showPrivacyNotice} onClose={() => setShowPrivacyNotice(false)} />
     </div>
   );
 }

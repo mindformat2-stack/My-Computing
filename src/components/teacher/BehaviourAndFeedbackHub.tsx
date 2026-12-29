@@ -29,7 +29,15 @@ import { PrismSelect } from '../shared/PrismSelect';
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 const BEHAVIOUR_LEVELS: BehaviourLevel[] = ['exemplary', 'good', 'reminder', 'concern'];
 
-export function BehaviourAndFeedbackHub() {
+interface BehaviourAndFeedbackHubProps {
+  isAdmin?: boolean;
+  assignedClasses?: string[];
+}
+
+export function BehaviourAndFeedbackHub({
+  isAdmin = true,
+  assignedClasses = [],
+}: BehaviourAndFeedbackHubProps = {}) {
   const db = useAfLDatabase();
   const [section, setSection] = useState<'smart-inbox' | 'behaviour' | 'feedback'>('smart-inbox');
   const [notice, setNotice] = useState<string | null>(null);
@@ -47,12 +55,13 @@ export function BehaviourAndFeedbackHub() {
   const activeStudents = useMemo(
     () =>
       getVisibleSchoolStudents(db.students)
+        .filter((s) => isAdmin || assignedClasses.length === 0 || assignedClasses.includes(s.className))
         .sort(
           (a, b) =>
             a.className.localeCompare(b.className, undefined, { numeric: true }) ||
             a.displayName.localeCompare(b.displayName)
         ),
-    [db.students]
+    [db.students, isAdmin, assignedClasses]
   );
 
   const [selectedYear, setSelectedYear] = useState<YearGroup>('Year 3');

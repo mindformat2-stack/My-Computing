@@ -313,11 +313,19 @@ function triggerIframePrint(
       }, 1000);
     };
 
+    const sanitisedHtml = fullHtml
+      .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+
     frameDoc.open();
-    frameDoc.write(fullHtml);
+    frameDoc.write(sanitisedHtml);
     frameDoc.close();
 
+    let printTriggered = false;
     const runPrint = () => {
+      if (printTriggered) return;
+      printTriggered = true;
       try {
         frameWin.focus();
         frameWin.onafterprint = cleanup;
@@ -329,17 +337,41 @@ function triggerIframePrint(
           window.print();
         } catch {
           if (!strictPrintOnly) {
-            downloadPrintableHtml(title, fullHtml);
+            downloadPrintableHtml(title, sanitisedHtml);
           }
         }
       }
     };
 
+    const waitForReadyAndPrint = () => {
+      const fontsReady =
+        'fonts' in frameDoc && frameDoc.fonts?.ready
+          ? frameDoc.fonts.ready.catch(() => {})
+          : Promise.resolve();
+      const imgs = Array.from(frameDoc.querySelectorAll('img'));
+      const imgReady = Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : typeof img.decode === 'function'
+              ? img.decode().catch(() => {})
+              : new Promise<void>((res) => {
+                  img.addEventListener('load', () => res(), { once: true });
+                  img.addEventListener('error', () => res(), { once: true });
+                })
+        )
+      );
+      void Promise.race([
+        Promise.all([fontsReady, imgReady]),
+        new Promise<void>((res) => window.setTimeout(res, 1200)),
+      ]).then(() => window.setTimeout(runPrint, 60));
+    };
+
     if (frameDoc.readyState === 'complete') {
-      window.setTimeout(runPrint, 280);
+      waitForReadyAndPrint();
     } else {
-      iframe.onload = () => window.setTimeout(runPrint, 280);
-      window.setTimeout(runPrint, 900);
+      iframe.onload = waitForReadyAndPrint;
+      window.setTimeout(runPrint, 1500);
     }
   } catch {
     try {

@@ -27,11 +27,14 @@ export function buildUtf8Csv(
   return `\uFEFF${lines.join('\r\n')}`;
 }
 
-const COMPOUND_PREFIXES = /^(al-|el-|al\s|el\s|bin\s|bint\s|abu\s|abd\s|abdel\s|abdul\s)/i;
+const COMPOUND_SURNAME_PREFIXES =
+  /^(?:al|ad|an|ar|as|ash|at|az|el|bin|bint|abu|ibn|umm|abd|abdel|abdul)(?:[\s-]|$)/i;
+const COMPOUND_FORENAME_HEADS = /^(?:abd|abdel|abdul|abu|umm|nur|noor|saif|sayf|badr|salah)$/i;
 
 /**
- * Splits a pupil name into Forename / Surname while preserving compound Arabic surnames
- * (e.g., "Tariq Al-Mansoor", "Omar Bin Khalid", "Youssef Abd Al-Rahman").
+ * Splits a pupil name into Forename / Surname while preserving compound Arabic forenames
+ * (e.g., "Abd Al-Rahman Al-Mansoor") and Gulf sun-letter surname prefixes
+ * (e.g., "Tariq Al-Mansoor", "Noor As-Sulaiti", "Omar Bin Khalid").
  */
 export function splitArabicAwareName(student: Student): {
   forename: string;
@@ -48,10 +51,18 @@ export function splitArabicAwareName(student: Student): {
   if (parts.length <= 1) {
     return { forename: clean, surname: '' };
   }
-  // Check compound surname prefixes starting from the second token
-  for (let i = 1; i < parts.length; i += 1) {
+  // Protect compound Arabic forename at start (e.g. "Abd Al-Rahman ...")
+  let searchFrom = 1;
+  if (parts.length >= 3 && COMPOUND_FORENAME_HEADS.test(parts[0])) {
+    if (/^(?:al|el|ad|an|ar|as|ash|at|az)[-\s]?/i.test(parts[1])) {
+      searchFrom = parts.length >= 4 && /^(?:al|el)$/i.test(parts[1]) ? 3 : 2;
+    } else {
+      searchFrom = 2;
+    }
+  }
+  for (let i = searchFrom; i < parts.length; i += 1) {
     const rest = parts.slice(i).join(' ');
-    if (COMPOUND_PREFIXES.test(rest) || /^(al|el|bin|bint|abu|abd|abdel|abdul)$/i.test(parts[i])) {
+    if (COMPOUND_SURNAME_PREFIXES.test(rest)) {
       return {
         forename: parts.slice(0, i).join(' '),
         surname: rest,

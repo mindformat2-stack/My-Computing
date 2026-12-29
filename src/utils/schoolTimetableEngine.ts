@@ -420,6 +420,7 @@ export interface MasterDutyDayCoverage {
   uncoveredBreak2Zones: number[];
   doubleBookedAlerts: string[];
   clubRoomConflicts: string[];
+  safeguardingAlerts: string[];
 }
 
 export function buildMasterDutyCoverage(
@@ -518,6 +519,29 @@ export function buildMasterDutyCoverage(
       }
     }
 
+    // Safeguarding alerts: unstaffed gates, indoor break gaps, and same-teacher gate + club overlap
+    const safeguardingAlerts: string[] = [];
+    if (villa1Gate.length === 0) {
+      safeguardingAlerts.push(`${day} Safeguarding: Villa 1 Gate unstaffed at dismissal`);
+    }
+    if (villa3Gate.length === 0) {
+      safeguardingAlerts.push(`${day} Safeguarding: Villa 3 Gate unstaffed at dismissal`);
+    }
+    if (!b1Out && break1Indoor.length === 0) {
+      safeguardingAlerts.push(`${day} Safeguarding: Indoor Break 1 has no assigned supervision`);
+    }
+    if (!ramadanActive && !b2Out && break2Indoor.length === 0) {
+      safeguardingAlerts.push(`${day} Safeguarding: Indoor Break 2 has no assigned supervision`);
+    }
+    const gateTeacherIds = new Set([...villa1Gate, ...villa3Gate].map((s) => s.id));
+    for (const c of clubs) {
+      if (gateTeacherIds.has(c.staff.id)) {
+        safeguardingAlerts.push(
+          `${day} Overlap: ${c.staff.displayName} is assigned both Dismissal Gate Duty and ${c.clubName}`
+        );
+      }
+    }
+
     return {
       day,
       break1ByZone,
@@ -531,6 +555,7 @@ export function buildMasterDutyCoverage(
       uncoveredBreak2Zones,
       doubleBookedAlerts,
       clubRoomConflicts,
+      safeguardingAlerts,
     };
   });
 }
@@ -630,16 +655,21 @@ export function getLivePeriodStatus(
     }
   }
 
-  // Check After-School Duty (13:30–13:45) and Weekly After-School Club (13:40–14:20) when not paused in Ramadan
-  const afterSchoolAllowed = !(mode === 'ramadan' && schedule.pauseAfterSchoolInRamadan !== false);
-  if (todayWeekday && afterSchoolAllowed) {
+  // Check After-School Duty and Weekly After-School Club.
+  // Never hijack an active scheduled lesson countdown (e.g. Period 7) if the teacher is teaching a class right now.
+  const teachingLessonNow = Boolean(activePeriod && activePeriod.kind === 'lesson' && findSlot(activePeriod.id));
+  const clubsAllowed = !(mode === 'ramadan' && schedule.pauseAfterSchoolInRamadan !== false);
+  if (todayWeekday && !teachingLessonNow) {
     const dutyLoc = timetable?.afterSchoolDuties?.[todayWeekday]?.location;
-    const dutyWin = schedule.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' };
+    const dutyWin =
+      mode === 'ramadan'
+        ? { startTime: '12:35', endTime: '12:50' }
+        : (schedule.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' });
     const dutyStart = parseTimeToSeconds(dutyWin.startTime);
     const dutyEnd = parseTimeToSeconds(dutyWin.endTime);
 
     const club = timetable?.afterSchoolClub;
-    const hasClubToday = Boolean(club?.enabled && club.day === todayWeekday);
+    const hasClubToday = clubsAllowed && Boolean(club?.enabled && club.day === todayWeekday);
     const clubStartStr = club?.startTime || schedule.afterSchoolClubWindow?.startTime || '13:40';
     const clubEndStr = club?.endTime || schedule.afterSchoolClubWindow?.endTime || '14:20';
     const clubStart = parseTimeToSeconds(clubStartStr);

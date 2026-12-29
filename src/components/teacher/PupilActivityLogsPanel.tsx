@@ -51,6 +51,11 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
   const eSafetyCount = logs.filter((l) => l.activityType === 'esafety-pledge').length;
 
   const buildActivityCsv = () => {
+    const safeCell = (v: unknown) => {
+      const raw = String(v ?? '');
+      const safe = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
     const header = [
       'Timestamp',
       'Qatar Time',
@@ -62,22 +67,22 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
       'Activity Type',
       'E-Safety Confirmed',
       'Detail',
-    ].join(',');
+    ].map(safeCell).join(',');
     const rows = filteredLogs.map((r) =>
       [
         r.timestamp,
-        `"${r.qatarTimeLabel}"`,
+        r.qatarTimeLabel,
         r.mode,
         r.studentCode,
-        `"${r.studentName.replace(/"/g, '""')}"`,
+        r.studentName,
         r.className,
         r.yearGroup,
         r.activityType,
         r.eSafetyConfirmed ? 'Yes' : 'No',
-        `"${r.detail.replace(/"/g, '""')}"`,
-      ].join(',')
+        r.detail,
+      ].map(safeCell).join(',')
     );
-    return '\uFEFF' + [header, ...rows].join('\n');
+    return '\uFEFF' + [header, ...rows].join('\r\n');
   };
 
   return (

@@ -109,7 +109,8 @@ export async function flushOfflineSyncQueue(): Promise<{ flushed: number; remain
 
   isFlushing = true;
   let flushed = 0;
-  const remaining: QueuedApiRequest[] = [];
+  const processedIds = new Set(queue.map((q) => q.id));
+  const retryItems: QueuedApiRequest[] = [];
 
   try {
     for (const item of queue) {
@@ -133,17 +134,18 @@ export async function flushOfflineSyncQueue(): Promise<{ flushed: number; remain
           continue;
         }
         if (item.attempts + 1 < MAX_RETRY_ATTEMPTS) {
-          remaining.push({ ...item, attempts: item.attempts + 1 });
+          retryItems.push({ ...item, attempts: item.attempts + 1 });
         }
       } catch {
-        // Network still offline — retain remaining items for the next online event
-        if (item.attempts + 1 < MAX_RETRY_ATTEMPTS) {
-          remaining.push({ ...item, attempts: item.attempts + 1 });
-        }
+        // Network still offline — keep item WITHOUT burning retry attempts
+        retryItems.push(item);
       }
     }
-    writeQueue(remaining);
-    return { flushed, remaining: remaining.length };
+    // Re-read queue so items enqueued while flushing are never overwritten
+    const concurrentAdditions = readQueue().filter((item) => !processedIds.has(item.id));
+    const finalQueue = [...retryItems, ...concurrentAdditions];
+    writeQueue(finalQueue);
+    return { flushed, remaining: finalQueue.length };
   } finally {
     isFlushing = false;
   }

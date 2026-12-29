@@ -1416,7 +1416,7 @@ export function enrichLessonGameData(
         codeLines: [
           `1. ${step1}`,
           `2. ${step2}`,
-          `3. BUGGY STEP: ${bugText}`,
+          `3. ${bugText}`,
           `4. ${step4}`,
         ],
         bugLineIndex: 2,
@@ -1427,7 +1427,7 @@ export function enrichLessonGameData(
           unitDistractor,
         ],
         correctReasonIndex: 0,
-        hint: `Look closely at Step 3 and check: ${trimToSentenceCap(ctx.quickTip, 76)}`,
+        hint: `Check each step in order: ${trimToSentenceCap(ctx.quickTip, 76)}`,
         explanation: `${misc?.quickFix ?? rescue?.fix ?? ctx.workedExample.takeaway}`,
       });
     }

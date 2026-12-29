@@ -20,6 +20,7 @@ import type {
   YearGroup,
 } from '../types/afl';
 import { SAMPLE_STUDENT_CODES } from '../data/seedData';
+import { magicSoundFx } from './magicSoundFx';
 
 /**
  * Returns the school student list consistently across all teacher screens:
@@ -111,12 +112,17 @@ export function getGlobalSpeechRate(): number {
 }
 
 export function speakBritishText(text: string, onEnd?: () => void): boolean {
+  if (magicSoundFx.isMuted()) {
+    onEnd?.();
+    return false;
+  }
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-GB';
     utterance.rate = globalSpeechRate;
+    utterance.volume = magicSoundFx.getVolume();
     utterance.pitch = 1;
     const voice = getPreferredBritishVoice();
     if (voice) utterance.voice = voice;
@@ -230,7 +236,7 @@ export function computePupilTermMarkOutOf25(params: {
   let practicalOutOf15: number;
   if (notes.length > 0) {
     const rubricPoints = notes.map((n) =>
-      n.practicalLevel === 'mastery' ? 14.5 : n.practicalLevel === 'secure' ? 12 : 8.5
+      n.practicalLevel === 'mastery' ? 15 : n.practicalLevel === 'secure' ? 12 : 8.5
     );
     practicalOutOf15 =
       rubricPoints.reduce((a, b) => a + b, 0) / rubricPoints.length;
@@ -243,7 +249,8 @@ export function computePupilTermMarkOutOf25(params: {
     const amberRatio =
       relevantAssessments.filter((a) => a.currentRating === 'amber').length /
       Math.max(1, relevantAssessments.length);
-    practicalOutOf15 = Math.max(6, (greenRatio * 1 + amberRatio * 0.65) * 15);
+    // Unverified self-ratings alone cannot award full Mastery (cap at 12/15 practical)
+    practicalOutOf15 = Math.min(12, Math.max(6, (greenRatio * 1 + amberRatio * 0.65) * 15));
   }
 
   let checksOutOf10: number;
@@ -251,7 +258,8 @@ export function computePupilTermMarkOutOf25(params: {
     const exceedingBonus = scores.some((s) => s.exceedingComplete) ? 0.5 : 0;
     checksOutOf10 = Math.min(10, (avgScorePct / 100) * 10 + exceedingBonus);
   } else {
-    checksOutOf10 = (practicalOutOf15 / 15) * 10;
+    const rawChecks = (practicalOutOf15 / 15) * 10;
+    checksOutOf10 = notes.length > 0 ? rawChecks : Math.min(8, rawChecks);
   }
 
   const roundedPractical = Math.round(practicalOutOf15 * 2) / 2;
@@ -753,8 +761,9 @@ export function getPupilFirstName(student: Pick<Student, 'firstName' | 'displayN
 }
 
 export function escapeCsvCell(value: string | number | null | undefined): string {
-  const str = value === null || value === undefined ? '' : String(value);
-  if (/[",\r\n]/.test(str)) {
+  const raw = value === null || value === undefined ? '' : String(value);
+  const str = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
+  if (/[",\r\n]/.test(str) || str !== raw) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;

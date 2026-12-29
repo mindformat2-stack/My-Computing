@@ -173,6 +173,20 @@ export function PacketDashGame({
   const spawnTimerRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef(0);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      setStageSize({ w: el.clientWidth, h: el.clientHeight });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const liveBest = Math.max(bestScore, score);
   const activePortMeta =
@@ -618,7 +632,10 @@ export function PacketDashGame({
         </div>
 
         {/* Full-Height Interactive Switchboard Canvas */}
-        <div className="relative flex-1 min-h-[400px] h-[clamp(400px,calc(100dvh-265px),620px)] w-full overflow-hidden rounded-2xl border border-sky-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none">
+        <div
+          ref={stageRef}
+          className="relative flex-1 min-h-[400px] h-[clamp(400px,calc(100dvh-265px),620px)] w-full overflow-hidden rounded-2xl border border-sky-400/35 bg-[radial-gradient(circle_at_30%_20%,rgba(37,84,212,0.28),transparent_55%),radial-gradient(circle_at_75%_80%,rgba(15,139,109,0.25),transparent_55%),#020617] select-none"
+        >
           <FloatingScorePopups popups={popups} />
 
           {/* Animated SVG Fibre-Optic Conduits */}
@@ -734,16 +751,26 @@ export function PacketDashGame({
             const topPct = drawLane === 0 ? 22 : drawLane === 1 ? 50 : 78;
             const isMalware = p.kind === 'malware';
             const meta = p.kind === 'malware' ? null : PORT_META[p.kind];
+            const useGpuTransform = stageSize.w > 0 && stageSize.h > 0;
             return (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => zapPacketDirectly(p.id)}
-                style={{
-                  left: `${p.x}%`,
-                  top: `${topPct}%`,
-                }}
-                className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 flex h-11 sm:h-12 min-w-[62px] items-center justify-center gap-1 rounded-xl border-2 px-2.5 font-mono text-xs font-black transition-transform active:scale-90 ${
+                style={
+                  useGpuTransform
+                    ? {
+                        left: 0,
+                        top: 0,
+                        transform: `translate3d(${((p.x / 100) * stageSize.w).toFixed(1)}px, ${((topPct / 100) * stageSize.h).toFixed(1)}px, 0) translate(-50%, -50%)`,
+                        willChange: 'transform',
+                      }
+                    : {
+                        left: `${p.x}%`,
+                        top: `${topPct}%`,
+                      }
+                }
+                className={`absolute z-20 ${useGpuTransform ? '' : '-translate-x-1/2 -translate-y-1/2'} flex h-11 sm:h-12 min-w-[62px] items-center justify-center gap-1 rounded-xl border-2 px-2.5 font-mono text-xs font-black transition-transform active:scale-90 ${
                   isMalware
                     ? 'border-rose-300 bg-gradient-to-br from-strand-media to-red-900 text-white shadow-[0_0_18px_rgba(244,63,94,0.85)] cursor-crosshair animate-pulse'
                     : `${meta!.border} bg-slate-900/95 text-white ${meta!.glow}`

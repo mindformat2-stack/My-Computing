@@ -309,14 +309,19 @@ export function resolvePupilTermEffort(params: {
   ).length;
 
   let score = 76; // Default = Good (2) baseline for active learners
-  if (latestBehaviour === 'exemplary') score = 95;
-  else if (latestBehaviour === 'good') score = 82;
-  else if (latestBehaviour === 'reminder') score = 52;
-  else if (latestBehaviour === 'concern') score = 28;
+  if (behaviours.length > 0) {
+    const weightSum = behaviours.reduce((sum, b) => {
+      if (b.level === 'exemplary') return sum + 95;
+      if (b.level === 'good') return sum + 82;
+      if (b.level === 'reminder') return sum + 52;
+      return sum + 28;
+    }, 0);
+    score = Math.round(weightSum / behaviours.length);
+  }
 
   if (assessments.length >= 4 || submissions >= 2 || checks >= 3) {
     score = Math.min(100, score + 8);
-  } else if (assessments.length === 0 && submissions === 0 && checks === 0 && !latestBehaviour) {
+  } else if (assessments.length === 0 && submissions === 0 && checks === 0 && behaviours.length === 0) {
     score = 68; // Satisfactory (3) when no evidence recorded yet
   }
 

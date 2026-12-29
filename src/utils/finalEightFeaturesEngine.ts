@@ -763,9 +763,20 @@ export function buildCoverTeacherPackHtml(db: AfLDatabase, className: string): s
         <ol style="margin:0;padding-left:18px;font-size:11.5px;">
           ${stepItems.map((s) => `<li style="margin-bottom:3px;">${escapePrintHtml(s)}</li>`).join('')}
         </ol>
+        ${(() => {
+          const h = db.settings.schedule.classHandoverNotes?.[className];
+          if (!h || (!h.lastStoppedAt && !h.followUpPupils && !h.labHardwareNotes)) return '';
+          const parts = [
+            h.lastStoppedAt ? `<strong>Stopped at:</strong> ${escapePrintHtml(h.lastStoppedAt)}` : '',
+            h.followUpPupils ? `<strong>Follow-up:</strong> ${escapePrintHtml(h.followUpPupils)}` : '',
+            h.labHardwareNotes ? `<strong>Lab notes:</strong> ${escapePrintHtml(h.labHardwareNotes)}` : '',
+          ].filter(Boolean);
+          return `<p style="margin:8px 0 0;font-size:11px;color:#1e3a8a;background:#eff6ff;padding:6px 8px;border-radius:6px;border-left:3px solid #2554D4;"><strong>Teacher Handover Note:</strong> ${parts.join(' · ')}</p>`;
+        })()}
         <p style="margin:8px 0 0;font-size:11px;color:#065f46;background:#ecfdf5;padding:6px 8px;border-radius:6px;">
           <strong>Early Finishers / Wi-Fi Fallback:</strong> Pupils who finish early should open the <strong>KS2 Touch-Typing Lab Tutor</strong> (Tools &amp; Guides → Touch-Typing) or complete today’s Boss Challenge.
         </p>
+        ${pupils.length > 25 ? `<p style="margin:6px 0 0;font-size:11px;color:#92400e;background:#fffbeb;padding:5px 8px;border-radius:6px;"><strong>Seating Overflow:</strong> This class has ${pupils.length} pupils (&gt;25 workstations). Pair extra pupils at working PCs 1–${Math.min(5, pupils.length - 25)}.</p>` : ''}
       </div>
 
       ${sendSectionHtml}

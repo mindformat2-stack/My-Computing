@@ -19,7 +19,8 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
 /* ============================================================================
  * 1. Y3 U5 — DESKTOP PUBLISHING MAGAZINE STUDIO (REPLACES CANVA / PUBLISHER)
@@ -690,16 +691,35 @@ export function InteractiveScratchMusicLab() {
     MUSIC_BLOCKS[3],
   ]);
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
+    };
+  }, []);
 
   const playNote = (freq: number) => {
+    if (magicSoundFx.isMuted()) return;
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
+      if (!AudioCtx) return;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      const peak = Math.max(0.001, 0.18 * magicSoundFx.getVolume());
+      gain.gain.setValueAtTime(peak, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
       osc.connect(gain);
       gain.connect(ctx.destination);

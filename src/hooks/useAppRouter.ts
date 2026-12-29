@@ -170,6 +170,23 @@ function resolveInitialRoute(): {
       if (elapsed >= 0 && elapsed < windowMs && parsed.view) {
         const saved = parsed.view;
         if (saved.kind === 'teacher') {
+          if (saved.staffAccount) {
+            const staffList = snapshot.settings.schedule.staffAccounts ?? [];
+            const liveAccount = staffList.find(
+              (s) =>
+                s.id === saved.staffAccount?.id ||
+                s.email.toLowerCase() === saved.staffAccount?.email.toLowerCase()
+            );
+            if (liveAccount && liveAccount.active === false) {
+              clearSavedSession();
+              return {
+                route: { kind: 'login' },
+                lockMessage: 'This staff account has been deactivated. Contact the Computing Admin.',
+                pendingQrCode: null,
+                pendingFamilyCode: null,
+              };
+            }
+          }
           const role = normaliseTeacherRole(saved.role);
           const restored: AppRoute = {
             kind: 'teacher',
@@ -322,38 +339,15 @@ export function useAppRouter() {
     };
   }, [initial.pendingQrCode]);
 
-  // Verify any #/parent/<CODE> QR invite link locally or via server read-only lookup
+  // Never auto-authenticate #/parent/<CODE> without second-factor child-name verification
   useEffect(() => {
     const familyCode = initial.pendingFamilyCode;
     if (!familyCode) return;
-    let cancelled = false;
-    void (async () => {
-      const snap = dataService.getSnapshot();
-      let matched = resolveStudentFromFamilyCode(familyCode, snap.students);
-      if (!matched) {
-        const res = await apiClient.verifyFamilyCode(familyCode).catch(() => null);
-        if (cancelled) return;
-        if (res?.ok && res.data?.student) {
-          matched = dataService.upsertAuthenticatedPupil(res.data.student);
-        }
-      }
-      if (cancelled) return;
-      if (!matched) {
-        clearSavedSession();
-        setLockMessage(
-          'That Family View link did not match an active pupil account. Please check your child’s family invite card.'
-        );
-        setRoute({ kind: 'login' });
-        return;
-      }
-      const parentRoute: AppRoute = { kind: 'parent', studentCode: matched.code };
-      saveActiveSession(parentRoute);
-      setLockMessage(null);
-      setRoute(parentRoute);
-    })();
-    return () => {
-      cancelled = true;
-    };
+    clearSavedSession();
+    setLockMessage(
+      `For your child’s privacy, please open the Family View tab and enter both your family code (${familyCode.toUpperCase()}) and your child’s first name.`
+    );
+    setRoute({ kind: 'login' });
   }, [initial.pendingFamilyCode]);
 
   useEffect(() => {
@@ -434,6 +428,11 @@ export function useAppRouter() {
     clearSavedSession();
     setStoredPupilSessionToken(null);
     void apiClient.logoutStaffSession().catch(() => null);
+    try {
+      window.sessionStorage.clear();
+    } catch {
+      // Non-fatal
+    }
     setLockMessage(reason ?? null);
     setRoute({ kind: 'login' });
   }, []);
