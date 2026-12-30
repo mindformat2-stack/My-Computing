@@ -2173,6 +2173,99 @@ export function PupilPortal({
           </section>
         )}
 
+        {/* Interactive Quick Section Launcher Buttons: Click any button to show that learning section cleanly */}
+        {!accessibilityPrefs.calmFocusMode && (
+          <nav
+            aria-label="Quick student sections"
+            className="mb-3 grid grid-cols-2 sm:grid-cols-5 gap-2 no-print"
+          >
+            {(
+              [
+                {
+                  id: 'pack' as const,
+                  label: "Today's Lesson",
+                  hint: activeLesson ? `L${activeLesson.lessonNumber}` : 'Steps',
+                  icon: BookOpen,
+                  active: activeTab === 'pack',
+                  activeCls: 'border-strand-systems bg-strand-systems text-white shadow-sm',
+                  iconBg: 'bg-strand-systems-tint text-strand-systems',
+                },
+                {
+                  id: 'games' as const,
+                  label: 'Games Arcade',
+                  hint: gamesLocked ? 'Finish lesson' : '6 Games',
+                  icon: Gamepad2,
+                  active: activeTab === 'games',
+                  activeCls: 'border-strand-programming bg-strand-programming text-white shadow-sm',
+                  iconBg: 'bg-strand-programming-tint text-strand-programming',
+                },
+                {
+                  id: 'wordwall' as const,
+                  label: 'Word Wall',
+                  hint: 'Key Words',
+                  icon: Sparkles,
+                  active: activeTab === 'wordwall',
+                  activeCls: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
+                  iconBg: 'bg-strand-data-tint text-strand-data-deep',
+                },
+                {
+                  id: 'studio' as const,
+                  label: 'Create Studio',
+                  hint: 'Code & Build',
+                  icon: Palette,
+                  active: activeTab === 'studio' || activeTab === 'scratch',
+                  activeCls: 'border-strand-systems-deep bg-strand-systems-deep text-white shadow-sm',
+                  iconBg: 'bg-blue-50 text-strand-systems-deep',
+                },
+                {
+                  id: 'gallery' as const,
+                  label: 'My Rewards',
+                  hint: `${pupilBadges.verifiedGreens} Greens`,
+                  icon: Trophy,
+                  active: isRewardsHub,
+                  activeCls: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
+                  iconBg: 'bg-amber-50 text-amber-800',
+                },
+              ] as const
+            ).map((sec) => {
+              const Icon = sec.icon;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => openSecondaryTab(sec.id)}
+                  aria-pressed={sec.active}
+                  className={`flex min-h-[52px] items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-left transition-all active:scale-[0.97] ${
+                    sec.active
+                      ? sec.activeCls
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/40'
+                  }`}
+                >
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                      sec.active ? 'bg-white/20 text-current' : sec.iconBg
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-display text-xs font-extrabold leading-tight truncate">
+                      {sec.label}
+                    </span>
+                    <span
+                      className={`block text-xs truncate ${
+                        sec.active ? 'opacity-85' : 'text-ink-secondary'
+                      }`}
+                    >
+                      {sec.hint}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
+
         {/* Contextual Sub-Navigation (Streamlined in Lower KS2 Focus Layout, full segmented tabs otherwise) */}
         {lowerKs2FocusMode && !accessibilityPrefs.calmFocusMode && (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary no-print">

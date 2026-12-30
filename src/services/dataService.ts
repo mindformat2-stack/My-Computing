@@ -2332,8 +2332,12 @@ class AfLDataService {
           message: 'Invalid backup file: expected MyComputing JSON containing students, units, lessons, and classStates.',
         };
       }
+      const importedCodes = new Set(candidate.students.map((s) => sanitiseLoginCode(s.code)));
+      const missingSamples = SAMPLE_KS2_STUDENTS.filter((s) => !importedCodes.has(s.code)).map(
+        (s) => ({ ...s })
+      );
       const restored: AfLDatabase = {
-        students: candidate.students,
+        students: [...missingSamples, ...candidate.students],
         units: candidate.units,
         lessons: candidate.lessons,
         classStates: candidate.classStates,
@@ -2480,7 +2484,16 @@ class AfLDataService {
   public authenticatePupil(rawCode: string): Student | null {
     const db = this.load();
     const code = sanitiseLoginCode(rawCode);
-    return db.students.find((s) => s.active && sanitiseLoginCode(s.code) === code) ?? null;
+    const activeMatch = db.students.find((s) => s.active && sanitiseLoginCode(s.code) === code);
+    if (activeMatch) return activeMatch;
+
+    // Built-in KS2 preview/demo codes (S301-S601) remain available even if omitted or
+    // deactivated in a synced/imported roster snapshot.
+    const demoFallback = SAMPLE_KS2_STUDENTS.find((s) => sanitiseLoginCode(s.code) === code);
+    if (demoFallback) {
+      return this.upsertAuthenticatedPupil({ ...demoFallback, active: true });
+    }
+    return null;
   }
 
   public authenticateTeacher(pin: string): boolean {

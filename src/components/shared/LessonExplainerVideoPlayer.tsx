@@ -1,22 +1,32 @@
 import {
-  AlertTriangle,
-  Captions,
   CheckCircle2,
+  Cpu,
+  Database,
+  Film,
+  Image as ImageIcon,
   Maximize2,
   Minimize2,
+  Palette,
   Pause,
   Play,
   RotateCcw,
+  SkipBack,
+  SkipForward,
   Sparkles,
+  Subtitles,
+  Terminal,
   Volume2,
   VolumeX,
+  Zap,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { LessonMediaBundle } from '../../data/lessonMediaCatalog';
-import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
+import type {
+  LessonExplainerChapter,
+  LessonMediaBundle,
+} from '../../data/lessonMediaCatalog';
 import type { Lesson, Unit } from '../../types/afl';
-import { VisualCodePreview } from '../pupil/VisualCodePreview';
-import { magicSoundFx } from '../../utils/magicSoundFx';
+import { getPreferredBritishVoice } from '../../utils/aflHelpers';
 
 interface LessonExplainerVideoPlayerProps {
   unit: Unit;
@@ -25,23 +35,367 @@ interface LessonExplainerVideoPlayerProps {
   initialChapterIndex?: number;
   compact?: boolean;
   reducedMotion?: boolean;
+  autoPlay?: boolean;
   onComplete?: () => void;
 }
 
-const SPEED_OPTIONS = [0.75, 1, 1.25] as const;
+type StrandKind = 'systems' | 'programming' | 'data' | 'media';
 
-function formatTime(totalSec: number): string {
-  const clamped = Math.max(0, Math.floor(totalSec));
-  const m = Math.floor(clamped / 60);
-  const s = clamped % 60;
-  return `${m}:${String(s).padStart(2, '0')}`;
+function resolveStrandKind(unit: Unit): StrandKind {
+  const s = `${unit.strand ?? ''} ${unit.title ?? ''}`.toLowerCase();
+  if (s.includes('program') || s.includes('code') || s.includes('scratch') || s.includes('algorith')) {
+    return 'programming';
+  }
+  if (s.includes('data') || s.includes('spreadsheet') || s.includes('database') || s.includes('branch')) {
+    return 'data';
+  }
+  if (s.includes('media') || s.includes('video') || s.includes('photo') || s.includes('audio') || s.includes('3d') || s.includes('vector') || s.includes('web')) {
+    return 'media';
+  }
+  return 'systems';
+}
+
+const STRAND_VISUAL_META: Record<
+  StrandKind,
+  {
+    label: string;
+    gradientClass: string;
+    accentBadgeClass: string;
+    progressClass: string;
+    ringClass: string;
+    icon: typeof Cpu;
+  }
+> = {
+  systems: {
+    label: 'Systems & Networks',
+    gradientClass: 'from-slate-950 via-blue-950/90 to-indigo-950/90',
+    accentBadgeClass: 'bg-blue-500/25 text-blue-200 border-blue-400/40',
+    progressClass: 'bg-blue-400',
+    ringClass: 'ring-blue-400/40',
+    icon: Cpu,
+  },
+  programming: {
+    label: 'Programming Studio',
+    gradientClass: 'from-slate-950 via-emerald-950/90 to-teal-950/90',
+    accentBadgeClass: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40',
+    progressClass: 'bg-emerald-400',
+    ringClass: 'ring-emerald-400/40',
+    icon: Terminal,
+  },
+  data: {
+    label: 'Data & Insights',
+    gradientClass: 'from-slate-950 via-amber-950/85 to-slate-900',
+    accentBadgeClass: 'bg-amber-400/25 text-amber-200 border-amber-300/40',
+    progressClass: 'bg-amber-400',
+    ringClass: 'ring-amber-300/40',
+    icon: Database,
+  },
+  media: {
+    label: 'Creative Media Lab',
+    gradientClass: 'from-slate-950 via-rose-950/85 to-slate-900',
+    accentBadgeClass: 'bg-rose-500/25 text-rose-200 border-rose-400/40',
+    progressClass: 'bg-rose-400',
+    ringClass: 'ring-rose-400/40',
+    icon: Palette,
+  },
+};
+
+const CHAPTER_STAGE_META: Record<
+  number,
+  { badge: string; interactivePrompt: string; sparkReply: string }
+> = {
+  0: {
+    badge: 'Scene 1 · Mission Brief',
+    interactivePrompt: 'Tap to lock in today’s mission',
+    sparkReply: 'Mission locked! Look out for the big idea next.',
+  },
+  1: {
+    badge: 'Scene 2 · Big Idea',
+    interactivePrompt: 'Tap to highlight the core rule',
+    sparkReply: 'Core rule spotted! Notice how each part connects.',
+  },
+  2: {
+    badge: 'Scene 3 · Key Words',
+    interactivePrompt: 'Tap to hear & boost key vocabulary',
+    sparkReply: 'Vocab power-up! Use these Computing words in class.',
+  },
+  3: {
+    badge: 'Scene 4 · Pro Tip',
+    interactivePrompt: 'Tap to reveal the mistake-buster',
+    sparkReply: 'Smart check! Testing step-by-step beats guessing.',
+  },
+  4: {
+    badge: 'Scene 5 · Your Turn',
+    interactivePrompt: 'Tap when you are ready to create!',
+    sparkReply: 'You are ready! Jump into your Computing lab task.',
+  },
+};
+
+/**
+ * Splits a chapter's narration into crisp short sentences (3–6 seconds each) so
+ * Chrome, Samsung Internet, and Safari Web Speech engines never hit the 15-second
+ * silent-freeze bug and chain smoothly from scene to scene.
+ */
+function splitNarrationIntoSentences(raw: string): string[] {
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return [];
+  const parts = cleaned.match(/[^.!?]+[.!?]*/g) ?? [cleaned];
+  const merged: string[] = [];
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    if (merged.length > 0 && merged[merged.length - 1].length < 28 && trimmed.length < 70) {
+      merged[merged.length - 1] = `${merged[merged.length - 1]} ${trimmed}`;
+    } else {
+      merged.push(trimmed);
+    }
+  }
+  return merged.length > 0 ? merged : [cleaned];
 }
 
 /**
- * Self-contained 16:9 Narrated Animated Lesson Explainer Video Player.
- * Works 100% offline for all 144 KS2 lessons with zero YouTube ads or firewall blocks.
+ * Strand-specific animated SVG motion-graphics layer that reacts to chapter changes
+ * and playback state so every lesson explainer feels like an engaging animated studio clip.
+ */
+function StrandKineticBackdrop({
+  strand,
+  chapterIdx,
+  isPlaying,
+  sceneProgress,
+}: {
+  strand: StrandKind;
+  chapterIdx: number;
+  isPlaying: boolean;
+  sceneProgress: number;
+}) {
+  const activeStep = Math.floor(sceneProgress * 4) % 4;
+
+  if (strand === 'programming') {
+    const blocks = [
+      { y: 26, w: 128, label: 'WHEN START', fill: 'fill-amber-400/90', textFill: 'fill-slate-950' },
+      { y: 58, w: 146, label: 'REPEAT LOOP', fill: 'fill-emerald-400/90', textFill: 'fill-slate-950' },
+      { y: 90, w: 136, label: 'IF / CHECK', fill: 'fill-sky-400/90', textFill: 'fill-slate-950' },
+      { y: 122, w: 118, label: 'OUTPUT!', fill: 'fill-violet-400/90', textFill: 'fill-slate-950' },
+    ];
+    return (
+      <svg
+        viewBox="0 0 220 170"
+        className="w-full h-full select-none pointer-events-none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="codeGlow" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#34d399" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.06" />
+          </linearGradient>
+        </defs>
+        <rect x="8" y="8" width="204" height="154" rx="18" fill="url(#codeGlow)" stroke="rgba(167,243,208,0.28)" />
+        {blocks.map((b, i) => {
+          const lit = isPlaying ? i === activeStep : i === chapterIdx % 4;
+          return (
+            <motion.g
+              key={b.label}
+              initial={{ opacity: 0, x: -12 }}
+              animate={{
+                opacity: lit ? 1 : 0.62,
+                x: lit ? 10 : 0,
+                scale: lit ? 1.03 : 1,
+              }}
+              transition={{ duration: 0.35 }}
+            >
+              <rect
+                x={28 + (i === 2 ? 12 : 0)}
+                y={b.y}
+                width={b.w}
+                height="24"
+                rx="7"
+                className={b.fill}
+              />
+              {lit && (
+                <circle cx={20} cy={b.y + 12} r="4.5" className="fill-amber-300" />
+              )}
+              <text
+                x={38 + (i === 2 ? 12 : 0)}
+                y={b.y + 16}
+                fontSize={11}
+                className={`${b.textFill} font-mono font-black`}
+              >
+                {b.label}
+              </text>
+            </motion.g>
+          );
+        })}
+      </svg>
+    );
+  }
+
+  if (strand === 'data') {
+    const heights = [48, 86, 64, 108, 76];
+    return (
+      <svg
+        viewBox="0 0 220 170"
+        className="w-full h-full select-none pointer-events-none"
+        aria-hidden="true"
+      >
+        <rect
+          x="8"
+          y="8"
+          width="204"
+          height="154"
+          rx="18"
+          fill="rgba(251,191,36,0.08)"
+          stroke="rgba(253,224,71,0.28)"
+        />
+        <line x1="26" y1="142" x2="196" y2="142" stroke="rgba(255,255,255,0.3)" strokeWidth="2" />
+        {heights.map((baseH, idx) => {
+          const boosted = isPlaying && idx === (activeStep + chapterIdx) % heights.length;
+          const h = boosted ? Math.min(116, baseH + 16) : baseH;
+          return (
+            <motion.rect
+              key={idx}
+              x={34 + idx * 32}
+              width="20"
+              rx="6"
+              animate={{
+                y: 142 - h,
+                height: h,
+                opacity: boosted ? 1 : 0.72,
+              }}
+              transition={{ duration: 0.45, ease: 'easeOut' }}
+              className={boosted ? 'fill-amber-300' : 'fill-amber-500/75'}
+            />
+          );
+        })}
+        <motion.circle
+          r="5"
+          className="fill-white"
+          animate={{
+            cx: 44 + ((activeStep + chapterIdx) % 5) * 32,
+            cy: 28,
+          }}
+          transition={{ duration: 0.4 }}
+        />
+      </svg>
+    );
+  }
+
+  if (strand === 'media') {
+    return (
+      <svg
+        viewBox="0 0 220 170"
+        className="w-full h-full select-none pointer-events-none"
+        aria-hidden="true"
+      >
+        <rect
+          x="8"
+          y="8"
+          width="204"
+          height="154"
+          rx="18"
+          fill="rgba(244,63,94,0.09)"
+          stroke="rgba(251,113,133,0.3)"
+        />
+        <motion.rect
+          x="36"
+          y="34"
+          width="96"
+          height="68"
+          rx="12"
+          fill="rgba(251,113,133,0.32)"
+          stroke="#fda4af"
+          strokeWidth="2"
+          animate={{
+            x: isPlaying ? 36 + activeStep * 6 : 36,
+            rotate: isPlaying ? (activeStep - 1.5) * 2.5 : 0,
+          }}
+          transition={{ duration: 0.5 }}
+        />
+        <motion.circle
+          cx="148"
+          cy="78"
+          r="30"
+          fill="rgba(56,189,248,0.32)"
+          stroke="#7dd3fc"
+          strokeWidth="2"
+          animate={{ scale: isPlaying ? [1, 1.12, 1] : 1 }}
+          transition={{ duration: 1.8, repeat: isPlaying ? Infinity : 0 }}
+        />
+        <motion.rect
+          x="26"
+          y="124"
+          width="168"
+          height="14"
+          rx="7"
+          fill="rgba(255,255,255,0.14)"
+        />
+        <motion.rect
+          y="124"
+          height="14"
+          rx="7"
+          fill="#fb7185"
+          animate={{ x: 26, width: Math.max(24, Math.round(168 * Math.max(0.15, sceneProgress))) }}
+          transition={{ duration: 0.3 }}
+        />
+      </svg>
+    );
+  }
+
+  // Systems & Networks animated packet topology
+  const packetNodes = [
+    { cx: 42, cy: 52 },
+    { cx: 110, cy: 36 },
+    { cx: 178, cy: 62 },
+    { cx: 110, cy: 126 },
+  ];
+  const targetNode = packetNodes[(activeStep + chapterIdx) % packetNodes.length];
+
+  return (
+    <svg
+      viewBox="0 0 220 170"
+      className="w-full h-full select-none pointer-events-none"
+      aria-hidden="true"
+    >
+      <rect
+        x="8"
+        y="8"
+        width="204"
+        height="154"
+        rx="18"
+        fill="rgba(59,130,246,0.1)"
+        stroke="rgba(147,197,253,0.3)"
+      />
+      <path
+        d="M42 52 Q110 36 178 62 M42 52 Q76 92 110 126 M178 62 Q144 96 110 126 M110 36 L110 126"
+        fill="none"
+        stroke="rgba(147,197,253,0.45)"
+        strokeWidth="2"
+        strokeDasharray="5 5"
+      />
+      {packetNodes.map((n, i) => (
+        <g key={i}>
+          <circle cx={n.cx} cy={n.cy} r="13" fill="rgba(30,58,138,0.85)" stroke="#93c5fd" strokeWidth="2" />
+          <circle cx={n.cx} cy={n.cy} r="4.5" fill="#bfdbfe" />
+        </g>
+      ))}
+      <motion.circle
+        r="6.5"
+        fill="#fbbf24"
+        animate={{ cx: targetNode.cx, cy: targetNode.cy }}
+        transition={{ duration: 0.65, ease: 'easeInOut' }}
+      />
+    </svg>
+  );
+}
+
+/**
+ * Interactive 5-Scene Animated Computing Explainer Video Player.
  *
- * © 2026–2027 Mohammed Omar. All Rights Reserved.
+ * Audio reliability architecture:
+ * - Unlocks Web Speech + Web Audio directly inside the Play tap gesture.
+ * - Splits each scene into short sentence utterances (3–6s) so Chromium/Samsung Browser
+ *   never hits the 15s freeze, and chains Scene N -> Scene N+1 cleanly via `onend`
+ *   WITHOUT synchronous `cancel()` right before `speak()`, preventing dropped narration.
+ * - Plays soft musical Web Audio transition chimes and kinetic animated strand graphics.
  */
 export function LessonExplainerVideoPlayer({
   unit,
@@ -50,513 +404,935 @@ export function LessonExplainerVideoPlayer({
   initialChapterIndex = 0,
   compact = false,
   reducedMotion = false,
+  autoPlay = false,
   onComplete,
 }: LessonExplainerVideoPlayerProps) {
-  const chapters = bundle.explainerChapters;
-  const totalSec = Math.max(1, bundle.totalExplainerSec);
+  const mediaBundle = bundle;
+  void reducedMotion;
+  const chapters = mediaBundle.explainerChapters;
+  const totalSec = useMemo(
+    () => chapters.reduce((acc, c) => acc + c.durationSec, 0) || 75,
+    [chapters]
+  );
+  const strand = useMemo(() => resolveStrandKind(unit), [unit]);
+  const strandMeta = STRAND_VISUAL_META[strand];
+  const StrandIcon = strandMeta.icon;
 
-  const chapterStartOffsets = useMemo(() => {
-    const starts: number[] = [];
-    let acc = 0;
-    for (const ch of chapters) {
-      starts.push(acc);
-      acc += ch.durationSec;
-    }
-    return starts;
-  }, [chapters]);
-
-  const initialSec = chapterStartOffsets[Math.min(initialChapterIndex, chapters.length - 1)] ?? 0;
-
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [elapsedSec, setElapsedSec] = useState<number>(initialSec);
-  const [speed, setSpeed] = useState<(typeof SPEED_OPTIONS)[number]>(1);
-  const [showCaptions, setShowCaptions] = useState(true);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
+  const [activeTab, setActiveTab] = useState<'explainer' | 'teacher-video'>(
+    mediaBundle.attachedVideos.length > 0 ? 'teacher-video' : 'explainer'
+  );
+  const [selectedVideoIdx, setSelectedVideoIdx] = useState(0);
+  const [chapterIdx, setChapterIdx] = useState(() =>
+    Math.max(0, Math.min(chapters.length - 1, initialChapterIndex))
+  );
+  const [chapterElapsed, setChapterElapsed] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(autoPlay);
+  const [voiceOn, setVoiceOn] = useState(true);
+  const [captionsOn, setCaptionsOn] = useState(true);
+  const [speechRate, setSpeechRate] = useState<0.85 | 1.0 | 1.15>(1.0);
+  const [activeSentenceIdx, setActiveSentenceIdx] = useState(0);
+  const [isSpeakingNow, setIsSpeakingNow] = useState(false);
+  const [engagedScenes, setEngagedScenes] = useState<Record<number, boolean>>({});
+  const [sparkToast, setSparkToast] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [imgFailedMap, setImgFailedMap] = useState<Record<string, boolean>>({});
 
-  const lastSpokenChapterRef = useRef<number | null>(null);
-  const hasEndedNotifiedRef = useRef(false);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const preferredVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
+  const speakSessionIdRef = useRef(0);
+  const speakDelayTimerRef = useRef<number | null>(null);
+  const speechDoneForChapterRef = useRef(false);
+  const isPlayingRef = useRef(isPlaying);
+  const voiceOnRef = useRef(voiceOn);
+  const speechRateRef = useRef(speechRate);
+  const chapterIdxRef = useRef(chapterIdx);
+  const onCompleteRef = useRef(onComplete);
 
-  useLockBodyScroll(isFullscreen);
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+  useEffect(() => {
+    voiceOnRef.current = voiceOn;
+  }, [voiceOn]);
+  useEffect(() => {
+    speechRateRef.current = speechRate;
+  }, [speechRate]);
+  useEffect(() => {
+    chapterIdxRef.current = chapterIdx;
+  }, [chapterIdx]);
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
-  // Determine current chapter index from elapsedSec
-  const activeChapterIdx = useMemo(() => {
-    for (let i = chapters.length - 1; i >= 0; i -= 1) {
-      if (elapsedSec >= chapterStartOffsets[i]) return i;
+  // Cache preferred British voice and refresh when browser finishes loading voices
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const refreshVoice = () => {
+      preferredVoiceRef.current = getPreferredBritishVoice();
+    };
+    refreshVoice();
+    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoice);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoice);
+    };
+  }, []);
+
+  const unlockAudioContext = useCallback(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const Ctx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new Ctx();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        void audioCtxRef.current.resume().catch(() => null);
+      }
+      return audioCtxRef.current;
+    } catch {
+      return null;
     }
-    return 0;
-  }, [chapters.length, chapterStartOffsets, elapsedSec]);
+  }, []);
 
-  const activeChapter = chapters[activeChapterIdx] ?? chapters[0];
-  const chapterLocalSec = Math.max(0, elapsedSec - (chapterStartOffsets[activeChapterIdx] ?? 0));
-  const chapterProgress = Math.min(1, chapterLocalSec / Math.max(1, activeChapter.durationSec));
+  const playTransitionChime = useCallback(
+    (kind: 'scene' | 'spark' | 'finish') => {
+      if (!voiceOnRef.current) return;
+      const ctx = unlockAudioContext();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const notes =
+          kind === 'finish'
+            ? [523.25, 659.25, 783.99]
+            : kind === 'spark'
+              ? [587.33, 880]
+              : [440, 554.37];
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.055, now + i * 0.08 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.26);
+        });
+      } catch {
+        // Ignore audio hardware restrictions
+      }
+    },
+    [unlockAudioContext]
+  );
 
-  const stopSpeech = useCallback(() => {
+  const cancelSpeechCleanly = useCallback(() => {
+    speakSessionIdRef.current += 1;
+    if (speakDelayTimerRef.current !== null) {
+      window.clearTimeout(speakDelayTimerRef.current);
+      speakDelayTimerRef.current = null;
+    }
+    setIsSpeakingNow(false);
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
       } catch {
-        // Ignore restricted speech API environments
+        // Ignore speech cancellation errors
       }
     }
   }, []);
 
-  const speakChapter = useCallback(
-    (idx: number) => {
-      if (
-        !voiceEnabled ||
-        magicSoundFx.isMuted() ||
-        typeof window === 'undefined' ||
-        !('speechSynthesis' in window)
-      ) {
+  /**
+   * Speaks all sentences of a chapter sequentially.
+   * When `interrupt` is false (natural scene-to-scene transition after the previous
+   * utterance ended), we deliberately skip `speechSynthesis.cancel()` so Chromium and
+   * Samsung Browser never drop the new scene's audio!
+   */
+  const startChapterNarration = useCallback(
+    (idx: number, opts: { interrupt: boolean }) => {
+      const targetChapter = chapters[idx];
+      speechDoneForChapterRef.current = false;
+      setActiveSentenceIdx(0);
+
+      if (!targetChapter || !voiceOnRef.current) {
+        speechDoneForChapterRef.current = true;
+        setIsSpeakingNow(false);
         return;
       }
-      const ch = chapters[idx];
-      if (!ch) return;
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(ch.narrationText);
-        utter.lang = 'en-GB';
-        utter.rate = Math.min(1.15, Math.max(0.75, speed * 0.95));
-        utter.volume = magicSoundFx.getVolume();
-        window.speechSynthesis.speak(utter);
-      } catch {
-        // Ignore synthesis failure on headless/muted devices
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        speechDoneForChapterRef.current = true;
+        return;
+      }
+
+      const sentences = splitNarrationIntoSentences(targetChapter.narrationText);
+      if (sentences.length === 0) {
+        speechDoneForChapterRef.current = true;
+        return;
+      }
+
+      const sessionId = ++speakSessionIdRef.current;
+      if (speakDelayTimerRef.current !== null) {
+        window.clearTimeout(speakDelayTimerRef.current);
+        speakDelayTimerRef.current = null;
+      }
+
+      const speakSentenceAt = (sIdx: number) => {
+        if (speakSessionIdRef.current !== sessionId || !isPlayingRef.current || !voiceOnRef.current) {
+          return;
+        }
+        if (sIdx >= sentences.length) {
+          speechDoneForChapterRef.current = true;
+          setIsSpeakingNow(false);
+          return;
+        }
+
+        setActiveSentenceIdx(sIdx);
+        try {
+          const synth = window.speechSynthesis;
+          if (synth.paused) {
+            synth.resume();
+          }
+          const utter = new SpeechSynthesisUtterance(sentences[sIdx]);
+          utter.lang = 'en-GB';
+          utter.rate = speechRateRef.current;
+          utter.pitch = 1.03;
+          const voice = preferredVoiceRef.current ?? getPreferredBritishVoice();
+          if (voice) {
+            preferredVoiceRef.current = voice;
+            utter.voice = voice;
+          }
+          utter.onstart = () => {
+            if (speakSessionIdRef.current === sessionId) {
+              setIsSpeakingNow(true);
+            }
+          };
+          utter.onend = () => {
+            if (speakSessionIdRef.current !== sessionId) return;
+            speakSentenceAt(sIdx + 1);
+          };
+          utter.onerror = (ev) => {
+            if (speakSessionIdRef.current !== sessionId) return;
+            const errCode = (ev as { error?: string })?.error;
+            if (errCode === 'canceled' || errCode === 'interrupted') return;
+            // Gracefully advance to next sentence / mark done so visuals never stall
+            speakSentenceAt(sIdx + 1);
+          };
+          synth.speak(utter);
+        } catch {
+          speechDoneForChapterRef.current = true;
+          setIsSpeakingNow(false);
+        }
+      };
+
+      const synth = window.speechSynthesis;
+      const mustCancel = opts.interrupt && (synth.speaking || synth.pending);
+      if (mustCancel) {
+        try {
+          synth.cancel();
+        } catch {
+          // Ignore
+        }
+        // 80ms post-cancel delay prevents Chromium/Samsung Browser from swallowing the next speak()
+        speakDelayTimerRef.current = window.setTimeout(() => {
+          speakDelayTimerRef.current = null;
+          speakSentenceAt(0);
+        }, 80);
+      } else {
+        speakSentenceAt(0);
       }
     },
-    [chapters, speed, voiceEnabled]
+    [chapters]
   );
-
-  // Stop narration immediately if universal lab mute is enabled
-  useEffect(() => {
-    return magicSoundFx.subscribe(() => {
-      if (magicSoundFx.isMuted()) {
-        stopSpeech();
-      }
-    });
-  }, [stopSpeech]);
 
   // Reset when switching lessons
   useEffect(() => {
-    stopSpeech();
-    setIsPlaying(false);
-    setElapsedSec(chapterStartOffsets[Math.min(initialChapterIndex, chapters.length - 1)] ?? 0);
-    setImgFailedMap({});
-    lastSpokenChapterRef.current = null;
-    hasEndedNotifiedRef.current = false;
-  }, [lesson.id, initialChapterIndex, chapters.length, chapterStartOffsets, stopSpeech]);
+    cancelSpeechCleanly();
+    setChapterIdx(0);
+    setChapterElapsed(0);
+    setActiveSentenceIdx(0);
+    setIsPlaying(autoPlay);
+    setEngagedScenes({});
+    setSparkToast(null);
+    setActiveTab(mediaBundle.attachedVideos.length > 0 ? 'teacher-video' : 'explainer');
+    setSelectedVideoIdx(0);
+  }, [lesson.id, autoPlay, mediaBundle.attachedVideos.length, cancelSpeechCleanly]);
 
-  // Clean up speech synthesis on unmount
-  useEffect(() => {
-    return () => {
-      stopSpeech();
-    };
-  }, [stopSpeech]);
+  // Cleanup on unmount
+  useEffect(() => () => cancelSpeechCleanly(), [cancelSpeechCleanly]);
 
-  // Close fullscreen with Escape
+  // Smooth playback clock synced with speech completion so narration is NEVER clipped or dropped
   useEffect(() => {
-    if (!isFullscreen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsFullscreen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isFullscreen]);
-
-  // Smooth playback clock
-  useEffect(() => {
-    if (!isPlaying) return;
+    if (!isPlaying || activeTab !== 'explainer') return;
     const tickMs = 200;
     const timer = window.setInterval(() => {
-      setElapsedSec((prev) => {
-        const next = prev + (tickMs / 1000) * speed;
-        if (next >= totalSec) {
-          setIsPlaying(false);
-          if (!hasEndedNotifiedRef.current) {
-            hasEndedNotifiedRef.current = true;
-            onComplete?.();
-          }
-          return totalSec;
+      // Gentle resume guard in case mobile browser paused synthesis
+      if (
+        voiceOnRef.current &&
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        window.speechSynthesis.paused
+      ) {
+        try {
+          window.speechSynthesis.resume();
+        } catch {
+          // Ignore
         }
-        return next;
+      }
+
+      setChapterElapsed((prev) => {
+        const curIdx = chapterIdxRef.current;
+        const curDur = chapters[curIdx]?.durationSec ?? 15;
+        const nextElapsed = prev + tickMs / 1000;
+        const speechFinished = !voiceOnRef.current || speechDoneForChapterRef.current;
+        // Wait for speech to finish (up to +6s grace beyond nominal chapter duration)
+        const readyToAdvance =
+          (nextElapsed >= curDur && speechFinished) || nextElapsed >= curDur + 6;
+
+        if (!readyToAdvance) {
+          return nextElapsed;
+        }
+
+        if (curIdx + 1 < chapters.length) {
+          const nextIdx = curIdx + 1;
+          chapterIdxRef.current = nextIdx;
+          setChapterIdx(nextIdx);
+          playTransitionChime('scene');
+          // Seamless handoff: only interrupt if previous sentence actually timed out past grace
+          startChapterNarration(nextIdx, { interrupt: !speechFinished });
+          return 0;
+        }
+
+        // Reached end of final scene
+        isPlayingRef.current = false;
+        setIsPlaying(false);
+        setIsSpeakingNow(false);
+        playTransitionChime('finish');
+        onCompleteRef.current?.();
+        return curDur;
       });
     }, tickMs);
+
     return () => window.clearInterval(timer);
-  }, [isPlaying, speed, totalSec, onComplete]);
+  }, [isPlaying, activeTab, chapters, playTransitionChime, startChapterNarration]);
 
-  // Narrate each chapter once as playback enters it
-  useEffect(() => {
-    if (!isPlaying) return;
-    if (!voiceEnabled || magicSoundFx.isMuted()) {
-      stopSpeech();
-      return;
-    }
-    if (lastSpokenChapterRef.current !== activeChapterIdx) {
-      lastSpokenChapterRef.current = activeChapterIdx;
-      speakChapter(activeChapterIdx);
-    }
-  }, [activeChapterIdx, isPlaying, voiceEnabled, speakChapter, stopSpeech]);
-
-  const togglePlay = () => {
-    if (elapsedSec >= totalSec) {
-      setElapsedSec(0);
-      lastSpokenChapterRef.current = null;
-      hasEndedNotifiedRef.current = false;
-      setIsPlaying(true);
-      return;
-    }
-    if (isPlaying) {
-      stopSpeech();
-      setIsPlaying(false);
-    } else {
-      lastSpokenChapterRef.current = null;
-      setIsPlaying(true);
-    }
-  };
-
-  const seekTo = (sec: number) => {
-    const clamped = Math.max(0, Math.min(totalSec, sec));
-    setElapsedSec(clamped);
-    lastSpokenChapterRef.current = null;
-    if (clamped < totalSec) {
-      hasEndedNotifiedRef.current = false;
-    }
-    if (!isPlaying) {
-      stopSpeech();
-    }
-  };
-
-  const jumpToChapter = (idx: number) => {
-    const target = chapterStartOffsets[idx] ?? 0;
-    seekTo(target);
-    if (isPlaying && voiceEnabled) {
-      lastSpokenChapterRef.current = idx;
-      speakChapter(idx);
-    }
-  };
-
-  const cycleSpeed = () => {
-    const idx = SPEED_OPTIONS.indexOf(speed);
-    setSpeed(SPEED_OPTIONS[(idx + 1) % SPEED_OPTIONS.length]);
-  };
-
-  const visibleStepCount = Math.max(
-    1,
-    Math.min(
-      activeChapter.secondaryBullets.length,
-      Math.ceil(chapterProgress * Math.max(1, activeChapter.secondaryBullets.length))
-    )
+  const activeChapter: LessonExplainerChapter = chapters[chapterIdx] ?? chapters[0];
+  const sentences = useMemo(
+    () => splitNarrationIntoSentences(activeChapter?.narrationText ?? ''),
+    [activeChapter?.narrationText]
   );
+  const stageMeta = CHAPTER_STAGE_META[chapterIdx] ?? CHAPTER_STAGE_META[0];
+  const engagedCount = Object.values(engagedScenes).filter(Boolean).length;
 
-  const imgBroken = Boolean(imgFailedMap[activeChapter.imageSrc]);
+  const elapsedTotalSec = useMemo(() => {
+    let sum = 0;
+    for (let i = 0; i < chapterIdx; i += 1) {
+      sum += chapters[i]?.durationSec ?? 0;
+    }
+    return Math.min(totalSec, sum + Math.min(chapterElapsed, activeChapter?.durationSec ?? 15));
+  }, [chapters, chapterIdx, chapterElapsed, totalSec, activeChapter?.durationSec]);
 
-  const playerBody = (
+  const overallPct = Math.min(100, Math.round((elapsedTotalSec / totalSec) * 100));
+  const scenePct = Math.min(1, chapterElapsed / Math.max(1, activeChapter?.durationSec ?? 15));
+
+  const formatMmSs = (sec: number) => {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r.toString().padStart(2, '0')}`;
+  };
+
+  const handleTogglePlay = () => {
+    unlockAudioContext();
+    if (isPlaying) {
+      isPlayingRef.current = false;
+      setIsPlaying(false);
+      cancelSpeechCleanly();
+      return;
+    }
+    let startIdx = chapterIdx;
+    if (chapterIdx >= chapters.length - 1 && chapterElapsed >= (activeChapter?.durationSec ?? 15) - 0.3) {
+      startIdx = 0;
+      chapterIdxRef.current = 0;
+      setChapterIdx(0);
+      setChapterElapsed(0);
+    }
+    isPlayingRef.current = true;
+    setIsPlaying(true);
+    playTransitionChime('scene');
+    // Speak directly from the click handler so mobile browsers (Samsung/iOS) unlock voice immediately!
+    startChapterNarration(startIdx, { interrupt: true });
+  };
+
+  const handleJumpChapter = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(chapters.length - 1, nextIdx));
+    unlockAudioContext();
+    chapterIdxRef.current = clamped;
+    setChapterIdx(clamped);
+    setChapterElapsed(0);
+    setActiveSentenceIdx(0);
+    if (isPlayingRef.current) {
+      playTransitionChime('scene');
+      startChapterNarration(clamped, { interrupt: true });
+    } else {
+      cancelSpeechCleanly();
+    }
+  };
+
+  const handleRestart = () => {
+    unlockAudioContext();
+    chapterIdxRef.current = 0;
+    setChapterIdx(0);
+    setChapterElapsed(0);
+    setActiveSentenceIdx(0);
+    isPlayingRef.current = true;
+    setIsPlaying(true);
+    playTransitionChime('scene');
+    startChapterNarration(0, { interrupt: true });
+  };
+
+  const handleToggleVoice = () => {
+    unlockAudioContext();
+    const next = !voiceOn;
+    voiceOnRef.current = next;
+    setVoiceOn(next);
+    if (!next) {
+      cancelSpeechCleanly();
+    } else if (isPlayingRef.current) {
+      startChapterNarration(chapterIdxRef.current, { interrupt: true });
+    }
+  };
+
+  const handleCycleSpeed = () => {
+    const nextRate: 0.85 | 1.0 | 1.15 =
+      speechRate === 1.0 ? 1.15 : speechRate === 1.15 ? 0.85 : 1.0;
+    speechRateRef.current = nextRate;
+    setSpeechRate(nextRate);
+    if (isPlayingRef.current && voiceOnRef.current) {
+      startChapterNarration(chapterIdxRef.current, { interrupt: true });
+    }
+  };
+
+  const handleSceneInteract = () => {
+    unlockAudioContext();
+    playTransitionChime('spark');
+    setEngagedScenes((prev) => ({ ...prev, [chapterIdx]: true }));
+    setSparkToast(stageMeta.sparkReply);
+    window.setTimeout(() => {
+      setSparkToast((cur) => (cur === stageMeta.sparkReply ? null : cur));
+    }, 3200);
+  };
+
+  const handleToggleFullscreen = () => {
+    const el = stageRef.current;
+    if (!el) return;
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => null);
+      setIsFullscreen(false);
+    } else {
+      void el.requestFullscreen?.().catch(() => null);
+      setIsFullscreen(true);
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const selectedTeacherVideo = mediaBundle.attachedVideos[selectedVideoIdx] ?? null;
+
+  return (
     <div
-      className={`overflow-hidden rounded-2xl border-2 border-slate-800 bg-[#060B18] text-white shadow-xl ${
-        isFullscreen ? 'flex h-full w-full max-w-6xl flex-col' : ''
+      ref={stageRef}
+      className={`rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-950 text-white overflow-hidden shadow-md ${
+        isFullscreen ? 'flex flex-col justify-between p-4' : ''
       }`}
     >
-      {/* Top Cinema Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-slate-950/95 px-3.5 py-2 sm:px-4">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-strand-systems text-white">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+      {/* Top Bar: Mode Switcher + Engagement Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/95 px-3.5 py-2.5 border-b border-slate-800">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
+            <Film className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <p className="font-mono text-xs font-bold text-amber-300 truncate">
-              {unit.yearGroup} · L{lesson.lessonNumber} · Built-In 1-Min Lesson Explainer (Offline Ready)
+            <p className="font-display text-xs sm:text-sm font-extrabold text-white truncate">
+              L{lesson.lessonNumber} Interactive Explainer: {lesson.title}
+            </p>
+            <p className="text-xs text-slate-300 truncate">
+              {unit.yearGroup} · {strandMeta.label} · {formatMmSs(totalSec)} animated clip
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="rounded-md border border-white/15 bg-white/10 px-2 py-0.5 font-mono text-xs font-bold text-slate-200">
-            {activeChapter.label}
-          </span>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {engagedCount > 0 && activeTab === 'explainer' && (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-400/40 bg-emerald-500/20 px-2 py-1 text-xs font-extrabold text-emerald-200">
+              <Zap className="h-3 w-3 text-amber-300" />
+              {engagedCount}/{chapters.length} Active
+            </span>
+          )}
+          {mediaBundle.attachedVideos.length > 0 && (
+            <div className="inline-flex rounded-xl bg-slate-800 p-0.5 border border-slate-700">
+              <button
+                type="button"
+                onClick={() => {
+                  cancelSpeechCleanly();
+                  setIsPlaying(false);
+                  setActiveTab('teacher-video');
+                }}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  activeTab === 'teacher-video'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Teacher Video ({mediaBundle.attachedVideos.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('explainer')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                  activeTab === 'explainer'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                Animated Studio ({formatMmSs(totalSec)})
+              </button>
+            </div>
+          )}
           <button
             type="button"
-            onClick={() => setIsFullscreen((v) => !v)}
-            aria-label={isFullscreen ? 'Exit fullscreen lesson video' : 'Open fullscreen lesson video'}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20 transition-colors"
+            onClick={handleToggleFullscreen}
+            aria-label={isFullscreen ? 'Exit fullscreen video' : 'Fullscreen video'}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
           >
-            {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </button>
         </div>
       </div>
 
-      {/* 16:9 Animated Visual Stage */}
-      <button
-        type="button"
-        onClick={togglePlay}
-        aria-label={
-          isPlaying
-            ? 'Pause lesson explainer video'
-            : activeChapterIdx === chapters.length - 1 && chapterProgress >= 0.99
-              ? 'Replay lesson explainer video'
-              : 'Play lesson explainer video'
-        }
-        className={`relative block w-full text-left overflow-hidden cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems ${
-          isFullscreen
-            ? 'flex-1 min-h-0'
-            : compact
-              ? 'aspect-video min-h-[220px]'
-              : 'aspect-video min-h-[260px] sm:min-h-[340px]'
-        }`}
-      >
-        {/* Background Visual Layer */}
-        {!imgBroken ? (
-          <img
-            key={`${activeChapter.id}-${activeChapter.imageSrc}`}
-            src={activeChapter.imageSrc}
-            alt={activeChapter.imageAlt}
-            onError={() =>
-              setImgFailedMap((prev) => ({ ...prev, [activeChapter.imageSrc]: true }))
-            }
-            className={`absolute inset-0 h-full w-full ${
-              activeChapter.id === 'concept' || activeChapter.id === 'walkthrough'
-                ? 'object-contain bg-slate-900/95 p-3 sm:p-5'
-                : 'object-cover'
-            } ${
-              isPlaying && !reducedMotion && activeChapter.id === 'hook'
-                ? 'topic-cinema-kenburns'
-                : 'transition-transform duration-700'
-            }`}
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-strand-systems-deep to-slate-950" />
-        )}
-
-        {/* Cinematic Dark Gradient Scrim for Crisp Readability */}
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 ${
-            activeChapter.id === 'detective'
-              ? 'bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-950/45'
-              : 'bg-gradient-to-t from-slate-950/92 via-slate-950/45 to-slate-950/20'
-          }`}
-        />
-
-        {/* Chapter-Specific Visual Overlay */}
-        <div className="relative z-10 flex h-full w-full flex-col justify-between p-4 sm:p-6">
-          {/* Top Chapter Headline */}
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="max-w-2xl rounded-xl border border-white/15 bg-slate-950/65 px-3.5 py-2 backdrop-blur-xs">
-              <p className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
-                Chapter {activeChapter.index + 1} of {chapters.length} · {activeChapter.label}
-              </p>
-              <h3 className="font-display text-base sm:text-xl font-extrabold text-white leading-tight">
-                {activeChapter.title}
-              </h3>
-            </div>
-
-            {activeChapter.id === 'walkthrough' && lesson.visualPreview && !compact && (
-              <div
-                onClick={(e) => e.stopPropagation()}
-                className="hidden lg:block w-80 max-w-[40%] rounded-xl border border-white/25 bg-white/95 p-2 text-slate-900 shadow-lg"
-              >
-                <div className="max-h-40 overflow-hidden scale-[0.9] origin-top">
-                  <VisualCodePreview preview={lesson.visualPreview} />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Center Animated Comparison for Detective Chapter */}
-          {activeChapter.id === 'detective' && (
-            <div className="my-auto grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-w-3xl">
-              <div className="rounded-xl border-2 border-rose-400/80 bg-rose-950/85 p-3 backdrop-blur-xs">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-rose-200">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>Common Trap</span>
-                </div>
-                <p className="mt-1 text-xs sm:text-sm font-medium text-white leading-snug">
-                  {activeChapter.trapText}
-                </p>
-              </div>
-              <div className="rounded-xl border-2 border-emerald-400/85 bg-emerald-950/85 p-3 backdrop-blur-xs">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-emerald-200">
-                  <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  <span>Smart Fix</span>
-                </div>
-                <p className="mt-1 text-xs sm:text-sm font-medium text-white leading-snug">
-                  {activeChapter.fixText}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Animated Step Bullets for Walkthrough / Challenge */}
-          {(activeChapter.id === 'walkthrough' || activeChapter.id === 'challenge') &&
-            activeChapter.secondaryBullets.length > 0 && (
-              <div className="my-auto hidden sm:grid max-w-xl gap-1.5">
-                {activeChapter.secondaryBullets
-                  .slice(0, isPlaying ? visibleStepCount : 3)
-                  .map((b, i) => (
-                    <div
-                      key={i}
-                      className="flex items-start gap-2 rounded-lg border border-white/15 bg-slate-950/75 px-3 py-1.5 text-xs text-slate-100 backdrop-blur-xs"
-                    >
-                      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-strand-systems font-mono text-xs font-bold text-white">
-                        {i + 1}
-                      </span>
-                      <span className="leading-snug">{b}</span>
-                    </div>
-                  ))}
-              </div>
-            )}
-
-          {/* Center Play Button Overlay when paused */}
-          {!isPlaying && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-              <div className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full border-2 border-white/70 bg-strand-systems/90 text-white shadow-2xl backdrop-blur-xs transition-transform hover:scale-105">
-                {elapsedSec >= totalSec ? (
-                  <RotateCcw className="h-7 w-7 sm:h-8 sm:w-8" />
-                ) : (
-                  <Play className="h-7 w-7 sm:h-8 sm:w-8 translate-x-0.5" fill="currentColor" />
+      {/* Mode A: Teacher-Curated Safe Embedded Video */}
+      {activeTab === 'teacher-video' && selectedTeacherVideo ? (
+        <div className="bg-black">
+          <div className="relative aspect-video w-full bg-slate-950">
+            {selectedTeacherVideo.source.kind === 'html5-video' && selectedTeacherVideo.source.src ? (
+              <video
+                key={selectedTeacherVideo.id}
+                src={selectedTeacherVideo.source.src}
+                controls
+                playsInline
+                preload="metadata"
+                className="h-full w-full object-contain bg-black"
+              />
+            ) : selectedTeacherVideo.source.embedUrl ? (
+              <iframe
+                key={selectedTeacherVideo.id}
+                src={selectedTeacherVideo.source.embedUrl}
+                title={selectedTeacherVideo.title}
+                className="h-full w-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                <Film className="h-10 w-10 text-blue-400" />
+                <p className="text-sm font-bold text-white">{selectedTeacherVideo.title}</p>
+                {selectedTeacherVideo.source.src && (
+                  <a
+                    href={selectedTeacherVideo.source.src}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-blue-700"
+                  >
+                    Open Video Resource ↗
+                  </a>
                 )}
               </div>
-            </div>
-          )}
-
-          {/* Bottom Bilingual Closed Captions */}
-          {showCaptions && (
-            <div className="mx-auto w-full max-w-3xl rounded-xl border border-white/15 bg-slate-950/82 px-3.5 py-2 text-center backdrop-blur-xs">
-              <p className="text-xs sm:text-sm font-semibold text-white leading-snug">
-                {activeChapter.captionEn}
-              </p>
-              {activeChapter.captionAr && (
-                <p
-                  dir="rtl"
-                  lang="ar"
-                  className="mt-0.5 text-xs sm:text-xs font-medium text-amber-200 leading-snug"
-                >
-                  {activeChapter.captionAr}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      </button>
-
-      {/* Video Control Bar */}
-      <div className="border-t border-white/10 bg-slate-950 px-3.5 py-2.5 sm:px-4 space-y-2">
-        {/* Timeline Scrubber */}
-        <div className="flex items-center gap-2.5">
-          <span className="font-mono text-xs font-bold text-slate-300 tabular-nums w-9 shrink-0">
-            {formatTime(elapsedSec)}
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={totalSec}
-            step={0.5}
-            value={Math.min(totalSec, elapsedSec)}
-            onChange={(e) => seekTo(Number(e.target.value))}
-            aria-label="Lesson video timeline"
-            className="h-2 flex-1 cursor-pointer appearance-none rounded-lg bg-slate-700 accent-strand-systems"
-          />
-          <span className="font-mono text-xs font-bold text-slate-400 tabular-nums w-9 text-right shrink-0">
-            {formatTime(totalSec)}
-          </span>
-        </div>
-
-        {/* Buttons Row */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={togglePlay}
-              aria-label={isPlaying ? 'Pause lesson video' : 'Play lesson video'}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-strand-systems px-3 text-xs font-extrabold text-white hover:bg-strand-systems-deep transition-colors"
-            >
-              {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              <span>{isPlaying ? 'Pause' : elapsedSec >= totalSec ? 'Replay' : 'Play'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setVoiceEnabled((v) => {
-                if (v) stopSpeech();
-                return !v;
-              })}
-              aria-label={voiceEnabled ? 'Mute voice narration' : 'Enable voice narration'}
-              className={`inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
-                voiceEnabled
-                  ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-200'
-                  : 'border-white/15 bg-white/5 text-slate-300'
-              }`}
-            >
-              {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">{voiceEnabled ? 'Voice On' : 'Muted'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowCaptions((c) => !c)}
-              aria-label={showCaptions ? 'Hide captions' : 'Show captions'}
-              className={`inline-flex h-9 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold transition-colors ${
-                showCaptions
-                  ? 'border-amber-400/60 bg-amber-950/60 text-amber-200'
-                  : 'border-white/15 bg-white/5 text-slate-300'
-              }`}
-            >
-              <Captions className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">CC</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={cycleSpeed}
-              aria-label="Change playback speed"
-              className="inline-flex h-9 items-center rounded-lg border border-white/15 bg-white/5 px-2.5 font-mono text-xs font-bold text-slate-200 hover:bg-white/15"
-            >
-              {speed}×
-            </button>
+            )}
           </div>
-
-          {/* Clickable 5-Chapter Pills */}
-          <div className="flex flex-wrap items-center gap-1">
-            {chapters.map((ch, idx) => {
-              const active = idx === activeChapterIdx;
-              return (
+          {mediaBundle.attachedVideos.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 bg-slate-900 px-3.5 py-2 border-t border-slate-800">
+              {mediaBundle.attachedVideos.map((v, idx) => (
                 <button
-                  key={ch.id}
+                  key={v.id}
                   type="button"
-                  onClick={() => jumpToChapter(idx)}
-                  className={`h-8 rounded-lg border px-2 font-mono text-xs font-bold transition-colors whitespace-nowrap ${
-                    active
-                      ? 'border-amber-400 bg-amber-500/25 text-amber-200'
-                      : 'border-white/10 bg-white/5 text-slate-400 hover:border-white/30 hover:text-white'
+                  onClick={() => setSelectedVideoIdx(idx)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
+                    idx === selectedVideoIdx
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
                 >
-                  {ch.label}
+                  {idx + 1}. {v.title}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Mode B: Creative Animated Computing Motion-Graphics Stage */
+        <div>
+          <div
+            className={`relative w-full overflow-hidden bg-gradient-to-br ${strandMeta.gradientClass} ${
+              compact ? 'min-h-[280px]' : 'min-h-[320px] sm:min-h-[370px]'
+            }`}
+          >
+            {/* Subtle Ambient Unit Visual Backdrop with gentle Ken Burns drift */}
+            <motion.img
+              key={activeChapter.imageSrc}
+              src={activeChapter.imageSrc}
+              alt={activeChapter.imageAlt}
+              initial={{ opacity: 0, scale: 1.06 }}
+              animate={{
+                opacity: 0.24,
+                scale: isPlaying ? 1.1 : 1.03,
+              }}
+              transition={{ duration: 4.5, ease: 'easeOut' }}
+              className="absolute inset-0 h-full w-full object-cover pointer-events-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35 pointer-events-none" />
+
+            {/* Top Scene Header & Live Audio Waveform Equalizer */}
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-extrabold ${strandMeta.accentBadgeClass}`}
+                >
+                  <StrandIcon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{stageMeta.badge}</span>
+                </span>
+                <span className="rounded-lg bg-slate-900/80 border border-slate-700 px-2.5 py-1 font-mono text-xs font-bold text-slate-200 tabular-nums">
+                  {chapterIdx + 1} / {chapters.length}
+                </span>
+              </div>
+
+              {/* Live Animated Voice Waveform Equalizer */}
+              <div className="inline-flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-900/85 px-2.5 py-1 text-xs font-bold text-slate-200">
+                <div className="flex items-end gap-0.5 h-3.5" aria-hidden="true">
+                  {[0.4, 0.9, 0.6, 1.0, 0.5].map((bar, i) => (
+                    <motion.span
+                      key={i}
+                      className={`w-1 rounded-full ${
+                        isPlaying && voiceOn ? strandMeta.progressClass : 'bg-slate-600'
+                      }`}
+                      animate={{
+                        height:
+                          isPlaying && voiceOn && isSpeakingNow
+                            ? [4, Math.round(14 * bar), 5]
+                            : isPlaying
+                              ? [4, 7, 4]
+                              : 4,
+                      }}
+                      transition={{
+                        duration: 0.55 + i * 0.08,
+                        repeat: isPlaying ? Infinity : 0,
+                        ease: 'easeInOut',
+                      }}
+                    />
+                  ))}
+                </div>
+                <span className="tabular-nums">
+                  {isPlaying
+                    ? voiceOn
+                      ? 'Narrating'
+                      : 'Visual Only'
+                    : 'Paused'}
+                </span>
+              </div>
+            </div>
+
+            {/* Center Creative Split-Stage: Kinetic Motion Graphics + Storyboard Card */}
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-4 items-center px-4 sm:px-6 py-4 sm:py-5">
+              {/* Left 5 Cols: Strand Motion-Graphics + Picture Frame */}
+              <div className="md:col-span-5 flex flex-col gap-2.5">
+                <div
+                  className={`relative rounded-2xl border border-white/15 bg-slate-900/75 p-2.5 backdrop-blur-xs ring-1 ${strandMeta.ringClass}`}
+                >
+                  <div className="grid grid-cols-2 gap-2 items-center">
+                    <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-white/15 bg-slate-950">
+                      <AnimatePresence mode="wait">
+                        <motion.img
+                          key={`thumb-${chapterIdx}-${activeChapter.imageSrc}`}
+                          src={activeChapter.imageSrc}
+                          alt={activeChapter.imageAlt}
+                          initial={{ opacity: 0, scale: 1.08 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.96 }}
+                          transition={{ duration: 0.4 }}
+                          className="h-full w-full object-cover"
+                        />
+                      </AnimatePresence>
+                      <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-slate-950/85 px-1.5 py-0.5 text-xs font-bold text-slate-200">
+                        <ImageIcon className="h-3 w-3 text-blue-300" />
+                        Visual
+                      </span>
+                    </div>
+                    <div className="aspect-[4/3] overflow-hidden rounded-xl bg-slate-950/60">
+                      <StrandKineticBackdrop
+                        strand={strand}
+                        chapterIdx={chapterIdx}
+                        isPlaying={isPlaying}
+                        sceneProgress={scenePct}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right 7 Cols: Animated Scene Storyboard + Live Sentence Karaoke + Interactive Tap */}
+              <div className="md:col-span-7 space-y-3">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={`scene-${chapterIdx}`}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.32 }}
+                    className="space-y-2.5"
+                  >
+                    <h3 className="font-display text-lg sm:text-2xl font-black text-white leading-tight">
+                      {activeChapter.title}
+                    </h3>
+
+                    {activeChapter.secondaryBullets.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {activeChapter.secondaryBullets.slice(0, 3).map((chip, idx) => (
+                          <motion.span
+                            key={chip}
+                            initial={{ opacity: 0, scale: 0.9 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ delay: idx * 0.08 }}
+                            className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-0.5 text-xs font-extrabold text-amber-200"
+                          >
+                            {chip}
+                          </motion.span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Kinetic Live Captions: highlights the active sentence being spoken */}
+                    {captionsOn && (
+                      <div className="rounded-xl border border-white/15 bg-slate-950/75 p-3 space-y-1.5 backdrop-blur-xs">
+                        <div className="space-y-1 text-xs sm:text-sm leading-relaxed">
+                          {sentences.map((sentence, sIdx) => {
+                            const isCurrent = isPlaying && sIdx === activeSentenceIdx;
+                            const isPast = isPlaying && sIdx < activeSentenceIdx;
+                            return (
+                              <p
+                                key={sIdx}
+                                className={`transition-colors duration-200 ${
+                                  isCurrent
+                                    ? 'font-extrabold text-white'
+                                    : isPast
+                                      ? 'font-medium text-slate-300'
+                                      : 'font-medium text-slate-200/85'
+                                }`}
+                              >
+                                {isCurrent && (
+                                  <span
+                                    className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-300 align-middle"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                {sentence}
+                              </p>
+                            );
+                          })}
+                        </div>
+                        {activeChapter.captionAr && (
+                          <p
+                            dir="rtl"
+                            className="pt-1 border-t border-white/10 text-xs font-semibold text-amber-200/95"
+                          >
+                            {activeChapter.captionAr}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Interactive In-Video Action Button (Boosts student engagement) */}
+                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={handleSceneInteract}
+                        className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-extrabold transition-all active:scale-95 ${
+                          engagedScenes[chapterIdx]
+                            ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-200'
+                            : 'border-amber-300/60 bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-sm'
+                        }`}
+                      >
+                        {engagedScenes[chapterIdx] ? (
+                          <>
+                            <CheckCircle2 className="h-4 w-4 shrink-0" />
+                            <span>Scene Checked!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-4 w-4 shrink-0" />
+                            <span>{stageMeta.interactivePrompt}</span>
+                          </>
+                        )}
+                      </button>
+
+                      {sparkToast && (
+                        <motion.span
+                          initial={{ opacity: 0, x: -6 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          className="rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-xs font-bold text-emerald-200"
+                        >
+                          {sparkToast}
+                        </motion.span>
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {/* Big Play Overlay when paused at the very start */}
+            {!isPlaying && elapsedTotalSec < 0.5 && (
+              <div className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/35 backdrop-blur-[1px]">
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  aria-label="Play lesson explainer video"
+                  className="group inline-flex items-center gap-3 rounded-2xl border-2 border-white/80 bg-blue-600 px-6 py-3.5 text-sm sm:text-base font-extrabold text-white shadow-xl transition-transform hover:scale-105 hover:bg-blue-500 active:scale-95"
+                >
+                  <Play className="h-5 w-5 fill-current" />
+                  <span>Play Interactive Explainer ({formatMmSs(totalSec)})</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Segmented Chapter Timeline Scrubber */}
+          <div className="bg-slate-900 px-3.5 pt-3 pb-2 space-y-2.5 border-t border-slate-800">
+            <div className="grid grid-cols-5 gap-1.5" role="tablist" aria-label="Video chapters">
+              {chapters.map((ch, idx) => {
+                const isDone = idx < chapterIdx;
+                const isCurrent = idx === chapterIdx;
+                const fillPct = isDone ? 100 : isCurrent ? Math.min(100, Math.round(scenePct * 100)) : 0;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCurrent}
+                    onClick={() => handleJumpChapter(idx)}
+                    className="group text-left space-y-1 focus:outline-none"
+                  >
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                      <div
+                        className={`h-full transition-all duration-200 ${
+                          isCurrent || isDone ? strandMeta.progressClass : 'bg-slate-700'
+                        }`}
+                        style={{ width: `${fillPct}%` }}
+                      />
+                    </div>
+                    <p
+                      className={`truncate text-xs font-bold ${
+                        isCurrent
+                          ? 'text-white'
+                          : isDone
+                            ? 'text-emerald-300'
+                            : 'text-slate-400 group-hover:text-slate-200'
+                      }`}
+                    >
+                      {idx + 1}. {ch.label}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Transport & Audio Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleTogglePlay}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-extrabold text-white hover:bg-blue-500 active:scale-95 transition-all"
+                >
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{isPlaying ? 'Pause' : elapsedTotalSec > 1 ? 'Resume' : 'Play'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleJumpChapter(chapterIdx - 1)}
+                  disabled={chapterIdx === 0}
+                  aria-label="Previous scene"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                >
+                  <SkipBack className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleJumpChapter(chapterIdx + 1)}
+                  disabled={chapterIdx >= chapters.length - 1}
+                  aria-label="Next scene"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 disabled:opacity-40"
+                >
+                  <SkipForward className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRestart}
+                  aria-label="Restart explainer"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </button>
+                <span className="ml-1 font-mono text-xs font-bold text-slate-300 tabular-nums">
+                  {formatMmSs(elapsedTotalSec)} / {formatMmSs(totalSec)} ({overallPct}%)
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={handleCycleSpeed}
+                  title="Change narration speed"
+                  className="inline-flex min-h-[36px] items-center rounded-xl border border-slate-700 bg-slate-800 px-2.5 py-1 font-mono text-xs font-extrabold text-slate-200 hover:bg-slate-700"
+                >
+                  {speechRate}×
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleVoice}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors ${
+                    voiceOn
+                      ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200'
+                      : 'border-slate-700 bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                  <span>{voiceOn ? 'Voice ON' : 'Muted'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCaptionsOn((c) => !c)}
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors ${
+                    captionsOn
+                      ? 'border-blue-500/50 bg-blue-500/20 text-blue-200'
+                      : 'border-slate-700 bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  <Subtitles className="h-3.5 w-3.5" />
+                  <span>Captions</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
-
-  if (isFullscreen) {
-    return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${lesson.title} lesson video player`}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-3 sm:p-6 backdrop-blur-xs"
-        onClick={() => setIsFullscreen(false)}
-      >
-        <div
-          className="h-full w-full flex items-center justify-center"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {playerBody}
-        </div>
-      </div>
-    );
-  }
-
-  return playerBody;
 }

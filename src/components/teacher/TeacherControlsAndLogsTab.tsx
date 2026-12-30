@@ -42,6 +42,11 @@ import type {
   YearGroup,
 } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import {
+  getEffectiveBellSchedule,
+  getEffectiveWeatherBreakMode,
+  getQatarClockParts,
+} from '../../utils/schoolTimetableEngine';
 import { DslSafeguardingPanel } from './DslSafeguardingPanel';
 import { PupilActivityLogsPanel } from './PupilActivityLogsPanel';
 import { StaffAndGovernancePanel } from './StaffAndGovernancePanel';
@@ -84,8 +89,8 @@ const CONTROL_TOGGLES: Array<{
   },
   {
     key: 'allowGames',
-    label: 'Computing Games Access',
-    description: 'Allow students to open and play the 4 Computing-focused games.',
+    label: 'Computing Games Access (6 Games)',
+    description: 'Allow students to open and play all 6 Computing-focused games.',
   },
   {
     key: 'requireLessonBeforeGames',
@@ -703,6 +708,58 @@ export function TeacherControlsAndLogsTab({
                   </button>
                 </div>
               </label>
+
+              <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-amber-950 dark:text-amber-200">
+                    Today’s Break Weather Mode
+                  </p>
+                  <p className="text-xs text-amber-900/80 dark:text-amber-300/80">
+                    Quickly switch whether today’s breaks are indoors or outdoors across all teacher duty cards.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'both-inside' as const, label: '2 Breaks Inside' },
+                      { id: 'first-outside-second-inside' as const, label: '1st Out · 2nd In' },
+                      { id: 'both-outside' as const, label: 'Both Outside' },
+                    ] as const
+                  ).map((opt) => {
+                    const effectiveBell = getEffectiveBellSchedule(
+                      db.settings.schedule.schoolBellSchedule
+                    );
+                    const currentWeather = getEffectiveWeatherBreakMode(effectiveBell).mode;
+                    const active = currentWeather === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          const qatar = getQatarClockParts();
+                          dataService.saveBellSchedule({
+                            ...effectiveBell,
+                            weatherBreakMode: opt.id,
+                            todayWeatherOverride: {
+                              dateIso: qatar.isoDate,
+                              mode: opt.id,
+                            },
+                            updatedBy: actorName,
+                          });
+                          flashCustomiserNotice(`Break weather mode updated to "${opt.label}".`);
+                        }}
+                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
+                          active
+                            ? 'border-amber-600 bg-amber-600 text-white shadow-2xs'
+                            : 'border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-950 dark:text-amber-200 hover:bg-amber-100'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
             {/* 1-Click Jump to Edit Any Area of the Platform */}

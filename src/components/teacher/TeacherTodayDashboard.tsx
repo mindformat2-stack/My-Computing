@@ -25,6 +25,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { dataService, useAfLDatabase } from '../../services/dataService';
@@ -44,7 +45,6 @@ import {
 } from '../../utils/schoolTimetableEngine';
 import { computeLiveClassMisconceptions } from '../../utils/misconceptionRadarEngine';
 import { resolveLiveRoomTimetableState } from '../../utils/timetableLessonResolver';
-import { PrismExpandable } from '../shared/PrismExpandable';
 import { PrismSelect } from '../shared/PrismSelect';
 import { EarlyWarningRadarPanel } from './EarlyWarningRadarPanel';
 import { InterventionGroupBuilderPanel } from './InterventionGroupBuilderPanel';
@@ -97,6 +97,9 @@ export function TeacherTodayDashboard({
   void db.settings.schedule.uiLayoutSettings;
   const isModern = dataService.getEffectiveDesignTheme('teacher') === 'modern';
   const [now, setNow] = useState<Date>(() => new Date());
+  const [activeTodaySection, setActiveTodaySection] = useState<
+    'pulse' | 'controls' | 'radar' | 'groups'
+  >('pulse');
   const quickGuideStorageKey = `mycomputing_teacher_quickguide_v1_${teacherId}`;
   const [quickGuideDismissed, setQuickGuideDismissed] = useState<boolean>(() => {
     try {
@@ -410,28 +413,12 @@ export function TeacherTodayDashboard({
     return 'No weekly timetable slots configured yet';
   })();
 
-  const liveRoomHeaderTitle =
+  const liveRoomShortStatus =
     isViewingLiveTimetableClass && liveSlot
-      ? `Live Room Controls · Class ${selectedClass} · ${liveSlot.period.label}`
-      : `Live Room Controls · Class ${selectedClass || 'All'}`;
-
-  const liveRoomHeaderSubtitle = activeLessonInfo?.lesson
-    ? `${activeLessonTitle} — ${timetableScheduleSummary}`
-    : timetableScheduleSummary;
-
-  const liveRoomHeaderBadge = isViewingLiveTimetableClass && liveSlot ? (
-    <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-emerald-800 whitespace-nowrap">
-      <Clock className="h-3 w-3 shrink-0" />
-      <span>Live · {liveSlot.remainingMin}m left</span>
-    </span>
-  ) : nextSlot ? (
-    <span className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-extrabold text-strand-systems-deep whitespace-nowrap">
-      <CalendarClock className="h-3 w-3 shrink-0" />
-      <span>
-        {nextSlot.isToday ? nextSlot.period.startTime : `${nextSlot.day} ${nextSlot.period.startTime}`}
-      </span>
-    </span>
-  ) : null;
+      ? `Live · ${liveSlot.remainingMin}m left`
+      : nextSlot
+        ? `Next ${nextSlot.isToday ? nextSlot.period.startTime : `${nextSlot.day} ${nextSlot.period.startTime}`}`
+        : `Class ${selectedClass || 'All'} controls`;
 
   const liveRoomControlsBody = (
     <div className="space-y-3.5">
@@ -1019,24 +1006,110 @@ export function TeacherTodayDashboard({
             </section>
           </div>
 
-          {/* Collapsible Live Room Controls Drawer */}
-          <PrismExpandable
-            title={liveRoomHeaderTitle}
-            subtitle={liveRoomHeaderSubtitle}
-            badge={liveRoomHeaderBadge}
-            accent="cobalt"
-            defaultOpen={false}
+          {/* Clickable Interactive Section Switcher: Tap a section button to show its focused content */}
+          <nav
+            aria-label="Teacher Today sections"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2"
           >
-            {liveRoomControlsBody}
-          </PrismExpandable>
+            {(
+              [
+                {
+                  id: 'pulse' as const,
+                  label: 'Help Hands & Pulse',
+                  subtitle: `${classPulse.securePct}% Secure · Cold-Call`,
+                  badge: silentHands.length + unreadMessages,
+                  icon: Hand,
+                },
+                {
+                  id: 'controls' as const,
+                  label: 'Live Room Controls',
+                  subtitle: liveRoomShortStatus,
+                  badge: 0,
+                  icon: Eye,
+                },
+                {
+                  id: 'radar' as const,
+                  label: 'Misconception Radar',
+                  subtitle: `${misconceptionRadar?.openBugCount ?? 0} open bugs`,
+                  badge: misconceptionRadar?.openBugCount ?? 0,
+                  icon: BarChart3,
+                },
+                {
+                  id: 'groups' as const,
+                  label: 'Intervention & Groups',
+                  subtitle: 'Alerts & Lab Tables',
+                  badge: 0,
+                  icon: Users,
+                },
+              ] as const
+            ).map((sec) => {
+              const Icon = sec.icon;
+              const active = activeTodaySection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setActiveTodaySection(sec.id)}
+                  aria-pressed={active}
+                  className={`group flex items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-3 text-left transition-all active:scale-[0.98] ${
+                    active
+                      ? 'border-strand-systems bg-strand-systems text-white shadow-sm'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50 hover:bg-strand-systems-tint/30'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-strand-systems-tint text-strand-systems'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <span className="block font-display text-xs sm:text-sm font-extrabold truncate">
+                        {sec.label}
+                      </span>
+                      <span
+                        className={`block text-xs truncate ${
+                          active ? 'text-blue-100' : 'text-ink-secondary'
+                        }`}
+                      >
+                        {sec.subtitle}
+                      </span>
+                    </div>
+                  </div>
+                  {sec.badge > 0 && (
+                    <span
+                      className={`inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
+                        active
+                          ? 'bg-white text-strand-systems-deep'
+                          : 'bg-strand-media text-white'
+                      }`}
+                    >
+                      {sec.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {activeTodaySection === 'controls' && (
+            <motion.section
+              key="today-sec-controls"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="studio-card p-4 sm:p-5 space-y-3.5"
+            >
+              {liveRoomControlsBody}
+            </motion.section>
+          )}
         </>
       ) : (
         <>
-          {/* 1. Classic Live Classroom Control Strip (Mobile-First) */}
-          <section className="studio-card p-3.5 sm:p-5 space-y-3.5">
-            {liveRoomControlsBody}
-          </section>
-
           {/* 2. Classic Current / Next Lesson Card */}
           <section className="studio-card p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 border-t-[3px] border-t-[#2554D4]">
             <div className="space-y-1 min-w-0">
@@ -1088,11 +1161,69 @@ export function TeacherTodayDashboard({
               </button>
             </div>
           </section>
+
+          {/* Clickable Interactive Section Switcher (Classic Mode) */}
+          <nav
+            aria-label="Teacher Today sections"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+          >
+            {(
+              [
+                { id: 'pulse' as const, label: 'Help Hands & Pulse', badge: silentHands.length + unreadMessages, icon: Hand },
+                { id: 'controls' as const, label: 'Live Room Controls', badge: 0, icon: Eye },
+                { id: 'radar' as const, label: 'Misconception Radar', badge: misconceptionRadar?.openBugCount ?? 0, icon: BarChart3 },
+                { id: 'groups' as const, label: 'Intervention & Groups', badge: 0, icon: Users },
+              ] as const
+            ).map((sec) => {
+              const Icon = sec.icon;
+              const active = activeTodaySection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setActiveTodaySection(sec.id)}
+                  aria-pressed={active}
+                  className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-extrabold transition-all ${
+                    active
+                      ? 'border-strand-systems bg-strand-systems text-white'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2 truncate">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{sec.label}</span>
+                  </span>
+                  {sec.badge > 0 && (
+                    <span
+                      className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
+                        active ? 'bg-white text-strand-systems-deep' : 'bg-strand-media text-white'
+                      }`}
+                    >
+                      {sec.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {activeTodaySection === 'controls' && (
+            <section className="studio-card p-3.5 sm:p-5 space-y-3.5">
+              {liveRoomControlsBody}
+            </section>
+          )}
         </>
       )}
 
-      {/* 3. Actionable Data & Needs Attention Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* 3. Actionable Data & Needs Attention Grid (Shown when Help Hands & Pulse is selected) */}
+      {activeTodaySection === 'pulse' && (
+      <motion.div
+        key="today-sec-pulse"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="grid grid-cols-1 lg:grid-cols-2 gap-4"
+      >
         {/* Needs Attention Right Now */}
         <section className="studio-card p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
@@ -1281,11 +1412,16 @@ export function TeacherTodayDashboard({
             </p>
           )}
         </section>
-      </div>
+      </motion.div>
+      )}
 
-      {/* 3b. Live Class Misconception Radar (60-Second Responsive Mini-Plenary) */}
-      {misconceptionRadar && (
-        <section
+      {/* 3b. Live Class Misconception Radar (Shown when Misconception Radar button is clicked) */}
+      {activeTodaySection === 'radar' && misconceptionRadar && (
+        <motion.section
+          key="today-sec-radar"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
           aria-label="Live Class Misconception Radar"
           className="studio-card p-4 sm:p-5 space-y-3 border-l-4 border-l-strand-data"
         >
@@ -1353,21 +1489,29 @@ export function TeacherTodayDashboard({
               ))}
             </div>
           )}
-        </section>
+        </motion.section>
       )}
 
-      {/* 4. Proactive Early-Warning & Intervention Radar */}
-      <EarlyWarningRadarPanel
-        selectedClass={selectedClass || undefined}
-        onOpenStudentProfile={onOpenStudentProfile}
-        onNavigateTab={onNavigateTab}
-      />
-
-      {/* 5. Auto-Grouped Live Lab Intervention & Seating Tables */}
-      <InterventionGroupBuilderPanel
-        initialClass={selectedClass || undefined}
-        onOpenStudentProfile={onOpenStudentProfile}
-      />
+      {/* 4 & 5. Intervention Radar & Auto-Grouped Tables (Shown when Intervention & Groups button is clicked) */}
+      {activeTodaySection === 'groups' && (
+        <motion.div
+          key="today-sec-groups"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          className="space-y-4"
+        >
+          <EarlyWarningRadarPanel
+            selectedClass={selectedClass || undefined}
+            onOpenStudentProfile={onOpenStudentProfile}
+            onNavigateTab={onNavigateTab}
+          />
+          <InterventionGroupBuilderPanel
+            initialClass={selectedClass || undefined}
+            onOpenStudentProfile={onOpenStudentProfile}
+          />
+        </motion.div>
+      )}
     </div>
   );
 }

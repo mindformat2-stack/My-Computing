@@ -24,6 +24,7 @@ import {
 } from '../../utils/schoolIntelligenceEngine';
 import { getEffectiveDeviceLockMinutes } from '../../utils/schoolTimetableEngine';
 import { HOUSE_STYLE_VISUALS } from '../../data/houseStyleAssets';
+import { SAMPLE_KS2_STUDENTS, SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { AudioControlPill } from '../shared/AudioControlPill';
 import { ColorModeToggle } from '../shared/ColorModeToggle';
 import { ModalDialog } from '../shared/ModalDialog';
@@ -133,10 +134,15 @@ export function LoginScreen({
     }
 
     const snap = dataService.getSnapshot();
-    const localCheck = verifyParentPortalAccess(cleaned, cleanedName, snap.students);
+    const existingCodes = new Set(snap.students.map((s) => sanitiseLoginCode(s.code)));
+    const familyPool = [
+      ...snap.students,
+      ...SAMPLE_KS2_STUDENTS.filter((s) => !existingCodes.has(sanitiseLoginCode(s.code))),
+    ];
+    const localCheck = verifyParentPortalAccess(cleaned, cleanedName, familyPool);
     let matched: Student | null = localCheck.ok ? localCheck.student : null;
 
-    if (!matched && !resolveStudentFromFamilyCode(cleaned, snap.students)) {
+    if (!matched && !resolveStudentFromFamilyCode(cleaned, familyPool)) {
       setVerifyingFamily(true);
       setFamilyError(null);
       try {
@@ -227,13 +233,14 @@ export function LoginScreen({
     try {
       const snap = dataService.getSnapshot();
       const globalControls = snap.settings.schedule.teacherControls;
-      const enforceAntiSharing = globalControls?.preventCodeSharing !== false;
+      const isDemoAccount = SAMPLE_STUDENT_CODES.has(cleaned);
+      const enforceAntiSharing = !isDemoAccount && globalControls?.preventCodeSharing !== false;
       const { minutes: lockMinutes, isRamadan } = getEffectiveDeviceLockMinutes(
         snap.settings.schedule.schoolBellSchedule,
         globalControls?.deviceLockMode ?? 'auto'
       );
 
-      // 1. Immediate client-side same-device & multi-tab check
+      // 1. Immediate client-side same-device & multi-tab check (real pupils only; demo codes S301-S601 remain freely testable)
       const localLock = checkDeviceLockForCode(cleaned, enforceAntiSharing, lockMinutes);
       if (!localLock.allowed) {
         const msg =

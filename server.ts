@@ -771,7 +771,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
     await ensureServerPrivateHydrated();
-    const rosterMatch = (await getMergedServerRosterAsync()).find((s) => s.code === studentCode);
+    const rosterMatch = (await getMergedServerRosterAsync()).find((s) => s.code === studentCode)
+      ?? BUILTIN_DEMO_STUDENTS.find((s) => s.code === studentCode);
     const className = (rosterMatch?.className || (pupil ? '' : String(body.className ?? '')))
       .trim()
       .slice(0, 24);
@@ -1627,6 +1628,59 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       }));
   }
 
+  // Built-in synthetic KS2 preview/demo accounts (zero PII) so S301-S601 and FAM-S301..FAM-S601
+  // always authenticate reliably on the server even when the real school roster is loaded.
+  const BUILTIN_DEMO_STUDENTS: ServerStudentRecord[] = [
+    {
+      code: 'S301',
+      firstName: 'Nadia',
+      lastName: 'Karim',
+      displayName: 'Nadia Karim',
+      className: '3B',
+      yearGroup: 'Year 3',
+      active: true,
+    },
+    {
+      code: 'S401',
+      firstName: 'Omar',
+      lastName: 'Haddad',
+      displayName: 'Omar Haddad',
+      className: '4B',
+      yearGroup: 'Year 4',
+      active: true,
+    },
+    {
+      code: 'S501',
+      firstName: 'Maya',
+      lastName: 'Lin',
+      displayName: 'Maya Lin',
+      className: '5B',
+      yearGroup: 'Year 5',
+      active: true,
+    },
+    {
+      code: 'S601',
+      firstName: 'Lucas',
+      lastName: 'Silva',
+      displayName: 'Lucas Silva',
+      className: '6B',
+      yearGroup: 'Year 6',
+      active: true,
+    },
+  ];
+  const BUILTIN_DEMO_CODE_SET = new Set(BUILTIN_DEMO_STUDENTS.map((s) => s.code));
+
+  function findPupilInRosterOrDemo(
+    roster: ServerStudentRecord[],
+    cleanCode: string
+  ): ServerStudentRecord | undefined {
+    const clean = cleanCode.trim().toUpperCase();
+    return (
+      roster.find((s) => s.active && s.code.toUpperCase() === clean) ??
+      BUILTIN_DEMO_STUDENTS.find((s) => s.code === clean)
+    );
+  }
+
   function loadPrivateRosterBase(): ServerStudentRecord[] {
     if (privateRosterFileCache) return privateRosterFileCache;
     try {
@@ -2375,18 +2429,20 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
     const roster = await getMergedServerRosterAsync();
-    const matched = roster.find((s) => s.active && s.code === clean);
+    const matched = findPupilInRosterOrDemo(roster, clean);
     if (!matched) {
       res.status(404).json({ ok: false, error: 'Student code not found.' });
       return;
     }
 
+    const isDemoAccount = BUILTIN_DEMO_CODE_SET.has(clean);
     const deviceId =
       typeof body.deviceId === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(body.deviceId.trim())
         ? body.deviceId.trim()
         : '';
-    // Strictly enforce server-side anti-sharing policy (never trust client-supplied override flags)
-    const enforce = runtimeSessionPolicy.enforceAntiSharing;
+    // Strictly enforce server-side anti-sharing policy for real pupils (demo accounts S301-S601
+    // remain freely switchable on teacher/evaluator devices without triggering lockouts).
+    const enforce = !isDemoAccount && runtimeSessionPolicy.enforceAntiSharing;
     const lockMinutes = resolveServerLockMinutes(runtimeSessionPolicy.deviceLockMode);
     const now = Date.now();
 
@@ -2477,7 +2533,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
     const roster = await getMergedServerRosterAsync();
-    const matched = roster.find((s) => s.active && s.code.toUpperCase() === clean);
+    const matched = findPupilInRosterOrDemo(roster, clean);
     if (!matched) {
       res.status(404).json({ ok: false, error: 'Family code and child name did not match an active pupil.' });
       return;

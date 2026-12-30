@@ -100,7 +100,7 @@ export function HeatmapTab({
   const [sentAidCode, setSentAidCode] = useState<string | null>(null);
   const [sortByPriority, setSortByPriority] = useState(true);
   const [teacherViewMode, setTeacherViewMode] = useState<
-    'grid' | 'speed-mark' | 'cockpit' | 'marking'
+    'grid' | 'plenary' | 'speed-mark' | 'cockpit' | 'marking'
   >('grid');
   const [projectorTool, setProjectorTool] = useState<
     'resources' | 'spotlight' | 'steps-vocab' | 'poll' | 'houses'
@@ -1064,17 +1064,18 @@ export function HeatmapTab({
       ) : (
         /* ======================== LIVE TEACHER WORKSPACE (3-MODE SWITCHER) ======================== */
         <div className="space-y-4">
-          {/* Segmented 3-Mode Classroom Switcher (Zero Sidebar Bloat!) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-2 shadow-2xs">
-            <div className="flex flex-wrap items-center gap-1.5">
+          {/* Clickable Section Buttons (Click a button to show its focused content cleanly) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 shadow-2xs">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
               {(
                 [
-                  { id: 'grid' as const, label: 'AfL Heatmap Grid' },
-                  { id: 'speed-mark' as const, label: 'Speed-Marking Workbench' },
-                  { id: 'cockpit' as const, label: '1-Screen Lab Cockpit' },
+                  { id: 'grid' as const, label: 'AfL Grid' },
+                  { id: 'plenary' as const, label: 'Plenary Insights' },
+                  { id: 'speed-mark' as const, label: 'Speed Marking' },
+                  { id: 'cockpit' as const, label: 'Lab Cockpit' },
                   {
                     id: 'marking' as const,
-                    label: `Marking Gallery & Auto Groups (${
+                    label: `Marking (${
                       (db.settings.schedule.pupilSubmissions ?? []).filter(
                         (s) => s.className === selectedClass && !s.verifiedByTeacher
                       ).length
@@ -1088,10 +1089,10 @@ export function HeatmapTab({
                     key={m.id}
                     type="button"
                     onClick={() => setTeacherViewMode(m.id)}
-                    className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                    className={`min-h-[38px] rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap ${
                       active
                         ? 'bg-strand-systems text-white shadow-xs'
-                        : 'bg-canvas text-slate-700 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
+                        : 'bg-canvas dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
                     }`}
                   >
                     {m.label}
@@ -1099,7 +1100,7 @@ export function HeatmapTab({
                 );
               })}
             </div>
-            <span className="font-mono text-xs font-bold text-slate-500">
+            <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
               {selectedClass} · {classAggregates.presentCount} present · {classAggregates.overallGreenPct}% Green
             </span>
           </div>
@@ -1201,28 +1202,222 @@ export function HeatmapTab({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Mobile Interactive Pupil Cards (< 768px): Zero horizontal scroll, zero sticky-column overlap/blank fields */}
+          <div className="md:hidden divide-y divide-slate-200 dark:divide-slate-800">
+            {displayedPupils.map((pupil) => {
+              const pupilLessonAssessments = db.assessments.filter(
+                (a) => a.studentCode === pupil.code && a.lessonId === activeLesson.id
+              );
+              const score = db.gameScores.find(
+                (s) => s.studentCode === pupil.code && s.lessonId === activeLesson.id
+              );
+              const isAbsent = pupilLessonAssessments.some((a) => a.absent);
+              const misconception = evaluateMisconception(pupilLessonAssessments, score);
+              const mentor = isLabMentor(pupilLessonAssessments, score);
+              const hasSilentHand = pupilLessonAssessments.some((a) => a.needsHelp && !a.absent);
+              const teacherNote = db.teacherNotes.find(
+                (n) => n.studentCode === pupil.code && n.unitId === activeUnit.id
+              );
+              const reflection = pupilLessonAssessments.find((a) => a.reflection)?.reflection;
+              const prog =
+                db.settings.schedule.pupilGamification?.[pupil.code]?.lessonStepsCompleted?.[
+                  activeLesson.id
+                ];
+              const step = prog?.currentJourneyStep;
+              const isDone = Boolean(prog?.journeyCompletedAt) || step === 6;
+
+              return (
+                <article
+                  key={`mobile-${pupil.code}`}
+                  className={`p-3.5 space-y-2.5 transition-colors ${
+                    isAbsent
+                      ? 'bg-slate-50/90 dark:bg-slate-900/60 opacity-75'
+                      : 'bg-white dark:bg-slate-900'
+                  }`}
+                >
+                  {/* Row 1: Pupil Name, Code, Step & Status */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenStudentProfile?.(pupil.code, activeLesson.id)}
+                          className="font-display text-sm font-extrabold text-ink-primary hover:text-strand-systems text-left truncate"
+                        >
+                          {pupil.displayName}
+                        </button>
+                        {hasSilentHand && (
+                          <span
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-strand-media text-white animate-pulse shrink-0"
+                            title="Silent Hand raised"
+                          >
+                            <Hand className="h-3 w-3" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                          {pupil.code}
+                        </span>
+                        {(step || prog?.journeyCompletedAt) && (
+                          <span
+                            className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-xs font-extrabold ${
+                              isDone
+                                ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200'
+                                : 'bg-blue-50 text-strand-systems-deep dark:bg-blue-950 dark:text-blue-200'
+                            }`}
+                          >
+                            {isDone ? 'Done ✓' : `Step ${step}/6`}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      {isAbsent ? (
+                        <span className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs font-bold text-slate-600 dark:text-slate-300">
+                          Catch-Up
+                        </span>
+                      ) : misconception.flagged ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-200">
+                          <AlertTriangle className="h-3 w-3 shrink-0" />
+                          Misconception
+                        </span>
+                      ) : mentor ? (
+                        <span className="inline-flex items-center gap-1 rounded-lg exceeding-gradient px-2 py-0.5 text-xs font-bold">
+                          <ShieldCheck className="h-3 w-3 shrink-0" />
+                          Lab Mentor
+                        </span>
+                      ) : (
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                          {score ? 'On track' : 'In progress'}
+                        </span>
+                      )}
+
+                      {!isAbsent && (
+                        <span className="font-mono text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                          {score ? `Quiz ${score.firstScorePct}% / ${score.bestScorePct}%` : 'Quiz: Not played'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Row 2: Objectives RAG Pills */}
+                  {!isAbsent && (
+                    <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/60 p-2">
+                      {activeLesson.objectives.map((obj, idx) => {
+                        const rec = pupilLessonAssessments.find((a) => a.objectiveId === obj.id);
+                        return (
+                          <button
+                            key={obj.id}
+                            type="button"
+                            onClick={() => onOpenStudentProfile?.(pupil.code, activeLesson.id)}
+                            className="flex flex-col items-center gap-1 rounded-lg py-1 hover:bg-white dark:hover:bg-slate-700/60 transition-colors"
+                            title={`Obj ${idx + 1}: ${obj.text}`}
+                          >
+                            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                              Obj {idx + 1}
+                            </span>
+                            <HeatmapRagCell
+                              rating={rec?.currentRating}
+                              verified={Boolean(rec?.verifiedGreen)}
+                              levelledUp={Boolean(
+                                rec && rec.initialRating !== 'green' && rec.currentRating === 'green'
+                              )}
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Row 3: Quick Touch Actions */}
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {activeLesson.teachingAids ? (
+                      <button
+                        type="button"
+                        onClick={() => handleQuickSendStarterAid(pupil.code, pupil.className)}
+                        className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
+                          sentAidCode === pupil.code
+                            ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                            : 'border-amber-300/80 bg-amber-50/70 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200'
+                        }`}
+                      >
+                        <Gift className="h-3.5 w-3.5" />
+                        <span>{sentAidCode === pupil.code ? 'Sent!' : 'Aid'}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onOpenStudentProfile?.(pupil.code, activeLesson.id)}
+                        className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 text-xs font-extrabold text-slate-700 dark:text-slate-200"
+                      >
+                        Profile
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        dataService.togglePupilLessonAbsent({
+                          studentCode: pupil.code,
+                          className: pupil.className,
+                          unitId: activeUnit.id,
+                          lesson: activeLesson,
+                          absent: !isAbsent,
+                        })
+                      }
+                      className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
+                        isAbsent
+                          ? 'border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-900/60 dark:text-amber-100'
+                          : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      <UserX className="h-3.5 w-3.5" />
+                      <span>{isAbsent ? 'Present' : 'Absent'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openNoteModal(pupil.code)}
+                      className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-colors ${
+                        teacherNote?.note || reflection
+                          ? 'border-blue-500 bg-strand-systems-tint text-strand-systems-deep dark:bg-blue-950/60 dark:text-blue-200'
+                          : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200'
+                      }`}
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span>Note</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Desktop & Tablet AfL Table (>= 768px) with solid dark-mode sticky backgrounds */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-200 bg-slate-100 text-xs font-semibold text-slate-600">
-                  <th className="sticky left-0 z-10 bg-slate-100 px-3.5 py-2.5 min-w-[145px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.1)]">
+                <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <th className="sticky left-0 z-10 bg-slate-100 dark:bg-slate-800 px-3.5 py-2.5 min-w-[155px] shadow-[2px_0_4px_-2px_rgba(15,23,42,0.1)]">
                     Pupil
                   </th>
                   {activeLesson.objectives.map((obj, idx) => (
                     <th key={obj.id} className="px-2 py-2.5 text-center w-[76px]" title={obj.text}>
-                      <span className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-2 py-0.5 text-xs font-extrabold text-slate-700">
+                      <span className="inline-flex items-center justify-center rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-0.5 text-xs font-extrabold text-slate-700 dark:text-slate-200">
                         Obj {idx + 1}
                       </span>
                     </th>
                   ))}
                   <th className="px-2.5 py-2.5 text-center whitespace-nowrap">First / Best</th>
                   <th className="px-2.5 py-2.5 min-w-[130px]">AfL Status</th>
-                  <th className="sticky right-0 z-10 bg-slate-100 px-3 py-2.5 text-right whitespace-nowrap shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.1)]">
+                  <th className="xl:sticky xl:right-0 z-10 bg-slate-100 dark:bg-slate-800 px-3 py-2.5 text-right whitespace-nowrap xl:shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.1)]">
                     Quick Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {displayedPupils.map((pupil) => {
                   const pupilLessonAssessments = db.assessments.filter(
                     (a) => a.studentCode === pupil.code && a.lessonId === activeLesson.id
@@ -1238,13 +1433,17 @@ export function HeatmapTab({
                     (n) => n.studentCode === pupil.code && n.unitId === activeUnit.id
                   );
                   const reflection = pupilLessonAssessments.find((a) => a.reflection)?.reflection;
-                  const stickyCellBg = isAbsent ? 'bg-slate-50' : 'bg-white';
+                  const stickyCellBg = isAbsent
+                    ? 'bg-slate-50 dark:bg-slate-800/90'
+                    : 'bg-white dark:bg-slate-900';
 
                   return (
                     <tr
                       key={pupil.code}
                       className={`transition-colors ${
-                        isAbsent ? 'bg-slate-50 text-slate-400' : 'bg-white hover:bg-slate-50/80'
+                        isAbsent
+                          ? 'bg-slate-50 dark:bg-slate-800/60 text-slate-400'
+                          : 'bg-white dark:bg-slate-900 hover:bg-slate-50/80 dark:hover:bg-slate-800/60'
                       }`}
                     >
                       <td
@@ -1404,7 +1603,7 @@ export function HeatmapTab({
 
                       {/* Quick Actions: Send Help Aid, Absent Toggle & Quick Note */}
                       <td
-                        className={`sticky right-0 z-10 ${stickyCellBg} px-3 py-2.5 text-right shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
+                        className={`xl:sticky xl:right-0 z-10 ${stickyCellBg} px-3 py-2.5 text-right xl:shadow-[-2px_0_4px_-2px_rgba(15,23,42,0.08)]`}
                       >
                         <div className="inline-flex items-center justify-end gap-1">
                           {activeLesson.teachingAids && (
@@ -1475,7 +1674,7 @@ export function HeatmapTab({
       )}
 
       {/* ======================== LIVE PLENARY INSIGHTS & MISCONCEPTION BREAKDOWN ======================== */}
-      {!projectorMode && activeLesson && activeUnit && plenaryInsights && (
+      {!projectorMode && teacherViewMode === 'plenary' && activeLesson && activeUnit && plenaryInsights && (
         <section className="studio-card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
             <div className="flex items-center gap-3">
