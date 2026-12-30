@@ -299,6 +299,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                 <button
                   key={mins}
                   type="button"
+                  aria-pressed={autoLockMinutes === mins}
                   onClick={() => dataService.updateScheduleSettings({ teacherAutoLockMinutes: mins })}
                   className={`rounded-xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                     autoLockMinutes === mins

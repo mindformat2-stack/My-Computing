@@ -172,6 +172,138 @@ describe('Mobile Heatmap Cards, S301-S601 Demo Auth, Continuous Video Audio & In
     }
   });
 
+  it('sandboxes S301 demo cookies on POST /api/pupil/progress, POST /api/pupil/messages, and GET /api/pupil/messages without persisting or broadcasting to live teachers', async () => {
+    const { app } = await createServerApp({
+      attachVite: false,
+      skipInitialHydration: true,
+    });
+    const server = await new Promise<import('node:http').Server>((resolvePromise) => {
+      const s = app.listen(0, '127.0.0.1', () => resolvePromise(s));
+    });
+
+    try {
+      const address = server.address();
+      assert.ok(address && typeof address === 'object');
+      const baseUrl = `http://127.0.0.1:${address.port}`;
+
+      // 1. Authenticate as demo pupil S301 and capture HttpOnly cookie
+      const loginResp = await fetch(`${baseUrl}/api/pupil/verify-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'S301', deviceId: 'demo_sync_sandbox_test_01' }),
+      });
+      assert.equal(loginResp.status, 200);
+      const rawSetCookie = loginResp.headers.get('set-cookie') ?? '';
+      const demoCookie = rawSetCookie.split(';')[0];
+      assert.ok(demoCookie.startsWith('mycomputing_pupil_session='));
+
+      // 2. POST /api/pupil/progress returns sandbox 200 with 0 teacher deliveries
+      const progressResp = await fetch(`${baseUrl}/api/pupil/progress`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: demoCookie },
+        body: JSON.stringify({
+          studentCode: 'S301',
+          studentName: 'Spoofed Name',
+          className: '3A',
+          lessonId: 'y3_u1_l1',
+          highestStep: 4,
+          rag: 'green',
+          quizScore: 100,
+          quizPassed: true,
+        }),
+      });
+      assert.equal(progressResp.status, 200);
+      const progressJson = (await progressResp.json()) as {
+        ok: boolean;
+        sandbox?: boolean;
+        deliveredToTeachers?: number;
+        progress?: unknown;
+      };
+      assert.equal(progressJson.ok, true);
+      assert.equal(progressJson.sandbox, true);
+      assert.equal(progressJson.deliveredToTeachers, 0);
+      assert.equal(progressJson.progress, undefined);
+
+      // 3. POST /api/pupil/messages returns sandbox 200 with 0 teacher deliveries
+      const msgPostResp = await fetch(`${baseUrl}/api/pupil/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: demoCookie },
+        body: JSON.stringify({
+          studentCode: 'S301',
+          studentName: 'Spoofed Name',
+          className: '3A',
+          text: 'Hello teacher from demo sandbox!',
+        }),
+      });
+      assert.equal(msgPostResp.status, 200);
+      const msgPostJson = (await msgPostResp.json()) as {
+        ok: boolean;
+        sandbox?: boolean;
+        deliveredToTeachers?: number;
+        message?: unknown;
+      };
+      assert.equal(msgPostJson.ok, true);
+      assert.equal(msgPostJson.sandbox, true);
+      assert.equal(msgPostJson.deliveredToTeachers, 0);
+      assert.equal(msgPostJson.message, undefined);
+
+      // 4. GET /api/pupil/messages returns empty sandbox array so demo sessions never share threads
+      const msgGetResp = await fetch(`${baseUrl}/api/pupil/messages?studentCode=S301`, {
+        headers: { Cookie: demoCookie },
+      });
+      assert.equal(msgGetResp.status, 200);
+      const msgGetJson = (await msgGetResp.json()) as {
+        ok: boolean;
+        sandbox?: boolean;
+        messages?: unknown[];
+      };
+      assert.equal(msgGetJson.ok, true);
+      assert.equal(msgGetJson.sandbox, true);
+      assert.deepEqual(msgGetJson.messages, []);
+
+      // 5. Authenticate as Admin and verify ZERO S301 progress or messages were persisted
+      const adminPin = (process.env.TEACHER_PIN || '2361').trim();
+      const staffLoginResp = await fetch(`${baseUrl}/api/auth/verify-pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: adminPin, role: 'admin' }),
+      });
+      assert.equal(staffLoginResp.status, 200);
+      const staffCookie = (staffLoginResp.headers.get('set-cookie') ?? '').split(';')[0];
+      assert.ok(staffCookie.startsWith('mycomputing_staff_session='));
+
+      const teacherProgressResp = await fetch(`${baseUrl}/api/teacher/pupil-progress`, {
+        headers: { Cookie: staffCookie },
+      });
+      assert.equal(teacherProgressResp.status, 200);
+      const teacherProgressJson = (await teacherProgressResp.json()) as {
+        ok: boolean;
+        records: Array<{ studentCode: string }>;
+      };
+      assert.equal(
+        teacherProgressJson.records.some((r) => r.studentCode === 'S301'),
+        false,
+        'Demo S301 progress must never persist to live teacher progress store'
+      );
+
+      const teacherMsgResp = await fetch(`${baseUrl}/api/teacher/messages`, {
+        headers: { Cookie: staffCookie },
+      });
+      assert.equal(teacherMsgResp.status, 200);
+      const teacherMsgJson = (await teacherMsgResp.json()) as {
+        ok: boolean;
+        messages: Array<{ studentCode: string }>;
+      };
+      assert.equal(
+        teacherMsgJson.messages.some((m) => m.studentCode === 'S301'),
+        false,
+        'Demo S301 direct messages must never persist to live teacher inbox'
+      );
+    } finally {
+      await new Promise<void>((resolvePromise) => server.close(() => resolvePromise()));
+    }
+  });
+
   it('eliminates mobile dual-sticky blank rows in HeatmapTab with mobile cards and clickable Plenary Insights button', () => {
     const src = readFileSync(
       resolve(process.cwd(), 'src/components/teacher/HeatmapTab.tsx'),
@@ -204,6 +336,10 @@ describe('Mobile Heatmap Cards, S301-S601 Demo Auth, Continuous Video Audio & In
     );
     assert.ok(src.includes('magicSoundFx.subscribe'), 'Expected global magicSoundFx mute/volume subscription');
     assert.ok(!src.includes('void reducedMotion'), 'reducedMotion must be honoured rather than voided');
+    assert.ok(
+      src.includes('useReducedMotion') && src.includes('effectiveReducedMotion'),
+      'Expected OS prefers-reduced-motion fallback combined with explicit reducedMotion prop'
+    );
     assert.ok(src.includes('audioCtxRef.current.close()'), 'Expected AudioContext.close() cleanup on unmount');
     assert.ok(src.includes('chapterElapsedRef.current'), 'Expected ref-tracked elapsed time outside state updater');
     assert.ok(src.includes('lang="ar"'), 'Expected lang="ar" on Arabic captions');
@@ -241,6 +377,18 @@ describe('Mobile Heatmap Cards, S301-S601 Demo Auth, Continuous Video Audio & In
     assert.ok(settingsSrc.includes("id: 'demo-codes'"));
     assert.ok(settingsSrc.includes('showCoverPin') && settingsSrc.includes('showSltPin'));
     assert.ok(settingsSrc.includes('sanitiseTeacherProfile'));
+    assert.ok(
+      settingsSrc.includes('aria-pressed={autoLockMinutes === mins}'),
+      'Expected aria-pressed toggle semantics on auto-lock buttons'
+    );
+
+    const indexCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    assert.ok(
+      indexCss.includes("[data-color-mode='dark'] .bg-strand-systems.text-white") &&
+        indexCss.includes("[data-color-mode='dark'] .bg-strand-programming.text-white") &&
+        indexCss.includes("[data-color-mode='dark'] .bg-strand-media.text-white"),
+      'Expected global dark-mode deep-fill contrast overrides for solid strand buttons/badges'
+    );
 
     assert.ok(
       controlsSrc.includes('all 6 Computing-focused games'),

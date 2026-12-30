@@ -38,7 +38,9 @@ export type StaffSessionLike = { role: string; uid?: string; email?: string };
 
 export interface PupilSyncRouteDeps {
   verifyStaffSessionCookie: (req: Request) => StaffSessionLike | null;
-  verifyPupilSessionCookie: (req: Request) => { code: string; deviceId?: string } | null;
+  verifyPupilSessionCookie: (
+    req: Request
+  ) => { code: string; deviceId?: string; isDemo?: boolean } | null;
   hasActivePupilToken: (studentCode: string, sessionToken: string) => boolean;
   getMergedServerRosterAsync: () => Promise<
     Array<{
@@ -289,6 +291,8 @@ export function registerPupilSyncRoutes(
       return;
     }
 
+    const staff = deps.verifyStaffSessionCookie(req);
+    const pupilCookie = deps.verifyPupilSessionCookie(req);
     const sessionToken = typeof body.sessionToken === 'string' ? body.sessionToken : undefined;
     if (!authorizePupilRequest(req, safeCode, sessionToken)) {
       res.status(401).json({
@@ -298,8 +302,20 @@ export function registerPupilSyncRoutes(
       return;
     }
 
+    if (!staff && pupilCookie?.isDemo) {
+      res.status(200).json({ ok: true, sandbox: true, deliveredToTeachers: 0 });
+      return;
+    }
+
     const roster = await deps.getMergedServerRosterAsync();
     const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
+    if (!staff && !matchedStudent) {
+      res.status(403).json({
+        ok: false,
+        error: 'Student code is not recognised on the active school roster.',
+      });
+      return;
+    }
     const rawStep = Number(body.highestStep);
     const highestStep = Number.isFinite(rawStep) ? Math.max(0, Math.min(6, Math.round(rawStep))) : 0;
     const rawRag = body.rag;
@@ -331,8 +347,10 @@ export function registerPupilSyncRoutes(
     const snapshot = upsertProgress({
       key: `${safeCode}::${safeLessonId}`,
       studentCode: safeCode,
-      studentName: matchedStudent?.displayName || sanitizeText(body.studentName, 80) || safeCode,
-      className: matchedStudent?.className || sanitizeText(body.className, 24) || 'KS2',
+      studentName:
+        matchedStudent?.displayName || (staff ? sanitizeText(body.studentName, 80) : '') || safeCode,
+      className:
+        matchedStudent?.className || (staff ? sanitizeText(body.className, 24) : '') || 'KS2',
       lessonId: safeLessonId,
       ...(typeof body.unitId === 'string' && body.unitId.trim()
         ? { unitId: sanitizeText(body.unitId, 64) }
@@ -401,6 +419,8 @@ export function registerPupilSyncRoutes(
       return;
     }
 
+    const staff = deps.verifyStaffSessionCookie(req);
+    const pupilCookie = deps.verifyPupilSessionCookie(req);
     const sessionToken = typeof body.sessionToken === 'string' ? body.sessionToken : undefined;
     if (!authorizePupilRequest(req, safeCode, sessionToken)) {
       res.status(401).json({
@@ -410,8 +430,20 @@ export function registerPupilSyncRoutes(
       return;
     }
 
+    if (!staff && pupilCookie?.isDemo) {
+      res.status(200).json({ ok: true, sandbox: true, deliveredToTeachers: 0 });
+      return;
+    }
+
     const roster = await deps.getMergedServerRosterAsync();
     const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
+    if (!staff && !matchedStudent) {
+      res.status(403).json({
+        ok: false,
+        error: 'Student code is not recognised on the active school roster.',
+      });
+      return;
+    }
     const rawId = sanitizeText(body.id, 80).replace(/[^a-zA-Z0-9_-]/g, '');
     const id = rawId.length >= 6 ? rawId : `msg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const lessonId = sanitizeText(body.lessonId, 80);
@@ -419,8 +451,10 @@ export function registerPupilSyncRoutes(
     const record = upsertDirectMessage({
       id,
       studentCode: safeCode,
-      studentName: matchedStudent?.displayName || sanitizeText(body.studentName, 80) || safeCode,
-      className: matchedStudent?.className || sanitizeText(body.className, 24) || 'KS2',
+      studentName:
+        matchedStudent?.displayName || (staff ? sanitizeText(body.studentName, 80) : '') || safeCode,
+      className:
+        matchedStudent?.className || (staff ? sanitizeText(body.className, 24) : '') || 'KS2',
       ...(lessonId ? { lessonId } : {}),
       sender: 'student',
       text,
@@ -458,6 +492,11 @@ export function registerPupilSyncRoutes(
 
     if (!staff && !authorizePupilRequest(req, effectiveCode)) {
       res.status(401).json({ ok: false, error: 'Pupil sign-in required to view your messages.' });
+      return;
+    }
+
+    if (!staff && pupilCookie?.isDemo) {
+      res.status(200).json({ ok: true, sandbox: true, messages: [] });
       return;
     }
 

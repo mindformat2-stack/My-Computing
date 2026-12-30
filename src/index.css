@@ -2297,6 +2297,17 @@ select:not(.no-glass):focus {
   color: #f8fafc;
 }
 
+/* Global dark-mode solid strand button/badge contrast safeguards (WCAG AA >= 4.5:1 with text-white) */
+[data-color-mode='dark'] .bg-strand-systems.text-white {
+  background-color: #2563eb;
+}
+[data-color-mode='dark'] .bg-strand-programming.text-white {
+  background-color: #047857;
+}
+[data-color-mode='dark'] .bg-strand-media.text-white {
+  background-color: #be123c;
+}
+
 [data-color-mode='dark'] .studio-header,
 [data-color-mode='dark'] [data-design-theme='modern'] .studio-header {
   background: rgba(9, 15, 30, 0.84);

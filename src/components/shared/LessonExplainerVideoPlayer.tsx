@@ -19,7 +19,7 @@ import {
   VolumeX,
   Zap,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   LessonExplainerChapter,
@@ -411,6 +411,8 @@ export function LessonExplainerVideoPlayer({
   autoPlay = false,
   onComplete,
 }: LessonExplainerVideoPlayerProps) {
+  const osReducedMotion = useReducedMotion();
+  const effectiveReducedMotion = Boolean(reducedMotion || osReducedMotion);
   const mediaBundle = bundle;
   const chapters = mediaBundle.explainerChapters;
   const totalSec = useMemo(
@@ -1076,12 +1078,12 @@ export function LessonExplainerVideoPlayer({
               key={activeChapter.imageSrc}
               src={activeChapter.imageSrc}
               alt={activeChapter.imageAlt}
-              initial={reducedMotion ? false : { opacity: 0, scale: 1.06 }}
+              initial={effectiveReducedMotion ? false : { opacity: 0, scale: 1.06 }}
               animate={{
                 opacity: 0.24,
-                scale: !reducedMotion && isPlaying ? 1.1 : 1,
+                scale: !effectiveReducedMotion && isPlaying ? 1.1 : 1,
               }}
-              transition={{ duration: reducedMotion ? 0 : 4.5, ease: 'easeOut' }}
+              transition={{ duration: effectiveReducedMotion ? 0 : 4.5, ease: 'easeOut' }}
               className="absolute inset-0 h-full w-full object-cover pointer-events-none"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35 pointer-events-none" />
@@ -1110,7 +1112,7 @@ export function LessonExplainerVideoPlayer({
                         isPlaying && effectiveVoiceOn ? strandMeta.progressClass : 'bg-slate-600'
                       }`}
                       animate={{
-                        height: reducedMotion
+                        height: effectiveReducedMotion
                           ? isPlaying && effectiveVoiceOn
                             ? Math.round(10 * bar)
                             : 4
@@ -1121,8 +1123,8 @@ export function LessonExplainerVideoPlayer({
                               : 4,
                       }}
                       transition={{
-                        duration: reducedMotion ? 0 : 0.55 + i * 0.08,
-                        repeat: isPlaying && !reducedMotion ? Infinity : 0,
+                        duration: effectiveReducedMotion ? 0 : 0.55 + i * 0.08,
+                        repeat: isPlaying && !effectiveReducedMotion ? Infinity : 0,
                         ease: 'easeInOut',
                       }}
                     />
@@ -1152,10 +1154,10 @@ export function LessonExplainerVideoPlayer({
                           key={`thumb-${chapterIdx}-${activeChapter.imageSrc}`}
                           src={activeChapter.imageSrc}
                           alt={activeChapter.imageAlt}
-                          initial={reducedMotion ? false : { opacity: 0, scale: 1.08 }}
+                          initial={effectiveReducedMotion ? false : { opacity: 0, scale: 1.08 }}
                           animate={{ opacity: 1, scale: 1 }}
-                          exit={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
-                          transition={{ duration: reducedMotion ? 0 : 0.4 }}
+                          exit={effectiveReducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
+                          transition={{ duration: effectiveReducedMotion ? 0 : 0.4 }}
                           className="h-full w-full object-cover"
                         />
                       </AnimatePresence>
@@ -1170,7 +1172,7 @@ export function LessonExplainerVideoPlayer({
                         chapterIdx={chapterIdx}
                         isPlaying={isPlaying}
                         sceneProgress={scenePct}
-                        reducedMotion={reducedMotion}
+                        reducedMotion={effectiveReducedMotion}
                       />
                     </div>
                   </div>
@@ -1182,10 +1184,10 @@ export function LessonExplainerVideoPlayer({
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={`scene-${chapterIdx}`}
-                    initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                    initial={effectiveReducedMotion ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
-                    transition={{ duration: reducedMotion ? 0 : 0.32 }}
+                    exit={effectiveReducedMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
+                    transition={{ duration: effectiveReducedMotion ? 0 : 0.32 }}
                     className="space-y-2.5"
                   >
                     <h3 className="font-display text-lg sm:text-2xl font-black text-white leading-tight">
@@ -1197,9 +1199,12 @@ export function LessonExplainerVideoPlayer({
                         {activeChapter.secondaryBullets.slice(0, 3).map((chip, idx) => (
                           <motion.span
                             key={chip}
-                            initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
+                            initial={effectiveReducedMotion ? false : { opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: reducedMotion ? 0 : 0.25, delay: reducedMotion ? 0 : idx * 0.08 }}
+                            transition={{
+                              duration: effectiveReducedMotion ? 0 : 0.25,
+                              delay: effectiveReducedMotion ? 0 : idx * 0.08,
+                            }}
                             className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-0.5 text-xs font-extrabold text-amber-200"
                           >
                             {chip}
@@ -1277,9 +1282,9 @@ export function LessonExplainerVideoPlayer({
                         <motion.span
                           role="status"
                           aria-live="polite"
-                          initial={reducedMotion ? false : { opacity: 0, x: -6 }}
+                          initial={effectiveReducedMotion ? false : { opacity: 0, x: -6 }}
                           animate={{ opacity: 1, x: 0 }}
-                          transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                          transition={{ duration: effectiveReducedMotion ? 0 : 0.2 }}
                           className="rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-xs font-bold text-emerald-200"
                         >
                           {sparkToast}
