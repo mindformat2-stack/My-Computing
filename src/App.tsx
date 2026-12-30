@@ -4,8 +4,10 @@
  */
 
 import { MotionConfig } from 'motion/react';
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
+import PupilHintDrawer from './components/PupilHintDrawer';
+import TeacherSuperAgentDrawer from './components/TeacherSuperAgentDrawer';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
 import { StageReveal } from './components/shared/MotionPrimitives';
@@ -57,9 +59,23 @@ export default function App() {
   const currentRoleRef = useRef<string>('guest');
   currentRoleRef.current = route.kind === 'teacher' ? route.role : route.kind;
 
+  const [showSuperAgentDrawer, setShowSuperAgentDrawer] = useState(false);
+  const [pupilHintCtx, setPupilHintCtx] = useState<{
+    yearGroup: string;
+    unitTitle: string;
+    unitStrand: string;
+    objective: string;
+    arabicSupport: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    if (route.kind !== 'teacher') setShowSuperAgentDrawer(false);
+    if (route.kind !== 'pupil') setPupilHintCtx(null);
+  }, [route.kind]);
+
   useEffect(() => {
     initOfflineSyncQueueAutoFlush();
-    const uninstallWatchdog = installErrorWatchdog(() => currentRoleRef.current);
+    const uninstallWatchdog = installErrorWatchdog(() => ({ role: currentRoleRef.current }));
     // Preload PupilPortal bundle in the background so student code login opens instantaneously
     void loadPupilPortal().catch(() => {});
     return () => {
@@ -115,6 +131,14 @@ export default function App() {
             onPreviewPupil={(student) =>
               previewPupilFromTeacher(student, route.role, route.staffAccount)
             }
+            onOpenSuperAgent={() => setShowSuperAgentDrawer(true)}
+          />
+          <TeacherSuperAgentDrawer
+            isOpen={showSuperAgentDrawer}
+            open={showSuperAgentDrawer}
+            onClose={() => setShowSuperAgentDrawer(false)}
+            isAdmin={route.role === 'super_admin' || route.role === 'admin'}
+            teacherName={route.staffAccount?.displayName}
           />
         </Suspense>
       );
@@ -148,7 +172,20 @@ export default function App() {
                   : undefined
               }
               onLockLogout={logout}
+              onOpenHintDrawer={(ctx) => setPupilHintCtx(ctx)}
             />
+            {pupilHintCtx && (
+              <PupilHintDrawer
+                isOpen={Boolean(pupilHintCtx)}
+                open={Boolean(pupilHintCtx)}
+                onClose={() => setPupilHintCtx(null)}
+                yearGroup={pupilHintCtx.yearGroup}
+                unitTitle={pupilHintCtx.unitTitle}
+                unitStrand={pupilHintCtx.unitStrand}
+                objective={pupilHintCtx.objective}
+                arabicSupport={pupilHintCtx.arabicSupport}
+              />
+            )}
           </Suspense>
         </ErrorBoundary>
       );

@@ -160,7 +160,7 @@ const LessonPresentationDeck = lazy(() =>
   import('../shared/LessonPresentationDeck').then((m) => ({ default: m.LessonPresentationDeck }))
 );
 const PupilHintDrawer = lazy(() =>
-  import('../PupilHintDrawer').then((m) => ({ default: m.PupilHintDrawer }))
+  import('../PupilHintDrawer').then((m) => ({ default: m.default ?? m.PupilHintDrawer }))
 );
 
 type PupilTab =
@@ -223,6 +223,13 @@ interface PupilPortalProps {
   onLockLogout: (reason?: string) => void;
   isTeacherPreview?: boolean;
   onReturnToTeacher?: () => void;
+  onOpenHintDrawer?: (ctx: {
+    yearGroup: string;
+    unitTitle: string;
+    unitStrand: string;
+    objective: string;
+    arabicSupport: boolean;
+  }) => void;
 }
 
 export function PupilPortal({
@@ -230,6 +237,7 @@ export function PupilPortal({
   onLockLogout,
   isTeacherPreview = false,
   onReturnToTeacher,
+  onOpenHintDrawer,
 }: PupilPortalProps) {
   const db = useAfLDatabase();
   void db.settings.schedule.uiLayoutSettings;
@@ -2870,7 +2878,19 @@ export function PupilPortal({
                     controls.allowWordWallAndTools ? () => openSecondaryTab("wordwall") : undefined
                   }
                   onOpenGallery={() => setActiveTab("gallery")}
-                  onNeedHint={() => setShowHintDrawer(true)}
+                  onNeedHint={() => {
+                    if (onOpenHintDrawer && activeLesson && activeUnit) {
+                      onOpenHintDrawer({
+                        yearGroup: liveStudent.yearGroup,
+                        unitTitle: activeUnit.title,
+                        unitStrand: activeUnit.strand,
+                        objective: activeLesson.learningObjective,
+                        arabicSupport: Boolean(accessibilityPrefs.arabicGlossary),
+                      });
+                    } else {
+                      setShowHintDrawer(true);
+                    }
+                  }}
                   requestedStep={requestedJourneyStep}
                   headerNoticeSlot={
                     <>
@@ -4047,7 +4067,7 @@ export function PupilPortal({
       )}
 
       {/* 3-Step Progressive Hint Modal styled with unit house-style colour */}
-      {showHintDrawer && activeLesson && activeUnit && (
+      {!onOpenHintDrawer && showHintDrawer && activeLesson && activeUnit && (
         <Suspense fallback={null}>
           <PupilHintDrawer
             open={showHintDrawer}

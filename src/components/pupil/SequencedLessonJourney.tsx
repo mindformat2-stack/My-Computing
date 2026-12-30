@@ -37,6 +37,7 @@ import {
   buildBilingualGlossaryMicroCards,
   buildInterleavedSpiralWarmUp,
 } from '../../utils/spiralWarmUpEngine';
+import { resolveUnitStrandKey, UNIT_STRAND_PALETTES } from '../../utils/unitPresentationTheme';
 import { LessonExplainerVideoPlayer } from '../shared/LessonExplainerVideoPlayer';
 import { PrismExpandable } from '../shared/PrismExpandable';
 import { LessonPictureLightbox } from '../shared/SafeLessonMediaStrip';
@@ -127,6 +128,7 @@ export function SequencedLessonJourney({
   step4ConfidenceSlot,
   step5QuizAndReflectSlot,
 }: SequencedLessonJourneyProps) {
+  const unitPalette = UNIT_STRAND_PALETTES[resolveUnitStrandKey(unit.strand)];
   const existingBaseline = useAfLSelector(
     (s) => s.settings.schedule.unitBaselines?.[`${student.code}::${unit.id}`]
   );
@@ -449,7 +451,7 @@ export function SequencedLessonJourney({
               <button
                 type="button"
                 onClick={onToggleAudio}
-                className={`inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-3 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   lessonAudioPlaying
                     ? 'border-strand-systems-deep bg-strand-systems-deep text-white'
                     : 'border-ink-primary/15 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
@@ -465,7 +467,7 @@ export function SequencedLessonJourney({
               <button
                 type="button"
                 onClick={onToggleAudioRate}
-                className="inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-lg border border-ink-primary/12 bg-white px-2.5 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas whitespace-nowrap"
+                className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-lg border border-ink-primary/12 bg-white px-3 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas whitespace-nowrap"
                 title="Switch reading speed"
               >
                 {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
@@ -474,9 +476,14 @@ export function SequencedLessonJourney({
                 <button
                   type="button"
                   onClick={onNeedHint}
-                  className="inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border border-strand-systems/35 bg-strand-systems-tint px-2.5 text-xs font-extrabold text-strand-systems-deep hover:border-strand-systems whitespace-nowrap"
+                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-3 text-xs font-extrabold transition-opacity hover:opacity-90 whitespace-nowrap shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+                  style={{
+                    backgroundColor: unitPalette.solidFillHex,
+                    color: unitPalette.solidTextHex,
+                    borderColor: unitPalette.solidFillHex,
+                  }}
                 >
-                  <Lightbulb className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">Need a Hint?</span>
                 </button>
               )}
@@ -484,7 +491,7 @@ export function SequencedLessonJourney({
                 <button
                   type="button"
                   onClick={onOpenWeekSwitcher}
-                  className="inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl sm:rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems whitespace-nowrap"
+                  className="inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl sm:rounded-lg border border-ink-primary/15 bg-white px-3 text-xs font-bold text-ink-primary hover:border-strand-systems whitespace-nowrap"
                 >
                   <span className="truncate">Week</span>
                 </button>

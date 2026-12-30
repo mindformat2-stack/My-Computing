@@ -81,7 +81,9 @@ const TeacherAgentDrawer = lazy(() =>
   import('./TeacherAgentDrawer').then((m) => ({ default: m.TeacherAgentDrawer }))
 );
 const TeacherSuperAgentDrawer = lazy(() =>
-  import('../TeacherSuperAgentDrawer').then((m) => ({ default: m.TeacherSuperAgentDrawer }))
+  import('../TeacherSuperAgentDrawer').then((m) => ({
+    default: m.default ?? m.TeacherSuperAgentDrawer,
+  }))
 );
 const PupilCodesDirectoryModal = lazy(() =>
   import('./PupilCodesDirectoryModal').then((m) => ({ default: m.PupilCodesDirectoryModal }))
@@ -190,6 +192,7 @@ interface TeacherCommandCentreProps {
   staffAccount?: StaffAccount;
   onExit: (reason?: string) => void;
   onPreviewPupil?: (student: Student) => void;
+  onOpenSuperAgent?: () => void;
 }
 
 const TAB_META: Record<TeacherTab, { group: string; title: string; subtitle: string }> = {
@@ -316,6 +319,7 @@ export function TeacherCommandCentre({
   staffAccount,
   onExit,
   onPreviewPupil,
+  onOpenSuperAgent,
 }: TeacherCommandCentreProps) {
   const db = useAfLDatabase();
   const isAdmin = isAdminRole(role);
@@ -1169,9 +1173,13 @@ export function TeacherCommandCentre({
                     type="button"
                     onClick={() => {
                       closeAllModals();
-                      setShowSuperAgentDrawer(true);
+                      if (onOpenSuperAgent) {
+                        onOpenSuperAgent();
+                      } else {
+                        setShowSuperAgentDrawer(true);
+                      }
                     }}
-                    className="studio-icon-btn studio-btn-sm min-h-[44px] sm:min-h-[36px] border border-strand-systems/40 bg-blue-50/90 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 hover:border-strand-systems hover:bg-blue-100 dark:hover:bg-blue-900/70 shadow-xs whitespace-nowrap"
+                    className="studio-icon-btn studio-btn-sm min-h-[44px] border border-strand-systems/40 bg-blue-50/90 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 hover:border-strand-systems hover:bg-blue-100 dark:hover:bg-blue-900/70 shadow-xs whitespace-nowrap"
                     title="My Computing Super Agent"
                     aria-label="Open Super Agent"
                   >
@@ -1735,7 +1743,7 @@ export function TeacherCommandCentre({
       )}
 
       {/* My Computing Super Agent Drawer (Command Console, Watchdog Alerts & 8-Team Launcher) */}
-      {showSuperAgentDrawer && (
+      {!onOpenSuperAgent && showSuperAgentDrawer && (
         <Suspense fallback={null}>
           <TeacherSuperAgentDrawer
             open={showSuperAgentDrawer}

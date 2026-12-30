@@ -18,6 +18,7 @@ import {
 } from './src/server/schemas.ts';
 import { globalApiErrorHandler, installAsyncRouteProtection } from './server/asyncHandler.ts';
 import { registerPupilSyncRoutes } from './server/pupilSyncRoutes.ts';
+import { registerSuperAgentRoutes } from './server/superAgentRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -2396,6 +2397,26 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   });
   const hydratePupilSyncFromFirestore = pupilSyncHandles.hydrateFromFirestore;
   eraseStudentFromSyncStores = pupilSyncHandles.eraseStudentFromSyncStores;
+
+  // Register 8-Team Super Agent & 3-step Pupil Hint Tutor routes
+  app.use('/api/super-agent/command', async (req: Request, res: Response, next) => {
+    await ensureServerPrivateHydrated();
+    const staff = verifyStaffSessionCookie(req);
+    if (!staff) {
+      res.status(401).json({ error: 'Teacher authentication required for Super Agent.' });
+      return;
+    }
+    next();
+  });
+  registerSuperAgentRoutes(app, {
+    verifyStaffSessionCookie,
+    requireAuthenticatedAppSession,
+    ensureServerPrivateHydrated,
+    checkRateLimit,
+    getGcpFirestoreToken,
+    firestoreProjectId: FIRESTORE_PROJECT_ID,
+    firestoreDatabaseId: FIRESTORE_DATABASE_ID,
+  });
 
   // Kick off background hydration on server boot (skipped in isolated unit/integration tests)
   if (!options.skipInitialHydration) {
