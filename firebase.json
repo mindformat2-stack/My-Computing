@@ -1,0 +1,12 @@
+{
+  "firestore": {
+    "database": "ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364",
+    "rules": "firestore.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default"
+    }
+  ]
+}
