@@ -216,7 +216,7 @@ export function AudioControlPill({
                   <span
                     aria-hidden="true"
                     style={{ left: coords.caretLeft }}
-                    className={`pointer-events-none absolute -translate-x-1/2 h-3 w-3 rotate-45 border-strand-systems/35 bg-white/90 ${
+                    className={`pointer-events-none absolute -translate-x-1/2 h-3 w-3 rotate-45 border-strand-systems/35 bg-white dark:bg-slate-900 ${
                       coords.placedAbove
                         ? '-bottom-[6px] border-r-2 border-b-2'
                         : '-top-[6px] border-l-2 border-t-2'
@@ -224,7 +224,7 @@ export function AudioControlPill({
                   />
 
                   {/* Inner Liquid Glass Pro Card (theme-aware light & dark surface) */}
-                  <div className="liquid-glass-pro overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-strand-systems/30 bg-white/94 p-3.5 text-left text-ink-primary shadow-[0_24px_60px_rgba(15,23,42,0.28)] space-y-3">
+                  <div className="liquid-glass-pro overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-strand-systems/30 bg-white/[0.98] dark:bg-slate-900/[0.98] backdrop-blur-2xl p-3.5 text-left text-ink-primary shadow-[0_24px_60px_rgba(15,23,42,0.34)] space-y-3">
                     <div className="relative z-10 flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-display text-sm font-extrabold text-ink-primary leading-tight">

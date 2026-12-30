@@ -821,7 +821,7 @@ export function LoginScreen({
                   <button
                     type="submit"
                     disabled={verifyingFamily}
-                    className="inline-flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl bg-strand-programming px-4 py-3 text-sm font-extrabold text-white shadow-xs transition-colors hover:bg-strand-programming-deep disabled:opacity-60"
+                    className="inline-flex w-full min-h-[46px] items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3 text-sm font-extrabold text-white shadow-xs transition-colors hover:bg-emerald-900 dark:bg-emerald-400 dark:text-slate-950 dark:hover:bg-emerald-300 disabled:opacity-60"
                   >
                     {verifyingFamily ? 'Opening…' : 'Open Family View'}
                     <ArrowRight className="h-4 w-4" />
@@ -1806,7 +1806,7 @@ export function LoginScreen({
               <button
                 type="submit"
                 disabled={verifyingFamily}
-                className="rounded-xl bg-strand-programming px-4 py-2 text-sm font-extrabold text-white hover:bg-strand-programming-deep disabled:opacity-60"
+                className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-extrabold text-white hover:bg-emerald-900 dark:bg-emerald-400 dark:text-slate-950 dark:hover:bg-emerald-300 disabled:opacity-60"
               >
                 {verifyingFamily ? 'Opening…' : 'Open Family View'}
               </button>

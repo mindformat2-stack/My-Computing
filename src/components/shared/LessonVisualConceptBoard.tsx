@@ -141,23 +141,40 @@ export function LessonVisualConceptBoard({
   );
 
   const primmStorageKey = `primm_predict_${lesson.id}`;
-  const [primmConfirmed, setPrimmConfirmed] = useState<boolean>(() => {
+  interface StoredPrimmPrediction {
+    selectedIdx: number;
+    predictedText: string;
+    matched: boolean;
+  }
+  const readStoredPrimm = (key: string): StoredPrimmPrediction | null => {
     try {
-      return typeof window !== 'undefined' && window.sessionStorage.getItem(primmStorageKey) === '1';
+      if (typeof window === 'undefined') return null;
+      const raw = window.sessionStorage.getItem(key);
+      if (!raw) return null;
+      if (raw === '1') {
+        return { selectedIdx: -1, predictedText: '', matched: false };
+      }
+      const parsed = JSON.parse(raw) as Partial<StoredPrimmPrediction>;
+      if (typeof parsed.predictedText === 'string') {
+        return {
+          selectedIdx: typeof parsed.selectedIdx === 'number' ? parsed.selectedIdx : -1,
+          predictedText: parsed.predictedText,
+          matched: Boolean(parsed.matched),
+        };
+      }
+      return null;
     } catch {
-      return false;
+      return null;
     }
-  });
+  };
+  const [primmRecord, setPrimmRecord] = useState<StoredPrimmPrediction | null>(() =>
+    readStoredPrimm(primmStorageKey)
+  );
+  const primmConfirmed = primmRecord !== null;
   const [primmSelection, setPrimmSelection] = useState<number | null>(null);
 
   useEffect(() => {
-    try {
-      setPrimmConfirmed(
-        typeof window !== 'undefined' && window.sessionStorage.getItem(primmStorageKey) === '1'
-      );
-    } catch {
-      setPrimmConfirmed(false);
-    }
+    setPrimmRecord(readStoredPrimm(primmStorageKey));
     setPrimmSelection(null);
   }, [primmStorageKey]);
 
@@ -318,11 +335,36 @@ export function LessonVisualConceptBoard({
                     type="button"
                     disabled={primmSelection === null}
                     onClick={() => {
-                      setPrimmConfirmed(true);
+                      if (primmSelection === null) return;
+                      const predictedText = primmPrompt.options[primmSelection] ?? '';
+                      const matched = primmSelection === primmPrompt.correctIndex;
+                      const nextRecord: StoredPrimmPrediction = {
+                        selectedIdx: primmSelection,
+                        predictedText,
+                        matched,
+                      };
+                      setPrimmRecord(nextRecord);
                       try {
-                        window.sessionStorage.setItem(primmStorageKey, '1');
+                        window.sessionStorage.setItem(primmStorageKey, JSON.stringify(nextRecord));
                       } catch {
                         // Ignore quota errors
+                      }
+                      if (student) {
+                        const qatarTimeLabel = new Intl.DateTimeFormat('en-GB', {
+                          timeZone: 'Asia/Qatar',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: false,
+                        }).format(new Date());
+                        dataService.logPupilActivity({
+                          student,
+                          mode: 'school',
+                          activityType: 'simulator-use',
+                          detail: `PRIMM Prediction (${matched ? 'Matched' : 'Compare on Run'}): ${predictedText}`,
+                          unitId: unit.id,
+                          lessonId: lesson.id,
+                          qatarTimeLabel,
+                        });
                       }
                     }}
                     className="studio-btn-primary text-xs px-4 py-2 disabled:opacity-50"
@@ -333,12 +375,59 @@ export function LessonVisualConceptBoard({
                 </div>
               </div>
             ) : (
-              <InteractiveProgrammingLab
-                key={`${unit.id}-${lesson.id}`}
-                unit={unit}
-                lesson={lesson}
-                simulatorId={resolvedSim.simulatorId}
-              />
+              <div className="space-y-3">
+                {requirePrimmPredict && primmPrompt && primmRecord && (
+                  <div
+                    role="status"
+                    className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
+                      primmRecord.matched
+                        ? 'border-emerald-300 bg-emerald-50/90 text-emerald-950 dark:border-emerald-700/70 dark:bg-emerald-950/40 dark:text-emerald-100'
+                        : 'border-amber-300 bg-amber-50/90 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-100'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-mono text-xs font-extrabold uppercase tracking-wider">
+                        PRIMM · Your Prediction vs. What Happened
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrimmRecord(null);
+                          setPrimmSelection(null);
+                          try {
+                            window.sessionStorage.removeItem(primmStorageKey);
+                          } catch {
+                            // Ignore storage errors
+                          }
+                        }}
+                        className="rounded-lg border border-current/25 px-2 py-0.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                      >
+                        Predict Again
+                      </button>
+                    </div>
+                    {primmRecord.predictedText && (
+                      <p className="font-semibold">
+                        <span className="font-extrabold">Your prediction:</span> {primmRecord.predictedText}
+                      </p>
+                    )}
+                    <p className="font-semibold">
+                      <span className="font-extrabold">What happens when you run it:</span>{' '}
+                      {primmPrompt.options[primmPrompt.correctIndex]}
+                    </p>
+                    <p className="opacity-90">
+                      {primmRecord.matched
+                        ? `Spot-on thinking! Run the simulator below to verify it in action. ${primmPrompt.helperHint}`
+                        : `Great test! Run the simulator below and watch closely to compare what actually happens. ${primmPrompt.helperHint}`}
+                    </p>
+                  </div>
+                )}
+                <InteractiveProgrammingLab
+                  key={`${unit.id}-${lesson.id}`}
+                  unit={unit}
+                  lesson={lesson}
+                  simulatorId={resolvedSim.simulatorId}
+                />
+              </div>
             ))}
           {strand === 'Data & Information' && (
             <InteractiveDataLab

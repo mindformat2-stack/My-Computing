@@ -580,6 +580,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   const classroomSseClients = new Set<Response>();
   const staffSseClients = new Set<Response>();
+  const dslAdminSseClients = new Set<Response>();
   let latestClassroomSignal: ClassroomSignalEventPayload | null = null;
 
   const broadcastSseEvent = (eventName: string, payload: unknown) => {
@@ -590,13 +591,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       } catch {
         classroomSseClients.delete(client);
         staffSseClients.delete(client);
+        dslAdminSseClients.delete(client);
       }
     }
   };
 
   /**
-   * Confidential staff-only SSE broadcast (used for student safeguarding concerns
-   * so private pupil reports are NEVER sent to other pupils' browsers).
+   * Staff-only SSE broadcast (used for general teacher-facing live updates
+   * so private records are never sent to pupils' browsers).
    */
   const broadcastStaffSseEvent = (eventName: string, payload: unknown) => {
     const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
@@ -604,6 +606,24 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       try {
         client.write(serialized);
       } catch {
+        staffSseClients.delete(client);
+        classroomSseClients.delete(client);
+        dslAdminSseClients.delete(client);
+      }
+    }
+  };
+
+  /**
+   * Strictly DSL/Admin-only SSE broadcast (KCSIE need-to-know isolation:
+   * safeguarding concerns and DSL reviews are NEVER sent to general teachers, cover, or SLT).
+   */
+  const broadcastDslAdminSseEvent = (eventName: string, payload: unknown) => {
+    const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+    for (const client of Array.from(dslAdminSseClients)) {
+      try {
+        client.write(serialized);
+      } catch {
+        dslAdminSseClients.delete(client);
         staffSseClients.delete(client);
         classroomSseClients.delete(client);
       }
@@ -616,7 +636,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
   app.get('/api/classroom/events', (req: Request, res: Response) => {
     if (!requireAuthenticatedAppSession(req, res)) return;
-    const isStaffClient = Boolean(verifyStaffSessionCookie(req));
+    const staffSession = verifyStaffSessionCookie(req);
+    const isStaffClient = Boolean(staffSession);
+    const isDslAdminClient =
+      staffSession?.role === 'admin' || staffSession?.role === 'super_admin';
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
@@ -626,6 +649,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     classroomSseClients.add(res);
     if (isStaffClient) {
       staffSseClients.add(res);
+    }
+    if (isDslAdminClient) {
+      dslAdminSseClients.add(res);
     }
     res.write(': connected\n\n');
 
@@ -653,6 +679,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         clearInterval(heartbeat);
         classroomSseClients.delete(res);
         staffSseClients.delete(res);
+        dslAdminSseClients.delete(res);
       }
     }, 25_000);
     heartbeat.unref();
@@ -661,6 +688,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       clearInterval(heartbeat);
       classroomSseClients.delete(res);
       staffSseClients.delete(res);
+      dslAdminSseClients.delete(res);
     });
   });
 
@@ -1054,11 +1082,41 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       displayName: string;
       role: ServerStaffRole;
       active: boolean;
+      assignedClasses?: string[];
       quickPinHash?: string;
     }>;
   } = {
     staffDirectory: [],
   };
+
+  /**
+   * KCSIE need-to-know class scoping for non-admin staff (teacher / cover).
+   * Returns null for unrestricted access (super_admin, admin, slt, or unassigned staff),
+   * or an uppercase Set of allowed class names when assignedClasses is configured.
+   */
+  function getStaffAllowedClasses(staff: {
+    role: string;
+    email?: string;
+    uid?: string;
+  }): Set<string> | null {
+    if (staff.role === 'super_admin' || staff.role === 'admin' || staff.role === 'slt') {
+      return null;
+    }
+    const emailNorm = staff.email?.trim().toLowerCase();
+    const uidNorm = staff.uid?.trim();
+    const entry = runtimePins.staffDirectory.find(
+      (s) =>
+        (emailNorm && s.email.toLowerCase() === emailNorm) ||
+        (uidNorm && s.id === uidNorm)
+    );
+    if (!entry || !Array.isArray(entry.assignedClasses) || entry.assignedClasses.length === 0) {
+      return null;
+    }
+    const normalized = entry.assignedClasses
+      .map((c) => String(c ?? '').trim().toUpperCase())
+      .filter(Boolean);
+    return normalized.length > 0 ? new Set(normalized) : null;
+  }
 
   const runtimeSessionPolicy: {
     enforceAntiSharing: boolean;
@@ -1133,6 +1191,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         displayName?: string;
         role?: string;
         active?: boolean;
+        assignedClasses?: unknown;
         quickPin?: string;
       }>;
     };
@@ -1160,6 +1219,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         .map((s) => {
           const email = cleanString(s.email, 120).toLowerCase();
           const prev = prevByEmail.get(email);
+          const cleanedClasses = Array.isArray(s.assignedClasses)
+            ? Array.from(
+                new Set(
+                  s.assignedClasses
+                    .map((c) => cleanString(c, 24))
+                    .filter(Boolean)
+                )
+              ).slice(0, 40)
+            : prev?.assignedClasses;
           return {
             id: cleanString(s.id, 80) || email,
             email,
@@ -1173,6 +1241,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
                 ? s.role
                 : 'teacher',
             active: s.active !== false,
+            ...(cleanedClasses ? { assignedClasses: cleanedClasses } : {}),
             ...(isPin(s.quickPin)
               ? { quickPinHash: hashPinForStorage(s.quickPin) }
               : prev?.quickPinHash
@@ -1640,6 +1709,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     return Array.from(map.values());
   }
 
+  let eraseStudentFromSyncStores:
+    | ((rawCode: string) => Promise<{ progressRemoved: number; messagesRemoved: number }>)
+    | null = null;
+
   app.get('/api/staff/roster', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
@@ -1651,7 +1724,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       res.status(401).json({ ok: false, error: 'Staff sign-in required to load the school roster.' });
       return;
     }
-    const students = await getMergedServerRosterAsync();
+    await ensureServerPrivateHydrated();
+    const allStudents = await getMergedServerRosterAsync();
+    const allowedClasses = getStaffAllowedClasses(staff);
+    const students = allowedClasses
+      ? allStudents.filter((s) => allowedClasses.has(s.className.trim().toUpperCase()))
+      : allStudents;
     res.status(200).json({ ok: true, students, count: students.length });
   });
 
@@ -1663,6 +1741,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       res.status(403).json({ ok: false, error: 'Teacher or Admin sign-in required to update the roster.' });
       return;
     }
+    await ensureServerPrivateHydrated();
+    const allowedClasses = getStaffAllowedClasses(staff);
     const incoming = (req.body as { students?: unknown })?.students;
     if (!Array.isArray(incoming) || incoming.length > 2000) {
       res.status(400).json({ ok: false, error: 'Expected an array of up to 2000 students.' });
@@ -1679,6 +1759,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         typeof item.className === 'string' ? item.className.trim().slice(0, 24) : '';
       const yearGroup = typeof item.yearGroup === 'string' ? item.yearGroup : '';
       if (!/^[A-Z0-9_-]{3,24}$/.test(code) || !displayName || !className || !VALID_SERVER_YEARS.has(yearGroup)) {
+        continue;
+      }
+      if (allowedClasses && !allowedClasses.has(className.toUpperCase())) {
         continue;
       }
       runtimeRosterOverrides.set(code, {
@@ -1723,11 +1806,19 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     for (let i = serverPupilConcerns.length - 1; i >= 0; i -= 1) {
       if (serverPupilConcerns[i].studentCode === code) serverPupilConcerns.splice(i, 1);
     }
+    const syncErased = eraseStudentFromSyncStores
+      ? await eraseStudentFromSyncStores(code)
+      : { progressRemoved: 0, messagesRemoved: 0 };
     const merged = (await getMergedServerRosterAsync()).filter((s) => s.code !== code);
     await saveRosterToFirestore(merged);
     void persistPupilSessionsBestEffort();
     void persistPupilConcernsBestEffort();
-    res.status(200).json({ ok: true, erasedCode: code });
+    res.status(200).json({
+      ok: true,
+      erasedCode: code,
+      progressRemoved: syncErased.progressRemoved,
+      messagesRemoved: syncErased.messagesRemoved,
+    });
   });
 
   interface ServerPupilDeviceSession {
@@ -2069,7 +2160,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   }
 
   // Register cross-device pupil progress & 1-to-1 message routes
-  const { hydrateFromFirestore: hydratePupilSyncFromFirestore } = registerPupilSyncRoutes(app, {
+  const pupilSyncHandles = registerPupilSyncRoutes(app, {
     verifyStaffSessionCookie,
     verifyPupilSessionCookie,
     hasActivePupilToken: (studentCode, token) =>
@@ -2077,6 +2168,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         (s) => s.code === studentCode && timingSafePinEqual(s.sessionToken, token)
       ),
     getMergedServerRosterAsync,
+    getStaffAllowedClasses,
     checkRateLimit,
     ensureServerPrivateHydrated,
     broadcastStaffSseEvent,
@@ -2085,6 +2177,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     firestoreProjectId: FIRESTORE_PROJECT_ID,
     firestoreDatabaseId: FIRESTORE_DATABASE_ID,
   });
+  const hydratePupilSyncFromFirestore = pupilSyncHandles.hydrateFromFirestore;
+  eraseStudentFromSyncStores = pupilSyncHandles.eraseStudentFromSyncStores;
 
   // Kick off background hydration on server boot (skipped in isolated unit/integration tests)
   if (!options.skipInitialHydration) {
@@ -2189,12 +2283,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
     upsertServerPupilConcern(record);
     void persistPupilConcernsBestEffort();
-    broadcastStaffSseEvent('pupil-concern', record);
+    broadcastDslAdminSseEvent('pupil-concern', record);
 
     res.status(200).json({
       ok: true,
       concern: record,
-      deliveredToTeachers: staffSseClients.size,
+      deliveredToTeachers: dslAdminSseClients.size,
     });
   });
 
@@ -2241,7 +2335,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       found.reviewedByDslAt = reviewedAt;
       if (cleanNote) found.dslNote = cleanNote;
       void persistPupilConcernsBestEffort();
-      broadcastStaffSseEvent('pupil-concern-reviewed', {
+      broadcastDslAdminSseEvent('pupil-concern-reviewed', {
         id: found.id,
         reviewedByDslAt: reviewedAt,
         ...(cleanNote ? { dslNote: cleanNote } : {}),

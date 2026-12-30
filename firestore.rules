@@ -173,11 +173,52 @@ service cloud.firestore {
       return isSafeListLimitMax(500);
     }
 
+    function staffAssignedClasses(schoolId) {
+      return isSchoolStaff(schoolId)
+        ? get(/databases/$(database)/documents/schools/$(schoolId)/staffMembers/$(request.auth.uid)).data.get('assignedClasses', [])
+        : [];
+    }
+
+    function canAccessClass(schoolId, className) {
+      return isSchoolAdmin(schoolId)
+        || (isSchoolStaff(schoolId) && staffRole(schoolId) == 'slt')
+        || (isSchoolStaff(schoolId) && (
+          staffAssignedClasses(schoolId).size() == 0
+          || (className is string && className in staffAssignedClasses(schoolId))
+        ));
+    }
+
+    function canAccessStudentByCode(schoolId, studentCode) {
+      return isSchoolAdmin(schoolId)
+        || (isSchoolStaff(schoolId) && staffRole(schoolId) == 'slt')
+        || (isSchoolStaff(schoolId) && (
+          staffAssignedClasses(schoolId).size() == 0
+          || (
+            isValidStudentCode(studentCode)
+            && exists(/databases/$(database)/documents/schools/$(schoolId)/students/$(studentCode))
+            && get(/databases/$(database)/documents/schools/$(schoolId)/students/$(studentCode)).data.className in staffAssignedClasses(schoolId)
+          )
+        ));
+    }
+
     function canListSchoolSubcollectionMax(schoolId, maxLimit) {
       return isVerifiedUser() && isValidId(schoolId) && isSafeListLimitMax(maxLimit) && (
         isAdmin() ||
         isSchoolAdmin(schoolId) ||
         isSchoolStaff(schoolId) ||
+        (schoolId == request.auth.uid && resource.data.ownerUid == request.auth.uid)
+      );
+    }
+
+    function canListScopedClassSubcollectionMax(schoolId, maxLimit) {
+      return canListSchoolSubcollectionMax(schoolId, maxLimit) && (
+        isAdmin() ||
+        isSchoolAdmin(schoolId) ||
+        (isSchoolStaff(schoolId) && staffRole(schoolId) == 'slt') ||
+        (isSchoolStaff(schoolId) && (
+          staffAssignedClasses(schoolId).size() == 0
+          || resource.data.className in staffAssignedClasses(schoolId)
+        )) ||
         (schoolId == request.auth.uid && resource.data.ownerUid == request.auth.uid)
       );
     }
@@ -1100,11 +1141,12 @@ service cloud.firestore {
 
     function isValidTeacherNote(data, schoolId) {
       return data.keys().hasAll(['ownerUid', 'id', 'studentCode', 'unitId', 'note', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerUid', 'id', 'studentCode', 'unitId', 'note', 'practicalLevel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'id', 'studentCode', 'className', 'unitId', 'note', 'practicalLevel', 'createdAt', 'updatedAt'])
         && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
         && data.ownerUid == schoolId
         && isValidId(data.id)
         && isValidStudentCode(data.studentCode)
+        && (!('className' in data) || data.className == null || (data.className is string && data.className.size() >= 1 && data.className.size() <= 60))
         && isValidId(data.unitId)
         && data.note is string && data.note.size() <= 1200
         && (!('practicalLevel' in data) || data.practicalLevel == null || isValidPracticalLevel(data.practicalLevel))
@@ -1178,20 +1220,25 @@ service cloud.firestore {
         );
       allow delete: if isAdmin() && isValidId(schoolId);
 
-      // 1. Students
+      // 1. Students (KCSIE need-to-know class scoping enforced for teacher/cover)
       match /students/{studentId} {
-        allow get: if isValidId(studentId) && isSchoolOwner(schoolId);
-        allow list: if canListSchoolSubcollectionMax(schoolId, 1000);
+        allow get: if isValidId(studentId)
+          && isSchoolOwner(schoolId)
+          && canAccessClass(schoolId, resource.data.className);
+        allow list: if canListScopedClassSubcollectionMax(schoolId, 1000);
         allow create: if isVerifiedUser()
           && isValidId(studentId)
           && isValidStudent(incoming(), schoolId)
           && isActiveTeacherOrAdmin(schoolId)
+          && canAccessClass(schoolId, incoming().className)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerifiedUser()
           && isValidId(studentId)
           && isValidStudent(incoming(), schoolId)
           && isActiveTeacherOrAdmin(schoolId)
+          && canAccessClass(schoolId, existing().className)
+          && canAccessClass(schoolId, incoming().className)
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
@@ -1331,24 +1378,31 @@ service cloud.firestore {
         allow delete: if isValidId(sprintScoreId) && isActiveTeacherOrAdmin(schoolId);
       }
 
-      // 8. Teacher Notes
+      // 8. Teacher Notes (KCSIE need-to-know class scoping enforced for teacher/cover)
       match /teacherNotes/{noteId} {
-        allow get: if isValidId(noteId) && isSchoolOwner(schoolId);
-        allow list: if canListSchoolSubcollectionMax(schoolId, 1000);
+        allow get: if isValidId(noteId)
+          && isSchoolOwner(schoolId)
+          && (('className' in resource.data && resource.data.className is string)
+            ? canAccessClass(schoolId, resource.data.className)
+            : canAccessStudentByCode(schoolId, resource.data.studentCode));
+        allow list: if canListScopedClassSubcollectionMax(schoolId, 1000);
         allow create: if isVerifiedUser()
           && isValidId(noteId)
           && isValidTeacherNote(incoming(), schoolId)
           && isClassroomStaff(schoolId)
+          && canAccessStudentByCode(schoolId, incoming().studentCode)
+          && (!('className' in incoming()) || incoming().className == null || canAccessClass(schoolId, incoming().className))
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerifiedUser()
           && isValidId(noteId)
           && isValidTeacherNote(incoming(), schoolId)
           && isClassroomStaff(schoolId)
+          && canAccessStudentByCode(schoolId, existing().studentCode)
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'practicalLevel', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'practicalLevel', 'className', 'updatedAt']);
         allow delete: if isValidId(noteId) && isActiveTeacherOrAdmin(schoolId);
       }
 
@@ -1485,18 +1539,23 @@ service cloud.firestore {
       }
 
       match /behaviourRecords/{recordId} {
-        allow get: if isValidId(recordId) && isSchoolOwner(schoolId);
-        allow list: if canListSchoolSubcollection(schoolId);
+        allow get: if isValidId(recordId)
+          && isSchoolOwner(schoolId)
+          && canAccessClass(schoolId, resource.data.className);
+        allow list: if canListScopedClassSubcollectionMax(schoolId, 500);
         allow create: if isVerifiedUser()
           && isValidId(recordId)
           && isValidBehaviourRecord(incoming())
           && isClassroomStaff(schoolId)
+          && canAccessClass(schoolId, incoming().className)
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerifiedUser()
           && isValidId(recordId)
           && isValidBehaviourRecord(incoming())
           && isClassroomStaff(schoolId)
+          && canAccessClass(schoolId, existing().className)
+          && canAccessClass(schoolId, incoming().className)
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
@@ -2316,6 +2375,71 @@ service cloud.firestore {
             'slots', 'showLiveTimer', 'breakDuties', 'afterSchoolDuties', 'afterSchoolClub', 'updatedAt'
           ]);
         allow delete: if isSchoolAdmin(schoolId) && isValidId(teacherId);
+      }
+
+      // 24. Per-Note Voice Notes Subcollection (prevents 1 MiB single-document overflow)
+      function isValidVoiceNote(d, schoolId, noteId) {
+        return d is map
+          && d.size() <= 17
+          && d.keys().hasAll([
+            'id', 'studentCode', 'className', 'authorRole', 'authorName',
+            'label', 'mimeType', 'durationSec', 'audioDataUrl', 'ownerUid', 'updatedAt'
+          ])
+          && d.keys().hasOnly([
+            'id', 'studentCode', 'className', 'lessonId', 'authorRole', 'authorName',
+            'label', 'mimeType', 'durationSec', 'audioDataUrl',
+            'driveUrl', 'driveFileId', 'driveFolderName', 'recordedAt',
+            'ownerUid', 'createdAt', 'updatedAt'
+          ])
+          && d.id == noteId
+          && isValidId(d.id)
+          && d.ownerUid is string && isValidId(d.ownerUid) && d.ownerUid == schoolId
+          && isValidStudentCode(d.studentCode)
+          && d.className is string && d.className.size() >= 1 && d.className.size() <= 60
+          && (!('lessonId' in d) || d.lessonId == null || (d.lessonId is string && d.lessonId.size() <= 128))
+          && d.authorRole is string && d.authorRole in ['teacher', 'pupil']
+          && d.authorName is string && d.authorName.size() >= 1 && d.authorName.size() <= 120
+          && d.label is string && d.label.size() >= 1 && d.label.size() <= 160
+          && d.mimeType is string && d.mimeType.size() >= 1 && d.mimeType.size() <= 80
+          && d.durationSec is number && d.durationSec >= 1 && d.durationSec <= 60
+          && d.audioDataUrl is string && d.audioDataUrl.size() <= 330000
+          && (!('driveUrl' in d) || d.driveUrl == null || (d.driveUrl is string && d.driveUrl.size() <= 500 && d.driveUrl.matches('^https://.*')))
+          && (!('driveFileId' in d) || d.driveFileId == null || (d.driveFileId is string && d.driveFileId.size() <= 160))
+          && (!('driveFolderName' in d) || d.driveFolderName == null || (d.driveFolderName is string && d.driveFolderName.size() <= 180))
+          && (!('recordedAt' in d) || d.recordedAt == null || (d.recordedAt is string && d.recordedAt.size() <= 40))
+          && (!('createdAt' in d) || d.createdAt is timestamp)
+          && d.updatedAt is timestamp;
+      }
+
+      match /voiceNotes/{noteId} {
+        allow get: if isValidId(noteId)
+          && isSchoolOwner(schoolId)
+          && canAccessClass(schoolId, resource.data.className);
+        allow list: if canListScopedClassSubcollectionMax(schoolId, 60);
+        allow create: if isVerifiedUser()
+          && isValidId(noteId)
+          && isClassroomStaff(schoolId)
+          && isValidVoiceNote(incoming(), schoolId, noteId)
+          && canAccessClass(schoolId, incoming().className)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(noteId)
+          && isClassroomStaff(schoolId)
+          && isValidVoiceNote(incoming(), schoolId, noteId)
+          && canAccessClass(schoolId, existing().className)
+          && canAccessClass(schoolId, incoming().className)
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().id == existing().id
+          && incoming().studentCode == existing().studentCode
+          && isCreatedAtImmutable()
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'driveUrl', 'driveFileId', 'driveFolderName', 'updatedAt'
+          ]);
+        allow delete: if isValidId(noteId)
+          && isActiveTeacherOrAdmin(schoolId)
+          && canAccessClass(schoolId, existing().className);
       }
     }
   }

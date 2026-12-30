@@ -10,6 +10,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -365,10 +366,24 @@ export function PrismSelect({
 
   const handleTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return;
-    if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (!open) openMenu();
-      else moveActive(e.key === 'ArrowDown' ? 1 : 0);
+      else moveActive(1);
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (!open) {
+        openMenu();
+      } else {
+        const activeOpt = filteredOptions[activeIndex];
+        if (activeOpt && !activeOpt.disabled) {
+          emitSelect(activeOpt);
+        } else {
+          closeMenu(true);
+        }
+      }
       return;
     }
     if (e.key === 'ArrowUp') {
@@ -409,6 +424,10 @@ export function PrismSelect({
     }
   };
 
+  const autoListboxId = useId();
+  const listboxId = id ? `${id}-listbox` : `prism-select-${autoListboxId}`;
+  const activeOptionId =
+    open && filteredOptions[activeIndex] ? `${listboxId}-opt-${activeIndex}` : undefined;
   const fieldTitle = ariaLabel || title || placeholder || 'Choose option';
 
   // Preserve consumer width/sizing/text classes while overlaying clean Liquid Glass trigger styling
@@ -445,6 +464,7 @@ export function PrismSelect({
             </div>
           )}
           <button
+            id={`${listboxId}-opt-${idx}`}
             type="button"
             role="option"
             aria-selected={isSelected}
@@ -489,6 +509,8 @@ export function PrismSelect({
         title={title}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-controls={open ? listboxId : undefined}
+        aria-activedescendant={activeOptionId}
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         data-custom-sfx="true"
@@ -560,6 +582,8 @@ export function PrismSelect({
                           }}
                           placeholder="Search options…"
                           aria-label="Filter dropdown options"
+                          aria-controls={listboxId}
+                          aria-activedescendant={activeOptionId}
                           className="w-full rounded-xl border border-slate-200/80 bg-white/75 py-1.5 pl-8 pr-7 text-xs font-semibold text-ink-primary placeholder:text-slate-500 focus:outline-none focus:border-strand-systems"
                         />
                         {query && (
@@ -576,6 +600,7 @@ export function PrismSelect({
                     </div>
                   )}
                   <div
+                    id={listboxId}
                     role="listbox"
                     aria-label={fieldTitle}
                     className="relative z-10 flex-1 overflow-y-auto p-1.5 space-y-0.5"
@@ -655,6 +680,8 @@ export function PrismSelect({
                             }}
                             placeholder="Search list…"
                             aria-label="Search options"
+                            aria-controls={listboxId}
+                            aria-activedescendant={activeOptionId}
                             className="w-full rounded-xl border border-slate-200/80 bg-white/80 py-2 pl-9 pr-8 text-sm font-semibold text-ink-primary placeholder:text-slate-500 focus:outline-none focus:border-strand-systems"
                           />
                           {query && (
@@ -672,6 +699,7 @@ export function PrismSelect({
                     )}
 
                     <div
+                      id={listboxId}
                       role="listbox"
                       aria-label={fieldTitle}
                       className="relative z-10 flex-1 overflow-y-auto p-2 space-y-1 pb-4"

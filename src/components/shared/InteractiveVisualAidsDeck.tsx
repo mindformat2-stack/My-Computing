@@ -50,6 +50,26 @@ export const VISUAL_AID_ICONS = { Cpu, Network, Layers, GitBranch };
 
 const YEAR_GROUPS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
 
+/**
+ * Guarantees WCAG 2.1 AA (>= 4.5:1) contrast for small badge pills across all 4 strand accents:
+ * - Marigold (#D98A16 / amber) receives #111827 dark ink
+ * - Vermilion (#E04E32) deepens to #B2361F for white text
+ * - Emerald (#0F8B6D) deepens to #0B6650 for white text
+ */
+function getAccessibleBadgeColors(accentHex: string): { backgroundColor: string; color: string } {
+  const norm = accentHex.trim().toUpperCase();
+  if (norm === '#D98A16' || norm === '#F59E0B' || norm === '#EAB308' || norm === '#D97706') {
+    return { backgroundColor: '#D98A16', color: '#111827' };
+  }
+  if (norm === '#E04E32' || norm === '#EA580C' || norm === '#DC2626') {
+    return { backgroundColor: '#B2361F', color: '#FFFFFF' };
+  }
+  if (norm === '#0F8B6D' || norm === '#10B981' || norm === '#059669') {
+    return { backgroundColor: '#0B6650', color: '#FFFFFF' };
+  }
+  return { backgroundColor: accentHex, color: '#FFFFFF' };
+}
+
 interface InteractiveVisualAidsDeckProps {
   initialAidId?: VisualAidId;
   unit?: Unit;
@@ -332,7 +352,7 @@ export function InteractiveVisualAidsDeck({
                 onClick={() => setBrowseYear(yg)}
                 className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
                   browseYear === yg
-                    ? 'border-ink-primary bg-ink-primary text-white'
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950'
                     : 'border-slate-200 dark:border-slate-700 bg-surface text-ink-secondary hover:border-strand-systems'
                 }`}
               >
@@ -446,7 +466,7 @@ export function InteractiveVisualAidsDeck({
               aria-pressed={boardState.hideLabels}
               className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-bold transition-colors sm:ml-auto ${
                 boardState.hideLabels
-                  ? 'border-strand-data bg-strand-data text-white'
+                  ? 'border-amber-700 bg-strand-data text-slate-900'
                   : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-strand-data'
               }`}
             >
@@ -646,8 +666,8 @@ export function InteractiveVisualAidsDeck({
                   />
                   {/* Badge Pill */}
                   <span
-                    style={{ backgroundColor: item.accentColor }}
-                    className="absolute left-1.5 top-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-xs font-extrabold text-white shadow-xs"
+                    style={getAccessibleBadgeColors(item.accentColor)}
+                    className="absolute left-1.5 top-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-xs font-extrabold shadow-xs"
                   >
                     {item.badge}
                   </span>
@@ -734,8 +754,8 @@ export function InteractiveVisualAidsDeck({
                     heightClass="h-[92px]"
                   />
                   <span
-                    style={{ backgroundColor: item.accentColor }}
-                    className="absolute left-1.5 top-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-xs font-extrabold text-white"
+                    style={getAccessibleBadgeColors(item.accentColor)}
+                    className="absolute left-1.5 top-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-md px-1 font-mono text-xs font-extrabold"
                   >
                     {item.badge}
                   </span>
@@ -852,8 +872,8 @@ export function InteractiveVisualAidsDeck({
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    style={{ backgroundColor: selectedItem.accentColor }}
-                    className="inline-flex h-5 items-center rounded-md px-1.5 font-mono text-xs font-extrabold text-white"
+                    style={getAccessibleBadgeColors(selectedItem.accentColor)}
+                    className="inline-flex h-5 items-center rounded-md px-1.5 font-mono text-xs font-extrabold"
                   >
                     #{selectedItem.badge}
                   </span>

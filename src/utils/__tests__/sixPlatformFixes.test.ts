@@ -308,7 +308,7 @@ test('Fix 6: Student concerns route via confidential staff-only SSE + server API
   assert.match(server, /app\.post\('\/api\/pupil\/concern'/);
   assert.match(server, /app\.get\('\/api\/teacher\/concerns'/);
   assert.match(server, /app\.post\('\/api\/teacher\/concerns\/:id\/review'/);
-  assert.match(server, /broadcastStaffSseEvent\('pupil-concern'/);
+  assert.match(server, /broadcastDslAdminSseEvent\('pupil-concern'/);
 
   const worryModal = readRepoFile('src/components/pupil/PupilReportWorryModal.tsx');
   assert.match(worryModal, /apiClient\.submitPupilConcern/);

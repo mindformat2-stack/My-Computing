@@ -276,6 +276,18 @@ class AfLDataService {
   private deletedTombstones: Record<string, number> = {};
   private scheduleCloudFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private scheduleCloudWriteInFlight = 0;
+  private dirtySubcollectionOps = new Map<
+    string,
+    {
+      subName: string;
+      rawId: string;
+      fullPayload: Record<string, unknown>;
+      updateFields: Record<string, unknown>;
+    }
+  >();
+  private dirtyDeletes = new Map<string, { subName: string; rawId: string }>();
+  private dirtyScheduleKeys = new Set<string>();
+  private lastSyncedScheduleSnapshot: Record<string, unknown> | null = null;
   private syncStatus: CloudSyncStatus = {
     connected: false,
     syncing: false,
@@ -314,10 +326,10 @@ class AfLDataService {
         }
       );
 
-      // Automatically clear offline queue badge once connectivity resumes and cloud flushes
+      // Flush ONLY dirty offline mutations on reconnect (eliminates full-DB Wi-Fi reconnect write storms)
       window.addEventListener('online', () => {
         if (this.isCloudActive()) {
-          void this.syncLocalSnapshotToCloud().then(() => {
+          void this.flushDirtyOfflineChanges().then(() => {
             this.persistence.clearOfflineQueue();
           });
         } else {
@@ -585,6 +597,23 @@ class AfLDataService {
       void this.ensureSchoolWorkspaceDoc(uid);
     }
 
+    const getScopedClassesForSignedInStaff = (): string[] | null => {
+      if (isPrimaryWorkspaceOwner) return null;
+      const email = user.email?.trim().toLowerCase() || '';
+      const matched = (this.load().settings.schedule.staffAccounts ?? []).find(
+        (s) => s.uid === user.uid || (email && s.email.toLowerCase() === email)
+      );
+      if (!matched) return null;
+      if (matched.role === 'super_admin' || matched.role === 'admin' || matched.role === 'slt') {
+        return null;
+      }
+      const classes = Array.from(
+        new Set((matched.assignedClasses ?? []).map((c) => c.trim()).filter(Boolean))
+      ).slice(0, 30);
+      return classes.length > 0 ? classes : null;
+    };
+    const scopedClasses = getScopedClassesForSignedInStaff();
+
     const bindCollection = <T>(
       subName: string,
       key: keyof Pick<
@@ -599,7 +628,7 @@ class AfLDataService {
         | 'teacherNotes'
         | 'assignedAids'
       >,
-      options?: { queryLimit?: number; orderByUpdatedDesc?: boolean }
+      options?: { queryLimit?: number; orderByUpdatedDesc?: boolean; scopeByAssignedClasses?: boolean }
     ) => {
       const path = `schools/${uid}/${subName}`;
       const queryLimit = options?.queryLimit ?? 1000;
@@ -611,9 +640,17 @@ class AfLDataService {
       };
 
       const attachQuery = (useOrderedQuery: boolean) => {
-        const q = useOrderedQuery
-          ? query(collection(firestoreDb, path), orderBy('updatedAt', 'desc'), limit(queryLimit))
-          : query(collection(firestoreDb, path), where('ownerUid', '==', uid), limit(queryLimit));
+        const q =
+          options?.scopeByAssignedClasses && scopedClasses
+            ? query(
+                collection(firestoreDb, path),
+                where('ownerUid', '==', uid),
+                where('className', 'in', scopedClasses),
+                limit(queryLimit)
+              )
+            : useOrderedQuery
+              ? query(collection(firestoreDb, path), orderBy('updatedAt', 'desc'), limit(queryLimit))
+              : query(collection(firestoreDb, path), where('ownerUid', '==', uid), limit(queryLimit));
 
         const unsub = onSnapshot(
           q,
@@ -710,11 +747,18 @@ class AfLDataService {
               orderBy('submittedAt', 'desc'),
               limit(queryLimit)
             )
-          : query(
-              collection(firestoreDb, path),
-              where('ownerUid', '==', uid),
-              limit(queryLimit)
-            );
+          : subName === 'behaviourRecords' && scopedClasses
+            ? query(
+                collection(firestoreDb, path),
+                where('ownerUid', '==', uid),
+                where('className', 'in', scopedClasses),
+                limit(queryLimit)
+              )
+            : query(
+                collection(firestoreDb, path),
+                where('ownerUid', '==', uid),
+                limit(queryLimit)
+              );
       const unsub = onSnapshot(
         q,
         (snap) => {
@@ -772,7 +816,7 @@ class AfLDataService {
       this.cloudUnsubs.push(unsub);
     };
 
-    bindCollection<Student>('students', 'students', { queryLimit: 1000 });
+    bindCollection<Student>('students', 'students', { queryLimit: 1000, scopeByAssignedClasses: true });
     bindCollection<Unit>('units', 'units', { queryLimit: 300 });
     bindCollection<Lesson>('lessons', 'lessons', { queryLimit: 500 });
     bindCollection<ClassState>('classStates', 'classStates', { queryLimit: 100 });
@@ -785,7 +829,10 @@ class AfLDataService {
       orderByUpdatedDesc: true,
     });
     bindCollection<SprintScore>('sprintScores', 'sprintScores', { queryLimit: 1000 });
-    bindCollection<TeacherNote>('teacherNotes', 'teacherNotes', { queryLimit: 1000 });
+    bindCollection<TeacherNote>('teacherNotes', 'teacherNotes', {
+      queryLimit: 1000,
+      scopeByAssignedClasses: true,
+    });
     bindCollection<AssignedAid>('assignedAids', 'assignedAids', { queryLimit: 500 });
 
     // Dedicated subcollections (keeps root schools/{uid} far below 1 MiB limit)
@@ -883,6 +930,72 @@ class AfLDataService {
       }
     );
     this.cloudUnsubs.push(unsubTimetables);
+
+    // Per-note voice notes subcollection (prevents 1 MiB single-document overflow on schoolExtendedDocs/voiceNotes)
+    const vnPath = `schools/${uid}/voiceNotes`;
+    const vnLimit = 50;
+    const vnQuery = scopedClasses
+      ? query(
+          collection(firestoreDb, vnPath),
+          where('ownerUid', '==', uid),
+          where('className', 'in', scopedClasses),
+          limit(vnLimit)
+        )
+      : query(collection(firestoreDb, vnPath), where('ownerUid', '==', uid), limit(vnLimit));
+    const unsubVoiceNotes = onSnapshot(
+      vnQuery,
+      (snap) => {
+        const incomingNotes = snap.docs.map((d) => {
+          this.knownCloudDocPaths.add(`${vnPath}/${d.id}`);
+          const raw = d.data() as Record<string, unknown>;
+          const { ownerUid: _o, createdAt: rawCreated, updatedAt: _u, recordedAt, ...rest } = raw;
+          const createdIso =
+            typeof recordedAt === 'string'
+              ? recordedAt
+              : typeof rawCreated === 'string'
+                ? rawCreated
+                : rawCreated && typeof (rawCreated as { toDate?: () => Date }).toDate === 'function'
+                  ? (rawCreated as { toDate: () => Date }).toDate().toISOString()
+                  : new Date().toISOString();
+          return {
+            ...rest,
+            id: String(rest.id || d.id),
+            createdAt: createdIso,
+          } as unknown as VoiceNoteEntry;
+        });
+        const getKey = (item: VoiceNoteEntry) => item?.id ?? '';
+        const prevKnown = this.cloudKnownKeysByCollection.get('voiceNotes') ?? new Set<string>();
+        const current = this.load();
+        const mergedNotes = reconcileCloudList({
+          localItems: current.settings.schedule.voiceNotes ?? [],
+          cloudItems: incomingNotes,
+          getKey,
+          tombstonedKeys: this.getTombstoneKeysFor('voiceNotes'),
+          previouslyKnownCloudKeys: prevKnown,
+          snapshotComplete: snap.size < vnLimit,
+          maxItems: 40,
+        });
+        this.cloudKnownKeysByCollection.set(
+          'voiceNotes',
+          new Set(incomingNotes.map(getKey).filter(Boolean))
+        );
+        this.saveLocalOnly({
+          ...current,
+          settings: {
+            ...current.settings,
+            schedule: { ...current.settings.schedule, voiceNotes: mergedNotes },
+          },
+        });
+      },
+      (err) => {
+        try {
+          handleFirestoreError(err, OperationType.LIST, vnPath);
+        } catch {
+          // Graceful local fallback
+        }
+      }
+    );
+    this.cloudUnsubs.push(unsubVoiceNotes);
 
     // Keyed operational extended docs (timetables, daily arcade claims, activity, homework, exams, showcase, longitudinal, recycle bin, SEND, typing, IT helpdesk/assets, rollover, governors & peer critiques)
     const extPath = `schools/${uid}/schoolExtendedDocs`;
@@ -1244,15 +1357,77 @@ class AfLDataService {
     }
   }
 
+  private isBrowserOffline(): boolean {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+
+  public getPendingDirtySyncCount(): number {
+    return (
+      this.dirtySubcollectionOps.size +
+      this.dirtyDeletes.size +
+      this.dirtyScheduleKeys.size
+    );
+  }
+
+  public async flushDirtyOfflineChanges(): Promise<{
+    flushedDocs: number;
+    flushedDeletes: number;
+    flushedScheduleKeys: number;
+  }> {
+    const uid = this.schoolUid();
+    if (!this.isCloudActive() || !uid || this.isBrowserOffline()) {
+      return { flushedDocs: 0, flushedDeletes: 0, flushedScheduleKeys: 0 };
+    }
+    let flushedDocs = 0;
+    let flushedDeletes = 0;
+    let flushedScheduleKeys = 0;
+
+    const pendingOps = Array.from(this.dirtySubcollectionOps.entries());
+    for (const [opKey, op] of pendingOps) {
+      this.dirtySubcollectionOps.delete(opKey);
+      await this.upsertDoc(op.subName, op.rawId, op.fullPayload, op.updateFields);
+      if (!this.dirtySubcollectionOps.has(opKey)) {
+        flushedDocs += 1;
+      }
+    }
+
+    const pendingDeletes = Array.from(this.dirtyDeletes.entries());
+    for (const [delKey, del] of pendingDeletes) {
+      this.dirtyDeletes.delete(delKey);
+      await this.removeDoc(del.subName, del.rawId);
+      if (!this.dirtyDeletes.has(delKey)) {
+        flushedDeletes += 1;
+      }
+    }
+
+    if (this.dirtyScheduleKeys.size > 0) {
+      const keysToFlush = Array.from(this.dirtyScheduleKeys);
+      const ok = await this.flushDirtyScheduleFields(uid, keysToFlush);
+      if (ok) {
+        flushedScheduleKeys = keysToFlush.length;
+      }
+    }
+
+    return { flushedDocs, flushedDeletes, flushedScheduleKeys };
+  }
+
   private async upsertDoc(
     subName: string,
     rawId: string,
     fullPayload: Record<string, unknown>,
     updateFields: Record<string, unknown>
   ): Promise<void> {
-    if (!this.isCloudActive()) return;
+    const dirtyKey = `${subName}::${rawId}`;
+    this.dirtyDeletes.delete(dirtyKey);
+    if (!this.isCloudActive() || this.isBrowserOffline()) {
+      this.dirtySubcollectionOps.set(dirtyKey, { subName, rawId, fullPayload, updateFields });
+      return;
+    }
     const uid = this.schoolUid();
-    if (!uid) return;
+    if (!uid) {
+      this.dirtySubcollectionOps.set(dirtyKey, { subName, rawId, fullPayload, updateFields });
+      return;
+    }
     const docId = toFirestoreId(rawId);
     const path = `schools/${uid}/${subName}/${docId}`;
     const ref = doc(firestoreDb, `schools/${uid}/${subName}`, docId);
@@ -1263,6 +1438,7 @@ class AfLDataService {
             ...stripUndefined(updateFields),
             updatedAt: serverTimestamp(),
           });
+          this.dirtySubcollectionOps.delete(dirtyKey);
           this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
           return;
         } catch (updateErr) {
@@ -1286,8 +1462,10 @@ class AfLDataService {
         });
       }
       this.knownCloudDocPaths.add(path);
+      this.dirtySubcollectionOps.delete(dirtyKey);
       this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
     } catch (error) {
+      this.dirtySubcollectionOps.set(dirtyKey, { subName, rawId, fullPayload, updateFields });
       this.setSyncStatus({ error: 'Last cloud sync write failed; saved locally.' });
       try {
         handleFirestoreError(error, OperationType.WRITE, path);
@@ -1299,16 +1477,26 @@ class AfLDataService {
 
   private async removeDoc(subName: string, rawId: string): Promise<void> {
     this.recordDeletionTombstone(subName, rawId);
-    if (!this.isCloudActive()) return;
+    const dirtyKey = `${subName}::${rawId}`;
+    this.dirtySubcollectionOps.delete(dirtyKey);
+    if (!this.isCloudActive() || this.isBrowserOffline()) {
+      this.dirtyDeletes.set(dirtyKey, { subName, rawId });
+      return;
+    }
     const uid = this.schoolUid();
-    if (!uid) return;
+    if (!uid) {
+      this.dirtyDeletes.set(dirtyKey, { subName, rawId });
+      return;
+    }
     const docId = toFirestoreId(rawId);
     const path = `schools/${uid}/${subName}/${docId}`;
     this.knownCloudDocPaths.delete(path);
     try {
       await deleteDoc(doc(firestoreDb, `schools/${uid}/${subName}`, docId));
+      this.dirtyDeletes.delete(dirtyKey);
       this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
     } catch (error) {
+      this.dirtyDeletes.set(dirtyKey, { subName, rawId });
       try {
         handleFirestoreError(error, OperationType.DELETE, path);
       } catch {
@@ -1754,6 +1942,26 @@ class AfLDataService {
         updateFields: { docKey: 'crossCurricularMaps', payload: db.settings.schedule.crossCurricularMaps },
       });
     }
+    // Per-note voice notes subcollection (prevents 1 MiB overflow on schoolExtendedDocs/voiceNotes)
+    for (const vn of (db.settings.schedule.voiceNotes ?? []).slice(0, 40)) {
+      const { createdAt: recordedAt, ...rest } = vn;
+      const cloudNote = {
+        ...rest,
+        recordedAt,
+      };
+      entries.push({
+        subName: 'voiceNotes',
+        rawId: vn.id,
+        fullPayload: cloudNote,
+        updateFields: {
+          label: vn.label,
+          ...(vn.driveUrl !== undefined ? { driveUrl: vn.driveUrl } : {}),
+          ...(vn.driveFileId !== undefined ? { driveFileId: vn.driveFileId } : {}),
+          ...(vn.driveFolderName !== undefined ? { driveFolderName: vn.driveFolderName } : {}),
+        },
+      });
+    }
+
     const extraExtendedListKeys: Array<
       | 'homeworkAssignments'
       | 'publishedOnlineExams'
@@ -1766,7 +1974,6 @@ class AfLDataService {
       | 'parentNotices'
       | 'esafetyPledges'
       | 'qaRecords'
-      | 'voiceNotes'
       | 'itHelpdeskTickets'
       | 'labAssetInventory'
       | 'rolloverHistory'
@@ -1788,7 +1995,6 @@ class AfLDataService {
       'parentNotices',
       'esafetyPledges',
       'qaRecords',
-      'voiceNotes',
       'itHelpdeskTickets',
       'labAssetInventory',
       'rolloverHistory',
@@ -2177,6 +2383,7 @@ class AfLDataService {
       email: s.email,
       role: s.role,
       active: s.active,
+      assignedClasses: s.assignedClasses ?? [],
       ...(s.quickPin ? { quickPin: s.quickPin } : {}),
       ...(s.isPrimarySuperAdmin ? { isPrimarySuperAdmin: true } : {}),
     }));
@@ -2206,54 +2413,98 @@ class AfLDataService {
 
   // ===================== WEEKLY CALENDAR, REORDERING & RESOURCE LINKS =====================
 
+  private async flushDirtyScheduleFields(activeUid: string, keys: string[]): Promise<boolean> {
+    if (keys.length === 0) return true;
+    const latestSchedule = this.load().settings.schedule;
+    const sanitised = this.sanitiseScheduleForCloudDoc(latestSchedule);
+    const patch: Record<string, unknown> = {
+      updatedAt: serverTimestamp(),
+    };
+    for (const key of keys) {
+      if (Object.prototype.hasOwnProperty.call(sanitised, key)) {
+        patch[`schedule.${key}`] = sanitised[key];
+      } else {
+        patch[`schedule.${key}`] = deleteField();
+      }
+    }
+    this.scheduleCloudWriteInFlight += 1;
+    try {
+      const ref = doc(firestoreDb, 'schools', activeUid);
+      try {
+        await updateDoc(ref, patch);
+      } catch (error) {
+        const code = (error as { code?: string })?.code ?? '';
+        if (code === 'not-found') {
+          await this.ensureSchoolWorkspaceDoc(activeUid);
+          await updateDoc(ref, patch);
+        } else {
+          throw error;
+        }
+      }
+      for (const k of keys) {
+        this.dirtyScheduleKeys.delete(k);
+      }
+      this.lastSyncedScheduleSnapshot = sanitised;
+      this.persistence.clearOfflineQueue();
+      this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
+      return true;
+    } catch (error) {
+      for (const k of keys) {
+        this.dirtyScheduleKeys.add(k);
+      }
+      this.setSyncStatus({ error: 'Schedule cloud sync failed; saved locally.' });
+      try {
+        handleFirestoreError(error, OperationType.WRITE, `schools/${activeUid}`);
+      } catch {
+        // Never crash classroom workflow
+      }
+      return false;
+    } finally {
+      this.scheduleCloudWriteInFlight = Math.max(0, this.scheduleCloudWriteInFlight - 1);
+    }
+  }
+
   private persistSchedule(nextSchedule: ScheduleSettings): void {
     const db = this.load();
+    const prevSanitised =
+      this.lastSyncedScheduleSnapshot ?? this.sanitiseScheduleForCloudDoc(db.settings.schedule);
+    const nextSanitised = this.sanitiseScheduleForCloudDoc(nextSchedule);
+    const allKeys = new Set([
+      ...Object.keys(prevSanitised),
+      ...Object.keys(nextSanitised),
+    ]);
+    for (const k of allKeys) {
+      const prevVal = prevSanitised[k];
+      const nextVal = nextSanitised[k];
+      if (prevVal !== nextVal) {
+        try {
+          if (JSON.stringify(prevVal) !== JSON.stringify(nextVal)) {
+            this.dirtyScheduleKeys.add(k);
+          }
+        } catch {
+          this.dirtyScheduleKeys.add(k);
+        }
+      }
+    }
+
     this.saveLocalOnly({
       ...db,
       settings: { ...db.settings, schedule: nextSchedule },
     });
     const uid = this.schoolUid();
-    if (this.isCloudActive() && uid) {
-      // Coalesce burst mutations (e.g. RAG save + reward + step completion + adaptive pack)
-      // into a single cloud updateDoc so intermediate writes never race or roll back UI state.
+    if (this.isCloudActive() && uid && !this.isBrowserOffline() && this.dirtyScheduleKeys.size > 0) {
+      // Coalesce burst mutations into a single field-level dot-notation updateDoc
+      // so concurrent teachers editing separate schedule keys never overwrite each other.
       if (this.scheduleCloudFlushTimer !== null) {
         clearTimeout(this.scheduleCloudFlushTimer);
       }
       this.scheduleCloudFlushTimer = setTimeout(() => {
         this.scheduleCloudFlushTimer = null;
         const activeUid = this.schoolUid();
-        if (!this.isCloudActive() || !activeUid) return;
-        const latestSchedule = this.load().settings.schedule;
-        this.scheduleCloudWriteInFlight += 1;
-        const writeSchedule = () =>
-          updateDoc(doc(firestoreDb, 'schools', activeUid), {
-            schedule: this.sanitiseScheduleForCloudDoc(latestSchedule),
-            updatedAt: serverTimestamp(),
-          });
-        void writeSchedule()
-          .catch(async (error) => {
-            const code = (error as { code?: string })?.code ?? '';
-            if (code === 'not-found') {
-              await this.ensureSchoolWorkspaceDoc(activeUid);
-              return writeSchedule();
-            }
-            throw error;
-          })
-          .then(() => {
-            this.persistence.clearOfflineQueue();
-            this.setSyncStatus({ lastSyncedAt: new Date().toISOString(), error: null });
-          })
-          .catch((error) => {
-            this.setSyncStatus({ error: 'Schedule cloud sync failed; saved locally.' });
-            try {
-              handleFirestoreError(error, OperationType.WRITE, `schools/${activeUid}`);
-            } catch {
-              // Never crash classroom workflow
-            }
-          })
-          .finally(() => {
-            this.scheduleCloudWriteInFlight = Math.max(0, this.scheduleCloudWriteInFlight - 1);
-          });
+        if (!this.isCloudActive() || !activeUid || this.isBrowserOffline()) return;
+        const keysToFlush = Array.from(this.dirtyScheduleKeys);
+        if (keysToFlush.length === 0) return;
+        void this.flushDirtyScheduleFields(activeUid, keysToFlush);
       }, 120);
     }
   }
@@ -2887,6 +3138,16 @@ class AfLDataService {
       action: 'Updated term mark (/25)',
       detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${clamped ?? 'auto'}`,
     });
+    this.recordGovernanceAuditEvent({
+      action: 'Updated term mark (/25)',
+      category: 'grading',
+      actorName,
+      actorRole: 'teacher',
+      targetId: key,
+      beforeSummary: String(prev ?? 'auto'),
+      afterSummary: String(clamped ?? 'auto'),
+      detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${clamped ?? 'auto'}`,
+    });
   }
 
   public savePupilTermAchievement(
@@ -2907,6 +3168,16 @@ class AfLDataService {
       action: 'Updated achievement grade (M–D)',
       detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${next ?? 'auto'}`,
     });
+    this.recordGovernanceAuditEvent({
+      action: 'Updated achievement grade (M–D)',
+      category: 'grading',
+      actorName,
+      actorRole: 'teacher',
+      targetId: key,
+      beforeSummary: String(prev ?? 'auto'),
+      afterSummary: String(next ?? 'auto'),
+      detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${next ?? 'auto'}`,
+    });
   }
 
   public savePupilTermEffort(
@@ -2924,6 +3195,16 @@ class AfLDataService {
       actorName,
       category: 'teacher',
       action: 'Updated effort grade (1–5)',
+      detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${effort ?? 'auto'}`,
+    });
+    this.recordGovernanceAuditEvent({
+      action: 'Updated effort grade (1–5)',
+      category: 'grading',
+      actorName,
+      actorRole: 'teacher',
+      targetId: key,
+      beforeSummary: String(prev ?? 'auto'),
+      afterSummary: String(effort ?? 'auto'),
       detail: `${studentCode} (${term}): ${prev ?? 'auto'} → ${effort ?? 'auto'}`,
     });
   }
@@ -8837,6 +9118,7 @@ class AfLDataService {
       assignedClasses: Array.from(new Set(account.assignedClasses.map((c) => c.trim()).filter(Boolean))),
       ...(cleanedPin ? { quickPin: cleanedPin } : { quickPin: undefined }),
     };
+    const prevStaff = idx >= 0 ? list[idx] : null;
     const savedStaff =
       idx >= 0
         ? {
@@ -8862,6 +9144,18 @@ class AfLDataService {
       category: 'teacher',
       action: idx >= 0 ? `Updated staff account: ${normalized.displayName}` : `Added teacher account: ${normalized.displayName}`,
       detail: `${normalized.role} · Classes: ${normalized.assignedClasses.join(', ') || 'All KS2'}`,
+    });
+    this.recordGovernanceAuditEvent({
+      action: idx >= 0 ? `Updated staff account: ${savedStaff.displayName}` : `Added staff account: ${savedStaff.displayName}`,
+      category: 'staff',
+      actorName: normalized.createdBy || 'Admin',
+      actorRole: 'admin',
+      targetId: savedStaff.id,
+      beforeSummary: prevStaff
+        ? `${prevStaff.role} · active:${prevStaff.active} · classes:${prevStaff.assignedClasses.join(',') || 'All KS2'}`
+        : 'none',
+      afterSummary: `${savedStaff.role} · active:${savedStaff.active} · classes:${savedStaff.assignedClasses.join(',') || 'All KS2'}`,
+      detail: `${savedStaff.email} (${savedStaff.role})`,
     });
     return savedStaff;
   }
@@ -8889,6 +9183,16 @@ class AfLDataService {
       action: `Changed role for ${target.displayName} to ${newRole}`,
       detail: target.email,
     });
+    this.recordGovernanceAuditEvent({
+      action: `Changed staff role: ${target.displayName}`,
+      category: 'staff',
+      actorName,
+      actorRole: 'admin',
+      targetId: target.id,
+      beforeSummary: target.role,
+      afterSummary: newRole,
+      detail: target.email,
+    });
     return true;
   }
 
@@ -8911,6 +9215,16 @@ class AfLDataService {
       actorName,
       category: 'teacher',
       action: `${target.active ? 'Deactivated' : 'Reactivated'} teacher: ${target.displayName}`,
+      detail: target.email,
+    });
+    this.recordGovernanceAuditEvent({
+      action: `${target.active ? 'Deactivated' : 'Reactivated'} staff account: ${target.displayName}`,
+      category: 'staff',
+      actorName,
+      actorRole: 'admin',
+      targetId: target.id,
+      beforeSummary: `active:${target.active}`,
+      afterSummary: `active:${updated.active}`,
       detail: target.email,
     });
     return true;
@@ -8986,6 +9300,16 @@ class AfLDataService {
       category: 'teacher',
       action: `Updated teacher account: ${updated.displayName}`,
       detail: `${updated.role} · Classes: ${updated.assignedClasses.join(', ') || 'All KS2'}`,
+    });
+    this.recordGovernanceAuditEvent({
+      action: `Updated staff account details: ${updated.displayName}`,
+      category: 'staff',
+      actorName,
+      actorRole: 'admin',
+      targetId: updated.id,
+      beforeSummary: `${target.displayName} · ${target.role} · classes:${target.assignedClasses.join(',') || 'All KS2'}`,
+      afterSummary: `${updated.displayName} · ${updated.role} · classes:${updated.assignedClasses.join(',') || 'All KS2'}`,
+      detail: updated.email,
     });
     return updated;
   }
@@ -10422,10 +10746,21 @@ class AfLDataService {
       ...(input.driveFolderName ? { driveFolderName: input.driveFolderName.trim().slice(0, 180) } : {}),
       createdAt: new Date().toISOString(),
     };
-    // Keep most recent 20 voice notes so doc payload stays compact (< 650 KB max)
-    const next = [note, ...(db.settings.schedule.voiceNotes ?? [])].slice(0, 20);
+    // Store each voice note in its own per-note Firestore document (schools/{uid}/voiceNotes/{noteId})
+    // to prevent 1 MiB single-document overflow when 20 × 320 KB clips are recorded.
+    const next = [note, ...(db.settings.schedule.voiceNotes ?? [])].slice(0, 40);
     this.saveLocalOnly({ ...db, settings: { ...db.settings, schedule: { ...db.settings.schedule, voiceNotes: next } } });
-    this.syncExtendedScheduleDoc('voiceNotes', next);
+    const { createdAt: recordedAt, ...noteBody } = note;
+    const cloudPayload = {
+      ...noteBody,
+      recordedAt,
+    };
+    void this.upsertDoc('voiceNotes', note.id, cloudPayload, {
+      label: note.label,
+      ...(note.driveUrl !== undefined ? { driveUrl: note.driveUrl } : {}),
+      ...(note.driveFileId !== undefined ? { driveFileId: note.driveFileId } : {}),
+      ...(note.driveFolderName !== undefined ? { driveFolderName: note.driveFolderName } : {}),
+    });
     return { ok: true, note };
   }
 
@@ -10433,7 +10768,7 @@ class AfLDataService {
     const db = this.load();
     const next = (db.settings.schedule.voiceNotes ?? []).filter((n) => n.id !== noteId);
     this.saveLocalOnly({ ...db, settings: { ...db.settings, schedule: { ...db.settings.schedule, voiceNotes: next } } });
-    this.syncExtendedScheduleDoc('voiceNotes', next);
+    void this.removeDoc('voiceNotes', noteId);
   }
 
   // ==================== 1-CLICK LOCAL FULL-SCHOOL BACKUP & RESTORE ====================

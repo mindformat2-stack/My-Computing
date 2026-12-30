@@ -34,8 +34,10 @@ export interface ServerDirectMessage {
   readByStudent?: boolean;
 }
 
+export type StaffSessionLike = { role: string; uid?: string; email?: string };
+
 export interface PupilSyncRouteDeps {
-  verifyStaffSessionCookie: (req: Request) => { role: string; uid?: string; email?: string } | null;
+  verifyStaffSessionCookie: (req: Request) => StaffSessionLike | null;
   verifyPupilSessionCookie: (req: Request) => { code: string; deviceId?: string } | null;
   hasActivePupilToken: (studentCode: string, sessionToken: string) => boolean;
   getMergedServerRosterAsync: () => Promise<
@@ -47,6 +49,7 @@ export interface PupilSyncRouteDeps {
       active: boolean;
     }>
   >;
+  getStaffAllowedClasses?: (staff: StaffSessionLike) => Set<string> | null;
   checkRateLimit: (req: Request, res: Response, isTts?: boolean) => boolean;
   ensureServerPrivateHydrated: (force?: boolean) => Promise<void>;
   broadcastStaffSseEvent: (eventName: string, payload: unknown) => void;
@@ -77,7 +80,19 @@ function sanitizeText(raw: unknown, maxLen: number): string {
 export function registerPupilSyncRoutes(
   app: Express,
   deps: PupilSyncRouteDeps
-): { hydrateFromFirestore: (token: string) => Promise<void> } {
+): {
+  hydrateFromFirestore: (token: string) => Promise<void>;
+  eraseStudentFromSyncStores: (
+    rawCode: string
+  ) => Promise<{ progressRemoved: number; messagesRemoved: number }>;
+} {
+  const isClassAllowed = (allowed: Set<string> | null, className?: string): boolean => {
+    if (!allowed) return true;
+    const norm = String(className ?? '').trim().toUpperCase();
+    return Boolean(norm) && allowed.has(norm);
+  };
+  const resolveAllowedClasses = (staff: StaffSessionLike): Set<string> | null =>
+    deps.getStaffAllowedClasses ? deps.getStaffAllowedClasses(staff) : null;
   const progressByKey = new Map<string, ServerPupilProgressSnapshot>();
   const directMessages: ServerDirectMessage[] = [];
 
@@ -351,8 +366,11 @@ export function registerPupilSyncRoutes(
 
     const classFilter = sanitizeText(req.query.className, 24).toUpperCase();
     const lessonFilter = sanitizeText(req.query.lessonId, 80);
+    const allowedClasses = resolveAllowedClasses(staff);
 
-    let records = Array.from(progressByKey.values());
+    let records = Array.from(progressByKey.values()).filter((r) =>
+      isClassAllowed(allowedClasses, r.className)
+    );
     if (classFilter) {
       records = records.filter((r) => r.className.toUpperCase() === classFilter);
     }
@@ -443,6 +461,23 @@ export function registerPupilSyncRoutes(
       return;
     }
 
+    if (staff) {
+      const allowedClasses = resolveAllowedClasses(staff);
+      if (allowedClasses) {
+        const roster = await deps.getMergedServerRosterAsync();
+        const studentRecord = roster.find((s) => s.code === effectiveCode);
+        const existingMsg = directMessages.find((m) => m.studentCode === effectiveCode);
+        const targetClass = studentRecord?.className || existingMsg?.className || '';
+        if (!isClassAllowed(allowedClasses, targetClass)) {
+          res.status(403).json({
+            ok: false,
+            error: 'This pupil is outside your assigned classes.',
+          });
+          return;
+        }
+      }
+    }
+
     const thread = directMessages
       .filter((m) => m.studentCode === effectiveCode)
       .slice(0, 80);
@@ -462,10 +497,14 @@ export function registerPupilSyncRoutes(
       return;
     }
     await deps.ensureServerPrivateHydrated();
+    const allowedClasses = resolveAllowedClasses(staff);
+    const scopedMessages = allowedClasses
+      ? directMessages.filter((m) => isClassAllowed(allowedClasses, m.className))
+      : directMessages;
 
     res.status(200).json({
       ok: true,
-      messages: directMessages.slice(0, MAX_DIRECT_MESSAGES),
+      messages: scopedMessages.slice(0, MAX_DIRECT_MESSAGES),
     });
   });
 
@@ -493,6 +532,17 @@ export function registerPupilSyncRoutes(
 
     const roster = await deps.getMergedServerRosterAsync();
     const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
+    const resolvedClass =
+      matchedStudent?.className || sanitizeText(body.className, 24) || 'KS2';
+    const allowedClasses = resolveAllowedClasses(staff);
+    if (!isClassAllowed(allowedClasses, resolvedClass)) {
+      res.status(403).json({
+        ok: false,
+        error: 'You can only reply to pupils in your assigned classes.',
+      });
+      return;
+    }
+
     const rawId = sanitizeText(body.id, 80).replace(/[^a-zA-Z0-9_-]/g, '');
     const id = rawId.length >= 6 ? rawId : `msg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const lessonId = sanitizeText(body.lessonId, 80);
@@ -508,7 +558,7 @@ export function registerPupilSyncRoutes(
       id,
       studentCode: safeCode,
       studentName: matchedStudent?.displayName || sanitizeText(body.studentName, 80) || safeCode,
-      className: matchedStudent?.className || sanitizeText(body.className, 24) || 'KS2',
+      className: resolvedClass,
       ...(lessonId ? { lessonId } : {}),
       sender: 'teacher',
       text,
@@ -542,9 +592,29 @@ export function registerPupilSyncRoutes(
       return;
     }
 
+    const allowedClasses = resolveAllowedClasses(staff);
+    if (allowedClasses) {
+      const roster = await deps.getMergedServerRosterAsync();
+      const matchedStudent = roster.find((s) => s.code === safeCode);
+      const existingMsg = directMessages.find((m) => m.studentCode === safeCode);
+      const targetClass = matchedStudent?.className || existingMsg?.className || '';
+      if (!isClassAllowed(allowedClasses, targetClass)) {
+        res.status(403).json({
+          ok: false,
+          error: 'This pupil is outside your assigned classes.',
+        });
+        return;
+      }
+    }
+
     let updated = 0;
     for (const msg of directMessages) {
-      if (msg.studentCode === safeCode && msg.sender === 'student' && !msg.readByTeacher) {
+      if (
+        msg.studentCode === safeCode &&
+        msg.sender === 'student' &&
+        !msg.readByTeacher &&
+        isClassAllowed(allowedClasses, msg.className)
+      ) {
         msg.readByTeacher = true;
         updated += 1;
       }
@@ -555,5 +625,29 @@ export function registerPupilSyncRoutes(
     res.status(200).json({ ok: true, updated });
   });
 
-  return { hydrateFromFirestore };
+  async function eraseStudentFromSyncStores(
+    rawCode: string
+  ): Promise<{ progressRemoved: number; messagesRemoved: number }> {
+    const safeCode = sanitizeText(rawCode, 24).toUpperCase();
+    if (!safeCode) return { progressRemoved: 0, messagesRemoved: 0 };
+    await deps.ensureServerPrivateHydrated();
+    let progressRemoved = 0;
+    for (const [key, rec] of progressByKey.entries()) {
+      if (rec.studentCode.toUpperCase() === safeCode) {
+        progressByKey.delete(key);
+        progressRemoved += 1;
+      }
+    }
+    let messagesRemoved = 0;
+    for (let i = directMessages.length - 1; i >= 0; i -= 1) {
+      if (directMessages[i].studentCode.toUpperCase() === safeCode) {
+        directMessages.splice(i, 1);
+        messagesRemoved += 1;
+      }
+    }
+    await Promise.all([persistProgressBestEffort(), persistMessagesBestEffort()]);
+    return { progressRemoved, messagesRemoved };
+  }
+
+  return { hydrateFromFirestore, eraseStudentFromSyncStores };
 }

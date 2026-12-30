@@ -594,6 +594,22 @@ export function buildHouseStylePrintCss(options?: { landscape?: boolean }): stri
       padding: 5mm !important;
       background: #ffffff !important;
     }
+
+    /* Standalone print cards (Cover Lesson Packs, SEND adjustments, seating & handover sheets) */
+    .print-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .print-card h2,
+    .print-card h3 {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
   `;
 }
 

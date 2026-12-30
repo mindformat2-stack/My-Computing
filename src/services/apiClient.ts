@@ -68,6 +68,7 @@ export const apiClient = {
       email: string;
       role: TeacherRole;
       active: boolean;
+      assignedClasses?: string[];
       quickPin?: string;
       isPrimarySuperAdmin?: boolean;
     }>;

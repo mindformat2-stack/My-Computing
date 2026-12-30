@@ -24,25 +24,25 @@ const SPINE_STYLES: Record<
     glowOpen: 'shadow-[0_14px_38px_rgba(37,84,212,0.12)]',
   },
   emerald: {
-    spineOpen: 'bg-gradient-to-b from-strand-programming via-[#34D399] to-strand-programming shadow-[0_0_12px_rgba(15,139,109,0.5)]',
+    spineOpen: 'bg-gradient-to-b from-strand-programming via-emerald-400 to-strand-programming shadow-[0_0_12px_rgba(15,139,109,0.5)]',
     spineClosed: 'bg-strand-programming/30',
-    orbOpen: 'border-strand-programming/50 bg-strand-programming text-white shadow-[0_0_14px_rgba(15,139,109,0.35)]',
+    orbOpen: 'border-emerald-800/70 bg-emerald-800 text-white shadow-[0_0_14px_rgba(11,102,80,0.35)]',
     orbBarOpen: 'bg-white',
     borderOpen: 'border-strand-programming/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(15,139,109,0.12)]',
   },
   marigold: {
-    spineOpen: 'bg-gradient-to-b from-strand-data via-[#FBBF24] to-strand-data shadow-[0_0_12px_rgba(217,138,22,0.5)]',
+    spineOpen: 'bg-gradient-to-b from-strand-data via-amber-400 to-strand-data shadow-[0_0_12px_rgba(217,138,22,0.5)]',
     spineClosed: 'bg-strand-data/30',
-    orbOpen: 'border-strand-data/50 bg-strand-data text-white shadow-[0_0_14px_rgba(217,138,22,0.35)]',
-    orbBarOpen: 'bg-white',
+    orbOpen: 'border-amber-700 bg-strand-data text-slate-900 shadow-[0_0_14px_rgba(217,138,22,0.35)]',
+    orbBarOpen: 'bg-slate-900',
     borderOpen: 'border-strand-data/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(217,138,22,0.12)]',
   },
   vermilion: {
-    spineOpen: 'bg-gradient-to-b from-strand-media via-[#F07A62] to-strand-media shadow-[0_0_12px_rgba(224,78,50,0.5)]',
+    spineOpen: 'bg-gradient-to-b from-strand-media via-orange-400 to-strand-media shadow-[0_0_12px_rgba(224,78,50,0.5)]',
     spineClosed: 'bg-strand-media/30',
-    orbOpen: 'border-strand-media/50 bg-strand-media text-white shadow-[0_0_14px_rgba(224,78,50,0.35)]',
+    orbOpen: 'border-red-700/70 bg-red-700 text-white shadow-[0_0_14px_rgba(178,54,31,0.35)]',
     orbBarOpen: 'bg-white',
     borderOpen: 'border-strand-media/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(224,78,50,0.12)]',
@@ -69,12 +69,14 @@ export function PrismExpandOrb({
     <span
       aria-hidden="true"
       className={`relative inline-flex shrink-0 items-center justify-center rounded-full border transition-all duration-200 ${dim} ${
-        open ? s.orbOpen : 'border-slate-300/80 bg-white/80 text-slate-700'
+        open
+          ? s.orbOpen
+          : 'border-slate-300/80 bg-white/80 text-slate-700 dark:border-slate-700 dark:bg-slate-800/90 dark:text-slate-100'
       }`}
     >
       <span
         className={`absolute h-[2px] ${barLen} rounded-full transition-colors ${
-          open ? s.orbBarOpen : 'bg-slate-700'
+          open ? s.orbBarOpen : 'bg-slate-700 dark:bg-slate-100'
         }`}
       />
       <motion.span
@@ -82,7 +84,7 @@ export function PrismExpandOrb({
         animate={{ rotate: open ? 90 : 0, scaleY: open ? 0 : 1, opacity: open ? 0 : 1 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
         className={`absolute h-[2px] ${barLen} rotate-90 rounded-full transition-colors ${
-          open ? s.orbBarOpen : 'bg-slate-700'
+          open ? s.orbBarOpen : 'bg-slate-700 dark:bg-slate-100'
         }`}
       />
     </span>
@@ -187,7 +189,7 @@ export function PrismExpandable({
       className={`relative overflow-hidden rounded-2xl border transition-all duration-250 ${
         isOpen
           ? `liquid-glass-pro ${s.borderOpen} ${s.glowOpen}`
-          : 'border-slate-200/80 bg-white/65 backdrop-blur-md hover:border-slate-300/90 hover:bg-white/80'
+          : 'border-slate-200/80 bg-white/65 backdrop-blur-md hover:border-slate-300/90 hover:bg-white/80 dark:border-slate-700/80 dark:bg-slate-900/80 dark:hover:border-slate-600 dark:hover:bg-slate-900/95'
       } ${className}`}
     >
       {/* Left-Edge Glowing Strand Light-Spine */}
@@ -234,7 +236,7 @@ export function PrismExpandable({
 
       <PrismCollapseBody
         open={isOpen}
-        className={`relative z-10 border-t border-slate-200/65 pl-4 pr-4 py-3 ${bodyClassName}`}
+        className={`relative z-10 border-t border-slate-200/65 dark:border-slate-700/70 pl-4 pr-4 py-3 ${bodyClassName}`}
       >
         {children}
       </PrismCollapseBody>

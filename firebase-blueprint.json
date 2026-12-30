@@ -432,6 +432,31 @@
       },
       "required": ["ownerUid", "teacherId"]
     },
+    "VoiceNoteDoc": {
+      "title": "VoiceNoteDoc",
+      "description": "Individual teacher feedback or pupil reflection audio clip stored in its own per-note document to prevent 1 MiB single-document overflow.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "lessonId": { "type": "string", "maxLength": 128 },
+        "authorRole": { "type": "string", "enum": ["teacher", "pupil"] },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "durationSec": { "type": "number" },
+        "audioDataUrl": { "type": "string", "maxLength": 330000 },
+        "driveUrl": { "type": "string", "maxLength": 500 },
+        "driveFileId": { "type": "string", "maxLength": 160 },
+        "driveFolderName": { "type": "string", "maxLength": 180 },
+        "recordedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "studentCode", "className", "authorRole", "authorName", "label", "mimeType", "durationSec", "audioDataUrl", "updatedAt"]
+    },
     "ServerPrivateDoc": {
       "title": "ServerPrivateDoc",
       "description": "Server-only private operational state (PIN hashes, active staff snapshots, anti-sharing policy, and pupil device locks) inaccessible to client SDKs.",
@@ -537,6 +562,10 @@
     "/schools/{schoolId}/teacherTimetables/{teacherId}": {
       "schema": { "$ref": "#/entities/TeacherTimetableDoc" },
       "description": "Per-teacher timetable and duty allocations preventing multi-teacher last-write-wins overwrite races."
+    },
+    "/schools/{schoolId}/voiceNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/VoiceNoteDoc" },
+      "description": "Per-note teacher feedback and pupil audio reflections offloaded from schoolExtendedDocs to prevent 1 MiB overflow."
     },
     "/serverPrivate/{docId}": {
       "schema": { "$ref": "#/entities/ServerPrivateDoc" },

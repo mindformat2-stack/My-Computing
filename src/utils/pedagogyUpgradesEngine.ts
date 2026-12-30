@@ -35,6 +35,7 @@ export interface TwoMinuteTeacherBrief {
 export interface PrimmPredictPrompt {
   prompt: string;
   options: string[];
+  correctIndex: number;
   helperHint: string;
 }
 
@@ -263,12 +264,14 @@ export function buildTwoMinuteTeacherBrief(
 }
 
 /**
- * Builds a concise PRIMM "Predict Before Run" prompt for coding & programming simulators.
+ * Builds a concise PRIMM "Predict Before Run" prompt for coding & programming simulators,
+ * deterministically shuffling option order per lesson while tracking `correctIndex`.
  */
 export function buildPrimmPredictPrompt(unit?: Unit | null, lesson?: Lesson | null): PrimmPredictPrompt {
   const title = (lesson?.title ?? unit?.title ?? '').toLowerCase();
+  let raw: { prompt: string; options: string[]; helperHint: string };
   if (/music|sound|note/.test(title)) {
-    return {
+    raw = {
       prompt: 'Before you press Play / Green Flag — what will the sprite or sound blocks do first?',
       options: [
         'Run the blocks from top to bottom in order',
@@ -277,9 +280,8 @@ export function buildPrimmPredictPrompt(unit?: Unit | null, lesson?: Lesson | nu
       ],
       helperHint: 'Programs follow your sequence one step at a time from top to bottom.',
     };
-  }
-  if (/loop|repeat|pattern|polygon|logo|shape/.test(title)) {
-    return {
+  } else if (/loop|repeat|pattern|polygon|logo|shape/.test(title)) {
+    raw = {
       prompt: 'Before you click Run — why is there a Repeat loop in this program?',
       options: [
         'To repeat the same steps cleanly without copying blocks',
@@ -288,9 +290,8 @@ export function buildPrimmPredictPrompt(unit?: Unit | null, lesson?: Lesson | nu
       ],
       helperHint: 'Look at the number inside Repeat — that tells you how many times the steps run.',
     };
-  }
-  if (/select|if|condition|quiz|branch/.test(title)) {
-    return {
+  } else if (/select|if|condition|quiz|branch/.test(title)) {
+    raw = {
       prompt: 'Before you click Run — when will the blocks inside an IF block execute?',
       options: [
         'Only when the condition is True',
@@ -299,9 +300,8 @@ export function buildPrimmPredictPrompt(unit?: Unit | null, lesson?: Lesson | nu
       ],
       helperHint: 'Selection chooses a path based on checking whether a condition is true or false.',
     };
-  }
-  if (/variable|score|timer|count/.test(title)) {
-    return {
+  } else if (/variable|score|timer|count/.test(title)) {
+    raw = {
       prompt: 'Before you click Run — what happens to a variable when the program updates it?',
       options: [
         'Its stored value changes and replaces the old value',
@@ -310,14 +310,24 @@ export function buildPrimmPredictPrompt(unit?: Unit | null, lesson?: Lesson | nu
       ],
       helperHint: 'Think of a variable like a labelled box that holds one value at a time.',
     };
+  } else {
+    raw = {
+      prompt: `Before you run "${lesson?.title ?? 'this simulation'}" — what do you predict will happen first?`,
+      options: [
+        'It will follow the instructions step by step in order',
+        'It will skip straight to the final result without checking inputs',
+        'Nothing will change until a bug is added',
+      ],
+      helperHint: 'Good coders predict first, run second, and compare what actually happened!',
+    };
   }
+
+  const seed = `primm-predict:${unit?.id ?? 'unit'}:${lesson?.id ?? lesson?.title ?? 'lesson'}:${raw.prompt}`;
+  const shuffled = shuffleQuestionOptionsDeterministic(raw.options, 0, seed);
   return {
-    prompt: `Before you run "${lesson?.title ?? 'this simulation'}" — what do you predict will happen first?`,
-    options: [
-      'It will follow the instructions step by step in order',
-      'It will skip straight to the final result without checking inputs',
-      'Nothing will change until a bug is added',
-    ],
-    helperHint: 'Good coders predict first, run second, and compare what actually happened!',
+    prompt: raw.prompt,
+    options: shuffled.options,
+    correctIndex: shuffled.correctIndex,
+    helperHint: raw.helperHint,
   };
 }
