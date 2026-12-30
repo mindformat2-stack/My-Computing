@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { buildHouseStylePrintCss } from '../ipProtection';
 import { buildPrimmPredictPrompt } from '../pedagogyUpgradesEngine';
+import { buildSimsReportCommentsCsv } from '../schoolIntelligenceEngine';
 import type { Lesson, Unit } from '../../types/afl';
 
 const rootDir = process.cwd();
@@ -335,11 +336,15 @@ test('Wave B Polish: Pupil submit lock, Parent AudioControlPill & Arabic badges,
   const syncSrc = readSource('server/pupilSyncRoutes.ts');
 
   assertHas(loginSrc, /const \[verifyingPupil, setVerifyingPupil\] = useState\(false\)/, 'verifyingPupil lock');
-  assertHas(parentSrc, /<AudioControlPill compact \/>/, 'ParentPortalView AudioControlPill');
+  assertHas(parentSrc, /<AudioControlPill compact lang=\{lang\} \/>/, 'ParentPortalView localized AudioControlPill');
   assertHas(parentSrc, /sm:ms-auto/, 'ParentPortalView RTL sm:ms-auto');
   assertHas(parentSrc, /<AchievementGradeBadge code=\{stats\.achievement\.code\} lang=\{lang\} \/>/, 'ParentPortalView localized achievement badge');
   assertHas(gradingSrc, /lang === 'ar' \? meta\.arLabel/, 'SchoolGradingKeyTable Arabic badge label');
-  assertHas(todaySrc, /ramadan \? '12:35–12:50' : '13:30–13:45'/, 'TeacherTodayDashboard Ramadan gate window');
+  assertHas(
+    todaySrc,
+    /const gateWindowLabel = ramadan\s*\?\s*'12:35–12:50'\s*:\s*`\$\{effSchedule\.afterSchoolDutyWindow\?\.startTime \?\? '13:30'\}–\$\{effSchedule\.afterSchoolDutyWindow\?\.endTime \?\? '13:45'\}`/,
+    'TeacherTodayDashboard dynamic + Ramadan gate window'
+  );
   assertHas(todaySrc, /Club paused \(Ramadan\)/, 'TeacherTodayDashboard Ramadan club pause');
   assertHas(rotaSrc, /mobile weekly club day/, 'MasterBreakDutyRotaPanel mobile Weekly Club controls');
   assertHas(intelSrc, /'AdNo',\s*'UPN',\s*'Surname',\s*'Forename'/, 'SIMS CSV AdNo/UPN/Surname/Forename columns');
@@ -348,4 +353,87 @@ test('Wave B Polish: Pupil submit lock, Parent AudioControlPill & Arabic badges,
   assertHas(serverSrc, /broadcastStaffSseEvent\('silent-hand', payload, className\)/, 'class-scoped staff-only silent-hand SSE');
   assertHas(syncSrc, /deps\.broadcastStaffSseEvent\('pupil-message', record, record\.className\)/, 'class-scoped pupil-message SSE');
 });
+
+test('Final Polish #1: PRIMM hides helperHint spoiler before reveal, uses neutral banner pre-reveal, and has dark-mode parity', () => {
+  const boardSrc = readSource('src/components/shared/LessonVisualConceptBoard.tsx');
+  assertHas(boardSrc, /Choose your prediction first — you will compare it after running the simulator\./, 'PRIMM neutral pre-prediction instruction');
+  assertHas(
+    boardSrc,
+    /!primmRevealOutcome\s*\?\s*'border-strand-systems\/35 bg-blue-50\/85[\s\S]{0,220}border-emerald-300[\s\S]{0,220}border-amber-300/,
+    'PRIMM neutral pre-reveal banner colour'
+  );
+  assertHas(boardSrc, /dark:bg-slate-900/, 'LessonVisualConceptBoard dark surface');
+  assertHas(boardSrc, /dark:bg-slate-800\/80/, 'LessonVisualConceptBoard dark mission strip');
+});
+
+test('Final Polish #2: Pupil Marigold AAA contrast, RTL Arabic AudioControlPill, and bilingual Yearbook/QR print', () => {
+  const pupilFiles = [
+    'src/components/pupil/PupilPortal.tsx',
+    'src/components/pupil/RagControls.tsx',
+    'src/components/pupil/HomeLearningPackView.tsx',
+    'src/components/pupil/PupilHelpHubView.tsx',
+    'src/components/pupil/GameHubView.tsx',
+    'src/components/pupil/PupilCatchUpBanner.tsx',
+    'src/components/pupil/BlockCodingSandbox.tsx',
+  ];
+  for (const rel of pupilFiles) {
+    const src = readSource(rel);
+    assertNotHas(
+      src,
+      /bg-strand-data(?![-/])[^'"`\n]*(?<!hover:)\btext-white\b/,
+      `${rel} avoids white text on Marigold bg-strand-data`
+    );
+  }
+
+  const audioSrc = readSource('src/components/shared/AudioControlPill.tsx');
+  assertHas(audioSrc, /lang\?: 'en' \| 'ar';/, 'AudioControlPill lang prop');
+  assertHas(audioSrc, /dir=\{isAr \? 'rtl' : 'ltr'\}/, 'AudioControlPill RTL dialog dir');
+  assertHas(audioSrc, /الصوت ومستوى الصوت/, 'AudioControlPill Arabic localized title');
+  assertHas(audioSrc, /dark:border-slate-700 bg-white\/75 dark:bg-slate-800\/80/, 'AudioControlPill dark close button');
+
+  const yearbookSrc = readSource('src/utils/yearbookPdfEngine.ts');
+  assertHas(yearbookSrc, /buildOfficialGradingKeyHtml\(\{ lang: 'bilingual' \}\)/, 'Yearbook bilingual grading key');
+
+  const inviteSrc = readSource('src/utils/parentSuitePrintEngine.ts');
+  assertHas(inviteSrc, /امسح الرمز لفتح بوابة ولي الأمر للطالب\/ة/, 'Family Invite bilingual Arabic QR strip title');
+  assertHas(inviteSrc, /دخول خاص للقراءة فقط/, 'Family Invite bilingual Arabic QR privacy line');
+});
+
+test('Final Polish #3: Ramadan club parity, dynamic gate window, fail-closed SSE, roster-resolved silent-hand, and Arabic-aware SIMS CSV', () => {
+  const rotaSrc = readSource('src/components/teacher/MasterBreakDutyRotaPanel.tsx');
+  assertHas(rotaSrc, /Paused \(Ramadan\) — \$\{escapePrintHtml\(clubStr\)\}/, 'Printable rota Ramadan club pause');
+  assertHas(rotaSrc, /ramadanActive \? 'Clubs: Paused \(Ramadan\)' : `Clubs: \$\{c\.clubs\.length\}`/, 'Coverage board Ramadan club pause');
+  assertHas(rotaSrc, /schedule\.afterSchoolDutyWindow\?\.startTime \?\? '13:30'/, 'Rota dynamic gate duty window');
+
+  const serverSrc = readSource('server.ts');
+  assertHas(serverSrc, /if \(allowedClasses && \(!normClass \|\| !allowedClasses\.has\(normClass\)\)\)/, 'Fail-closed class-scoped staff SSE');
+  assertHas(
+    serverSrc,
+    /app\.post\('\/api\/classroom\/silent-hand', async[\s\S]{0,900}await ensureServerPrivateHydrated\(\);[\s\S]{0,220}const rosterMatch = \(await getMergedServerRosterAsync\(\)\)\.find/,
+    'silent-hand resolves className from server roster'
+  );
+
+  // Runtime test: compound Arabic forename + Gulf surname prefix in SIMS report comments CSV
+  const csv = buildSimsReportCommentsCsv([
+    {
+      studentCode: 'Y6B-07',
+      studentName: 'Abd Al-Rahman Al-Mansoor',
+      className: '6B',
+      yearGroup: 'Year 6',
+      achievementCode: 'M',
+      achievementLabel: 'Mastery (M)',
+      achievementDescriptor: 'Mastery',
+      effortCode: 1,
+      effortLabel: 'Outstanding',
+      attainmentBand: 'Greater Depth',
+      greenPct: 92,
+      quizAvgPct: 90,
+      termMarkOutOf25: 24,
+      comment: 'Excellent coding progress.',
+      targetNextStep: 'Explore modular functions.',
+    },
+  ]);
+  assert.ok(csv.includes('"Al-Mansoor","Abd Al-Rahman"'), `Expected Arabic-aware Surname,Forename split in SIMS CSV, got:\n${csv}`);
+});
+
 

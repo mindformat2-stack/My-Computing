@@ -217,7 +217,7 @@ export function LessonVisualConceptBoard({
           : 'lesson-frame-marigold';
 
   return (
-    <section className={`studio-card ${strandFrameClass} bg-white overflow-hidden`}>
+    <section className={`studio-card ${strandFrameClass} bg-white dark:bg-slate-900 overflow-hidden`}>
       {/* Strand Visual Concept Header Poster */}
       <div
         className={`relative overflow-hidden ${
@@ -266,17 +266,17 @@ export function LessonVisualConceptBoard({
       {/* Main Interactive Strand Sandbox */}
       <div className={compact ? 'p-4 space-y-4' : 'p-5 sm:p-6 space-y-5'}>
         {/* Lesson 1-6 Progressive Simulator Mission Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-systems/20 bg-blue-50/60 px-3.5 py-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-systems/20 bg-blue-50/60 dark:border-blue-800/60 dark:bg-slate-800/80 px-3.5 py-2.5 text-xs">
           <div className="min-w-0">
             <span className="inline-block rounded-md bg-strand-systems px-2 py-0.5 font-mono text-xs font-extrabold text-white mr-2">
               {lessonMissionPhase.stage}
             </span>
-            <span className="font-bold text-slate-900">
+            <span className="font-bold text-slate-900 dark:text-slate-100">
               {lesson.objectives[0]?.text ?? lessonMissionPhase.tip}
             </span>
-            <p className="mt-0.5 text-xs text-slate-600">{lessonMissionPhase.tip}</p>
+            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">{lessonMissionPhase.tip}</p>
           </div>
-          <span className="font-mono text-xs font-bold text-strand-systems-deep whitespace-nowrap">
+          <span className="font-mono text-xs font-bold text-strand-systems-deep dark:text-blue-300 whitespace-nowrap">
             Works at Home &amp; School ✓
           </span>
         </div>
@@ -303,15 +303,17 @@ export function LessonVisualConceptBoard({
           )}
           {strand === 'Programming' &&
             (requirePrimmPredict && !primmConfirmed && primmPrompt ? (
-              <div className="rounded-2xl border-2 border-strand-systems/30 bg-strand-systems-tint/70 p-5 space-y-3">
+              <div className="rounded-2xl border-2 border-strand-systems/30 bg-strand-systems-tint/70 dark:border-blue-700/60 dark:bg-slate-800/85 p-5 space-y-3">
                 <div className="space-y-1">
-                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+                  <p className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-300">
                     PRIMM · Predict Before You Run
                   </p>
-                  <h3 className="font-display text-sm sm:text-base font-black text-ink-primary">
+                  <h3 className="font-display text-sm sm:text-base font-black text-ink-primary dark:text-slate-100">
                     {primmPrompt.prompt}
                   </h3>
-                  <p className="text-xs text-slate-600">{primmPrompt.helperHint}</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Choose your prediction first — you will compare it after running the simulator.
+                  </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {primmPrompt.options.map((opt, idx) => {
@@ -324,7 +326,7 @@ export function LessonVisualConceptBoard({
                         className={`rounded-xl border px-3 py-2.5 text-left text-xs font-bold transition-colors ${
                           active
                             ? 'border-strand-systems bg-strand-systems text-white'
-                            : 'border-slate-200 bg-white text-ink-primary hover:border-strand-systems'
+                            : 'border-slate-200 bg-white text-ink-primary hover:border-strand-systems dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-blue-400'
                         }`}
                       >
                         {opt}
@@ -382,9 +384,11 @@ export function LessonVisualConceptBoard({
                   <div
                     role="status"
                     className={`rounded-xl border p-3.5 text-xs space-y-1.5 ${
-                      primmRecord.matched
-                        ? 'border-emerald-300 bg-emerald-50/90 text-emerald-950 dark:border-emerald-700/70 dark:bg-emerald-950/40 dark:text-emerald-100'
-                        : 'border-amber-300 bg-amber-50/90 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-100'
+                      !primmRevealOutcome
+                        ? 'border-strand-systems/35 bg-blue-50/85 text-slate-900 dark:border-blue-700/70 dark:bg-slate-800/90 dark:text-slate-100'
+                        : primmRecord.matched
+                          ? 'border-emerald-300 bg-emerald-50/90 text-emerald-950 dark:border-emerald-700/70 dark:bg-emerald-950/40 dark:text-emerald-100'
+                          : 'border-amber-300 bg-amber-50/90 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-100'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">

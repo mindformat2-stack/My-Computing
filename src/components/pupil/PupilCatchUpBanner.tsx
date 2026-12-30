@@ -54,7 +54,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
         <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-strand-data text-white">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-strand-data text-slate-950">
                 <Clock className="h-4 w-4" />
               </div>
               <div>
@@ -89,7 +89,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     setActiveMissionLesson(lesson);
                     setStepChecked([false, false]);
                   }}
-                  className="shrink-0 rounded-lg bg-strand-data px-3 py-1.5 text-xs font-extrabold text-white hover:bg-strand-data-deep"
+                  className="shrink-0 rounded-lg bg-strand-data px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-strand-data-deep hover:text-white"
                 >
                   Start 5-Min Mission
                 </button>

@@ -77,9 +77,9 @@ export function RagChoiceButton({
       badgeLabel: 'Amber · Practising',
       idle: 'border-strand-data/65 bg-strand-data-tint text-ink-primary hover:border-strand-data hover:bg-[#FCECC8]',
       active:
-        'border-strand-data-deep bg-strand-data text-white ring-2 ring-strand-data/35 ring-offset-2 ring-offset-white shadow-sm',
-      circleIdle: 'bg-strand-data text-white',
-      circleActive: 'bg-white/20 text-white',
+        'border-strand-data-deep bg-strand-data text-slate-950 ring-2 ring-strand-data/35 ring-offset-2 ring-offset-white shadow-sm',
+      circleIdle: 'bg-strand-data text-slate-950',
+      circleActive: 'bg-slate-950/15 text-slate-950',
       haloBorder: 'border-strand-data/90',
       sparklePrimary: '#D98A16',
       sparkleSecondary: '#FEF3C7',

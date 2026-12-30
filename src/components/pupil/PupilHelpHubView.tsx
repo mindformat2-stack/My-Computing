@@ -316,7 +316,7 @@ export function PupilHelpHubView({
           <button
             type="button"
             onClick={onGoToTrophies}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3 py-1.5 text-xs font-extrabold text-white"
+            className="mt-1 inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3 py-1.5 text-xs font-extrabold text-slate-950"
           >
             <Award className="h-3.5 w-3.5" />
             <span>Open Trophy Room</span>

@@ -608,7 +608,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
     const normClass = targetClassName?.trim().toUpperCase() || '';
     for (const [client, allowedClasses] of Array.from(staffSseClients.entries())) {
-      if (allowedClasses && normClass && !allowedClasses.has(normClass)) {
+      // Fail closed for class-scoped staff if targetClassName is missing or outside their assigned classes
+      if (allowedClasses && (!normClass || !allowedClasses.has(normClass))) {
         continue;
       }
       try {
@@ -750,7 +751,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     });
   });
 
-  app.post('/api/classroom/silent-hand', (req: Request, res: Response) => {
+  app.post('/api/classroom/silent-hand', async (req: Request, res: Response) => {
     const staff = verifyStaffSessionCookie(req);
     const pupil = verifyPupilSessionCookie(req);
     if (!staff && !pupil) {
@@ -761,15 +762,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const bodyCode = String(body.studentCode ?? '').trim().slice(0, 32);
     const studentCode = pupil ? pupil.code : bodyCode;
     const studentName = String(body.studentName ?? studentCode).trim().slice(0, 80);
-    const className = String(body.className ?? '').trim().slice(0, 24);
     const lessonId = String(body.lessonId ?? '').trim().slice(0, 64);
     if (!studentCode) {
       res.status(400).json({ ok: false, error: 'studentCode is required.' });
       return;
     }
+    await ensureServerPrivateHydrated();
+    const rosterMatch = (await getMergedServerRosterAsync()).find((s) => s.code === studentCode);
+    const className = (rosterMatch?.className || String(body.className ?? '')).trim().slice(0, 24);
     const payload = {
       studentCode,
-      studentName,
+      studentName: rosterMatch?.displayName || studentName,
       className,
       lessonId,
       needsHelp: Boolean(body.needsHelp),

@@ -734,7 +734,9 @@ export function TeacherTodayDashboard({
     const hasClubToday = Boolean(
       isSchoolDay && myTt?.afterSchoolClub?.enabled && myTt.afterSchoolClub.day === qatarDay
     );
-    const gateWindowLabel = ramadan ? '12:35–12:50' : '13:30–13:45';
+    const gateWindowLabel = ramadan
+      ? '12:35–12:50'
+      : `${effSchedule.afterSchoolDutyWindow?.startTime ?? '13:30'}–${effSchedule.afterSchoolDutyWindow?.endTime ?? '13:45'}`;
     return {
       isSchoolDay,
       qatarDay,

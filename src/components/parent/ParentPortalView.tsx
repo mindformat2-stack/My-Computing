@@ -355,7 +355,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <AudioControlPill compact />
+            <AudioControlPill compact lang={lang} />
             <ColorModeToggle compact />
             <button
               type="button"

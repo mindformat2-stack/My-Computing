@@ -36,7 +36,9 @@ const COMPOUND_FORENAME_HEADS = /^(?:abd|abdel|abdul|abu|umm|nur|noor|saif|sayf|
  * (e.g., "Abd Al-Rahman Al-Mansoor") and Gulf sun-letter surname prefixes
  * (e.g., "Tariq Al-Mansoor", "Noor As-Sulaiti", "Omar Bin Khalid").
  */
-export function splitArabicAwareName(student: Student): {
+export function splitArabicAwareName(
+  student: Pick<Student, 'displayName'> & Partial<Pick<Student, 'firstName' | 'lastName'>>
+): {
   forename: string;
   surname: string;
 } {

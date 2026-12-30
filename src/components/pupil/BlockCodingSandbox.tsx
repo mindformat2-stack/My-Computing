@@ -80,7 +80,7 @@ const PALETTE: Array<{ kind: BlockKind; label: string; defaultValue: number | st
   { kind: 'move', label: 'Move Forward 45', defaultValue: 45, tone: 'bg-strand-systems text-white' },
   { kind: 'turn-right', label: 'Turn Right 90°', defaultValue: 90, tone: 'bg-strand-systems text-white' },
   { kind: 'turn-left', label: 'Turn Left 90°', defaultValue: 90, tone: 'bg-strand-systems-deep text-white' },
-  { kind: 'repeat-start', label: 'Repeat 4x (Start)', defaultValue: 4, tone: 'bg-strand-data text-white' },
+  { kind: 'repeat-start', label: 'Repeat 4x (Start)', defaultValue: 4, tone: 'bg-strand-data text-slate-950' },
   { kind: 'repeat-end', label: 'End Repeat', defaultValue: 0, tone: 'bg-strand-data-deep text-white' },
   { kind: 'pen-color', label: 'Pen Colour', defaultValue: '#0F8B6D', tone: 'bg-strand-programming text-white' },
   { kind: 'say', label: 'Say Message', defaultValue: 'Hello KS2!', tone: 'bg-strand-media text-white' },

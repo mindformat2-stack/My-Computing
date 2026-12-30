@@ -1417,7 +1417,7 @@ export function PupilPortal({
           label: 'Word Wall',
           icon: Sparkles,
           active: activeTab === 'wordwall',
-          activeClass: 'border-strand-data bg-strand-data text-white shadow-sm',
+          activeClass: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
           idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
           onClick: () => {
             setActiveTab('wordwall');
@@ -1476,7 +1476,7 @@ export function PupilPortal({
           title: isModern ? 'My Passport & Portfolio' : 'My Rewards',
           icon: Trophy,
           active: isRewardsHub,
-          activeClass: 'border-strand-data bg-strand-data text-white shadow-sm',
+          activeClass: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
           idleClass: 'border-strand-data/35 bg-white text-ink-primary hover:bg-amber-50',
           onClick: () => {
             setActiveTab('gallery');
@@ -2385,7 +2385,7 @@ export function PupilPortal({
                       onClick={() => openSecondaryTab(sub.id)}
                       className={`inline-flex min-h-[42px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
                         active
-                          ? 'bg-strand-data text-white shadow-2xs'
+                          ? 'bg-strand-data text-slate-950 shadow-2xs'
                           : 'text-slate-700 hover:bg-strand-data-tint hover:text-strand-data-deep'
                       }`}
                     >

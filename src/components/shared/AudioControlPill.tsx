@@ -8,6 +8,7 @@ interface AudioControlPillProps {
   tone?: 'light' | 'dark';
   compact?: boolean;
   className?: string;
+  lang?: 'en' | 'ar';
 }
 
 interface PopoverCoords {
@@ -32,7 +33,9 @@ export function AudioControlPill({
   tone = 'light',
   compact = false,
   className = '',
+  lang = 'en',
 }: AudioControlPillProps) {
+  const isAr = lang === 'ar';
   const [open, setOpen] = useState(false);
   const [, setTick] = useState(0);
   const [coords, setCoords] = useState<PopoverCoords>({
@@ -143,6 +146,60 @@ export function AudioControlPill({
   const Icon = isMuted ? VolumeX : volume <= 0.5 ? Volume1 : Volume2;
   const isDark = tone === 'dark';
 
+  const labels = isAr
+    ? {
+        title: 'الصوت ومستوى الصوت',
+        subtitle: 'نغمات هادئة وجميع الألعاب الست',
+        triggerTitle: 'التحكم بالصوت ومستوى الصوت',
+        dialogAria: 'إعدادات الصوت ومستوى الصوت',
+        closeAria: 'إغلاق إعدادات الصوت',
+        silentLabBanner: 'وضع المختبر الصامت مفعّل لهذا الصف من المعلم.',
+        soundOn: 'الصوت مفعّل',
+        soundOff: 'الصوت متوقف',
+        mute: 'كتم',
+        unmute: 'إلغاء الكتم',
+        masterVolume: 'مستوى الصوت الرئيسي',
+        volumeDown: 'خفض مستوى الصوت',
+        volumeUp: 'رفع مستوى الصوت',
+        previewChime: 'معاينة نغمة هادئة',
+        pillLab: 'صامت',
+        pillOff: 'مغلق',
+        pillMute: 'كتم',
+        statusText: teacherSilent
+          ? 'المختبر الصامت مفعّل'
+          : !enabled
+            ? 'الصوت متوقف'
+            : userMuted
+              ? 'مكتوم'
+              : `مستوى الصوت ${volPct}%`,
+      }
+    : {
+        title: 'Sound & Volume',
+        subtitle: 'Calm spatial chimes & all 6 games',
+        triggerTitle: 'Sound & Volume Controls',
+        dialogAria: 'Sound and volume settings',
+        closeAria: 'Close sound controls',
+        silentLabBanner: 'Teacher Silent Lab Mode is active for this class.',
+        soundOn: 'Sound ON',
+        soundOff: 'Sound OFF',
+        mute: 'Mute',
+        unmute: 'Unmute',
+        masterVolume: 'Master Volume',
+        volumeDown: 'Volume down',
+        volumeUp: 'Volume up',
+        previewChime: 'Preview Calm Chime',
+        pillLab: 'Lab',
+        pillOff: 'Off',
+        pillMute: 'Mute',
+        statusText: teacherSilent
+          ? 'Silent Lab active'
+          : !enabled
+            ? 'Sound disabled'
+            : userMuted
+              ? 'Muted'
+              : `Volume ${volPct}%`,
+      };
+
   const portalRoot =
     typeof document !== 'undefined'
       ? ((document.fullscreenElement as HTMLElement | null) ?? document.body)
@@ -156,16 +213,8 @@ export function AudioControlPill({
         onClick={togglePopover}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label={`Sound controls: ${
-          teacherSilent
-            ? 'Silent Lab active'
-            : !enabled
-              ? 'Sound disabled'
-              : userMuted
-                ? 'Muted'
-                : `Volume ${volPct}%`
-        }`}
-        title="Sound & Volume Controls"
+        aria-label={`${labels.triggerTitle}: ${labels.statusText}`}
+        title={labels.triggerTitle}
         className={`${
           compact
             ? 'h-10 w-10 px-0 sm:h-9 sm:w-auto sm:px-2.5'
@@ -176,13 +225,19 @@ export function AudioControlPill({
               ? 'border-white/25 bg-white/10 text-slate-200 hover:bg-white/20'
               : 'border-emerald-300/60 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30'
             : isMuted
-              ? 'border-slate-300/80 bg-white/70 text-slate-600 hover:bg-white backdrop-blur-md'
-              : 'border-strand-systems/30 bg-white/80 text-strand-systems-deep hover:bg-white backdrop-blur-md shadow-xs'
+              ? 'border-slate-300/80 dark:border-slate-700 bg-white/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-md'
+              : 'border-strand-systems/30 dark:border-blue-700/60 bg-white/80 dark:bg-slate-800/85 text-strand-systems-deep dark:text-blue-200 hover:bg-white dark:hover:bg-slate-700 backdrop-blur-md shadow-xs'
         }`}
       >
         <Icon className="h-4 w-4 shrink-0" />
         <span className="hidden sm:inline font-mono tabular-nums">
-          {teacherSilent ? 'Lab' : !enabled ? 'Off' : userMuted ? 'Mute' : `${volPct}%`}
+          {teacherSilent
+            ? labels.pillLab
+            : !enabled
+              ? labels.pillOff
+              : userMuted
+                ? labels.pillMute
+                : `${volPct}%`}
         </span>
       </button>
 
@@ -193,7 +248,9 @@ export function AudioControlPill({
               <div
                 ref={popoverRef}
                 role="dialog"
-                aria-label="Sound and volume settings"
+                dir={isAr ? 'rtl' : 'ltr'}
+                lang={lang}
+                aria-label={labels.dialogAria}
                 data-custom-sfx="true"
                 style={{
                   position: 'fixed',
@@ -224,18 +281,22 @@ export function AudioControlPill({
                   />
 
                   {/* Inner Opaque Popover Card (theme-aware light & dark surface, zero hero bleed-through on mobile) */}
-                  <div className="overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-strand-systems/30 bg-white/[0.98] dark:bg-slate-900/[0.98] backdrop-blur-2xl p-3.5 text-left text-ink-primary shadow-[0_24px_60px_rgba(15,23,42,0.34)] space-y-3">
+                  <div
+                    className={`overflow-y-auto max-h-[calc(100dvh-24px)] rounded-2xl border-2 border-strand-systems/30 bg-white/[0.98] dark:bg-slate-900/[0.98] backdrop-blur-2xl p-3.5 ${
+                      isAr ? 'text-right' : 'text-left'
+                    } text-ink-primary shadow-[0_24px_60px_rgba(15,23,42,0.34)] space-y-3`}
+                  >
                     <div className="relative z-10 flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-display text-sm font-extrabold text-ink-primary leading-tight">
-                          Sound &amp; Volume
+                          {labels.title}
                         </p>
                         <p className="text-xs font-medium text-ink-secondary">
-                          Calm spatial chimes &amp; all 6 games
+                          {labels.subtitle}
                         </p>
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="font-mono text-xs font-black tabular-nums text-strand-systems">
+                        <span className="font-mono text-xs font-black tabular-nums text-strand-systems" dir="ltr">
                           {isMuted ? '0%' : `${volPct}%`}
                         </span>
                         <button
@@ -244,8 +305,8 @@ export function AudioControlPill({
                             closePopover(true);
                             triggerRef.current?.focus();
                           }}
-                          aria-label="Close sound controls"
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 bg-white/75 text-slate-500 hover:bg-white hover:text-ink-primary transition-colors"
+                          aria-label={labels.closeAria}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200/80 dark:border-slate-700 bg-white/75 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:text-ink-primary dark:hover:text-white transition-colors"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
@@ -253,9 +314,9 @@ export function AudioControlPill({
                     </div>
 
                     {teacherSilent && (
-                      <div className="relative z-10 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50/90 px-2.5 py-2 text-xs font-semibold text-amber-950">
-                        <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-700" />
-                        <span>Teacher Silent Lab Mode is active for this class.</span>
+                      <div className="relative z-10 flex items-start gap-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/90 dark:bg-amber-950/50 px-2.5 py-2 text-xs font-semibold text-amber-950 dark:text-amber-100">
+                        <ShieldAlert className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" />
+                        <span>{labels.silentLabBanner}</span>
                       </div>
                     )}
 
@@ -269,12 +330,12 @@ export function AudioControlPill({
                         }}
                         className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
                           enabled
-                            ? 'border-emerald-400 bg-emerald-50/90 text-emerald-900'
-                            : 'border-red-300 bg-strand-media-tint/90 text-strand-media-deep'
+                            ? 'border-emerald-400 dark:border-emerald-700 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
+                            : 'border-red-300 dark:border-red-800 bg-strand-media-tint/90 dark:bg-red-950/40 text-strand-media-deep dark:text-red-200'
                         }`}
                       >
                         <Power className="h-3.5 w-3.5 shrink-0" />
-                        <span>{enabled ? 'Sound ON' : 'Sound OFF'}</span>
+                        <span>{enabled ? labels.soundOn : labels.soundOff}</span>
                       </button>
 
                       <button
@@ -286,8 +347,8 @@ export function AudioControlPill({
                         }}
                         className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-extrabold transition-colors disabled:opacity-45 ${
                           userMuted
-                            ? 'border-amber-400 bg-amber-50/90 text-amber-900'
-                            : 'border-strand-systems/30 bg-white/80 text-strand-systems-deep'
+                            ? 'border-amber-400 dark:border-amber-700 bg-amber-50/90 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200'
+                            : 'border-strand-systems/30 dark:border-blue-700/70 bg-white/80 dark:bg-slate-800/85 text-strand-systems-deep dark:text-blue-200'
                         }`}
                       >
                         {userMuted ? (
@@ -295,25 +356,25 @@ export function AudioControlPill({
                         ) : (
                           <VolumeX className="h-3.5 w-3.5 shrink-0" />
                         )}
-                        <span>{userMuted ? 'Unmute' : 'Mute'}</span>
+                        <span>{userMuted ? labels.unmute : labels.mute}</span>
                       </button>
                     </div>
 
                     {/* Volume Down / Slider / Volume Up */}
                     <div className="relative z-10 space-y-1.5">
                       <div className="flex items-center justify-between text-xs font-bold text-ink-secondary">
-                        <span>Master Volume</span>
-                        <span className="font-mono tabular-nums">{volPct}%</span>
+                        <span>{labels.masterVolume}</span>
+                        <span className="font-mono tabular-nums" dir="ltr">{volPct}%</span>
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5" dir="ltr">
                         <button
                           type="button"
-                          aria-label="Volume down"
+                          aria-label={labels.volumeDown}
                           onClick={() => {
                             magicSoundFx.volumeDown(0.1);
                             magicSoundFx.playVolumePreview();
                           }}
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300/90 bg-white/85 text-slate-800 hover:bg-white transition-colors"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white/85 dark:bg-slate-800/85 text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700 transition-colors"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
@@ -323,7 +384,7 @@ export function AudioControlPill({
                           max={100}
                           step={5}
                           value={volPct}
-                          aria-label="Master volume"
+                          aria-label={labels.masterVolume}
                           onChange={(e) => {
                             const pct = Number(e.target.value);
                             if (!enabled && pct > 0) magicSoundFx.setEnabled(true);
@@ -335,12 +396,12 @@ export function AudioControlPill({
                         />
                         <button
                           type="button"
-                          aria-label="Volume up"
+                          aria-label={labels.volumeUp}
                           onClick={() => {
                             magicSoundFx.volumeUp(0.1);
                             magicSoundFx.playVolumePreview();
                           }}
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300/90 bg-white/85 text-slate-800 hover:bg-white transition-colors"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-300/90 dark:border-slate-700 bg-white/85 dark:bg-slate-800/85 text-slate-800 dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700 transition-colors"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -352,10 +413,10 @@ export function AudioControlPill({
                       type="button"
                       disabled={isMuted}
                       onClick={() => magicSoundFx.playVolumePreview()}
-                      className="studio-btn-md relative z-10 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-strand-systems/25 bg-blue-50/80 px-3 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 transition-colors disabled:opacity-45"
+                      className="studio-btn-md relative z-10 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-strand-systems/25 dark:border-blue-700/70 bg-blue-50/80 dark:bg-blue-950/50 px-3 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors disabled:opacity-45"
                     >
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
-                      <span>Preview Calm Chime</span>
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-strand-systems dark:text-blue-300" />
+                      <span>{labels.previewChime}</span>
                     </button>
                   </div>
                 </motion.div>

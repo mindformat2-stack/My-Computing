@@ -466,7 +466,7 @@ export function GameHubView({
       {weeklyQuest && (
         <section className="rounded-2xl border-2 border-strand-data bg-gradient-to-r from-strand-data-tint via-white to-strand-programming-tint p-4 flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-strand-data px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-white">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-strand-data px-2.5 py-0.5 font-mono text-xs font-extrabold uppercase tracking-wider text-slate-950">
               <Trophy className="h-3 w-3" />
               Weekly Challenge · +{weeklyQuest.houseBonusPoints} House Points
             </div>
@@ -583,7 +583,7 @@ export function GameHubView({
                           ? tier === 'foundation'
                             ? 'border-emerald-300 bg-strand-programming text-white'
                             : tier === 'stretch'
-                              ? 'border-amber-300 bg-strand-data text-white'
+                              ? 'border-amber-300 bg-strand-data text-slate-950'
                               : 'border-blue-300 bg-strand-systems text-white'
                           : 'border-white/20 bg-white/10 text-slate-100 hover:bg-white/20'
                       }`}

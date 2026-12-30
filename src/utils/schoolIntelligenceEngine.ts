@@ -6,7 +6,7 @@ import type {
   TermId,
   YearGroup,
 } from '../types/afl';
-import { buildUtf8Csv } from './csvExportHelper';
+import { buildUtf8Csv, splitArabicAwareName } from './csvExportHelper';
 import {
   getAchievementMeta,
   mapAchievementToBsoBand,
@@ -279,9 +279,7 @@ export function buildSimsReportCommentsCsv(rows: readonly GeneratedPupilReportCo
   return buildUtf8Csv(
     header,
     rows.map((r) => {
-      const nameParts = r.studentName.trim().split(/\s+/).filter(Boolean);
-      const forename = nameParts[0] ?? r.studentName;
-      const surname = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+      const { forename, surname } = splitArabicAwareName({ displayName: r.studentName });
       return [
         r.studentCode,
         '',

@@ -171,12 +171,17 @@ export function MasterBreakDutyRotaPanel({
             : (schedule.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' });
           const clubStart = tt.afterSchoolClub?.startTime || schedule.afterSchoolClubWindow?.startTime || '13:40';
           const clubEnd = tt.afterSchoolClub?.endTime || schedule.afterSchoolClubWindow?.endTime || '14:20';
+          const clubLineHtml = clubStr
+            ? ramadanActive
+              ? `<div style="color:#64748B;font-weight:700;"><strong>Club:</strong> Paused (Ramadan) — ${escapePrintHtml(clubStr)}</div>`
+              : `<div style="color:#5B21B6;font-weight:700;"><strong>Club (${escapePrintHtml(clubStart)}–${escapePrintHtml(clubEnd)}):</strong> ${escapePrintHtml(clubStr)}</div>`
+            : '';
           return `
             <td style="border:1px solid #cbd5e1;padding:6px;font-size:11px;vertical-align:top;">
               <div><strong>${b1Label}:</strong> ${escapePrintHtml(b1)}</div>
               ${ramadanActive ? '' : `<div><strong>B2:</strong> ${escapePrintHtml(b2)}</div>`}
               <div><strong>Gate (${escapePrintHtml(gateWin.startTime)}–${escapePrintHtml(gateWin.endTime)}):</strong> ${escapePrintHtml(gateStr)}</div>
-              ${clubStr ? `<div style="color:#5B21B6;font-weight:700;"><strong>Club (${escapePrintHtml(clubStart)}–${escapePrintHtml(clubEnd)}):</strong> ${escapePrintHtml(clubStr)}</div>` : ''}
+              ${clubLineHtml}
             </td>
           `;
         }).join('');
@@ -292,7 +297,11 @@ export function MasterBreakDutyRotaPanel({
 
         <div>
           <div className="text-xs font-bold text-ink-secondary mb-0.5">
-            Gate ({ramadanActive ? '12:35–12:50' : '13:30–13:45'})
+            Gate (
+            {ramadanActive
+              ? '12:35–12:50'
+              : `${schedule.afterSchoolDutyWindow?.startTime ?? '13:30'}–${schedule.afterSchoolDutyWindow?.endTime ?? '13:45'}`}
+            )
           </div>
           <PrismSelect
             aria-label={`${staffName} ${day} after-school gate duty`}
@@ -437,8 +446,14 @@ export function MasterBreakDutyRotaPanel({
                     <strong className="text-ink-primary">V3 {c.villa3Gate.length}</strong>
                   </div>
                   {c.clubs.length > 0 && (
-                    <div className="text-purple-700 dark:text-purple-300 font-bold tabular-nums">
-                      Clubs: {c.clubs.length}
+                    <div
+                      className={
+                        ramadanActive
+                          ? 'text-slate-500 dark:text-slate-400 font-bold tabular-nums'
+                          : 'text-purple-700 dark:text-purple-300 font-bold tabular-nums'
+                      }
+                    >
+                      {ramadanActive ? 'Clubs: Paused (Ramadan)' : `Clubs: ${c.clubs.length}`}
                     </div>
                   )}
                 </div>
@@ -484,8 +499,20 @@ export function MasterBreakDutyRotaPanel({
                     <div className="text-xs text-ink-secondary">{staff.email}</div>
                   </div>
                   {renderStaffDayControls(staff.id, staff.displayName, mobileDay)}
-                  <div className="rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50/60 dark:bg-purple-950/30 p-2.5 space-y-2">
-                    <label className="flex items-center gap-1.5 text-xs font-extrabold text-purple-900 dark:text-purple-200 cursor-pointer">
+                  <div
+                    className={`rounded-lg border p-2.5 space-y-2 ${
+                      ramadanActive
+                        ? 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60'
+                        : 'border-purple-200 dark:border-purple-800 bg-purple-50/60 dark:bg-purple-950/30'
+                    }`}
+                  >
+                    <label
+                      className={`flex items-center gap-1.5 text-xs font-extrabold cursor-pointer ${
+                        ramadanActive
+                          ? 'text-slate-700 dark:text-slate-300'
+                          : 'text-purple-900 dark:text-purple-200'
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={Boolean(club?.enabled)}
@@ -493,7 +520,9 @@ export function MasterBreakDutyRotaPanel({
                         className="rounded border-purple-400"
                       />
                       <Sparkles className="h-3.5 w-3.5" />
-                      {ramadanActive ? 'Weekly Club (Paused during Ramadan)' : 'Weekly Club (13:40–14:20)'}
+                      {ramadanActive
+                        ? 'Weekly Club (Paused during Ramadan)'
+                        : `Weekly Club (${schedule.afterSchoolClubWindow?.startTime ?? '13:40'}–${schedule.afterSchoolClubWindow?.endTime ?? '14:20'})`}
                     </label>
                     {club?.enabled && (
                       <div className="grid grid-cols-2 gap-1.5">
@@ -578,8 +607,20 @@ export function MasterBreakDutyRotaPanel({
                         <div className="font-extrabold text-ink-primary">{staff.displayName}</div>
                         <div className="text-xs text-ink-secondary">{staff.email}</div>
                       </div>
-                      <div className="rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50/60 dark:bg-purple-950/30 p-2 space-y-1.5">
-                        <label className="flex items-center gap-1.5 text-xs font-extrabold text-purple-900 dark:text-purple-200 cursor-pointer">
+                      <div
+                        className={`rounded-lg border p-2 space-y-1.5 ${
+                          ramadanActive
+                            ? 'border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60'
+                            : 'border-purple-200 dark:border-purple-800 bg-purple-50/60 dark:bg-purple-950/30'
+                        }`}
+                      >
+                        <label
+                          className={`flex items-center gap-1.5 text-xs font-extrabold cursor-pointer ${
+                            ramadanActive
+                              ? 'text-slate-700 dark:text-slate-300'
+                              : 'text-purple-900 dark:text-purple-200'
+                          }`}
+                        >
                           <input
                             type="checkbox"
                             checked={Boolean(club?.enabled)}
@@ -587,7 +628,9 @@ export function MasterBreakDutyRotaPanel({
                             className="rounded border-purple-400"
                           />
                           <Sparkles className="h-3 w-3" />
-                          Weekly Club (13:40–14:20)
+                          {ramadanActive
+                            ? 'Weekly Club (Paused during Ramadan)'
+                            : `Weekly Club (${schedule.afterSchoolClubWindow?.startTime ?? '13:40'}–${schedule.afterSchoolClubWindow?.endTime ?? '14:20'})`}
                         </label>
                         {club?.enabled && (
                           <div className="grid grid-cols-2 gap-1">

@@ -95,9 +95,11 @@ export function buildBilingualFamilyInviteLetterHtml(input: BilingualInviteLette
     <div class="qr-box">${safeQr}</div>
     <div class="qr-meta">
       <div class="qr-title">Scan to Open ${escapePrintHtml(input.student.displayName)}’s Family Portal</div>
-      <div class="qr-code-line">Family Access Code: <strong class="fam-pill">${escapePrintHtml(input.familyCode)}</strong></div>
-      <div class="qr-url">${escapePrintHtml(input.portalUrl)}</div>
+      <div class="qr-title" dir="rtl" lang="ar">امسح الرمز لفتح بوابة ولي الأمر للطالب/ة ${escapePrintHtml(input.student.displayName)}</div>
+      <div class="qr-code-line">Family Access Code / <span dir="rtl" lang="ar">رمز الأسرة</span>: <strong class="fam-pill" dir="ltr">${escapePrintHtml(input.familyCode)}</strong></div>
+      <div class="qr-url" dir="ltr">${escapePrintHtml(input.portalUrl)}</div>
       <div class="qr-privacy">Private Read-Only Access · No password required · Do not share outside your family</div>
+      <div class="qr-privacy" dir="rtl" lang="ar">دخول خاص للقراءة فقط · لا يلزم كلمة مرور · يُرجى عدم مشاركة الرمز خارج الأسرة</div>
     </div>
   </div>
 </div>`;

@@ -719,7 +719,7 @@ export function HomeLearningPackView({
                 onClick={() => setOpenHelpDrawer((prev) => (prev === 'fixes' ? null : 'fixes'))}
                 className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
                   openHelpDrawer === 'fixes'
-                    ? 'border-strand-data bg-strand-data text-white'
+                    ? 'border-strand-data bg-strand-data text-slate-950'
                     : 'border-slate-200 bg-slate-50 text-slate-800 hover:border-strand-data'
                 }`}
               >
