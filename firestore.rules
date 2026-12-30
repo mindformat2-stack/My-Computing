@@ -1399,11 +1399,14 @@ service cloud.firestore {
           && isValidTeacherNote(incoming(), schoolId)
           && isClassroomStaff(schoolId)
           && canAccessStudentByCode(schoolId, existing().studentCode)
+          && (!('className' in incoming()) || incoming().className == null || canAccessClass(schoolId, incoming().className))
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['note', 'practicalLevel', 'className', 'updatedAt']);
-        allow delete: if isValidId(noteId) && isActiveTeacherOrAdmin(schoolId);
+        allow delete: if isValidId(noteId)
+          && isActiveTeacherOrAdmin(schoolId)
+          && canAccessStudentByCode(schoolId, existing().studentCode);
       }
 
       // 9. Assigned Teaching Aids

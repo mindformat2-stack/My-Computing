@@ -267,7 +267,10 @@ class AfLDataService {
   private listeners = new Set<Listener>();
   private syncListeners = new Set<Listener>();
   private cloudUnsubs: Unsubscribe[] = [];
+  private scopedCloudUnsubs: Unsubscribe[] = [];
   private adminCloudUnsubs: Unsubscribe[] = [];
+  private activeScopedClassesKey: string | null = null;
+  private attachGeneration = 0;
   private adminListenersRequested = false;
   private currentUser: User | null = null;
   private sharedSchoolWorkspaceUid: string | null = null;
@@ -425,16 +428,21 @@ class AfLDataService {
   }
 
   private detachCloudListeners() {
+    this.attachGeneration += 1;
     if (this.scheduleCloudFlushTimer !== null) {
       clearTimeout(this.scheduleCloudFlushTimer);
       this.scheduleCloudFlushTimer = null;
     }
     this.cloudUnsubs.forEach((unsub) => unsub());
     this.cloudUnsubs = [];
+    this.scopedCloudUnsubs.forEach((unsub) => unsub());
+    this.scopedCloudUnsubs = [];
+    this.activeScopedClassesKey = null;
     this.adminCloudUnsubs.forEach((unsub) => unsub());
     this.adminCloudUnsubs = [];
     this.knownCloudDocPaths.clear();
     this.cloudKnownKeysByCollection.clear();
+    this.lastSyncedScheduleSnapshot = null;
   }
 
   public enableAdminCloudListeners(): void {
@@ -593,26 +601,30 @@ class AfLDataService {
       error: null,
     });
 
+    const generation = ++this.attachGeneration;
     if (isPrimaryWorkspaceOwner) {
       void this.ensureSchoolWorkspaceDoc(uid);
     }
 
-    const getScopedClassesForSignedInStaff = (): string[] | null => {
+    const resolveScopedClassesFromStaffDoc = (
+      staffDoc?: { role?: string; assignedClasses?: string[] } | null
+    ): string[] | null => {
       if (isPrimaryWorkspaceOwner) return null;
       const email = user.email?.trim().toLowerCase() || '';
-      const matched = (this.load().settings.schedule.staffAccounts ?? []).find(
-        (s) => s.uid === user.uid || (email && s.email.toLowerCase() === email)
-      );
+      const matched =
+        staffDoc ??
+        (this.load().settings.schedule.staffAccounts ?? []).find(
+          (s) => s.uid === user.uid || (email && s.email.toLowerCase() === email)
+        );
       if (!matched) return null;
       if (matched.role === 'super_admin' || matched.role === 'admin' || matched.role === 'slt') {
         return null;
       }
       const classes = Array.from(
-        new Set((matched.assignedClasses ?? []).map((c) => c.trim()).filter(Boolean))
+        new Set((matched.assignedClasses ?? []).map((c) => String(c).trim()).filter(Boolean))
       ).slice(0, 30);
       return classes.length > 0 ? classes : null;
     };
-    const scopedClasses = getScopedClassesForSignedInStaff();
 
     const bindCollection = <T>(
       subName: string,
@@ -628,10 +640,16 @@ class AfLDataService {
         | 'teacherNotes'
         | 'assignedAids'
       >,
-      options?: { queryLimit?: number; orderByUpdatedDesc?: boolean; scopeByAssignedClasses?: boolean }
+      options?: {
+        queryLimit?: number;
+        orderByUpdatedDesc?: boolean;
+        scopedClasses?: string[] | null;
+        unsubBucket?: Unsubscribe[];
+      }
     ) => {
       const path = `schools/${uid}/${subName}`;
       const queryLimit = options?.queryLimit ?? 1000;
+      const targetUnsubs = options?.unsubBucket ?? this.cloudUnsubs;
       const getItemId = (item: unknown): string => {
         const obj = item as Record<string, unknown>;
         if (key === 'students') return String(obj.code ?? '');
@@ -640,12 +658,12 @@ class AfLDataService {
       };
 
       const attachQuery = (useOrderedQuery: boolean) => {
+        // Single-field className filter avoids requiring composite indexes (ownerUid is redundant inside /schools/{uid}/... for staff)
         const q =
-          options?.scopeByAssignedClasses && scopedClasses
+          options?.scopedClasses && options.scopedClasses.length > 0
             ? query(
                 collection(firestoreDb, path),
-                where('ownerUid', '==', uid),
-                where('className', 'in', scopedClasses),
+                where('className', 'in', options.scopedClasses),
                 limit(queryLimit)
               )
             : useOrderedQuery
@@ -716,7 +734,7 @@ class AfLDataService {
             }
           }
         );
-        this.cloudUnsubs.push(unsub);
+        targetUnsubs.push(unsub);
       };
 
       attachQuery(Boolean(options?.orderByUpdatedDesc));
@@ -735,10 +753,13 @@ class AfLDataService {
         | 'behaviourRecords'
         | 'lessonFeedback'
         | 'labObservations'
-        | 'bugJournalEntries' = subName
+        | 'bugJournalEntries' = subName,
+      scopeOptions?: { scopedClasses?: string[] | null; unsubBucket?: Unsubscribe[] }
     ) => {
       const path = `schools/${uid}/${subName}`;
       const queryLimit = subName === 'pupilSubmissions' ? 120 : 500;
+      const targetUnsubs = scopeOptions?.unsubBucket ?? this.cloudUnsubs;
+      const scoped = scopeOptions?.scopedClasses;
       const q =
         subName === 'pupilSubmissions'
           ? query(
@@ -747,11 +768,10 @@ class AfLDataService {
               orderBy('submittedAt', 'desc'),
               limit(queryLimit)
             )
-          : subName === 'behaviourRecords' && scopedClasses
+          : subName === 'behaviourRecords' && scoped && scoped.length > 0
             ? query(
                 collection(firestoreDb, path),
-                where('ownerUid', '==', uid),
-                where('className', 'in', scopedClasses),
+                where('className', 'in', scoped),
                 limit(queryLimit)
               )
             : query(
@@ -813,10 +833,9 @@ class AfLDataService {
           }
         }
       );
-      this.cloudUnsubs.push(unsub);
+      targetUnsubs.push(unsub);
     };
 
-    bindCollection<Student>('students', 'students', { queryLimit: 1000, scopeByAssignedClasses: true });
     bindCollection<Unit>('units', 'units', { queryLimit: 300 });
     bindCollection<Lesson>('lessons', 'lessons', { queryLimit: 500 });
     bindCollection<ClassState>('classStates', 'classStates', { queryLimit: 100 });
@@ -829,15 +848,10 @@ class AfLDataService {
       orderByUpdatedDesc: true,
     });
     bindCollection<SprintScore>('sprintScores', 'sprintScores', { queryLimit: 1000 });
-    bindCollection<TeacherNote>('teacherNotes', 'teacherNotes', {
-      queryLimit: 1000,
-      scopeByAssignedClasses: true,
-    });
     bindCollection<AssignedAid>('assignedAids', 'assignedAids', { queryLimit: 500 });
 
     // Dedicated subcollections (keeps root schools/{uid} far below 1 MiB limit)
     bindScheduleSubcollection<PupilWorkSubmission>('pupilSubmissions', 250);
-    bindScheduleSubcollection<BehaviourRecord>('behaviourRecords', 300);
     bindScheduleSubcollection<LessonFeedbackEntry>('lessonFeedback', 300);
     bindScheduleSubcollection<LabObservationEntry>('labObservations', 300);
     bindScheduleSubcollection<BugJournalEntry>('bugJournalEntries', 300);
@@ -931,71 +945,124 @@ class AfLDataService {
     );
     this.cloudUnsubs.push(unsubTimetables);
 
-    // Per-note voice notes subcollection (prevents 1 MiB single-document overflow on schoolExtendedDocs/voiceNotes)
-    const vnPath = `schools/${uid}/voiceNotes`;
-    const vnLimit = 50;
-    const vnQuery = scopedClasses
-      ? query(
-          collection(firestoreDb, vnPath),
-          where('ownerUid', '==', uid),
-          where('className', 'in', scopedClasses),
-          limit(vnLimit)
-        )
-      : query(collection(firestoreDb, vnPath), where('ownerUid', '==', uid), limit(vnLimit));
-    const unsubVoiceNotes = onSnapshot(
-      vnQuery,
-      (snap) => {
-        const incomingNotes = snap.docs.map((d) => {
-          this.knownCloudDocPaths.add(`${vnPath}/${d.id}`);
-          const raw = d.data() as Record<string, unknown>;
-          const { ownerUid: _o, createdAt: rawCreated, updatedAt: _u, recordedAt, ...rest } = raw;
-          const createdIso =
-            typeof recordedAt === 'string'
-              ? recordedAt
-              : typeof rawCreated === 'string'
-                ? rawCreated
-                : rawCreated && typeof (rawCreated as { toDate?: () => Date }).toDate === 'function'
-                  ? (rawCreated as { toDate: () => Date }).toDate().toISOString()
-                  : new Date().toISOString();
-          return {
-            ...rest,
-            id: String(rest.id || d.id),
-            createdAt: createdIso,
-          } as unknown as VoiceNoteEntry;
-        });
-        const getKey = (item: VoiceNoteEntry) => item?.id ?? '';
-        const prevKnown = this.cloudKnownKeysByCollection.get('voiceNotes') ?? new Set<string>();
-        const current = this.load();
-        const mergedNotes = reconcileCloudList({
-          localItems: current.settings.schedule.voiceNotes ?? [],
-          cloudItems: incomingNotes,
-          getKey,
-          tombstonedKeys: this.getTombstoneKeysFor('voiceNotes'),
-          previouslyKnownCloudKeys: prevKnown,
-          snapshotComplete: snap.size < vnLimit,
-          maxItems: 40,
-        });
-        this.cloudKnownKeysByCollection.set(
-          'voiceNotes',
-          new Set(incomingNotes.map(getKey).filter(Boolean))
-        );
-        this.saveLocalOnly({
-          ...current,
-          settings: {
-            ...current.settings,
-            schedule: { ...current.settings.schedule, voiceNotes: mergedNotes },
-          },
-        });
-      },
-      (err) => {
-        try {
-          handleFirestoreError(err, OperationType.LIST, vnPath);
-        } catch {
-          // Graceful local fallback
-        }
+    // Class-scoped listeners (students, teacherNotes, behaviourRecords, voiceNotes) bind after
+    // staffMembers/{uid} hydrates so fresh browsers never hit cold-start PERMISSION_DENIED, and
+    // automatically re-bind if an admin updates assignedClasses or role.
+    const bindClassScopedListeners = (scopedClasses: string[] | null) => {
+      if (generation !== this.attachGeneration) return;
+      const scopeKey =
+        scopedClasses && scopedClasses.length > 0
+          ? scopedClasses.slice().sort().join('|')
+          : '__ALL__';
+      if (scopeKey === this.activeScopedClassesKey && this.scopedCloudUnsubs.length > 0) {
+        return;
       }
-    );
-    this.cloudUnsubs.push(unsubVoiceNotes);
+      this.scopedCloudUnsubs.forEach((unsub) => unsub());
+      this.scopedCloudUnsubs = [];
+      this.activeScopedClassesKey = scopeKey;
+
+      bindCollection<Student>('students', 'students', {
+        queryLimit: 1000,
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindCollection<TeacherNote>('teacherNotes', 'teacherNotes', {
+        queryLimit: 1000,
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindScheduleSubcollection<BehaviourRecord>('behaviourRecords', 300, 'behaviourRecords', {
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+
+      // Per-note voice notes subcollection (prevents 1 MiB single-document overflow on schoolExtendedDocs/voiceNotes)
+      const vnPath = `schools/${uid}/voiceNotes`;
+      const vnLimit = 50;
+      const vnQuery =
+        scopedClasses && scopedClasses.length > 0
+          ? query(
+              collection(firestoreDb, vnPath),
+              where('className', 'in', scopedClasses),
+              limit(vnLimit)
+            )
+          : query(collection(firestoreDb, vnPath), where('ownerUid', '==', uid), limit(vnLimit));
+      const unsubVoiceNotes = onSnapshot(
+        vnQuery,
+        (snap) => {
+          const incomingNotes = snap.docs.map((d) => {
+            this.knownCloudDocPaths.add(`${vnPath}/${d.id}`);
+            const raw = d.data() as Record<string, unknown>;
+            const { ownerUid: _o, createdAt: rawCreated, updatedAt: _u, recordedAt, ...rest } = raw;
+            const createdIso =
+              typeof recordedAt === 'string'
+                ? recordedAt
+                : typeof rawCreated === 'string'
+                  ? rawCreated
+                  : rawCreated && typeof (rawCreated as { toDate?: () => Date }).toDate === 'function'
+                    ? (rawCreated as { toDate: () => Date }).toDate().toISOString()
+                    : new Date().toISOString();
+            return {
+              ...rest,
+              id: String(rest.id || d.id),
+              createdAt: createdIso,
+            } as unknown as VoiceNoteEntry;
+          });
+          const getKey = (item: VoiceNoteEntry) => item?.id ?? '';
+          const prevKnown = this.cloudKnownKeysByCollection.get('voiceNotes') ?? new Set<string>();
+          const current = this.load();
+          const mergedNotes = reconcileCloudList({
+            localItems: current.settings.schedule.voiceNotes ?? [],
+            cloudItems: incomingNotes,
+            getKey,
+            tombstonedKeys: this.getTombstoneKeysFor('voiceNotes'),
+            previouslyKnownCloudKeys: prevKnown,
+            snapshotComplete: snap.size < vnLimit,
+            maxItems: 40,
+          });
+          this.cloudKnownKeysByCollection.set(
+            'voiceNotes',
+            new Set(incomingNotes.map(getKey).filter(Boolean))
+          );
+          this.saveLocalOnly({
+            ...current,
+            settings: {
+              ...current.settings,
+              schedule: { ...current.settings.schedule, voiceNotes: mergedNotes },
+            },
+          });
+        },
+        (err) => {
+          try {
+            handleFirestoreError(err, OperationType.LIST, vnPath);
+          } catch {
+            // Graceful local fallback
+          }
+        }
+      );
+      this.scopedCloudUnsubs.push(unsubVoiceNotes);
+    };
+
+    if (isPrimaryWorkspaceOwner) {
+      bindClassScopedListeners(null);
+    } else {
+      const selfStaffRef = doc(firestoreDb, 'schools', uid, 'staffMembers', user.uid);
+      const unsubSelfStaff = onSnapshot(
+        selfStaffRef,
+        (snap) => {
+          if (generation !== this.attachGeneration) return;
+          const staffData = snap.exists()
+            ? (snap.data() as { role?: string; assignedClasses?: string[] })
+            : null;
+          bindClassScopedListeners(resolveScopedClassesFromStaffDoc(staffData));
+        },
+        () => {
+          if (generation !== this.attachGeneration) return;
+          bindClassScopedListeners(resolveScopedClassesFromStaffDoc(null));
+        }
+      );
+      this.cloudUnsubs.push(unsubSelfStaff);
+    }
 
     // Keyed operational extended docs (timetables, daily arcade claims, activity, homework, exams, showcase, longitudinal, recycle bin, SEND, typing, IT helpdesk/assets, rollover, governors & peer critiques)
     const extPath = `schools/${uid}/schoolExtendedDocs`;
@@ -1128,9 +1195,13 @@ class AfLDataService {
             );
             changed = true;
           } else if (key === 'voiceNotes' && Array.isArray(raw.payload)) {
+            const voiceTombstones = this.getTombstoneKeysFor('voiceNotes');
+            const filteredLegacy = (raw.payload as VoiceNoteEntry[]).filter(
+              (vn) => vn?.id && !voiceTombstones.has(vn.id)
+            );
             nextSchedule.voiceNotes = mergeByKey(
               nextSchedule.voiceNotes ?? [],
-              raw.payload as VoiceNoteEntry[],
+              filteredLegacy,
               (item) => item?.id ?? '',
               40
             );
@@ -1292,13 +1363,18 @@ class AfLDataService {
             changed = true;
           }
           if (data.schedule && typeof data.schedule === 'object') {
-            // Skip overwriting while a local burst of schedule mutations is still flushing to cloud
-            if (this.scheduleCloudFlushTimer === null && this.scheduleCloudWriteInFlight === 0) {
+            // Skip overwriting while a local burst or offline schedule mutation is still pending flush
+            if (
+              this.scheduleCloudFlushTimer === null &&
+              this.scheduleCloudWriteInFlight === 0 &&
+              this.dirtyScheduleKeys.size === 0
+            ) {
               nextSettings.schedule = mergeScheduleFromCloud(
                 createDefaultScheduleSettings(),
                 current.settings.schedule,
                 data.schedule
               );
+              this.lastSyncedScheduleSnapshot = this.sanitiseScheduleForCloudDoc(nextSettings.schedule);
               changed = true;
             }
           }
@@ -1745,15 +1821,19 @@ class AfLDataService {
         },
       });
     }
+    const studentClassByCode = new Map(db.students.map((s) => [s.code, s.className]));
     for (const n of db.teacherNotes) {
       const { updatedAt: _u, ...rest } = n;
+      const resolvedClassName = n.className || studentClassByCode.get(n.studentCode);
+      const payload = resolvedClassName ? { ...rest, className: resolvedClassName } : rest;
       entries.push({
         subName: 'teacherNotes',
         rawId: n.id,
-        fullPayload: rest,
+        fullPayload: payload,
         updateFields: {
           note: n.note,
           practicalLevel: n.practicalLevel ?? null,
+          ...(resolvedClassName ? { className: resolvedClassName } : {}),
         },
       });
     }
@@ -2311,11 +2391,8 @@ class AfLDataService {
         (s.uid && s.uid === actorUid) ||
         (actorEmail && s.email.trim().toLowerCase() === actorEmail)
     );
-    const fallbackRole =
-      actorUid === uid || actorEmail === 'mind.format2@gmail.com'
-        ? 'super_admin'
-        : 'teacher';
-    const rawRole = matchedStaff?.role ?? (params.actorRole || fallbackRole);
+    const isPrimaryOwner = actorUid === uid || actorEmail === 'mind.format2@gmail.com';
+    const rawRole = matchedStaff?.role ?? (isPrimaryOwner ? 'super_admin' : params.actorRole || 'teacher');
     const safeActorRole = rawRole.trim().slice(0, 40);
     const payload: Record<string, unknown> = {
       id: eventId,
@@ -4404,10 +4481,13 @@ class AfLDataService {
     const id = `${studentCode}_${unitId}`;
     const now = new Date().toISOString();
     const existing = db.teacherNotes.find((n) => n.id === id);
+    const resolvedClassName =
+      db.students.find((s) => s.code === studentCode)?.className ?? existing?.className;
     const record: TeacherNote = {
       id,
       studentCode,
       unitId,
+      ...(resolvedClassName ? { className: resolvedClassName } : {}),
       note: note.trim().slice(0, 1200),
       ...(existing?.practicalLevel ? { practicalLevel: existing.practicalLevel } : {}),
       updatedAt: now,
@@ -4421,6 +4501,7 @@ class AfLDataService {
     void this.upsertDoc('teacherNotes', record.id, rest, {
       note: record.note,
       practicalLevel: record.practicalLevel ?? null,
+      ...(resolvedClassName ? { className: resolvedClassName } : {}),
     });
   }
 
@@ -4433,10 +4514,13 @@ class AfLDataService {
     const id = `${studentCode}_${unitId}`;
     const now = new Date().toISOString();
     const existing = db.teacherNotes.find((n) => n.id === id);
+    const resolvedClassName =
+      db.students.find((s) => s.code === studentCode)?.className ?? existing?.className;
     const record: TeacherNote = {
       id,
       studentCode,
       unitId,
+      ...(resolvedClassName ? { className: resolvedClassName } : {}),
       note: existing?.note ?? '',
       ...(practicalLevel ? { practicalLevel } : {}),
       updatedAt: now,
@@ -4450,6 +4534,7 @@ class AfLDataService {
     void this.upsertDoc('teacherNotes', record.id, rest, {
       note: record.note,
       practicalLevel: practicalLevel ?? null,
+      ...(resolvedClassName ? { className: resolvedClassName } : {}),
     });
   }
 
@@ -5146,6 +5231,7 @@ class AfLDataService {
     const removedObs = (db.settings.schedule.labObservations ?? []).filter((o) => o.studentCode === studentCode);
     const removedBugs = (db.settings.schedule.bugJournalEntries ?? []).filter((b) => b.studentCode === studentCode);
     const removedAlerts = (db.settings.schedule.safeguardingAlerts ?? []).filter((a) => a.studentCode === studentCode);
+    const removedVoiceNotes = (db.settings.schedule.voiceNotes ?? []).filter((vn) => vn.studentCode === studentCode);
 
     const nextSchedule: ScheduleSettings = {
       ...db.settings.schedule,
@@ -5255,6 +5341,7 @@ class AfLDataService {
     removedObs.forEach((o) => void this.removeDoc('labObservations', o.id));
     removedBugs.forEach((b) => void this.removeDoc('bugJournalEntries', b.id));
     removedAlerts.forEach((a) => void this.removeDoc('safeguardingAlerts', a.id));
+    removedVoiceNotes.forEach((vn) => void this.removeDoc('voiceNotes', vn.id));
 
     if (typeof fetch === 'function') {
       void apiClient.eraseStudentServer(studentCode).catch(() => null);

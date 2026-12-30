@@ -144,12 +144,12 @@ test('Wave A P1 #9 & #10: WCAG 2.1 AA contrast, dark-mode surfaces, and mobile p
   const loginSrc = readSource('src/components/auth/LoginScreen.tsx');
   const audioSrc = readSource('src/components/shared/AudioControlPill.tsx');
 
-  assertHas(segTabsSrc, /marigold:[\s\S]{0,120}text-slate-900/, 'PrismSegmentedTabs marigold dark ink');
+  assertHas(segTabsSrc, /marigold:[\s\S]{0,120}text-slate-950/, 'PrismSegmentedTabs marigold dark ink (slate-950)');
   assertHas(segTabsSrc, /emerald:[\s\S]{0,120}to-emerald-800/, 'PrismSegmentedTabs emerald deep fill');
   assertHas(segTabsSrc, /dark:bg-slate-100 dark:text-slate-950/, 'PrismSegmentedTabs ink dark mode');
 
-  assertHas(expandSrc, /marigold:[\s\S]{0,260}text-slate-900/, 'PrismExpandable marigold dark ink');
-  assertHas(expandSrc, /orbBarOpen: 'bg-slate-900'/, 'PrismExpandable marigold dark orb bar');
+  assertHas(expandSrc, /marigold:[\s\S]{0,260}text-slate-950/, 'PrismExpandable marigold dark ink (slate-950)');
+  assertHas(expandSrc, /orbBarOpen: 'bg-slate-950'/, 'PrismExpandable marigold dark orb bar');
   assertHas(expandSrc, /bg-red-700/, 'PrismExpandable vermilion deep fill');
   assertHas(expandSrc, /dark:bg-slate-900\/80/, 'PrismExpandable dark closed card');
   assertHas(expandSrc, /dark:bg-slate-100/, 'PrismExpandable dark closed orb bar');
@@ -159,6 +159,7 @@ test('Wave A P1 #9 & #10: WCAG 2.1 AA contrast, dark-mode surfaces, and mobile p
   assertHas(deckSrc, /#B2361F/, 'InteractiveVisualAidsDeck vermilion deep fill');
   assertHas(deckSrc, /#0B6650/, 'InteractiveVisualAidsDeck emerald deep fill');
   assertHas(deckSrc, /dark:bg-slate-100 dark:text-slate-950/, 'InteractiveVisualAidsDeck dark active button');
+  assertHas(deckSrc, /bg-strand-data text-slate-950/, 'InteractiveVisualAidsDeck Hide Names slate-950 dark contrast');
 
   assertHas(cssSrc, /\.studio-input\s*\{[\s\S]{0,260}placeholder:text-\[#667085\]/, 'studio-input placeholder contrast');
   assertHas(
@@ -167,6 +168,7 @@ test('Wave A P1 #9 & #10: WCAG 2.1 AA contrast, dark-mode surfaces, and mobile p
     'LoginScreen Open Family View dark contrast'
   );
   assertHas(audioSrc, /bg-white\/\[0\.98\] dark:bg-slate-900\/\[0\.98\]/, 'AudioControlPill popover opacity');
+  assertNotHas(audioSrc, /liquid-glass-pro overflow-y-auto/, 'AudioControlPill omits unlayered liquid-glass-pro override');
 });
 
 test('Wave A P1 #11: PRIMM Predict-Before-Run deterministically shuffles options with correctIndex and shows reflection banner', () => {
@@ -229,6 +231,121 @@ test('Wave A P1 #11: PRIMM Predict-Before-Run deterministically shuffles options
 
   const boardSrc = readSource('src/components/shared/LessonVisualConceptBoard.tsx');
   assertHas(boardSrc, /PRIMM · Your Prediction vs\. What Happened/, 'PRIMM reflection banner');
+  assertHas(boardSrc, /Reveal & Compare After Running/, 'PRIMM post-run reveal toggle');
   assertHas(boardSrc, /dataService\.logPupilActivity\(/, 'PRIMM prediction activity log');
   assertHas(boardSrc, /primmPrompt\.options\[primmPrompt\.correctIndex\]/, 'PRIMM expected outcome display');
 });
+
+test('Re-Audit Catch #1: teacherNotes writes className across save/moderation/sync and rules validate update & delete scoping', () => {
+  const dataServiceSrc = readSource('src/services/dataService.ts');
+  const rulesSrc = readSource('firestore.rules');
+  const typesSrc = readSource('src/types/afl.ts');
+
+  assertHas(typesSrc, /interface TeacherNote \{[\s\S]{0,140}className\?: string;/, 'TeacherNote className type');
+  assertHas(
+    dataServiceSrc,
+    /public saveTeacherNote\([\s\S]{0,600}resolvedClassName[\s\S]{0,400}className: resolvedClassName/,
+    'saveTeacherNote writes className'
+  );
+  assertHas(
+    dataServiceSrc,
+    /public savePracticalModeration\([\s\S]{0,600}resolvedClassName[\s\S]{0,400}className: resolvedClassName/,
+    'savePracticalModeration writes className'
+  );
+  assertHas(
+    dataServiceSrc,
+    /const studentClassByCode = new Map\(db\.students\.map/,
+    'syncLocalSnapshotToCloud backfills teacherNotes className'
+  );
+  assertHas(
+    rulesSrc,
+    /match \/teacherNotes\/\{noteId\}[\s\S]{0,1200}allow update:[\s\S]{0,500}canAccessClass\(schoolId, incoming\(\)\.className\)/,
+    'firestore.rules teacherNotes update validates className'
+  );
+  assertHas(
+    rulesSrc,
+    /match \/teacherNotes\/\{noteId\}[\s\S]{0,1900}allow delete:[\s\S]{0,180}canAccessStudentByCode\(schoolId, existing\(\)\.studentCode\)/,
+    'firestore.rules teacherNotes delete checks student class access'
+  );
+});
+
+test('Re-Audit Catch #2 & P2 #5: Cold-start staffMembers hydration binds class-scoped listeners without composite indexes', () => {
+  const dataServiceSrc = readSource('src/services/dataService.ts');
+
+  assertHas(dataServiceSrc, /private scopedCloudUnsubs: Unsubscribe\[\] = \[\]/, 'scopedCloudUnsubs bucket');
+  assertHas(dataServiceSrc, /const bindClassScopedListeners = /, 'bindClassScopedListeners helper');
+  assertHas(dataServiceSrc, /doc\(firestoreDb, 'schools', uid, 'staffMembers', user\.uid\)/, 'live staffMembers/{uid} listener before scoped queries');
+  // Single-field className filter without redundant ownerUid filter prevents undeployed composite index errors
+  assertNotHas(
+    dataServiceSrc,
+    /where\('ownerUid', '==', uid\),\s*where\('className', 'in'/,
+    'no composite ownerUid + className query'
+  );
+});
+
+test('Re-Audit Catch #3: Permanent student erasure purges voiceNotes subcollection, respects legacy tombstones, and hydrates serverPrivate first', () => {
+  const dataServiceSrc = readSource('src/services/dataService.ts');
+  const serverSrc = readSource('server.ts');
+
+  assertHas(dataServiceSrc, /const removedVoiceNotes = \(db\.settings\.schedule\.voiceNotes/, 'captures removedVoiceNotes');
+  assertHas(dataServiceSrc, /removedVoiceNotes\.forEach\(\(vn\) => void this\.removeDoc\('voiceNotes', vn\.id\)\)/, 'removes voiceNotes subcollection docs');
+  assertHas(dataServiceSrc, /const voiceTombstones = this\.getTombstoneKeysFor\('voiceNotes'\)/, 'legacy unsubExt filters voiceNotes tombstones');
+  assertHas(
+    serverSrc,
+    /app\.delete\('\/api\/staff\/students\/:code'[\s\S]{0,750}await ensureServerPrivateHydrated\(\);[\s\S]{0,120}runtimeRosterOverrides\.delete\(code\)/,
+    'DELETE student hydrates serverPrivate before deleting sessions/concerns'
+  );
+});
+
+test('Re-Audit P2 #6 & #7: Offline schedule sync race prevented and primary owner governance actorRole resolves super_admin', () => {
+  const dataServiceSrc = readSource('src/services/dataService.ts');
+
+  assertHas(
+    dataServiceSrc,
+    /this\.scheduleCloudFlushTimer === null &&\s*this\.scheduleCloudWriteInFlight === 0 &&\s*this\.dirtyScheduleKeys\.size === 0/,
+    'unsubSchool guards against overwriting pending dirtyScheduleKeys'
+  );
+  assertHas(
+    dataServiceSrc,
+    /this\.lastSyncedScheduleSnapshot = this\.sanitiseScheduleForCloudDoc\(nextSettings\.schedule\)/,
+    'unsubSchool refreshes lastSyncedScheduleSnapshot'
+  );
+  assertHas(
+    dataServiceSrc,
+    /private detachCloudListeners\(\)[\s\S]{0,700}this\.lastSyncedScheduleSnapshot = null;/,
+    'detachCloudListeners resets lastSyncedScheduleSnapshot'
+  );
+  assertHas(
+    dataServiceSrc,
+    /const isPrimaryOwner = actorUid === uid \|\| actorEmail === 'mind\.format2@gmail\.com';\s*const rawRole = matchedStaff\?\.role \?\? \(isPrimaryOwner \? 'super_admin' : params\.actorRole \|\| 'teacher'\)/,
+    'workspace owner governance audit resolves super_admin over fallback actorRole'
+  );
+});
+
+test('Wave B Polish: Pupil submit lock, Parent AudioControlPill & Arabic badges, Ramadan gate/clubs, SIMS columns, and class-scoped SSE', () => {
+  const loginSrc = readSource('src/components/auth/LoginScreen.tsx');
+  const parentSrc = readSource('src/components/parent/ParentPortalView.tsx');
+  const gradingSrc = readSource('src/components/shared/SchoolGradingKeyTable.tsx');
+  const todaySrc = readSource('src/components/teacher/TeacherTodayDashboard.tsx');
+  const rotaSrc = readSource('src/components/teacher/MasterBreakDutyRotaPanel.tsx');
+  const intelSrc = readSource('src/utils/schoolIntelligenceEngine.ts');
+  const inviteSrc = readSource('src/utils/parentSuitePrintEngine.ts');
+  const yearbookSrc = readSource('src/utils/yearbookPdfEngine.ts');
+  const serverSrc = readSource('server.ts');
+  const syncSrc = readSource('server/pupilSyncRoutes.ts');
+
+  assertHas(loginSrc, /const \[verifyingPupil, setVerifyingPupil\] = useState\(false\)/, 'verifyingPupil lock');
+  assertHas(parentSrc, /<AudioControlPill compact \/>/, 'ParentPortalView AudioControlPill');
+  assertHas(parentSrc, /sm:ms-auto/, 'ParentPortalView RTL sm:ms-auto');
+  assertHas(parentSrc, /<AchievementGradeBadge code=\{stats\.achievement\.code\} lang=\{lang\} \/>/, 'ParentPortalView localized achievement badge');
+  assertHas(gradingSrc, /lang === 'ar' \? meta\.arLabel/, 'SchoolGradingKeyTable Arabic badge label');
+  assertHas(todaySrc, /ramadan \? '12:35–12:50' : '13:30–13:45'/, 'TeacherTodayDashboard Ramadan gate window');
+  assertHas(todaySrc, /Club paused \(Ramadan\)/, 'TeacherTodayDashboard Ramadan club pause');
+  assertHas(rotaSrc, /mobile weekly club day/, 'MasterBreakDutyRotaPanel mobile Weekly Club controls');
+  assertHas(intelSrc, /'AdNo',\s*'UPN',\s*'Surname',\s*'Forename'/, 'SIMS CSV AdNo/UPN/Surname/Forename columns');
+  assertHas(inviteSrc, /'Noto Sans Arabic'/, 'Bilingual invite sheet Noto Sans Arabic font');
+  assertHas(yearbookSrc, /omitDefaultHeader: true/, 'Yearbook omitDefaultHeader');
+  assertHas(serverSrc, /broadcastStaffSseEvent\('silent-hand', payload, className\)/, 'class-scoped staff-only silent-hand SSE');
+  assertHas(syncSrc, /deps\.broadcastStaffSseEvent\('pupil-message', record, record\.className\)/, 'class-scoped pupil-message SSE');
+});
+

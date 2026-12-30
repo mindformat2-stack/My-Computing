@@ -579,7 +579,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   }
 
   const classroomSseClients = new Set<Response>();
-  const staffSseClients = new Set<Response>();
+  const staffSseClients = new Map<Response, Set<string> | null>();
   const dslAdminSseClients = new Set<Response>();
   let latestClassroomSignal: ClassroomSignalEventPayload | null = null;
 
@@ -597,12 +597,20 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   };
 
   /**
-   * Staff-only SSE broadcast (used for general teacher-facing live updates
-   * so private records are never sent to pupils' browsers).
+   * Staff-only SSE broadcast (KCSIE class-scoped when targetClassName is provided
+   * so private pupil signals/messages are never sent to pupils or unassigned staff).
    */
-  const broadcastStaffSseEvent = (eventName: string, payload: unknown) => {
+  const broadcastStaffSseEvent = (
+    eventName: string,
+    payload: unknown,
+    targetClassName?: string
+  ) => {
     const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
-    for (const client of Array.from(staffSseClients)) {
+    const normClass = targetClassName?.trim().toUpperCase() || '';
+    for (const [client, allowedClasses] of Array.from(staffSseClients.entries())) {
+      if (allowedClasses && normClass && !allowedClasses.has(normClass)) {
+        continue;
+      }
       try {
         client.write(serialized);
       } catch {
@@ -647,8 +655,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.flushHeaders?.();
 
     classroomSseClients.add(res);
-    if (isStaffClient) {
-      staffSseClients.add(res);
+    if (isStaffClient && staffSession) {
+      staffSseClients.set(res, getStaffAllowedClasses(staffSession));
     }
     if (isDslAdminClient) {
       dslAdminSseClients.add(res);
@@ -767,8 +775,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       needsHelp: Boolean(body.needsHelp),
       at: new Date().toISOString(),
     };
-    broadcastSseEvent('silent-hand', payload);
-    res.status(200).json({ ok: true, deliveredTo: classroomSseClients.size });
+    broadcastStaffSseEvent('silent-hand', payload, className);
+    res.status(200).json({ ok: true, deliveredTo: staffSseClients.size });
   });
 
   app.post('/api/classroom/poll-vote', (req: Request, res: Response) => {
@@ -1799,6 +1807,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       res.status(400).json({ ok: false, error: 'Invalid student code.' });
       return;
     }
+    await ensureServerPrivateHydrated();
     runtimeRosterOverrides.delete(code);
     for (const [devId, session] of pupilDeviceSessions.entries()) {
       if (session.code === code) pupilDeviceSessions.delete(devId);

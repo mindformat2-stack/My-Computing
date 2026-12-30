@@ -257,6 +257,10 @@ export function generateTermReportCommentForPupil(
 
 export function buildSimsReportCommentsCsv(rows: readonly GeneratedPupilReportComment[]): string {
   const header = [
+    'AdNo',
+    'UPN',
+    'Surname',
+    'Forename',
     'Student Code',
     'Student Name',
     'Class',
@@ -274,22 +278,31 @@ export function buildSimsReportCommentsCsv(rows: readonly GeneratedPupilReportCo
   ];
   return buildUtf8Csv(
     header,
-    rows.map((r) => [
-      r.studentCode,
-      r.studentName,
-      r.className,
-      r.yearGroup,
-      r.achievementCode,
-      r.achievementDescriptor,
-      r.effortCode,
-      r.effortLabel,
-      r.attainmentBand,
-      r.termMarkOutOf25,
-      r.greenPct,
-      r.quizAvgPct,
-      r.comment,
-      r.targetNextStep,
-    ])
+    rows.map((r) => {
+      const nameParts = r.studentName.trim().split(/\s+/).filter(Boolean);
+      const forename = nameParts[0] ?? r.studentName;
+      const surname = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+      return [
+        r.studentCode,
+        '',
+        surname,
+        forename,
+        r.studentCode,
+        r.studentName,
+        r.className,
+        r.yearGroup,
+        r.achievementCode,
+        r.achievementDescriptor,
+        r.effortCode,
+        r.effortLabel,
+        r.attainmentBand,
+        r.termMarkOutOf25,
+        r.greenPct,
+        r.quizAvgPct,
+        r.comment,
+        r.targetNextStep,
+      ];
+    })
   );
 }
 

@@ -14,7 +14,7 @@ type AccentTone = 'cobalt' | 'emerald' | 'marigold' | 'ink';
 const ACTIVE_CAPSULE: Record<AccentTone, string> = {
   cobalt: 'bg-gradient-to-b from-blue-600 to-strand-systems text-white shadow-[0_6px_18px_rgba(37,84,212,0.28)]',
   emerald: 'bg-gradient-to-b from-emerald-700 to-emerald-800 text-white shadow-[0_6px_18px_rgba(11,102,80,0.3)]',
-  marigold: 'bg-gradient-to-b from-amber-400 to-strand-data text-slate-900 shadow-[0_6px_18px_rgba(217,138,22,0.28)]',
+  marigold: 'bg-gradient-to-b from-amber-400 to-strand-data text-slate-950 shadow-[0_6px_18px_rgba(217,138,22,0.28)]',
   ink: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950 shadow-[0_6px_16px_rgba(17,24,39,0.22)]',
 };
 
@@ -107,7 +107,7 @@ export function PrismSegmentedTabs<T extends string>({
             } ${
               active
                 ? accent === 'marigold'
-                  ? 'text-slate-900'
+                  ? 'text-slate-950'
                   : accent === 'ink'
                     ? 'text-white dark:text-slate-950'
                     : 'text-white'
@@ -130,7 +130,7 @@ export function PrismSegmentedTabs<T extends string>({
                   className={`inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full px-1 font-mono text-xs font-black ${
                     active
                       ? accent === 'marigold'
-                        ? 'bg-slate-900/15 text-slate-900'
+                        ? 'bg-slate-950/15 text-slate-950'
                         : accent === 'ink'
                           ? 'bg-white/25 text-white dark:bg-slate-950/15 dark:text-slate-950'
                           : 'bg-white/25 text-white'

@@ -466,7 +466,7 @@ export function InteractiveVisualAidsDeck({
               aria-pressed={boardState.hideLabels}
               className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-bold transition-colors sm:ml-auto ${
                 boardState.hideLabels
-                  ? 'border-amber-700 bg-strand-data text-slate-900'
+                  ? 'border-amber-700 bg-strand-data text-slate-950'
                   : 'border-slate-300 dark:border-slate-700 bg-surface text-ink-primary hover:border-strand-data'
               }`}
             >

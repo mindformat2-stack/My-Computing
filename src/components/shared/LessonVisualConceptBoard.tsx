@@ -172,10 +172,12 @@ export function LessonVisualConceptBoard({
   );
   const primmConfirmed = primmRecord !== null;
   const [primmSelection, setPrimmSelection] = useState<number | null>(null);
+  const [primmRevealOutcome, setPrimmRevealOutcome] = useState(false);
 
   useEffect(() => {
     setPrimmRecord(readStoredPrimm(primmStorageKey));
     setPrimmSelection(null);
+    setPrimmRevealOutcome(false);
   }, [primmStorageKey]);
 
   const [imgFailed, setImgFailed] = useState(false);
@@ -389,36 +391,55 @@ export function LessonVisualConceptBoard({
                       <p className="font-mono text-xs font-extrabold uppercase tracking-wider">
                         PRIMM · Your Prediction vs. What Happened
                       </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPrimmRecord(null);
-                          setPrimmSelection(null);
-                          try {
-                            window.sessionStorage.removeItem(primmStorageKey);
-                          } catch {
-                            // Ignore storage errors
-                          }
-                        }}
-                        className="rounded-lg border border-current/25 px-2 py-0.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                      >
-                        Predict Again
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setPrimmRevealOutcome((v) => !v)}
+                          className="rounded-lg border border-current/30 bg-white/60 dark:bg-slate-900/40 px-2.5 py-0.5 text-xs font-extrabold hover:bg-white dark:hover:bg-slate-900/70 transition-colors"
+                        >
+                          {primmRevealOutcome ? 'Hide Comparison' : 'Reveal & Compare After Running'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPrimmRecord(null);
+                            setPrimmSelection(null);
+                            setPrimmRevealOutcome(false);
+                            try {
+                              window.sessionStorage.removeItem(primmStorageKey);
+                            } catch {
+                              // Ignore storage errors
+                            }
+                          }}
+                          className="rounded-lg border border-current/25 px-2 py-0.5 text-xs font-bold hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                        >
+                          Predict Again
+                        </button>
+                      </div>
                     </div>
                     {primmRecord.predictedText && (
                       <p className="font-semibold">
                         <span className="font-extrabold">Your prediction:</span> {primmRecord.predictedText}
                       </p>
                     )}
-                    <p className="font-semibold">
-                      <span className="font-extrabold">What happens when you run it:</span>{' '}
-                      {primmPrompt.options[primmPrompt.correctIndex]}
-                    </p>
-                    <p className="opacity-90">
-                      {primmRecord.matched
-                        ? `Spot-on thinking! Run the simulator below to verify it in action. ${primmPrompt.helperHint}`
-                        : `Great test! Run the simulator below and watch closely to compare what actually happens. ${primmPrompt.helperHint}`}
-                    </p>
+                    {primmRevealOutcome ? (
+                      <>
+                        <p className="font-semibold">
+                          <span className="font-extrabold">What happens when you run it:</span>{' '}
+                          {primmPrompt.options[primmPrompt.correctIndex]}
+                        </p>
+                        <p className="opacity-90">
+                          {primmRecord.matched
+                            ? `Spot-on thinking! ${primmPrompt.helperHint}`
+                            : `Great test! Compare what you observed in the simulator with this explanation: ${primmPrompt.helperHint}`}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="opacity-90">
+                        Run the simulator below first, observe what happens, then click{' '}
+                        <strong>Reveal &amp; Compare After Running</strong> to check your prediction!
+                      </p>
+                    )}
                   </div>
                 )}
                 <InteractiveProgrammingLab

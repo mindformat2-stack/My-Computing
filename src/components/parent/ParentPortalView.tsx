@@ -33,6 +33,7 @@ import {
 } from '../../utils/schoolGradingSystem';
 import { buildParentFamilyCode } from '../../utils/schoolIntelligenceEngine';
 import { getBilingualFamilyMission } from '../../utils/unitFamilyMissions';
+import { AudioControlPill } from '../shared/AudioControlPill';
 import { ColorModeToggle } from '../shared/ColorModeToggle';
 import { PrivacyNoticeModal } from '../shared/PrivacyNoticeModal';
 import { EducatorAttribution, SCHOOL_INFO, SchoolBrandMark } from '../shared/SchoolBrandMark';
@@ -354,6 +355,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <AudioControlPill compact />
             <ColorModeToggle compact />
             <button
               type="button"
@@ -456,7 +458,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
             <button
               type="button"
               onClick={handlePrintCertificate}
-              className="studio-btn-primary studio-btn-lg w-full sm:w-auto justify-center px-3 sm:px-4 text-xs sm:ml-auto"
+              className="studio-btn-primary studio-btn-lg w-full sm:w-auto justify-center px-3 sm:px-4 text-xs sm:ms-auto"
             >
               <Printer className="h-4 w-4 shrink-0" />
               <span className="sm:hidden truncate">
@@ -625,8 +627,8 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <AchievementGradeBadge code={stats.achievement.code} />
-              <EffortGradeBadge code={stats.effort.code} />
+              <AchievementGradeBadge code={stats.achievement.code} lang={lang} />
+              <EffortGradeBadge code={stats.effort.code} lang={lang} />
             </div>
           </div>
 

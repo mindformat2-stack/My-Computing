@@ -10,19 +10,22 @@ export function AchievementGradeBadge({
   code,
   showLabel = true,
   isOverride = false,
+  lang = 'en',
 }: {
   code: SchoolAchievementCode;
   showLabel?: boolean;
   isOverride?: boolean;
+  lang?: 'en' | 'ar';
 }) {
   const meta = getAchievementMeta(code);
+  const labelText = lang === 'ar' ? meta.arLabel : meta.shortLabel;
   return (
     <span
-      title={`${meta.code} — ${meta.officialDescriptor}${isOverride ? ' (Teacher moderated)' : ' (Auto-derived)'}`}
+      title={`${meta.code} — ${lang === 'ar' ? meta.arLabel : meta.officialDescriptor}${isOverride ? (lang === 'ar' ? ' (تعديل المعلم)' : ' (Teacher moderated)') : lang === 'ar' ? ' (محتسب تلقائياً)' : ' (Auto-derived)'}`}
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap ${meta.badgeClass}`}
     >
-      <span className="font-mono">{meta.code === 'Unassessed' ? '—' : meta.code}</span>
-      {showLabel && <span className="font-semibold">{meta.shortLabel}</span>}
+      <span className="font-mono"><bdi dir="ltr">{meta.code === 'Unassessed' ? '—' : meta.code}</bdi></span>
+      {showLabel && <span className="font-semibold">{labelText}</span>}
     </span>
   );
 }
@@ -31,19 +34,22 @@ export function EffortGradeBadge({
   code,
   showLabel = true,
   isOverride = false,
+  lang = 'en',
 }: {
   code: SchoolEffortCode;
   showLabel?: boolean;
   isOverride?: boolean;
+  lang?: 'en' | 'ar';
 }) {
   const meta = getEffortMeta(code);
+  const labelText = lang === 'ar' ? meta.arLabel : meta.label;
   return (
     <span
-      title={`Effort ${meta.code} — ${meta.label}${isOverride ? ' (Teacher moderated)' : ' (Auto-suggested)'}`}
+      title={`${lang === 'ar' ? 'الجهد' : 'Effort'} ${meta.code} — ${labelText}${isOverride ? (lang === 'ar' ? ' (تعديل المعلم)' : ' (Teacher moderated)') : lang === 'ar' ? ' (مقترح تلقائياً)' : ' (Auto-suggested)'}`}
       className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap ${meta.badgeClass}`}
     >
-      <span className="font-mono">{meta.code}</span>
-      {showLabel && <span className="font-semibold">{meta.label}</span>}
+      <span className="font-mono"><bdi dir="ltr">{meta.code}</bdi></span>
+      {showLabel && <span className="font-semibold">{labelText}</span>}
     </span>
   );
 }

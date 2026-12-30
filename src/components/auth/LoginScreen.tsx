@@ -65,6 +65,7 @@ export function LoginScreen({
   const [familyChildNameInput, setFamilyChildNameInput] = useState('');
   const [showPrivacyNotice, setShowPrivacyNotice] = useState(false);
   const [familyError, setFamilyError] = useState<string | null>(null);
+  const [verifyingPupil, setVerifyingPupil] = useState(false);
   const [verifyingFamily, setVerifyingFamily] = useState(false);
   const [staffAuthTab, setStaffAuthTab] = useState<'email' | 'pin'>('email');
   const [emailInput, setEmailInput] = useState('');
@@ -215,98 +216,104 @@ export function LoginScreen({
 
   const handlePupilSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (verifyingPupil) return;
     const cleaned = sanitiseLoginCode(codeInput);
     if (!cleaned) {
       setLoginError('Please enter your personal Computing code.');
       return;
     }
 
-    const snap = dataService.getSnapshot();
-    const globalControls = snap.settings.schedule.teacherControls;
-    const enforceAntiSharing = globalControls?.preventCodeSharing !== false;
-    const { minutes: lockMinutes, isRamadan } = getEffectiveDeviceLockMinutes(
-      snap.settings.schedule.schoolBellSchedule,
-      globalControls?.deviceLockMode ?? 'auto'
-    );
-
-    // 1. Immediate client-side same-device & multi-tab check
-    const localLock = checkDeviceLockForCode(cleaned, enforceAntiSharing, lockMinutes);
-    if (!localLock.allowed) {
-      const msg =
-        localLock.message ||
-        'Code sharing is disabled. This device is locked to another student for this lesson.';
-      setDeviceBlockInfo({
-        message: msg,
-        remainingMinutes: localLock.remainingMinutes,
-        isRamadan: localLock.isRamadan ?? isRamadan,
-        attemptedCode: cleaned,
-      });
-      setLoginError(msg);
-      magicSoundFx.playBlockedAlert();
-      dataService.logPlatformActivity({
-        actorRole: 'student',
-        actorName: 'Device Lock Guard',
-        category: 'auth',
-        action: 'Blocked Second Student Code on Same Device',
-        detail: localLock.blockedReason || 'device_locked',
-      });
-      return;
-    }
-
-    const deviceId = getOrCreateDeviceId();
-    const serverRes = await apiClient
-      .verifyPupilCode({ code: cleaned, deviceId, lockMinutes, enforceAntiSharing })
-      .catch(() => null);
-
-    if (serverRes && !serverRes.ok && serverRes.status === 409) {
-      const msg =
-        serverRes.data?.error ||
-        serverRes.error ||
-        'This device or student code is already in use. Ask your teacher to unlock it.';
-      setDeviceBlockInfo({
-        message: msg,
-        remainingMinutes: serverRes.data?.remainingMinutes,
-        isRamadan,
-        attemptedCode: cleaned,
-      });
-      setLoginError(msg);
-      magicSoundFx.playBlockedAlert();
-      dataService.logPlatformActivity({
-        actorRole: 'student',
-        actorName: 'Server Anti-Sharing Guard',
-        category: 'auth',
-        action: 'Blocked Code Sharing Attempt',
-        detail: serverRes.data?.blockedReason || 'server_conflict',
-      });
-      return;
-    }
-
-    let matched = dataService.authenticatePupil(cleaned);
-    if (serverRes?.ok && serverRes.data?.student) {
-      matched = dataService.upsertAuthenticatedPupil(serverRes.data.student);
-      if (serverRes.data.sessionToken) {
-        setStoredPupilSessionToken(serverRes.data.sessionToken);
-      }
-    }
-    if (!matched) {
-      setLoginError(
-        'We could not find an active account with that code. Check your code card or ask your teacher.'
+    setVerifyingPupil(true);
+    try {
+      const snap = dataService.getSnapshot();
+      const globalControls = snap.settings.schedule.teacherControls;
+      const enforceAntiSharing = globalControls?.preventCodeSharing !== false;
+      const { minutes: lockMinutes, isRamadan } = getEffectiveDeviceLockMinutes(
+        snap.settings.schedule.schoolBellSchedule,
+        globalControls?.deviceLockMode ?? 'auto'
       );
-      return;
-    }
 
-    if (enforceAntiSharing && lockMinutes > 0) {
-      recordDeviceLock({
-        code: matched.code,
-        lockMinutes,
-        isRamadan,
-        serverLockedUntil: serverRes?.ok ? serverRes.data?.lockedUntil : undefined,
-      });
+      // 1. Immediate client-side same-device & multi-tab check
+      const localLock = checkDeviceLockForCode(cleaned, enforceAntiSharing, lockMinutes);
+      if (!localLock.allowed) {
+        const msg =
+          localLock.message ||
+          'Code sharing is disabled. This device is locked to another student for this lesson.';
+        setDeviceBlockInfo({
+          message: msg,
+          remainingMinutes: localLock.remainingMinutes,
+          isRamadan: localLock.isRamadan ?? isRamadan,
+          attemptedCode: cleaned,
+        });
+        setLoginError(msg);
+        magicSoundFx.playBlockedAlert();
+        dataService.logPlatformActivity({
+          actorRole: 'student',
+          actorName: 'Device Lock Guard',
+          category: 'auth',
+          action: 'Blocked Second Student Code on Same Device',
+          detail: localLock.blockedReason || 'device_locked',
+        });
+        return;
+      }
+
+      const deviceId = getOrCreateDeviceId();
+      const serverRes = await apiClient
+        .verifyPupilCode({ code: cleaned, deviceId, lockMinutes, enforceAntiSharing })
+        .catch(() => null);
+
+      if (serverRes && !serverRes.ok && serverRes.status === 409) {
+        const msg =
+          serverRes.data?.error ||
+          serverRes.error ||
+          'This device or student code is already in use. Ask your teacher to unlock it.';
+        setDeviceBlockInfo({
+          message: msg,
+          remainingMinutes: serverRes.data?.remainingMinutes,
+          isRamadan,
+          attemptedCode: cleaned,
+        });
+        setLoginError(msg);
+        magicSoundFx.playBlockedAlert();
+        dataService.logPlatformActivity({
+          actorRole: 'student',
+          actorName: 'Server Anti-Sharing Guard',
+          category: 'auth',
+          action: 'Blocked Code Sharing Attempt',
+          detail: serverRes.data?.blockedReason || 'server_conflict',
+        });
+        return;
+      }
+
+      let matched = dataService.authenticatePupil(cleaned);
+      if (serverRes?.ok && serverRes.data?.student) {
+        matched = dataService.upsertAuthenticatedPupil(serverRes.data.student);
+        if (serverRes.data.sessionToken) {
+          setStoredPupilSessionToken(serverRes.data.sessionToken);
+        }
+      }
+      if (!matched) {
+        setLoginError(
+          'We could not find an active account with that code. Check your code card or ask your teacher.'
+        );
+        return;
+      }
+
+      if (enforceAntiSharing && lockMinutes > 0) {
+        recordDeviceLock({
+          code: matched.code,
+          lockMinutes,
+          isRamadan,
+          serverLockedUntil: serverRes?.ok ? serverRes.data?.lockedUntil : undefined,
+        });
+      }
+      setDeviceBlockInfo(null);
+      setLoginError(null);
+      magicSoundFx.playStepAdvance();
+      onPupilLogin(matched);
+    } finally {
+      setVerifyingPupil(false);
     }
-    setDeviceBlockInfo(null);
-    setLoginError(null);
-    magicSoundFx.playStepAdvance();
-    onPupilLogin(matched);
   };
 
   const handleEmailPasswordSubmit = async (e: FormEvent) => {
@@ -624,8 +631,12 @@ export function LoginScreen({
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-        <button type="submit" className="studio-btn-primary sm:col-span-8 w-full min-h-[46px] py-3 text-base">
-          Open My Lesson
+        <button
+          type="submit"
+          disabled={verifyingPupil}
+          className="studio-btn-primary sm:col-span-8 w-full min-h-[46px] py-3 text-base disabled:opacity-60"
+        >
+          {verifyingPupil ? 'Opening…' : 'Open My Lesson'}
           <ArrowRight className="h-4 w-4" />
         </button>
         <button
@@ -1372,8 +1383,12 @@ export function LoginScreen({
                   </div>
                 )}
 
-                <button type="submit" className="studio-btn-primary w-full py-3 text-base">
-                  Open My Lesson
+                <button
+                  type="submit"
+                  disabled={verifyingPupil}
+                  className="studio-btn-primary w-full py-3 text-base disabled:opacity-60"
+                >
+                  {verifyingPupil ? 'Opening…' : 'Open My Lesson'}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>

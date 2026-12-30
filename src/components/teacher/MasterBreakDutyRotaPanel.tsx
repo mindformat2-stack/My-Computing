@@ -199,8 +199,8 @@ export function MasterBreakDutyRotaPanel({
           <span><strong>Weather Mode:</strong> ${escapePrintHtml(weatherMeta.label)}</span>
           <span><strong>${ramadanActive ? 'Ramadan Break' : 'Break 1'}:</strong> ${b1Out ? 'Outdoor (Zones 1–7)' : 'Indoor'}</span>
           ${ramadanActive ? '' : `<span><strong>Break 2:</strong> ${b2Out ? 'Outdoor (Zones 1–7)' : 'Indoor'}</span>`}
-          <span><strong>After-School Duty:</strong> ${schedule.afterSchoolDutyWindow?.startTime ?? '13:30'}–${schedule.afterSchoolDutyWindow?.endTime ?? '13:45'}</span>
-          <span><strong>After-School Club:</strong> ${schedule.afterSchoolClubWindow?.startTime ?? '13:40'}–${schedule.afterSchoolClubWindow?.endTime ?? '14:20'}</span>
+          <span><strong>After-School Duty:</strong> ${ramadanActive ? '12:35–12:50 (Ramadan)' : `${schedule.afterSchoolDutyWindow?.startTime ?? '13:30'}–${schedule.afterSchoolDutyWindow?.endTime ?? '13:45'}`}</span>
+          <span><strong>After-School Club:</strong> ${ramadanActive ? 'Paused during Ramadan' : `${schedule.afterSchoolClubWindow?.startTime ?? '13:40'}–${schedule.afterSchoolClubWindow?.endTime ?? '14:20'}`}</span>
         </div>
         <table>
           <thead>
@@ -291,7 +291,9 @@ export function MasterBreakDutyRotaPanel({
         )}
 
         <div>
-          <div className="text-xs font-bold text-ink-secondary mb-0.5">Gate (13:30–13:45)</div>
+          <div className="text-xs font-bold text-ink-secondary mb-0.5">
+            Gate ({ramadanActive ? '12:35–12:50' : '13:30–13:45'})
+          </div>
           <PrismSelect
             aria-label={`${staffName} ${day} after-school gate duty`}
             value={gate}
@@ -469,18 +471,68 @@ export function MasterBreakDutyRotaPanel({
             })}
           </div>
           <div className="space-y-3">
-            {activeStaff.map((staff) => (
-              <div
-                key={staff.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 space-y-2.5"
-              >
-                <div>
-                  <div className="font-extrabold text-sm text-ink-primary">{staff.displayName}</div>
-                  <div className="text-xs text-ink-secondary">{staff.email}</div>
+            {activeStaff.map((staff) => {
+              const tt = getTimetable(staff.id);
+              const club = tt.afterSchoolClub;
+              return (
+                <div
+                  key={staff.id}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3.5 space-y-2.5"
+                >
+                  <div>
+                    <div className="font-extrabold text-sm text-ink-primary">{staff.displayName}</div>
+                    <div className="text-xs text-ink-secondary">{staff.email}</div>
+                  </div>
+                  {renderStaffDayControls(staff.id, staff.displayName, mobileDay)}
+                  <div className="rounded-lg border border-purple-200 dark:border-purple-800 bg-purple-50/60 dark:bg-purple-950/30 p-2.5 space-y-2">
+                    <label className="flex items-center gap-1.5 text-xs font-extrabold text-purple-900 dark:text-purple-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(club?.enabled)}
+                        onChange={(e) => updateClub(staff.id, { enabled: e.target.checked })}
+                        className="rounded border-purple-400"
+                      />
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {ramadanActive ? 'Weekly Club (Paused during Ramadan)' : 'Weekly Club (13:40–14:20)'}
+                    </label>
+                    {club?.enabled && (
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <PrismSelect
+                          aria-label={`${staff.displayName} mobile weekly club day`}
+                          value={club.day}
+                          onChange={(e) =>
+                            updateClub(staff.id, { day: e.target.value as SchoolWeekday })
+                          }
+                          className="studio-input py-1 px-1.5 text-xs font-bold"
+                        >
+                          {SCHOOL_WEEKDAYS.map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </PrismSelect>
+                        <PrismSelect
+                          aria-label={`${staff.displayName} mobile weekly club room`}
+                          value={club.room}
+                          onChange={(e) =>
+                            updateClub(staff.id, {
+                              room: e.target.value as AfterSchoolClubRoom,
+                            })
+                          }
+                          className="studio-input py-1 px-1.5 text-xs font-bold"
+                        >
+                          {AFTER_SCHOOL_CLUB_ROOMS.map((r) => (
+                            <option key={r.id} value={r.id}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </PrismSelect>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                {renderStaffDayControls(staff.id, staff.displayName, mobileDay)}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

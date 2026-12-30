@@ -52,7 +52,7 @@ export interface PupilSyncRouteDeps {
   getStaffAllowedClasses?: (staff: StaffSessionLike) => Set<string> | null;
   checkRateLimit: (req: Request, res: Response, isTts?: boolean) => boolean;
   ensureServerPrivateHydrated: (force?: boolean) => Promise<void>;
-  broadcastStaffSseEvent: (eventName: string, payload: unknown) => void;
+  broadcastStaffSseEvent: (eventName: string, payload: unknown, targetClassName?: string) => void;
   getStaffSseCount: () => number;
   getGcpFirestoreToken: () => Promise<string | null>;
   firestoreProjectId: string;
@@ -346,7 +346,7 @@ export function registerPupilSyncRoutes(
     });
 
     void persistProgressBestEffort();
-    deps.broadcastStaffSseEvent('pupil-progress', snapshot);
+    deps.broadcastStaffSseEvent('pupil-progress', snapshot, snapshot.className);
 
     res.status(200).json({
       ok: true,
@@ -433,7 +433,7 @@ export function registerPupilSyncRoutes(
     });
 
     void persistMessagesBestEffort();
-    deps.broadcastStaffSseEvent('pupil-message', record);
+    deps.broadcastStaffSseEvent('pupil-message', record, record.className);
 
     res.status(200).json({
       ok: true,
@@ -571,7 +571,7 @@ export function registerPupilSyncRoutes(
     });
 
     void persistMessagesBestEffort();
-    deps.broadcastStaffSseEvent('pupil-message', record);
+    deps.broadcastStaffSseEvent('pupil-message', record, record.className);
 
     res.status(200).json({ ok: true, message: record });
   });

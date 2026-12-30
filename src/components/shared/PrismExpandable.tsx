@@ -34,8 +34,8 @@ const SPINE_STYLES: Record<
   marigold: {
     spineOpen: 'bg-gradient-to-b from-strand-data via-amber-400 to-strand-data shadow-[0_0_12px_rgba(217,138,22,0.5)]',
     spineClosed: 'bg-strand-data/30',
-    orbOpen: 'border-amber-700 bg-strand-data text-slate-900 shadow-[0_0_14px_rgba(217,138,22,0.35)]',
-    orbBarOpen: 'bg-slate-900',
+    orbOpen: 'border-amber-700 bg-strand-data text-slate-950 shadow-[0_0_14px_rgba(217,138,22,0.35)]',
+    orbBarOpen: 'bg-slate-950',
     borderOpen: 'border-strand-data/40',
     glowOpen: 'shadow-[0_14px_38px_rgba(217,138,22,0.12)]',
   },

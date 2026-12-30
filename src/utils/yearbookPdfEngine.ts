@@ -275,5 +275,6 @@ export function printPupilComputingYearbook(db: AfLDatabase, student: Student): 
     bodyHtml,
     landscape: false,
     showWatermark: false,
+    omitDefaultHeader: true,
   });
 }

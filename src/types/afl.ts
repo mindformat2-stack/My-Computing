@@ -2025,6 +2025,7 @@ export interface TeacherNote {
   id: string; // "${studentCode}_${unitId}"
   studentCode: string;
   unitId: string;
+  className?: string;
   note: string;
   practicalLevel?: PracticalRubricLevel;
   updatedAt: string;

@@ -734,6 +734,7 @@ export function TeacherTodayDashboard({
     const hasClubToday = Boolean(
       isSchoolDay && myTt?.afterSchoolClub?.enabled && myTt.afterSchoolClub.day === qatarDay
     );
+    const gateWindowLabel = ramadan ? '12:35–12:50' : '13:30–13:45';
     return {
       isSchoolDay,
       qatarDay,
@@ -741,9 +742,11 @@ export function TeacherTodayDashboard({
       weatherLabel: WEATHER_BREAK_MODE_META[weather.mode].label,
       b1Label: b1?.label ?? 'No duty',
       b2Label: b2?.label ?? 'No duty',
+      gateWindowLabel,
       gateLabel: gateLoc && gateLoc !== 'none' ? getAfterSchoolDutyLabel(gateLoc) : 'No duty',
+      clubPausedRamadan: Boolean(hasClubToday && ramadan),
       clubText:
-        hasClubToday && myTt?.afterSchoolClub
+        hasClubToday && !ramadan && myTt?.afterSchoolClub
           ? `${myTt.afterSchoolClub.clubName || 'After-School Club'} (${getAfterSchoolClubRoomLabel(myTt.afterSchoolClub.room)}, ${myTt.afterSchoolClub.startTime ?? '13:40'}–${myTt.afterSchoolClub.endTime ?? '14:20'})`
           : null,
     };
@@ -775,12 +778,17 @@ export function TeacherTodayDashboard({
                 </span>
               )}
               <span className="text-ink-secondary">
-                <strong className="text-ink-primary">Gate (13:30–13:45):</strong>{' '}
+                <strong className="text-ink-primary">Gate ({myDutiesSummary.gateWindowLabel}):</strong>{' '}
                 {myDutiesSummary.gateLabel}
               </span>
               {myDutiesSummary.clubText && (
                 <span className="rounded-full bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 px-2 py-0.5 font-bold text-purple-900 dark:text-purple-200">
                   Club: {myDutiesSummary.clubText}
+                </span>
+              )}
+              {myDutiesSummary.clubPausedRamadan && (
+                <span className="rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-0.5 font-bold text-slate-600 dark:text-slate-300">
+                  Club paused (Ramadan)
                 </span>
               )}
             </>

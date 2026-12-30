@@ -141,7 +141,7 @@ export async function printBilingualFamilyInviteLetters(
   );
 
   const styleBlock = `<style>
-    .invite-sheet { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; }
+    .invite-sheet { font-family: 'Plus Jakarta Sans', 'Noto Sans Arabic', -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; }
     .invite-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
     .invite-col { border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 14px 16px; background: #FFFFFF; font-size: 11.5px; line-height: 1.55; }
     .en-col { border-top: 4px solid #2554D4; }
