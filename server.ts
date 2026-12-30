@@ -1720,15 +1720,19 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     cleanCode: string
   ): { student: ServerStudentRecord; isDemo: boolean } | undefined {
     const clean = cleanCode.trim().toUpperCase();
-    // Respect explicit admin deactivation in the roster before falling back to built-in demo accounts
+    // Always resolve built-in synthetic KS2 demo codes (S301-S601) canonically and sandboxed
+    // so stale or accidentally edited roster rows can never disable S301 or mismatch S401's year group.
+    const demoMatch = BUILTIN_DEMO_STUDENTS.find((s) => s.code === clean);
+    if (demoMatch) {
+      return { student: { ...demoMatch, active: true }, isDemo: true };
+    }
     const rosterEntry = roster.find((s) => s.code.toUpperCase() === clean);
     if (rosterEntry) {
       return rosterEntry.active
-        ? { student: rosterEntry, isDemo: BUILTIN_DEMO_CODE_SET.has(clean) }
+        ? { student: rosterEntry, isDemo: false }
         : undefined;
     }
-    const demoMatch = BUILTIN_DEMO_STUDENTS.find((s) => s.code === clean);
-    return demoMatch ? { student: demoMatch, isDemo: true } : undefined;
+    return undefined;
   }
 
   function loadPrivateRosterBase(): ServerStudentRecord[] {

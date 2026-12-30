@@ -13,7 +13,7 @@ import { Suspense, lazy, useState } from 'react';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { PrismCollapseBody, PrismExpandOrb } from '../shared/PrismExpandable';
 import { dataService, useAfLDatabase } from '../../services/dataService';
-import type { Student, VirtualPushedActivity } from '../../types/afl';
+import type { Lesson, Student, Unit, VirtualPushedActivity } from '../../types/afl';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import { HouseStyleLoader } from '../shared/HouseStyleLoader';
 import {
@@ -38,11 +38,15 @@ function isSafeHttpUrl(raw?: string): boolean {
 
 interface PupilVirtualClassroomBarProps {
   student: Student;
+  activeUnit?: Unit | null;
+  activeLesson?: Lesson | null;
   onLaunchActivity: (activity: VirtualPushedActivity) => void;
 }
 
 export function PupilVirtualClassroomBar({
   student,
+  activeUnit,
+  activeLesson,
   onLaunchActivity,
 }: PupilVirtualClassroomBarProps) {
   const db = useAfLDatabase();
@@ -73,12 +77,25 @@ export function PupilVirtualClassroomBar({
   const myPollAnswer = livePoll?.responses?.[student.code] ?? null;
   const pushed = session?.pushedActivity ?? null;
 
-  const pushedUnit = pushed?.unitId
+  const rawPushedUnit = pushed?.unitId
     ? db.units.find((u) => u.id === pushed.unitId) ?? null
     : null;
-  const pushedLesson = pushed?.lessonId
+  const rawPushedLesson = pushed?.lessonId
     ? db.lessons.find((l) => l.id === pushed.lessonId) ?? null
     : null;
+
+  // Never show cross-year pushed units/lessons (e.g. a Year 3 diagram pushed to "all") to another year group.
+  const pushedUnitMatchesYear = Boolean(rawPushedUnit && rawPushedUnit.yearGroup === student.yearGroup);
+  const pushedUnit = pushedUnitMatchesYear ? rawPushedUnit : activeUnit ?? null;
+  const pushedLesson = pushedUnitMatchesYear ? rawPushedLesson : activeLesson ?? null;
+  const yearFallbackAidId: VisualAidId =
+    student.yearGroup === 'Year 4'
+      ? 'y4-u1'
+      : student.yearGroup === 'Year 5'
+        ? 'y5-u1'
+        : student.yearGroup === 'Year 6'
+          ? 'y6-u1'
+          : 'y3-u1';
 
   const liveTeacherName = sanitiseTeacherProfile(db.settings.teacherProfile).displayName;
   const gamification = dataService.getPupilGamification(student.code);
@@ -325,9 +342,10 @@ export function PupilVirtualClassroomBar({
 
                   {pushed.kind === 'visual-aid' && (
                     <InteractiveVisualAidsDeck
-                      initialAidId={(pushed.visualAidId as VisualAidId) || 'y3-u1'}
+                      initialAidId={(pushed.visualAidId as VisualAidId) || yearFallbackAidId}
                       unit={pushedUnit ?? undefined}
                       lesson={pushedLesson ?? undefined}
+                      restrictYearGroup={student.yearGroup}
                       compact
                     />
                   )}

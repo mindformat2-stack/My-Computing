@@ -133,10 +133,10 @@ export function CinematicRewardModal({
 
         {/* ================= MODE 1: CLASS CHEST / REWARD REVEAL ================= */}
         {isChest && (
-          <div className="p-6 sm:p-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-data bg-strand-data-tint px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
-              <Sparkles className="h-3.5 w-3.5 text-strand-data-deep" />
-              <span>{payload.badgeLabel}</span>
+          <div className="px-5 pt-12 pb-6 sm:p-8 text-center space-y-5">
+            <div className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border-2 border-strand-data bg-strand-data-tint px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-data-deep">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-strand-data-deep" />
+              <span className="truncate">{payload.badgeLabel}</span>
             </div>
 
             {/* Glowing Animated Reward Medallion */}
@@ -207,9 +207,9 @@ export function CinematicRewardModal({
 
         {/* ================= MODE 2: NEW PROFILE FEATURE UNLOCK ================= */}
         {isFeature && (
-          <div className="p-6 sm:p-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-systems bg-blue-50 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
-              <Wand2 className="h-3.5 w-3.5" />
+          <div className="px-5 pt-12 pb-6 sm:p-8 text-center space-y-5">
+            <div className="inline-flex max-w-full items-center justify-center gap-2 rounded-full border-2 border-strand-systems bg-blue-50 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
+              <Wand2 className="h-3.5 w-3.5 shrink-0" />
               <span>
                 New Profile Feature Unlocked!
                 {payload.moreCount && payload.moreCount > 0

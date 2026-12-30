@@ -2179,13 +2179,37 @@ class AfLDataService {
             mutated = true;
           }
 
-          // Guarantee the 4 sample year-group students exist (accessible strictly in Teacher Panel)
-          const existingCodes = new Set(parsed.students.map((s) => s.code));
+          // Guarantee the 4 built-in KS2 sample students exist with their exact canonical year groups
+          const sampleByCode = new Map(SAMPLE_KS2_STUDENTS.map((s) => [s.code, s]));
+          const existingCodes = new Set(parsed.students.map((s) => sanitiseLoginCode(s.code)));
           const missingSamples = SAMPLE_KS2_STUDENTS.filter((s) => !existingCodes.has(s.code));
           if (missingSamples.length > 0) {
             parsed.students = [...missingSamples.map((s) => ({ ...s })), ...parsed.students];
             mutated = true;
           }
+          parsed.students = parsed.students.map((s) => {
+            const canonical = sampleByCode.get(sanitiseLoginCode(s.code));
+            if (!canonical) return s;
+            if (
+              s.yearGroup !== canonical.yearGroup ||
+              s.firstName !== canonical.firstName ||
+              s.lastName !== canonical.lastName ||
+              s.displayName !== canonical.displayName ||
+              s.active !== true
+            ) {
+              mutated = true;
+              return {
+                ...s,
+                code: canonical.code,
+                firstName: canonical.firstName,
+                lastName: canonical.lastName,
+                displayName: canonical.displayName,
+                yearGroup: canonical.yearGroup,
+                active: true,
+              };
+            }
+            return s;
+          });
 
           // Seamless non-destructive upgrade: merge Term 1 Units 1–2 (48 lessons) & schedule keys into existing saved databases
           const hasTerm1Units = parsed.units.some((u) => u.term === 'Term 1');
@@ -2480,15 +2504,21 @@ class AfLDataService {
   public authenticatePupil(rawCode: string): Student | null {
     const db = this.load();
     const code = sanitiseLoginCode(rawCode);
+    // Built-in KS2 preview/demo codes (S301-S601) always resolve canonically to their exact year group
+    // so S301 never fails login and S401 never maps to a Year 3 profile due to stale cache/roster rows.
+    const demoCanonical = SAMPLE_KS2_STUDENTS.find((s) => sanitiseLoginCode(s.code) === code);
+    if (demoCanonical) {
+      const existingDemo = db.students.find((s) => sanitiseLoginCode(s.code) === code);
+      return this.upsertAuthenticatedPupil({
+        ...(existingDemo ?? {}),
+        ...demoCanonical,
+        active: true,
+      });
+    }
+
     const existingMatch = db.students.find((s) => sanitiseLoginCode(s.code) === code);
     if (existingMatch) {
       return existingMatch.active ? existingMatch : null;
-    }
-
-    // Built-in KS2 preview/demo codes (S301-S601) remain available when not explicitly deactivated in the roster.
-    const demoFallback = SAMPLE_KS2_STUDENTS.find((s) => sanitiseLoginCode(s.code) === code);
-    if (demoFallback) {
-      return this.upsertAuthenticatedPupil({ ...demoFallback, active: true });
     }
     return null;
   }
@@ -4997,24 +5027,52 @@ class AfLDataService {
   public upsertAuthenticatedPupil(student: Student): Student {
     const db = this.load();
     const normCode = sanitiseLoginCode(student.code);
+    const canonicalDemo = SAMPLE_KS2_STUDENTS.find((s) => sanitiseLoginCode(s.code) === normCode);
     const existing = db.students.find((s) => sanitiseLoginCode(s.code) === normCode);
-    const resolved: Student = existing
-      ? { ...existing, ...student, code: existing.code }
-      : { ...student, code: normCode || student.code };
+    const resolved: Student = canonicalDemo
+      ? {
+          ...(existing ?? {}),
+          ...student,
+          code: canonicalDemo.code,
+          firstName: canonicalDemo.firstName,
+          lastName: canonicalDemo.lastName,
+          displayName: canonicalDemo.displayName,
+          yearGroup: canonicalDemo.yearGroup,
+          active: true,
+        }
+      : existing
+        ? { ...existing, ...student, code: existing.code, active: student.active !== false }
+        : { ...student, code: normCode || student.code, active: student.active !== false };
 
     const nextStudents = existing
       ? db.students.map((s) => (sanitiseLoginCode(s.code) === normCode ? resolved : s))
       : [...db.students, resolved];
 
-    const existingClassNames = new Set(db.classStates.map((c) => c.className));
-    const missingClassStates = existingClassNames.has(resolved.className)
-      ? []
-      : buildInitialClassStates([resolved], db.units, db.lessons, db.settings.schedule);
+    const existingClassState = db.classStates.find((c) => c.className === resolved.className);
+    const activeUnitMatchesYear = existingClassState?.activeUnitId
+      ? db.units.some(
+          (u) => u.id === existingClassState.activeUnitId && u.yearGroup === resolved.yearGroup
+        )
+      : false;
+    const needsFreshClassState =
+      !existingClassState ||
+      existingClassState.yearGroup !== resolved.yearGroup ||
+      !activeUnitMatchesYear;
+
+    const freshClassStates = needsFreshClassState
+      ? buildInitialClassStates([resolved], db.units, db.lessons, db.settings.schedule)
+      : [];
+    const nextClassStates = needsFreshClassState
+      ? [
+          ...db.classStates.filter((c) => c.className !== resolved.className),
+          ...freshClassStates,
+        ]
+      : db.classStates;
 
     this.saveLocalOnly({
       ...db,
       students: nextStudents,
-      classStates: [...db.classStates, ...missingClassStates].sort((a, b) =>
+      classStates: nextClassStates.sort((a, b) =>
         a.className.localeCompare(b.className, undefined, { numeric: true })
       ),
     });

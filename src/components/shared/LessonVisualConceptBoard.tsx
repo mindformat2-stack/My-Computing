@@ -287,6 +287,7 @@ export function LessonVisualConceptBoard({
             initialAidId={suggestedVisualAid}
             unit={unit}
             lesson={lesson}
+            restrictYearGroup={student?.yearGroup}
             compact={compact}
             teacherMode={!student}
           />

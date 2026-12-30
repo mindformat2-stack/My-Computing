@@ -14,8 +14,9 @@ import {
   Sparkles,
   Unlink2,
   X,
+  ArrowUp,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createInitialBoardState,
   disconnectAllBoard,
@@ -74,6 +75,8 @@ interface InteractiveVisualAidsDeckProps {
   initialAidId?: VisualAidId;
   unit?: Unit;
   lesson?: Lesson;
+  /** When set (pupil portal), restricts visual aids and unit switcher strictly to the pupil's own year group. */
+  restrictYearGroup?: YearGroup;
   compact?: boolean;
   teacherMode?: boolean;
   onSelectAidId?: (id: VisualAidId) => void;
@@ -108,18 +111,59 @@ export function InteractiveVisualAidsDeck({
   initialAidId = 'y3-u1',
   unit,
   lesson,
+  restrictYearGroup,
   compact = false,
   teacherMode = false,
   onSelectAidId,
 }: InteractiveVisualAidsDeckProps) {
-  const contextInfo = useMemo(
-    () => resolveVisualAidForContext({ unit, lesson, initialAidId }),
-    [unit, lesson, initialAidId]
-  );
+  const lockedYearGroup: YearGroup | undefined = !teacherMode ? restrictYearGroup : undefined;
+
+  const contextInfo = useMemo(() => {
+    const safeUnit =
+      lockedYearGroup && unit && unit.yearGroup !== lockedYearGroup ? undefined : unit;
+    const safeLesson =
+      lockedYearGroup && unit && unit.yearGroup !== lockedYearGroup ? undefined : lesson;
+
+    let safeInitialAidId: VisualAidId = initialAidId;
+    if (lockedYearGroup && !safeUnit) {
+      const candidateBoard = resolveVisualAidBoard(initialAidId);
+      if (candidateBoard.yearGroup !== lockedYearGroup) {
+        const sameUnitNumber = INTERACTIVE_VISUAL_AIDS.find(
+          (b) => b.yearGroup === lockedYearGroup && b.unitNumber === candidateBoard.unitNumber
+        );
+        const firstForYear = INTERACTIVE_VISUAL_AIDS.find((b) => b.yearGroup === lockedYearGroup);
+        safeInitialAidId = (sameUnitNumber ?? firstForYear)?.id ?? initialAidId;
+      }
+    }
+
+    return resolveVisualAidForContext({
+      unit: safeUnit,
+      lesson: safeLesson,
+      initialAidId: safeInitialAidId,
+    });
+  }, [unit, lesson, initialAidId, lockedYearGroup]);
 
   const [selectedAidId, setSelectedAidId] = useState<VisualAidId>(contextInfo.board.id);
-  const [browseYear, setBrowseYear] = useState<YearGroup>(contextInfo.board.yearGroup);
+  const [browseYear, setBrowseYear] = useState<YearGroup>(
+    lockedYearGroup ?? contextInfo.board.yearGroup
+  );
   const [showUnitSwitcher, setShowUnitSwitcher] = useState<boolean>(!lesson);
+
+  const boardGridRef = useRef<HTMLDivElement | null>(null);
+  const detailPanelRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToDetailPanel = () => {
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      const el = detailPanelRef.current;
+      if (!el || typeof el.scrollIntoView !== 'function') return;
+      const isNarrow = window.innerWidth < 640;
+      el.scrollIntoView({
+        behavior: 'smooth',
+        block: isNarrow ? 'start' : 'nearest',
+      });
+    });
+  };
 
   const activeBoard = useMemo(
     () => resolveVisualAidBoard(selectedAidId),
@@ -134,17 +178,17 @@ export function InteractiveVisualAidsDeck({
   const [statusToast, setStatusToast] = useState<string | null>(null);
   const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
 
-  // Sync automatically whenever the caller changes unit / lesson / initialAidId
+  // Sync automatically whenever the caller changes unit / lesson / initialAidId / lockedYearGroup
   useEffect(() => {
     const nextBoard = contextInfo.board;
     setSelectedAidId(nextBoard.id);
-    setBrowseYear(nextBoard.yearGroup);
+    setBrowseYear(lockedYearGroup ?? nextBoard.yearGroup);
     setBoardState(createInitialBoardState(nextBoard, contextInfo.lessonFocusItemId));
     setConnectMode(false);
     setConnectSourceId(null);
     setStatusToast(null);
     setFailedPhotos({});
-  }, [contextInfo.board.id, contextInfo.lessonFocusItemId, lesson?.id]);
+  }, [contextInfo.board.id, contextInfo.lessonFocusItemId, lesson?.id, lockedYearGroup]);
 
   useEffect(() => {
     if (!statusToast) return;
@@ -219,6 +263,7 @@ export function InteractiveVisualAidsDeck({
     }
 
     setBoardState((prev) => ({ ...prev, selectedItemId: clicked.id }));
+    scrollToDetailPanel();
   };
 
   const handleToggleIsolate = (itemId: string) => {
@@ -309,17 +354,23 @@ export function InteractiveVisualAidsDeck({
         <button
           type="button"
           onClick={() => setShowUnitSwitcher((v) => !v)}
-          className="studio-btn-sm rounded-xl border border-slate-300 bg-canvas px-3 text-xs font-bold text-ink-primary hover:border-strand-systems shrink-0"
+          className="studio-btn-sm min-h-[40px] rounded-xl border border-slate-300 bg-canvas px-3 text-xs font-bold text-ink-primary hover:border-strand-systems shrink-0"
         >
           <Layers className="h-3.5 w-3.5 shrink-0" />
-          <span>{showUnitSwitcher ? 'Hide Units' : 'Switch Unit (24)'}</span>
+          <span>
+            {showUnitSwitcher
+              ? 'Hide Units'
+              : lockedYearGroup
+                ? `${lockedYearGroup} Units (${yearUnits.length})`
+                : 'Switch Unit (24)'}
+          </span>
         </button>
       </div>
 
       {/* Lesson Spotlight Strip (Links All 144 Lessons to Their Exact Focus Item) */}
       {lesson && isMatchedContextBoard && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-strand-systems/25 bg-strand-systems-tint/60 px-3 py-2 text-xs">
-          <p className="text-ink-primary leading-snug min-w-0 flex-1">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-xl border border-strand-systems/25 bg-strand-systems-tint/60 p-3 text-xs">
+          <p className="text-ink-primary leading-relaxed min-w-0 flex-1">
             <span className="mr-1.5 inline-block rounded bg-strand-systems px-1.5 py-0.5 font-mono text-xs font-extrabold text-white">
               {contextInfo.lessonFocusBadge}
             </span>
@@ -327,52 +378,55 @@ export function InteractiveVisualAidsDeck({
           </p>
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
               setBoardState((prev) => ({
                 ...prev,
                 isolatedItemId: null,
                 selectedItemId: contextInfo.lessonFocusItemId,
-              }))
-            }
-            className="studio-btn-sm rounded-lg border border-strand-systems/40 bg-surface px-2.5 text-xs font-bold text-strand-systems-deep hover:bg-blue-50 shrink-0"
+              }));
+              scrollToDetailPanel();
+            }}
+            className="studio-btn-sm min-h-[40px] w-full sm:w-auto justify-center rounded-lg border border-strand-systems/40 bg-surface px-3 text-xs font-bold text-strand-systems-deep hover:bg-blue-50 shrink-0"
           >
             Jump to Focus Item
           </button>
         </div>
       )}
 
-      {/* All-24-Units Year 3–6 Switcher */}
+      {/* Year-Scoped or All-24-Units Switcher */}
       {showUnitSwitcher && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas p-2.5 space-y-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {YEAR_GROUPS.map((yg) => (
-              <button
-                key={yg}
-                type="button"
-                onClick={() => setBrowseYear(yg)}
-                className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
-                  browseYear === yg
-                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950'
-                    : 'border-slate-200 dark:border-slate-700 bg-surface text-ink-secondary hover:border-strand-systems'
-                }`}
-              >
-                {yg}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
+          {!lockedYearGroup && (
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5">
+              {YEAR_GROUPS.map((yg) => (
+                <button
+                  key={yg}
+                  type="button"
+                  onClick={() => setBrowseYear(yg)}
+                  className={`studio-btn-sm min-h-[38px] justify-center rounded-lg border px-2.5 text-xs font-extrabold transition-colors ${
+                    browseYear === yg
+                      ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950'
+                      : 'border-slate-200 dark:border-slate-700 bg-surface text-ink-secondary hover:border-strand-systems'
+                  }`}
+                >
+                  {yg}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5">
             {yearUnits.map((b) => (
               <button
                 key={b.id}
                 type="button"
                 onClick={() => handleSelectBoard(b.id)}
-                className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-bold transition-colors ${
+                className={`studio-btn-sm min-h-[40px] w-full justify-center rounded-lg border px-3 text-xs font-bold transition-colors ${
                   activeBoard.id === b.id
                     ? 'border-strand-systems bg-strand-systems text-white'
                     : 'border-slate-200 dark:border-slate-700 bg-surface text-ink-primary hover:border-strand-systems'
                 }`}
               >
-                {b.shortLabel}
+                <span className="truncate">{b.shortLabel}</span>
               </button>
             ))}
           </div>
@@ -479,16 +533,16 @@ export function InteractiveVisualAidsDeck({
             </button>
           </>
         ) : (
-          <div className="flex w-full flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-ink-secondary">
-              Click any real-world picture to see its name &amp; job — or test disconnecting a part.
+          <div className="flex w-full flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+            <span className="font-semibold text-ink-secondary leading-snug">
+              Tap any real-world picture to view its details — or test disconnecting a part.
             </span>
             {selectedItem && (
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="grid grid-cols-2 sm:inline-flex items-center gap-2 w-full sm:w-auto shrink-0">
                 <button
                   type="button"
                   onClick={() => handleToggleDisconnect(selectedItem.id)}
-                  className={`studio-btn-sm rounded-lg border px-2.5 text-xs font-bold ${
+                  className={`studio-btn-sm min-h-[40px] w-full sm:w-auto justify-center rounded-lg border px-3 text-xs font-bold whitespace-nowrap ${
                     isSelectedDisconnected
                       ? 'border-emerald-700 bg-emerald-600 text-white'
                       : 'border-rose-300 bg-surface text-rose-700'
@@ -500,7 +554,7 @@ export function InteractiveVisualAidsDeck({
                 <button
                   type="button"
                   onClick={handleConnectAll}
-                  className="studio-btn-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-surface px-2.5 text-xs font-bold text-ink-primary"
+                  className="studio-btn-sm min-h-[40px] w-full sm:w-auto justify-center rounded-lg border border-slate-300 dark:border-slate-700 bg-surface px-3 text-xs font-bold text-ink-primary whitespace-nowrap"
                 >
                   <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                   <span>Reset</span>
@@ -714,7 +768,7 @@ export function InteractiveVisualAidsDeck({
       </div>
 
       {/* ================= MOBILE PORTRAIT GRID (<640px) ================= */}
-      <div className="sm:hidden space-y-2.5">
+      <div ref={boardGridRef} className="sm:hidden scroll-mt-20 space-y-2.5">
         <div className="grid grid-cols-2 gap-2.5">
           {activeBoard.items.map((item) => {
             const isSelected = selectedItem?.id === item.id;
@@ -845,8 +899,9 @@ export function InteractiveVisualAidsDeck({
       {/* ================= CLICKED ITEM LABEL & FUNCTIONING PANEL ================= */}
       {selectedItem && (
         <div
+          ref={detailPanelRef}
           style={{ borderColor: selectedItem.accentColor }}
-          className="rounded-2xl border-2 bg-canvas p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
+          className="scroll-mt-20 rounded-2xl border-2 bg-canvas p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-4 items-start"
         >
           {/* Large Real-World Photo Thumbnail */}
           <div className="md:col-span-4 overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900">
@@ -915,11 +970,23 @@ export function InteractiveVisualAidsDeck({
                 </h4>
               </div>
 
-              <SpeechButton
-                text={`${selectedItem.name}. ${selectedItem.roleTag}. ${selectedItem.functioning} ${isSelectedDisconnected ? `Because it is disconnected: ${selectedItem.disconnectImpact}` : ''}`}
-                label={`Read ${selectedItem.name} aloud`}
-                size="md"
-              />
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    boardGridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }
+                  className="sm:hidden inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-surface px-2.5 text-xs font-bold text-ink-primary whitespace-nowrap"
+                >
+                  <ArrowUp className="h-3.5 w-3.5 shrink-0" />
+                  <span>Pictures</span>
+                </button>
+                <SpeechButton
+                  text={`${selectedItem.name}. ${selectedItem.roleTag}. ${selectedItem.functioning} ${isSelectedDisconnected ? `Because it is disconnected: ${selectedItem.disconnectImpact}` : ''}`}
+                  label={`Read ${selectedItem.name} aloud`}
+                  size="md"
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5 text-xs sm:text-sm">

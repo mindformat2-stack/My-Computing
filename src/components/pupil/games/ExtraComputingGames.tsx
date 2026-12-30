@@ -1405,10 +1405,14 @@ export function PhishOrSafeGame({
               </div>
 
               {/* Live Animated Radar Conveyor Track */}
-              <div className="rounded-xl border border-blue-400/35 bg-slate-950/85 px-4 py-2.5 space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-mono font-bold text-blue-200">
-                  <span>INCOMING RADAR</span>
-                  <span className={packetPos > 70 ? 'text-red-300 animate-pulse' : 'text-amber-200'}>
+              <div className="rounded-xl border border-blue-400/35 bg-slate-950/85 px-4 py-3 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold text-blue-200">
+                  <span className="whitespace-nowrap">INCOMING RADAR</span>
+                  <span
+                    className={`whitespace-nowrap ${
+                      packetPos > 70 ? 'text-red-300 animate-pulse' : 'text-amber-200'
+                    }`}
+                  >
                     {packetPos < 55 ? 'FAST INTERCEPT +15 BONUS' : 'APPROACHING FIREWALL!'}
                   </span>
                 </div>
@@ -1425,39 +1429,41 @@ export function PhishOrSafeGame({
               </div>
 
               {/* Expanded Incoming Message Inspector Card */}
-              <div className="rounded-2xl border-2 border-blue-400/50 bg-slate-900/92 p-5 sm:p-6 space-y-4 shadow-[0_12px_36px_rgba(2,6,23,0.75)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="rounded-2xl border-2 border-blue-400/50 bg-slate-900/92 p-4 sm:p-6 space-y-4 shadow-[0_12px_36px_rgba(2,6,23,0.75)]">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/10 pb-3.5">
+                  <div className="flex items-start sm:items-center gap-3 w-full sm:flex-1 sm:min-w-[200px]">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-300/60 bg-amber-500/20 text-amber-300">
                       <ShieldAlert className="h-5 w-5" />
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-blue-300">FROM</p>
-                      <p className="font-mono text-sm sm:text-base font-extrabold text-white break-words [overflow-wrap:anywhere]">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="text-xs font-bold uppercase tracking-wider text-blue-300">
+                        From
+                      </p>
+                      <p className="font-mono text-sm sm:text-base font-extrabold text-white leading-snug break-words">
                         {card.sender}
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 rounded-lg border border-sky-400/35 bg-sky-500/15 px-3 py-1 font-mono text-xs font-bold text-sky-200 break-all max-w-full">
+                  <div className="w-full sm:w-auto sm:max-w-[48%] rounded-xl border border-sky-400/35 bg-sky-500/15 px-3 py-2 font-mono text-xs font-bold text-sky-200 leading-snug break-all">
                     {card.urlOrTag}
-                  </span>
+                  </div>
                 </div>
 
                 <div className="rounded-xl border border-white/10 bg-slate-950/80 p-4 sm:p-5 space-y-2">
-                  <p className="font-display text-base sm:text-lg font-extrabold text-amber-200 leading-snug">
+                  <p className="font-display text-base sm:text-lg font-extrabold text-amber-200 leading-snug break-words">
                     Subject: {card.subject}
                   </p>
-                  <p className="text-sm sm:text-base font-semibold leading-relaxed text-white break-words [overflow-wrap:anywhere]">
+                  <p className="text-sm sm:text-base font-semibold leading-relaxed text-white break-words">
                     &ldquo;{card.message}&rdquo;
                   </p>
                 </div>
 
-                {/* Two Tactile Decision Buttons */}
+                {/* Two Tactile Symmetrical Decision Buttons */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => handleChoice(true)}
-                    className="aaa-bevel-btn aaa-btn-red py-4 text-sm sm:text-base justify-center"
+                    className="aaa-bevel-btn aaa-btn-red min-h-[52px] w-full px-4 py-3.5 text-sm sm:text-base inline-flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <ShieldAlert className="h-5 w-5 shrink-0" />
                     <span>BLOCK PHISH! (← / 1)</span>
@@ -1465,7 +1471,7 @@ export function PhishOrSafeGame({
                   <button
                     type="button"
                     onClick={() => handleChoice(false)}
-                    className="aaa-bevel-btn aaa-btn-green py-4 text-sm sm:text-base justify-center"
+                    className="aaa-bevel-btn aaa-btn-green min-h-[52px] w-full px-4 py-3.5 text-sm sm:text-base inline-flex items-center justify-center gap-2 whitespace-nowrap"
                   >
                     <ShieldCheck className="h-5 w-5 shrink-0" />
                     <span>ALLOW SAFE (→ / 2)</span>

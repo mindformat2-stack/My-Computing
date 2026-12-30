@@ -104,7 +104,7 @@ export default function App() {
       return (
         <ErrorBoundary>
           <Suspense fallback={LOADING_FALLBACK}>
-            <ParentPortalView student={activePupil} onExit={() => logout()} />
+            <ParentPortalView key={activePupil.code} student={activePupil} onExit={() => logout()} />
           </Suspense>
         </ErrorBoundary>
       );
@@ -114,6 +114,7 @@ export default function App() {
       return (
         <Suspense fallback={LOADING_FALLBACK}>
           <PupilPortal
+            key={activePupil.code}
             student={activePupil}
             isTeacherPreview={Boolean(route.returnToTeacher)}
             onReturnToTeacher={

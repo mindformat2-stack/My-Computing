@@ -42,7 +42,6 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLessonAudio } from '../../hooks/useLessonAudio';
 import { useLiveClassroomStream } from '../../hooks/useLiveClassroomStream';
 import { useRewardQueue } from '../../hooks/useRewardQueue';
-import { useScrollToTop } from '../../hooks/useScrollToTop';
 import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
@@ -944,10 +943,17 @@ export function PupilPortal({
     ]
   );
 
-  const forcedLessonObj = useMemo(
-    () => (forcedLesson ? db.lessons.find((l) => l.id === forcedLesson.lessonId) ?? null : null),
-    [forcedLesson, db.lessons]
-  );
+  const forcedLessonObj = useMemo(() => {
+    if (!forcedLesson) return null;
+    const found = db.lessons.find((l) => l.id === forcedLesson.lessonId) ?? null;
+    if (!found) return null;
+    const foundUnit = db.units.find((u) => u.id === found.unitId);
+    // Strictly guard against cross-year forced lessons so pupils always see their own year group.
+    if (!foundUnit || foundUnit.isArchived || foundUnit.yearGroup !== liveStudent.yearGroup) {
+      return null;
+    }
+    return found;
+  }, [forcedLesson, db.lessons, db.units, liveStudent.yearGroup]);
 
   const activeSlot = useMemo(() => {
     if (restrictToCurrentLesson) {
@@ -970,14 +976,29 @@ export function PupilPortal({
     null;
   const activeUnit = useMemo(() => {
     if (activeLesson) {
-      const found = db.units.find((u) => u.id === activeLesson.unitId);
+      const found = db.units.find(
+        (u) => u.id === activeLesson.unitId && u.yearGroup === liveStudent.yearGroup
+      );
       if (found) return found;
     }
-    return termScopedUnits[0] ?? yearGroupUnits[0] ?? db.units[0];
-  }, [activeLesson, db.units, termScopedUnits, yearGroupUnits]);
+    return (
+      termScopedUnits[0] ??
+      yearGroupUnits[0] ??
+      db.units.find((u) => !u.isArchived && u.yearGroup === liveStudent.yearGroup) ??
+      db.units[0]
+    );
+  }, [activeLesson, db.units, liveStudent.yearGroup, termScopedUnits, yearGroupUnits]);
 
-  // Only auto-scroll to top when switching top-level portal tabs; lesson material buttons scroll directly to their resource stage.
-  useScrollToTop([activeTab]);
+  // Clicking a section button (Today's Lesson, Word Wall, Games, Studio, Rewards) smoothly reveals the active section instead of scrolling up.
+  const activeSectionRef = useRef<HTMLDivElement | null>(null);
+  const scrollToActiveSection = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    window.requestAnimationFrame(() => {
+      const el = activeSectionRef.current;
+      if (!el || typeof el.scrollIntoView !== 'function') return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, []);
 
   const lessonStageRef = useRef<HTMLDivElement | null>(null);
   const ragGoalsRef = useRef<HTMLElement | null>(null);
@@ -1346,6 +1367,7 @@ export function PupilPortal({
     }
     setActiveTab(tabId);
     setShowAccessibilityMenu(false);
+    scrollToActiveSection();
   };
 
   const gamesLocked =
@@ -1388,7 +1410,7 @@ export function PupilPortal({
     ? [
         {
           id: 'learn' as const,
-          label: 'My Lesson',
+          label: 'Lesson',
           icon: BookOpen,
           active: activeTab === 'pack',
           activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
@@ -1397,11 +1419,12 @@ export function PupilPortal({
             setActiveTab('pack');
             setShowAccessibilityMenu(false);
             setShowMoreToolsDrawer(false);
+            scrollToActiveSection();
           },
         },
         {
           id: 'play' as const,
-          label: 'Practice & Games',
+          label: 'Games',
           icon: Gamepad2,
           active: activeTab === 'games',
           activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
@@ -1410,6 +1433,7 @@ export function PupilPortal({
             setActiveTab('games');
             setShowAccessibilityMenu(false);
             setShowMoreToolsDrawer(false);
+            scrollToActiveSection();
           },
         },
         {
@@ -1423,11 +1447,12 @@ export function PupilPortal({
             setActiveTab('wordwall');
             setShowAccessibilityMenu(false);
             setShowMoreToolsDrawer(false);
+            scrollToActiveSection();
           },
         },
         {
           id: 'more' as const,
-          label: 'More Tools',
+          label: 'More',
           icon: Layers,
           active:
             showMoreToolsDrawer ||
@@ -1449,6 +1474,7 @@ export function PupilPortal({
         {
           id: 'learn' as const,
           label: isModern ? "Today's Lesson" : 'My Lesson',
+          shortLabel: 'Lesson',
           icon: BookOpen,
           active: isLearnHub,
           activeClass: 'border-strand-systems bg-strand-systems text-white shadow-sm',
@@ -1456,11 +1482,13 @@ export function PupilPortal({
           onClick: () => {
             setActiveTab('pack');
             setShowAccessibilityMenu(false);
+            scrollToActiveSection();
           },
         },
         {
           id: 'play' as const,
           label: isModern ? 'Practice & Arcade' : 'Play & Create',
+          shortLabel: isModern ? 'Arcade' : 'Games',
           icon: Gamepad2,
           active: isPlayHub,
           activeClass: 'border-strand-programming bg-strand-programming text-white shadow-sm',
@@ -1468,11 +1496,13 @@ export function PupilPortal({
           onClick: () => {
             setActiveTab('games');
             setShowAccessibilityMenu(false);
+            scrollToActiveSection();
           },
         },
         {
           id: 'rewards' as const,
           label: isModern ? 'My Passport' : 'My Rewards',
+          shortLabel: isModern ? 'Passport' : 'Rewards',
           title: isModern ? 'My Passport & Portfolio' : 'My Rewards',
           icon: Trophy,
           active: isRewardsHub,
@@ -1481,6 +1511,7 @@ export function PupilPortal({
           onClick: () => {
             setActiveTab('gallery');
             setShowAccessibilityMenu(false);
+            scrollToActiveSection();
           },
         },
       ];
@@ -2006,6 +2037,8 @@ export function PupilPortal({
       {/* Synced Live Virtual Classroom Bar (appears ONLY when teacher goes live) */}
       <PupilVirtualClassroomBar
         student={liveStudent}
+        activeUnit={activeUnit}
+        activeLesson={activeLesson}
         onLaunchActivity={(activity: VirtualPushedActivity) => {
           setShowAccessibilityMenu(false);
           if (activity.kind === 'studio') {
@@ -2173,18 +2206,18 @@ export function PupilPortal({
           </section>
         )}
 
-        {/* Interactive Quick Section Launcher Buttons: Click any button to show that learning section cleanly */}
+        {/* Interactive Quick Section Launcher Buttons: Symmetrical 2x3 / 3x2 / 6x1 grid */}
         {!accessibilityPrefs.calmFocusMode && (
           <nav
             aria-label="Quick student sections"
-            className="mb-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 w-full no-print"
+            className="mb-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 w-full no-print"
           >
             {(
               [
                 {
                   id: 'pack' as const,
                   label: "Today's Lesson",
-                  hint: activeLesson ? `L${activeLesson.lessonNumber}` : 'Steps',
+                  hint: activeLesson ? `Lesson ${activeLesson.lessonNumber}` : 'Steps',
                   icon: BookOpen,
                   active: activeTab === 'pack',
                   activeCls: 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-sm',
@@ -2202,7 +2235,7 @@ export function PupilPortal({
                 {
                   id: 'wordwall' as const,
                   label: 'Word Wall',
-                  hint: 'Key Words',
+                  hint: liveStudent.yearGroup,
                   icon: Sparkles,
                   active: activeTab === 'wordwall',
                   activeCls: 'border-strand-data bg-strand-data text-slate-950 shadow-sm',
@@ -2218,6 +2251,15 @@ export function PupilPortal({
                   iconBg: 'bg-blue-50 text-strand-systems-deep',
                 },
                 {
+                  id: 'journey' as const,
+                  label: 'Unit Map',
+                  hint: liveStudent.yearGroup,
+                  icon: Compass,
+                  active: activeTab === 'journey',
+                  activeCls: 'border-strand-media bg-strand-media text-white shadow-sm',
+                  iconBg: 'bg-strand-media-tint text-strand-media-deep',
+                },
+                {
                   id: 'gallery' as const,
                   label: 'My Rewards',
                   hint: `${pupilBadges.verifiedGreens} Greens`,
@@ -2227,7 +2269,7 @@ export function PupilPortal({
                   iconBg: 'bg-amber-50 text-amber-800',
                 },
               ] as const
-            ).map((sec, idx) => {
+            ).map((sec) => {
               const Icon = sec.icon;
               return (
                 <button
@@ -2235,28 +2277,26 @@ export function PupilPortal({
                   type="button"
                   onClick={() => openSecondaryTab(sec.id)}
                   aria-pressed={sec.active}
-                  className={`flex min-h-[54px] w-full items-center gap-2.5 rounded-2xl border-2 px-3.5 py-2 text-left transition-all active:scale-[0.97] ${
-                    idx === 4 ? 'col-span-2 sm:col-span-1' : ''
-                  } ${
+                  className={`flex min-h-[58px] w-full items-center gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left transition-all active:scale-[0.97] ${
                     sec.active
                       ? sec.activeCls
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/40'
                   }`}
                 >
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
                       sec.active ? 'bg-white/20 text-current' : sec.iconBg
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className="h-4 w-4 shrink-0" />
                   </span>
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block font-display text-xs font-extrabold leading-tight truncate">
                       {sec.label}
                     </span>
                     <span
-                      className={`block text-xs truncate ${
-                        sec.active ? 'opacity-85' : 'text-ink-secondary'
+                      className={`block text-xs leading-tight mt-0.5 truncate ${
+                        sec.active ? 'opacity-90' : 'text-ink-secondary'
                       }`}
                     >
                       {sec.hint}
@@ -2616,6 +2656,7 @@ export function PupilPortal({
         {/* Synced Whole-Class Live Quiz Arena (appears instantly whenever teacher hosts an arena) */}
         <PupilLiveQuizArenaBanner student={liveStudent} enabled={!isTeacherPreview} />
 
+        <div ref={activeSectionRef} className="scroll-mt-20">
         <ErrorBoundary resetKey={activeTab} inline sectionLabel="Pupil Computing Portal">
         <Suspense
           fallback={
@@ -3783,6 +3824,7 @@ export function PupilPortal({
         </StageReveal>
         </Suspense>
         </ErrorBoundary>
+        </div>
         </>
         )}
       </main>
@@ -4007,7 +4049,12 @@ export function PupilPortal({
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="leading-none truncate max-w-full">{hub.label}</span>
+                  <span className="sm:hidden leading-none truncate max-w-full">
+                    {'shortLabel' in hub ? hub.shortLabel : hub.label}
+                  </span>
+                  <span className="hidden sm:inline leading-none truncate max-w-full">
+                    {hub.label}
+                  </span>
                 </button>
               );
             })}
@@ -4057,7 +4104,12 @@ export function PupilPortal({
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span className="leading-none truncate max-w-full">{hub.label}</span>
+                  <span className="sm:hidden leading-none truncate max-w-full">
+                    {'shortLabel' in hub ? hub.shortLabel : hub.label}
+                  </span>
+                  <span className="hidden sm:inline leading-none truncate max-w-full">
+                    {hub.label}
+                  </span>
                 </button>
               );
             })}
