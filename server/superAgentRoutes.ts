@@ -1,9 +1,14 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { Express, Request, Response } from 'express';
 
+<<<<<<< HEAD
 const DEFAULT_PROJECT_ID = 'peppy-physics-v7jcg';
 const DEFAULT_DB_ID = 'ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364';
 const MODEL_ID = 'gemini-2.5-flash';
+=======
+const DB_ID = "ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364";
+const MODEL_ID = "gemini-3.5-flash-lite";
+>>>>>>> 080066d (fix(agent): update Super Agent model ID to gemini-3.5-flash-lite)
 
 export interface SuperAgentRouteDeps {
   verifyStaffSessionCookie?: (req: Request) => { role: string; uid?: string; email?: string } | null;
