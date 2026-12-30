@@ -127,11 +127,12 @@ function signStaffToken(
   return `${payload}.${sig}`;
 }
 
-function signPupilToken(code: string, deviceId?: string): string {
+function signPupilToken(code: string, deviceId?: string, isDemo?: boolean): string {
   const payload = Buffer.from(
     JSON.stringify({
       code,
       deviceId: deviceId || undefined,
+      ...(isDemo ? { isDemo: true } : {}),
       exp: Date.now() + 8 * 60 * 60 * 1000,
     })
   ).toString('base64url');
@@ -231,7 +232,7 @@ function verifyStaffSessionCookie(
 
 function verifyPupilSessionCookie(
   req: Request
-): { code: string; deviceId?: string } | null {
+): { code: string; deviceId?: string; isDemo?: boolean } | null {
   const token = readCookieValue(req, 'mycomputing_pupil_session');
   if (!token) return null;
   const dotIdx = token.indexOf('.');
@@ -247,11 +248,16 @@ function verifyPupilSessionCookie(
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       code?: string;
       deviceId?: string;
+      isDemo?: boolean;
       exp?: number;
     };
     if (typeof decoded.exp !== 'number' || decoded.exp < Date.now()) return null;
     if (typeof decoded.code === 'string' && /^[A-Z0-9_-]{3,24}$/.test(decoded.code)) {
-      return { code: decoded.code, deviceId: decoded.deviceId };
+      return {
+        code: decoded.code,
+        deviceId: decoded.deviceId,
+        isDemo: decoded.isDemo === true,
+      };
     }
     return null;
   } catch {
@@ -261,12 +267,25 @@ function verifyPupilSessionCookie(
 
 function requireAuthenticatedAppSession(
   req: Request,
-  res: Response
-): { kind: 'staff'; role: ServerStaffRole; email?: string } | { kind: 'pupil'; code: string } | null {
+  res: Response,
+  options?: { disallowDemoPupil?: boolean }
+):
+  | { kind: 'staff'; role: ServerStaffRole; email?: string }
+  | { kind: 'pupil'; code: string; isDemo: boolean }
+  | null {
   const staff = verifyStaffSessionCookie(req);
   if (staff) return { kind: 'staff', role: staff.role, email: staff.email };
   const pupil = verifyPupilSessionCookie(req);
-  if (pupil) return { kind: 'pupil', code: pupil.code };
+  if (pupil) {
+    if (options?.disallowDemoPupil && pupil.isDemo) {
+      res.status(403).json({
+        ok: false,
+        error: 'Demo preview accounts are sandboxed and cannot access live school data or AI quotas.',
+      });
+      return null;
+    }
+    return { kind: 'pupil', code: pupil.code, isDemo: pupil.isDemo === true };
+  }
   res.status(401).json({
     ok: false,
     error: 'Please sign in as a pupil or teacher to use this feature.',
@@ -647,7 +666,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   };
 
   app.get('/api/classroom/events', (req: Request, res: Response) => {
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res, { disallowDemoPupil: true })) return;
     const staffSession = verifyStaffSessionCookie(req);
     const isStaffClient = Boolean(staffSession);
     const isDslAdminClient =
@@ -761,6 +780,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       res.status(401).json({ ok: false, error: 'Authentication required.' });
       return;
     }
+    if (!staff && pupil?.isDemo) {
+      res.status(200).json({ ok: true, sandbox: true, deliveredTo: 0 });
+      return;
+    }
     const body = (req.body ?? {}) as Record<string, unknown>;
     const bodyCode = String(body.studentCode ?? '').trim().slice(0, 32);
     const studentCode = pupil ? pupil.code : bodyCode;
@@ -771,8 +794,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
     await ensureServerPrivateHydrated();
-    const rosterMatch = (await getMergedServerRosterAsync()).find((s) => s.code === studentCode)
-      ?? BUILTIN_DEMO_STUDENTS.find((s) => s.code === studentCode);
+    const rosterMatch = (await getMergedServerRosterAsync()).find((s) => s.code === studentCode);
     const className = (rosterMatch?.className || (pupil ? '' : String(body.className ?? '')))
       .trim()
       .slice(0, 24);
@@ -793,6 +815,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const pupil = verifyPupilSessionCookie(req);
     if (!staff && !pupil) {
       res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
+    if (!staff && pupil?.isDemo) {
+      res.status(200).json({ ok: true, sandbox: true, deliveredTo: 0 });
       return;
     }
     const body = (req.body ?? {}) as Record<string, unknown>;
@@ -996,6 +1022,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const pupil = verifyPupilSessionCookie(req);
     if (!staff && !pupil) {
       res.status(401).json({ ok: false, error: 'Authentication required.' });
+      return;
+    }
+    if (!staff && pupil?.isDemo) {
+      res.status(200).json({ ok: true, sandbox: true });
       return;
     }
     if (!activeQuizArena) {
@@ -1628,15 +1658,15 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       }));
   }
 
-  // Built-in synthetic KS2 preview/demo accounts (zero PII) so S301-S601 and FAM-S301..FAM-S601
-  // always authenticate reliably on the server even when the real school roster is loaded.
+  // Built-in synthetic KS2 preview/demo accounts (zero PII, synthetic non-production classes)
+  // so S301-S601 and FAM-S301..FAM-S601 stay strictly sandboxed from real NIS classes.
   const BUILTIN_DEMO_STUDENTS: ServerStudentRecord[] = [
     {
       code: 'S301',
       firstName: 'Nadia',
       lastName: 'Karim',
       displayName: 'Nadia Karim',
-      className: '3B',
+      className: 'DEMO-3',
       yearGroup: 'Year 3',
       active: true,
     },
@@ -1645,7 +1675,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       firstName: 'Omar',
       lastName: 'Haddad',
       displayName: 'Omar Haddad',
-      className: '4B',
+      className: 'DEMO-4',
       yearGroup: 'Year 4',
       active: true,
     },
@@ -1654,7 +1684,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       firstName: 'Maya',
       lastName: 'Lin',
       displayName: 'Maya Lin',
-      className: '5B',
+      className: 'DEMO-5',
       yearGroup: 'Year 5',
       active: true,
     },
@@ -1663,7 +1693,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       firstName: 'Lucas',
       lastName: 'Silva',
       displayName: 'Lucas Silva',
-      className: '6B',
+      className: 'DEMO-6',
       yearGroup: 'Year 6',
       active: true,
     },
@@ -1673,12 +1703,17 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   function findPupilInRosterOrDemo(
     roster: ServerStudentRecord[],
     cleanCode: string
-  ): ServerStudentRecord | undefined {
+  ): { student: ServerStudentRecord; isDemo: boolean } | undefined {
     const clean = cleanCode.trim().toUpperCase();
-    return (
-      roster.find((s) => s.active && s.code.toUpperCase() === clean) ??
-      BUILTIN_DEMO_STUDENTS.find((s) => s.code === clean)
-    );
+    // Respect explicit admin deactivation in the roster before falling back to built-in demo accounts
+    const rosterEntry = roster.find((s) => s.code.toUpperCase() === clean);
+    if (rosterEntry) {
+      return rosterEntry.active
+        ? { student: rosterEntry, isDemo: BUILTIN_DEMO_CODE_SET.has(clean) }
+        : undefined;
+    }
+    const demoMatch = BUILTIN_DEMO_STUDENTS.find((s) => s.code === clean);
+    return demoMatch ? { student: demoMatch, isDemo: true } : undefined;
   }
 
   function loadPrivateRosterBase(): ServerStudentRecord[] {
@@ -2304,6 +2339,21 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
 
+    // Strict demo isolation: NEVER persist demo concerns to Firestore or broadcast to DSL admins
+    if (!staff && (pupilCookie?.isDemo === true || BUILTIN_DEMO_CODE_SET.has(safeCode))) {
+      res.status(200).json({ ok: true, sandbox: true, deliveredToTeachers: 0 });
+      return;
+    }
+
+    // For real pupils, require a verified active roster record instead of untrusted body identity
+    if (!staff && !matchedStudent) {
+      res.status(403).json({
+        ok: false,
+        error: 'Student code is not recognised on the active school roster.',
+      });
+      return;
+    }
+
     const rawId = typeof body.id === 'string' ? body.id.trim().replace(/[^a-zA-Z0-9_-]/g, '') : '';
     const id = rawId.length >= 6 ? rawId.slice(0, 80) : `sg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const rawSource = String(body.source ?? 'pupil-worry').trim() as ServerSafeguardingConcern['source'];
@@ -2336,11 +2386,11 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       studentCode: safeCode,
       studentName:
         matchedStudent?.displayName ||
-        String(body.studentName ?? safeCode).trim().slice(0, 80) ||
+        (staff ? String(body.studentName ?? safeCode).trim().slice(0, 80) : safeCode) ||
         safeCode,
       className:
         matchedStudent?.className ||
-        String(body.className ?? 'KS2').trim().slice(0, 20) ||
+        (staff ? String(body.className ?? 'KS2').trim().slice(0, 20) : 'KS2') ||
         'KS2',
       source,
       severity,
@@ -2429,13 +2479,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
     const roster = await getMergedServerRosterAsync();
-    const matched = findPupilInRosterOrDemo(roster, clean);
-    if (!matched) {
+    const found = findPupilInRosterOrDemo(roster, clean);
+    if (!found) {
       res.status(404).json({ ok: false, error: 'Student code not found.' });
       return;
     }
 
-    const isDemoAccount = BUILTIN_DEMO_CODE_SET.has(clean);
+    const matched = found.student;
+    const isDemoAccount = found.isDemo || BUILTIN_DEMO_CODE_SET.has(clean);
     const deviceId =
       typeof body.deviceId === 'string' && /^[a-zA-Z0-9_-]{8,80}$/.test(body.deviceId.trim())
         ? body.deviceId.trim()
@@ -2497,7 +2548,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       void persistPupilSessionsBestEffort();
       res.setHeader(
         'Set-Cookie',
-        buildPupilSessionCookie(req, signPupilToken(clean, deviceId), 28800)
+        buildPupilSessionCookie(req, signPupilToken(clean, deviceId, false), 28800)
       );
       res.status(200).json({ ok: true, student: matched, sessionToken, lockedUntil });
       return;
@@ -2505,9 +2556,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
 
     res.setHeader(
       'Set-Cookie',
-      buildPupilSessionCookie(req, signPupilToken(clean, deviceId || undefined), 28800)
+      buildPupilSessionCookie(req, signPupilToken(clean, deviceId || undefined, isDemoAccount), 28800)
     );
-    res.status(200).json({ ok: true, student: matched });
+    res.status(200).json({ ok: true, student: matched, ...(isDemoAccount ? { isDemo: true } : {}) });
   });
 
   app.post('/api/parent/verify-code', async (req: Request, res: Response) => {
@@ -2533,11 +2584,12 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
     const roster = await getMergedServerRosterAsync();
-    const matched = findPupilInRosterOrDemo(roster, clean);
-    if (!matched) {
+    const found = findPupilInRosterOrDemo(roster, clean);
+    if (!found) {
       res.status(404).json({ ok: false, error: 'Family code and child name did not match an active pupil.' });
       return;
     }
+    const matched = found.student;
     const first = (matched.firstName || '').trim().toLowerCase();
     const display = (matched.displayName || '').trim().toLowerCase();
     const tokens = display.split(/\s+/).filter(Boolean);
@@ -3016,6 +3068,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const meta = await readDriveFileMeta(driveFileId);
     const staff = verifyStaffSessionCookie(req);
     const pupil = verifyPupilSessionCookie(req);
+    if (!staff && pupil?.isDemo) {
+      res.status(403).json({ ok: false, error: 'Demo preview accounts cannot access school Drive files.' });
+      return;
+    }
     if (!meta || !meta.visibleToPupils) {
       if (!staff) {
         res.status(403).json({ ok: false, error: 'Staff sign-in required to access this Drive file.' });
@@ -3497,6 +3553,13 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     // Enforce server-side visibility access control before touching file bytes
     const staff = verifyStaffSessionCookie(req);
     const pupil = verifyPupilSessionCookie(req);
+    if (!staff && pupil?.isDemo) {
+      res.status(403).json({
+        ok: false,
+        error: 'Demo preview accounts cannot access uploaded school resources.',
+      });
+      return;
+    }
     const isPupilVisible = meta?.visibleToPupils === true;
     if (!isPupilVisible) {
       if (!staff) {
@@ -3604,6 +3667,13 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       Array.from(pupilDeviceSessions.values()).some(
         (s) => s.code === safeCode && timingSafePinEqual(s.sessionToken, trimmedSessionToken)
       );
+    if (!staff && pupilCookie?.isDemo) {
+      res.status(403).json({
+        ok: false,
+        error: 'Demo preview accounts cannot upload files to School Drive.',
+      });
+      return;
+    }
     if (!staff && pupilCookie?.code !== safeCode && !hasActiveTokenMatch) {
       res.status(401).json({
         ok: false,
@@ -3713,7 +3783,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // =========================================================================
   app.post('/api/ai/lesson-slides', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res, { disallowDemoPupil: true })) return;
     const input = parseBody(LessonSlidesRequestSchema, req, res);
     if (!input) return;
     const {
@@ -3835,7 +3905,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // =========================================================================
   app.post('/api/ai/word-quest', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res, { disallowDemoPupil: true })) return;
     const input = parseBody(WordQuestRequestSchema, req, res);
     if (!input) return;
     const { yearGroup, unitTitle, wordWall: terms, forceRefresh: forceNewQuest } = input;
@@ -3931,7 +4001,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // =========================================================================
   app.post('/api/ai/study-coach', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res)) return;
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res, { disallowDemoPupil: true })) return;
     const input = parseBody(StudyCoachRequestSchema, req, res);
     if (!input) return;
     const {
@@ -4038,7 +4108,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
   // =========================================================================
   app.post('/api/ai/tts', async (req: Request, res: Response) => {
     if (!checkRateLimit(req, res, true)) return;
-    if (!requireAuthenticatedAppSession(req, res)) return;
+    if (!requireAuthenticatedAppSession(req, res, { disallowDemoPupil: true })) return;
     const input = parseBody(TtsRequestSchema, req, res);
     if (!input) return;
     const { text, voice: voiceName, style } = input;

@@ -2187,7 +2187,7 @@ export function PupilPortal({
                   hint: activeLesson ? `L${activeLesson.lessonNumber}` : 'Steps',
                   icon: BookOpen,
                   active: activeTab === 'pack',
-                  activeCls: 'border-strand-systems bg-strand-systems text-white shadow-sm',
+                  activeCls: 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-sm',
                   iconBg: 'bg-strand-systems-tint text-strand-systems',
                 },
                 {
@@ -2196,7 +2196,7 @@ export function PupilPortal({
                   hint: gamesLocked ? 'Finish lesson' : '6 Games',
                   icon: Gamepad2,
                   active: activeTab === 'games',
-                  activeCls: 'border-strand-programming bg-strand-programming text-white shadow-sm',
+                  activeCls: 'border-strand-programming bg-strand-programming text-white dark:border-emerald-500 dark:bg-emerald-700 dark:text-white shadow-sm',
                   iconBg: 'bg-strand-programming-tint text-strand-programming',
                 },
                 {
@@ -2214,7 +2214,7 @@ export function PupilPortal({
                   hint: 'Code & Build',
                   icon: Palette,
                   active: activeTab === 'studio' || activeTab === 'scratch',
-                  activeCls: 'border-strand-systems-deep bg-strand-systems-deep text-white shadow-sm',
+                  activeCls: 'border-strand-systems-deep bg-strand-systems-deep text-white dark:border-blue-500 dark:bg-blue-700 dark:text-white shadow-sm',
                   iconBg: 'bg-blue-50 text-strand-systems-deep',
                 },
                 {

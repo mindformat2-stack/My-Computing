@@ -230,14 +230,14 @@ export function AudioControlPill({
         }`}
       >
         <Icon className="h-4 w-4 shrink-0" />
-        <span dir="ltr" className="hidden sm:inline font-mono tabular-nums">
+        <span className="hidden sm:inline font-mono tabular-nums">
           {teacherSilent
             ? labels.pillLab
             : !enabled
               ? labels.pillOff
               : userMuted
                 ? labels.pillMute
-                : `${volPct}%`}
+                : <span dir="ltr">{`${volPct}%`}</span>}
         </span>
       </button>
 

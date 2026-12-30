@@ -735,23 +735,23 @@ export function TeacherControlsAndLogsTab({
                       <button
                         key={opt.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => {
                           const qatar = getQatarClockParts();
                           dataService.saveBellSchedule({
                             ...effectiveBell,
-                            weatherBreakMode: opt.id,
                             todayWeatherOverride: {
                               dateIso: qatar.isoDate,
                               mode: opt.id,
                             },
                             updatedBy: actorName,
                           });
-                          flashCustomiserNotice(`Break weather mode updated to "${opt.label}".`);
+                          flashCustomiserNotice(`Today's break weather mode set to "${opt.label}".`);
                         }}
                         className={`rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition-colors ${
                           active
-                            ? 'border-amber-600 bg-amber-600 text-white shadow-2xs'
-                            : 'border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-950 dark:text-amber-200 hover:bg-amber-100'
+                            ? 'border-amber-500 bg-strand-data text-slate-950 shadow-2xs'
+                            : 'border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-amber-950 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50'
                         }`}
                       >
                         {opt.label}

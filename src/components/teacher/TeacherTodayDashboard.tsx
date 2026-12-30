@@ -1053,7 +1053,7 @@ export function TeacherTodayDashboard({
                   aria-pressed={active}
                   className={`group flex items-center justify-between gap-2 rounded-2xl border-2 px-3.5 py-3 text-left transition-all active:scale-[0.98] ${
                     active
-                      ? 'border-strand-systems bg-strand-systems text-white shadow-sm'
+                      ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-sm'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50 hover:bg-strand-systems-tint/30'
                   }`}
                 >
@@ -1073,7 +1073,7 @@ export function TeacherTodayDashboard({
                       </span>
                       <span
                         className={`block text-xs truncate ${
-                          active ? 'text-blue-100' : 'text-ink-secondary'
+                          active ? 'text-blue-100 dark:text-blue-50' : 'text-ink-secondary'
                         }`}
                       >
                         {sec.subtitle}
@@ -1084,8 +1084,8 @@ export function TeacherTodayDashboard({
                     <span
                       className={`inline-flex h-6 min-w-[24px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
                         active
-                          ? 'bg-white text-strand-systems-deep'
-                          : 'bg-strand-media text-white'
+                          ? 'bg-white text-strand-systems-deep dark:text-blue-900'
+                          : 'bg-strand-media dark:bg-rose-700 text-white'
                       }`}
                     >
                       {sec.badge}
@@ -1185,7 +1185,7 @@ export function TeacherTodayDashboard({
                   aria-pressed={active}
                   className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-extrabold transition-all ${
                     active
-                      ? 'border-strand-systems bg-strand-systems text-white'
+                      ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50'
                   }`}
                 >
@@ -1196,7 +1196,9 @@ export function TeacherTodayDashboard({
                   {sec.badge > 0 && (
                     <span
                       className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
-                        active ? 'bg-white text-strand-systems-deep' : 'bg-strand-media text-white'
+                        active
+                          ? 'bg-white text-strand-systems-deep dark:text-blue-900'
+                          : 'bg-strand-media dark:bg-rose-700 text-white'
                       }`}
                     >
                       {sec.badge}
@@ -1489,6 +1491,23 @@ export function TeacherTodayDashboard({
               ))}
             </div>
           )}
+        </motion.section>
+      )}
+      {activeTodaySection === 'radar' && !misconceptionRadar && (
+        <motion.section
+          key="today-sec-radar-empty"
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+          aria-label="Live Class Misconception Radar"
+          className="studio-card p-4 sm:p-5 border-l-4 border-l-strand-data space-y-1.5"
+        >
+          <h2 className="font-display text-sm sm:text-base font-extrabold text-ink-primary">
+            Misconception Radar Ready
+          </h2>
+          <p className="text-xs font-medium text-ink-secondary">
+            Select an active KS2 class above to track live Bug Journal sticking points and generate a 60-second whiteboard mini-plenary.
+          </p>
         </motion.section>
       )}
 

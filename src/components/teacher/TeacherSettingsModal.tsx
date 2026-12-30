@@ -222,7 +222,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
               aria-pressed={active}
               className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-all ${
                 active
-                  ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
+                  ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-xs'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-strand-systems/40'
               }`}
             >
@@ -302,7 +302,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                   onClick={() => dataService.updateScheduleSettings({ teacherAutoLockMinutes: mins })}
                   className={`rounded-xl border-2 px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                     autoLockMinutes === mins
-                      ? 'border-strand-systems bg-strand-systems text-white'
+                      ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white'
                       : 'border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800 text-ink-primary hover:border-strand-systems/50'
                   }`}
                 >
@@ -652,7 +652,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
               archives graduating Year 6 pupils.
             </p>
             {rolloverMsg && (
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900">
+              <div className="rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
                 {rolloverMsg}
               </div>
             )}
@@ -731,7 +731,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             </p>
 
             {resetDoneMsg && (
-              <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+              <div className="rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-200">
                 {resetDoneMsg}
               </div>
             )}
@@ -767,7 +767,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
                     type="button"
                     disabled={resetConfirmText.trim().toUpperCase() !== 'RESET'}
                     onClick={handleResetDemo}
-                    className="rounded-lg bg-strand-media px-3 py-1.5 text-xs font-semibold text-white hover:bg-strand-media-deep disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="rounded-lg bg-strand-media dark:bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-strand-media-deep dark:hover:bg-rose-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Backup &amp; Restore Clean Slate
                   </button>

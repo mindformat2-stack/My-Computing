@@ -399,7 +399,7 @@ test('Final Polish #2: Repo-wide Marigold AAA contrast (0 bg-strand-data + text-
   const audioSrc = readSource('src/components/shared/AudioControlPill.tsx');
   assertHas(audioSrc, /lang\?: 'en' \| 'ar';/, 'AudioControlPill lang prop');
   assertHas(audioSrc, /dir=\{isAr \? 'rtl' : 'ltr'\}/, 'AudioControlPill RTL dialog dir');
-  assertHas(audioSrc, /<span dir="ltr" className="hidden sm:inline font-mono tabular-nums">/, 'AudioControlPill LTR volume percentage span');
+  assertHas(audioSrc, /<span dir="ltr">\{`\$\{volPct\}%`\}<\/span>/, 'AudioControlPill LTR volume percentage span');
   assertHas(audioSrc, /الصوت ومستوى الصوت/, 'AudioControlPill Arabic localized title');
   assertHas(audioSrc, /dark:border-slate-700 bg-white\/75 dark:bg-slate-800\/80/, 'AudioControlPill dark close button');
 

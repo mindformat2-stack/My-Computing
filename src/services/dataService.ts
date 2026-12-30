@@ -2332,12 +2332,8 @@ class AfLDataService {
           message: 'Invalid backup file: expected MyComputing JSON containing students, units, lessons, and classStates.',
         };
       }
-      const importedCodes = new Set(candidate.students.map((s) => sanitiseLoginCode(s.code)));
-      const missingSamples = SAMPLE_KS2_STUDENTS.filter((s) => !importedCodes.has(s.code)).map(
-        (s) => ({ ...s })
-      );
       const restored: AfLDatabase = {
-        students: [...missingSamples, ...candidate.students],
+        students: candidate.students,
         units: candidate.units,
         lessons: candidate.lessons,
         classStates: candidate.classStates,
@@ -2484,11 +2480,12 @@ class AfLDataService {
   public authenticatePupil(rawCode: string): Student | null {
     const db = this.load();
     const code = sanitiseLoginCode(rawCode);
-    const activeMatch = db.students.find((s) => s.active && sanitiseLoginCode(s.code) === code);
-    if (activeMatch) return activeMatch;
+    const existingMatch = db.students.find((s) => sanitiseLoginCode(s.code) === code);
+    if (existingMatch) {
+      return existingMatch.active ? existingMatch : null;
+    }
 
-    // Built-in KS2 preview/demo codes (S301-S601) remain available even if omitted or
-    // deactivated in a synced/imported roster snapshot.
+    // Built-in KS2 preview/demo codes (S301-S601) remain available when not explicitly deactivated in the roster.
     const demoFallback = SAMPLE_KS2_STUDENTS.find((s) => sanitiseLoginCode(s.code) === code);
     if (demoFallback) {
       return this.upsertAuthenticatedPupil({ ...demoFallback, active: true });
@@ -5002,7 +4999,7 @@ class AfLDataService {
     const normCode = sanitiseLoginCode(student.code);
     const existing = db.students.find((s) => sanitiseLoginCode(s.code) === normCode);
     const resolved: Student = existing
-      ? { ...student, ...existing, code: existing.code }
+      ? { ...existing, ...student, code: existing.code }
       : { ...student, code: normCode || student.code };
 
     const nextStudents = existing

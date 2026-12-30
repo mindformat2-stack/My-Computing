@@ -1091,7 +1091,7 @@ export function HeatmapTab({
                     onClick={() => setTeacherViewMode(m.id)}
                     className={`min-h-[38px] rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap ${
                       active
-                        ? 'bg-strand-systems text-white shadow-xs'
+                        ? 'bg-strand-systems text-white dark:bg-blue-600 dark:text-white shadow-xs'
                         : 'bg-canvas dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
                     }`}
                   >
@@ -1248,7 +1248,7 @@ export function HeatmapTab({
                         </button>
                         {hasSilentHand && (
                           <span
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-strand-media text-white animate-pulse shrink-0"
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-strand-media dark:bg-rose-700 text-white animate-pulse shrink-0"
                             title="Silent Hand raised"
                           >
                             <Hand className="h-3 w-3" />
@@ -1826,6 +1826,23 @@ export function HeatmapTab({
                 </div>
               </div>
             )}
+          </div>
+        </section>
+      )}
+      {!projectorMode && teacherViewMode === 'plenary' && (!activeLesson || !activeUnit || !plenaryInsights) && (
+        <section className="studio-card p-5 space-y-1.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-strand-systems-tint text-strand-systems-deep shrink-0">
+              <Lightbulb className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="font-display text-sm sm:text-base font-bold text-ink-primary">
+                Plenary Insights Waiting for Live Class Data
+              </h2>
+              <p className="text-xs text-ink-secondary">
+                Select an active class and lesson or wait for pupils to submit ratings and exit reflections to synthesise your 2-minute plenary.
+              </p>
+            </div>
           </div>
         </section>
       )}

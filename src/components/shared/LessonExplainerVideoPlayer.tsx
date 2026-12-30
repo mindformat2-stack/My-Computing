@@ -27,6 +27,7 @@ import type {
 } from '../../data/lessonMediaCatalog';
 import type { Lesson, Unit } from '../../types/afl';
 import { getPreferredBritishVoice } from '../../utils/aflHelpers';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
 interface LessonExplainerVideoPlayerProps {
   unit: Unit;
@@ -162,13 +163,16 @@ function StrandKineticBackdrop({
   chapterIdx,
   isPlaying,
   sceneProgress,
+  reducedMotion = false,
 }: {
   strand: StrandKind;
   chapterIdx: number;
   isPlaying: boolean;
   sceneProgress: number;
+  reducedMotion?: boolean;
 }) {
-  const activeStep = Math.floor(sceneProgress * 4) % 4;
+  const activeStep = reducedMotion ? chapterIdx % 4 : Math.floor(sceneProgress * 4) % 4;
+  const animateMotion = isPlaying && !reducedMotion;
 
   if (strand === 'programming') {
     const blocks = [
@@ -191,17 +195,17 @@ function StrandKineticBackdrop({
         </defs>
         <rect x="8" y="8" width="204" height="154" rx="18" fill="url(#codeGlow)" stroke="rgba(167,243,208,0.28)" />
         {blocks.map((b, i) => {
-          const lit = isPlaying ? i === activeStep : i === chapterIdx % 4;
+          const lit = animateMotion ? i === activeStep : i === chapterIdx % 4;
           return (
             <motion.g
               key={b.label}
-              initial={{ opacity: 0, x: -12 }}
+              initial={reducedMotion ? false : { opacity: 0, x: -12 }}
               animate={{
                 opacity: lit ? 1 : 0.62,
-                x: lit ? 10 : 0,
-                scale: lit ? 1.03 : 1,
+                x: reducedMotion ? 0 : lit ? 10 : 0,
+                scale: reducedMotion ? 1 : lit ? 1.03 : 1,
               }}
-              transition={{ duration: 0.35 }}
+              transition={{ duration: reducedMotion ? 0 : 0.35 }}
             >
               <rect
                 x={28 + (i === 2 ? 12 : 0)}
@@ -248,7 +252,7 @@ function StrandKineticBackdrop({
         />
         <line x1="26" y1="142" x2="196" y2="142" stroke="rgba(255,255,255,0.3)" strokeWidth="2" />
         {heights.map((baseH, idx) => {
-          const boosted = isPlaying && idx === (activeStep + chapterIdx) % heights.length;
+          const boosted = animateMotion && idx === (activeStep + chapterIdx) % heights.length;
           const h = boosted ? Math.min(116, baseH + 16) : baseH;
           return (
             <motion.rect
@@ -261,7 +265,7 @@ function StrandKineticBackdrop({
                 height: h,
                 opacity: boosted ? 1 : 0.72,
               }}
-              transition={{ duration: 0.45, ease: 'easeOut' }}
+              transition={{ duration: reducedMotion ? 0 : 0.45, ease: 'easeOut' }}
               className={boosted ? 'fill-amber-300' : 'fill-amber-500/75'}
             />
           );
@@ -273,7 +277,7 @@ function StrandKineticBackdrop({
             cx: 44 + ((activeStep + chapterIdx) % 5) * 32,
             cy: 28,
           }}
-          transition={{ duration: 0.4 }}
+          transition={{ duration: reducedMotion ? 0 : 0.4 }}
         />
       </svg>
     );
@@ -305,10 +309,10 @@ function StrandKineticBackdrop({
           stroke="#fda4af"
           strokeWidth="2"
           animate={{
-            x: isPlaying ? 36 + activeStep * 6 : 36,
-            rotate: isPlaying ? (activeStep - 1.5) * 2.5 : 0,
+            x: animateMotion ? 36 + activeStep * 6 : 36,
+            rotate: animateMotion ? (activeStep - 1.5) * 2.5 : 0,
           }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: reducedMotion ? 0 : 0.5 }}
         />
         <motion.circle
           cx="148"
@@ -317,8 +321,8 @@ function StrandKineticBackdrop({
           fill="rgba(56,189,248,0.32)"
           stroke="#7dd3fc"
           strokeWidth="2"
-          animate={{ scale: isPlaying ? [1, 1.12, 1] : 1 }}
-          transition={{ duration: 1.8, repeat: isPlaying ? Infinity : 0 }}
+          animate={{ scale: animateMotion ? [1, 1.12, 1] : 1 }}
+          transition={{ duration: reducedMotion ? 0 : 1.8, repeat: animateMotion ? Infinity : 0 }}
         />
         <motion.rect
           x="26"
@@ -334,7 +338,7 @@ function StrandKineticBackdrop({
           rx="7"
           fill="#fb7185"
           animate={{ x: 26, width: Math.max(24, Math.round(168 * Math.max(0.15, sceneProgress))) }}
-          transition={{ duration: 0.3 }}
+          transition={{ duration: reducedMotion ? 0 : 0.3 }}
         />
       </svg>
     );
@@ -381,7 +385,7 @@ function StrandKineticBackdrop({
         r="6.5"
         fill="#fbbf24"
         animate={{ cx: targetNode.cx, cy: targetNode.cy }}
-        transition={{ duration: 0.65, ease: 'easeInOut' }}
+        transition={{ duration: reducedMotion ? 0 : 0.65, ease: 'easeInOut' }}
       />
     </svg>
   );
@@ -408,7 +412,6 @@ export function LessonExplainerVideoPlayer({
   onComplete,
 }: LessonExplainerVideoPlayerProps) {
   const mediaBundle = bundle;
-  void reducedMotion;
   const chapters = mediaBundle.explainerChapters;
   const totalSec = useMemo(
     () => chapters.reduce((acc, c) => acc + c.durationSec, 0) || 75,
@@ -428,6 +431,8 @@ export function LessonExplainerVideoPlayer({
   const [chapterElapsed, setChapterElapsed] = useState(0);
   const [isPlaying, setIsPlaying] = useState(autoPlay);
   const [voiceOn, setVoiceOn] = useState(true);
+  const [globalMuted, setGlobalMuted] = useState(() => magicSoundFx.isMuted());
+  const [globalVolume, setGlobalVolume] = useState(() => magicSoundFx.getVolume());
   const [captionsOn, setCaptionsOn] = useState(true);
   const [speechRate, setSpeechRate] = useState<0.85 | 1.0 | 1.15>(1.0);
   const [activeSentenceIdx, setActiveSentenceIdx] = useState(0);
@@ -441,12 +446,18 @@ export function LessonExplainerVideoPlayer({
   const preferredVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const speakSessionIdRef = useRef(0);
   const speakDelayTimerRef = useRef<number | null>(null);
+  const sparkToastTimerRef = useRef<number | null>(null);
   const speechDoneForChapterRef = useRef(false);
+  const chapterElapsedRef = useRef(0);
   const isPlayingRef = useRef(isPlaying);
   const voiceOnRef = useRef(voiceOn);
+  const globalMutedRef = useRef(globalMuted);
+  const globalVolumeRef = useRef(globalVolume);
   const speechRateRef = useRef(speechRate);
   const chapterIdxRef = useRef(chapterIdx);
   const onCompleteRef = useRef(onComplete);
+
+  const effectiveVoiceOn = voiceOn && !globalMuted;
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
@@ -454,6 +465,12 @@ export function LessonExplainerVideoPlayer({
   useEffect(() => {
     voiceOnRef.current = voiceOn;
   }, [voiceOn]);
+  useEffect(() => {
+    globalMutedRef.current = globalMuted;
+  }, [globalMuted]);
+  useEffect(() => {
+    globalVolumeRef.current = globalVolume;
+  }, [globalVolume]);
   useEffect(() => {
     speechRateRef.current = speechRate;
   }, [speechRate]);
@@ -498,9 +515,11 @@ export function LessonExplainerVideoPlayer({
 
   const playTransitionChime = useCallback(
     (kind: 'scene' | 'spark' | 'finish') => {
-      if (!voiceOnRef.current) return;
+      if (!voiceOnRef.current || globalMutedRef.current) return;
       const ctx = unlockAudioContext();
       if (!ctx) return;
+      const volScale = Math.max(0, Math.min(1, globalVolumeRef.current));
+      if (volScale <= 0.001) return;
       try {
         const now = ctx.currentTime;
         const notes =
@@ -509,13 +528,14 @@ export function LessonExplainerVideoPlayer({
             : kind === 'spark'
               ? [587.33, 880]
               : [440, 554.37];
+        const peakGain = Math.max(0.0005, 0.055 * volScale);
         notes.forEach((freq, i) => {
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(freq, now + i * 0.08);
           gain.gain.setValueAtTime(0.0001, now + i * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.055, now + i * 0.08 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(peakGain, now + i * 0.08 + 0.025);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.24);
           osc.connect(gain);
           gain.connect(ctx.destination);
@@ -557,7 +577,7 @@ export function LessonExplainerVideoPlayer({
       speechDoneForChapterRef.current = false;
       setActiveSentenceIdx(0);
 
-      if (!targetChapter || !voiceOnRef.current) {
+      if (!targetChapter || !voiceOnRef.current || globalMutedRef.current) {
         speechDoneForChapterRef.current = true;
         setIsSpeakingNow(false);
         return;
@@ -580,7 +600,12 @@ export function LessonExplainerVideoPlayer({
       }
 
       const speakSentenceAt = (sIdx: number) => {
-        if (speakSessionIdRef.current !== sessionId || !isPlayingRef.current || !voiceOnRef.current) {
+        if (
+          speakSessionIdRef.current !== sessionId ||
+          !isPlayingRef.current ||
+          !voiceOnRef.current ||
+          globalMutedRef.current
+        ) {
           return;
         }
         if (sIdx >= sentences.length) {
@@ -599,6 +624,7 @@ export function LessonExplainerVideoPlayer({
           utter.lang = 'en-GB';
           utter.rate = speechRateRef.current;
           utter.pitch = 1.03;
+          utter.volume = Math.max(0, Math.min(1, globalVolumeRef.current));
           const voice = preferredVoiceRef.current ?? getPreferredBritishVoice();
           if (voice) {
             preferredVoiceRef.current = voice;
@@ -647,23 +673,71 @@ export function LessonExplainerVideoPlayer({
     [chapters]
   );
 
-  // Reset when switching lessons
+  // Sync with global AudioControlPill mute/volume (including Teacher Silent Lab Mode)
+  useEffect(() => {
+    return magicSoundFx.subscribe(() => {
+      const muted = magicSoundFx.isMuted();
+      const volume = magicSoundFx.getVolume();
+      const wasMuted = globalMutedRef.current;
+      globalMutedRef.current = muted;
+      globalVolumeRef.current = volume;
+      setGlobalMuted(muted);
+      setGlobalVolume(volume);
+      if (muted && !wasMuted) {
+        cancelSpeechCleanly();
+        speechDoneForChapterRef.current = true;
+      } else if (!muted && wasMuted && isPlayingRef.current && voiceOnRef.current) {
+        startChapterNarration(chapterIdxRef.current, { interrupt: true });
+      }
+    });
+  }, [cancelSpeechCleanly, startChapterNarration]);
+
+  // Reset when switching lessons (and kick off narration immediately when autoPlay is enabled)
   useEffect(() => {
     cancelSpeechCleanly();
-    setChapterIdx(0);
+    const startIdx = Math.max(0, Math.min(chapters.length - 1, initialChapterIndex));
+    const nextTab = mediaBundle.attachedVideos.length > 0 ? 'teacher-video' : 'explainer';
+    chapterIdxRef.current = startIdx;
+    chapterElapsedRef.current = 0;
+    isPlayingRef.current = autoPlay && nextTab === 'explainer';
+    setChapterIdx(startIdx);
     setChapterElapsed(0);
     setActiveSentenceIdx(0);
-    setIsPlaying(autoPlay);
+    setIsPlaying(autoPlay && nextTab === 'explainer');
     setEngagedScenes({});
     setSparkToast(null);
-    setActiveTab(mediaBundle.attachedVideos.length > 0 ? 'teacher-video' : 'explainer');
+    setActiveTab(nextTab);
     setSelectedVideoIdx(0);
-  }, [lesson.id, autoPlay, mediaBundle.attachedVideos.length, cancelSpeechCleanly]);
+    if (autoPlay && nextTab === 'explainer') {
+      startChapterNarration(startIdx, { interrupt: true });
+    }
+  }, [
+    lesson.id,
+    autoPlay,
+    initialChapterIndex,
+    chapters.length,
+    mediaBundle.attachedVideos.length,
+    cancelSpeechCleanly,
+    startChapterNarration,
+  ]);
 
-  // Cleanup on unmount
-  useEffect(() => () => cancelSpeechCleanly(), [cancelSpeechCleanly]);
+  // Cleanup speech, sparkToast timer, and AudioContext on unmount
+  useEffect(
+    () => () => {
+      cancelSpeechCleanly();
+      if (sparkToastTimerRef.current !== null) {
+        window.clearTimeout(sparkToastTimerRef.current);
+        sparkToastTimerRef.current = null;
+      }
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close().catch(() => null);
+        audioCtxRef.current = null;
+      }
+    },
+    [cancelSpeechCleanly]
+  );
 
-  // Smooth playback clock synced with speech completion so narration is NEVER clipped or dropped
+  // Smooth playback clock synced with speech completion (all side effects kept outside React state updaters)
   useEffect(() => {
     if (!isPlaying || activeTab !== 'explainer') return;
     const tickMs = 200;
@@ -671,6 +745,7 @@ export function LessonExplainerVideoPlayer({
       // Gentle resume guard in case mobile browser paused synthesis
       if (
         voiceOnRef.current &&
+        !globalMutedRef.current &&
         typeof window !== 'undefined' &&
         'speechSynthesis' in window &&
         window.speechSynthesis.paused
@@ -682,37 +757,41 @@ export function LessonExplainerVideoPlayer({
         }
       }
 
-      setChapterElapsed((prev) => {
-        const curIdx = chapterIdxRef.current;
-        const curDur = chapters[curIdx]?.durationSec ?? 15;
-        const nextElapsed = prev + tickMs / 1000;
-        const speechFinished = !voiceOnRef.current || speechDoneForChapterRef.current;
-        // Wait for speech to finish (up to +6s grace beyond nominal chapter duration)
-        const readyToAdvance =
-          (nextElapsed >= curDur && speechFinished) || nextElapsed >= curDur + 6;
+      const curIdx = chapterIdxRef.current;
+      const curDur = chapters[curIdx]?.durationSec ?? 15;
+      const nextElapsed = chapterElapsedRef.current + tickMs / 1000;
+      const speechFinished =
+        !voiceOnRef.current || globalMutedRef.current || speechDoneForChapterRef.current;
+      // Wait for speech to finish (up to +6s grace beyond nominal chapter duration)
+      const readyToAdvance =
+        (nextElapsed >= curDur && speechFinished) || nextElapsed >= curDur + 6;
 
-        if (!readyToAdvance) {
-          return nextElapsed;
-        }
+      if (!readyToAdvance) {
+        chapterElapsedRef.current = nextElapsed;
+        setChapterElapsed(nextElapsed);
+        return;
+      }
 
-        if (curIdx + 1 < chapters.length) {
-          const nextIdx = curIdx + 1;
-          chapterIdxRef.current = nextIdx;
-          setChapterIdx(nextIdx);
-          playTransitionChime('scene');
-          // Seamless handoff: only interrupt if previous sentence actually timed out past grace
-          startChapterNarration(nextIdx, { interrupt: !speechFinished });
-          return 0;
-        }
+      if (curIdx + 1 < chapters.length) {
+        const nextIdx = curIdx + 1;
+        chapterIdxRef.current = nextIdx;
+        chapterElapsedRef.current = 0;
+        setChapterIdx(nextIdx);
+        setChapterElapsed(0);
+        playTransitionChime('scene');
+        // Seamless handoff: only interrupt if previous sentence actually timed out past grace
+        startChapterNarration(nextIdx, { interrupt: !speechFinished });
+        return;
+      }
 
-        // Reached end of final scene
-        isPlayingRef.current = false;
-        setIsPlaying(false);
-        setIsSpeakingNow(false);
-        playTransitionChime('finish');
-        onCompleteRef.current?.();
-        return curDur;
-      });
+      // Reached end of final scene
+      chapterElapsedRef.current = curDur;
+      isPlayingRef.current = false;
+      setChapterElapsed(curDur);
+      setIsPlaying(false);
+      setIsSpeakingNow(false);
+      playTransitionChime('finish');
+      onCompleteRef.current?.();
     }, tickMs);
 
     return () => window.clearInterval(timer);
@@ -756,6 +835,7 @@ export function LessonExplainerVideoPlayer({
     if (chapterIdx >= chapters.length - 1 && chapterElapsed >= (activeChapter?.durationSec ?? 15) - 0.3) {
       startIdx = 0;
       chapterIdxRef.current = 0;
+      chapterElapsedRef.current = 0;
       setChapterIdx(0);
       setChapterElapsed(0);
     }
@@ -770,6 +850,7 @@ export function LessonExplainerVideoPlayer({
     const clamped = Math.max(0, Math.min(chapters.length - 1, nextIdx));
     unlockAudioContext();
     chapterIdxRef.current = clamped;
+    chapterElapsedRef.current = 0;
     setChapterIdx(clamped);
     setChapterElapsed(0);
     setActiveSentenceIdx(0);
@@ -784,6 +865,7 @@ export function LessonExplainerVideoPlayer({
   const handleRestart = () => {
     unlockAudioContext();
     chapterIdxRef.current = 0;
+    chapterElapsedRef.current = 0;
     setChapterIdx(0);
     setChapterElapsed(0);
     setActiveSentenceIdx(0);
@@ -800,7 +882,7 @@ export function LessonExplainerVideoPlayer({
     setVoiceOn(next);
     if (!next) {
       cancelSpeechCleanly();
-    } else if (isPlayingRef.current) {
+    } else if (isPlayingRef.current && !globalMutedRef.current) {
       startChapterNarration(chapterIdxRef.current, { interrupt: true });
     }
   };
@@ -810,7 +892,7 @@ export function LessonExplainerVideoPlayer({
       speechRate === 1.0 ? 1.15 : speechRate === 1.15 ? 0.85 : 1.0;
     speechRateRef.current = nextRate;
     setSpeechRate(nextRate);
-    if (isPlayingRef.current && voiceOnRef.current) {
+    if (isPlayingRef.current && voiceOnRef.current && !globalMutedRef.current) {
       startChapterNarration(chapterIdxRef.current, { interrupt: true });
     }
   };
@@ -820,7 +902,11 @@ export function LessonExplainerVideoPlayer({
     playTransitionChime('spark');
     setEngagedScenes((prev) => ({ ...prev, [chapterIdx]: true }));
     setSparkToast(stageMeta.sparkReply);
-    window.setTimeout(() => {
+    if (sparkToastTimerRef.current !== null) {
+      window.clearTimeout(sparkToastTimerRef.current);
+    }
+    sparkToastTimerRef.current = window.setTimeout(() => {
+      sparkToastTimerRef.current = null;
       setSparkToast((cur) => (cur === stageMeta.sparkReply ? null : cur));
     }, 3200);
   };
@@ -990,12 +1076,12 @@ export function LessonExplainerVideoPlayer({
               key={activeChapter.imageSrc}
               src={activeChapter.imageSrc}
               alt={activeChapter.imageAlt}
-              initial={{ opacity: 0, scale: 1.06 }}
+              initial={reducedMotion ? false : { opacity: 0, scale: 1.06 }}
               animate={{
                 opacity: 0.24,
-                scale: isPlaying ? 1.1 : 1.03,
+                scale: !reducedMotion && isPlaying ? 1.1 : 1,
               }}
-              transition={{ duration: 4.5, ease: 'easeOut' }}
+              transition={{ duration: reducedMotion ? 0 : 4.5, ease: 'easeOut' }}
               className="absolute inset-0 h-full w-full object-cover pointer-events-none"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/65 to-slate-950/35 pointer-events-none" />
@@ -1021,19 +1107,22 @@ export function LessonExplainerVideoPlayer({
                     <motion.span
                       key={i}
                       className={`w-1 rounded-full ${
-                        isPlaying && voiceOn ? strandMeta.progressClass : 'bg-slate-600'
+                        isPlaying && effectiveVoiceOn ? strandMeta.progressClass : 'bg-slate-600'
                       }`}
                       animate={{
-                        height:
-                          isPlaying && voiceOn && isSpeakingNow
+                        height: reducedMotion
+                          ? isPlaying && effectiveVoiceOn
+                            ? Math.round(10 * bar)
+                            : 4
+                          : isPlaying && effectiveVoiceOn && isSpeakingNow
                             ? [4, Math.round(14 * bar), 5]
                             : isPlaying
                               ? [4, 7, 4]
                               : 4,
                       }}
                       transition={{
-                        duration: 0.55 + i * 0.08,
-                        repeat: isPlaying ? Infinity : 0,
+                        duration: reducedMotion ? 0 : 0.55 + i * 0.08,
+                        repeat: isPlaying && !reducedMotion ? Infinity : 0,
                         ease: 'easeInOut',
                       }}
                     />
@@ -1041,7 +1130,7 @@ export function LessonExplainerVideoPlayer({
                 </div>
                 <span className="tabular-nums">
                   {isPlaying
-                    ? voiceOn
+                    ? effectiveVoiceOn
                       ? 'Narrating'
                       : 'Visual Only'
                     : 'Paused'}
@@ -1063,10 +1152,10 @@ export function LessonExplainerVideoPlayer({
                           key={`thumb-${chapterIdx}-${activeChapter.imageSrc}`}
                           src={activeChapter.imageSrc}
                           alt={activeChapter.imageAlt}
-                          initial={{ opacity: 0, scale: 1.08 }}
+                          initial={reducedMotion ? false : { opacity: 0, scale: 1.08 }}
                           animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.96 }}
-                          transition={{ duration: 0.4 }}
+                          exit={reducedMotion ? { opacity: 1 } : { opacity: 0, scale: 0.96 }}
+                          transition={{ duration: reducedMotion ? 0 : 0.4 }}
                           className="h-full w-full object-cover"
                         />
                       </AnimatePresence>
@@ -1081,6 +1170,7 @@ export function LessonExplainerVideoPlayer({
                         chapterIdx={chapterIdx}
                         isPlaying={isPlaying}
                         sceneProgress={scenePct}
+                        reducedMotion={reducedMotion}
                       />
                     </div>
                   </div>
@@ -1092,10 +1182,10 @@ export function LessonExplainerVideoPlayer({
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={`scene-${chapterIdx}`}
-                    initial={{ opacity: 0, y: 12 }}
+                    initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.32 }}
+                    exit={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -10 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.32 }}
                     className="space-y-2.5"
                   >
                     <h3 className="font-display text-lg sm:text-2xl font-black text-white leading-tight">
@@ -1107,9 +1197,9 @@ export function LessonExplainerVideoPlayer({
                         {activeChapter.secondaryBullets.slice(0, 3).map((chip, idx) => (
                           <motion.span
                             key={chip}
-                            initial={{ opacity: 0, scale: 0.9 }}
+                            initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
                             animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: idx * 0.08 }}
+                            transition={{ duration: reducedMotion ? 0 : 0.25, delay: reducedMotion ? 0 : idx * 0.08 }}
                             className="rounded-lg border border-amber-300/45 bg-amber-400/20 px-2.5 py-0.5 text-xs font-extrabold text-amber-200"
                           >
                             {chip}
@@ -1150,6 +1240,7 @@ export function LessonExplainerVideoPlayer({
                         {activeChapter.captionAr && (
                           <p
                             dir="rtl"
+                            lang="ar"
                             className="pt-1 border-t border-white/10 text-xs font-semibold text-amber-200/95"
                           >
                             {activeChapter.captionAr}
@@ -1184,8 +1275,11 @@ export function LessonExplainerVideoPlayer({
 
                       {sparkToast && (
                         <motion.span
-                          initial={{ opacity: 0, x: -6 }}
+                          role="status"
+                          aria-live="polite"
+                          initial={reducedMotion ? false : { opacity: 0, x: -6 }}
                           animate={{ opacity: 1, x: 0 }}
+                          transition={{ duration: reducedMotion ? 0 : 0.2 }}
                           className="rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-xs font-bold text-emerald-200"
                         >
                           {sparkToast}
@@ -1227,7 +1321,7 @@ export function LessonExplainerVideoPlayer({
                     role="tab"
                     aria-selected={isCurrent}
                     onClick={() => handleJumpChapter(idx)}
-                    className="group text-left space-y-1 focus:outline-none"
+                    className="group text-left space-y-1 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-1 focus-visible:ring-offset-slate-900"
                   >
                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
                       <div
@@ -1308,13 +1402,13 @@ export function LessonExplainerVideoPlayer({
                   type="button"
                   onClick={handleToggleVoice}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-bold transition-colors ${
-                    voiceOn
+                    effectiveVoiceOn
                       ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-200'
                       : 'border-slate-700 bg-slate-800 text-slate-400'
                   }`}
                 >
-                  {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                  <span>{voiceOn ? 'Voice ON' : 'Muted'}</span>
+                  {effectiveVoiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                  <span>{effectiveVoiceOn ? 'Voice ON' : globalMuted ? 'Sound Muted' : 'Muted'}</span>
                 </button>
                 <button
                   type="button"

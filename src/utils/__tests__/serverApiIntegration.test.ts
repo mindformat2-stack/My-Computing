@@ -3,7 +3,6 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { after, before, describe, it } from 'node:test';
 import { createServerApp } from '../../../server.ts';
-import { SAMPLE_KS2_STUDENTS } from '../../data/seedData';
 
 let server: http.Server;
 let baseUrl = '';
@@ -93,8 +92,27 @@ describe('Express Backend API Integration & Security Gates', () => {
   });
 
   it('completes authenticated cross-device round trips for progress, 1-to-1 messages, and concerns with strict pupil isolation', async () => {
-    const [pupilA, pupilB] = SAMPLE_KS2_STUDENTS.filter((s) => s.active);
-    assert.ok(pupilA && pupilB, 'Expected at least two active seed students');
+    const [pupilA, pupilB] = [
+      {
+        code: 'TEST3A01',
+        firstName: 'Amina',
+        lastName: 'Tester',
+        displayName: 'Amina Tester',
+        className: '3A',
+        yearGroup: 'Year 3' as const,
+        active: true,
+      },
+      {
+        code: 'TEST4A02',
+        firstName: 'Zaid',
+        lastName: 'Tester',
+        displayName: 'Zaid Tester',
+        className: '4A',
+        yearGroup: 'Year 4' as const,
+        active: true,
+      },
+    ];
+    assert.ok(pupilA && pupilB, 'Expected at least two active test roster students');
 
     // 1. Authenticate Staff (Admin PIN) & register test roster students
     const adminPin = (process.env.TEACHER_PIN || '2361').trim();
