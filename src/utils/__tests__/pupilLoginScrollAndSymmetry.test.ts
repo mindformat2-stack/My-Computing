@@ -120,4 +120,63 @@ describe('Pupil S301/S401 login integrity, year-group alignment, section scrolli
       'Phish or Safe URL pill must size cleanly without squeezing the sender column'
     );
   });
+
+  it('delivers profile unlock alerts as a single non-blocking auto-dismissing toast instead of repeated blocking modals', () => {
+    const root = process.cwd();
+    const toastSrc = fs.readFileSync(
+      path.join(root, 'src/components/pupil/CinematicRewardModal.tsx'),
+      'utf8'
+    );
+    assert.ok(toastSrc.includes('role="status"'), 'Unlock notification must use non-blocking role="status"');
+    assert.ok(toastSrc.includes('pointer-events-none'), 'Outer notification container must not block clicks on page');
+    assert.ok(!toastSrc.includes('aria-modal="true"'), 'Unlock notification must not be a blocking modal dialog');
+    assert.ok(!toastSrc.includes('playVictoryFanfare'), 'Unlock notification must not auto-play jarring fanfare');
+
+    const portalSrc = fs.readFileSync(path.join(root, 'src/components/pupil/PupilPortal.tsx'), 'utf8');
+    assert.ok(portalSrc.includes('perkToastBatch'), 'PupilPortal must batch unlocks into one notification');
+    assert.ok(
+      portalSrc.includes('handleMarkFeaturesSeen'),
+      'Dismissing or auto-hiding the toast must mark all batched unlocks seen'
+    );
+  });
+
+  it('mounts PupilPortal immediately after code submit without AnimatePresence mode="wait" stalls and preserves mobile session on dark mode switch', () => {
+    const root = process.cwd();
+    const motionSrc = fs.readFileSync(
+      path.join(root, 'src/components/shared/MotionPrimitives.tsx'),
+      'utf8'
+    );
+    assert.ok(
+      !motionSrc.includes('mode="wait"'),
+      'StageReveal must not use AnimatePresence mode="wait" which can stall React.lazy login transitions until refresh'
+    );
+
+    const routerSrc = fs.readFileSync(path.join(root, 'src/hooks/useAppRouter.ts'), 'utf8');
+    assert.ok(
+      routerSrc.includes('LOCAL_SESSION_FALLBACK_KEY'),
+      'useAppRouter must mirror short-lived pupil sessions to localStorage to survive mobile dark-mode tab reloads'
+    );
+    assert.ok(
+      routerSrc.includes('authenticatedPupil'),
+      'useAppRouter must expose authenticatedPupil so App.tsx never drops back to LoginScreen for a frame'
+    );
+
+    const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
+    assert.ok(appSrc.includes('loadPupilPortal'), 'App.tsx must preload PupilPortal chunk');
+    assert.ok(appSrc.includes('storePupil ??'), 'App.tsx must fall back to authenticatedPupil');
+
+    const toggleSrc = fs.readFileSync(
+      path.join(root, 'src/components/shared/ColorModeToggle.tsx'),
+      'utf8'
+    );
+    assert.ok(toggleSrc.includes('e.stopPropagation()'), 'ColorModeToggle must stop click propagation');
+
+    const portalSrc = fs.readFileSync(path.join(root, 'src/components/pupil/PupilPortal.tsx'), 'utf8');
+    assert.ok(
+      portalSrc.includes('SAMPLE_STUDENT_CODES.has(liveStudent.code.trim().toUpperCase())'),
+      'PupilPortal heartbeat must skip anti-sharing kickout for built-in demo accounts'
+    );
+  });
 });
+
+

@@ -100,8 +100,13 @@ export function useColorMode(): {
       }
     };
 
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== null && e.key !== STORAGE_KEY) return;
+      sync();
+    };
+
     window.addEventListener(CHANGE_EVENT, sync);
-    window.addEventListener('storage', sync);
+    window.addEventListener('storage', handleStorage);
     if (media) {
       if (typeof media.addEventListener === 'function') {
         media.addEventListener('change', handleMediaChange);
@@ -114,7 +119,7 @@ export function useColorMode(): {
 
     return () => {
       window.removeEventListener(CHANGE_EVENT, sync);
-      window.removeEventListener('storage', sync);
+      window.removeEventListener('storage', handleStorage);
       if (media) {
         if (typeof media.removeEventListener === 'function') {
           media.removeEventListener('change', handleMediaChange);

@@ -87,8 +87,13 @@ export function useClassStudents(className: string | null): Student[] {
 }
 
 export function useActivePupil(studentCode: string | null): Student | null {
+  const cleanTarget = studentCode ? studentCode.replace(/\s+/g, '').toUpperCase() : null;
   return useAfLSelector((db) =>
-    studentCode ? db.students.find((s) => s.code === studentCode && s.active) ?? null : null
+    cleanTarget
+      ? db.students.find(
+          (s) => s.code.replace(/\s+/g, '').toUpperCase() === cleanTarget && s.active
+        ) ?? null
+      : null
   );
 }
 

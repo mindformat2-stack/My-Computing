@@ -58,7 +58,9 @@ export function ColorModeToggle({
   return (
     <button
       type="button"
-      onClick={() => {
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
         magicSoundFx.playTap();
         cycleMode();
       }}

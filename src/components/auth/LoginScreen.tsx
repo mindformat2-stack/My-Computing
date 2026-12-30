@@ -265,9 +265,17 @@ export function LoginScreen({
       }
 
       const deviceId = getOrCreateDeviceId();
+      const abortCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = abortCtrl ? window.setTimeout(() => abortCtrl.abort(), 6000) : null;
       const serverRes = await apiClient
-        .verifyPupilCode({ code: cleaned, deviceId, lockMinutes, enforceAntiSharing })
-        .catch(() => null);
+        .verifyPupilCode(
+          { code: cleaned, deviceId, lockMinutes, enforceAntiSharing },
+          abortCtrl ? { signal: abortCtrl.signal } : undefined
+        )
+        .catch(() => null)
+        .finally(() => {
+          if (timeoutId !== null) window.clearTimeout(timeoutId);
+        });
 
       if (serverRes && !serverRes.ok && serverRes.status === 409) {
         const msg =
@@ -293,10 +301,16 @@ export function LoginScreen({
       }
 
       let matched = dataService.authenticatePupil(cleaned);
+      if (isDemoAccount) {
+        // Demo codes never use a real-pupil session token; clear any leftover token from earlier logins
+        setStoredPupilSessionToken(null);
+      }
       if (serverRes?.ok && serverRes.data?.student) {
         matched = dataService.upsertAuthenticatedPupil(serverRes.data.student);
-        if (serverRes.data.sessionToken) {
+        if (serverRes.data.sessionToken && !isDemoAccount) {
           setStoredPupilSessionToken(serverRes.data.sessionToken);
+        } else if (!serverRes.data.sessionToken) {
+          setStoredPupilSessionToken(null);
         }
       }
       if (!matched) {

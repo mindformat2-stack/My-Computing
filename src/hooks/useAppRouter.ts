@@ -25,6 +25,7 @@ export type AppRoute =
   | { kind: 'teacher'; role: TeacherRole; staffAccount?: StaffAccount };
 
 const SESSION_STORAGE_KEY = 'mycomputing_session_v1';
+const LOCAL_SESSION_FALLBACK_KEY = 'mycomputing_pupil_session_fallback_v1';
 const DEFAULT_SESSION_WINDOW_MS = 10 * 60 * 1000;
 
 interface PersistedSession {
@@ -38,18 +39,46 @@ function clearSavedSession(): void {
   } catch {
     // Ignore storage errors
   }
+  try {
+    window.localStorage.removeItem(LOCAL_SESSION_FALLBACK_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 function saveActiveSession(view: AppRoute): void {
   try {
     if (view.kind === 'login') {
-      window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+      clearSavedSession();
       return;
     }
     const payload: PersistedSession = { view, lastActiveAt: Date.now() };
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+    const serialised = JSON.stringify(payload);
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, serialised);
+    // Mirror short-lived (10-min TTL) pupil/parent sessions to localStorage so mobile browsers
+    // (e.g. Samsung Internet / Android WebView) that recreate the tab on OS Dark Mode switch
+    // never log the student out unexpectedly. Cleared immediately on Exit or 10-min expiry.
+    if (view.kind === 'pupil' || view.kind === 'parent') {
+      window.localStorage.setItem(LOCAL_SESSION_FALLBACK_KEY, serialised);
+    } else {
+      window.localStorage.removeItem(LOCAL_SESSION_FALLBACK_KEY);
+    }
   } catch {
     // Ignore storage errors
+  }
+}
+
+function readPersistedSessionRaw(): string | null {
+  try {
+    const fromSession = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (fromSession) return fromSession;
+  } catch {
+    // Ignore storage errors
+  }
+  try {
+    return window.localStorage.getItem(LOCAL_SESSION_FALLBACK_KEY);
+  } catch {
+    return null;
   }
 }
 
@@ -155,9 +184,9 @@ function resolveInitialRoute(): {
     // Ignore malformed hash encoding
   }
 
-  // 2. Restore short-lived session on F5 reload if still within inactivity window
+  // 2. Restore short-lived session on reload or mobile theme-switch tab recreate if within inactivity window
   try {
-    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = readPersistedSessionRaw();
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedSession>;
       const snapshot = dataService.getSnapshot();
@@ -259,6 +288,7 @@ function resolveInitialRoute(): {
 export function useAppRouter() {
   const [initial] = useState(() => resolveInitialRoute());
   const [route, setRoute] = useState<AppRoute>(initial.route);
+  const [authenticatedPupil, setAuthenticatedPupil] = useState<Student | null>(null);
   const [lockMessage, setLockMessage] = useState<string | null>(initial.lockMessage);
 
   // Verify any ?code= QR quick-login through local device-lock + server anti-sharing guard
@@ -388,38 +418,58 @@ export function useAppRouter() {
   }, [route]);
 
   const loginPupil = useCallback((student: Student) => {
+    const nextRoute: AppRoute = { kind: 'pupil', studentCode: student.code };
+    saveActiveSession(nextRoute);
+    syncUrlHash(nextRoute, false);
+    setAuthenticatedPupil(student);
     setLockMessage(null);
-    setRoute({ kind: 'pupil', studentCode: student.code });
+    setRoute(nextRoute);
   }, []);
 
   const loginParent = useCallback((student: Student) => {
+    const nextRoute: AppRoute = { kind: 'parent', studentCode: student.code };
+    saveActiveSession(nextRoute);
+    syncUrlHash(nextRoute, false);
+    setAuthenticatedPupil(student);
     setLockMessage(null);
-    setRoute({ kind: 'parent', studentCode: student.code });
+    setRoute(nextRoute);
   }, []);
 
   const loginTeacher = useCallback((role: TeacherRole, staffAccount?: StaffAccount) => {
+    const nextRoute: AppRoute = { kind: 'teacher', role, staffAccount };
+    saveActiveSession(nextRoute);
+    syncUrlHash(nextRoute, false);
+    setAuthenticatedPupil(null);
     setLockMessage(null);
-    setRoute({ kind: 'teacher', role, staffAccount });
+    setRoute(nextRoute);
   }, []);
 
   const previewPupilFromTeacher = useCallback(
     (student: Student, teacherRole: TeacherRole, staffAccount?: StaffAccount) => {
-      setLockMessage(null);
-      setRoute({
+      const nextRoute: AppRoute = {
         kind: 'pupil',
         studentCode: student.code,
         returnToTeacher: true,
         returnTeacherRole: teacherRole,
         returnStaffAccount: staffAccount,
-      });
+      };
+      saveActiveSession(nextRoute);
+      syncUrlHash(nextRoute, true);
+      setAuthenticatedPupil(student);
+      setLockMessage(null);
+      setRoute(nextRoute);
     },
     []
   );
 
   const returnToTeacher = useCallback(
     (teacherRole: TeacherRole = 'admin', staffAccount?: StaffAccount) => {
+      const nextRoute: AppRoute = { kind: 'teacher', role: teacherRole, staffAccount };
+      saveActiveSession(nextRoute);
+      syncUrlHash(nextRoute, false);
+      setAuthenticatedPupil(null);
       setLockMessage(null);
-      setRoute({ kind: 'teacher', role: teacherRole, staffAccount });
+      setRoute(nextRoute);
     },
     []
   );
@@ -427,6 +477,7 @@ export function useAppRouter() {
   const logout = useCallback((reason?: string) => {
     clearSavedSession();
     setStoredPupilSessionToken(null);
+    setAuthenticatedPupil(null);
     void apiClient.logoutStaffSession().catch(() => null);
     try {
       window.sessionStorage.clear();
@@ -439,6 +490,7 @@ export function useAppRouter() {
 
   return {
     route,
+    authenticatedPupil,
     lockMessage,
     loginPupil,
     loginParent,

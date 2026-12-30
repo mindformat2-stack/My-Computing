@@ -18,9 +18,10 @@ import { dataService, useAfLSelector } from './services/dataService';
 import { useActivePupil } from './services/domain';
 import { initOfflineSyncQueueAutoFlush } from './services/storage/offlineSyncQueue';
 
-const PupilPortal = lazy(() =>
-  import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }))
-);
+const loadPupilPortal = () =>
+  import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }));
+
+const PupilPortal = lazy(loadPupilPortal);
 const ParentPortalView = lazy(() =>
   import('./components/parent/ParentPortalView').then((m) => ({ default: m.ParentPortalView }))
 );
@@ -42,6 +43,7 @@ const LOADING_FALLBACK = (
 export default function App() {
   const {
     route,
+    authenticatedPupil,
     lockMessage,
     loginPupil,
     loginParent,
@@ -53,6 +55,8 @@ export default function App() {
 
   useEffect(() => {
     initOfflineSyncQueueAutoFlush();
+    // Preload PupilPortal bundle in the background so student code login opens instantaneously
+    void loadPupilPortal().catch(() => {});
   }, []);
 
   const uiLayoutSettings = useAfLSelector((db) => db.settings.schedule.uiLayoutSettings);
@@ -67,9 +71,17 @@ export default function App() {
           : 'login'
   );
 
-  const activePupil = useActivePupil(
+  const storePupil = useActivePupil(
     route.kind === 'pupil' || route.kind === 'parent' ? route.studentCode : null
   );
+  const activePupil =
+    storePupil ??
+    ((route.kind === 'pupil' || route.kind === 'parent') &&
+    authenticatedPupil &&
+    authenticatedPupil.code.replace(/\s+/g, '').toUpperCase() ===
+      route.studentCode.replace(/\s+/g, '').toUpperCase()
+      ? authenticatedPupil
+      : null);
 
   const preferReducedMotion = Boolean(activePupil?.profile?.accessibility?.reducedMotion);
   const preferHighContrast = Boolean(activePupil?.profile?.accessibility?.highContrast);
@@ -112,23 +124,25 @@ export default function App() {
 
     if (route.kind === 'pupil' && activePupil) {
       return (
-        <Suspense fallback={LOADING_FALLBACK}>
-          <PupilPortal
-            key={activePupil.code}
-            student={activePupil}
-            isTeacherPreview={Boolean(route.returnToTeacher)}
-            onReturnToTeacher={
-              route.returnToTeacher
-                ? () =>
-                    returnToTeacher(
-                      route.returnTeacherRole ?? 'admin',
-                      route.returnStaffAccount
-                    )
-                : undefined
-            }
-            onLockLogout={logout}
-          />
-        </Suspense>
+        <ErrorBoundary>
+          <Suspense fallback={LOADING_FALLBACK}>
+            <PupilPortal
+              key={activePupil.code}
+              student={activePupil}
+              isTeacherPreview={Boolean(route.returnToTeacher)}
+              onReturnToTeacher={
+                route.returnToTeacher
+                  ? () =>
+                      returnToTeacher(
+                        route.returnTeacherRole ?? 'admin',
+                        route.returnStaffAccount
+                      )
+                  : undefined
+              }
+              onLockLogout={logout}
+            />
+          </Suspense>
+        </ErrorBoundary>
       );
     }
 

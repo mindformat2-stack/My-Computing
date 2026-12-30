@@ -16,18 +16,15 @@ export function StageReveal({
   className?: string;
 }) {
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div
-        key={stageKey}
-        initial={{ opacity: 0, y: 10, scale: 0.992 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: -6, scale: 0.995 }}
-        transition={{ duration: 0.2, ease: SPRING_CURVE }}
-        className={className}
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      key={stageKey}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.16, ease: SPRING_CURVE }}
+      className={className}
+    >
+      {children}
+    </motion.div>
   );
 }
 

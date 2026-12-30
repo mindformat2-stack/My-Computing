@@ -225,7 +225,6 @@ export function releaseActiveTab(code: string): void {
     lastActiveAt: Date.now(),
   };
   safeWriteStorage(DEVICE_LOCK_KEY, JSON.stringify(next));
-  setStoredPupilSessionToken(null);
 }
 
 /** Called only after verified Teacher/Admin PIN or authenticated staff action. */

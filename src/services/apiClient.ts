@@ -178,12 +178,17 @@ export const apiClient = {
     }>('/api/parent/verify-code', { code, ...(childName ? { childName } : {}) });
   },
 
-  verifyPupilCode(params: string | {
-    code: string;
-    deviceId?: string;
-    lockMinutes?: number;
-    enforceAntiSharing?: boolean;
-  }) {
+  verifyPupilCode(
+    params:
+      | string
+      | {
+          code: string;
+          deviceId?: string;
+          lockMinutes?: number;
+          enforceAntiSharing?: boolean;
+        },
+    options?: { signal?: AbortSignal }
+  ) {
     const payload = typeof params === 'string' ? { code: params } : params;
     return postApiJson<{
       ok: boolean;
@@ -193,7 +198,7 @@ export const apiClient = {
       blockedReason?: 'device_locked' | 'code_active_elsewhere';
       remainingMinutes?: number;
       error?: string;
-    }>('/api/pupil/verify-code', payload);
+    }>('/api/pupil/verify-code', payload, options);
   },
 
   pupilSessionHeartbeat(params: { code: string; deviceId: string; sessionToken?: string }) {

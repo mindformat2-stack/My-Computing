@@ -38,10 +38,10 @@ import {
 } from '../../data/academicCalendar';
 import { KS2_TOOL_GUIDES } from '../../data/ks2ToolsLibrary';
 import { isScratchUnit } from '../../data/scratchVisualLibrary';
+import { SAMPLE_STUDENT_CODES } from '../../data/seedData';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLessonAudio } from '../../hooks/useLessonAudio';
 import { useLiveClassroomStream } from '../../hooks/useLiveClassroomStream';
-import { useRewardQueue } from '../../hooks/useRewardQueue';
 import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type {
@@ -602,9 +602,10 @@ export function PupilPortal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveStudent.code, isHomeMode]);
 
-  // Anti-code-sharing 45s heartbeat & cross-tab guard (skipped in Teacher Preview)
+  // Anti-code-sharing 45s heartbeat & cross-tab guard (skipped in Teacher Preview and demo codes S301-S601)
   useEffect(() => {
-    if (isTeacherPreview) return;
+    const isDemoAccount = SAMPLE_STUDENT_CODES.has(liveStudent.code.trim().toUpperCase());
+    if (isTeacherPreview || isDemoAccount) return;
     let active = true;
     const deviceId = getOrCreateDeviceId();
     const sendBeat = () => {
@@ -681,31 +682,38 @@ export function PupilPortal({
     [pupilGamification, liveStudent.profile]
   );
 
-  const {
-    activeReward: activeQueuedPerk,
-    pendingCount: pendingPerkCount,
-    enqueueReward: enqueueProfilePerk,
-    dismissReward: dismissQueuedPerk,
-  } = useRewardQueue<ProfilePerkDefinition>(1400);
+  const [perkToastBatch, setPerkToastBatch] = useState<ProfilePerkDefinition[] | null>(null);
+  const notifiedPerkIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
-    if (unseenProfilePerks.length > 0) {
-      enqueueProfilePerk(unseenProfilePerks);
+    if (unseenProfilePerks.length === 0) return;
+    const fresh = unseenProfilePerks.filter((perk) => !notifiedPerkIdsRef.current.has(perk.id));
+    if (fresh.length === 0) return;
+    for (const perk of fresh) {
+      notifiedPerkIdsRef.current.add(perk.id);
     }
-  }, [unseenProfilePerks, enqueueProfilePerk]);
+    setPerkToastBatch((prev) => {
+      if (!prev || prev.length === 0) return fresh;
+      const existingIds = new Set(prev.map((p) => p.id));
+      return [...prev, ...fresh.filter((p) => !existingIds.has(p.id))];
+    });
+  }, [unseenProfilePerks]);
 
-  const handleMarkFeatureSeen = (perkId: string) => {
+  const handleMarkFeaturesSeen = (perkIds: string[]) => {
+    if (perkIds.length === 0) return;
     const existing = liveStudent.profile ?? {};
-    const seen = Array.from(new Set([...(existing.seenUnlockIds ?? []), perkId]));
+    const seen = Array.from(new Set([...(existing.seenUnlockIds ?? []), ...perkIds]));
     dataService.updateStudentProfile(liveStudent.code, {
       ...existing,
       seenUnlockIds: seen,
     });
   };
 
-  const handleEquipUnlockedFeature = (perk: ProfilePerkDefinition) => {
+  const handleEquipUnlockedFeature = (perk: ProfilePerkDefinition, allBatchIds?: string[]) => {
     const existing = liveStudent.profile ?? {};
-    const seen = Array.from(new Set([...(existing.seenUnlockIds ?? []), perk.id]));
+    const seen = Array.from(
+      new Set([...(existing.seenUnlockIds ?? []), perk.id, ...(allBatchIds ?? [])])
+    );
     const patch =
       perk.category === 'theme'
         ? { profileThemeId: perk.id }
@@ -1971,31 +1979,33 @@ export function PupilPortal({
                 )}
             </div>
 
-            {isTeacherPreview && onReturnToTeacher && (
+            <div className="ml-0.5 pl-1.5 border-l border-slate-200 dark:border-slate-700 flex items-center gap-1.5 shrink-0">
+              {isTeacherPreview && onReturnToTeacher && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    lessonAudio.stop();
+                    onReturnToTeacher();
+                  }}
+                  className="studio-btn-secondary studio-icon-btn studio-btn-sm !px-0 sm:!px-3"
+                  title="Return to Teacher Portal"
+                  aria-label="Return to Teacher Portal"
+                >
+                  <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Teacher</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  lessonAudio.stop();
-                  onReturnToTeacher();
-                }}
-                className="studio-btn-secondary studio-icon-btn studio-btn-sm !px-0 sm:!px-3"
-                title="Return to Teacher Portal"
-                aria-label="Return to Teacher Portal"
+                onClick={handleFinishAndLock}
+                aria-label="Exit and lock pupil session"
+                title="Exit"
+                className="studio-btn-primary studio-icon-btn studio-btn-sm !px-0 sm:!px-3"
               >
-                <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
-                <span className="hidden sm:inline">Teacher</span>
+                <Lock className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span className="hidden sm:inline">Exit</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={handleFinishAndLock}
-              aria-label="Exit and lock pupil session"
-              title="Exit"
-              className="studio-btn-primary studio-icon-btn studio-btn-sm !px-0 sm:!px-3"
-            >
-              <Lock className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
-              <span className="hidden sm:inline">Exit</span>
-            </button>
+            </div>
           </div>
         </div>
       </header>
@@ -3967,22 +3977,30 @@ export function PupilPortal({
         </GameChildWindow>
       )}
 
-      {/* Staggered Professional Reward Modal — displays one reward at a time with calm spacing */}
-      {!activeGameWindow && activeQueuedPerk && (
+      {/* Quiet non-blocking reward toast — batches newly unlocked styles into one auto-dismissing notification */}
+      {!activeGameWindow && perkToastBatch && perkToastBatch.length > 0 && (
         <CinematicRewardModal
           payload={{
             kind: 'feature',
-            perk: activeQueuedPerk,
+            perk: perkToastBatch[0],
             pupilDisplayName: greetingName,
-            moreCount: pendingPerkCount,
+            moreCount: perkToastBatch.length - 1,
           }}
           onEquipFeature={(perk) => {
-            handleEquipUnlockedFeature(perk);
-            dismissQueuedPerk();
+            handleEquipUnlockedFeature(
+              perk,
+              perkToastBatch.map((p) => p.id)
+            );
+            setPerkToastBatch(null);
+          }}
+          onOpenProfile={() => {
+            handleMarkFeaturesSeen(perkToastBatch.map((p) => p.id));
+            setPerkToastBatch(null);
+            openSecondaryTab('profile');
           }}
           onClose={() => {
-            handleMarkFeatureSeen(activeQueuedPerk.id);
-            dismissQueuedPerk();
+            handleMarkFeaturesSeen(perkToastBatch.map((p) => p.id));
+            setPerkToastBatch(null);
           }}
         />
       )}
