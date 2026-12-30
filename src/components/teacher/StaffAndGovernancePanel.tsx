@@ -1034,7 +1034,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                 bellSchedule.forceRamadanMode
-                  ? 'bg-strand-data text-white shadow-xs'
+                  ? 'bg-strand-data text-slate-950 shadow-xs'
                   : 'border border-slate-300 bg-canvas text-slate-800 hover:bg-amber-50'
               }`}
             >

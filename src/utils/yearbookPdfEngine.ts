@@ -261,7 +261,7 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
     ${awardsHtml}
   </div>
 
-  <h2>5. Official School Grading &amp; Effort Key / مفتاح التقييم والجهد المدرسي الرسمي</h2>
+  <h2>5. Official School Grading &amp; Effort Key / <span dir="rtl" lang="ar">مفتاح التقييم والجهد المدرسي الرسمي</span></h2>
   ${buildOfficialGradingKeyHtml({ lang: 'bilingual' })}
 </div>`;
 }

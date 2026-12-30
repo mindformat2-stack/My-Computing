@@ -614,7 +614,7 @@ export function SpeedMarkingWorkbench({
                   <button
                     type="button"
                     onClick={() => handleRateAllObjectives('amber')}
-                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-data/45 bg-strand-data-tint px-3 py-2.5 text-sm font-extrabold text-strand-data-deep transition-colors hover:bg-strand-data hover:text-white"
+                    className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border-2 border-strand-data/45 bg-strand-data-tint px-3 py-2.5 text-sm font-extrabold text-strand-data-deep transition-colors hover:bg-strand-data hover:text-slate-950"
                   >
                     <span className="font-mono text-xs opacity-75">[2]</span>
                     <span>~ Amber — Developing</span>
@@ -729,7 +729,7 @@ export function SpeedMarkingWorkbench({
                                   : 'bg-white text-strand-media-deep border-red-200 hover:bg-strand-media-tint'
                                 : r === 'amber'
                                   ? selected
-                                    ? 'bg-strand-data text-white border-strand-data'
+                                    ? 'bg-strand-data text-slate-950 border-strand-data'
                                     : 'bg-white text-strand-data-deep border-amber-200 hover:bg-amber-50'
                                   : selected
                                     ? 'bg-strand-programming text-white border-strand-programming'

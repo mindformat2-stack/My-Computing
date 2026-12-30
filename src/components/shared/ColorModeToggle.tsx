@@ -6,6 +6,7 @@ interface ColorModeToggleProps {
   compact?: boolean;
   tone?: 'light' | 'dark';
   className?: string;
+  lang?: 'en' | 'ar';
 }
 
 const LABEL_MAP: Record<ColorModePreference, string> = {
@@ -14,10 +15,22 @@ const LABEL_MAP: Record<ColorModePreference, string> = {
   light: 'Light',
 };
 
+const LABEL_MAP_AR: Record<ColorModePreference, string> = {
+  auto: 'تلقائي',
+  dark: 'داكن',
+  light: 'فاتح',
+};
+
 const NEXT_LABEL_MAP: Record<ColorModePreference, string> = {
   auto: 'Dark',
   dark: 'Light',
   light: 'Auto',
+};
+
+const NEXT_LABEL_MAP_AR: Record<ColorModePreference, string> = {
+  auto: 'داكن',
+  dark: 'فاتح',
+  light: 'تلقائي',
 };
 
 /**
@@ -28,10 +41,18 @@ export function ColorModeToggle({
   compact = false,
   tone = 'light',
   className = '',
+  lang = 'en',
 }: ColorModeToggleProps) {
   const { preference, effectiveMode, cycleMode } = useColorMode();
+  const isAr = lang === 'ar';
   const Icon = preference === 'auto' ? Monitor : preference === 'dark' ? Moon : Sun;
-  const label = LABEL_MAP[preference];
+  const label = isAr ? LABEL_MAP_AR[preference] : LABEL_MAP[preference];
+  const nextLabel = isAr ? NEXT_LABEL_MAP_AR[preference] : NEXT_LABEL_MAP[preference];
+  const effectiveLabel = isAr
+    ? effectiveMode === 'dark'
+      ? 'داكن'
+      : 'فاتح'
+    : effectiveMode;
   const isDarkSurface = tone === 'dark' || effectiveMode === 'dark';
 
   return (
@@ -41,8 +62,16 @@ export function ColorModeToggle({
         magicSoundFx.playTap();
         cycleMode();
       }}
-      aria-label={`Appearance: ${label} (${effectiveMode}). Switch to ${NEXT_LABEL_MAP[preference]}`}
-      title={`Appearance: ${label} · Click for ${NEXT_LABEL_MAP[preference]}`}
+      aria-label={
+        isAr
+          ? `المظهر: ${label} (${effectiveLabel}). التبديل إلى ${nextLabel}`
+          : `Appearance: ${label} (${effectiveMode}). Switch to ${nextLabel}`
+      }
+      title={
+        isAr
+          ? `المظهر: ${label} · اضغط للتبديل إلى ${nextLabel}`
+          : `Appearance: ${label} · Click for ${nextLabel}`
+      }
       className={`${
         compact
           ? 'h-10 w-10 px-0 sm:h-9 sm:w-auto sm:px-2.5'

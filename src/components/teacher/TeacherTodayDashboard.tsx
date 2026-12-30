@@ -69,7 +69,7 @@ const ROOM_SIGNALS: Array<{
   { mode: 'normal', label: 'Normal', activeClass: 'border-slate-800 bg-slate-800 text-white' },
   { mode: 'eyes-front', label: 'Eyes on Board', activeClass: 'border-strand-media-deep bg-strand-media-deep text-white' },
   { mode: 'quiet-coding', label: 'Quiet Coding', activeClass: 'border-strand-programming bg-strand-programming text-white' },
-  { mode: 'save-logoff', label: 'Save & Log Off', activeClass: 'border-strand-data bg-strand-data text-white' },
+  { mode: 'save-logoff', label: 'Save & Log Off', activeClass: 'border-strand-data bg-strand-data text-slate-950' },
 ];
 
 type PacingMode = NonNullable<TeacherPlatformControls['guidedStepPacing']>;
@@ -749,7 +749,7 @@ export function TeacherTodayDashboard({
       clubPausedRamadan: Boolean(hasClubToday && ramadan),
       clubText:
         hasClubToday && !ramadan && myTt?.afterSchoolClub
-          ? `${myTt.afterSchoolClub.clubName || 'After-School Club'} (${getAfterSchoolClubRoomLabel(myTt.afterSchoolClub.room)}, ${myTt.afterSchoolClub.startTime ?? '13:40'}–${myTt.afterSchoolClub.endTime ?? '14:20'})`
+          ? `${myTt.afterSchoolClub.clubName || 'After-School Club'} (${getAfterSchoolClubRoomLabel(myTt.afterSchoolClub.room)}, ${myTt.afterSchoolClub.startTime ?? effSchedule.afterSchoolClubWindow?.startTime ?? '13:40'}–${myTt.afterSchoolClub.endTime ?? effSchedule.afterSchoolClubWindow?.endTime ?? '14:20'})`
           : null,
     };
   }, [bellSchedule, now, db.settings.schedule.teacherTimetables, teacherId]);

@@ -25,7 +25,7 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
 const OPTION_COLORS = [
   'bg-strand-systems text-white',
   'bg-strand-programming text-white',
-  'bg-strand-data text-white',
+  'bg-strand-data text-slate-950',
   'bg-strand-media text-white',
 ];
 

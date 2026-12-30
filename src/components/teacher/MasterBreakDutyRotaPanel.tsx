@@ -423,7 +423,7 @@ export function MasterBreakDutyRotaPanel({
                 >
                   <div className="flex items-center justify-between font-extrabold text-ink-primary">
                     <span>{c.day}</span>
-                    {c.clubRoomConflicts.length > 0 && (
+                    {!ramadanActive && c.clubRoomConflicts.length > 0 && (
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
                     )}
                   </div>

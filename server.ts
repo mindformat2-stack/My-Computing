@@ -604,9 +604,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     eventName: string,
     payload: unknown,
     targetClassName?: string
-  ) => {
+  ): number => {
     const serialized = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
     const normClass = targetClassName?.trim().toUpperCase() || '';
+    let delivered = 0;
     for (const [client, allowedClasses] of Array.from(staffSseClients.entries())) {
       // Fail closed for class-scoped staff if targetClassName is missing or outside their assigned classes
       if (allowedClasses && (!normClass || !allowedClasses.has(normClass))) {
@@ -614,12 +615,14 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       }
       try {
         client.write(serialized);
+        delivered += 1;
       } catch {
         staffSseClients.delete(client);
         classroomSseClients.delete(client);
         dslAdminSseClients.delete(client);
       }
     }
+    return delivered;
   };
 
   /**
@@ -769,7 +772,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
     await ensureServerPrivateHydrated();
     const rosterMatch = (await getMergedServerRosterAsync()).find((s) => s.code === studentCode);
-    const className = (rosterMatch?.className || String(body.className ?? '')).trim().slice(0, 24);
+    const className = (rosterMatch?.className || (pupil ? '' : String(body.className ?? '')))
+      .trim()
+      .slice(0, 24);
     const payload = {
       studentCode,
       studentName: rosterMatch?.displayName || studentName,
@@ -778,8 +783,8 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       needsHelp: Boolean(body.needsHelp),
       at: new Date().toISOString(),
     };
-    broadcastStaffSseEvent('silent-hand', payload, className);
-    res.status(200).json({ ok: true, deliveredTo: staffSseClients.size });
+    const deliveredTo = broadcastStaffSseEvent('silent-hand', payload, className);
+    res.status(200).json({ ok: true, deliveredTo });
   });
 
   app.post('/api/classroom/poll-vote', (req: Request, res: Response) => {

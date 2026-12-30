@@ -157,7 +157,7 @@ export async function printBilingualFamilyInviteLetters(
     .fam-pill { display: inline-block; font-family: monospace; background: #EEF3FF; border: 1px solid #BFDBFE; color: #1E3A8A; padding: 1px 6px; border-radius: 6px; font-size: 12px; }
     .mono-url { font-family: monospace; font-size: 10px; color: #1E3A8A; word-break: break-all; }
     .inv-sign { margin-top: 10px; color: #334155; }
-    .qr-strip { display: flex; align-items: center; gap: 16px; border: 2px dashed #2554D4; border-radius: 12px; background: #F8FAFC; padding: 12px 16px; }
+    .qr-strip { display: flex; align-items: center; gap: 16px; border: 2px dashed #2554D4; border-radius: 12px; background: #F8FAFC; padding: 12px 16px; break-inside: avoid; page-break-inside: avoid; }
     .qr-box { width: 116px; height: 116px; flex-shrink: 0; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 6px; }
     .qr-img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .qr-fallback { font-family: monospace; font-size: 12px; font-weight: 800; color: #1E3A8A; }

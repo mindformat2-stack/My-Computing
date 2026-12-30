@@ -481,7 +481,7 @@ export function ToolWorkspaceDiagram({ toolId }: { toolId: ComputingToolId }) {
             <div className="col-span-6 flex flex-col items-center justify-center rounded-lg border-2 border-blue-300 bg-strand-systems-tint/60 p-3 text-center">
               <span className="text-xs font-bold text-slate-900">▲ Black Lift Cone</span>
               <div className="mt-1 flex items-end gap-2">
-                <div className="h-12 w-14 rounded-md bg-strand-data border-2 border-strand-data-deep flex items-center justify-center text-xs font-bold text-white">
+                <div className="h-12 w-14 rounded-md bg-strand-data border-2 border-strand-data-deep flex items-center justify-center text-xs font-bold text-slate-950">
                   Solid
                 </div>
                 <span className="font-extrabold text-slate-700">+</span>

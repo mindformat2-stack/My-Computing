@@ -73,9 +73,9 @@ export function PupilAdaptiveFeedbackPanel({
       : activePack?.rag === 'amber'
         ? {
             cardCls: 'house-card-yellow border-strand-data/35 bg-strand-data-tint/70',
-            badgeCls: 'bg-strand-data text-white',
+            badgeCls: 'bg-strand-data text-slate-950',
             badgeText: 'Amber RAG · Confidence Booster Sent Automatically',
-            btnCls: 'bg-strand-data hover:bg-strand-data-deep text-white',
+            btnCls: 'bg-strand-data hover:bg-amber-400 text-slate-950',
           }
         : {
             cardCls: 'house-card-green border-strand-programming/35 bg-strand-programming-tint/70',

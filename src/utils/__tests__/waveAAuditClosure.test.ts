@@ -364,53 +364,92 @@ test('Final Polish #1: PRIMM hides helperHint spoiler before reveal, uses neutra
   );
   assertHas(boardSrc, /dark:bg-slate-900/, 'LessonVisualConceptBoard dark surface');
   assertHas(boardSrc, /dark:bg-slate-800\/80/, 'LessonVisualConceptBoard dark mission strip');
+  assertHas(boardSrc, /border-t border-slate-200 dark:border-slate-700/, 'LessonVisualConceptBoard dark alignment footer');
+  assertHas(boardSrc, /text-slate-900 dark:text-slate-100/, 'LessonVisualConceptBoard dark alignment heading');
 });
 
-test('Final Polish #2: Pupil Marigold AAA contrast, RTL Arabic AudioControlPill, and bilingual Yearbook/QR print', () => {
-  const pupilFiles = [
-    'src/components/pupil/PupilPortal.tsx',
-    'src/components/pupil/RagControls.tsx',
-    'src/components/pupil/HomeLearningPackView.tsx',
-    'src/components/pupil/PupilHelpHubView.tsx',
-    'src/components/pupil/GameHubView.tsx',
-    'src/components/pupil/PupilCatchUpBanner.tsx',
-    'src/components/pupil/BlockCodingSandbox.tsx',
-  ];
-  for (const rel of pupilFiles) {
-    const src = readSource(rel);
-    assertNotHas(
-      src,
-      /bg-strand-data(?![-/])[^'"`\n]*(?<!hover:)\btext-white\b/,
-      `${rel} avoids white text on Marigold bg-strand-data`
-    );
+test('Final Polish #2: Repo-wide Marigold AAA contrast (0 bg-strand-data + text-white), RTL Arabic Audio/ColorMode toggles, and bilingual Yearbook/QR print', () => {
+  const collectTsxFiles = (dir: string): string[] => {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...collectTsxFiles(full));
+      } else if (entry.name.endsWith('.tsx')) {
+        out.push(full);
+      }
+    }
+    return out;
+  };
+
+  const componentFiles = collectTsxFiles(path.join(rootDir, 'src/components'));
+  assert.ok(componentFiles.length > 50, `Expected full component scan, found ${componentFiles.length} files`);
+  const offenders: string[] = [];
+  for (const absPath of componentFiles) {
+    const rel = path.relative(rootDir, absPath);
+    const lines = fs.readFileSync(absPath, 'utf8').split('\n');
+    lines.forEach((line, idx) => {
+      if (/bg-strand-data(?![-/])/.test(line) && /text-white/.test(line)) {
+        offenders.push(`${rel}:${idx + 1}: ${line.trim()}`);
+      }
+    });
   }
+  assert.deepEqual(offenders, [], `Found bg-strand-data paired with text-white:\n${offenders.join('\n')}`);
 
   const audioSrc = readSource('src/components/shared/AudioControlPill.tsx');
   assertHas(audioSrc, /lang\?: 'en' \| 'ar';/, 'AudioControlPill lang prop');
   assertHas(audioSrc, /dir=\{isAr \? 'rtl' : 'ltr'\}/, 'AudioControlPill RTL dialog dir');
+  assertHas(audioSrc, /<span dir="ltr" className="hidden sm:inline font-mono tabular-nums">/, 'AudioControlPill LTR volume percentage span');
   assertHas(audioSrc, /الصوت ومستوى الصوت/, 'AudioControlPill Arabic localized title');
   assertHas(audioSrc, /dark:border-slate-700 bg-white\/75 dark:bg-slate-800\/80/, 'AudioControlPill dark close button');
 
+  const colorToggleSrc = readSource('src/components/shared/ColorModeToggle.tsx');
+  assertHas(colorToggleSrc, /lang\?: 'en' \| 'ar';/, 'ColorModeToggle lang prop');
+  assertHas(colorToggleSrc, /auto: 'تلقائي'/, 'ColorModeToggle Arabic labels');
+
+  const parentSrc = readSource('src/components/parent/ParentPortalView.tsx');
+  assertHas(parentSrc, /<ColorModeToggle compact lang=\{lang\} \/>/, 'ParentPortalView localized ColorModeToggle');
+  assertHas(parentSrc, /انتقل إلى ملخص التقدم/, 'ParentPortalView localized skip link');
+  assertHas(parentSrc, /الصفحة الرئيسية لـ MyComputing/, 'ParentPortalView localized brand ariaLabel');
+
   const yearbookSrc = readSource('src/utils/yearbookPdfEngine.ts');
   assertHas(yearbookSrc, /buildOfficialGradingKeyHtml\(\{ lang: 'bilingual' \}\)/, 'Yearbook bilingual grading key');
+  assertHas(yearbookSrc, /<span dir="rtl" lang="ar">مفتاح التقييم والجهد المدرسي الرسمي<\/span>/, 'Yearbook RTL wrapped Arabic section heading');
 
   const inviteSrc = readSource('src/utils/parentSuitePrintEngine.ts');
   assertHas(inviteSrc, /امسح الرمز لفتح بوابة ولي الأمر للطالب\/ة/, 'Family Invite bilingual Arabic QR strip title');
   assertHas(inviteSrc, /دخول خاص للقراءة فقط/, 'Family Invite bilingual Arabic QR privacy line');
+  assertHas(inviteSrc, /\.qr-strip\s*\{[^}]*break-inside:\s*avoid;\s*page-break-inside:\s*avoid;/, 'Family Invite .qr-strip avoids page breaks');
 });
 
-test('Final Polish #3: Ramadan club parity, dynamic gate window, fail-closed SSE, roster-resolved silent-hand, and Arabic-aware SIMS CSV', () => {
+test('Final Polish #3: Ramadan club parity, dynamic gate/club windows, fail-closed SSE, roster-resolved silent-hand, and Arabic-aware SIMS CSV', () => {
   const rotaSrc = readSource('src/components/teacher/MasterBreakDutyRotaPanel.tsx');
   assertHas(rotaSrc, /Paused \(Ramadan\) — \$\{escapePrintHtml\(clubStr\)\}/, 'Printable rota Ramadan club pause');
   assertHas(rotaSrc, /ramadanActive \? 'Clubs: Paused \(Ramadan\)' : `Clubs: \$\{c\.clubs\.length\}`/, 'Coverage board Ramadan club pause');
+  assertHas(rotaSrc, /!ramadanActive && c\.clubRoomConflicts\.length > 0/, 'Coverage board suppresses club conflict icon during Ramadan');
   assertHas(rotaSrc, /schedule\.afterSchoolDutyWindow\?\.startTime \?\? '13:30'/, 'Rota dynamic gate duty window');
+
+  const todaySrc = readSource('src/components/teacher/TeacherTodayDashboard.tsx');
+  assertHas(todaySrc, /effSchedule\.afterSchoolClubWindow\?\.startTime \?\? '13:40'/, 'TeacherTodayDashboard dynamic club start window');
+  assertHas(todaySrc, /effSchedule\.afterSchoolClubWindow\?\.endTime \?\? '14:20'/, 'TeacherTodayDashboard dynamic club end window');
 
   const serverSrc = readSource('server.ts');
   assertHas(serverSrc, /if \(allowedClasses && \(!normClass \|\| !allowedClasses\.has\(normClass\)\)\)/, 'Fail-closed class-scoped staff SSE');
+  assertHas(serverSrc, /return delivered;/, 'broadcastStaffSseEvent returns filtered recipient count');
   assertHas(
     serverSrc,
     /app\.post\('\/api\/classroom\/silent-hand', async[\s\S]{0,900}await ensureServerPrivateHydrated\(\);[\s\S]{0,220}const rosterMatch = \(await getMergedServerRosterAsync\(\)\)\.find/,
     'silent-hand resolves className from server roster'
+  );
+  assertHas(
+    serverSrc,
+    /const className = \(rosterMatch\?\.className \|\| \(pupil \? '' : String\(body\.className \?\? ''\)\)\)/,
+    'silent-hand refuses untrusted body.className fallback for pupil sessions'
+  );
+  assertHas(
+    serverSrc,
+    /const deliveredTo = broadcastStaffSseEvent\('silent-hand', payload, className\);\s*res\.status\(200\)\.json\(\{ ok: true, deliveredTo \}\);/,
+    'silent-hand returns filtered deliveredTo count'
   );
 
   // Runtime test: compound Arabic forename + Gulf surname prefix in SIMS report comments CSV

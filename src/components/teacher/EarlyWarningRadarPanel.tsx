@@ -35,7 +35,7 @@ const SEVERITY_STYLE: Record<
   },
   medium: {
     card: 'border-amber-200 bg-amber-50/75',
-    badge: 'bg-strand-data text-white',
+    badge: 'bg-strand-data text-slate-950',
     label: 'Watchlist',
     icon: AlertTriangle,
   },

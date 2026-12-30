@@ -124,7 +124,7 @@ export function PupilESafetyPledgeModal({ student }: PupilESafetyPledgeModalProp
       ) : (
         <div className="rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-data text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-data text-slate-950">
               <ShieldCheck className="h-5 w-5" />
             </span>
             <div>

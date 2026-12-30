@@ -504,13 +504,13 @@ export function LessonVisualConceptBoard({
         )}
 
         {/* Quiet Curriculum & Online Safety Alignment Footer */}
-        <div className="border-t border-slate-200 pt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
-          <div className="text-slate-600 leading-relaxed">
-            <span className="font-bold text-slate-900">Curriculum Focus: </span>
+        <div className="border-t border-slate-200 dark:border-slate-700 pt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2 text-xs">
+          <div className="text-slate-600 dark:text-slate-300 leading-relaxed">
+            <span className="font-bold text-slate-900 dark:text-slate-100">Curriculum Focus: </span>
             {ncObj}
           </div>
-          <div className="flex items-start gap-2 text-strand-programming-deep leading-relaxed">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-strand-programming-deep mt-0.5" />
+          <div className="flex items-start gap-2 text-strand-programming-deep dark:text-emerald-300 leading-relaxed">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-strand-programming-deep dark:text-emerald-300 mt-0.5" />
             <span>{safetyNote}</span>
           </div>
         </div>

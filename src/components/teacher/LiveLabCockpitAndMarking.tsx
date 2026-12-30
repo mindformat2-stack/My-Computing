@@ -516,7 +516,7 @@ export function MarkingGalleryAndGroupsPanel({
                     className={`inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-xs font-extrabold transition-colors ${
                       sub.teacherStarAwarded
                         ? 'bg-amber-100 text-amber-800 cursor-default'
-                        : 'bg-strand-data text-white hover:bg-strand-data-deep'
+                        : 'bg-strand-data text-slate-950 hover:bg-amber-400'
                     }`}
                   >
                     <Award className="h-3 w-3" />
@@ -607,7 +607,7 @@ export function MarkingGalleryAndGroupsPanel({
               <span className="font-display text-sm font-extrabold text-strand-data-deep">
                 2. Independent Core
               </span>
-              <span className="rounded-full bg-strand-data px-2 py-0.5 font-mono text-xs font-extrabold text-white">
+              <span className="rounded-full bg-strand-data px-2 py-0.5 font-mono text-xs font-extrabold text-slate-950">
                 {diffGroups.independentCore.length}
               </span>
             </div>

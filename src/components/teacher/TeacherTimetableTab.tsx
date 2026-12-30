@@ -695,7 +695,7 @@ export function TeacherTimetableTab({
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-colors ${
                   schedule.forceRamadanMode
-                    ? 'bg-strand-data text-white shadow-xs'
+                    ? 'bg-strand-data text-slate-950 shadow-xs'
                     : 'border border-amber-300 bg-amber-50 text-amber-950 hover:bg-amber-100'
                 }`}
               >
@@ -1244,7 +1244,7 @@ export function TeacherTimetableTab({
                 onClick={() => setTimingEditorMode('ramadan')}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold ${
                   timingEditorMode === 'ramadan'
-                    ? 'bg-strand-data text-white'
+                    ? 'bg-strand-data text-slate-950'
                     : 'bg-canvas text-slate-700 hover:bg-amber-50'
                 }`}
               >

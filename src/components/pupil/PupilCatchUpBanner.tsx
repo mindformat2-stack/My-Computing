@@ -89,7 +89,7 @@ export function PupilCatchUpBanner({ student }: PupilCatchUpBannerProps) {
                     setActiveMissionLesson(lesson);
                     setStepChecked([false, false]);
                   }}
-                  className="shrink-0 rounded-lg bg-strand-data px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-strand-data-deep hover:text-white"
+                  className="shrink-0 rounded-lg bg-strand-data px-3 py-1.5 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
                 >
                   Start 5-Min Mission
                 </button>

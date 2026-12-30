@@ -282,7 +282,7 @@ export function AchievementGalleryView({ student }: AchievementGalleryViewProps)
       <section className="house-card-yellow bg-white p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-strand-data text-white shadow-xs">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-strand-data text-slate-950 shadow-xs">
               <Trophy className="h-6 w-6" />
             </div>
             <div className="min-w-0">

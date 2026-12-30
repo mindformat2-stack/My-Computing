@@ -34,7 +34,7 @@ const STRANDS: Array<{
     key: 'data',
     label: 'Data & Information',
     colorClass: 'border-strand-data/30 bg-strand-data-tint/50',
-    badgeClass: 'bg-strand-data text-white',
+    badgeClass: 'bg-strand-data text-slate-950',
     progressionLine: 'Branching Trees (Y3) → Sensor Data Logging (Y4) → Flat-File Databases (Y5) → Spreadsheet Modelling (Y6)',
   },
   {

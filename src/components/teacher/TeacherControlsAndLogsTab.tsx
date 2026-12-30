@@ -1618,7 +1618,7 @@ export function TeacherControlsAndLogsTab({
             <button
               type="button"
               onClick={handlePickLuckyPupils}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-data-deep"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
             >
               <Wand2 className="h-4 w-4" />
               Pick 3 Lucky Pupils

@@ -399,7 +399,7 @@ export function LuxuryClassroomTimerPanel({
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-2 rounded-2xl bg-strand-data px-6 py-2.5 text-sm font-extrabold text-white shadow-lg shadow-black/25 hover:bg-strand-data-deep transition-all"
+            className="inline-flex items-center gap-2 rounded-2xl bg-strand-data px-6 py-2.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-black/25 hover:bg-amber-400 transition-all"
           >
             {timer.isRunning ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
             <span>{timer.isRunning ? 'Pause' : isFinished ? 'Restart' : 'Start Timer'}</span>
@@ -587,7 +587,7 @@ export function LuxuryTimerFullscreenModal({
           <button
             type="button"
             onClick={timer.toggleRunning}
-            className="inline-flex items-center gap-2.5 rounded-2xl bg-strand-data px-8 py-3.5 text-base font-extrabold text-white shadow-xl shadow-black/30 hover:bg-strand-data-deep"
+            className="inline-flex items-center gap-2.5 rounded-2xl bg-strand-data px-8 py-3.5 text-base font-extrabold text-slate-950 shadow-xl shadow-black/30 hover:bg-amber-400"
           >
             {timer.isRunning ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5" />}
             <span>{timer.isRunning ? 'Pause Timer' : isFinished ? 'Restart' : 'Start Timer'}</span>

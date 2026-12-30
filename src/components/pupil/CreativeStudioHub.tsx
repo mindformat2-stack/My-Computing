@@ -907,7 +907,7 @@ export function CreativeStudioHub({
                   desc: 'Daily warm-up quests for The Witnesses competition.',
                   badge: 'Competition',
                   accent: 'border-strand-data/40 bg-strand-data-tint text-strand-data-deep',
-                  iconBg: 'bg-strand-data text-white',
+                  iconBg: 'bg-strand-data text-slate-950',
                   icon: Compass,
                 },
                 {

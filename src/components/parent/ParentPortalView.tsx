@@ -337,7 +337,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       } ${largeText ? 'parent-large-text' : ''}`}
     >
       <a href="#parent-main-content" className="skip-to-content">
-        Skip to progress summary
+        {lang === 'ar' ? 'انتقل إلى ملخص التقدم' : 'Skip to progress summary'}
       </a>
 
       <header className="studio-header">
@@ -350,13 +350,13 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
               emblemOnlyBelowSm
               href="#/"
               onClick={handleGoHome}
-              ariaLabel="MyComputing Home"
+              ariaLabel={lang === 'ar' ? 'الصفحة الرئيسية لـ MyComputing' : 'MyComputing Home'}
             />
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <AudioControlPill compact lang={lang} />
-            <ColorModeToggle compact />
+            <ColorModeToggle compact lang={lang} />
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === 'en' ? 'ar' : 'en'))}

@@ -418,7 +418,7 @@ export function UnitAndTermReportsPanel() {
           <button
             type="button"
             onClick={() => void handlePrintBilingualFridgeCard()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-white hover:bg-strand-data-deep"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
           >
             <Sparkles className="h-3.5 w-3.5" />
             Print Bilingual Fridge Card (EN + عربي)
