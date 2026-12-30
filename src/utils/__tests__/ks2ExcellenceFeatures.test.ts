@@ -165,12 +165,15 @@ test('firestore.rules allows all 6 new schoolExtendedDocs keys consistently acro
     'bebrasProgress',
     'crossCurricularMaps',
   ];
+  const blockStart = rulesText.indexOf('match /schoolExtendedDocs/{docKey}');
+  const blockEnd = rulesText.indexOf('match /governanceAuditLogs/{eventId}');
+  const extendedBlock = rulesText.slice(blockStart, blockEnd);
   for (const key of expectedKeys) {
-    const matches = rulesText.match(new RegExp(`'${key}'`, 'g')) ?? [];
+    const matches = extendedBlock.match(new RegExp(`'${key}'`, 'g')) ?? [];
     assert.equal(
       matches.length,
-      3,
-      `Expected '${key}' in get, create/update, and delete allowlists in firestore.rules`
+      4,
+      `Expected '${key}' in get, create, update, and delete allowlists in firestore.rules`
     );
   }
 });

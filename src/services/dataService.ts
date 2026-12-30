@@ -444,7 +444,7 @@ class AfLDataService {
     ) => {
       const path = `schools/${uid}/${subName}`;
       const queryLimit = 250;
-      const q = query(collection(firestoreDb, path), limit(queryLimit));
+      const q = query(collection(firestoreDb, path), where('ownerUid', '==', uid), limit(queryLimit));
       const unsub = onSnapshot(
         q,
         (snap) => {
@@ -1456,6 +1456,8 @@ class AfLDataService {
           displayName: s.displayName,
           className: s.className,
           yearGroup: s.yearGroup,
+          ...(s.admissionNumber !== undefined ? { admissionNumber: s.admissionNumber } : {}),
+          ...(s.upn !== undefined ? { upn: s.upn } : {}),
           active: s.active,
           ...(cleanProfile ? { profile: cleanProfile } : {}),
           ...(s.supportFlags ? { supportFlags: s.supportFlags } : {}),
@@ -1651,13 +1653,13 @@ class AfLDataService {
       });
     }
     for (const staff of db.settings.schedule.staffAccounts ?? []) {
-      const { createdAt: recordCreatedAt, ...staffRest } = staff;
+      const payload = this.sanitiseStaffForFirestore(staff);
       const docId = staff.uid || staff.id;
       entries.push({
         subName: 'staffMembers',
         rawId: docId,
-        fullPayload: { ...staffRest, recordCreatedAt },
-        updateFields: { ...staffRest, recordCreatedAt },
+        fullPayload: payload,
+        updateFields: payload,
       });
     }
     for (const exam of db.settings.schedule.savedExams ?? []) {
@@ -2097,7 +2099,18 @@ class AfLDataService {
     const safeAction = params.action.trim().slice(0, 200) || 'Governance update';
     const safeCategory = params.category.trim().slice(0, 60) || 'governance';
     const safeActorName = params.actorName.trim().slice(0, 120) || 'Admin';
-    const safeActorRole = (params.actorRole || 'admin').trim().slice(0, 40);
+    const actorEmail = (auth.currentUser?.email || '').trim().toLowerCase();
+    const matchedStaff = this.getStaffAccounts().find(
+      (s) =>
+        (s.uid && s.uid === actorUid) ||
+        (actorEmail && s.email.trim().toLowerCase() === actorEmail)
+    );
+    const fallbackRole =
+      actorUid === uid || actorEmail === 'mind.format2@gmail.com'
+        ? 'super_admin'
+        : 'teacher';
+    const rawRole = matchedStaff?.role ?? (params.actorRole || fallbackRole);
+    const safeActorRole = rawRole.trim().slice(0, 40);
     const payload: Record<string, unknown> = {
       id: eventId,
       ownerUid: uid,
@@ -8053,7 +8066,7 @@ class AfLDataService {
     if (!updated) return null;
     this.persistSchedule({ ...db.settings.schedule, pupilSubmissions: nextSubs });
     const sub = updated as PupilWorkSubmission;
-    void this.upsertDoc('pupilSubmissions', sub.id, { rubricChecks: sub.rubricChecks }, {});
+    void this.upsertDoc('pupilSubmissions', sub.id, { ...sub }, { rubricChecks: sub.rubricChecks });
     return sub;
   }
 
@@ -9156,25 +9169,8 @@ class AfLDataService {
   private syncSingleTeacherTimetable(timetable: TeacherTimetable): void {
     const uid = this.schoolUid();
     if (!this.isCloudActive() || !uid || !timetable.teacherId) return;
-    void setDoc(
-      doc(firestoreDb, 'schools', uid, 'teacherTimetables', timetable.teacherId),
-      {
-        ...timetable,
-        ownerUid: uid,
-        updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    ).catch((err) => {
-      try {
-        handleFirestoreError(
-          err,
-          OperationType.WRITE,
-          `schools/${uid}/teacherTimetables/${timetable.teacherId}`
-        );
-      } catch {
-        // Keep classroom workflow resilient offline
-      }
-    });
+    const { updatedAt: _clientUpdatedAt, ...cleanPayload } = timetable;
+    void this.upsertDoc('teacherTimetables', timetable.teacherId, cleanPayload, cleanPayload);
   }
 
   public saveTeacherTimetable(timetable: TeacherTimetable, actorName = 'Teacher'): void {

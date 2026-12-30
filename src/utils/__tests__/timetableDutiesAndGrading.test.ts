@@ -338,7 +338,10 @@ describe('Master Five-Team Enhancement Suite (Waves 1-4)', () => {
   it('enforces staffMembers quickPin stripping, duty lock, and append-only governanceAuditLogs in firestore.rules', () => {
     const rules = readFileSync(resolve(process.cwd(), 'firestore.rules'), 'utf8');
     assert.ok(rules.includes('allow list: if isSchoolAdmin(schoolId) && isSafeListLimit();'));
-    assert.ok(rules.includes("!('quickPin' in incoming())"));
+    assert.ok(
+      rules.includes("!('quickPin' in d)") && rules.includes('isValidStaffMember(incoming(), schoolId)'),
+      'staffMembers must forbid quickPin via isValidStaffMember validator'
+    );
     assert.ok(rules.includes("lockDutyAllocationByAdmin"));
     assert.ok(rules.includes('match /governanceAuditLogs/{eventId}'));
     assert.ok(rules.includes('allow update, delete: if false;'));
