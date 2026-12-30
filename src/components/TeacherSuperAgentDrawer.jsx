@@ -55,10 +55,10 @@ const TEAM_PRESETS = [
 ];
 
 export function TeacherSuperAgentDrawer({
-  open,
-  isOpen,
+  open = false,
+  isOpen = false,
   onClose,
-  teacherName,
+  teacherName = '',
   isAdmin = true,
 }) {
   const visible = Boolean(open ?? isOpen);

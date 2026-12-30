@@ -175,7 +175,7 @@ export const INTERACTIVE_VISUAL_AIDS: VisualAidBoardDefinition[] = [
     items: [
       item('y3-u2', 'stage', '1', 'Clay Set & Characters', 'Scene Subject', 'Real miniature props and clay characters moved a tiny step before each still photograph is taken.', 'Without a steady set and props, there is nothing to capture across frames.', PHOTO.clay, 16, 56, COL.vermilion),
       item('y3-u2', 'tripod', '2', 'Tablet on Tripod', 'Steady Camera', 'Holds the camera in the exact same position so characters appear to move smoothly instead of shaking.', 'Removing the tripod causes shaky, jumpy frames that break the illusion of movement.', PHOTO.tripod, 41, 30, COL.cobalt),
-      item('y3-u2', 'storage', '3', 'Image Frame Storage', 'Frame Library', 'Saves dozens of numbered photos in sequence (Frame 1, 2, 3...) ready for playback at 12 frames per second.', 'Without frame storage, captured pictures cannot be kept in order or replayed.', PHOTO.ramSsd, 64, 72, COL.marigold),
+      item('y3-u2', 'storage', '3', 'Image Frame Storage', 'Frame Library', 'Saves dozens of numbered photos in sequence (Frame 1, 2, 3...) ready for playback at 12 frames per second.', 'Without frame storage, captured pictures cannot be kept in order or replayed.', PHOTO.clapper, 64, 72, COL.marigold),
       item('y3-u2', 'screen', '4', 'Preview Monitor & Speakers', 'Playback Output', 'Plays the image sequence back smoothly so you can spot jumps and add matching sound effects.', 'Without playback output, you cannot review timing, onion-skin alignment, or final sound.', PHOTO.monitor, 85, 38, COL.emerald),
     ],
     defaultConnections: [

@@ -9,20 +9,20 @@ const HINT_STEPS = [
 ];
 
 export function PupilHintDrawer({
-  open,
-  isOpen,
+  open = false,
+  isOpen = false,
   onClose,
   yearGroup = 'Year 4',
   unitTitle = 'KS2 Computing',
   unitStrand = '',
-  objective,
-  lessonObjective,
+  objective = '',
+  lessonObjective = '',
   unitAccentClass = '',
   arabicSupport = false,
 }) {
   const visible = Boolean(open ?? isOpen);
   const resolvedObjective = objective || lessonObjective || "Explore today's Computing goal";
-  const palette = UNIT_STRAND_PALETTES[resolveUnitStrandKey(unitStrand)];
+  const palette = UNIT_STRAND_PALETTES[resolveUnitStrandKey({ strand: unitStrand, title: unitTitle })];
 
   const [question, setQuestion] = useState('');
   const [currentStep, setCurrentStep] = useState(1);

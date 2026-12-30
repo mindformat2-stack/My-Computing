@@ -343,7 +343,9 @@ export function QuickSubmitWorkBar({
             fileDriveId: uploaded.driveFileId,
           };
           if (uploaded.studentFolderName) {
-            notices.push(`File uploaded to your Google Drive folder (${uploaded.studentFolderName}).`);
+            const destLabel =
+              uploaded.storageBackend === 'server' ? 'School Storage' : 'your Google Drive folder';
+            notices.push(`File uploaded to ${destLabel} (${uploaded.studentFolderName}).`);
           }
         } else if (uploaded.localFallback) {
           fileMeta = {
@@ -380,8 +382,12 @@ export function QuickSubmitWorkBar({
           if (uploadedAudio.webViewLink) {
             setLastUploadedAudioDriveUrl(uploadedAudio.webViewLink);
           }
+          const audioDestLabel =
+            uploadedAudio.storageBackend === 'server'
+              ? 'School Storage'
+              : 'your Google Drive work folder';
           notices.push(
-            `Recorded audio uploaded to your Google Drive work folder${
+            `Recorded audio uploaded to ${audioDestLabel}${
               uploadedAudio.studentFolderName ? ` (${uploadedAudio.studentFolderName})` : ''
             }.`
           );

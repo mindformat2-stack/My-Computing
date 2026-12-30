@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   GoogleAuthProvider,
+  onAuthStateChanged,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -22,6 +23,10 @@ import firebaseConfig from '../firebase-applet-config.json';
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
+const FIRESTORE_DATABASE_ID =
+  (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId?.trim() ||
+  'ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364';
+
 function initOfflineFirestore(): Firestore {
   try {
     return initializeFirestore(
@@ -32,19 +37,49 @@ function initOfflineFirestore(): Firestore {
           tabManager: persistentMultipleTabManager(),
         }),
       },
-      firebaseConfig.firestoreDatabaseId
+      FIRESTORE_DATABASE_ID
     );
   } catch {
-    return getFirestore(app, firebaseConfig.firestoreDatabaseId);
+    return getFirestore(app, FIRESTORE_DATABASE_ID);
   }
 }
 
+export const GOOGLE_DRIVE_SCOPES = [
+  'https://www.googleapis.com/auth/drive',
+  'https://www.googleapis.com/auth/drive.activity',
+  'https://www.googleapis.com/auth/drive.activity.readonly',
+  'https://www.googleapis.com/auth/drive.appdata',
+  'https://www.googleapis.com/auth/drive.apps.readonly',
+  'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/drive.install',
+  'https://www.googleapis.com/auth/drive.meet.readonly',
+  'https://www.googleapis.com/auth/drive.metadata',
+  'https://www.googleapis.com/auth/drive.metadata.readonly',
+  'https://www.googleapis.com/auth/drive.photos.readonly',
+  'https://www.googleapis.com/auth/drive.readonly',
+  'https://www.googleapis.com/auth/drive.scripts',
+] as const;
+
 export const db: Firestore = initOfflineFirestore();
 export const googleProvider = new GoogleAuthProvider();
-googleProvider.addScope('https://www.googleapis.com/auth/drive.file');
+for (const scope of GOOGLE_DRIVE_SCOPES) {
+  googleProvider.addScope(scope);
+}
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 let cachedPersonalDriveToken: { token: string; expiresAt: number; email: string } | null = null;
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) {
+    cachedPersonalDriveToken = null;
+  } else if (
+    cachedPersonalDriveToken &&
+    user.email &&
+    cachedPersonalDriveToken.email.toLowerCase() !== user.email.toLowerCase()
+  ) {
+    cachedPersonalDriveToken = null;
+  }
+});
 
 export function getCachedPersonalDriveToken(): { token: string; email: string } | null {
   if (!cachedPersonalDriveToken) return null;
@@ -134,7 +169,9 @@ export async function connectPersonalGoogleDrive(): Promise<{
     };
   }
   const driveProvider = new GoogleAuthProvider();
-  driveProvider.addScope('https://www.googleapis.com/auth/drive.file');
+  for (const scope of GOOGLE_DRIVE_SCOPES) {
+    driveProvider.addScope(scope);
+  }
   driveProvider.setCustomParameters({ prompt: 'consent select_account' });
   const result = await signInWithPopup(auth, driveProvider);
   const credential = GoogleAuthProvider.credentialFromResult(result);

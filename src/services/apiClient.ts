@@ -390,6 +390,7 @@ export const apiClient = {
   }) {
     return postApiJson<{
       ok: boolean;
+      storageBackend?: 'drive' | 'server';
       localFallback?: boolean;
       driveFileId?: string;
       webViewLink?: string;

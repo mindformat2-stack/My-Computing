@@ -2883,7 +2883,7 @@ export function PupilPortal({
                       onOpenHintDrawer({
                         yearGroup: liveStudent.yearGroup,
                         unitTitle: activeUnit.title,
-                        unitStrand: activeUnit.strand,
+                        unitStrand: activeUnit.strand ?? '',
                         objective: activeLesson.learningObjective,
                         arabicSupport: Boolean(accessibilityPrefs.arabicGlossary),
                       });

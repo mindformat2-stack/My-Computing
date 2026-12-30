@@ -128,7 +128,7 @@ export function SequencedLessonJourney({
   step4ConfidenceSlot,
   step5QuizAndReflectSlot,
 }: SequencedLessonJourneyProps) {
-  const unitPalette = UNIT_STRAND_PALETTES[resolveUnitStrandKey(unit.strand)];
+  const unitPalette = UNIT_STRAND_PALETTES[resolveUnitStrandKey(unit)];
   const existingBaseline = useAfLSelector(
     (s) => s.settings.schedule.unitBaselines?.[`${student.code}::${unit.id}`]
   );

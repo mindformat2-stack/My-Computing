@@ -1,7 +1,9 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { type FunctionDeclaration, GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { Express, Request, Response } from 'express';
 
+const DEFAULT_PROJECT_ID = "peppy-physics-v7jcg";
 const DB_ID = "ai-studio-computecheckks2-d3c055ca-558a-4a4e-9a40-5a65774c2364";
+const DEFAULT_DB_ID = DB_ID;
 const MODEL_ID = "gemini-3.5-flash-lite";
 
 export interface SuperAgentRouteDeps {
@@ -134,7 +136,7 @@ async function createFirestoreDoc(
   }
 }
 
-const adminToolsDeclaration = [
+const adminToolsDeclaration: FunctionDeclaration[] = [
   {
     name: 'getClassStatistics',
     description:

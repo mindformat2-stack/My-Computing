@@ -617,6 +617,7 @@ export async function uploadPupilWorkFileToDrive(params: {
   lessonId: string;
 }): Promise<{
   ok: boolean;
+  storageBackend?: 'drive' | 'server';
   localFallback?: boolean;
   driveFileId?: string;
   webViewLink?: string;
@@ -659,6 +660,7 @@ export async function uploadPupilWorkFileToDrive(params: {
   }
   return {
     ok: true,
+    storageBackend: resp.data.storageBackend,
     driveFileId: resp.data.driveFileId,
     webViewLink: resp.data.webViewLink,
     studentFolderName: resp.data.studentFolderName,

@@ -3124,7 +3124,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     fileName: string;
     mimeType: string;
     fileBuffer: Buffer;
-  }): Promise<{ ok: true; driveFileId: string; webViewLink: string } | { ok: false; status: number; error: string }> {
+  }): Promise<
+    | { ok: true; driveFileId: string; webViewLink: string }
+    | { ok: false; status: number; error: string; quotaExceeded?: boolean }
+  > {
     const boundary = `mycomputing_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const metadata = JSON.stringify({
       name: sanitizeDriveFileName(params.fileName),
@@ -3160,10 +3163,16 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     );
     if (!uploadResp.ok) {
       const errText = await uploadResp.text();
+      const quotaExceeded =
+        uploadResp.status === 403 &&
+        /Service Accounts do not have storage quota|storageQuotaExceeded|shared drive/i.test(errText);
       return {
         ok: false,
         status: uploadResp.status,
-        error: `Google Drive rejected the upload (${uploadResp.status}). Verify the folder is shared as Editor with the Cloud Run service account. ${errText.slice(0, 160)}`,
+        quotaExceeded,
+        error: quotaExceeded
+          ? 'Google Drive rejected the upload (403): Cloud Run service accounts have no personal Drive storage quota. Move the School Drive folder into a Google Workspace Shared Drive to store uploads directly in Drive.'
+          : `Google Drive rejected the upload (${uploadResp.status}). Verify the folder is shared as Editor with the Cloud Run service account. ${errText.slice(0, 160)}`,
       };
     }
     const uploaded = (await uploadResp.json()) as { id: string; webViewLink?: string };
@@ -3172,6 +3181,63 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       driveFileId: uploaded.id,
       webViewLink: uploaded.webViewLink || `https://drive.google.com/file/d/${uploaded.id}/view`,
     };
+  }
+
+  async function uploadViaGmailDriveBridge(params: {
+    fileName: string;
+    mimeType: string;
+    buffer: Buffer;
+    yearGroup?: string;
+    pupilCode?: string;
+  }): Promise<{ fileId: string; webViewLink: string } | null> {
+    const bridgeUrl = (process.env.DRIVE_BRIDGE_URL || '').trim();
+    const bridgeSecret = process.env.DRIVE_BRIDGE_SECRET;
+    if (!bridgeUrl || !bridgeSecret || !bridgeUrl.startsWith('https://')) return null;
+
+    // Keep payload within Apps Script's ~20 MB JSON body threshold
+    if (params.buffer.byteLength > 20 * 1024 * 1024) return null;
+
+    const safeFileName = sanitizeDriveFileName(
+      params.pupilCode ? `${params.pupilCode}_${params.fileName}` : params.fileName
+    );
+
+    try {
+      const response = await fetch(bridgeUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify({
+          secret: bridgeSecret,
+          fileName: safeFileName,
+          mimeType: params.mimeType || 'application/octet-stream',
+          yearGroup: params.yearGroup || 'KS2_Submissions',
+          base64Data: params.buffer.toString('base64'),
+        }),
+      });
+
+      const data = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        fileId?: string;
+        webViewLink?: string;
+        error?: string;
+      } | null;
+      if (!response.ok || !data?.ok || !data?.fileId) {
+        console.warn('Drive bridge fallback triggered:', data?.error || response.status);
+        return null;
+      }
+
+      return {
+        fileId: data.fileId,
+        webViewLink: data.webViewLink || `https://drive.google.com/file/d/${data.fileId}/view`,
+      };
+    } catch (err) {
+      console.warn(
+        'Drive bridge fallback triggered:',
+        err instanceof Error ? err.message : 'network error'
+      );
+      return null;
+    }
   }
 
   const FIRESTORE_DRIVE_META_BASE = `https://firestore.googleapis.com/v1/projects/${FIRESTORE_PROJECT_ID}/databases/${FIRESTORE_DATABASE_ID}/documents/serverPrivateDriveMeta`;
@@ -3852,28 +3918,30 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     // Enforce server-side visibility access control before touching file bytes
     const staff = verifyStaffSessionCookie(req);
     const pupil = verifyPupilSessionCookie(req);
-    if (!staff && pupil?.isDemo) {
-      res.status(403).json({
-        ok: false,
-        error: 'Demo preview accounts cannot access uploaded school resources.',
-      });
-      return;
-    }
-    const isPupilVisible = meta?.visibleToPupils === true;
-    if (!isPupilVisible) {
-      if (!staff) {
+    const isPupilOwner = Boolean(pupil && meta?.uploadedBy === `pupil:${pupil.code}`);
+    if (!staff && !isPupilOwner) {
+      if (pupil?.isDemo) {
+        res.status(403).json({
+          ok: false,
+          error: 'Demo preview accounts cannot access uploaded school resources.',
+        });
+        return;
+      }
+      const isPupilVisible = meta?.visibleToPupils === true;
+      if (!isPupilVisible) {
         res.status(403).json({
           ok: false,
           error: 'Staff sign-in required to view this private teacher resource.',
         });
         return;
       }
-    } else if (!staff && !pupil) {
-      res.status(401).json({
-        ok: false,
-        error: 'Please sign in as a pupil or teacher to view this resource.',
-      });
-      return;
+      if (!pupil) {
+        res.status(401).json({
+          ok: false,
+          error: 'Please sign in as a pupil or teacher to view this resource.',
+        });
+        return;
+      }
     }
 
     // Hydrate from Firestore chunk backup if ephemeral local container disk was recycled
@@ -3966,13 +4034,6 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       Array.from(pupilDeviceSessions.values()).some(
         (s) => s.code === safeCode && timingSafePinEqual(s.sessionToken, trimmedSessionToken)
       );
-    if (!staff && pupilCookie?.isDemo) {
-      res.status(403).json({
-        ok: false,
-        error: 'Demo preview accounts cannot upload files to School Drive.',
-      });
-      return;
-    }
     if (!staff && pupilCookie?.code !== safeCode && !hasActiveTokenMatch) {
       res.status(401).json({
         ok: false,
@@ -3982,7 +4043,9 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     }
 
     const roster = await getMergedServerRosterAsync();
-    const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
+    const resolvedStudent = findPupilInRosterOrDemo(roster, safeCode);
+    const matchedStudent = resolvedStudent?.student;
+    const isDemoUpload = Boolean(resolvedStudent?.isDemo || (!staff && pupilCookie?.isDemo));
     if (!matchedStudent) {
       res.status(403).json({
         ok: false,
@@ -4011,14 +4074,98 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       return;
     }
 
+    const fileBuffer = Buffer.from(contentBase64, 'base64');
+    if (fileBuffer.byteLength === 0 || fileBuffer.byteLength > 5 * 1024 * 1024) {
+      res.status(400).json({ ok: false, error: 'File must be between 1 byte and 5 MB.' });
+      return;
+    }
+
+    const safeClass =
+      (matchedStudent.className || className || 'Class').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'Class';
+    const safeStudentDisplay =
+      (matchedStudent.displayName || safeCode).replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 48) || safeCode;
+    const studentFolderName = `${safeStudentDisplay} - ${safeCode}`;
+    const folderPathLabel = isDemoUpload
+      ? `${STUDENT_WORK_SUBFOLDER} / Demo Preview / Class ${safeClass} / ${studentFolderName}`
+      : `${STUDENT_WORK_SUBFOLDER} / Class ${safeClass} / ${studentFolderName}`;
+    const safeMime = (mimeType || SAFE_INLINE_PREVIEW_MIME[ext] || 'application/octet-stream')
+      .replace(/[\r\n]/g, '')
+      .slice(0, 120);
+
+    const savePupilWorkToServerStorage = async () => {
+      fs.mkdirSync(RESOURCE_UPLOADS_DIR, { recursive: true });
+      const serverFileId = `res_${Date.now()}_${crypto.randomBytes(6).toString('hex')}${ext}`;
+      const targetPath = resolveConfinedUploadPath(serverFileId);
+      if (!targetPath) {
+        throw new Error('Invalid upload file identifier.');
+      }
+      const metaPath = `${targetPath}.meta.json`;
+      if (!metaPath.startsWith(RESOURCE_UPLOADS_DIR + path.sep)) {
+        throw new Error('Invalid upload metadata path.');
+      }
+      const cleanBase64 = fileBuffer.toString('base64');
+      const chunkCount = Math.ceil(cleanBase64.length / RESOURCE_CHUNK_BASE64_LEN);
+      const meta: StoredResourceMeta = {
+        originalName: safeFileName,
+        mimeType: safeMime,
+        sizeBytes: fileBuffer.byteLength,
+        visibleToPupils: false,
+        chunkCount,
+        uploadedBy: `pupil:${safeCode}`,
+        uploadedAt: new Date().toISOString(),
+      };
+      fs.writeFileSync(targetPath, fileBuffer);
+      fs.writeFileSync(metaPath, JSON.stringify(meta), 'utf8');
+      await persistResourceToFirestore(serverFileId, meta, cleanBase64);
+      return {
+        ok: true as const,
+        storageBackend: 'server' as const,
+        driveFileId: serverFileId,
+        webViewLink: `/api/resources/files/${encodeURIComponent(serverFileId)}`,
+        studentFolderName: `${folderPathLabel} (School Storage)`,
+        fileName: safeFileName,
+        sizeBytes: fileBuffer.byteLength,
+      };
+    };
+
+    const bridgeYearGroup = isDemoUpload
+      ? `Demo_Preview_${matchedStudent.yearGroup || safeClass}`
+      : matchedStudent.yearGroup || safeClass || 'KS2_Submissions';
+    const bridged = await uploadViaGmailDriveBridge({
+      fileName: safeFileName,
+      mimeType: safeMime,
+      buffer: fileBuffer,
+      yearGroup: bridgeYearGroup,
+      pupilCode: safeCode,
+    });
+    if (bridged) {
+      res.status(200).json({
+        ok: true,
+        storageBackend: 'drive',
+        driveFileId: bridged.fileId,
+        webViewLink: bridged.webViewLink,
+        studentFolderName: folderPathLabel,
+        fileName: safeFileName,
+        sizeBytes: fileBuffer.byteLength,
+      });
+      return;
+    }
+
     const accessToken = await getGcpAccessToken();
     if (!accessToken) {
-      res.status(503).json({
-        ok: false,
-        localFallback: true,
-        error:
-          'Google Drive upload is only active on the live school server. Your note and file name can still be submitted now.',
-      });
+      try {
+        const stored = await savePupilWorkToServerStorage();
+        res.status(200).json(stored);
+      } catch (err) {
+        res.status(503).json({
+          ok: false,
+          localFallback: true,
+          error:
+            err instanceof Error
+              ? err.message
+              : 'Google Drive upload is only active on the live school server. Your note and file name can still be submitted now.',
+        });
+      }
       return;
     }
 
@@ -4027,22 +4174,19 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         process.env.SCHOOL_DRIVE_FOLDER_ID ||
         DEFAULT_SCHOOL_DRIVE_FOLDER_ID
       ).trim();
-      const safeClass =
-        (matchedStudent.className || className || 'Class').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 20) || 'Class';
-      const safeStudentDisplay =
-        (matchedStudent.displayName || safeCode).replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 48) || safeCode;
-      const studentFolderName = `${safeStudentDisplay} - ${safeCode}`;
       const safeLesson = (lessonId || 'lesson').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32) || 'lesson';
       const driveName = sanitizeDriveFileName(`${safeClass}_${safeLesson}_${safeCode}_${safeFileName}`);
-      const fileBuffer = Buffer.from(contentBase64, 'base64');
       const workRootId = await ensureSchoolDriveSubfolder(
         accessToken,
         safeFolderId,
         STUDENT_WORK_SUBFOLDER
       );
+      const classParentId = isDemoUpload
+        ? await ensureSchoolDriveSubfolder(accessToken, workRootId, 'Demo Preview')
+        : workRootId;
       const classFolderId = await ensureSchoolDriveSubfolder(
         accessToken,
-        workRootId,
+        classParentId,
         `Class ${safeClass}`
       );
       const studentFolderId = await ensureSchoolDriveSubfolder(
@@ -4054,25 +4198,41 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         accessToken,
         parentFolderId: studentFolderId,
         fileName: driveName,
-        mimeType: mimeType || 'application/octet-stream',
+        mimeType: safeMime,
         fileBuffer,
       });
       if (!result.ok) {
+        if (result.quotaExceeded) {
+          const stored = await savePupilWorkToServerStorage();
+          res.status(200).json(stored);
+          return;
+        }
         res.status(502).json({ ok: false, error: result.error });
         return;
       }
       res.status(200).json({
         ok: true,
+        storageBackend: 'drive',
         driveFileId: result.driveFileId,
         webViewLink: result.webViewLink,
-        studentFolderName: `${STUDENT_WORK_SUBFOLDER} / Class ${safeClass} / ${studentFolderName}`,
+        studentFolderName: folderPathLabel,
         fileName: safeFileName,
         sizeBytes: fileBuffer.byteLength,
       });
     } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (/Service Accounts do not have storage quota|storageQuotaExceeded|shared drive/i.test(msg)) {
+        try {
+          const stored = await savePupilWorkToServerStorage();
+          res.status(200).json(stored);
+          return;
+        } catch {
+          // Fall through to error response
+        }
+      }
       res.status(502).json({
         ok: false,
-        error: err instanceof Error ? err.message : 'Failed to upload student work to Google Drive.',
+        error: msg || 'Failed to upload student work to Google Drive.',
       });
     }
   });
