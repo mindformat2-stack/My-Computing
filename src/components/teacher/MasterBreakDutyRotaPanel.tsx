@@ -31,6 +31,7 @@ import {
   isBreakOutdoor,
   isRamadanTimetableActive,
   OUTDOOR_ZONE_NUMBERS,
+  resolveStaffTimetable,
   SCHOOL_WEEKDAYS,
   WEATHER_BREAK_MODE_META,
 } from '../../utils/schoolTimetableEngine';
@@ -71,8 +72,13 @@ export function MasterBreakDutyRotaPanel({
   const totalClubConflicts = coverage.reduce((sum, d) => sum + d.clubRoomConflicts.length, 0);
   const totalSafeguardingAlerts = coverage.reduce((sum, d) => sum + d.safeguardingAlerts.length, 0);
 
-  const getTimetable = (staffId: string): TeacherTimetable =>
-    allTimetables[staffId] ?? { teacherId: staffId, slots: [], showLiveTimer: true };
+  const getTimetable = (staffId: string): TeacherTimetable => {
+    const staffObj = activeStaff.find((s) => s.id === staffId);
+    const resolved = staffObj
+      ? resolveStaffTimetable(allTimetables, staffObj)
+      : allTimetables[staffId];
+    return resolved ?? { teacherId: staffId, slots: [], showLiveTimer: true };
+  };
 
   const updateBreakDuty = (
     staffId: string,

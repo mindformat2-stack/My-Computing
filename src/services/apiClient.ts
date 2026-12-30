@@ -178,6 +178,69 @@ export const apiClient = {
     }>('/api/parent/verify-code', { code, ...(childName ? { childName } : {}) });
   },
 
+  async fetchParentSummary(studentCode?: string): Promise<
+    ApiResult<{
+      ok: boolean;
+      student: {
+        code: string;
+        displayName: string;
+        className: string;
+        yearGroup: string;
+      };
+      summary: {
+        greens: number;
+        totalTracked: number;
+        greenPct: number;
+        quizPct: number;
+        recentLessons: Array<{
+          lessonId: string;
+          highestStep: number;
+          rag?: 'red' | 'amber' | 'green';
+          quizScore?: number;
+          updatedAt: string;
+        }>;
+      };
+      error?: string;
+    }>
+  > {
+    const querySuffix = studentCode ? `?studentCode=${encodeURIComponent(studentCode)}` : '';
+    const resp = await fetch(`/api/parent/summary${querySuffix}`, {
+      method: 'GET',
+      credentials: 'same-origin',
+    });
+    const payload = (await resp.json().catch(() => ({}))) as {
+      ok: boolean;
+      student: {
+        code: string;
+        displayName: string;
+        className: string;
+        yearGroup: string;
+      };
+      summary: {
+        greens: number;
+        totalTracked: number;
+        greenPct: number;
+        quizPct: number;
+        recentLessons: Array<{
+          lessonId: string;
+          highestStep: number;
+          rag?: 'red' | 'amber' | 'green';
+          quizScore?: number;
+          updatedAt: string;
+        }>;
+      };
+      error?: string;
+    };
+    if (!resp.ok) {
+      return {
+        ok: false,
+        status: resp.status,
+        error: payload.error || `Request failed (${resp.status})`,
+      };
+    }
+    return { ok: true, status: resp.status, data: payload };
+  },
+
   verifyPupilCode(
     params:
       | string

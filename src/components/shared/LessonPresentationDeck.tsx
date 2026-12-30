@@ -414,14 +414,21 @@ export function LessonPresentationDeck({
       slideStageRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    let scrollRafId: number | null = null;
     if (shouldScrollTopRef.current) {
       shouldScrollTopRef.current = false;
       if (!isFullscreen && deckTopRef.current) {
-        requestAnimationFrame(() => {
+        scrollRafId = window.requestAnimationFrame(() => {
+          scrollRafId = null;
           deckTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       }
     }
+    return () => {
+      if (scrollRafId !== null) {
+        window.cancelAnimationFrame(scrollRafId);
+      }
+    };
   }, [slideIdx, deckMode, isFullscreen]);
 
   // Keyboard navigation in fullscreen

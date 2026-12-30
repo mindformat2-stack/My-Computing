@@ -226,8 +226,8 @@ describe('Authenticated Teacher E2E & Firestore 5/5 Hardening Suite', () => {
     assert.match(rules, /'requirePredictBeforeRun'/);
     assert.match(rules, /'platformActivityLog'/);
     assert.match(rules, /d\.questionPrompt\.size\(\) <= 320/);
-    assert.match(rules, /canListSchoolSubcollectionMax\(schoolId, 2000\)/);
-    assert.match(rules, /canListSchoolSubcollectionMax\(schoolId, 1000\)/);
+    assert.match(rules, /canListScopedClassSubcollectionMax\(schoolId, 2000\)/);
+    assert.match(rules, /canListScopedClassSubcollectionMax\(schoolId, 1000\)/);
     assert.match(rules, /isValidBehaviourRecord[\s\S]*?'term'/);
     assert.match(rules, /isSchoolStaff\(schoolId\) && incoming\(\)\.actorRole == staffRole\(schoolId\)/);
 

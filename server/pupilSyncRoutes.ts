@@ -87,6 +87,7 @@ export function registerPupilSyncRoutes(
   eraseStudentFromSyncStores: (
     rawCode: string
   ) => Promise<{ progressRemoved: number; messagesRemoved: number }>;
+  getProgressForStudent: (studentCode: string) => ServerPupilProgressSnapshot[];
 } {
   const isClassAllowed = (allowed: Set<string> | null, className?: string): boolean => {
     if (!allowed) return true;
@@ -99,7 +100,18 @@ export function registerPupilSyncRoutes(
   const directMessages: ServerDirectMessage[] = [];
 
   const FIRESTORE_PROGRESS_DOC_URL = `https://firestore.googleapis.com/v1/projects/${deps.firestoreProjectId}/databases/${deps.firestoreDatabaseId}/documents/serverPrivate/pupilProgress`;
+  const FIRESTORE_PROGRESS_SHARDS_BASE = `https://firestore.googleapis.com/v1/projects/${deps.firestoreProjectId}/databases/${deps.firestoreDatabaseId}/documents/serverPrivatePupilProgress`;
   const FIRESTORE_MESSAGES_DOC_URL = `https://firestore.googleapis.com/v1/projects/${deps.firestoreProjectId}/databases/${deps.firestoreDatabaseId}/documents/serverPrivate/pupilMessages`;
+  const pendingShardTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  function normalizeClassShardKey(className?: string): string {
+    const clean = String(className || 'KS2')
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9_-]/g, '_')
+      .slice(0, 32);
+    return clean || 'KS2';
+  }
 
   function upsertProgress(snapshot: ServerPupilProgressSnapshot): ServerPupilProgressSnapshot {
     const existing = progressByKey.get(snapshot.key);
@@ -170,14 +182,16 @@ export function registerPupilSyncRoutes(
     return msg;
   }
 
-  async function persistProgressBestEffort(): Promise<void> {
+  async function persistClassShardBestEffort(className: string): Promise<void> {
     try {
       const token = await deps.getGcpFirestoreToken();
       if (!token) return;
-      const ordered = Array.from(progressByKey.values())
+      const shardKey = normalizeClassShardKey(className);
+      const shardRecords = Array.from(progressByKey.values())
+        .filter((r) => normalizeClassShardKey(r.className) === shardKey)
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .slice(0, 1800);
-      await fetch(FIRESTORE_PROGRESS_DOC_URL, {
+        .slice(0, 450);
+      await fetch(`${FIRESTORE_PROGRESS_SHARDS_BASE}/${encodeURIComponent(shardKey)}`, {
         method: 'PATCH',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -186,8 +200,9 @@ export function registerPupilSyncRoutes(
         },
         body: JSON.stringify({
           fields: {
+            classKey: { stringValue: shardKey },
             updatedAt: { stringValue: new Date().toISOString() },
-            progressJson: { stringValue: JSON.stringify(ordered) },
+            progressJson: { stringValue: JSON.stringify(shardRecords) },
           },
         }),
         signal: AbortSignal.timeout(4500),
@@ -195,6 +210,29 @@ export function registerPupilSyncRoutes(
     } catch {
       // Non-fatal: in-memory progress remains available
     }
+  }
+
+  function scheduleClassShardPersist(className: string): void {
+    const shardKey = normalizeClassShardKey(className);
+    const existingTimer = pendingShardTimers.get(shardKey);
+    if (existingTimer) clearTimeout(existingTimer);
+    const timer = setTimeout(() => {
+      pendingShardTimers.delete(shardKey);
+      void persistClassShardBestEffort(shardKey);
+    }, 350);
+    if (typeof timer.unref === 'function') timer.unref();
+    pendingShardTimers.set(shardKey, timer);
+  }
+
+  async function persistProgressBestEffort(targetClassNames?: string[]): Promise<void> {
+    const shardKeys =
+      targetClassNames && targetClassNames.length > 0
+        ? Array.from(new Set(targetClassNames.map((c) => normalizeClassShardKey(c))))
+        : Array.from(
+            new Set(Array.from(progressByKey.values()).map((r) => normalizeClassShardKey(r.className)))
+          );
+    if (shardKeys.length === 0) return;
+    await Promise.all(shardKeys.map((k) => persistClassShardBestEffort(k)));
   }
 
   async function persistMessagesBestEffort(): Promise<void> {
@@ -227,6 +265,43 @@ export function registerPupilSyncRoutes(
       'x-goog-user-project': deps.firestoreProjectId,
     };
 
+    // 1. Hydrate from sharded per-class documents (prevents 1 MiB overflow and cross-class overwrite races)
+    try {
+      const shardResp = await fetch(`${FIRESTORE_PROGRESS_SHARDS_BASE}?pageSize=100`, {
+        method: 'GET',
+        headers,
+        signal: AbortSignal.timeout(4000),
+      });
+      if (shardResp.ok) {
+        const listJson = (await shardResp.json()) as {
+          documents?: Array<{
+            fields?: { progressJson?: { stringValue?: string } };
+          }>;
+        };
+        if (Array.isArray(listJson.documents)) {
+          for (const docItem of listJson.documents) {
+            const raw = docItem.fields?.progressJson?.stringValue;
+            if (!raw) continue;
+            try {
+              const list = JSON.parse(raw) as ServerPupilProgressSnapshot[];
+              if (Array.isArray(list)) {
+                for (const item of list) {
+                  if (item && typeof item.key === 'string' && typeof item.studentCode === 'string') {
+                    upsertProgress(item);
+                  }
+                }
+              }
+            } catch {
+              // Skip malformed shard
+            }
+          }
+        }
+      }
+    } catch {
+      // Non-fatal on local dev
+    }
+
+    // 2. Backward-compatible fallback: hydrate legacy monolithic serverPrivate/pupilProgress doc
     try {
       const resp = await fetch(FIRESTORE_PROGRESS_DOC_URL, {
         method: 'GET',
@@ -382,7 +457,7 @@ export function registerPupilSyncRoutes(
       updatedAt: new Date().toISOString(),
     });
 
-    void persistProgressBestEffort();
+    scheduleClassShardPersist(snapshot.className);
     deps.broadcastStaffSseEvent('pupil-progress', snapshot, snapshot.className);
 
     res.status(200).json({
@@ -704,9 +779,11 @@ export function registerPupilSyncRoutes(
     const safeCode = sanitizeText(rawCode, 24).toUpperCase();
     if (!safeCode) return { progressRemoved: 0, messagesRemoved: 0 };
     await deps.ensureServerPrivateHydrated();
+    const affectedClasses = new Set<string>();
     let progressRemoved = 0;
     for (const [key, rec] of progressByKey.entries()) {
       if (rec.studentCode.toUpperCase() === safeCode) {
+        affectedClasses.add(rec.className);
         progressByKey.delete(key);
         progressRemoved += 1;
       }
@@ -718,9 +795,20 @@ export function registerPupilSyncRoutes(
         messagesRemoved += 1;
       }
     }
-    await Promise.all([persistProgressBestEffort(), persistMessagesBestEffort()]);
+    await Promise.all([
+      persistProgressBestEffort(Array.from(affectedClasses)),
+      persistMessagesBestEffort(),
+    ]);
     return { progressRemoved, messagesRemoved };
   }
 
-  return { hydrateFromFirestore, eraseStudentFromSyncStores };
+  function getProgressForStudent(studentCode: string): ServerPupilProgressSnapshot[] {
+    const safeCode = sanitizeText(studentCode, 24).toUpperCase();
+    if (!safeCode) return [];
+    return Array.from(progressByKey.values())
+      .filter((r) => r.studentCode.toUpperCase() === safeCode)
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  return { hydrateFromFirestore, eraseStudentFromSyncStores, getProgressForStudent };
 }

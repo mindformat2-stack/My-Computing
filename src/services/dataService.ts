@@ -606,24 +606,32 @@ class AfLDataService {
       void this.ensureSchoolWorkspaceDoc(uid);
     }
 
-    const resolveScopedClassesFromStaffDoc = (
+    const resolveStaffScopeFromDoc = (
       staffDoc?: { role?: string; assignedClasses?: string[] } | null
-    ): string[] | null => {
-      if (isPrimaryWorkspaceOwner) return null;
+    ): { scopedClasses: string[] | null; staffRole: string } => {
+      if (isPrimaryWorkspaceOwner) {
+        return { scopedClasses: null, staffRole: 'super_admin' };
+      }
       const email = user.email?.trim().toLowerCase() || '';
       const matched =
         staffDoc ??
         (this.load().settings.schedule.staffAccounts ?? []).find(
           (s) => s.uid === user.uid || (email && s.email.toLowerCase() === email)
         );
-      if (!matched) return null;
-      if (matched.role === 'super_admin' || matched.role === 'admin' || matched.role === 'slt') {
-        return null;
+      if (!matched) {
+        return { scopedClasses: null, staffRole: 'cover' };
+      }
+      const role = String(matched.role || 'teacher');
+      if (role === 'super_admin' || role === 'admin' || role === 'slt') {
+        return { scopedClasses: null, staffRole: role };
       }
       const classes = Array.from(
         new Set((matched.assignedClasses ?? []).map((c) => String(c).trim()).filter(Boolean))
       ).slice(0, 30);
-      return classes.length > 0 ? classes : null;
+      return {
+        scopedClasses: classes.length > 0 ? classes : null,
+        staffRole: role,
+      };
     };
 
     const bindCollection = <T>(
@@ -760,18 +768,23 @@ class AfLDataService {
       const queryLimit = subName === 'pupilSubmissions' ? 120 : 500;
       const targetUnsubs = scopeOptions?.unsubBucket ?? this.cloudUnsubs;
       const scoped = scopeOptions?.scopedClasses;
+      const supportsClassScope =
+        subName === 'pupilSubmissions' ||
+        subName === 'behaviourRecords' ||
+        subName === 'lessonFeedback' ||
+        subName === 'labObservations';
       const q =
-        subName === 'pupilSubmissions'
+        supportsClassScope && scoped && scoped.length > 0
           ? query(
               collection(firestoreDb, path),
-              where('ownerUid', '==', uid),
-              orderBy('submittedAt', 'desc'),
+              where('className', 'in', scoped),
               limit(queryLimit)
             )
-          : subName === 'behaviourRecords' && scoped && scoped.length > 0
+          : subName === 'pupilSubmissions'
             ? query(
                 collection(firestoreDb, path),
-                where('className', 'in', scoped),
+                where('ownerUid', '==', uid),
+                orderBy('submittedAt', 'desc'),
                 limit(queryLimit)
               )
             : query(
@@ -839,21 +852,6 @@ class AfLDataService {
     bindCollection<Unit>('units', 'units', { queryLimit: 300 });
     bindCollection<Lesson>('lessons', 'lessons', { queryLimit: 500 });
     bindCollection<ClassState>('classStates', 'classStates', { queryLimit: 100 });
-    bindCollection<Assessment>('assessments', 'assessments', {
-      queryLimit: 2000,
-      orderByUpdatedDesc: true,
-    });
-    bindCollection<GameScore>('gameScores', 'gameScores', {
-      queryLimit: 2000,
-      orderByUpdatedDesc: true,
-    });
-    bindCollection<SprintScore>('sprintScores', 'sprintScores', { queryLimit: 1000 });
-    bindCollection<AssignedAid>('assignedAids', 'assignedAids', { queryLimit: 500 });
-
-    // Dedicated subcollections (keeps root schools/{uid} far below 1 MiB limit)
-    bindScheduleSubcollection<PupilWorkSubmission>('pupilSubmissions', 250);
-    bindScheduleSubcollection<LessonFeedbackEntry>('lessonFeedback', 300);
-    bindScheduleSubcollection<LabObservationEntry>('labObservations', 300);
     bindScheduleSubcollection<BugJournalEntry>('bugJournalEntries', 300);
 
     // Admin/enterprise subcollections attach lazily once TeacherCommandCentre mounts
@@ -945,15 +943,41 @@ class AfLDataService {
     );
     this.cloudUnsubs.push(unsubTimetables);
 
-    // Class-scoped listeners (students, teacherNotes, behaviourRecords, voiceNotes) bind after
-    // staffMembers/{uid} hydrates so fresh browsers never hit cold-start PERMISSION_DENIED, and
-    // automatically re-bind if an admin updates assignedClasses or role.
-    const bindClassScopedListeners = (scopedClasses: string[] | null) => {
+    const BASE_EXTENDED_DOC_KEYS = [
+      'teacherTimetables',
+      'arcadeHouseClaimsByDay',
+      'pupilActivityLogs',
+      'homeworkAssignments',
+      'publishedOnlineExams',
+      'onlineExamAttempts',
+      'parentReceipts',
+      'showcaseItems',
+      'longitudinalSnapshots',
+      'catchUpCompletions',
+      'parentNotices',
+      'esafetyPledges',
+      'qaRecords',
+      'voiceNotes',
+      'typingProgress',
+      'itHelpdeskTickets',
+      'labAssetInventory',
+      'showcaseCritiques',
+      'ukcisRecords',
+      'digitalLeaders',
+      'bebrasProgress',
+      'crossCurricularMaps',
+    ] as const;
+
+    // Class-scoped and role-gated listeners bind after staffMembers/{uid} hydrates so fresh
+    // browsers never hit cold-start PERMISSION_DENIED and automatically re-bind if an admin
+    // updates assignedClasses or role.
+    const bindClassScopedListeners = (scopedClasses: string[] | null, staffRole: string) => {
       if (generation !== this.attachGeneration) return;
-      const scopeKey =
+      const classesKey =
         scopedClasses && scopedClasses.length > 0
           ? scopedClasses.slice().sort().join('|')
           : '__ALL__';
+      const scopeKey = `${staffRole}::${classesKey}`;
       if (scopeKey === this.activeScopedClassesKey && this.scopedCloudUnsubs.length > 0) {
         return;
       }
@@ -966,12 +990,46 @@ class AfLDataService {
         scopedClasses,
         unsubBucket: this.scopedCloudUnsubs,
       });
+      bindCollection<Assessment>('assessments', 'assessments', {
+        queryLimit: 2000,
+        orderByUpdatedDesc: true,
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindCollection<GameScore>('gameScores', 'gameScores', {
+        queryLimit: 2000,
+        orderByUpdatedDesc: true,
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindCollection<SprintScore>('sprintScores', 'sprintScores', {
+        queryLimit: 1000,
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
       bindCollection<TeacherNote>('teacherNotes', 'teacherNotes', {
         queryLimit: 1000,
         scopedClasses,
         unsubBucket: this.scopedCloudUnsubs,
       });
+      bindCollection<AssignedAid>('assignedAids', 'assignedAids', {
+        queryLimit: 500,
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindScheduleSubcollection<PupilWorkSubmission>('pupilSubmissions', 250, 'pupilSubmissions', {
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
       bindScheduleSubcollection<BehaviourRecord>('behaviourRecords', 300, 'behaviourRecords', {
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindScheduleSubcollection<LessonFeedbackEntry>('lessonFeedback', 300, 'lessonFeedback', {
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindScheduleSubcollection<LabObservationEntry>('labObservations', 300, 'labObservations', {
         scopedClasses,
         unsubBucket: this.scopedCloudUnsubs,
       });
@@ -1041,37 +1099,30 @@ class AfLDataService {
         }
       );
       this.scopedCloudUnsubs.push(unsubVoiceNotes);
-    };
 
-    if (isPrimaryWorkspaceOwner) {
-      bindClassScopedListeners(null);
-    } else {
-      const selfStaffRef = doc(firestoreDb, 'schools', uid, 'staffMembers', user.uid);
-      const unsubSelfStaff = onSnapshot(
-        selfStaffRef,
+      // Role-gated schoolExtendedDocs listener matching canReadExtendedDocKey in firestore.rules
+      const extPath = `schools/${uid}/schoolExtendedDocs`;
+      const isFullAdminRole =
+        isPrimaryWorkspaceOwner || staffRole === 'super_admin' || staffRole === 'admin';
+      const allowedExtendedKeys: string[] =
+        staffRole === 'slt'
+          ? [...BASE_EXTENDED_DOC_KEYS, 'governorBriefings', 'sendPassports']
+          : staffRole === 'teacher'
+            ? [...BASE_EXTENDED_DOC_KEYS, 'sendPassports']
+            : [...BASE_EXTENDED_DOC_KEYS];
+      const extQuery = isFullAdminRole
+        ? query(collection(firestoreDb, extPath), where('ownerUid', '==', uid), limit(40))
+        : query(
+            collection(firestoreDb, extPath),
+            where('docKey', 'in', allowedExtendedKeys),
+            limit(40)
+          );
+      const unsubExt = onSnapshot(
+        extQuery,
         (snap) => {
-          if (generation !== this.attachGeneration) return;
-          const staffData = snap.exists()
-            ? (snap.data() as { role?: string; assignedClasses?: string[] })
-            : null;
-          bindClassScopedListeners(resolveScopedClassesFromStaffDoc(staffData));
-        },
-        () => {
-          if (generation !== this.attachGeneration) return;
-          bindClassScopedListeners(resolveScopedClassesFromStaffDoc(null));
-        }
-      );
-      this.cloudUnsubs.push(unsubSelfStaff);
-    }
-
-    // Keyed operational extended docs (timetables, daily arcade claims, activity, homework, exams, showcase, longitudinal, recycle bin, SEND, typing, IT helpdesk/assets, rollover, governors & peer critiques)
-    const extPath = `schools/${uid}/schoolExtendedDocs`;
-    const unsubExt = onSnapshot(
-      query(collection(firestoreDb, extPath), where('ownerUid', '==', uid), limit(40)),
-      (snap) => {
-        if (snap.empty) return;
-        const current = this.load();
-        const nextSchedule: ScheduleSettings = { ...current.settings.schedule };
+          if (snap.empty) return;
+          const current = this.load();
+          const nextSchedule: ScheduleSettings = { ...current.settings.schedule };
         let changed = false;
         snap.docs.forEach((d) => {
           const raw = d.data() as { docKey?: string; payload?: unknown };
@@ -1331,15 +1382,39 @@ class AfLDataService {
           });
         }
       },
-      (error) => {
-        try {
-          handleFirestoreError(error, OperationType.LIST, extPath);
-        } catch {
-          // Graceful local fallback
+        (error) => {
+          try {
+            handleFirestoreError(error, OperationType.LIST, extPath);
+          } catch {
+            // Graceful local fallback
+          }
         }
-      }
-    );
-    this.cloudUnsubs.push(unsubExt);
+      );
+      this.scopedCloudUnsubs.push(unsubExt);
+    };
+
+    if (isPrimaryWorkspaceOwner) {
+      bindClassScopedListeners(null, 'super_admin');
+    } else {
+      const selfStaffRef = doc(firestoreDb, 'schools', uid, 'staffMembers', user.uid);
+      const unsubSelfStaff = onSnapshot(
+        selfStaffRef,
+        (snap) => {
+          if (generation !== this.attachGeneration) return;
+          const staffData = snap.exists()
+            ? (snap.data() as { role?: string; assignedClasses?: string[] })
+            : null;
+          const scope = resolveStaffScopeFromDoc(staffData);
+          bindClassScopedListeners(scope.scopedClasses, scope.staffRole);
+        },
+        () => {
+          if (generation !== this.attachGeneration) return;
+          const scope = resolveStaffScopeFromDoc(null);
+          bindClassScopedListeners(scope.scopedClasses, scope.staffRole);
+        }
+      );
+      this.cloudUnsubs.push(unsubSelfStaff);
+    }
 
     const schoolPath = `schools/${uid}`;
     const unsubSchool = onSnapshot(

@@ -17,6 +17,7 @@ import {
   normaliseStrand,
 } from './awardsAndLabHelpers';
 import { sortUnitsForTerm } from './classroomGovernance';
+import { buildUtf8Csv } from './csvExportHelper';
 import {
   buildHouseStyleFooterHtml,
   buildHouseStyleHeaderHtml,
@@ -906,52 +907,43 @@ function mapDictToStp(dict: Record<string, string>): ShortTermPlanOverride {
   return out;
 }
 
-function csvEscape(val: string | number | undefined): string {
-  const raw = String(val ?? '');
-  const s = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
-  return `"${s.replace(/"/g, '""')}"`;
-}
-
 export function buildLongTermPlanCsvTemplate(db: AfLDatabase): string {
   const ltp = resolveLongTermPlan(db);
-  const lines: string[] = [
-    [
-      'unitId',
-      'yearGroup',
-      'term',
-      'unitNumber',
-      'unitTitle',
-      'strand',
-      'weeksAllocated',
-      'overview',
-      'keyObjectives',
-      'assessmentFocus',
-      'crossCurricular',
-    ].join(','),
+  const headers = [
+    'unitId',
+    'yearGroup',
+    'term',
+    'unitNumber',
+    'unitTitle',
+    'strand',
+    'weeksAllocated',
+    'overview',
+    'keyObjectives',
+    'assessmentFocus',
+    'crossCurricular',
   ];
+  const rows: Array<Array<string | number>> = [];
 
   for (const yg of KS2_YEAR_GROUPS) {
     for (const term of KS2_TERMS) {
       for (const cell of ltp.matrix[yg][term]) {
-        lines.push(
-          [
-            csvEscape(cell.unit.id),
-            csvEscape(yg),
-            csvEscape(term),
-            csvEscape(cell.unit.unitNumber),
-            csvEscape(cell.unit.title),
-            csvEscape(cell.strandStyle.canonical),
-            csvEscape(cell.weeksAllocated),
-            csvEscape(cell.overview),
-            csvEscape(cell.keyObjectives),
-            csvEscape(cell.assessmentFocus),
-            csvEscape(cell.crossCurricular),
-          ].join(',')
-        );
+        rows.push([
+          cell.unit.id,
+          yg,
+          term,
+          cell.unit.unitNumber ?? '',
+          cell.unit.title,
+          cell.strandStyle.canonical,
+          cell.weeksAllocated,
+          cell.overview,
+          cell.keyObjectives,
+          cell.assessmentFocus,
+          cell.crossCurricular,
+        ]);
       }
     }
   }
-  return lines.join('\n');
+  return buildUtf8Csv(headers, rows);
 }
 
 export function buildLongTermPlanPrintHtml(

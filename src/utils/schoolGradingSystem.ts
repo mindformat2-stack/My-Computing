@@ -84,7 +84,7 @@ export const SCHOOL_ACHIEVEMENT_SCALE: readonly SchoolAchievementMeta[] = [
     officialDescriptor: 'Capable - working at the required level',
     arLabel: 'مؤهل / قادر — يحقق المستوى المطلوب',
     minPct: 55,
-    minMark25: 14,
+    minMark25: 13.75,
     bsoBand: 'Expected',
     badgeClass:
       'bg-amber-100 text-amber-950 border-amber-300 dark:bg-amber-950/70 dark:text-amber-200 dark:border-amber-700',
@@ -196,7 +196,7 @@ export function getAchievementGradeFromMark25(mark: number | null): SchoolAchiev
   if (mark >= 22.5) return 'M';
   if (mark >= 20) return 'WD';
   if (mark >= 17) return 'P';
-  if (mark >= 14) return 'C';
+  if (mark >= 13.75) return 'C';
   return 'D';
 }
 
@@ -323,6 +323,13 @@ export function resolvePupilTermEffort(params: {
     score = Math.min(100, score + 8);
   } else if (assessments.length === 0 && submissions === 0 && checks === 0 && behaviours.length === 0) {
     score = 68; // Satisfactory (3) when no evidence recorded yet
+  }
+
+  // Recency safeguard: a recent behavioural concern or reminder must not be masked by older positive records
+  if (latestBehaviour === 'concern') {
+    score = Math.min(score, 54);
+  } else if (latestBehaviour === 'reminder') {
+    score = Math.min(score, 85);
   }
 
   let code: SchoolEffortCode = 3;

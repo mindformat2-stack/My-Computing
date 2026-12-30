@@ -28,11 +28,11 @@ import type { AfLDatabase, Student, YearGroup } from '../../types/afl';
 import {
   computePupilTermAverage,
   computePupilUnitMetrics,
-  escapeCsvCell,
   formatPracticalRubricLabel,
   generateBritishReportComment,
   getAttainmentBand,
 } from '../../utils/aflHelpers';
+import { buildUtf8Csv } from '../../utils/csvExportHelper';
 import {
   computeHomeEngagementByClass,
   computePupilAwardsProfile,
@@ -445,8 +445,7 @@ export function BulkClassReportCommentsPanel({ db }: { db: AfLDatabase }) {
       String(r.badgesCount),
       r.comment,
     ]);
-    const csv =
-      '\uFEFF' + [header, ...body].map((line) => line.map(escapeCsvCell).join(',')).join('\r\n');
+    const csv = buildUtf8Csv(header, body);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

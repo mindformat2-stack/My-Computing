@@ -268,9 +268,16 @@ class MagicSoundEngine {
     return next;
   }
 
-  /** Subtle tablet/mobile haptic pulse when supported and audible */
+  /** Subtle tablet/mobile haptic pulse when supported, audible, and motion-safe */
   public vibrate(pattern: number | number[] = 12): void {
     if (this.isMuted()) return;
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try {
         navigator.vibrate(pattern);
@@ -287,12 +294,13 @@ class MagicSoundEngine {
       (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return null;
 
-    if (!this.ctx) {
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+    try {
+      if (!this.ctx) {
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
 
     if (!this.bus || this.bus.ctx !== this.ctx) {
       const ctx = this.ctx;
@@ -366,6 +374,11 @@ class MagicSoundEngine {
     }
 
     return this.bus;
+    } catch {
+      this.ctx = null;
+      this.bus = null;
+      return null;
+    }
   }
 
   // ===== 4 FUTURISTIC & CALM SYNTHESIS PRIMITIVES =====
@@ -427,6 +440,20 @@ class MagicSoundEngine {
     filter.connect(env);
     env.connect(busInput);
 
+    oscMain.onended = () => {
+      try {
+        oscMain.disconnect();
+        oscTwin.disconnect();
+        twinGain.disconnect();
+        oscOver.disconnect();
+        overGain.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      } catch {
+        // Ignore disconnect teardown errors
+      }
+    };
+
     oscMain.start(now);
     oscTwin.start(now);
     oscOver.start(now);
@@ -485,6 +512,18 @@ class MagicSoundEngine {
     filter.connect(env);
     env.connect(busInput);
 
+    oscA.onended = () => {
+      try {
+        oscA.disconnect();
+        oscB.disconnect();
+        bGain.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      } catch {
+        // Ignore disconnect teardown errors
+      }
+    };
+
     oscA.start(now);
     oscB.start(now);
     const stopAt = now + durationSec + 0.04;
@@ -522,6 +561,16 @@ class MagicSoundEngine {
     filter.connect(env);
     env.connect(busInput);
 
+    src.onended = () => {
+      try {
+        src.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      } catch {
+        // Ignore disconnect teardown errors
+      }
+    };
+
     src.start(now);
     src.stop(now + durationSec + 0.02);
   }
@@ -557,6 +606,16 @@ class MagicSoundEngine {
     osc.connect(filter);
     filter.connect(env);
     env.connect(busInput);
+
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        filter.disconnect();
+        env.disconnect();
+      } catch {
+        // Ignore disconnect teardown errors
+      }
+    };
 
     osc.start(now);
     osc.stop(now + durationSec + 0.03);
@@ -754,7 +813,7 @@ class MagicSoundEngine {
     this.vibrate([16, 26, 20]);
   }
 
-  /** Rising crystalline swell used during cinematic egg wobble/charge */
+  /** Rising crystalline swell used during milestone reveal/charge */
   public playFlip(): void {
     this.playHoloSwell(NOTE.D4, NOTE.D5, 0.24, 0, 0.052, { filterStart: 700, filterEnd: 2900, q: 2.0 });
     this.playGlassBell(NOTE.A5, 0.24, 0.09, 0.054);

@@ -827,6 +827,8 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                     <img
                       src={item.dataUrl}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-24 w-auto object-contain"
                     />
                   </div>

@@ -149,6 +149,8 @@
   }
 
   /* Crisp RTL Arabic typography (prevents letter-spacing or uppercase from breaking cursive ligatures) */
+  [dir='rtl'],
+  [dir='rtl'] *,
   [lang='ar'],
   [lang='ar'] *,
   .font-arabic {
@@ -158,11 +160,17 @@
     text-transform: none !important;
   }
 
+  [dir='rtl'],
   [lang='ar'],
   .font-arabic {
     line-height: 1.78;
   }
 
+  [dir='rtl'] .rtl-mirror {
+    transform: scaleX(-1);
+  }
+
+  [dir='rtl'] .font-mono,
   [lang='ar'] .font-mono {
     font-family: var(--font-mono);
     direction: ltr;
@@ -2888,8 +2896,17 @@ select:not(.no-glass):focus {
     color: #0f172a !important;
   }
 
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
   li,
-  tr {
+  tr,
+  .hs-keep-together {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
   }

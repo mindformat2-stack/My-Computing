@@ -18,6 +18,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { apiClient } from '../../services/apiClient';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import type { Student } from '../../types/afl';
 import {
@@ -139,9 +140,43 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
   const [largeText, setLargeText] = useState(false);
   const [highContrast, setHighContrast] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [serverSummary, setServerSummary] = useState<{
+    greens: number;
+    totalTracked: number;
+    greenPct: number;
+    quizPct: number;
+  } | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    void apiClient
+      .fetchParentSummary(student.code)
+      .then((res) => {
+        if (cancelled || !res.ok || !res.data?.summary) return;
+        setServerSummary({
+          greens: res.data.summary.greens,
+          totalTracked: res.data.summary.totalTracked,
+          greenPct: res.data.summary.greenPct,
+          quizPct: res.data.summary.quizPct,
+        });
+      })
+      .catch(() => {
+        // Non-fatal: continue with local cache in offline/demo mode
+      });
     return () => {
+      cancelled = true;
+    };
+  }, [student.code]);
+
+  useEffect(() => {
+    const unregisterStopper = magicSoundFx.registerNarrationStopper(() => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      setIsSpeaking(false);
+    });
+    return () => {
+      unregisterStopper();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
@@ -176,14 +211,22 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
     const assessments = db.assessments.filter(
       (a) => a.studentCode === student.code && !a.absent && a.currentRating
     );
-    const greens = assessments.filter((a) => a.currentRating === 'green').length;
-    const greenPct = assessments.length > 0 ? Math.round((greens / assessments.length) * 100) : 0;
+    const localGreens = assessments.filter((a) => a.currentRating === 'green').length;
+    const localGreenPct =
+      assessments.length > 0 ? Math.round((localGreens / assessments.length) * 100) : 0;
+    const useServerGreens = assessments.length === 0 && Boolean(serverSummary && serverSummary.totalTracked > 0);
+    const greens = useServerGreens ? serverSummary!.greens : localGreens;
+    const greenPct = useServerGreens ? serverSummary!.greenPct : localGreenPct;
 
     const scores = db.gameScores.filter((g) => g.studentCode === student.code);
-    const quizPct =
+    const localQuizPct =
       scores.length > 0
         ? Math.round(scores.reduce((acc, g) => acc + g.bestScorePct, 0) / scores.length)
         : 0;
+    const quizPct =
+      scores.length === 0 && serverSummary && serverSummary.quizPct > 0
+        ? serverSummary.quizPct
+        : localQuizPct;
 
     const submissions = (db.settings.schedule.pupilSubmissions ?? [])
       .filter((s) => s.studentCode === student.code)
@@ -253,7 +296,7 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
       bebrasSolved,
       esafetyLicensed,
     };
-  }, [db, student.code, student.yearGroup, student.className, activeTerm]);
+  }, [db, student.code, student.yearGroup, student.className, activeTerm, serverSummary]);
 
   useEffect(() => {
     return magicSoundFx.subscribe(() => {
@@ -744,6 +787,8 @@ export function ParentPortalView({ student, onExit }: ParentPortalViewProps) {
                       <img
                         src={sub.snapshotDataUrl}
                         alt={sub.fileName || sub.toolName}
+                        loading="lazy"
+                        decoding="async"
                         className="h-28 w-full rounded-lg border border-slate-200 object-cover bg-white"
                       />
                     )}

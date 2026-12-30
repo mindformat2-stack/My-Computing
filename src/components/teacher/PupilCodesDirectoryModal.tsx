@@ -21,6 +21,7 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
 import { dataService } from '../../services/dataService';
 import type { Student, YearGroup } from '../../types/afl';
+import { buildUtf8Csv } from '../../utils/csvExportHelper';
 import { escapePrintHtml, printHtmlDocument } from '../../utils/printHelper';
 import { SCHOOL_INFO } from '../shared/SchoolBrandMark';
 import { PrismSelect } from '../shared/PrismSelect';
@@ -471,18 +472,11 @@ export function PupilCodesDirectoryModal({
   const handleExportCsv = () => {
     if (targetStudents.length === 0) return;
     const header = ['Pupil Name', 'Year Group', 'Class', 'Login Code'];
-    const safeCell = (field: unknown) => {
-      const raw = String(field ?? '');
-      const safe = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
-    const lines = [
-      header.map(safeCell).join(','),
-      ...targetStudents.map((s) =>
-        [s.displayName, s.yearGroup, s.className, s.code].map(safeCell).join(',')
-      ),
-    ];
-    const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+    const csv = buildUtf8Csv(
+      header,
+      targetStudents.map((s) => [s.displayName, s.yearGroup, s.className, s.code])
+    );
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     const slug = filterSummaryLabel.replace(/[^a-z0-9]+/gi, '_').toLowerCase();

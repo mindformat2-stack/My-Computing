@@ -167,8 +167,9 @@
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "id": { "type": "string", "minLength": 1, "maxLength": 128 },
         "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 60 },
         "unitId": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "note": { "type": "string", "maxLength": 1000 },
+        "note": { "type": "string", "maxLength": 1200 },
         "practicalLevel": { "type": "string", "enum": ["emerging", "secure", "mastery"], "description": "Optional practical artefact moderation judgement triangulating hands-on Computing builds alongside quizzes." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }

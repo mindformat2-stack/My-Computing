@@ -1032,11 +1032,11 @@ test('Option B dataService saves pre-unit baseline checks, rubric toggles, and v
   dataService.resetDemoData();
 });
 
-test('Option B removes the 3 target legacy files while keeping ProceduralBirdSvg.tsx', () => {
+test('Legacy bird and egg component files are completely removed', () => {
   assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/CinematicHatchModal.tsx')), false);
   assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/MagicalEggWidget.tsx')), false);
   assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/MagicalWordRealm.tsx')), false);
-  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/ProceduralBirdSvg.tsx')), true);
+  assert.equal(fs.existsSync(path.resolve(process.cwd(), 'src/components/pupil/ProceduralBirdSvg.tsx')), false);
 });
 
 

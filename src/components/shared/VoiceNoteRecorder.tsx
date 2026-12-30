@@ -14,6 +14,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataService, useAfLSelector } from '../../services/dataService';
 import { uploadPupilWorkFileToDrive } from '../../services/googleDriveService';
+import { magicSoundFx } from '../../utils/magicSoundFx';
 
 interface VoiceNoteRecorderProps {
   studentCode: string;
@@ -75,7 +76,11 @@ export function VoiceNoteRecorder({
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<'info' | 'success' | 'error'>('info');
+  const [silentLabMode, setSilentLabMode] = useState<boolean>(() =>
+    magicSoundFx.isTeacherSilentLab()
+  );
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -85,6 +90,21 @@ export function VoiceNoteRecorder({
   const startedAtRef = useRef<number>(0);
   const mountedRef = useRef(true);
   const draftPreviewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const syncSilentLab = () => {
+      const silent = magicSoundFx.isTeacherSilentLab();
+      setSilentLabMode(silent);
+      if (silent && containerRef.current) {
+        containerRef.current.querySelectorAll('audio').forEach((el) => {
+          el.pause();
+          el.muted = true;
+        });
+      }
+    };
+    syncSilentLab();
+    return magicSoundFx.subscribe(syncSilentLab);
+  }, []);
 
   useEffect(() => {
     draftPreviewUrlRef.current = draftPreviewUrl;
@@ -270,6 +290,7 @@ export function VoiceNoteRecorder({
       };
 
       recorder.onstop = () => {
+        if (!mountedRef.current) return;
         const mime = (recorder.mimeType || preferredMime || 'audio/webm').split(';')[0];
         const blob = new Blob(chunksRef.current, { type: mime });
         const duration = Math.max(
@@ -284,11 +305,20 @@ export function VoiceNoteRecorder({
 
         const reader = new FileReader();
         reader.onloadend = () => {
+          if (!mountedRef.current) return;
           const dataUrl = typeof reader.result === 'string' ? reader.result : '';
           if (dataUrl.startsWith('data:audio/') && dataUrl.length <= 320_000) {
             setDraftAudioUrl(dataUrl);
           } else {
             setDraftAudioUrl(null);
+            if (dataUrl.length > 320_000) {
+              setStatusTone(authorRole === 'teacher' ? 'error' : 'info');
+              setStatusMsg(
+                authorRole === 'teacher'
+                  ? 'Recording exceeds the 320 KB inline audio limit. Please record a shorter clip (under ~25 seconds).'
+                  : 'Clip exceeds the 320 KB inline cache limit and will save via Google Drive upload.'
+              );
+            }
           }
         };
         reader.readAsDataURL(blob);
@@ -394,7 +424,15 @@ export function VoiceNoteRecorder({
   const remainingSeconds = Math.max(0, MAX_SECONDS - elapsedSeconds);
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-canvas/85 p-4 space-y-3">
+    <div ref={containerRef} className="rounded-2xl border border-slate-200 bg-canvas/85 p-4 space-y-3">
+      {silentLabMode && (
+        <div
+          role="status"
+          className="rounded-xl border border-strand-data/40 bg-strand-data-tint px-3 py-2 text-xs font-bold text-strand-data-deep"
+        >
+          Silent Lab Mode is active — classroom audio playback is muted by the teacher.
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="space-y-0.5">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
@@ -524,7 +562,18 @@ export function VoiceNoteRecorder({
             </button>
           </div>
 
-          <audio controls src={draftPreviewUrl} className="w-full h-9" />
+          <audio
+            controls
+            muted={silentLabMode}
+            src={draftPreviewUrl}
+            onPlay={(e) => {
+              if (magicSoundFx.isTeacherSilentLab()) {
+                e.currentTarget.pause();
+                e.currentTarget.muted = true;
+              }
+            }}
+            className="w-full h-9"
+          />
 
           <div className="flex flex-wrap items-center gap-2">
             <input aria-label="text input"
@@ -607,7 +656,18 @@ export function VoiceNoteRecorder({
                 )}
               </div>
               {note.audioDataUrl ? (
-                <audio controls src={note.audioDataUrl} className="w-full h-8" />
+                <audio
+                  controls
+                  muted={silentLabMode}
+                  src={note.audioDataUrl}
+                  onPlay={(e) => {
+                    if (magicSoundFx.isTeacherSilentLab()) {
+                      e.currentTarget.pause();
+                      e.currentTarget.muted = true;
+                    }
+                  }}
+                  className="w-full h-8"
+                />
               ) : note.driveUrl ? (
                 <p className="text-xs text-ink-secondary">
                   Stored in your Google Drive work folder — click <strong>Google Drive</strong> above to listen.

@@ -40,6 +40,7 @@ import {
   getEffectiveBellSchedule,
   getQatarClockParts,
 } from '../../utils/schoolTimetableEngine';
+import { ModalDialog } from '../shared/ModalDialog';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 import { PrismSelect } from '../shared/PrismSelect';
 
@@ -102,6 +103,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
   const [notice, setNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [backingUp, setBackingUp] = useState(false);
+  const [pendingRemoveStaff, setPendingRemoveStaff] = useState<StaffAccount | null>(null);
 
   // Persistent Login Handover Card shown immediately after creating a teacher
   const [handoverCard, setHandoverCard] = useState<{
@@ -985,13 +987,9 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
 
                     <button
                       type="button"
-                      onClick={() => {
-                        if (window.confirm(`Remove ${staff.displayName} from the staff directory?`)) {
-                          dataService.deleteStaffAccount(staff.id, actorName);
-                          flashNotice(`Removed ${staff.displayName}.`);
-                        }
-                      }}
+                      onClick={() => setPendingRemoveStaff(staff)}
                       title="Remove teacher account"
+                      aria-label={`Remove ${staff.displayName} from staff directory`}
                       className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 px-2 py-1 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100"
                     >
                       <Trash2 className="h-3 w-3" />
@@ -1361,6 +1359,44 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           </div>
         )}
       </section>
+
+      <ModalDialog
+        open={Boolean(pendingRemoveStaff)}
+        onClose={() => setPendingRemoveStaff(null)}
+        title="Remove Staff Account"
+        subtitle="This revokes dashboard access for this staff member in the school directory."
+        maxWidthClass="max-w-md"
+      >
+        {pendingRemoveStaff && (
+          <div className="space-y-4">
+            <p className="text-sm text-ink-secondary">
+              Remove <span className="font-bold text-ink-primary">{pendingRemoveStaff.displayName}</span>{' '}
+              ({pendingRemoveStaff.email}) from the staff directory?
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setPendingRemoveStaff(null)}
+                className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-300 bg-canvas px-4 py-2 text-sm font-bold text-ink-primary hover:bg-slate-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = pendingRemoveStaff;
+                  setPendingRemoveStaff(null);
+                  dataService.deleteStaffAccount(target.id, actorName);
+                  flashNotice(`Removed ${target.displayName}.`);
+                }}
+                className="inline-flex h-10 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700"
+              >
+                Remove Staff
+              </button>
+            </div>
+          </div>
+        )}
+      </ModalDialog>
     </div>
   );
 }

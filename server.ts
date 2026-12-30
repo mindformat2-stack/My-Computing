@@ -143,6 +143,21 @@ function signPupilToken(code: string, deviceId?: string, isDemo?: boolean): stri
   return `${payload}.${sig}`;
 }
 
+function signParentToken(code: string): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      code,
+      scope: 'parent',
+      exp: Date.now() + 4 * 60 * 60 * 1000,
+    })
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
 function isHttpsRequest(req: Request): boolean {
   const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
   return IS_PROD || req.secure || forwardedProto === 'https';
@@ -161,6 +176,13 @@ function buildPupilSessionCookie(req: Request, value: string, maxAgeSec: number)
     return `mycomputing_pupil_session=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
   }
   return `mycomputing_pupil_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
+}
+
+function buildParentSessionCookie(req: Request, value: string, maxAgeSec: number): string {
+  if (isHttpsRequest(req)) {
+    return `mycomputing_parent_session=${value}; HttpOnly; SameSite=None; Secure; Partitioned; Path=/; Max-Age=${maxAgeSec}`;
+  }
+  return `mycomputing_parent_session=${value}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${maxAgeSec}`;
 }
 
 function readCookieValue(req: Request, cookieName: string): string | null {
@@ -263,6 +285,74 @@ function verifyPupilSessionCookie(
   } catch {
     return null;
   }
+}
+
+function verifyParentSessionCookie(req: Request): { code: string } | null {
+  const token = readCookieValue(req, 'mycomputing_parent_session');
+  if (!token) return null;
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+  const payload = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  const expectedSig = crypto
+    .createHmac('sha256', getSessionSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  if (!timingSafePinEqual(sig, expectedSig)) return null;
+  try {
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      code?: string;
+      scope?: string;
+      exp?: number;
+    };
+    if (decoded.scope !== 'parent') return null;
+    if (typeof decoded.exp !== 'number' || decoded.exp < Date.now()) return null;
+    if (typeof decoded.code === 'string' && /^[A-Z0-9_-]{3,24}$/.test(decoded.code)) {
+      return { code: decoded.code };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function normaliseParentNameServer(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670]/g, '') // Strip Arabic diacritics
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}\s-]/gu, '')
+    .replace(/\bmuham+ad\b|\bmoham+ed\b|\bmoham+ad\b|\bmuham+ed\b/g, 'mohammed')
+    .replace(/\byous+uf\b|\byous+ef\b|\byus+uf\b/g, 'youssef')
+    .replace(/\bomer\b/g, 'omar')
+    .replace(/\s+/g, ' ');
+}
+
+function isWithinOneEditServer(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+    } else {
+      edits += 1;
+      if (edits > 1) return false;
+      if (a.length > b.length) i += 1;
+      else if (b.length > a.length) j += 1;
+      else {
+        i += 1;
+        j += 1;
+      }
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
 }
 
 function requireAuthenticatedAppSession(
@@ -530,6 +620,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
           "media-src 'self' data: blob:",
           "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com",
           "frame-src 'self' https://docs.google.com https://drive.google.com https://*.canva.com https://onedrive.live.com https://*.sharepoint.com https://scratch.mit.edu https://*.scratch.mit.edu https://makecode.microbit.org https://www.youtube-nocookie.com https://wordwall.net https://view.genially.com https://view.genial.ly https://phet.colorado.edu https://*.firebaseapp.com https://accounts.google.com",
+          "frame-ancestors 'self' https://aistudio.google.com https://*.googleusercontent.com",
           "object-src 'none'",
           "base-uri 'self'",
         ].join('; ')
@@ -582,6 +673,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.setHeader('Set-Cookie', [
       buildStaffSessionCookie(req, '', 0),
       buildPupilSessionCookie(req, '', 0),
+      buildParentSessionCookie(req, '', 0),
     ]);
     res.status(200).json({ ok: true });
   });
@@ -2580,21 +2672,23 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.status(200).json({ ok: true, student: matched, ...(isDemoAccount ? { isDemo: true } : {}) });
   });
 
+  const parentVerifyLockouts = new Map<string, { attempts: number; lockedUntil: number }>();
+  const PARENT_VERIFY_MAX_ATTEMPTS = 5;
+  const PARENT_VERIFY_LOCKOUT_MS = 10 * 60 * 1000;
+
   app.post('/api/parent/verify-code', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!checkRateLimit(req, res)) return;
     await ensureServerPrivateHydrated();
     const body = (req.body ?? {}) as { code?: unknown; childName?: unknown };
     const raw = typeof body.code === 'string' ? body.code.replace(/\s+/g, '').toUpperCase() : '';
-    const clean = raw.replace(/^FAM-/, '');
+    const clean = raw.replace(/^FAM-?/, '');
     if (!/^[A-Z0-9_-]{3,24}$/.test(clean)) {
       res.status(400).json({ ok: false, error: 'Please enter a valid family or pupil code.' });
       return;
     }
     const providedName =
-      typeof body.childName === 'string'
-        ? body.childName.trim().toLowerCase().replace(/\s+/g, ' ')
-        : '';
+      typeof body.childName === 'string' ? normaliseParentNameServer(body.childName) : '';
     if (!providedName || providedName.length < 2) {
       res.status(400).json({
         ok: false,
@@ -2602,26 +2696,149 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       });
       return;
     }
+
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const lockoutKey = `${clientIp}::${clean}`;
+    const nowMs = Date.now();
+    // Prune expired lockout buckets opportunistically
+    if (parentVerifyLockouts.size > 500) {
+      for (const [k, entry] of parentVerifyLockouts.entries()) {
+        if (entry.lockedUntil > 0 && entry.lockedUntil <= nowMs) {
+          parentVerifyLockouts.delete(k);
+        }
+      }
+    }
+    const existingLock = parentVerifyLockouts.get(lockoutKey);
+    if (existingLock && existingLock.lockedUntil > nowMs) {
+      const waitMin = Math.max(1, Math.ceil((existingLock.lockedUntil - nowMs) / 60_000));
+      res.status(429).json({
+        ok: false,
+        error: `Too many unsuccessful Family View attempts for this code. Please wait ${waitMin} minute${waitMin === 1 ? '' : 's'} and try again.`,
+      });
+      return;
+    }
+
+    const recordFailedAttempt = () => {
+      const prev = parentVerifyLockouts.get(lockoutKey);
+      const lockExpired = Boolean(prev && prev.lockedUntil > 0 && prev.lockedUntil <= nowMs);
+      const nextAttempts = (lockExpired ? 0 : prev?.attempts ?? 0) + 1;
+      parentVerifyLockouts.set(lockoutKey, {
+        attempts: nextAttempts,
+        lockedUntil: nextAttempts >= PARENT_VERIFY_MAX_ATTEMPTS ? nowMs + PARENT_VERIFY_LOCKOUT_MS : 0,
+      });
+    };
+
     const roster = await getMergedServerRosterAsync();
     const found = findPupilInRosterOrDemo(roster, clean);
     if (!found) {
-      res.status(404).json({ ok: false, error: 'Family code and child name did not match an active pupil.' });
+      recordFailedAttempt();
+      // Uniform 403 prevents pupil-code enumeration
+      res.status(403).json({
+        ok: false,
+        error: 'Family code and child name did not match an active pupil.',
+      });
       return;
     }
     const matched = found.student;
-    const first = (matched.firstName || '').trim().toLowerCase();
-    const display = (matched.displayName || '').trim().toLowerCase();
-    const tokens = display.split(/\s+/).filter(Boolean);
+    const normDisplay = normaliseParentNameServer(matched.displayName || '');
+    const candidateTokens = Array.from(
+      new Set(
+        [
+          matched.firstName ?? '',
+          matched.lastName ?? '',
+          matched.displayName ?? '',
+          ...(matched.displayName ?? '').split(/\s+/),
+        ]
+          .map(normaliseParentNameServer)
+          .filter((t) => t.length >= 2)
+      )
+    );
+    const enteredParts = providedName.split(' ').filter((t) => t.length >= 2);
     const matchesName =
-      providedName === first ||
-      providedName === display ||
-      (tokens.length > 0 && providedName === tokens[0]) ||
-      (providedName.length >= 3 && first.startsWith(providedName));
+      providedName === normDisplay ||
+      candidateTokens.some((tok) => tok === providedName || isWithinOneEditServer(tok, providedName)) ||
+      enteredParts.some((part) =>
+        candidateTokens.some((tok) => tok === part || isWithinOneEditServer(tok, part))
+      );
     if (!matchesName) {
-      res.status(403).json({ ok: false, error: 'Family code and child name did not match an active pupil.' });
+      recordFailedAttempt();
+      res.status(403).json({
+        ok: false,
+        error: 'Family code and child name did not match an active pupil.',
+      });
       return;
     }
+
+    parentVerifyLockouts.delete(lockoutKey);
+    res.setHeader(
+      'Set-Cookie',
+      buildParentSessionCookie(req, signParentToken(clean), 4 * 60 * 60)
+    );
     res.status(200).json({ ok: true, student: matched });
+  });
+
+  app.get('/api/parent/summary', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    await ensureServerPrivateHydrated();
+    const parentSession = verifyParentSessionCookie(req);
+    const staffSession = verifyStaffSessionCookie(req);
+    let targetCode = parentSession?.code || '';
+    if (!targetCode && staffSession) {
+      const requested = String(req.query.studentCode || '')
+        .trim()
+        .toUpperCase()
+        .replace(/^FAM-?/, '');
+      if (/^[A-Z0-9_-]{3,24}$/.test(requested)) {
+        targetCode = requested;
+      }
+    }
+    if (!targetCode) {
+      res.status(401).json({
+        ok: false,
+        error: 'Verified Family View session required.',
+      });
+      return;
+    }
+    const roster = await getMergedServerRosterAsync();
+    const found = findPupilInRosterOrDemo(roster, targetCode);
+    if (!found) {
+      res.status(404).json({ ok: false, error: 'Pupil summary not found.' });
+      return;
+    }
+    const records = pupilSyncHandles.getProgressForStudent(targetCode);
+    const rated = records.filter((r) => Boolean(r.rag));
+    const greens = rated.filter((r) => r.rag === 'green').length;
+    const totalTracked = rated.length;
+    const greenPct = totalTracked > 0 ? Math.round((greens / totalTracked) * 100) : 0;
+    const quizScores = records
+      .map((r) => r.quizScore)
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    const quizPct =
+      quizScores.length > 0
+        ? Math.round(quizScores.reduce((acc, v) => acc + v, 0) / quizScores.length)
+        : 0;
+    res.status(200).json({
+      ok: true,
+      student: {
+        code: found.student.code,
+        displayName: found.student.displayName,
+        className: found.student.className,
+        yearGroup: found.student.yearGroup,
+      },
+      summary: {
+        greens,
+        totalTracked,
+        greenPct,
+        quizPct,
+        recentLessons: records.slice(0, 8).map((r) => ({
+          lessonId: r.lessonId,
+          highestStep: r.highestStep,
+          rag: r.rag,
+          quizScore: r.quizScore,
+          updatedAt: r.updatedAt,
+        })),
+      },
+    });
   });
 
   app.post('/api/pupil/session/heartbeat', async (req: Request, res: Response) => {
@@ -4285,6 +4502,11 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
     }
   });
 
+  // JSON 404 for unknown API routes mounted BEFORE Vite/SPA middleware so dev and prod match
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found.' });
+  });
+
   // =========================================================================
   // STATIC / VITE MIDDLEWARE MOUNTING (bind port immediately for fast cold start)
   // =========================================================================
@@ -4358,11 +4580,6 @@ Write a warm, concise (2-3 sentences max) Socratic teacher reply tailored to thi
       res.sendFile(DIST_INDEX_PATH);
     });
   }
-
-  // JSON 404 for unknown API routes so callers never receive HTML error pages
-  app.use('/api', (_req: Request, res: Response) => {
-    res.status(404).json({ ok: false, error: 'API endpoint not found.' });
-  });
 
   // Global Express JSON error handler (catches malformed JSON, 413s, and unhandled async rejections)
   app.use(globalApiErrorHandler);

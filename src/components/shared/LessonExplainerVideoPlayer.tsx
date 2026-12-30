@@ -418,6 +418,7 @@ export function LessonExplainerVideoPlayer({
     mediaBundle.attachedVideos.length > 0 ? 'teacher-video' : 'explainer'
   );
   const [selectedVideoIdx, setSelectedVideoIdx] = useState(0);
+  const [videoLoadError, setVideoLoadError] = useState(false);
   const [chapterIdx, setChapterIdx] = useState(() =>
     Math.max(0, Math.min(chapters.length - 1, initialChapterIndex))
   );
@@ -701,6 +702,7 @@ export function LessonExplainerVideoPlayer({
     setSparkToast(null);
     setActiveTab(nextTab);
     setSelectedVideoIdx(0);
+    setVideoLoadError(false);
     if (autoPlay && nextTab === 'explainer') {
       startChapterNarration(startIdx, { interrupt: true });
     }
@@ -1002,14 +1004,57 @@ export function LessonExplainerVideoPlayer({
         <div className="bg-black">
           <div className="relative aspect-video w-full bg-slate-950">
             {selectedTeacherVideo.source.kind === 'html5-video' && selectedTeacherVideo.source.src ? (
-              <video
-                key={selectedTeacherVideo.id}
-                src={selectedTeacherVideo.source.src}
-                controls
-                playsInline
-                preload="metadata"
-                className="h-full w-full object-contain bg-black"
-              />
+              videoLoadError ? (
+                <div
+                  role="alert"
+                  className="flex h-full flex-col items-center justify-center gap-3 bg-slate-950 p-6 text-center"
+                >
+                  <Film className="h-10 w-10 text-amber-400" />
+                  <div className="space-y-1 max-w-md">
+                    <p className="text-sm font-extrabold text-white">
+                      Video could not be loaded right now
+                    </p>
+                    <p className="text-xs text-slate-300">
+                      Check your school network connection, open the video link directly, or switch to the built-in Animated Studio explainer.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setVideoLoadError(false)}
+                      className="rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-slate-700"
+                    >
+                      Try Again
+                    </button>
+                    <a
+                      href={selectedTeacherVideo.source.src}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-blue-700"
+                    >
+                      Open Video Link ↗
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('explainer')}
+                      className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-emerald-700"
+                    >
+                      Switch to Animated Studio
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <video
+                  key={selectedTeacherVideo.id}
+                  src={selectedTeacherVideo.source.src}
+                  poster={chapters[0]?.imageSrc}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onError={() => setVideoLoadError(true)}
+                  className="h-full w-full object-contain bg-black"
+                />
+              )
             ) : selectedTeacherVideo.source.embedUrl ? (
               <iframe
                 key={selectedTeacherVideo.id}
@@ -1043,7 +1088,10 @@ export function LessonExplainerVideoPlayer({
                 <button
                   key={v.id}
                   type="button"
-                  onClick={() => setSelectedVideoIdx(idx)}
+                  onClick={() => {
+                    setSelectedVideoIdx(idx);
+                    setVideoLoadError(false);
+                  }}
                   className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors ${
                     idx === selectedVideoIdx
                       ? 'bg-blue-600 text-white'

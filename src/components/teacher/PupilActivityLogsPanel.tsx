@@ -9,6 +9,7 @@ import {
 import { useMemo, useState } from 'react';
 import { dataService, useAfLDatabase } from '../../services/dataService';
 import { downloadLocalFile } from '../../services/googleDriveService';
+import { buildUtf8Csv } from '../../utils/csvExportHelper';
 import { isSchoolInSessionNow } from '../../utils/schoolTimetableEngine';
 import { SaveToDriveButton } from '../shared/SaveToDriveButton';
 
@@ -51,11 +52,6 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
   const eSafetyCount = logs.filter((l) => l.activityType === 'esafety-pledge').length;
 
   const buildActivityCsv = () => {
-    const safeCell = (v: unknown) => {
-      const raw = String(v ?? '');
-      const safe = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
     const header = [
       'Timestamp',
       'Qatar Time',
@@ -67,22 +63,20 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
       'Activity Type',
       'E-Safety Confirmed',
       'Detail',
-    ].map(safeCell).join(',');
-    const rows = filteredLogs.map((r) =>
-      [
-        r.timestamp,
-        r.qatarTimeLabel,
-        r.mode,
-        r.studentCode,
-        r.studentName,
-        r.className,
-        r.yearGroup,
-        r.activityType,
-        r.eSafetyConfirmed ? 'Yes' : 'No',
-        r.detail,
-      ].map(safeCell).join(',')
-    );
-    return '\uFEFF' + [header, ...rows].join('\r\n');
+    ];
+    const rows = filteredLogs.map((r) => [
+      r.timestamp,
+      r.qatarTimeLabel,
+      r.mode,
+      r.studentCode,
+      r.studentName,
+      r.className,
+      r.yearGroup,
+      r.activityType,
+      r.eSafetyConfirmed ? 'Yes' : 'No',
+      r.detail,
+    ]);
+    return buildUtf8Csv(header, rows);
   };
 
   return (

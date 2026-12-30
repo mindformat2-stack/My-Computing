@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-export type VfxMode = 'ambient' | 'crack' | 'hatch-charge' | 'hatch-burst';
+export type VfxMode = 'ambient' | 'crack' | 'power-charge' | 'celebration-burst';
 
 interface CinematicVfxCanvasProps {
   mode: VfxMode;
@@ -39,7 +39,7 @@ export function CinematicVfxCanvas({
     colorsRef.current = colors.length > 0 ? colors : ['#2554D4', '#E04E32', '#0F8B6D', '#D98A16'];
   }, [mode, colors]);
 
-  // Trigger burst whenever burstNonce increments or mode switches to hatch-burst
+  // Trigger burst whenever burstNonce increments or mode switches to celebration-burst
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -49,11 +49,11 @@ export function CinematicVfxCanvas({
     const palette = colorsRef.current;
 
     if (mode === 'crack' || burstNonce > 0) {
-      const count = mode === 'hatch-burst' ? 110 : 38;
+      const count = mode === 'celebration-burst' ? 110 : 38;
       for (let i = 0; i < count; i++) {
         const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
-        const speed = mode === 'hatch-burst' ? 3.5 + Math.random() * 11 : 2 + Math.random() * 6;
-        const isShard = mode === 'hatch-burst' && i % 4 === 0;
+        const speed = mode === 'celebration-burst' ? 3.5 + Math.random() * 11 : 2 + Math.random() * 6;
+        const isShard = mode === 'celebration-burst' && i % 4 === 0;
         particlesRef.current.push({
           x: cx + (Math.random() - 0.5) * 24,
           y: cy + (Math.random() - 0.5) * 24,
@@ -69,7 +69,7 @@ export function CinematicVfxCanvas({
         });
       }
 
-      if (mode === 'hatch-burst') {
+      if (mode === 'celebration-burst') {
         particlesRef.current.push({
           x: cx,
           y: cy,
@@ -150,8 +150,8 @@ export function CinematicVfxCanvas({
           angle: 0,
           spin: 0,
         });
-      } else if (activeMode === 'hatch-charge') {
-        // Volumetric golden/rarity light beams spinning from center
+      } else if (activeMode === 'power-charge') {
+        // Volumetric golden/strand light beams spinning from center
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(tick * 0.018);
@@ -191,8 +191,8 @@ export function CinematicVfxCanvas({
             spin: 0,
           });
         }
-      } else if (activeMode === 'hatch-burst' && tick % 3 === 0 && particlesRef.current.length < 75) {
-        // Celebratory floating stardust around revealed 3D bird
+      } else if (activeMode === 'celebration-burst' && tick % 3 === 0 && particlesRef.current.length < 75) {
+        // Celebratory floating stardust around milestone reveal
         particlesRef.current.push({
           x: cx + (Math.random() - 0.5) * w * 0.7,
           y: cy + (Math.random() - 0.5) * h * 0.6,

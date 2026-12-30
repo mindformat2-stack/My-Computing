@@ -53,7 +53,7 @@ describe('Mobile on-screen keyboard, modal focus stability & family login safegu
   it('exposes rate-limited read-only POST /api/parent/verify-code and requires 2FA instead of #/parent/<CODE> auto-login', () => {
     const serverSrc = readSource('server.ts');
     assert.ok(serverSrc.includes("app.post('/api/parent/verify-code'"));
-    assert.ok(serverSrc.includes("raw.replace(/^FAM-/, '')"));
+    assert.ok(serverSrc.includes("raw.replace(/^FAM-?/, '')"));
     assert.ok(serverSrc.includes('childName'));
 
     const loginSrc = readSource('src/components/auth/LoginScreen.tsx');

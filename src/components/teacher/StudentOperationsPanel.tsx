@@ -21,6 +21,7 @@ import {
   parseStudentTransferCsv,
   type ClassPromotionRule,
 } from '../../utils/classroomGovernance';
+import { buildUtf8Csv, splitArabicAwareName } from '../../utils/csvExportHelper';
 import { PrismSelect } from '../shared/PrismSelect';
 
 const YEARS: YearGroup[] = ['Year 3', 'Year 4', 'Year 5', 'Year 6'];
@@ -223,25 +224,17 @@ export function StudentOperationsPanel({
   };
 
   const handleExportCurrentCsv = () => {
-    const safeCell = (v: string) => {
-      const s = /^[=+\-@\t\r]/.test(v.trimStart()) ? `'${v}` : v;
-      return `"${s.replace(/"/g, '""')}"`;
-    };
-    const header = ['code', 'adNo', 'upn', 'firstName', 'lastName', 'className', 'yearGroup', 'houseTeam']
-      .map(safeCell)
-      .join(',');
-    const lines = db.students
+    const header = ['code', 'adNo', 'upn', 'firstName', 'lastName', 'className', 'yearGroup', 'houseTeam'];
+    const rows = db.students
       .filter((s) => s.active)
       .sort((a, b) => a.className.localeCompare(b.className) || a.displayName.localeCompare(b.displayName))
       .map((s) => {
-        const first = s.firstName ?? s.displayName.split(' ')[0] ?? '';
-        const last = s.lastName ?? s.displayName.split(' ').slice(1).join(' ') ?? '';
+        const { forename, surname } = splitArabicAwareName(s);
         const house = s.profile?.houseTeam ?? '';
-        return [s.code, s.admissionNumber ?? '', s.upn ?? '', first, last, s.className, s.yearGroup, house]
-          .map(safeCell)
-          .join(',');
+        return [s.code, s.admissionNumber ?? '', s.upn ?? '', forename, surname, s.className, s.yearGroup, house];
       });
-    const blob = new Blob([`\uFEFF${[header, ...lines].join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+    const csv = buildUtf8Csv(header, rows);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

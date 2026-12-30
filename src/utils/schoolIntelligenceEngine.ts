@@ -36,7 +36,7 @@ export function resolveStudentFromFamilyCode(
   return students.find((s) => s.active && s.code.toUpperCase() === cleaned) ?? null;
 }
 
-function normaliseParentName(raw: string): string {
+export function normaliseParentName(raw: string): string {
   return raw
     .trim()
     .toLowerCase()
@@ -51,7 +51,7 @@ function normaliseParentName(raw: string): string {
     .replace(/\s+/g, ' ');
 }
 
-function isWithinOneEdit(a: string, b: string): boolean {
+export function isWithinOneEdit(a: string, b: string): boolean {
   if (a === b) return true;
   if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
   let i = 0;

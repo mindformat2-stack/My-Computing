@@ -39,6 +39,7 @@ import type {
   TermId,
   YearGroup,
 } from '../../types/afl';
+import { buildUtf8Csv } from '../../utils/csvExportHelper';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
 import {
   getEffectiveBellSchedule,
@@ -374,12 +375,7 @@ export function TeacherControlsAndLogsTab({
       e.action,
       e.detail ?? '',
     ]);
-    const safeCell = (c: unknown) => {
-      const raw = String(c ?? '');
-      const safe = /^[=+\-@\t\r]/.test(raw.trimStart()) ? `'${raw}` : raw;
-      return `"${safe.replace(/"/g, '""')}"`;
-    };
-    const csv = `\uFEFF${[header, ...rows].map((cols) => cols.map(safeCell).join(',')).join('\r\n')}`;
+    const csv = buildUtf8Csv(header, rows);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

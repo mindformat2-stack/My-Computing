@@ -999,9 +999,24 @@ export function PupilPortal({
 
   // Clicking a section button (Today's Lesson, Word Wall, Games, Studio, Rewards) smoothly reveals the active section instead of scrolling up.
   const activeSectionRef = useRef<HTMLDivElement | null>(null);
+  const sectionScrollRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (sectionScrollRafRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(sectionScrollRafRef.current);
+        sectionScrollRafRef.current = null;
+      }
+    };
+  }, []);
+
   const scrollToActiveSection = useCallback(() => {
     if (typeof window === 'undefined') return;
-    window.requestAnimationFrame(() => {
+    if (sectionScrollRafRef.current !== null) {
+      window.cancelAnimationFrame(sectionScrollRafRef.current);
+    }
+    sectionScrollRafRef.current = window.requestAnimationFrame(() => {
+      sectionScrollRafRef.current = null;
       const el = activeSectionRef.current;
       if (!el || typeof el.scrollIntoView !== 'function') return;
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });

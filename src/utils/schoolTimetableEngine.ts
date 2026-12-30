@@ -423,6 +423,23 @@ export interface MasterDutyDayCoverage {
   safeguardingAlerts: string[];
 }
 
+export function resolveStaffTimetable(
+  allTimetables: Record<string, TeacherTimetable> | undefined,
+  staff: Pick<StaffAccount, 'id' | 'uid'>
+): TeacherTimetable | undefined {
+  if (!allTimetables) return undefined;
+  return allTimetables[staff.id] ?? (staff.uid ? allTimetables[staff.uid] : undefined);
+}
+
+function addMinutesToTimeStr(timeStr: string, deltaMinutes: number): string {
+  const parts = timeStr.split(':');
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return timeStr;
+  const total = Math.max(0, Math.min(23 * 60 + 59, h * 60 + m + deltaMinutes));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
 export function buildMasterDutyCoverage(
   rawSchedule: SchoolBellSchedule | undefined,
   allTimetables: Record<string, TeacherTimetable> | undefined,
@@ -446,7 +463,7 @@ export function buildMasterDutyCoverage(
     const clubs: Array<{ staff: StaffAccount; room: AfterSchoolClubRoom; clubName: string; window: string }> = [];
 
     for (const staff of activeStaff) {
-      const tt = allTimetables?.[staff.id];
+      const tt = resolveStaffTimetable(allTimetables, staff);
       const dayBreak = tt?.breakDuties?.[day];
       if (dayBreak?.break1Zone && dayBreak.break1Zone >= 1 && dayBreak.break1Zone <= 7) {
         break1ByZone[dayBreak.break1Zone].push(staff);
@@ -504,6 +521,41 @@ export function buildMasterDutyCoverage(
       }
     }
 
+    if (!b1Out) {
+      const indoorB1Map = new Map<string, StaffAccount[]>();
+      for (const entry of break1Indoor) {
+        const key = entry.area.trim();
+        if (!key) continue;
+        const list = indoorB1Map.get(key) ?? [];
+        list.push(entry.staff);
+        indoorB1Map.set(key, list);
+      }
+      for (const [area, staffList] of indoorB1Map.entries()) {
+        if (staffList.length > 1) {
+          doubleBookedAlerts.push(
+            `${day} ${ramadanActive ? 'Ramadan Indoor Break' : 'Indoor Break 1'} (${area}): ${staffList.map((s) => s.displayName).join(' & ')}`
+          );
+        }
+      }
+    }
+    if (!ramadanActive && !b2Out) {
+      const indoorB2Map = new Map<string, StaffAccount[]>();
+      for (const entry of break2Indoor) {
+        const key = entry.area.trim();
+        if (!key) continue;
+        const list = indoorB2Map.get(key) ?? [];
+        list.push(entry.staff);
+        indoorB2Map.set(key, list);
+      }
+      for (const [area, staffList] of indoorB2Map.entries()) {
+        if (staffList.length > 1) {
+          doubleBookedAlerts.push(
+            `${day} Indoor Break 2 (${area}): ${staffList.map((s) => s.displayName).join(' & ')}`
+          );
+        }
+      }
+    }
+
     const clubsByRoom = new Map<string, string[]>();
     for (const c of clubs) {
       const key = c.room;
@@ -519,8 +571,11 @@ export function buildMasterDutyCoverage(
       }
     }
 
-    // Safeguarding alerts: unstaffed gates, indoor break gaps, and same-teacher gate + club overlap
+    // Safeguarding alerts: unstaffed gates, indoor break gaps, uncovered indoor areas, and same-teacher gate + club overlap
     const safeguardingAlerts: string[] = [];
+    const configuredIndoorAreas = (schedule.indoorDutyAreas ?? [])
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0 && a.toLowerCase() !== 'no duty');
     if (villa1Gate.length === 0) {
       safeguardingAlerts.push(`${day} Safeguarding: Villa 1 Gate unstaffed at dismissal`);
     }
@@ -529,9 +584,25 @@ export function buildMasterDutyCoverage(
     }
     if (!b1Out && break1Indoor.length === 0) {
       safeguardingAlerts.push(`${day} Safeguarding: Indoor Break 1 has no assigned supervision`);
+    } else if (!b1Out && configuredIndoorAreas.length > 0) {
+      const coveredB1 = new Set(break1Indoor.map((e) => e.area.trim().toLowerCase()));
+      const uncoveredB1 = configuredIndoorAreas.filter((a) => !coveredB1.has(a.toLowerCase()));
+      if (uncoveredB1.length > 0) {
+        safeguardingAlerts.push(
+          `${day} Safeguarding: Indoor Break 1 uncovered area${uncoveredB1.length > 1 ? 's' : ''}: ${uncoveredB1.join(', ')}`
+        );
+      }
     }
     if (!ramadanActive && !b2Out && break2Indoor.length === 0) {
       safeguardingAlerts.push(`${day} Safeguarding: Indoor Break 2 has no assigned supervision`);
+    } else if (!ramadanActive && !b2Out && configuredIndoorAreas.length > 0) {
+      const coveredB2 = new Set(break2Indoor.map((e) => e.area.trim().toLowerCase()));
+      const uncoveredB2 = configuredIndoorAreas.filter((a) => !coveredB2.has(a.toLowerCase()));
+      if (uncoveredB2.length > 0) {
+        safeguardingAlerts.push(
+          `${day} Safeguarding: Indoor Break 2 uncovered area${uncoveredB2.length > 1 ? 's' : ''}: ${uncoveredB2.join(', ')}`
+        );
+      }
     }
     const gateTeacherIds = new Set([...villa1Gate, ...villa3Gate].map((s) => s.id));
     for (const c of clubs) {
@@ -661,9 +732,13 @@ export function getLivePeriodStatus(
   const clubsAllowed = !(mode === 'ramadan' && schedule.pauseAfterSchoolInRamadan !== false);
   if (todayWeekday && !teachingLessonNow) {
     const dutyLoc = timetable?.afterSchoolDuties?.[todayWeekday]?.location;
+    const lastRamadanEnd =
+      schedule.ramadanPeriods.length > 0
+        ? schedule.ramadanPeriods[schedule.ramadanPeriods.length - 1].endTime
+        : '12:35';
     const dutyWin =
       mode === 'ramadan'
-        ? { startTime: '12:35', endTime: '12:50' }
+        ? { startTime: lastRamadanEnd, endTime: addMinutesToTimeStr(lastRamadanEnd, 15) }
         : (schedule.afterSchoolDutyWindow ?? { startTime: '13:30', endTime: '13:45' });
     const dutyStart = parseTimeToSeconds(dutyWin.startTime);
     const dutyEnd = parseTimeToSeconds(dutyWin.endTime);

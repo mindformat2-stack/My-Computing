@@ -106,6 +106,9 @@ export function MiniGameEngine({
     existingScore ? existingScore.bestScorePct : null
   );
   const [playNonce, setPlayNonce] = useState(0);
+  const [consecutiveMisses, setConsecutiveMisses] = useState(0);
+  const [inlineScaffoldOpen, setInlineScaffoldOpen] = useState(false);
+  const [liveAnnouncement, setLiveAnnouncement] = useState('');
 
   // Exceeding Boss Challenge state
   const [bossSelected, setBossSelected] = useState<number | null>(null);
@@ -135,6 +138,9 @@ export function MiniGameEngine({
     setLastAttemptScore(existingScore ? existingScore.bestScorePct : null);
     setBossSelected(null);
     setBossSubmitted(false);
+    setConsecutiveMisses(0);
+    setInlineScaffoldOpen(false);
+    setLiveAnnouncement('');
     setPlayNonce((n) => n + 1);
   }, [lesson.id]);
 
@@ -157,9 +163,13 @@ export function MiniGameEngine({
     }
     setLastAttemptScore(scorePct);
     setIsPlaying(false);
+    setLiveAnnouncement(`Challenge complete. Score: ${scorePct} percent.`);
   };
 
   const handleReplay = () => {
+    setConsecutiveMisses(0);
+    setInlineScaffoldOpen(false);
+    setLiveAnnouncement('Restarting challenge.');
     setPlayNonce((n) => n + 1);
     setIsPlaying(true);
   };
@@ -276,6 +286,54 @@ export function MiniGameEngine({
         )}
 
         <div className="mt-6">
+          <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+            {liveAnnouncement}
+          </div>
+          {isPlaying && consecutiveMisses >= 2 && (lesson.quickTip || lesson.homePack?.workedExample) && (
+            <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold">
+                  <Lightbulb className="h-4 w-4 text-amber-700 shrink-0" />
+                  Tricky question? Open the Quick Tip &amp; Worked Example!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInlineScaffoldOpen((prev) => !prev);
+                    setLiveAnnouncement(
+                      inlineScaffoldOpen ? 'Quick tip hidden.' : `Quick tip: ${lesson.quickTip}`
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-extrabold text-amber-900 hover:bg-amber-100 transition-colors"
+                >
+                  <HelpCircle className="h-3.5 w-3.5" />
+                  {inlineScaffoldOpen ? 'Hide Quick Tip' : 'Show Quick Tip / Worked Example'}
+                </button>
+              </div>
+              {inlineScaffoldOpen && (
+                <div className="mt-2.5 space-y-1.5 border-t border-amber-200 pt-2.5 text-xs leading-relaxed text-amber-950">
+                  {lesson.quickTip && (
+                    <p>
+                      <strong>Quick Tip:</strong> {lesson.quickTip}
+                    </p>
+                  )}
+                  {lesson.homePack?.workedExample && (
+                    <div className="space-y-0.5">
+                      <p>
+                        <strong>Worked Example — {lesson.homePack.workedExample.title}:</strong>{' '}
+                        {lesson.homePack.workedExample.walkthrough}
+                      </p>
+                      {lesson.homePack.workedExample.takeaway && (
+                        <p className="font-semibold text-amber-900">
+                          Key takeaway: {lesson.homePack.workedExample.takeaway}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           {isPlaying ? (
             <>
               {lesson.gameType === 'quiz' && (
@@ -283,7 +341,13 @@ export function MiniGameEngine({
                   key={`quiz-${lesson.id}-${playNonce}`}
                   questions={quizQuestions}
                   onComplete={handleFinishGame}
+                  onQuestionCorrect={() => {
+                    setConsecutiveMisses(0);
+                    setLiveAnnouncement('Correct answer! Well done.');
+                  }}
                   onQuestionMissed={(missedQ) => {
+                    setConsecutiveMisses((c) => c + 1);
+                    setLiveAnnouncement(`Not quite right. ${missedQ.explanation}`);
                     const mixed = shuffleOptionsWithAnswer(missedQ.options, missedQ.correctIndex);
                     dataService.recordBugJournalEntry({
                       studentCode: student.code,
@@ -303,7 +367,15 @@ export function MiniGameEngine({
                   key={`match-${lesson.id}-${playNonce}`}
                   pairs={matchPairs}
                   onComplete={handleFinishGame}
+                  onPairMatched={(pair) => {
+                    setConsecutiveMisses(0);
+                    setLiveAnnouncement(`Matched ${pair.left} correctly!`);
+                  }}
                   onPairMissed={(missedPair, allPairs) => {
+                    setConsecutiveMisses((c) => c + 1);
+                    setLiveAnnouncement(
+                      `Not a match for ${missedPair.left}. Check its key words and try again.`
+                    );
                     const distractors = allPairs
                       .filter((p) => p.id !== missedPair.id)
                       .map((p) => p.right)
@@ -331,7 +403,13 @@ export function MiniGameEngine({
                   key={`bug-${lesson.id}-${playNonce}`}
                   questions={bugQuestions}
                   onComplete={handleFinishGame}
+                  onBugSolved={() => {
+                    setConsecutiveMisses(0);
+                    setLiveAnnouncement('Bug spotted and explained correctly!');
+                  }}
                   onBugMissed={(missedBug) => {
+                    setConsecutiveMisses((c) => c + 1);
+                    setLiveAnnouncement(`Check the code carefully. ${missedBug.explanation}`);
                     const mixed = shuffleOptionsWithAnswer(
                       missedBug.reasonOptions,
                       missedBug.correctReasonIndex
@@ -355,6 +433,8 @@ export function MiniGameEngine({
                   questions={sequenceQuestions}
                   onComplete={handleFinishGame}
                   onSequenceMissed={(missedSeq) => {
+                    setConsecutiveMisses((c) => c + 1);
+                    setLiveAnnouncement(`Not in the right order yet. ${missedSeq.explanation}`);
                     if (missedSeq.steps.length < 2) return;
                     const stepChoices = missedSeq.steps.slice(0, 4);
                     const mixed = shuffleOptionsWithAnswer(stepChoices, 0);
@@ -621,10 +701,12 @@ function ProgressiveHint({ hint }: { hint?: string }) {
 function LightningQuizRunner({
   questions,
   onComplete,
+  onQuestionCorrect,
   onQuestionMissed,
 }: {
   questions: QuizQuestion[];
   onComplete: (scorePct: number) => void;
+  onQuestionCorrect?: () => void;
   onQuestionMissed?: (q: QuizQuestion) => void;
 }) {
   // Shuffle each question's answer options once on mount so the correct choice varies across A–D
@@ -678,6 +760,7 @@ function LightningQuizRunner({
       onQuestionMissed?.(current);
     } else {
       announceToScreenReader(`Correct answer! ${current.explanation}`, 'polite');
+      onQuestionCorrect?.();
       setAutoAdvancePending(true);
     }
   };
@@ -876,16 +959,23 @@ function LightningQuizRunner({
 function MatchUpRunner({
   pairs,
   onComplete,
+  onPairMatched,
   onPairMissed,
 }: {
   pairs: MatchPair[];
   onComplete: (scorePct: number) => void;
+  onPairMatched?: (pair: MatchPair) => void;
   onPairMissed?: (pair: MatchPair, allPairs: MatchPair[]) => void;
 }) {
   const [shuffledRight] = useState<MatchPair[]>(() => shuffleArray(pairs));
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [matchedIds, setMatchedIds] = useState<Set<string>>(() => new Set());
-  const [wrongFlash, setWrongFlash] = useState<{ leftId: string; rightId: string } | null>(null);
+  const [wrongFlash, setWrongFlash] = useState<{
+    leftId: string;
+    rightId: string;
+    leftLabel: string;
+    clue: string;
+  } | null>(null);
   const [attempts, setAttempts] = useState(0);
 
   if (pairs.length === 0) {
@@ -898,11 +988,16 @@ function MatchUpRunner({
     setAttempts(nextAttempts);
 
     if (selectedLeftId === rightPairId) {
+      const matchedPair = pairs.find((p) => p.id === rightPairId);
       const nextMatched = new Set(matchedIds);
       nextMatched.add(rightPairId);
       setMatchedIds(nextMatched);
       setSelectedLeftId(null);
       setWrongFlash(null);
+      if (matchedPair) {
+        announceToScreenReader(`Matched ${matchedPair.left} correctly!`, 'polite');
+        onPairMatched?.(matchedPair);
+      }
 
       if (nextMatched.size === pairs.length) {
         const accuracy = Math.min(100, Math.round((pairs.length / nextAttempts) * 100));
@@ -910,13 +1005,28 @@ function MatchUpRunner({
       }
     } else {
       const missedPair = pairs.find((p) => p.id === selectedLeftId);
+      const wrongRightPair = pairs.find((p) => p.id === rightPairId);
       if (missedPair) {
         onPairMissed?.(missedPair, pairs);
       }
-      setWrongFlash({ leftId: selectedLeftId, rightId: rightPairId });
+      const hintWords = (missedPair?.right ?? '')
+        .split(/\s+/)
+        .filter((w) => w.length > 3)
+        .slice(0, 3)
+        .join(' ');
+      const clue = missedPair
+        ? `"${missedPair.left}" does not match "${wrongRightPair?.right?.slice(0, 48) ?? 'that meaning'}". Look for a meaning connected to "${hintWords || missedPair.left.slice(0, 12)}…"`
+        : 'Check the wording carefully and try another pair!';
+      announceToScreenReader(`Not a match. ${clue}`, 'polite');
+      setWrongFlash({
+        leftId: selectedLeftId,
+        rightId: rightPairId,
+        leftLabel: missedPair?.left ?? 'this term',
+        clue,
+      });
       window.setTimeout(() => {
         setWrongFlash(null);
-      }, 650);
+      }, 3200);
     }
   };
 
@@ -1006,9 +1116,17 @@ function MatchUpRunner({
       </div>
 
       {wrongFlash && (
-        <p className="rounded-xl border border-red-200 bg-strand-media-tint px-4 py-2.5 text-sm font-medium text-strand-media-deep">
-          Not a match — check the wording carefully and try another pair!
-        </p>
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-strand-media-tint px-4 py-3 text-sm font-medium text-strand-media-deep"
+        >
+          <Lightbulb className="h-4 w-4 shrink-0 mt-0.5 text-strand-media-deep" />
+          <div>
+            <p className="font-bold">Not a match for {wrongFlash.leftLabel} — try another meaning!</p>
+            <p className="mt-0.5 text-xs leading-relaxed opacity-90">{wrongFlash.clue}</p>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -1020,10 +1138,12 @@ function MatchUpRunner({
 function SpotTheBugRunner({
   questions,
   onComplete,
+  onBugSolved,
   onBugMissed,
 }: {
   questions: BugQuestion[];
   onComplete: (scorePct: number) => void;
+  onBugSolved?: () => void;
   onBugMissed?: (missed: BugQuestion) => void;
 }) {
   // Shuffle reason options once on mount so the correct explanation is not always Option A
@@ -1088,6 +1208,7 @@ function SpotTheBugRunner({
     if (pts < 1) {
       onBugMissed?.(current);
     } else {
+      onBugSolved?.();
       setAutoAdvancePending(true);
     }
   };

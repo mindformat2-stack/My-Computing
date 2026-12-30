@@ -6,6 +6,7 @@ import {
   getActivePeriods,
   getEffectiveBellSchedule,
   getLivePeriodStatus,
+  getQatarClockParts,
 } from '../../utils/schoolTimetableEngine';
 
 interface LiveLessonCountdownBarProps {
@@ -37,16 +38,48 @@ export function LiveLessonCountdownBar({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [previewPeriodId, setPreviewPeriodId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
   const schedule = useMemo(
     () => getEffectiveBellSchedule(schoolBellSchedule),
     [schoolBellSchedule]
   );
   const showTimer = timetable?.showLiveTimer !== false;
+
+  useEffect(() => {
+    if (!showTimer || typeof window === 'undefined' || typeof document === 'undefined') return;
+    let intervalId: number | null = null;
+
+    const startTicker = () => {
+      if (intervalId !== null || document.hidden) return;
+      setNowMs(Date.now());
+      intervalId = window.setInterval(() => {
+        if (!document.hidden) setNowMs(Date.now());
+      }, 1000);
+    };
+
+    const stopTicker = () => {
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopTicker();
+      } else {
+        startTicker();
+      }
+    };
+
+    startTicker();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      stopTicker();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [showTimer]);
+
+  const qatarIsoDate = getQatarClockParts(new Date(nowMs)).isoDate;
 
   const status = useMemo(
     () => getLivePeriodStatus(schedule, timetable, new Date(nowMs), previewPeriodId),
@@ -54,8 +87,8 @@ export function LiveLessonCountdownBar({
   );
 
   const activeLessonPeriods = useMemo(
-    () => getActivePeriods(schedule, new Date(nowMs)).periods.filter((p) => p.kind === 'lesson'),
-    [schedule, nowMs]
+    () => getActivePeriods(schedule, new Date(`${qatarIsoDate}T12:00:00+03:00`)).periods.filter((p) => p.kind === 'lesson'),
+    [schedule, qatarIsoDate]
   );
 
   if (!showTimer) {

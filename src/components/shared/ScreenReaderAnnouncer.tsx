@@ -34,18 +34,31 @@ export function ScreenReaderAnnouncer() {
   const [assertiveText, setAssertiveText] = useState('');
 
   useEffect(() => {
+    let politeRafId: number | null = null;
+    let assertiveRafId: number | null = null;
+
     const handler = (ev: AnnouncementEvent) => {
       if (ev.politeness === 'assertive') {
+        if (assertiveRafId !== null) window.cancelAnimationFrame(assertiveRafId);
         setAssertiveText('');
-        window.requestAnimationFrame(() => setAssertiveText(ev.message));
+        assertiveRafId = window.requestAnimationFrame(() => {
+          assertiveRafId = null;
+          setAssertiveText(ev.message);
+        });
       } else {
+        if (politeRafId !== null) window.cancelAnimationFrame(politeRafId);
         setPoliteText('');
-        window.requestAnimationFrame(() => setPoliteText(ev.message));
+        politeRafId = window.requestAnimationFrame(() => {
+          politeRafId = null;
+          setPoliteText(ev.message);
+        });
       }
     };
     listeners.add(handler);
     return () => {
       listeners.delete(handler);
+      if (politeRafId !== null) window.cancelAnimationFrame(politeRafId);
+      if (assertiveRafId !== null) window.cancelAnimationFrame(assertiveRafId);
     };
   }, []);
 

@@ -424,6 +424,8 @@ export function GameHubView({
                 <img
                   src={g.worldArt.image}
                   alt={g.title}
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover grayscale-[35%] brightness-75"
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/55 p-3 text-center text-white">
@@ -651,6 +653,8 @@ export function GameHubView({
                   <img
                     src={g.worldArt.image}
                     alt={g.title}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className={`h-full w-full object-cover transition-transform duration-500 ${
                       isLockedByPractice

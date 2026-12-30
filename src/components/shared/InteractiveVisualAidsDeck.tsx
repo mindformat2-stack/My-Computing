@@ -151,10 +151,24 @@ export function InteractiveVisualAidsDeck({
 
   const boardGridRef = useRef<HTMLDivElement | null>(null);
   const detailPanelRef = useRef<HTMLDivElement | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null && typeof window !== 'undefined') {
+        window.cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
+      }
+    };
+  }, []);
 
   const scrollToDetailPanel = () => {
     if (typeof window === 'undefined') return;
-    window.requestAnimationFrame(() => {
+    if (scrollRafRef.current !== null) {
+      window.cancelAnimationFrame(scrollRafRef.current);
+    }
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
       const el = detailPanelRef.current;
       if (!el || typeof el.scrollIntoView !== 'function') return;
       const isNarrow = window.innerWidth < 640;
