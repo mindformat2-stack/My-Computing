@@ -192,6 +192,15 @@ export const apiClient = {
         totalTracked: number;
         greenPct: number;
         quizPct: number;
+        achievementCode?: 'M' | 'WD' | 'P' | 'C' | 'D' | 'Unassessed';
+        achievementLabel?: string;
+        effortCode?: 1 | 2 | 3 | 4 | 5;
+        teacherFeedback?: Array<{
+          id: string;
+          lessonId?: string;
+          text: string;
+          createdAt: string;
+        }>;
         recentLessons: Array<{
           lessonId: string;
           highestStep: number;
@@ -221,6 +230,15 @@ export const apiClient = {
         totalTracked: number;
         greenPct: number;
         quizPct: number;
+        achievementCode?: 'M' | 'WD' | 'P' | 'C' | 'D' | 'Unassessed';
+        achievementLabel?: string;
+        effortCode?: 1 | 2 | 3 | 4 | 5;
+        teacherFeedback?: Array<{
+          id: string;
+          lessonId?: string;
+          text: string;
+          createdAt: string;
+        }>;
         recentLessons: Array<{
           lessonId: string;
           highestStep: number;

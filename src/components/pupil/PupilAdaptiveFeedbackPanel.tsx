@@ -223,7 +223,7 @@ export function PupilAdaptiveFeedbackPanel({
                   </div>
                 ) : (
                   <div className="pt-1 flex flex-col sm:flex-row gap-2">
-                    <input aria-label="text input"
+                    <input aria-label="Write your Green-Pen fix (how you improved your work)"
                       type="text"
                       maxLength={200}
                       value={dirtDrafts[fb.id] ?? ''}

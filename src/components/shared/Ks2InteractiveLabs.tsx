@@ -1150,7 +1150,7 @@ export function InteractiveWebpageHtmlLab() {
           <label className="block font-bold text-slate-700 mb-1">
             Heading (&lt;h1&gt;)
           </label>
-          <input aria-label="text input"
+          <input aria-label="Heading (h1)"
             type="text"
             maxLength={70}
             value={pageTitle}
@@ -1165,7 +1165,7 @@ export function InteractiveWebpageHtmlLab() {
           <label className="block font-bold text-slate-700 mb-1">
             External Link (&lt;a href&gt;)
           </label>
-          <input aria-label="text input"
+          <input aria-label="External Link (a href)"
             type="text"
             maxLength={120}
             value={linkUrl}
@@ -1180,7 +1180,7 @@ export function InteractiveWebpageHtmlLab() {
           <label className="block font-bold text-slate-700 mb-1">
             Paragraph (&lt;p&gt;)
           </label>
-          <input aria-label="text input"
+          <input aria-label="Paragraph (p)"
             type="text"
             maxLength={140}
             value={bodyText}

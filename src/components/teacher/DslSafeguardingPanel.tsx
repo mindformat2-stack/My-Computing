@@ -139,7 +139,7 @@ export function DslSafeguardingPanel() {
                   </p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <input aria-label="text input"
+                    <input aria-label="Optional confidential DSL follow-up note"
                       type="text"
                       value={noteDrafts[alert.id] ?? ''}
                       onChange={(e) =>

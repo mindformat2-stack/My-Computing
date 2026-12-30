@@ -18,7 +18,7 @@ import { SCHOOL_INFO } from '../components/shared/SchoolBrandMark';
 const TERMS: TermId[] = ['Term 1', 'Term 2', 'Term 3'];
 
 export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): string {
-  const academicYear = '2026–2027';
+  const academicYear = db.settings.schedule.longTermPlan?.academicYearLabel || '2026–2027';
   const studentUnits = db.units.filter(
     (u) => !u.isArchived && u.yearGroup === student.yearGroup
   );
@@ -103,7 +103,7 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
       (t) => `
       <div class="stat-box">
         <div class="stat-label">${escapePrintHtml(t.term)}</div>
-        <div class="stat-val">${escapePrintHtml(t.achievementCode === 'Unassessed' ? t.formatted : `${t.achievementCode} · Eff ${t.effortCode}`)}</div>
+        <div class="stat-val"><bdi dir="ltr">${escapePrintHtml(t.achievementCode === 'Unassessed' ? t.formatted : `${t.achievementCode} · Eff ${t.effortCode}`)}</bdi></div>
         <div class="stat-sub">${escapePrintHtml(t.achievementCode === 'Unassessed' ? t.band : `${t.achievementLabel} (${t.formatted})`)}</div>
       </div>`
     )
@@ -267,10 +267,11 @@ export function buildPupilYearbookHtml(db: AfLDatabase, student: Student): strin
 }
 
 export function printPupilComputingYearbook(db: AfLDatabase, student: Student): void {
+  const academicYear = db.settings.schedule.longTermPlan?.academicYearLabel || '2026–2027';
   const bodyHtml = buildPupilYearbookHtml(db, student);
   printHtmlDocument({
     title: `Computing Yearbook — ${student.displayName}`,
-    subtitle: `${student.yearGroup} · Class ${student.className} · Academic Year 2026–2027`,
+    subtitle: `${student.yearGroup} · Class ${student.className} · Academic Year ${academicYear}`,
     documentType: 'KS2 Computing Annual Portfolio',
     bodyHtml,
     landscape: false,

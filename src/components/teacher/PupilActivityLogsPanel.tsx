@@ -229,7 +229,7 @@ export function PupilActivityLogsPanel({ actorName, isAdmin }: PupilActivityLogs
         </div>
 
         <div className="flex items-center gap-2">
-          <input aria-label="text input"
+          <input aria-label="Search pupil, class or activity"
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}

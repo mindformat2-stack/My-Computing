@@ -774,7 +774,7 @@ export function TeacherProfileTab() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Preferred Name
                   </label>
-                  <input aria-label="text input"
+                  <input aria-label="Optional preferred first name"
                     type="text"
                     maxLength={PROFILE_LIMITS.studentPreferredName}
                     value={pupilDraft.preferredName ?? ''}
@@ -870,7 +870,7 @@ export function TeacherProfileTab() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Computing Goal
                 </label>
-                <input aria-label="text input"
+                <input aria-label="Build my own Scratch maze game with variables"
                   type="text"
                   maxLength={PROFILE_LIMITS.studentCodingGoal}
                   value={pupilDraft.codingGoal ?? ''}

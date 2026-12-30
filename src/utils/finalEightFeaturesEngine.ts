@@ -15,6 +15,7 @@ import type {
 import { getVisibleSchoolStudents } from './aflHelpers';
 import { computeDfeCoverageMatrix } from './interventionAndCoverageEngine';
 import { escapePrintHtml } from './printHelper';
+import { resolvePupilTermAchievement } from './schoolGradingSystem';
 
 // =============================================================================
 // 1. SEND / EAL PROVISION PASSPORT CATALOG
@@ -1172,6 +1173,9 @@ export interface GovernorsBriefingMetrics {
   dfeCoveredStatements: number;
   dfeTotalStatements: number;
   qaCount: number;
+  term: TermId;
+  assessedPupils: number;
+  gradeCounts: Record<'M' | 'WD' | 'P' | 'C' | 'D', number>;
   hardwareReadinessPct: number;
   openItTickets: number;
   attendanceGapCount: number;
@@ -1179,34 +1183,27 @@ export interface GovernorsBriefingMetrics {
   yearBreakdown: Array<{
     yearGroup: YearGroup;
     pupilCount: number;
+    assessedCount: number;
     expectedPlusPct: number;
     greaterDepthPct: number;
     esafetyPct: number;
   }>;
 }
 
-export function computeGovernorsBriefingMetrics(db: AfLDatabase): GovernorsBriefingMetrics {
+export function computeGovernorsBriefingMetrics(
+  db: AfLDatabase,
+  term?: TermId
+): GovernorsBriefingMetrics {
+  const targetTerm: TermId = term ?? db.settings.schedule.activeTerm;
   const pupils = getVisibleSchoolStudents(db.students);
   const pledges = new Set((db.settings.schedule.esafetyPledges ?? []).map((p) => p.studentCode));
-  const byStudent = new Map<string, typeof db.assessments>();
-  for (const a of db.assessments) {
-    if (a.absent) continue;
-    const list = byStudent.get(a.studentCode) ?? [];
-    list.push(a);
-    byStudent.set(a.studentCode, list);
-  }
 
-  const classifyPupil = (code: string): 'gd' | 'exp' | 'wt' | 'none' => {
-    const recs = byStudent.get(code) ?? [];
-    if (recs.length === 0) return 'none';
-    const greenPct =
-      (recs.filter((r) => r.currentRating === 'green').length / recs.length) * 100;
-    const verifiedPct =
-      (recs.filter((r) => r.currentRating === 'green' && r.verifiedGreen).length / recs.length) *
-      100;
-    if (greenPct >= 85 && verifiedPct >= 40) return 'gd';
-    if (greenPct >= 55) return 'exp';
-    return 'wt';
+  const gradeCounts: Record<'M' | 'WD' | 'P' | 'C' | 'D', number> = {
+    M: 0,
+    WD: 0,
+    P: 0,
+    C: 0,
+    D: 0,
   };
 
   let totalAssessed = 0;
@@ -1226,16 +1223,21 @@ export function computeGovernorsBriefingMetrics(db: AfLDatabase): GovernorsBrief
         licensed += 1;
         totalLicensed += 1;
       }
-      const band = classifyPupil(p.code);
-      if (band !== 'none') {
+      const resolved = resolvePupilTermAchievement({
+        db,
+        studentCode: p.code,
+        term: targetTerm,
+      });
+      if (resolved.code !== 'Unassessed') {
+        gradeCounts[resolved.code] += 1;
         assessed += 1;
         totalAssessed += 1;
-        if (band === 'gd') {
+        if (resolved.bsoBand === 'Greater Depth') {
           gd += 1;
           expPlus += 1;
           totalGd += 1;
           totalExpPlus += 1;
-        } else if (band === 'exp') {
+        } else if (resolved.bsoBand === 'Expected') {
           expPlus += 1;
           totalExpPlus += 1;
         }
@@ -1244,6 +1246,7 @@ export function computeGovernorsBriefingMetrics(db: AfLDatabase): GovernorsBrief
     return {
       yearGroup: yg,
       pupilCount: ygPupils.length,
+      assessedCount: assessed,
       expectedPlusPct: assessed > 0 ? Math.round((expPlus / assessed) * 100) : 0,
       greaterDepthPct: assessed > 0 ? Math.round((gd / assessed) * 100) : 0,
       esafetyPct: ygPupils.length > 0 ? Math.round((licensed / ygPupils.length) * 100) : 0,
@@ -1266,7 +1269,10 @@ export function computeGovernorsBriefingMetrics(db: AfLDatabase): GovernorsBrief
   const corr = computeAttendanceAttainmentCorrelation(db);
 
   return {
+    term: targetTerm,
     totalActivePupils: pupils.length,
+    assessedPupils: totalAssessed,
+    gradeCounts,
     expectedPlusPct: totalAssessed > 0 ? Math.round((totalExpPlus / totalAssessed) * 100) : 0,
     greaterDepthPct: totalAssessed > 0 ? Math.round((totalGd / totalAssessed) * 100) : 0,
     esafetyCompliancePct:
@@ -1290,7 +1296,7 @@ export function buildGovernorsBriefingHtml(
     'academicYear' | 'term' | 'principalCommentary' | 'subjectLeaderCommentary' | 'preparedBy'
   >
 ): string {
-  const m = computeGovernorsBriefingMetrics(db);
+  const m = computeGovernorsBriefingMetrics(db, draft.term);
   const schoolName =
     db.settings.teacherProfile?.schoolName || 'Newton International School West Bay';
   const recentQa = (db.settings.schedule.qaRecords ?? []).slice(0, 4);

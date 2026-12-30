@@ -329,7 +329,7 @@ export function UkcisConnectedWorldPanel({
             <label className="block text-xs font-bold text-slate-600 mb-1">
               Evidence / Impact Note
             </label>
-            <input aria-label="text input"
+            <input aria-label="3B & 3C completed password strength activity; pupil voice verified."
               type="text"
               maxLength={280}
               value={noteDraft}

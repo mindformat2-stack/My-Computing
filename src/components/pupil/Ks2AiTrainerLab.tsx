@@ -285,7 +285,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
                   </div>
 
                   <div className="flex gap-1.5">
-                    <input aria-label="text input"
+                    <input aria-label="New Example By Label"
                       type="text"
                       value={newExampleByLabel[label.id] ?? ''}
                       onChange={(e) =>
@@ -330,7 +330,7 @@ export function Ks2AiTrainerLab({ student }: Ks2AiTrainerLabProps) {
           </div>
 
           <div className="space-y-2">
-            <input aria-label="text input"
+            <input aria-label="Type a new test phrase"
               type="text"
               value={testInput}
               onChange={(e) => setTestInput(e.target.value)}

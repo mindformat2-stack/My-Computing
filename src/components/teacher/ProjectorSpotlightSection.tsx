@@ -820,7 +820,7 @@ export function ProjectorSpotlightSection({
             {/* Optional Custom Teacher Question Input */}
             {showCustomInput && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-blue-200 bg-white p-3">
-                <input aria-label="text input"
+                <input aria-label="Type your own question for the class"
                   type="text"
                   value={customDraft}
                   onChange={(e) => setCustomDraft(e.target.value)}

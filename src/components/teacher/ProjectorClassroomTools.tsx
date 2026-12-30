@@ -534,7 +534,7 @@ export function ProjectorExitPollPanel({
             <label className="block text-xs font-bold text-slate-700 mb-1">
               Exit Question shown on Projector &amp; Pupil Portals
             </label>
-            <input aria-label="text input"
+            <input aria-label="Ask one quick exit question"
               type="text"
               value={questionDraft}
               onChange={(e) => setQuestionDraft(e.target.value)}
@@ -551,7 +551,7 @@ export function ProjectorExitPollPanel({
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-strand-systems text-xs font-extrabold text-white">
                     {['A', 'B', 'C', 'D'][idx]}
                   </span>
-                  <input aria-label="text input"
+                  <input aria-label="Answer option"
                     type="text"
                     value={opt}
                     onChange={(e) => {

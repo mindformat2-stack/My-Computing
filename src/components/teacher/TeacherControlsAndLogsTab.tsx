@@ -517,7 +517,7 @@ export function TeacherControlsAndLogsTab({
                 <span className="text-xs font-bold uppercase tracking-wide text-slate-600">
                   Lead Teacher Name
                 </span>
-                <input aria-label="text input"
+                <input aria-label="Teacher name"
                   type="text"
                   value={draftTeacherName}
                   onChange={(e) => setDraftTeacherName(e.target.value)}
@@ -531,7 +531,7 @@ export function TeacherControlsAndLogsTab({
                   Teacher Role Title
                 </span>
                 <div className="flex gap-1.5">
-                  <input aria-label="text input"
+                  <input aria-label="Role title"
                     type="text"
                     value={draftRoleTitle}
                     onChange={(e) => setDraftRoleTitle(e.target.value)}
@@ -1119,7 +1119,7 @@ export function TeacherControlsAndLogsTab({
               />
               <span>Lock pupils to this lesson only (hides week switcher and past terms)</span>
             </label>
-            <input aria-label="text input"
+            <input aria-label="Optional short note for pupils (e.g. Read the slides first, then complet"
               type="text"
               value={forceNote}
               onChange={(e) => setForceNote(e.target.value)}
@@ -1582,7 +1582,7 @@ export function TeacherControlsAndLogsTab({
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input aria-label="text input"
+            <input aria-label="Search pupil name, action or detail"
               type="text"
               value={logSearch}
               onChange={(e) => setLogSearch(e.target.value)}

@@ -436,7 +436,7 @@ export function TeacherAgentDrawer({
         {/* Chat Input Bar */}
         {subTab === 'chat' && (
           <form onSubmit={handleSubmit} className="border-t border-slate-200 bg-white p-3 flex gap-2">
-            <input aria-label="text input"
+            <input aria-label="Ask the Staff Assistant to run a task"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}

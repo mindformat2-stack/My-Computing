@@ -2817,6 +2817,44 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       quizScores.length > 0
         ? Math.round(quizScores.reduce((acc, v) => acc + v, 0) / quizScores.length)
         : 0;
+    const hasEvidence = totalTracked > 0 || quizScores.length > 0;
+    const blendedPct =
+      totalTracked > 0 && quizScores.length > 0
+        ? Math.round(greenPct * 0.55 + quizPct * 0.45)
+        : totalTracked > 0
+          ? greenPct
+          : quizPct;
+    const achievementMeta: {
+      code: 'M' | 'WD' | 'P' | 'C' | 'D' | 'Unassessed';
+      label: string;
+    } = !hasEvidence
+      ? { code: 'Unassessed', label: 'Not yet assessed' }
+      : blendedPct >= 90
+        ? { code: 'M', label: 'Mastery Level' }
+        : blendedPct >= 80
+          ? { code: 'WD', label: 'Well-developed - above the required level' }
+          : blendedPct >= 68
+            ? {
+                code: 'P',
+                label: 'Proficient – demonstrating a good understanding of the required level',
+              }
+            : blendedPct >= 55
+              ? { code: 'C', label: 'Capable - working at the required level' }
+              : { code: 'D', label: 'Developing – working towards the required level' };
+    const effortCode: 1 | 2 | 3 =
+      records.length >= 4 && blendedPct >= 80
+        ? 1
+        : records.length >= 2 || blendedPct >= 60
+          ? 2
+          : 3;
+    const teacherFeedback = pupilSyncHandles
+      .getTeacherMessagesForStudent(targetCode)
+      .map((m) => ({
+        id: m.id,
+        lessonId: m.lessonId,
+        text: m.text,
+        createdAt: m.createdAt,
+      }));
     res.status(200).json({
       ok: true,
       student: {
@@ -2830,6 +2868,10 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
         totalTracked,
         greenPct,
         quizPct,
+        achievementCode: achievementMeta.code,
+        achievementLabel: achievementMeta.label,
+        effortCode,
+        teacherFeedback,
         recentLessons: records.slice(0, 8).map((r) => ({
           lessonId: r.lessonId,
           highestStep: r.highestStep,

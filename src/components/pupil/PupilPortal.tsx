@@ -64,7 +64,7 @@ import {
 } from '../../utils/classroomGovernance';
 import { requestSafeFullscreen } from '../../utils/gameTopicFilter';
 import { IP_COPYRIGHT } from '../../utils/ipProtection';
-import { buildCurriculumQuestionsForLesson } from '../../utils/magicalBirds';
+import { buildCurriculumQuestionsForLesson } from '../../utils/curriculumQuizHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { getIntegratedResourcesForContext } from '../../utils/planningEngine';
 import { getSchoolHouseMeta, sanitiseTeacherProfile } from '../../utils/profileHelpers';
@@ -158,6 +158,9 @@ const PixelForgeRacerGame = lazy(() =>
 );
 const LessonPresentationDeck = lazy(() =>
   import('../shared/LessonPresentationDeck').then((m) => ({ default: m.LessonPresentationDeck }))
+);
+const PupilHintDrawer = lazy(() =>
+  import('../PupilHintDrawer').then((m) => ({ default: m.PupilHintDrawer }))
 );
 
 type PupilTab =
@@ -280,6 +283,7 @@ export function PupilPortal({
   const [lessonSubTab, setLessonSubTabState] = useState<LessonSubTab>(
     () => parsePupilHashRoute(student.code).subTab ?? 'learn'
   );
+  const [showHintDrawer, setShowHintDrawer] = useState(false);
   const isPoppingHistoryRef = useRef(false);
 
   const pushPupilHistory = useCallback(
@@ -478,22 +482,43 @@ export function PupilPortal({
     return magicSoundFx.subscribe(() => setAudioMuted(magicSoundFx.isMuted()));
   }, []);
 
-  const accessibilityPrefs: PupilAccessibilityPrefs = useMemo(
-    () => ({
-      readingFriendly: Boolean(liveStudent.profile?.accessibility?.readingFriendly),
-      highContrast: Boolean(liveStudent.profile?.accessibility?.highContrast),
-      reducedMotion: Boolean(liveStudent.profile?.accessibility?.reducedMotion),
+  const pupilSendPassport = db.settings.schedule.sendPassports?.[liveStudent.code];
+
+  const accessibilityPrefs: PupilAccessibilityPrefs = useMemo(() => {
+    const saved = liveStudent.profile?.accessibility;
+    const strategies = pupilSendPassport?.strategies ?? [];
+    const passportIsEal =
+      pupilSendPassport?.category === 'EAL Stage A-B' ||
+      pupilSendPassport?.category === 'EAL Stage C-E';
+    const passportReadingFriendly =
+      strategies.includes('dyslexia-overlay') || strategies.includes('larger-font');
+    const passportArabicGlossary =
+      strategies.includes('bilingual-vocab') || passportIsEal;
+    const passportOverlay =
+      pupilSendPassport?.readingOverlay && pupilSendPassport.readingOverlay !== 'none'
+        ? pupilSendPassport.readingOverlay
+        : 'none';
+    const passportExtraTime = strategies.includes('extra-time');
+    const passportCalmFocus = strategies.includes('quiet-headphones');
+
+    return {
+      readingFriendly: saved?.readingFriendly ?? passportReadingFriendly,
+      highContrast: Boolean(saved?.highContrast),
+      reducedMotion: Boolean(saved?.reducedMotion),
       arabicGlossary:
-        liveStudent.profile?.accessibility?.arabicGlossary ??
-        Boolean(db.settings.schedule.teacherControls?.showArabicSupportDefault),
-      calmFocusMode: Boolean(liveStudent.profile?.accessibility?.calmFocusMode),
-      readingOverlay: liveStudent.profile?.accessibility?.readingOverlay ?? 'none',
-      readingRuler: Boolean(liveStudent.profile?.accessibility?.readingRuler),
-      extraTimeNoPressure: Boolean(liveStudent.profile?.accessibility?.extraTimeNoPressure),
-      speechRate: liveStudent.profile?.accessibility?.speechRate ?? 1,
-    }),
-    [liveStudent.profile?.accessibility, db.settings.schedule.teacherControls?.showArabicSupportDefault]
-  );
+        saved?.arabicGlossary ??
+        Boolean(passportArabicGlossary || db.settings.schedule.teacherControls?.showArabicSupportDefault),
+      calmFocusMode: saved?.calmFocusMode ?? passportCalmFocus,
+      readingOverlay: saved?.readingOverlay ?? passportOverlay,
+      readingRuler: Boolean(saved?.readingRuler),
+      extraTimeNoPressure: saved?.extraTimeNoPressure ?? passportExtraTime,
+      speechRate: saved?.speechRate ?? 1,
+    };
+  }, [
+    liveStudent.profile?.accessibility,
+    pupilSendPassport,
+    db.settings.schedule.teacherControls?.showArabicSupportDefault,
+  ]);
 
   useEffect(() => {
     setGlobalSpeechRate(accessibilityPrefs.speechRate ?? 0.96);
@@ -2845,6 +2870,7 @@ export function PupilPortal({
                     controls.allowWordWallAndTools ? () => openSecondaryTab("wordwall") : undefined
                   }
                   onOpenGallery={() => setActiveTab("gallery")}
+                  onNeedHint={() => setShowHintDrawer(true)}
                   requestedStep={requestedJourneyStep}
                   headerNoticeSlot={
                     <>
@@ -4018,6 +4044,21 @@ export function PupilPortal({
             setPerkToastBatch(null);
           }}
         />
+      )}
+
+      {/* 3-Step Progressive Hint Modal styled with unit house-style colour */}
+      {showHintDrawer && activeLesson && activeUnit && (
+        <Suspense fallback={null}>
+          <PupilHintDrawer
+            open={showHintDrawer}
+            onClose={() => setShowHintDrawer(false)}
+            yearGroup={liveStudent.yearGroup}
+            unitTitle={activeUnit.title}
+            unitStrand={activeUnit.strand}
+            objective={activeLesson.learningObjective}
+            arabicSupport={Boolean(accessibilityPrefs.arabicGlossary)}
+          />
+        </Suspense>
       )}
 
       <footer className="mt-auto border-t border-slate-200/80 bg-white/80 px-4 py-2.5 pb-24 lg:pb-2.5 no-print">

@@ -432,18 +432,18 @@ export function ScratchBlockStackPreview({
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="space-y-0.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
             <Code2 className="h-3.5 w-3.5 shrink-0" />
             <span>Exact Scratch Block Stack to Build</span>
           </div>
           <h3
-            className={`font-display font-extrabold text-slate-900 ${
+            className={`font-display font-extrabold text-slate-900 dark:text-slate-100 ${
               compact ? 'text-sm' : 'text-base'
             }`}
           >
             {recipe.title}
           </h3>
-          <p className="text-xs text-slate-600">{recipe.subtitle}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300">{recipe.subtitle}</p>
         </div>
 
         {!compact && (
@@ -462,10 +462,10 @@ export function ScratchBlockStackPreview({
         {recipe.scripts.map((script, sIdx) => (
           <div
             key={sIdx}
-            className="rounded-xl border border-slate-200/90 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:14px_14px] bg-white p-3.5 overflow-x-auto"
+            className="rounded-xl border border-slate-200/90 dark:border-slate-700 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#334155_1px,transparent_1px)] [background-size:14px_14px] bg-white dark:bg-slate-900 p-3.5 overflow-x-auto"
           >
             {script.label && (
-              <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 {script.label}
               </p>
             )}
@@ -528,20 +528,20 @@ export function ScratchVisualLightbox({
       aria-label={card.title}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex max-h-[92dvh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header */}
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 sm:px-5 py-3">
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 sm:px-5 py-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span
-              className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white shadow-xs"
+              className="h-3 w-3 shrink-0 rounded-full ring-2 ring-white dark:ring-slate-700 shadow-xs"
               style={{ backgroundColor: cat.dotColor }}
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500">
-                <span className="text-strand-systems-deep">{cat.label}</span>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <span className="text-strand-systems-deep dark:text-blue-300">{cat.label}</span>
                 {cards.length > 1 && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -551,7 +551,7 @@ export function ScratchVisualLightbox({
                   </>
                 )}
               </div>
-              <h2 className="font-display text-sm sm:text-lg font-extrabold text-slate-900 truncate">
+              <h2 className="font-display text-sm sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 truncate">
                 {card.title}
               </h2>
             </div>
@@ -588,11 +588,13 @@ export function ScratchVisualLightbox({
         {/* Body: Uncropped High-Clarity Screenshot + Plain-English Block Guide */}
         <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto overscroll-contain lg:grid-cols-12">
           {/* Left: Official Scratch Screenshot (Never Cropped) */}
-          <div className="lg:col-span-7 flex flex-col items-center justify-center bg-slate-100/90 p-4 sm:p-6 border-b lg:border-b-0 lg:border-r border-slate-200">
-            <div className="flex w-full items-center justify-center rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
+          <div className="lg:col-span-7 flex flex-col items-center justify-center bg-slate-100/90 dark:bg-slate-950/70 p-4 sm:p-6 border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-700">
+            <div className="flex w-full items-center justify-center rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 shadow-xs">
               <img
                 src={card.imageUrl}
                 alt={card.title}
+                loading="lazy"
+                decoding="async"
                 className="max-h-[66vh] w-auto max-w-full object-contain rounded-lg"
               />
             </div>
@@ -622,16 +624,16 @@ export function ScratchVisualLightbox({
           {/* Right: Beginner Explanation & Key Blocks */}
           <div className="lg:col-span-5 p-5 sm:p-6 space-y-5 overflow-y-auto">
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+              <p className="text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
                 What You Are Looking At
               </p>
-              <p className="text-sm sm:text-base leading-relaxed text-slate-700">
+              <p className="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300">
                 {card.beginnerSummary}
               </p>
             </div>
 
-            <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 p-3.5 text-xs sm:text-sm text-strand-systems-deep">
-              <div className="flex items-center gap-1.5 font-bold text-strand-systems-deep mb-1">
+            <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-strand-systems-tint/70 dark:bg-blue-950/50 p-3.5 text-xs sm:text-sm text-strand-systems-deep dark:text-blue-200">
+              <div className="flex items-center gap-1.5 font-bold text-strand-systems-deep dark:text-blue-200 mb-1">
                 <MousePointerClick className="h-4 w-4 shrink-0" />
                 <span>Where to Click in Scratch</span>
               </div>
@@ -639,25 +641,25 @@ export function ScratchVisualLightbox({
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Key Blocks &amp; Controls Explained
               </p>
               <ul className="space-y-2">
                 {card.keyBlocks.map((kb, idx) => (
                   <li
                     key={idx}
-                    className="rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs sm:text-sm"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800 p-3 text-xs sm:text-sm"
                   >
-                    <p className="font-mono font-bold text-slate-900">{kb.blockText}</p>
-                    <p className="mt-1 text-slate-700 leading-relaxed">{kb.meaning}</p>
+                    <p className="font-mono font-bold text-slate-900 dark:text-slate-100">{kb.blockText}</p>
+                    <p className="mt-1 text-slate-700 dark:text-slate-300 leading-relaxed">{kb.meaning}</p>
                   </li>
                 ))}
               </ul>
             </div>
 
             {teacherMode && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs sm:text-sm text-amber-950">
-                <div className="flex items-center gap-1.5 font-bold text-amber-900 mb-1">
+              <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/50 p-3.5 text-xs sm:text-sm text-amber-950 dark:text-amber-200">
+                <div className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-300 mb-1">
                   <Presentation className="h-4 w-4 shrink-0" />
                   <span>Whiteboard Demo Tip (Teacher Only)</span>
                 </div>
@@ -704,16 +706,16 @@ export function ScratchLessonSpotlight({
   return (
     <>
       <section className="studio-card lesson-frame-vermilion p-6 sm:p-7 space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
           <div className="space-y-1 max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-strand-systems-deep">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-strand-systems-deep dark:text-blue-300">
               <Blocks className="h-4 w-4 shrink-0" />
               <span>Scratch 3.0 Complete Learning Studio · Block Recipe, Real Pictures &amp; Fixes</span>
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100">
               Build This Lesson in Scratch Step-by-Step
             </h2>
-            <p className="text-sm leading-relaxed text-slate-600">{guide.focusNote}</p>
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{guide.focusNote}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 no-print shrink-0">
@@ -747,7 +749,7 @@ export function ScratchLessonSpotlight({
         {/* 2. Real Official Scratch 3.0 Screenshots Matched to This Lesson */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Real Scratch 3.0 Windows &amp; Block Palettes for This Lesson
             </p>
             <div className="flex flex-wrap gap-2 no-print">
@@ -762,7 +764,7 @@ export function ScratchLessonSpotlight({
                     className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
                       active
                         ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                        : 'border-slate-300 bg-slate-100 text-slate-900 hover:border-blue-500 hover:bg-strand-systems-tint'
+                        : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:border-blue-500 hover:bg-strand-systems-tint dark:hover:bg-slate-700'
                     }`}
                   >
                     <span
@@ -783,7 +785,7 @@ export function ScratchLessonSpotlight({
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
               {/* Screenshot Card */}
               <div className="lg:col-span-6 flex flex-col">
-                <div className="group relative flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 p-3">
+                <div className="group relative flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3">
                   <button
                     type="button"
                     onClick={() => setLightboxIdx(safeIdx)}
@@ -793,6 +795,8 @@ export function ScratchLessonSpotlight({
                     <img
                       src={currentCard.imageUrl}
                       alt={currentCard.title}
+                      loading="lazy"
+                      decoding="async"
                       className="max-h-[360px] w-auto max-w-full object-contain rounded-lg shadow-xs"
                     />
                   </button>
@@ -823,10 +827,10 @@ export function ScratchLessonSpotlight({
                         />
                         {cat.label}
                       </span>
-                      <h3 className="mt-2 font-display text-base sm:text-lg font-bold text-slate-900">
+                      <h3 className="mt-2 font-display text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
                         {currentCard.title}
                       </h3>
-                      <p className="text-xs text-slate-500">{currentCard.subtitle}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{currentCard.subtitle}</p>
                     </div>
                     <SpeechButton
                       text={`${currentCard.title}. ${currentCard.beginnerSummary} Where to click: ${currentCard.whereToClick}`}
@@ -834,12 +838,12 @@ export function ScratchLessonSpotlight({
                     />
                   </div>
 
-                  <p className="text-sm leading-relaxed text-slate-700">
+                  <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                     {currentCard.beginnerSummary}
                   </p>
                 </div>
 
-                <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 px-4 py-3 text-xs sm:text-sm text-strand-systems-deep">
+                <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-strand-systems-tint/70 dark:bg-blue-950/50 px-4 py-3 text-xs sm:text-sm text-strand-systems-deep dark:text-blue-200">
                   <strong className="font-semibold">Where to Click: </strong>
                   {currentCard.whereToClick}
                 </div>
@@ -847,18 +851,18 @@ export function ScratchLessonSpotlight({
             </div>
 
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Blocks to Look For in This Picture
               </p>
               <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {currentCard.keyBlocks.map((kb, idx) => (
                   <li
                     key={idx}
-                    className="rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2.5 text-xs sm:text-sm"
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/80 px-3.5 py-2.5 text-xs sm:text-sm"
                   >
-                    <span className="font-mono font-bold text-slate-900">{kb.blockText}</span>
-                    <span className="text-slate-400"> — </span>
-                    <span className="text-slate-700">{kb.meaning}</span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{kb.blockText}</span>
+                    <span className="text-slate-400 dark:text-slate-500"> — </span>
+                    <span className="text-slate-700 dark:text-slate-300">{kb.meaning}</span>
                   </li>
                 ))}
               </ul>
@@ -868,8 +872,8 @@ export function ScratchLessonSpotlight({
 
         {/* 3. Per-Lesson Common Beginner Traps & Quick Fixes */}
         {guide.commonTraps.length > 0 && (
-          <div className="space-y-3 border-t border-slate-100 pt-5">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+          <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-5">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>Watch Out: Common Scratch Mistakes &amp; Quick Fixes</span>
             </div>
@@ -877,13 +881,13 @@ export function ScratchLessonSpotlight({
               {guide.commonTraps.map((item, idx) => (
                 <div
                   key={idx}
-                  className="rounded-xl border border-amber-200/90 bg-amber-50/60 p-4 space-y-1.5"
+                  className="rounded-xl border border-amber-200/90 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-950/40 p-4 space-y-1.5"
                 >
-                  <p className="text-xs sm:text-sm font-bold text-amber-950">
+                  <p className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-200">
                     “{item.trap}”
                   </p>
-                  <p className="text-xs sm:text-sm leading-relaxed text-slate-700">
-                    <strong className="font-semibold text-emerald-800">Quick Fix: </strong>
+                  <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                    <strong className="font-semibold text-emerald-800 dark:text-emerald-300">Quick Fix: </strong>
                     {item.fix}
                   </p>
                 </div>
@@ -894,8 +898,8 @@ export function ScratchLessonSpotlight({
 
         {/* 4. Curated Official Free Scratch Tutorials & Home Practice Packs */}
         {guide.curatedResources.length > 0 && (
-          <div className="space-y-3 border-t border-slate-100 pt-5 no-print">
-            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+          <div className="space-y-3 border-t border-slate-100 dark:border-slate-800 pt-5 no-print">
+            <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
               <BookOpen className="h-4 w-4 shrink-0" />
               <span>Extra Free Scratch Tutorials &amp; Coding Cards for Home Practice</span>
             </div>
@@ -903,12 +907,12 @@ export function ScratchLessonSpotlight({
               {guide.curatedResources.map((res) => (
                 <div
                   key={res.id}
-                  className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+                  className="flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 p-4 space-y-3"
                 >
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-strand-systems-deep">{res.source}</p>
-                    <h4 className="font-display text-sm font-bold text-slate-900">{res.title}</h4>
-                    <p className="text-xs leading-relaxed text-slate-600">{res.note}</p>
+                    <p className="text-xs font-bold text-strand-systems-deep dark:text-blue-300">{res.source}</p>
+                    <h4 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">{res.title}</h4>
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{res.note}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <a
@@ -1033,7 +1037,7 @@ export function ScratchFullExplorer({
       <section className="studio-card p-6 space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-bold text-strand-systems-deep">
+            <div className="inline-flex items-center gap-2 text-xs font-bold text-strand-systems-deep dark:text-blue-300">
               <Blocks className="h-4 w-4" />
               <span>
                 {yearGroup && !teacherMode
@@ -1043,12 +1047,12 @@ export function ScratchFullExplorer({
                     : 'Official Scratch 3.0 Visual Atlas · All 19 Windows, Tabs & Block Palettes'}
               </span>
             </div>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
               {hasLessonSpotlight && activeLesson && selectedCategory === 'this-lesson'
                 ? `This Lesson’s Scratch Blocks · L${activeLesson.lessonNumber}: ${activeLesson.title}`
                 : 'Scratch Visual Guide & Block Explorer'}
             </h1>
-            <p className="text-sm leading-relaxed text-slate-600">
+            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {yearGroup && !teacherMode
                 ? `Showing only the Scratch block colours and tutorials relevant to ${yearGroup}${hasLessonSpotlight ? ' — starting with the exact pictures for your current lesson' : ''}.`
                 : 'Pick any colour circle just like in Scratch, or search for a block name (like score, bounce, ask, or forever) to see the real picture and what it does.'}
@@ -1081,10 +1085,10 @@ export function ScratchFullExplorer({
         <ScratchWebGLHintBanner />
 
         {/* Search Input + Real Scratch Colour Category Selector */}
-        <div className="space-y-3 border-t border-slate-200 pt-4">
+        <div className="space-y-3 border-t border-slate-200 dark:border-slate-700 pt-4">
           <div className="relative max-w-md">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input aria-label="text input"
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
+            <input aria-label="Search any Scratch block or window (e.g. move, say, sound, repeat)"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -1096,7 +1100,7 @@ export function ScratchFullExplorer({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg border border-slate-300 bg-slate-100 p-1 text-slate-700 hover:bg-slate-200"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 p-1 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1115,7 +1119,7 @@ export function ScratchFullExplorer({
                 className={`inline-flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 px-2.5 text-xs font-bold transition-all whitespace-nowrap ${
                   !query.trim() && selectedCategory === 'this-lesson'
                     ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                    : 'border-blue-400 bg-strand-systems-tint text-strand-systems-deep hover:border-strand-systems-deep hover:bg-strand-systems-tint'
+                    : 'border-blue-400 dark:border-blue-700 bg-strand-systems-tint dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 hover:border-strand-systems-deep'
                 }`}
               >
                 <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -1137,7 +1141,7 @@ export function ScratchFullExplorer({
                   className={`inline-flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 px-2.5 text-xs font-bold transition-all whitespace-nowrap ${
                     active
                       ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                      : 'border-slate-300 bg-slate-100 text-slate-900 hover:border-blue-500 hover:bg-strand-systems-tint'
+                      : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:border-blue-500 hover:bg-strand-systems-tint dark:hover:bg-slate-700'
                   }`}
                 >
                   <span
@@ -1162,8 +1166,8 @@ export function ScratchFullExplorer({
               }
               className={`inline-flex h-10 w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl border-2 px-2.5 text-xs font-bold transition-all whitespace-nowrap ${
                 !query.trim() && selectedCategory === 'all'
-                  ? 'border-slate-950 bg-slate-900 text-white shadow-xs'
-                  : 'border-slate-400 bg-white text-slate-800 hover:border-slate-700 hover:bg-slate-100'
+                  ? 'border-slate-950 dark:border-blue-400 bg-slate-900 dark:bg-blue-600 text-white shadow-xs'
+                  : 'border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -1176,8 +1180,8 @@ export function ScratchFullExplorer({
           </div>
 
           {activeCategoryMeta && !query.trim() && (
-            <p className="text-xs text-slate-600">
-              <strong className="text-slate-900">{activeCategoryMeta.label}:</strong>{' '}
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              <strong className="text-slate-900 dark:text-slate-100">{activeCategoryMeta.label}:</strong>{' '}
               {activeCategoryMeta.description}
             </p>
           )}
@@ -1195,10 +1199,10 @@ export function ScratchFullExplorer({
       {/* Cards Grid */}
       {visibleCards.length === 0 ? (
         <section className="studio-card p-10 text-center space-y-2">
-          <p className="font-display text-base font-bold text-slate-900">
+          <p className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
             No Scratch pictures matched “{query}”
           </p>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Try searching for words like “move”, “say”, “sound”, “repeat”, “ask”, or “score”.
           </p>
         </section>
@@ -1211,7 +1215,7 @@ export function ScratchFullExplorer({
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch">
                   {/* Uncropped Official Screenshot */}
                   <div className="lg:col-span-5 flex flex-col">
-                    <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-slate-200 bg-slate-50 p-3">
+                    <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-3">
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(idx)}
@@ -1221,6 +1225,8 @@ export function ScratchFullExplorer({
                         <img
                           src={card.imageUrl}
                           alt={card.title}
+                          loading="lazy"
+                          decoding="async"
                           className="max-h-[340px] w-auto max-w-full object-contain rounded-lg shadow-xs"
                         />
                       </button>
@@ -1250,10 +1256,10 @@ export function ScratchFullExplorer({
                             />
                             {cat.label}
                           </span>
-                          <h2 className="mt-2 font-display text-lg font-extrabold text-slate-900">
+                          <h2 className="mt-2 font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">
                             {card.title}
                           </h2>
-                          <p className="text-xs text-slate-500">{card.subtitle}</p>
+                          <p className="text-xs text-slate-500 dark:text-slate-400">{card.subtitle}</p>
                         </div>
                         <SpeechButton
                           text={`${card.title}. ${card.beginnerSummary} Where to click: ${card.whereToClick}`}
@@ -1261,19 +1267,19 @@ export function ScratchFullExplorer({
                         />
                       </div>
 
-                      <p className="text-sm sm:text-base leading-relaxed text-slate-700">
+                      <p className="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-300">
                         {card.beginnerSummary}
                       </p>
                     </div>
 
                     <div className="space-y-3">
-                      <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 px-4 py-3 text-xs sm:text-sm text-strand-systems-deep">
+                      <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-strand-systems-tint/70 dark:bg-blue-950/50 px-4 py-3 text-xs sm:text-sm text-strand-systems-deep dark:text-blue-200">
                         <strong className="font-semibold">Where to Click: </strong>
                         {card.whereToClick}
                       </div>
 
                       {teacherMode && (
-                        <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-950">
+                        <div className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/50 px-4 py-3 text-xs text-amber-950 dark:text-amber-200">
                           <strong className="font-semibold">Teacher Whiteboard Tip: </strong>
                           {card.teacherDemoTip}
                         </div>
@@ -1286,10 +1292,10 @@ export function ScratchFullExplorer({
                   {card.keyBlocks.map((kb, bIdx) => (
                     <div
                       key={bIdx}
-                      className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                      className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 p-3 text-xs"
                     >
-                      <p className="font-mono font-bold text-slate-900">{kb.blockText}</p>
-                      <p className="mt-1 text-slate-600 leading-relaxed">{kb.meaning}</p>
+                      <p className="font-mono font-bold text-slate-900 dark:text-slate-100">{kb.blockText}</p>
+                      <p className="mt-1 text-slate-600 dark:text-slate-300 leading-relaxed">{kb.meaning}</p>
                     </div>
                   ))}
                 </div>
@@ -1302,16 +1308,16 @@ export function ScratchFullExplorer({
       {/* Official Free Scratch Learning Libraries (Year-Group Filtered) */}
       <section className="studio-card p-6 space-y-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep">
+          <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-strand-systems-deep dark:text-blue-300">
             <BookOpen className="h-4 w-4" />
             <span>
               Official Free Scratch Tutorials {yearGroup ? `for ${yearGroup}` : 'for Years 3–6'}
             </span>
           </div>
-          <h2 className="font-display text-lg font-extrabold text-slate-900">
+          <h2 className="font-display text-lg font-extrabold text-slate-900 dark:text-slate-100">
             Practise More Scratch Projects at Home
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300">
             Hand-picked free resources from the MIT Scratch Team, Scratch Foundation, and Raspberry Pi Foundation matched to {yearGroup ?? 'MyComputing'}.
           </p>
         </div>
@@ -1320,15 +1326,15 @@ export function ScratchFullExplorer({
           {filteredCuratedResources.map((res) => (
             <div
               key={res.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-4 space-y-3"
+              className="flex flex-col justify-between rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 p-4 space-y-3"
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-                  <span className="text-strand-systems-deep">{res.source}</span>
-                  <span className="text-slate-500">{res.bestFor}</span>
+                  <span className="text-strand-systems-deep dark:text-blue-300">{res.source}</span>
+                  <span className="text-slate-500 dark:text-slate-400">{res.bestFor}</span>
                 </div>
-                <h3 className="font-display text-sm font-bold text-slate-900">{res.title}</h3>
-                <p className="text-xs leading-relaxed text-slate-600">{res.note}</p>
+                <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">{res.title}</h3>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">{res.note}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <a
@@ -1417,6 +1423,8 @@ export function TeacherScratchBoardStrip({ lesson, unit }: TeacherScratchBoardSt
                   <img
                     src={v.imageUrl}
                     alt={v.title}
+                    loading="lazy"
+                    decoding="async"
                     className="max-h-full max-w-full object-contain"
                   />
                 </div>

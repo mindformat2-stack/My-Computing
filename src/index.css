@@ -731,21 +731,6 @@
 }
 
 /* Gamification & Cinematic Reward Micro-Animations (Compositor-only: transform & opacity) */
-@keyframes eggWobbleSoft {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  20% { transform: rotate(-7deg) scale(1.04); }
-  45% { transform: rotate(7deg) scale(1.04); }
-  70% { transform: rotate(-4deg) scale(1.02); }
-}
-
-@keyframes eggWobbleIntense {
-  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
-  15% { transform: translateY(-6px) rotate(-11deg) scale(1.07); }
-  35% { transform: translateY(-2px) rotate(11deg) scale(1.07); }
-  55% { transform: translateY(-8px) rotate(-9deg) scale(1.09); }
-  75% { transform: translateY(-2px) rotate(9deg) scale(1.06); }
-}
-
 @keyframes cinematicScreenShake {
   0%, 100% { transform: translate3d(0, 0, 0); }
   12% { transform: translate3d(-5px, 3px, 0); }
@@ -768,36 +753,15 @@
   100% { opacity: 0; transform: scale(1.6); }
 }
 
-@keyframes hatchHeroReveal {
-  0% { opacity: 0; transform: scale(0.74) translateY(24px); }
-  65% { opacity: 1; transform: scale(1.03) translateY(-4px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-
 @keyframes floatCoinUp {
   0% { transform: translateY(6px) scale(0.85); opacity: 0; }
   20% { transform: translateY(-6px) scale(1.12); opacity: 1; }
   100% { transform: translateY(-48px) scale(0.96); opacity: 0; }
 }
 
-@keyframes birdCelebrateHop {
-  0%, 100% { transform: translateY(0) scale(1) rotate(0deg); }
-  30% { transform: translateY(-12px) scale(1.08) rotate(-5deg); }
-  60% { transform: translateY(-3px) scale(0.98) rotate(5deg); }
-  80% { transform: translateY(-7px) scale(1.04) rotate(0deg); }
-}
-
 @keyframes legendaryAuraPulse {
   0%, 100% { transform: scale(0.96); opacity: 0.72; }
   50% { transform: scale(1.08); opacity: 1; }
-}
-
-.animate-egg-wobble {
-  animation: eggWobbleSoft 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.animate-egg-intense {
-  animation: eggWobbleIntense 1.05s ease-in-out infinite;
 }
 
 .cinematic-screen-shake {
@@ -812,16 +776,8 @@
   animation: shockwaveFlash 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.animate-hatch-hero {
-  animation: hatchHeroReveal 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-}
-
 .animate-coin-float {
   animation: floatCoinUp 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-bird-hop {
-  animation: birdCelebrateHop 0.75s cubic-bezier(0.34, 1.56, 0.64, 1) 2;
 }
 
 .animate-legendary-aura {
@@ -2667,14 +2623,10 @@ select:not(.no-glass):focus {
   .animate-gentle-float,
   .animate-gentle-shake,
   .fancy-shimmer-bar,
-  .animate-egg-wobble,
-  .animate-egg-intense,
   .cinematic-screen-shake,
   .god-rays-spin,
   .shockwave-flash,
-  .animate-hatch-hero,
   .animate-coin-float,
-  .animate-bird-hop,
   .animate-legendary-aura,
   .flip-card-orb-a,
   .flip-card-orb-b,

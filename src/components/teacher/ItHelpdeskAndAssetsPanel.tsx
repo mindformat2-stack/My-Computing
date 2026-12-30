@@ -313,7 +313,7 @@ export function ItHelpdeskAndAssetsPanel({
                     ))}
                   </PrismSelect>
                 ) : (
-                  <input aria-label="text input"
+                  <input aria-label="Asset Tag (e.g. MB-KIT-15)"
                     type="text"
                     value={assetTag}
                     onChange={(e) => setAssetTag(e.target.value)}
@@ -352,7 +352,7 @@ export function ItHelpdeskAndAssetsPanel({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input aria-label="text input"
+                <input aria-label="Describe the hardware or software issue"
                   type="text"
                   required
                   value={issue}
@@ -360,7 +360,7 @@ export function ItHelpdeskAndAssetsPanel({
                   placeholder="Describe the hardware or software issue..."
                   className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs text-ink-primary"
                 />
-                <input aria-label="text input"
+                <input aria-label="Optional location or reproduction note"
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -486,7 +486,7 @@ export function ItHelpdeskAndAssetsPanel({
                   onSubmit={handleAddAsset}
                   className="grid grid-cols-1 sm:grid-cols-6 gap-2 rounded-xl border border-slate-200 bg-canvas p-3"
                 >
-                  <input aria-label="text input"
+                  <input aria-label="Tag (e.g. ROB-01)"
                     type="text"
                     required
                     value={newAssetTag}
@@ -494,7 +494,7 @@ export function ItHelpdeskAndAssetsPanel({
                     placeholder="Tag (e.g. ROB-01)"
                     className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 font-mono text-xs"
                   />
-                  <input aria-label="text input"
+                  <input aria-label="Equipment name"
                     type="text"
                     required
                     value={newAssetName}

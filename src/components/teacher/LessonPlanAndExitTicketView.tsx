@@ -104,6 +104,8 @@ export function LessonPlanAndExitTicketView({
               <img
                 src={mediaBundle.heroImage}
                 alt={mediaBundle.heroAlt}
+                loading="lazy"
+                decoding="async"
                 className="aspect-video w-full object-cover"
               />
             </div>
@@ -112,6 +114,8 @@ export function LessonPlanAndExitTicketView({
                 <img
                   src={mediaBundle.blueprintSvg}
                   alt={`${unit.title} concept diagram`}
+                  loading="lazy"
+                  decoding="async"
                   className="aspect-video w-full object-contain"
                 />
               </div>

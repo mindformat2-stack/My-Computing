@@ -248,7 +248,7 @@ export function ExtraResourceLinksPanel({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <label className="space-y-1">
               <span className="font-bold text-slate-700">Title</span>
-              <input aria-label="text input"
+              <input aria-label="Title"
                 type="text"
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
@@ -257,7 +257,7 @@ export function ExtraResourceLinksPanel({
             </label>
             <label className="space-y-1">
               <span className="font-bold text-slate-700">URL / File Path</span>
-              <input aria-label="text input"
+              <input aria-label="URL / File Path"
                 type="text"
                 value={editUrl}
                 onChange={(e) => setEditUrl(e.target.value)}

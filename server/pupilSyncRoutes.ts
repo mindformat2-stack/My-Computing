@@ -88,6 +88,7 @@ export function registerPupilSyncRoutes(
     rawCode: string
   ) => Promise<{ progressRemoved: number; messagesRemoved: number }>;
   getProgressForStudent: (studentCode: string) => ServerPupilProgressSnapshot[];
+  getTeacherMessagesForStudent: (studentCode: string) => ServerDirectMessage[];
 } {
   const isClassAllowed = (allowed: Set<string> | null, className?: string): boolean => {
     if (!allowed) return true;
@@ -810,5 +811,19 @@ export function registerPupilSyncRoutes(
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
-  return { hydrateFromFirestore, eraseStudentFromSyncStores, getProgressForStudent };
+  function getTeacherMessagesForStudent(studentCode: string): ServerDirectMessage[] {
+    const safeCode = sanitizeText(studentCode, 24).toUpperCase();
+    if (!safeCode) return [];
+    return directMessages
+      .filter((m) => m.studentCode.toUpperCase() === safeCode && m.sender === 'teacher')
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 6);
+  }
+
+  return {
+    hydrateFromFirestore,
+    eraseStudentFromSyncStores,
+    getProgressForStudent,
+    getTeacherMessagesForStudent,
+  };
 }

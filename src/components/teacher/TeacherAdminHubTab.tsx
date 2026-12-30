@@ -1038,7 +1038,7 @@ export function TeacherAdminHubTab() {
               </div>
               <div className="sm:col-span-5">
                 <label className="block text-xs font-semibold text-slate-700 mb-1">Reason</label>
-                <input aria-label="text input"
+                <input aria-label="Superb quiet start and logging off neatly"
                   type="text"
                   value={bonusReason}
                   onChange={(e) => setBonusReason(e.target.value)}
@@ -1354,7 +1354,7 @@ export function TeacherAdminHubTab() {
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <input aria-label="text input"
+                <input aria-label="Term 1 2026"
                   type="text"
                   value={resetTermLabel}
                   onChange={(e) => setResetTermLabel(e.target.value)}
@@ -1674,7 +1674,7 @@ export function TeacherAdminHubTab() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Optional Lab / PC Hardware Issue
                 </label>
-                <input aria-label="text input"
+                <input aria-label="PC #14 mouse right-click faulty"
                   type="text"
                   maxLength={200}
                   value={refLabIssue}

@@ -179,10 +179,7 @@ import {
   type ClassPromotionRule,
   type ParsedStudentCsvRow,
 } from '../utils/classroomGovernance';
-import {
-  createDefaultGamificationState,
-  generateProceduralBird,
-} from '../utils/magicalBirds';
+import { createDefaultGamificationState } from '../utils/curriculumQuizHelpers';
 import {
   createDefaultTeacherProfile,
   resolveStudentHouse,
@@ -852,7 +849,6 @@ class AfLDataService {
     bindCollection<Unit>('units', 'units', { queryLimit: 300 });
     bindCollection<Lesson>('lessons', 'lessons', { queryLimit: 500 });
     bindCollection<ClassState>('classStates', 'classStates', { queryLimit: 100 });
-    bindScheduleSubcollection<BugJournalEntry>('bugJournalEntries', 300);
 
     // Admin/enterprise subcollections attach lazily once TeacherCommandCentre mounts
     if (this.adminListenersRequested) {
@@ -1030,6 +1026,10 @@ class AfLDataService {
         unsubBucket: this.scopedCloudUnsubs,
       });
       bindScheduleSubcollection<LabObservationEntry>('labObservations', 300, 'labObservations', {
+        scopedClasses,
+        unsubBucket: this.scopedCloudUnsubs,
+      });
+      bindScheduleSubcollection<BugJournalEntry>('bugJournalEntries', 300, 'bugJournalEntries', {
         scopedClasses,
         unsubBucket: this.scopedCloudUnsubs,
       });
@@ -1974,12 +1974,17 @@ class AfLDataService {
       });
     }
     for (const bug of db.settings.schedule.bugJournalEntries ?? []) {
+      const resolvedClass =
+        bug.className ||
+        db.students.find((s) => s.code === bug.studentCode)?.className ||
+        undefined;
       entries.push({
         subName: 'bugJournalEntries',
         rawId: bug.id,
-        fullPayload: { ...bug },
+        fullPayload: { ...bug, ...(resolvedClass ? { className: resolvedClass } : {}) },
         updateFields: {
           ...(bug.fixedAt ? { fixedAt: bug.fixedAt } : {}),
+          ...(resolvedClass ? { className: resolvedClass } : {}),
         },
       });
     }
@@ -6867,139 +6872,6 @@ class AfLDataService {
     });
   }
 
-  public hatchMagicalEgg(
-    studentCode: string,
-    opts?: { boostRare?: boolean; fromFragments?: boolean; unitId?: string }
-  ): MagicalBird | null {
-    const db = this.load();
-    const student = db.students.find((s) => s.code === studentCode);
-    const controls = this.getEffectiveControlsForClass(student?.className);
-    if (!controls.allowMagicalEgg) return null;
-
-    const prev = this.getPupilGamification(studentCode);
-    if (opts?.fromFragments) {
-      if (prev.eggFragments < 3) return null;
-    } else if (prev.eggStage < 4) {
-      return null;
-    }
-
-    const activeUnitId =
-      opts?.unitId ||
-      db.classStates.find((c) => c.className === student?.className)?.activeUnitId ||
-      'ks2_unit';
-    const className = student?.className ?? 'KS2';
-    const scarcityStatus = this.getUnitBirdScarcityStatus(activeUnitId, className, studentCode);
-
-    const newBird = generateProceduralBird({
-      boostRare: Boolean(opts?.boostRare),
-      allowSuperRare: scarcityStatus.pupilCanRollSuperRare,
-      allowLegendary: scarcityStatus.pupilCanRollLegendary,
-      guaranteeSparkTier: scarcityStatus.pupilSpark,
-    });
-
-    const entry = {
-      id: `hatch_${Date.now()}`,
-      label: `Hatched ${newBird.name} (${newBird.rarity === 'super-rare' ? 'Super Rare' : newBird.rarity})`,
-      coins: 20,
-      gems: newBird.rarity === 'legendary' ? 5 : newBird.rarity === 'super-rare' ? 2 : 0,
-      xp: 25,
-      createdAt: new Date().toISOString(),
-    };
-    const nextState: PupilGamificationState = {
-      ...prev,
-      eggStage: opts?.fromFragments ? prev.eggStage : 0,
-      eggFragments: opts?.fromFragments ? Math.max(0, prev.eggFragments - 3) : prev.eggFragments,
-      coins: prev.coins + entry.coins,
-      gems: prev.gems + entry.gems,
-      activityXpBonus: (prev.activityXpBonus ?? 0) + entry.xp,
-      hatchedBirds: [newBird, ...prev.hatchedBirds].slice(0, 60),
-      equippedBirdId: prev.equippedBirdId ?? newBird.id,
-      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
-      updatedAt: new Date().toISOString(),
-    };
-
-    this.savePupilGamification(studentCode, nextState);
-    if (newBird.rarity === 'super-rare' || newBird.rarity === 'legendary') {
-      this.recordUnitRareBirdClaim(activeUnitId, className, studentCode, newBird.rarity);
-    }
-    this.logPlatformActivity({
-      actorRole: 'student',
-      actorName: student?.displayName ?? studentCode,
-      actorCode: studentCode,
-      className: student?.className,
-      yearGroup: student?.yearGroup,
-      category: 'birds',
-      action: `Hatched ${newBird.name}`,
-      detail: `${newBird.rarity === 'super-rare' ? 'Super Rare' : newBird.rarity.toUpperCase()} bird`,
-    });
-    return newBird;
-  }
-
-  public buyMysteryGoldenEgg(
-    studentCode: string,
-    currency: 'coins' | 'gems',
-    unitId?: string
-  ): { ok: boolean; bird?: MagicalBird; error?: string } {
-    const db = this.load();
-    const student = db.students.find((s) => s.code === studentCode);
-    const controls = this.getEffectiveControlsForClass(student?.className);
-    if (!controls.allowMarketShop || !controls.allowMagicalEgg) {
-      return {
-        ok: false,
-        error: 'The shop is paused by your teacher at the moment.',
-      };
-    }
-
-    const prev = this.getPupilGamification(studentCode);
-    const coinCost = 250;
-    const gemCost = 15;
-
-    if (currency === 'coins' && prev.coins < coinCost) {
-      return { ok: false, error: `You need ${coinCost} Coins to open a Mystery Golden Egg.` };
-    }
-    if (currency === 'gems' && prev.gems < gemCost) {
-      return { ok: false, error: `You need ${gemCost} Gems to open a Mystery Golden Egg.` };
-    }
-
-    const activeUnitId =
-      unitId ||
-      db.classStates.find((c) => c.className === student?.className)?.activeUnitId ||
-      'ks2_unit';
-    const className = student?.className ?? 'KS2';
-    const scarcityStatus = this.getUnitBirdScarcityStatus(activeUnitId, className, studentCode);
-
-    const newBird = generateProceduralBird({
-      boostRare: true,
-      allowSuperRare: scarcityStatus.pupilCanRollSuperRare,
-      allowLegendary: scarcityStatus.pupilCanRollLegendary,
-      guaranteeSparkTier: scarcityStatus.pupilSpark,
-    });
-    const nextState: PupilGamificationState = {
-      ...prev,
-      coins: currency === 'coins' ? prev.coins - coinCost : prev.coins,
-      gems: currency === 'gems' ? prev.gems - gemCost : prev.gems,
-      hatchedBirds: [newBird, ...prev.hatchedBirds].slice(0, 60),
-      equippedBirdId: prev.equippedBirdId ?? newBird.id,
-      updatedAt: new Date().toISOString(),
-    };
-
-    this.savePupilGamification(studentCode, nextState);
-    if (newBird.rarity === 'super-rare' || newBird.rarity === 'legendary') {
-      this.recordUnitRareBirdClaim(activeUnitId, className, studentCode, newBird.rarity);
-    }
-    this.logPlatformActivity({
-      actorRole: 'student',
-      actorName: student?.displayName ?? studentCode,
-      actorCode: studentCode,
-      className: student?.className,
-      yearGroup: student?.yearGroup,
-      category: 'market',
-      action: `Opened Mystery Golden Egg (${currency === 'coins' ? `${coinCost} Coins` : `${gemCost} Gems`})`,
-      detail: `Hatched ${newBird.name} (${newBird.rarity})`,
-    });
-    return { ok: true, bird: newBird };
-  }
-
   public buyMarketPerk(
     studentCode: string,
     perk: {
@@ -7153,64 +7025,6 @@ class AfLDataService {
       updatedAt: new Date().toISOString(),
     });
     return { ok: true };
-  }
-
-  public equipCompanionBird(studentCode: string, birdId: string): void {
-    const prev = this.getPupilGamification(studentCode);
-    if (!prev.hatchedBirds.some((b) => b.id === birdId)) return;
-    this.savePupilGamification(studentCode, {
-      ...prev,
-      equippedBirdId: birdId,
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  public sellBirdInMarket(
-    studentCode: string,
-    birdId: string
-  ): { ok: boolean; coinsEarned: number; gemsEarned: number; error?: string } {
-    const db = this.load();
-    const student = db.students.find((s) => s.code === studentCode);
-    const controls = this.getEffectiveControlsForClass(student?.className);
-    if (!controls.allowMarketShop) {
-      return {
-        ok: false,
-        coinsEarned: 0,
-        gemsEarned: 0,
-        error: 'The Coin & Gem Shop is paused by your teacher at the moment.',
-      };
-    }
-
-    const prev = this.getPupilGamification(studentCode);
-    const target = prev.hatchedBirds.find((b) => b.id === birdId);
-    if (!target) {
-      return { ok: false, coinsEarned: 0, gemsEarned: 0, error: 'Bird not found in your Aviary.' };
-    }
-
-    const remaining = prev.hatchedBirds.filter((b) => b.id !== birdId);
-    const nextEquipped =
-      prev.equippedBirdId === birdId ? (remaining[0]?.id ?? null) : prev.equippedBirdId;
-
-    const entry = {
-      id: `sell_${Date.now()}`,
-      label: `Exchanged ${target.name} in Market`,
-      coins: target.coinValue,
-      gems: target.gemValue,
-      xp: 5,
-      createdAt: new Date().toISOString(),
-    };
-
-    this.savePupilGamification(studentCode, {
-      ...prev,
-      coins: prev.coins + target.coinValue,
-      gems: prev.gems + target.gemValue,
-      hatchedBirds: remaining,
-      equippedBirdId: nextEquipped,
-      recentRewards: [entry, ...(prev.recentRewards ?? [])].slice(0, 16),
-      updatedAt: new Date().toISOString(),
-    });
-
-    return { ok: true, coinsEarned: target.coinValue, gemsEarned: target.gemValue };
   }
 
   public recordMiniGameReward(
@@ -8320,9 +8134,15 @@ class AfLDataService {
     );
     if (alreadyOpen) return alreadyOpen;
 
+    const resolvedClassName =
+      params.className ||
+      db.students.find((s) => s.code === params.studentCode)?.className ||
+      undefined;
+
     const entry: BugJournalEntry = {
       id: `bug_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       studentCode: params.studentCode,
+      ...(resolvedClassName ? { className: resolvedClassName } : {}),
       unitId: params.unitId,
       lessonId: params.lessonId,
       lessonTitle: params.lessonTitle.trim().slice(0, 120),
@@ -8344,10 +8164,16 @@ class AfLDataService {
   public markBugJournalFixed(entryId: string, studentCode: string): boolean {
     const db = this.load();
     const now = new Date().toISOString();
+    const studentClass = db.students.find((s) => s.code === studentCode)?.className;
     let fixedEntry: BugJournalEntry | null = null;
     const next = (db.settings.schedule.bugJournalEntries ?? []).map((b) => {
       if (b.id === entryId && b.studentCode === studentCode && !b.fixedAt) {
-        fixedEntry = { ...b, fixedAt: now };
+        const resolvedClass = b.className || studentClass || undefined;
+        fixedEntry = {
+          ...b,
+          ...(resolvedClass ? { className: resolvedClass } : {}),
+          fixedAt: now,
+        };
         return fixedEntry;
       }
       return b;
@@ -8359,7 +8185,12 @@ class AfLDataService {
       ...db.settings.schedule,
       bugJournalEntries: next,
     });
-    void this.upsertDoc('bugJournalEntries', bug.id, { ...bug }, { fixedAt: now });
+    void this.upsertDoc(
+      'bugJournalEntries',
+      bug.id,
+      { ...bug },
+      { fixedAt: now, ...(bug.className ? { className: bug.className } : {}) }
+    );
     this.awardActivityReward(studentCode, {
       activityKey: `bug_fix_${entryId}`,
       label: 'Fixed a Bug in My Bug Journal (Growth Mindset!)',
@@ -11064,6 +10895,7 @@ class AfLDataService {
 
   public upsertSendPassport(passport: SendProvisionPassport): void {
     const db = this.load();
+    const existing = db.settings.schedule.sendPassports?.[passport.studentCode];
     const nextMap: Record<string, SendProvisionPassport> = {
       ...(db.settings.schedule.sendPassports ?? {}),
       [passport.studentCode]: {
@@ -11097,14 +10929,34 @@ class AfLDataService {
       },
     });
     this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    this.recordGovernanceAuditEvent({
+      action: existing ? 'Updated SEND / EAL provision passport' : 'Created SEND / EAL provision passport',
+      category: 'send',
+      actorName: passport.updatedBy || 'Computing Specialist',
+      actorRole: 'teacher',
+      targetId: passport.studentCode,
+      beforeSummary: existing ? `${existing.category} (${existing.strategies.length} strategies)` : 'None',
+      afterSummary: `${passport.category} (${passport.strategies.length} strategies)`,
+      detail: `Overlay: ${passport.readingOverlay ?? 'none'} · Seat: ${passport.preferredPcRow ?? 'any'}`,
+    });
   }
 
-  public deleteSendPassport(studentCode: string): void {
+  public deleteSendPassport(studentCode: string, actorName = 'Computing Specialist'): void {
     const db = this.load();
+    const existing = db.settings.schedule.sendPassports?.[studentCode];
     const nextMap = { ...(db.settings.schedule.sendPassports ?? {}) };
     delete nextMap[studentCode];
     this.persistSchedule({ ...db.settings.schedule, sendPassports: nextMap });
     this.syncExtendedScheduleDoc('sendPassports', nextMap);
+    this.recordGovernanceAuditEvent({
+      action: 'Removed SEND / EAL provision passport',
+      category: 'send',
+      actorName,
+      actorRole: 'teacher',
+      targetId: studentCode,
+      beforeSummary: existing ? `${existing.category} (${existing.strategies.length} strategies)` : 'None',
+      afterSummary: 'Removed',
+    });
   }
 
   // ==================== KS2 TOUCH-TYPING LAB TUTOR ====================

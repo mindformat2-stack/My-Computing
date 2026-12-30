@@ -27,7 +27,7 @@ import {
   ABILITY_TIER_META,
   pickNextUnseenQuestion,
   type QuickCurriculumQuestion,
-} from '../../../utils/magicalBirds';
+} from '../../../utils/curriculumQuizHelpers';
 import { magicSoundFx } from '../../../utils/magicSoundFx';
 import { CelebrationBurst } from '../../shared/MotionPrimitives';
 import { CinematicVfxCanvas } from '../CinematicVfxCanvas';
@@ -1087,13 +1087,15 @@ export function BugBusterDefenseGame({
         <div
           className={`relative overflow-hidden rounded-2xl border-2 select-none shadow-[0_0_40px_rgba(37,84,212,0.3)] ${
             breachAlert ? 'border-red-500' : 'border-emerald-400/50'
-          } ${hitShake ? 'animate-egg-shake-3' : ''}`}
+          } ${hitShake ? 'animate-gentle-shake' : ''}`}
         >
           {/* Futuristic Fortress Background + Holographic Grid Overlay */}
           <img
             src={BUG_BUSTER_ARENA_BG}
             alt="Futuristic Cyber-Fortress Defence Lanes"
             referrerPolicy="no-referrer"
+            loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
           />
           <div
@@ -1269,6 +1271,8 @@ export function BugBusterDefenseGame({
                             src={BUG_BUSTER_GLITCH_BUG}
                             alt={cfg.name}
                             referrerPolicy="no-referrer"
+                            loading="lazy"
+                            decoding="async"
                             style={{ filter: cfg.imgFilter }}
                             className="h-full w-full rounded-full object-cover"
                           />
@@ -1413,6 +1417,8 @@ export function BugBusterDefenseGame({
                   <img
                     src={BUG_BUSTER_GLITCH_BUG}
                     alt={cfg.name}
+                    loading="lazy"
+                    decoding="async"
                     style={{ filter: cfg.imgFilter }}
                     className="h-full w-full rounded-full object-cover"
                   />

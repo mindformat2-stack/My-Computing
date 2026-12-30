@@ -284,7 +284,7 @@ export function LongitudinalProgressionPanel({ teacherName }: LongitudinalProgre
             </h4>
             <div className="relative w-full sm:w-64">
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input aria-label="text input"
+              <input aria-label="Search pupil name or code"
                 type="text"
                 value={pupilSearch}
                 onChange={(e) => setPupilSearch(e.target.value)}

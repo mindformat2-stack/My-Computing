@@ -298,6 +298,8 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
             <img
               src={OWL_EMBLEM_IMG}
               alt="Owlbert Lesson Study Helper"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
               className="h-14 w-14 rounded-2xl border-2 border-blue-300 object-cover shadow-xs shrink-0"
@@ -355,7 +357,7 @@ export function AiStudyCoach({ lesson, unit, student }: AiStudyCoachProps) {
       <form onSubmit={handleSubmitQuestion} className="flex flex-col gap-2.5 sm:flex-row">
         <div className="relative flex-1">
           <MessageSquare className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input aria-label="text input"
+          <input aria-label="Question Input"
             type="text"
             maxLength={220}
             value={questionInput}

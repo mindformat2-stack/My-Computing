@@ -52,7 +52,10 @@ export function GovernorsExecutiveBriefingPanel({
     setPrincipalCommentary(matchingSaved?.principalCommentary ?? '');
   }, [matchingSaved?.id, selectedTerm, academicYear]);
 
-  const metrics = useMemo(() => computeGovernorsBriefingMetrics(db), [db]);
+  const metrics = useMemo(
+    () => computeGovernorsBriefingMetrics(db, selectedTerm),
+    [db, selectedTerm]
+  );
 
   const handleSaveDraft = () => {
     const record: GovernorBriefingRecord = {
@@ -87,19 +90,18 @@ export function GovernorsExecutiveBriefingPanel({
   };
 
   return (
-    <section className="studio-card p-5 space-y-5">
+    <section className="studio-card p-5 space-y-5 dark:bg-slate-900 dark:border-slate-700">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems">
-            Executive Governance · 1-Click 2-Page A4 PDF
+          <span className="font-mono text-xs font-extrabold uppercase tracking-wider text-strand-systems dark:text-blue-400">
+            Executive Governance · 1-Click 2-Page A4 PDF · {selectedTerm}
           </span>
-          <h3 className="mt-0.5 font-display text-lg font-extrabold text-ink-primary flex items-center gap-2">
-            <FileText className="h-5 w-5 text-strand-systems" />
+          <h3 className="mt-0.5 font-display text-lg font-extrabold text-ink-primary dark:text-slate-100 flex items-center gap-2">
+            <FileText className="h-5 w-5 text-strand-systems dark:text-blue-400" />
             Governors &amp; Principal Termly Computing Briefing
           </h3>
-          <p className="text-xs text-slate-600 mt-0.5">
-            Live whole-KS2 attainment, statutory DfE coverage, E-Safety compliance, and computing
-            lab readiness compiled into a board-ready 2-page report.
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+            Live {selectedTerm} whole-KS2 attainment (official M / WD / P / C / D scale), statutory DfE coverage, E-Safety compliance, and computing lab readiness compiled into a board-ready 2-page report.
           </p>
         </div>
 
@@ -119,7 +121,7 @@ export function GovernorsExecutiveBriefingPanel({
           <button
             type="button"
             onClick={handleSaveDraft}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-bold text-slate-700 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700"
           >
             <Save className="h-3.5 w-3.5" />
             Save Commentary
@@ -136,7 +138,7 @@ export function GovernorsExecutiveBriefingPanel({
       </div>
 
       {notice && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{notice}</span>
         </div>
@@ -144,56 +146,56 @@ export function GovernorsExecutiveBriefingPanel({
 
       {/* 4 Live Executive KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <span>Expected+ Attainment</span>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <TrendingUp className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-emerald-700">
+          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
             {metrics.expectedPlusPct}%
           </div>
-          <p className="mt-0.5 text-xs font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
             Greater Depth: <span className="font-mono">{metrics.greaterDepthPct}%</span> ·{' '}
-            {metrics.totalActivePupils} active pupils
+            {metrics.assessedPupils}/{metrics.totalActivePupils} assessed
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <span>DfE KS2 Coverage</span>
-            <CheckCircle2 className="h-4 w-4 text-strand-systems" />
+            <CheckCircle2 className="h-4 w-4 text-strand-systems dark:text-blue-400" />
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-strand-systems">
+          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-strand-systems dark:text-blue-400">
             {metrics.dfeCoveragePct}%
           </div>
-          <p className="mt-0.5 text-xs font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
             {metrics.dfeCoveredStatements}/{metrics.dfeTotalStatements} statutory areas ·{' '}
             {metrics.qaCount} QA logs
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <span>E-Safety Compliance</span>
-            <ShieldCheck className="h-4 w-4 text-emerald-700" />
+            <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink-primary">
+          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink-primary dark:text-slate-100">
             {metrics.esafetyCompliancePct}%
           </div>
-          <p className="mt-0.5 text-xs font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
             Signed Digital Lab Licenses
           </p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-canvas p-3.5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/80 p-3.5">
+          <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             <span>Lab Readiness</span>
-            <HardDrive className="h-4 w-4 text-amber-600" />
+            <HardDrive className="h-4 w-4 text-amber-600 dark:text-amber-400" />
           </div>
-          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink-primary">
+          <div className="mt-1 font-mono text-2xl font-extrabold tabular-nums text-ink-primary dark:text-slate-100">
             {metrics.hardwareReadinessPct}%
           </div>
-          <p className="mt-0.5 text-xs font-semibold text-slate-600">
+          <p className="mt-0.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
             {metrics.openItTickets} open IT{' '}
             {metrics.openItTickets === 1 ? 'ticket' : 'tickets'} · {metrics.attendanceGapCount}{' '}
             attendance gaps
@@ -201,32 +203,47 @@ export function GovernorsExecutiveBriefingPanel({
         </div>
       </div>
 
+      {/* Official M/WD/P/C/D Term Distribution Strip */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800/60 px-3.5 py-2 text-xs">
+        <span className="font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wide">
+          {selectedTerm} Achievement Distribution:
+        </span>
+        {(['M', 'WD', 'P', 'C', 'D'] as const).map((code) => (
+          <span
+            key={code}
+            className="rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 px-2 py-0.5 font-mono font-bold text-slate-800 dark:text-slate-100"
+          >
+            {code}: {metrics.gradeCounts[code]}
+          </span>
+        ))}
+      </div>
+
       {/* Year 3 - Year 6 Summary Table */}
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-slate-200 bg-canvas text-xs font-extrabold uppercase tracking-wider text-slate-600">
+          <thead className="border-b border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800 text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">
             <tr>
               <th className="px-3.5 py-2.5">Year Group</th>
-              <th className="px-3.5 py-2.5 text-right">Active Pupils</th>
-              <th className="px-3.5 py-2.5 text-right">Expected+</th>
-              <th className="px-3.5 py-2.5 text-right">Greater Depth</th>
+              <th className="px-3.5 py-2.5 text-right">Assessed / Active</th>
+              <th className="px-3.5 py-2.5 text-right">Expected+ (C–M)</th>
+              <th className="px-3.5 py-2.5 text-right">Greater Depth (WD–M)</th>
               <th className="px-3.5 py-2.5 text-right">E-Safety License</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {metrics.yearBreakdown.map((row) => (
-              <tr key={row.yearGroup} className="hover:bg-slate-50/70">
-                <td className="px-3.5 py-2.5 font-bold text-ink-primary">{row.yearGroup}</td>
-                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700">
-                  {row.pupilCount}
+              <tr key={row.yearGroup} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/60">
+                <td className="px-3.5 py-2.5 font-bold text-ink-primary dark:text-slate-100">{row.yearGroup}</td>
+                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
+                  {row.assessedCount} / {row.pupilCount}
                 </td>
-                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-emerald-700">
-                  {row.expectedPlusPct}%
+                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-emerald-700 dark:text-emerald-400">
+                  {row.assessedCount > 0 ? `${row.expectedPlusPct}%` : '—'}
                 </td>
-                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-strand-systems">
-                  {row.greaterDepthPct}%
+                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums font-bold text-strand-systems dark:text-blue-400">
+                  {row.assessedCount > 0 ? `${row.greaterDepthPct}%` : '—'}
                 </td>
-                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700">
+                <td className="px-3.5 py-2.5 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
                   {row.esafetyPct}%
                 </td>
               </tr>
@@ -238,7 +255,7 @@ export function GovernorsExecutiveBriefingPanel({
       {/* Editable Leadership Commentary */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <label className="block space-y-1.5">
-          <span className="text-xs font-extrabold text-ink-primary">
+          <span className="text-xs font-extrabold text-ink-primary dark:text-slate-100">
             Subject Leader Commentary (Curriculum, Attainment &amp; Next-Term Priorities)
           </span>
           <textarea
@@ -246,12 +263,12 @@ export function GovernorsExecutiveBriefingPanel({
             value={subjectLeaderCommentary}
             onChange={(e) => setSubjectLeaderCommentary(e.target.value)}
             placeholder="Summarise key strengths across Years 3–6, intervention impact, and curriculum priorities for next term..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-systems focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-strand-systems focus:outline-none"
           />
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-extrabold text-ink-primary">
+          <span className="text-xs font-extrabold text-ink-primary dark:text-slate-100">
             Principal / Governing Board Note (Sign-Off, Safeguarding &amp; Resources)
           </span>
           <textarea
@@ -259,13 +276,13 @@ export function GovernorsExecutiveBriefingPanel({
             value={principalCommentary}
             onChange={(e) => setPrincipalCommentary(e.target.value)}
             placeholder="Record Principal endorsement, IT investment priorities, or Governors follow-up questions..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-strand-systems focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-strand-systems focus:outline-none"
           />
         </label>
       </div>
 
       {matchingSaved && (
-        <p className="text-xs font-semibold text-slate-500">
+        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
           Last saved {new Date(matchingSaved.updatedAt).toLocaleString()} by{' '}
           {matchingSaved.preparedBy}.
         </p>

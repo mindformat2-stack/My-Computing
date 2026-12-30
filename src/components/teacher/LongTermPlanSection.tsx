@@ -287,7 +287,7 @@ export function LongTermPlanSection({
             </div>
             {isEditingOverview ? (
               <div className="space-y-2">
-                <input aria-label="text input"
+                <input aria-label="Academic Year Label"
                   type="text"
                   value={draftConfig.academicYearLabel}
                   onChange={(e) =>
@@ -469,7 +469,7 @@ export function LongTermPlanSection({
             </label>
             <label className="space-y-1">
               <span className="font-bold text-slate-700">Assessment Focus</span>
-              <input aria-label="text input"
+              <input aria-label="Assessment Focus"
                 type="text"
                 value={unitDraft.assessmentFocus ?? ''}
                 onChange={(e) =>
@@ -481,7 +481,7 @@ export function LongTermPlanSection({
             <div className="grid grid-cols-1 sm:grid-cols-[1fr_120px] gap-2">
               <label className="space-y-1">
                 <span className="font-bold text-slate-700">Cross-Curricular Links</span>
-                <input aria-label="text input"
+                <input aria-label="Cross-Curricular Links"
                   type="text"
                   value={unitDraft.crossCurricular ?? ''}
                   onChange={(e) =>

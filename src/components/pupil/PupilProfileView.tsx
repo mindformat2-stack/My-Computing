@@ -151,6 +151,8 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 <img
                   src={draft.saduBannerSvg}
                   alt="My woven Digital Sadu Profile Banner"
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               )}

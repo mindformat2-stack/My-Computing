@@ -150,7 +150,7 @@ export function ParentNoticeboardPanel() {
             <label className="block text-xs font-extrabold text-slate-700">
               English Notice (Required)
             </label>
-            <input aria-label="text input"
+            <input aria-label="Term 2 Practical Computing Week & E-Safety Reminder"
               type="text"
               required
               value={titleEn}
@@ -172,7 +172,7 @@ export function ParentNoticeboardPanel() {
             <label className="block text-xs font-extrabold text-slate-700">
               النسخة العربية (اختياري)
             </label>
-            <input aria-label="text input"
+            <input aria-label="مثال: تذكير بأسبوع المشاريع العملية والسلامة الرقمية"
               type="text"
               value={titleAr}
               onChange={(e) => setTitleAr(e.target.value)}

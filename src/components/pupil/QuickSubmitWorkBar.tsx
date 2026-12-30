@@ -476,7 +476,7 @@ export function QuickSubmitWorkBar({
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <input aria-label="text input"
+        <input aria-label="Custom Note"
           type="text"
           value={customNote}
           onChange={(e) => setCustomNote(e.target.value)}

@@ -665,6 +665,8 @@ export function AlgorithmMazeRunnerGame({
             src={MAZE_OASIS_ARENA_BG}
             alt="Qatar Oasis Labyrinth Courtyard"
             referrerPolicy="no-referrer"
+            loading="lazy"
+            decoding="async"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-85"
           />
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/35 to-slate-950/85" />
@@ -767,6 +769,8 @@ export function AlgorithmMazeRunnerGame({
                               src={MAZE_ROVER_HERO_FIGURE}
                               alt="Oasis Rover"
                               referrerPolicy="no-referrer"
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-cover"
                               style={{ transform: `rotate(-${DIR_DELTA[bot.dir].deg}deg)` }}
                             />
@@ -1270,6 +1274,8 @@ export function PhishOrSafeGame({
           src={PHISH_GUARD_ARENA_BG}
           alt="E-Safety inbox checker backdrop"
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-40"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/82 to-slate-950/94" />
@@ -1752,6 +1758,8 @@ export function BinaryBlitzGame({
           src={BINARY_BLITZ_ARENA_BG}
           alt="Binary switchboard"
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-slate-950/70 via-slate-950/75 to-slate-950/92" />

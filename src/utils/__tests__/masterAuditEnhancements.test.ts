@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { createServerApp } from '../../../server.ts';
+import {
+  classifyStudentInclusionCohorts,
+  computeBsoCohortStats,
+} from '../../components/teacher/BsoDeepDivePanel';
 import { createSeedDatabase } from '../../data/seedData';
 import type { StaffAccount, TeacherTimetable } from '../../types/afl';
+import { computeGovernorsBriefingMetrics } from '../finalEightFeaturesEngine';
+import { getParentSafeAdjustments } from '../ks2ExcellenceEngine';
 import { buildLongTermPlanCsvTemplate } from '../planningEngine';
 import {
   SCHOOL_ACHIEVEMENT_SCALE,
@@ -21,6 +27,7 @@ import {
   getLivePeriodStatus,
   resolveStaffTimetable,
 } from '../schoolTimetableEngine';
+import { buildPupilYearbookHtml } from '../yearbookPdfEngine';
 
 function readRepoFile(relPath: string): string {
   return readFileSync(resolve(process.cwd(), relPath), 'utf8');
@@ -118,11 +125,19 @@ describe('Master Audit Wave 1: Parent Portal Hardening & API Security', () => {
     const summaryData = (await summaryRes.json()) as {
       ok?: boolean;
       student?: { code?: string; className?: string };
-      summary?: { greens?: number };
+      summary?: {
+        greens?: number;
+        achievementCode?: string;
+        effortCode?: number;
+        teacherFeedback?: unknown[];
+      };
     };
     assert.equal(summaryData.ok, true);
     assert.equal(summaryData.student?.code, demoStudent.code);
     assert.equal(typeof summaryData.summary?.greens, 'number');
+    assert.equal(typeof summaryData.summary?.achievementCode, 'string');
+    assert.equal(typeof summaryData.summary?.effortCode, 'number');
+    assert.ok(Array.isArray(summaryData.summary?.teacherFeedback));
 
     // 6. Lockout triggers 429 after 5 failed attempts on the same (IP, code)
     let lockedOutStatus = 0;
@@ -287,7 +302,7 @@ describe('Master Audit Wave 2: Grading Parity, Rota Safeguarding, and CSV Standa
     const schedule = {
       ...createDefaultBellSchedule(),
       weatherBreakMode: 'both-inside' as const,
-      indoorBreakAreas: ['Main Hall', 'Library'],
+      indoorDutyAreas: ['Main Hall', 'Music Room'],
     };
 
     const weekCoverage = buildMasterDutyCoverage(
@@ -304,8 +319,8 @@ describe('Master Audit Wave 2: Grading Parity, Rota Safeguarding, and CSV Standa
       `Expected indoor area double-booking alert for Main Hall, got: ${JSON.stringify(sun.doubleBookedAlerts)}`
     );
     assert.ok(
-      sun.safeguardingAlerts.some((a) => a.includes('Library')),
-      `Expected uncovered configured indoor area alert for Library, got: ${JSON.stringify(sun.safeguardingAlerts)}`
+      sun.safeguardingAlerts.some((a) => a.includes('Music Room')),
+      `Expected uncovered configured indoor area alert for Music Room, got: ${JSON.stringify(sun.safeguardingAlerts)}`
     );
   });
 
@@ -380,5 +395,158 @@ describe('Master Audit Waves 1–4: Structural Security, A11y, RTL, Print & Medi
     const vfx = readRepoFile('src/components/pupil/CinematicVfxCanvas.tsx');
     assert.equal(vfx.includes('hatch-charge'), false);
     assert.equal(vfx.includes('hatch-burst'), false);
+  });
+
+  it('Round 2 Polish: enforces class-scoped bugJournalEntries, renamed curriculumQuizHelpers, and lightweight pure-vector prism emblem SVG', () => {
+    const rules = readRepoFile('firestore.rules');
+    assert.ok(
+      rules.includes('canListScopedClassSubcollectionMax(schoolId, 500)'),
+      'bugJournalEntries list rule must be class-scoped'
+    );
+
+    const dataServiceSrc = readRepoFile('src/services/dataService.ts');
+    assert.ok(
+      dataServiceSrc.includes('bugJournalEntries') && dataServiceSrc.includes('className?: string;'),
+      'dataService.recordBugJournalEntry must support className scoping'
+    );
+
+    assert.equal(
+      existsSync(resolve(process.cwd(), 'src/utils/magicalBirds.ts')),
+      false,
+      'Legacy src/utils/magicalBirds.ts must be renamed'
+    );
+    assert.equal(
+      existsSync(resolve(process.cwd(), 'src/utils/curriculumQuizHelpers.ts')),
+      true,
+      'src/utils/curriculumQuizHelpers.ts must exist'
+    );
+
+    const prismSvgContent = readRepoFile(
+      'public/assets/house-style/01-logos-and-lockups/mycomputing-logic-prism-master.svg'
+    );
+    assert.ok(
+      Buffer.byteLength(prismSvgContent, 'utf8') < 15 * 1024,
+      'Logic Prism SVG must be pure lightweight vector (<15 KB)'
+    );
+    assert.equal(
+      prismSvgContent.includes('data:image/'),
+      false,
+      'Logic Prism SVG must not embed base64 raster payloads'
+    );
+    assert.equal(
+      existsSync(resolve(process.cwd(), 'public/assets/aistudio/image_4e3c16ea.png')),
+      false,
+      'Unused orphan image_4e3c16ea.png must be removed'
+    );
+  });
+
+  it('Waves 1–4 Regression: Governors term metrics, BSO SEND cohort merge + assessedCount denominator, Parent Portal redaction, Yearbook dynamic year + RTL bdi, and crest/asset hygiene', () => {
+    const db = createSeedDatabase();
+    db.assessments = [];
+    db.gameScores = [];
+    const activeStudents = db.students.filter((s) => s.active);
+    assert.ok(activeStudents.length >= 2, 'Seed database must provide at least 2 active students');
+    const [s1, s2] = activeStudents;
+
+    // 1. Governors briefing recalculates per term using official M/WD/P/C/D grades
+    db.settings.schedule.termAchievementOverrides = {
+      [`${s1.code}::Term 1`]: 'M',
+      [`${s1.code}::Term 2`]: 'D',
+    };
+    const term1Metrics = computeGovernorsBriefingMetrics(db, 'Term 1');
+    const term2Metrics = computeGovernorsBriefingMetrics(db, 'Term 2');
+    assert.equal(term1Metrics.term, 'Term 1');
+    assert.equal(term1Metrics.assessedPupils, 1);
+    assert.equal(term1Metrics.gradeCounts.M, 1);
+    assert.equal(term1Metrics.expectedPlusPct, 100);
+    assert.equal(term1Metrics.greaterDepthPct, 100);
+    assert.equal(term2Metrics.term, 'Term 2');
+    assert.equal(term2Metrics.assessedPupils, 1);
+    assert.equal(term2Metrics.gradeCounts.D, 1);
+    assert.equal(term2Metrics.expectedPlusPct, 0);
+    assert.equal(term2Metrics.greaterDepthPct, 0);
+
+    // 2. BSO Deep Dive merges sendPassports with supportFlags and divides % strictly by assessedCount
+    db.settings.schedule.activeTerm = 'Term 1';
+    const passports = {
+      [s1.code]: {
+        studentCode: s1.code,
+        category: 'EAL Stage A-B' as const,
+        strategies: ['bilingual-vocab' as const, 'dyslexia-overlay' as const],
+        keyAdjustmentNote: 'CONFIDENTIAL CLINICAL NOTE: EP review scheduled.',
+        reviewedAt: '2026-10-10T08:00:00.000Z',
+        updatedBy: 'SENCO',
+      },
+      [s2.code]: {
+        studentCode: s2.code,
+        category: 'SEND Support' as const,
+        strategies: ['extra-time' as const],
+        keyAdjustmentNote: 'CONFIDENTIAL SEN NOTE',
+        reviewedAt: '2026-10-10T08:00:00.000Z',
+        updatedBy: 'SENCO',
+      },
+    };
+    db.settings.schedule.sendPassports = passports;
+    const s1Flags = classifyStudentInclusionCohorts(db, s1);
+    const s2Flags = classifyStudentInclusionCohorts(db, s2);
+    assert.equal(s1Flags.isEal, true);
+    assert.equal(s1Flags.isSend, false);
+    assert.equal(s2Flags.isSend, true);
+
+    // Only s1 is assessed in Term 1 (Mastery); s2 is unassessed. Denominator must be assessedCount (1), not subset.length (2).
+    const cohort = computeBsoCohortStats(db, 'Inclusion Sample', [s1, s2]);
+    assert.equal(cohort.count, 2);
+    assert.equal(cohort.assessedCount, 1);
+    assert.equal(cohort.expectedOrAbovePct, 100);
+    assert.equal(cohort.greaterDepthPct, 100);
+    assert.ok(cohort.gradeBreakdown.includes('M:1'));
+
+    // 3. Parent Portal safe adjustments never leak confidential staff-only keyAdjustmentNote
+    const parentSafe = getParentSafeAdjustments(passports[s1.code].strategies);
+    assert.ok(parentSafe.length > 0, 'Parent-safe adjustments should map strategies');
+    const serializedSafe = JSON.stringify(parentSafe);
+    assert.equal(
+      serializedSafe.includes('CONFIDENTIAL CLINICAL NOTE'),
+      false,
+      'Confidential keyAdjustmentNote must never appear in parent-safe adjustments'
+    );
+    const parentViewSrc = readRepoFile('src/components/parent/ParentPortalView.tsx');
+    assert.equal(
+      parentViewSrc.includes('keyAdjustmentNote'),
+      false,
+      'ParentPortalView must never read or render keyAdjustmentNote'
+    );
+
+    // 4. Yearbook reads dynamic academicYearLabel and wraps achievement/effort code in <bdi dir="ltr">
+    db.settings.schedule.longTermPlan = {
+      curriculumIntent: 'KS2 Computing Intent',
+      implementationSummary: 'KS2 Implementation',
+      impactSummary: 'KS2 Impact',
+      termFocusNotes: { 'Term 1': '', 'Term 2': '', 'Term 3': '' },
+      unitOverrides: {},
+      ...(db.settings.schedule.longTermPlan ?? {}),
+      academicYearLabel: '2027–2028',
+    };
+    const ybHtml = buildPupilYearbookHtml(db, s1);
+    assert.ok(ybHtml.includes('2027–2028'), 'Yearbook must read dynamic academicYearLabel');
+    assert.ok(
+      ybHtml.includes('<bdi dir="ltr">M · Eff'),
+      'Yearbook must isolate Latin achievement/effort grade codes in <bdi dir="ltr">'
+    );
+
+    // 5. Asset hygiene: dead bird/egg JPGs deleted, crests optimized under 50 KB
+    assert.equal(
+      existsSync(resolve(process.cwd(), 'src/assets/images/magical_egg_3d_1797158712018.jpg')),
+      false,
+      'Legacy magical_egg_3d JPG must be removed'
+    );
+    for (const rel of [
+      'public/assets/house-style/01-logos-and-lockups/newton-tree-core.png',
+      'public/assets/house-style/05-official-crests/newton-group-crest-transparent.png',
+      'public/assets/house-style/05-official-crests/nis-west-bay-crest-transparent.png',
+    ]) {
+      const bytes = statSync(resolve(process.cwd(), rel)).size;
+      assert.ok(bytes < 50 * 1024, `Expected ${rel} to be < 50 KB, got ${bytes} bytes`);
+    }
   });
 });

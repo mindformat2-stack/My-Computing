@@ -1102,6 +1102,8 @@ export function CreativeStudioHub({
             <img
               src={saduDataUrl}
               alt="Woven Digital Sadu Pattern preview"
+              loading="lazy"
+              decoding="async"
               className="w-full h-36 sm:h-44 object-cover rounded-xl border border-slate-200"
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs font-bold text-slate-600">
@@ -1567,7 +1569,7 @@ export function CreativeStudioHub({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
                 <label className="block text-xs font-extrabold text-strand-systems mb-1">1. Role</label>
-                <input aria-label="text input"
+                <input aria-label="1. Role"
                   type="text"
                   value={promptRole}
                   onChange={(e) => setPromptRole(e.target.value)}
@@ -1576,7 +1578,7 @@ export function CreativeStudioHub({
               </div>
               <div>
                 <label className="block text-xs font-extrabold text-strand-programming mb-1">2. Task</label>
-                <input aria-label="text input"
+                <input aria-label="2. Task"
                   type="text"
                   value={promptTask}
                   onChange={(e) => setPromptTask(e.target.value)}
@@ -1585,7 +1587,7 @@ export function CreativeStudioHub({
               </div>
               <div>
                 <label className="block text-xs font-extrabold text-strand-data-deep mb-1">3. Audience</label>
-                <input aria-label="text input"
+                <input aria-label="3. Audience"
                   type="text"
                   value={promptAudience}
                   onChange={(e) => setPromptAudience(e.target.value)}
@@ -1594,7 +1596,7 @@ export function CreativeStudioHub({
               </div>
               <div>
                 <label className="block text-xs font-extrabold text-strand-media mb-1">4. Constraint</label>
-                <input aria-label="text input"
+                <input aria-label="4. Constraint"
                   type="text"
                   value={promptConstraint}
                   onChange={(e) => setPromptConstraint(e.target.value)}

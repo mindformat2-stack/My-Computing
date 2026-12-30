@@ -84,6 +84,7 @@ interface SequencedLessonJourneyProps {
   onOpenGames?: () => void;
   onOpenWords?: () => void;
   onOpenGallery?: () => void;
+  onNeedHint?: () => void;
   requestedStep?: { step: number; nonce: number } | null;
   /** Optional inline content slots (reuses existing wired components cleanly) */
   headerNoticeSlot?: ReactNode;
@@ -117,6 +118,7 @@ export function SequencedLessonJourney({
   onOpenGames,
   onOpenWords,
   onOpenGallery,
+  onNeedHint,
   requestedStep,
   headerNoticeSlot,
   step1StarterSlot,
@@ -437,15 +439,17 @@ export function SequencedLessonJourney({
 
             <div
               className={`no-print w-full sm:w-auto gap-2 sm:gap-1.5 ${
-                onOpenWeekSwitcher
-                  ? 'grid grid-cols-3 sm:flex sm:items-center'
-                  : 'grid grid-cols-2 sm:flex sm:items-center'
+                onOpenWeekSwitcher && onNeedHint
+                  ? 'grid grid-cols-2 sm:flex sm:items-center'
+                  : onOpenWeekSwitcher || onNeedHint
+                    ? 'grid grid-cols-3 sm:flex sm:items-center'
+                    : 'grid grid-cols-2 sm:flex sm:items-center'
               }`}
             >
               <button
                 type="button"
                 onClick={onToggleAudio}
-                className={`inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
+                className={`inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border px-2.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
                   lessonAudioPlaying
                     ? 'border-strand-systems-deep bg-strand-systems-deep text-white'
                     : 'border-ink-primary/15 bg-canvas text-ink-primary hover:bg-strand-systems-tint'
@@ -461,16 +465,26 @@ export function SequencedLessonJourney({
               <button
                 type="button"
                 onClick={onToggleAudioRate}
-                className="inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-lg border border-ink-primary/12 bg-white px-2.5 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas whitespace-nowrap"
+                className="inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center rounded-xl sm:rounded-lg border border-ink-primary/12 bg-white px-2.5 font-mono text-xs font-bold text-ink-secondary hover:bg-canvas whitespace-nowrap"
                 title="Switch reading speed"
               >
                 {lessonAudioRate === 1 ? '1.0×' : '0.85×'}
               </button>
+              {onNeedHint && (
+                <button
+                  type="button"
+                  onClick={onNeedHint}
+                  className="inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl sm:rounded-lg border border-strand-systems/35 bg-strand-systems-tint px-2.5 text-xs font-extrabold text-strand-systems-deep hover:border-strand-systems whitespace-nowrap"
+                >
+                  <Lightbulb className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+                  <span className="truncate">Need a Hint?</span>
+                </button>
+              )}
               {onOpenWeekSwitcher && (
                 <button
                   type="button"
                   onClick={onOpenWeekSwitcher}
-                  className="inline-flex min-h-[42px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl sm:rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems whitespace-nowrap"
+                  className="inline-flex min-h-[44px] sm:min-h-[36px] w-full sm:w-auto items-center justify-center gap-1 rounded-xl sm:rounded-lg border border-ink-primary/15 bg-white px-2.5 text-xs font-bold text-ink-primary hover:border-strand-systems whitespace-nowrap"
                 >
                   <span className="truncate">Week</span>
                 </button>

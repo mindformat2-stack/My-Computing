@@ -1003,7 +1003,7 @@ export function InteractiveSearchEngineLab() {
       </div>
 
       <div className="flex gap-2">
-        <input aria-label="text input"
+        <input aria-label="Try searching: qatar, falcon, mangroves, or scratch"
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

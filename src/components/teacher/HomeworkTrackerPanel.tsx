@@ -127,7 +127,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
         </div>
         <div className="md:col-span-5">
           <label className="block text-xs font-bold text-slate-600 mb-1">Homework Title</label>
-          <input aria-label="text input"
+          <input aria-label="Practise Repeat Loops & Algorithm Poster"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -145,7 +145,7 @@ export function HomeworkTrackerPanel({ teacherName }: HomeworkTrackerPanelProps)
           />
         </div>
         <div className="md:col-span-9">
-          <input aria-label="text input"
+          <input aria-label="Clear instructions for pupils and families"
             type="text"
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}

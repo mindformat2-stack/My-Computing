@@ -248,14 +248,14 @@ export function StaffCpdAndEdTechGovernancePanel({
               Record / Update Staff Confidence Self-Audit (1 = Need CPD, 5 = Can Coach Others)
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input aria-label="text input"
+              <input aria-label="Staff Member Name"
                 type="text"
                 value={auditStaffName}
                 onChange={(e) => setAuditStaffName(e.target.value)}
                 placeholder="Staff Member Name"
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
               />
-              <input aria-label="text input"
+              <input aria-label="Role (e.g. Year 4 Teacher, TA, Computing Lead)"
                 type="text"
                 value={auditRole}
                 onChange={(e) => setAuditRole(e.target.value)}
@@ -292,7 +292,7 @@ export function StaffCpdAndEdTechGovernancePanel({
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">
-              <input aria-label="text input"
+              <input aria-label="Optional coaching / CPD request (e.g. micro:bit radio blocks refresher)"
                 type="text"
                 value={supportRequest}
                 onChange={(e) => setSupportRequest(e.target.value)}
@@ -359,21 +359,21 @@ export function StaffCpdAndEdTechGovernancePanel({
           <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
             <p className="text-xs font-extrabold text-slate-900">Log Computing CPD Session</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input aria-label="text input"
+              <input aria-label="Staff Name"
                 type="text"
                 value={cpdStaff}
                 onChange={(e) => setCpdStaff(e.target.value)}
                 placeholder="Staff Name"
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
               />
-              <input aria-label="text input"
+              <input aria-label="Course / Workshop Title (e.g. NCCE Primary AI)"
                 type="text"
                 value={cpdCourse}
                 onChange={(e) => setCpdCourse(e.target.value)}
                 placeholder="Course / Workshop Title (e.g. NCCE Primary AI)"
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
               />
-              <input aria-label="text input"
+              <input aria-label="Provider (NCCE, CAS, COBIS, Internal)"
                 type="text"
                 value={cpdProvider}
                 onChange={(e) => setCpdProvider(e.target.value)}
@@ -414,7 +414,7 @@ export function StaffCpdAndEdTechGovernancePanel({
               </PrismSelect>
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
-              <input aria-label="text input"
+              <input aria-label="Classroom impact note (e.g. Rolled out PRIMM debugging checklists across"
                 type="text"
                 value={cpdImpact}
                 onChange={(e) => setCpdImpact(e.target.value)}
@@ -480,14 +480,14 @@ export function StaffCpdAndEdTechGovernancePanel({
               Add Tool to School EdTech &amp; AI Governance Register
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input aria-label="text input"
+              <input aria-label="Platform / Tool Name (e.g. ScratchJr, Micro:bit)"
                 type="text"
                 value={toolName}
                 onChange={(e) => setToolName(e.target.value)}
                 placeholder="Platform / Tool Name (e.g. ScratchJr, Micro:bit)"
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold"
               />
-              <input aria-label="text input"
+              <input aria-label="Vendor / Organisation"
                 type="text"
                 value={vendor}
                 onChange={(e) => setVendor(e.target.value)}
@@ -518,7 +518,7 @@ export function StaffCpdAndEdTechGovernancePanel({
                 <option value="assessment">Assessment</option>
                 <option value="safeguarding">Safeguarding / Filtering</option>
               </PrismSelect>
-              <input aria-label="text input"
+              <input aria-label="Age Suitability (e.g. KS2 7–11)"
                 type="text"
                 value={ageRating}
                 onChange={(e) => setAgeRating(e.target.value)}
@@ -553,7 +553,7 @@ export function StaffCpdAndEdTechGovernancePanel({
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2">
-              <input aria-label="text input"
+              <input aria-label="Data residency & safeguarding control note"
                 type="text"
                 value={dataNote}
                 onChange={(e) => setDataNote(e.target.value)}

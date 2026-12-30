@@ -661,7 +661,7 @@ export function AwardsCertificatesTab() {
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Award Headline
                 </label>
-                <input aria-label="text input"
+                <input aria-label="Award Headline"
                   type="text"
                   maxLength={80}
                   value={awardTitle}
@@ -1128,7 +1128,7 @@ export function AwardsCertificatesTab() {
                     <label className="block text-xs font-bold text-slate-700 mb-1">
                       Custom Formal Award Title
                     </label>
-                    <input aria-label="text input"
+                    <input aria-label="Safer Internet Day Ambassador"
                       type="text"
                       maxLength={80}
                       value={certCustomTitle}

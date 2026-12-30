@@ -458,7 +458,7 @@ export function UniversalResourceUploader({
           <label className="block font-bold text-slate-700 mb-1">
             Title {mode === 'file' ? '(Optional — defaults to file name)' : ''}
           </label>
-          <input aria-label="text input"
+          <input aria-label="Item title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -596,7 +596,7 @@ export function UniversalResourceUploader({
 
         <div>
           <label className="block font-bold text-slate-700 mb-1">Teacher Note (Optional)</label>
-          <input aria-label="text input"
+          <input aria-label="When to use this resource"
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}

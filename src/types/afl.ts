@@ -816,6 +816,7 @@ export interface AdaptiveRagPack {
 export interface BugJournalEntry {
   id: string;
   studentCode: string;
+  className?: string;
   unitId: string;
   lessonId: string;
   lessonTitle: string;

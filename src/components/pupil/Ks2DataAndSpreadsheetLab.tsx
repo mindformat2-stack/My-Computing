@@ -501,7 +501,7 @@ export function Ks2DataAndSpreadsheetLab({ student }: Ks2DataAndSpreadsheetLabPr
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="relative">
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input aria-label="text input"
+              <input aria-label="Search any record"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}

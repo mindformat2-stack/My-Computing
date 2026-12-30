@@ -842,11 +842,15 @@ export function SltReportsTab() {
                 <img
                   src={SCHOOL_INFO.logoUrl}
                   alt="MyComputing Logic Prism Emblem"
+                  loading="lazy"
+                  decoding="async"
                   className="h-14 w-14 object-contain shrink-0"
                 />
                 <img
                   src={SCHOOL_INFO.schoolCrestUrl}
                   alt={`${SCHOOL_INFO.schoolName} official crest`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-14 w-14 object-contain shrink-0"
                 />
               </div>
@@ -1479,11 +1483,15 @@ export function SltReportsTab() {
                 <img
                   src={SCHOOL_INFO.logoUrl}
                   alt="MyComputing Logic Prism Emblem"
+                  loading="lazy"
+                  decoding="async"
                   className="h-12 w-12 object-contain shrink-0"
                 />
                 <img
                   src={SCHOOL_INFO.schoolCrestUrl}
                   alt={`${SCHOOL_INFO.schoolName} official crest`}
+                  loading="lazy"
+                  decoding="async"
                   className="h-12 w-12 object-contain shrink-0"
                 />
               </div>
@@ -1727,6 +1735,8 @@ export function SltReportsTab() {
                         <img
                           src={item.dataUrl}
                           alt={item.title}
+                          loading="lazy"
+                          decoding="async"
                           className="max-h-16 w-auto object-contain"
                         />
                       </div>

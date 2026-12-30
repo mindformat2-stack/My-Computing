@@ -40,6 +40,7 @@ interface InteractiveVocabularyExplorerProps {
   lesson?: Lesson | null;
   initialWordIndex?: number;
   compact?: boolean;
+  arabicGlossaryEnabled?: boolean;
 }
 
 const STORAGE_PREFIX = 'computecheck_vocab_mastery_v1_';
@@ -97,6 +98,7 @@ export function InteractiveVocabularyExplorer({
   lesson = null,
   initialWordIndex = 0,
   compact = false,
+  arabicGlossaryEnabled,
 }: InteractiveVocabularyExplorerProps) {
   const words = unit.wordWall;
   const cardTheme = useMemo(() => getUnitFlipCardTheme(unit, lesson), [unit, lesson]);
@@ -108,6 +110,28 @@ export function InteractiveVocabularyExplorer({
   const [mastered, setMastered] = useState<string[]>(() => loadMasteredTerms(unit.id));
   const [burstKey, setBurstKey] = useState(0);
   const [muted, setMuted] = useState(magicSoundFx.isMuted());
+  const [domArabicEnabled, setDomArabicEnabled] = useState<boolean>(() =>
+    typeof document !== 'undefined'
+      ? Boolean(document.querySelector('[data-arabic-glossary="true"]'))
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof arabicGlossaryEnabled === 'boolean' || typeof document === 'undefined') return;
+    const check = () =>
+      setDomArabicEnabled(Boolean(document.querySelector('[data-arabic-glossary="true"]')));
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ['data-arabic-glossary'],
+    });
+    return () => observer.disconnect();
+  }, [arabicGlossaryEnabled]);
+
+  const arabicOn =
+    typeof arabicGlossaryEnabled === 'boolean' ? arabicGlossaryEnabled : domArabicEnabled;
 
   // Sync on unit or lesson switch
   useEffect(() => {
@@ -178,7 +202,7 @@ export function InteractiveVocabularyExplorer({
   const isCurrentMastered = mastered.includes(activeWord.term);
 
   return (
-    <div className="border-t border-slate-200 pt-5 space-y-4">
+    <div className="border-t border-slate-200 dark:border-slate-700 pt-5 space-y-4">
       {/* Fancy Interactive Vocabulary Explorer Header Stage */}
       <div className="relative overflow-hidden rounded-2xl border border-strand-systems-deep/20 fancy-glass-banner text-white shadow-sm">
         <AmbientAuroraGlow variant={allMastered ? 'emerald' : 'indigo'} />
@@ -312,8 +336,8 @@ export function InteractiveVocabularyExplorer({
                   active
                     ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
                     : isDone
-                      ? 'border-strand-programming/45 bg-strand-programming/10 text-strand-programming-deep hover:border-strand-programming'
-                      : 'border-ink-primary/15 bg-white text-ink-primary hover:border-strand-systems hover:bg-canvas'
+                      ? 'border-strand-programming/45 bg-strand-programming/10 dark:bg-emerald-950/60 text-strand-programming-deep dark:text-emerald-200 hover:border-strand-programming'
+                      : 'border-ink-primary/15 dark:border-slate-700 bg-white dark:bg-slate-800 text-ink-primary dark:text-slate-100 hover:border-strand-systems hover:bg-canvas dark:hover:bg-slate-700'
                 }`}
               >
                 {isDone && (
@@ -443,9 +467,6 @@ export function InteractiveVocabularyExplorer({
                           {activeWord.definition}
                         </p>
                         {(() => {
-                          const arabicOn =
-                            typeof document !== 'undefined' &&
-                            Boolean(document.querySelector('[data-arabic-glossary="true"]'));
                           if (!arabicOn) return null;
                           const ar = lookupArabicComputingTerm(activeWord.term);
                           if (!ar) return null;
@@ -453,24 +474,24 @@ export function InteractiveVocabularyExplorer({
                             <div
                               dir="rtl"
                               lang="ar"
-                              className="rounded-xl border border-amber-300 bg-amber-50/95 px-3.5 py-2 text-right"
+                              className="rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50/95 dark:bg-amber-950/70 px-3.5 py-2 text-right"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-sm font-black text-amber-950">{ar.arabic}</span>
-                                <span dir="ltr" className="text-xs font-mono font-bold text-amber-800">
+                                <span className="text-sm font-black text-amber-950 dark:text-amber-200">{ar.arabic}</span>
+                                <span dir="ltr" className="text-xs font-mono font-bold text-amber-800 dark:text-amber-300">
                                   {ar.phonetic}
                                 </span>
                               </div>
-                              <p className="mt-0.5 text-xs font-medium text-amber-950/90">
+                              <p className="mt-0.5 text-xs font-medium text-amber-950/90 dark:text-amber-100/90">
                                 {ar.simpleArabicDef}
                               </p>
                             </div>
                           );
                         })()}
-                        <div className="rounded-xl border border-ink-primary/12 bg-white/90 backdrop-blur-[2px] px-3.5 py-2.5 text-xs text-ink-secondary flex items-start gap-2">
-                          <Lightbulb className="h-4 w-4 text-strand-data-deep shrink-0 mt-0.5" />
+                        <div className="rounded-xl border border-ink-primary/12 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 backdrop-blur-[2px] px-3.5 py-2.5 text-xs text-ink-secondary dark:text-slate-300 flex items-start gap-2">
+                          <Lightbulb className="h-4 w-4 text-strand-data-deep dark:text-amber-400 shrink-0 mt-0.5" />
                           <div className="min-w-0">
-                            <strong className="text-ink-primary">Spot It in Action: </strong>
+                            <strong className="text-ink-primary dark:text-slate-100">Spot It in Action: </strong>
                             {buildContextPrompt(activeWord, unit)}
                           </div>
                         </div>
@@ -679,7 +700,7 @@ function ExplorerLightningQuiz({
 
   if (isDone) {
     return (
-      <div className="relative overflow-hidden rounded-2xl border-2 border-emerald-400 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 p-6 text-center space-y-4">
+      <div className="relative overflow-hidden rounded-2xl border-2 border-emerald-400 dark:border-emerald-700 bg-gradient-to-br from-emerald-50 via-white to-amber-50/70 dark:from-emerald-950/60 dark:via-slate-900 dark:to-amber-950/40 p-6 text-center space-y-4">
         <CelebrationBurst triggerKey={burstKey} particleCount={28} />
         <motion.div
           initial={{ scale: 0.6, rotate: -12 }}
@@ -690,10 +711,10 @@ function ExplorerLightningQuiz({
           <Award className="h-7 w-7" />
         </motion.div>
         <div>
-          <h4 className="font-display text-lg font-extrabold text-emerald-950">
+          <h4 className="font-display text-lg font-extrabold text-emerald-950 dark:text-emerald-200">
             Lightning Quiz Complete! {score} Points
           </h4>
-          <p className="mt-1 text-xs sm:text-sm text-emerald-900">
+          <p className="mt-1 text-xs sm:text-sm text-emerald-900 dark:text-emerald-300">
             You nailed <strong className="font-mono">{correctCount}</strong> of{' '}
             <strong className="font-mono">{questions.length}</strong> terms with a top streak of{' '}
             <strong className="font-mono">{bestStreak}</strong>!
@@ -709,24 +730,24 @@ function ExplorerLightningQuiz({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 bg-white p-4 sm:p-5 space-y-4 ${
+      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4 ${
         shakeWrong ? 'animate-gentle-shake' : ''
       }`}
     >
       <CelebrationBurst triggerKey={burstKey} particleCount={18} />
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold tabular-nums">
-        <span className="text-strand-systems-deep">
+        <span className="text-strand-systems-deep dark:text-blue-300">
           Question {qIdx + 1} of {questions.length}
         </span>
         <div className="flex items-center gap-3">
-          <span className="text-emerald-800 font-mono">{score} pts</span>
+          <span className="text-emerald-800 dark:text-emerald-300 font-mono">{score} pts</span>
           <motion.span
             key={`streak-${streak}`}
             initial={{ scale: 1.3 }}
             animate={{ scale: 1 }}
             className={`inline-flex items-center gap-1 font-mono ${
-              streak >= 2 ? 'text-amber-600' : 'text-slate-500'
+              streak >= 2 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'
             }`}
           >
             <Flame className="h-3.5 w-3.5" />
@@ -737,10 +758,10 @@ function ExplorerLightningQuiz({
 
       {currentQ && (
         <>
-          <div className="rounded-xl border border-blue-200 bg-strand-systems-tint/70 p-4 flex items-start justify-between gap-3">
+          <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-strand-systems-tint/70 dark:bg-slate-800 p-4 flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-strand-systems-deep">Which Computing term matches this meaning?</p>
-              <p className="mt-1 font-display text-sm sm:text-base font-extrabold text-slate-900 leading-relaxed">
+              <p className="text-xs font-bold text-strand-systems-deep dark:text-blue-300">Which Computing term matches this meaning?</p>
+              <p className="mt-1 font-display text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100 leading-relaxed">
                 “{currentQ.definition}”
               </p>
             </div>
@@ -754,14 +775,14 @@ function ExplorerLightningQuiz({
               const isPicked = pickedTerm === opt.term;
 
               let style =
-                'border-slate-300 bg-slate-50 text-slate-900 hover:border-strand-systems hover:bg-strand-systems-tint';
+                'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 hover:border-strand-systems hover:bg-strand-systems-tint dark:hover:bg-slate-700';
               if (answered) {
                 if (isRight) {
-                  style = 'border-emerald-600 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-200';
+                  style = 'border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-950 dark:text-emerald-200 ring-2 ring-emerald-200 dark:ring-emerald-800';
                 } else if (isPicked) {
-                  style = 'border-red-500 bg-strand-media-tint text-strand-media-deep';
+                  style = 'border-red-500 bg-strand-media-tint dark:bg-red-950/60 text-strand-media-deep dark:text-red-200';
                 } else {
-                  style = 'border-slate-200 bg-slate-50 text-slate-400 opacity-70';
+                  style = 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 text-slate-400 dark:text-slate-500 opacity-70';
                 }
               }
 
@@ -781,7 +802,7 @@ function ExplorerLightningQuiz({
                     </span>
                     <span>{opt.term}</span>
                   </span>
-                  {answered && isRight && <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />}
+                  {answered && isRight && <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />}
                 </motion.button>
               );
             })}
@@ -791,15 +812,15 @@ function ExplorerLightningQuiz({
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3"
             >
-              <p className="text-xs font-semibold text-slate-800">
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 {pickedTerm === currentQ.term ? (
-                  <span className="text-emerald-800">
+                  <span className="text-emerald-800 dark:text-emerald-300">
                     Spot on! <strong>{currentQ.term}</strong> has been added to your mastered stars.
                   </span>
                 ) : (
-                  <span className="text-amber-900">
+                  <span className="text-amber-900 dark:text-amber-300">
                     Good try! The matching term is <strong>{currentQ.term}</strong>.
                   </span>
                 )}
@@ -892,7 +913,7 @@ function ExplorerMiniSpellForge({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 bg-white p-4 sm:p-5 space-y-4 ${
+      className={`relative overflow-hidden rounded-2xl border-2 border-blue-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4 ${
         wrongShake ? 'animate-gentle-shake' : ''
       }`}
     >
@@ -900,10 +921,10 @@ function ExplorerMiniSpellForge({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-strand-systems-deep">
+          <p className="text-xs font-bold text-strand-systems-deep dark:text-blue-300">
             Spelling Puzzle · Unscramble the {targetClean.length} letters below to spell the Computing word for this meaning:
           </p>
-          <p className="mt-1 text-sm font-semibold text-slate-800">“{word.definition}”</p>
+          <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">“{word.definition}”</p>
         </div>
         <div className="flex items-center gap-1.5">
           <button
@@ -934,10 +955,10 @@ function ExplorerMiniSpellForge({
       <div
         className={`flex flex-wrap items-center gap-1.5 rounded-xl border-2 p-3.5 min-h-[64px] transition-colors ${
           solved
-            ? 'border-emerald-500 bg-emerald-50'
+            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60'
             : wrongShake
-              ? 'border-red-400 bg-strand-media-tint'
-              : 'border-slate-200 bg-slate-50'
+              ? 'border-red-400 bg-strand-media-tint dark:bg-red-950/60'
+              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80'
         }`}
       >
         {targetClean.split('').map((_, idx) => {
@@ -967,7 +988,7 @@ function ExplorerMiniSpellForge({
           ) : (
             <div
               key={`slot-${idx}`}
-              className="flex h-10 min-w-[38px] items-center justify-center rounded-lg border-2 border-dashed border-slate-300 bg-white font-mono text-xs font-bold text-slate-400"
+              className="flex h-10 min-w-[38px] items-center justify-center rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono text-xs font-bold text-slate-400 dark:text-slate-500"
             >
               {idx + 1}
             </div>
@@ -989,8 +1010,8 @@ function ExplorerMiniSpellForge({
                 onClick={() => handleTapLetter(tile.id)}
                 className={`flex h-11 min-w-[42px] items-center justify-center rounded-xl border-2 px-2.5 font-mono text-base font-extrabold transition-colors ${
                   used
-                    ? 'border-slate-200 bg-slate-100 text-slate-300 cursor-not-allowed'
-                    : 'border-amber-500 bg-amber-50 text-amber-950 shadow-xs hover:border-amber-700 hover:bg-amber-200/70'
+                    ? 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-300 dark:text-slate-600 cursor-not-allowed'
+                    : 'border-amber-500 bg-amber-50 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 shadow-xs hover:border-amber-700 hover:bg-amber-200/70 dark:hover:bg-amber-900/60'
                 }`}
               >
                 {tile.ch}
@@ -1002,10 +1023,10 @@ function ExplorerMiniSpellForge({
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-3.5"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-emerald-400 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 p-3.5"
         >
-          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950">
-            <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-200">
+            <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>
               Brilliant! You forged <strong>{word.term}</strong> and earned a star!
             </span>
@@ -1078,7 +1099,7 @@ function ExplorerAllCardsGrid({
                     transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                     className={`relative h-full min-h-[172px] rounded-xl border-2 p-4 flex flex-col justify-between gap-2 overflow-hidden transition-colors shadow-xs ${
                       isDone
-                        ? 'border-strand-programming/55 bg-gradient-to-br from-white via-[#F2FBF7] to-[#E2F6EE]'
+                        ? 'border-strand-programming/55 bg-gradient-to-br from-white via-[#F2FBF7] to-[#E2F6EE] dark:from-slate-900 dark:via-emerald-950/50 dark:to-emerald-950/80'
                         : `${cardTheme.frontBorderClass} ${cardTheme.frontHoverBorderClass} ${cardTheme.frontSurfaceClass}`
                     }`}
                   >
@@ -1102,7 +1123,7 @@ function ExplorerAllCardsGrid({
                           className={`rounded-lg p-1.5 transition-colors ${
                             isDone
                               ? 'bg-strand-programming text-white'
-                              : 'bg-white/85 text-ink-secondary hover:bg-strand-data/20 hover:text-strand-data-deep'
+                              : 'bg-white/85 dark:bg-slate-800/85 text-ink-secondary hover:bg-strand-data/20 hover:text-strand-data-deep'
                           }`}
                         >
                           <Star className={`h-3.5 w-3.5 ${isDone ? 'fill-white' : ''}`} />

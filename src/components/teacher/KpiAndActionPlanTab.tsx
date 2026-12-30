@@ -795,7 +795,7 @@ export function KpiAndActionPlanTab({
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 <div className="lg:col-span-2">
                   <label className="block font-bold text-slate-700 mb-1">Action Plan Priority / Goal</label>
-                  <input aria-label="text input"
+                  <input aria-label="Strengthen Year 5 Programming Debugging & PRIMM Mastery"
                     type="text"
                     value={planTitle}
                     onChange={(e) => setPlanTitle(e.target.value)}
@@ -822,7 +822,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">School Development Plan (SDP) Link</label>
-                  <input aria-label="text input"
+                  <input aria-label="SDP 1: Digital Literacy"
                     type="text"
                     value={planSdpPriority}
                     onChange={(e) => setPlanSdpPriority(e.target.value)}
@@ -866,7 +866,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Subject Lead / Owner</label>
-                  <input aria-label="text input"
+                  <input aria-label="Subject Lead / Owner"
                     type="text"
                     value={planOwner}
                     onChange={(e) => setPlanOwner(e.target.value)}
@@ -875,7 +875,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">SLT / Governor Sign-Off</label>
-                  <input aria-label="text input"
+                  <input aria-label="Head of Primary / SLT"
                     type="text"
                     value={planSltSignOff}
                     onChange={(e) => setPlanSltSignOff(e.target.value)}
@@ -888,7 +888,7 @@ export function KpiAndActionPlanTab({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Starting Point &amp; Audit Evidence</label>
-                  <input aria-label="text input"
+                  <input aria-label="What current data / work scrutiny shows"
                     type="text"
                     value={planStartingEvidence}
                     onChange={(e) => setPlanStartingEvidence(e.target.value)}
@@ -898,7 +898,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">SMART Success Criteria (Pupil Impact)</label>
-                  <input aria-label="text input"
+                  <input aria-label="Measurable evidence of pupil progress"
                     type="text"
                     value={planCriteria}
                     onChange={(e) => setPlanCriteria(e.target.value)}
@@ -908,7 +908,7 @@ export function KpiAndActionPlanTab({
                 </div>
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">CPD, Time &amp; Budget Resources</label>
-                  <input aria-label="text input"
+                  <input aria-label="CPD sessions, hardware, QAR cost"
                     type="text"
                     value={planCpdBudget}
                     onChange={(e) => setPlanCpdBudget(e.target.value)}
@@ -1087,7 +1087,7 @@ export function KpiAndActionPlanTab({
                       <div className="space-y-2">
                         <div className="font-bold text-slate-700">Running Evidence Log</div>
                         <div className="flex gap-2">
-                          <input aria-label="text input"
+                          <input aria-label="Log observation, moderation check, or lesson impact"
                             type="text"
                             value={evidenceInput[plan.id] ?? ''}
                             onChange={(e) =>

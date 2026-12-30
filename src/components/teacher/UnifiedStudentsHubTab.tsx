@@ -485,7 +485,7 @@ export function UnifiedStudentsHubTab({
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <label className="relative block sm:col-span-2">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input aria-label="text input"
+                <input aria-label="Search name or code"
                   type="text"
                   value={codeSearch}
                   onChange={(e) => setCodeSearch(e.target.value)}

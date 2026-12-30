@@ -86,7 +86,7 @@ export function PupilHomeworkCard({ student }: PupilHomeworkCardProps) {
 
               {isOpen && !mySub && (
                 <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
-                  <input aria-label="text input"
+                  <input aria-label="Write what you built or paste your project link"
                     type="text"
                     value={draftNoteById[hw.id] ?? ''}
                     onChange={(e) =>

@@ -320,10 +320,11 @@
         "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "id": { "type": "string", "minLength": 1, "maxLength": 128 },
         "studentCode": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "className": { "type": "string", "minLength": 1, "maxLength": 24 },
         "unitId": { "type": "string", "maxLength": 128 },
         "lessonId": { "type": "string", "maxLength": 128 },
         "lessonTitle": { "type": "string", "maxLength": 160 },
-        "questionPrompt": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "questionPrompt": { "type": "string", "minLength": 1, "maxLength": 320 },
         "options": { "type": "array" },
         "correctIndex": { "type": "number" },
         "explanation": { "type": "string", "maxLength": 400 },
@@ -465,6 +466,38 @@
       "properties": {
         "updatedAt": { "type": "string", "format": "date-time" }
       }
+    },
+    "SystemError": {
+      "title": "SystemError",
+      "description": "Deduplicated client runtime error telemetry logged by the Error Watchdog with zero pupil PII.",
+      "type": "object",
+      "properties": {
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "stack": { "type": "string", "maxLength": 2000 },
+        "route": { "type": "string", "maxLength": 200 },
+        "viewport": { "type": "string", "maxLength": 40 },
+        "role": { "type": "string", "enum": ["admin", "teacher", "slt", "cover", "pupil", "parent", "guest", "unknown"] },
+        "status": { "type": "string", "enum": ["open", "triaged", "resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["message", "stack", "route", "viewport", "role", "status", "createdAt"]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Watchdog alerts and staged code patch recommendations reviewed by platform administrators.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 200 },
+        "severity": { "type": "string", "enum": ["info", "low", "medium", "high", "urgent", "critical", "warning", "warn", "error"] },
+        "rootCause": { "type": "string", "maxLength": 2000 },
+        "codePatch": { "type": "string", "maxLength": 6000 },
+        "status": { "type": "string", "enum": ["open", "unread", "reviewed", "resolved"] },
+        "read": { "type": "boolean" },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["status"]
     }
   },
   "firestore": {
@@ -583,6 +616,14 @@
     "/serverPrivateDriveMeta/{docId}": {
       "schema": { "$ref": "#/entities/ServerPrivateDoc" },
       "description": "Server-only Drive file visibility metadata for authenticated Drive proxy downloads (client access denied)."
+    },
+    "/system_errors/{errorId}": {
+      "schema": { "$ref": "#/entities/SystemError" },
+      "description": "Deduplicated sanitised client runtime error logs collected by installErrorWatchdog for administrator triage."
+    },
+    "/admin_notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AdminNotification" },
+      "description": "Server-generated Watchdog Alerts and staged patches streamed to verified platform administrators."
     }
   }
 }

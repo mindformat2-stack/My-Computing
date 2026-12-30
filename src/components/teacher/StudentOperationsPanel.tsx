@@ -331,7 +331,7 @@ export function StudentOperationsPanel({
               <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
                 <label className="relative flex-1 min-w-[180px]">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                  <input aria-label="text input"
+                  <input aria-label="Search student name, class, or code"
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -383,7 +383,7 @@ export function StudentOperationsPanel({
                   Enrol New KS2 Student (Auto-generates typo-proof login code)
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                  <input aria-label="text input"
+                  <input aria-label="First name"
                     type="text"
                     required
                     value={newFirst}
@@ -391,7 +391,7 @@ export function StudentOperationsPanel({
                     placeholder="First name *"
                     className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900"
                   />
-                  <input aria-label="text input"
+                  <input aria-label="Last name / initial"
                     type="text"
                     value={newLast}
                     onChange={(e) => setNewLast(e.target.value)}
@@ -416,7 +416,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input aria-label="text input"
+                  <input aria-label="Class (e.g. 4B)"
                     type="text"
                     required
                     value={newClass}
@@ -435,7 +435,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input aria-label="text input"
+                  <input aria-label="Optional code"
                     type="text"
                     value={newCustomCode}
                     onChange={(e) => setNewCustomCode(e.target.value.toUpperCase())}
@@ -477,7 +477,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input aria-label="text input"
+                  <input aria-label="Target class (e.g. 5C)"
                     type="text"
                     value={bulkTargetClass}
                     onChange={(e) => setBulkTargetClass(e.target.value.toUpperCase())}
@@ -533,7 +533,7 @@ export function StudentOperationsPanel({
                       </option>
                     ))}
                   </PrismSelect>
-                  <input aria-label="text input"
+                  <input aria-label="New class (e.g. 4D)"
                     type="text"
                     value={singleTargetClass}
                     onChange={(e) => setSingleTargetClass(e.target.value.toUpperCase())}
@@ -920,7 +920,7 @@ export function StudentOperationsPanel({
                         </PrismSelect>
                       </td>
                       <td className="px-3 py-2">
-                        <input aria-label="text input"
+                        <input aria-label="Target Class Name"
                           type="text"
                           disabled={rule.targetYearGroup === 'Archive'}
                           value={rule.targetClassName}

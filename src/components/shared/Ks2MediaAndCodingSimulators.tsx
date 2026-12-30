@@ -69,7 +69,7 @@ export function InteractiveDesktopPublishingLab() {
         <div className="lg:col-span-5 space-y-2.5 text-xs">
           <div>
             <label className="block font-bold text-slate-700 mb-1">Poster Headline</label>
-            <input aria-label="text input"
+            <input aria-label="Poster Headline"
               type="text"
               maxLength={46}
               value={headline}
@@ -1064,7 +1064,7 @@ export function InteractiveSelectionQuizLab() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center text-xs">
         <div className="rounded-xl border border-slate-200 bg-white p-3 space-y-2">
           <div className="font-bold text-slate-800">Question: What is the capital of Qatar?</div>
-          <input aria-label="text input"
+          <input aria-label="Type an answer to test"
             type="text"
             value={answerInput}
             onChange={(e) => setAnswerInput(e.target.value)}

@@ -30,7 +30,7 @@ import {
 import {
   ABILITY_TIER_META,
   buildCurriculumQuestionsForLesson,
-} from '../../utils/magicalBirds';
+} from '../../utils/curriculumQuizHelpers';
 import { GameChildWindow, type GameWindowAccent } from './games/GameChildWindow';
 import { GameTelemetryBar } from './games/GameTelemetryBar';
 
@@ -527,6 +527,8 @@ export function GameHubView({
         <img
           src={ARCADE_HERO_BANNER_ART}
           alt="KS2 Computing Practice Games"
+          loading="lazy"
+          decoding="async"
           referrerPolicy="no-referrer"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
         />

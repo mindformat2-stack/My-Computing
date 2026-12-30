@@ -320,6 +320,8 @@ export function HomeLearningPackView({
                     <img
                       src={blueprintSvg}
                       alt={`${unit.yearGroup} ${unit.title} concept blueprint`}
+                      loading="lazy"
+                      decoding="async"
                       className="w-full max-h-[300px] object-contain block mx-auto"
                     />
                   </div>

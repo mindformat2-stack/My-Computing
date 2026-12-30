@@ -340,7 +340,7 @@ export function SubjectLeaderQaHubPanel({
           </div>
         </div>
 
-        <input aria-label="text input"
+        <input aria-label="Focus title (e.g. Vocabulary retrieval & debugging independence in Year"
           type="text"
           required
           value={focusTitle}

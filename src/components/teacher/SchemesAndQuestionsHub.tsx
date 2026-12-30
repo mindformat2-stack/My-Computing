@@ -457,7 +457,7 @@ export function SchemesAndQuestionsHub() {
               <Plus className="h-4 w-4 text-strand-systems" />
               Author Custom Question (Bloom’s &amp; Misconception Tagged)
             </div>
-            <input aria-label="text input"
+            <input aria-label="Enter custom Computing question prompt"
               type="text"
               value={newPrompt}
               onChange={(e) => setNewPrompt(e.target.value)}
@@ -465,21 +465,21 @@ export function SchemesAndQuestionsHub() {
               className="studio-input w-full py-1.5 px-3 text-xs font-semibold"
             />
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input aria-label="text input"
+              <input aria-label="Option A (Required)"
                 type="text"
                 value={newOptA}
                 onChange={(e) => setNewOptA(e.target.value)}
                 placeholder="Option A (Required)"
                 className="studio-input py-1.5 px-2.5 text-xs"
               />
-              <input aria-label="text input"
+              <input aria-label="Option B (Required)"
                 type="text"
                 value={newOptB}
                 onChange={(e) => setNewOptB(e.target.value)}
                 placeholder="Option B (Required)"
                 className="studio-input py-1.5 px-2.5 text-xs"
               />
-              <input aria-label="text input"
+              <input aria-label="Option C (Optional)"
                 type="text"
                 value={newOptC}
                 onChange={(e) => setNewOptC(e.target.value)}
@@ -508,7 +508,7 @@ export function SchemesAndQuestionsHub() {
                   </option>
                 ))}
               </PrismSelect>
-              <input aria-label="text input"
+              <input aria-label="Misconception tag (e.g. loop vs forever)"
                 type="text"
                 value={newMisconception}
                 onChange={(e) => setNewMisconception(e.target.value)}

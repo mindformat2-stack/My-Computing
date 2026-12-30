@@ -63,7 +63,7 @@ test('Wave A P1 #3: PDPPL right-to-erasure purges pupilProgress and pupilMessage
   assertHas(syncSrc, /async function eraseStudentFromSyncStores\(/, 'eraseStudentFromSyncStores impl');
   assertHas(
     syncSrc,
-    /return \{ hydrateFromFirestore, eraseStudentFromSyncStores, getProgressForStudent \}/,
+    /return \{[\s\S]*hydrateFromFirestore,[\s\S]*eraseStudentFromSyncStores,[\s\S]*getProgressForStudent,[\s\S]*getTeacherMessagesForStudent,?\s*\}/,
     'registerPupilSyncRoutes return'
   );
   assertHas(serverSrc, /await eraseStudentFromSyncStores\(code\)/, 'DELETE student calls eraseStudentFromSyncStores');

@@ -170,6 +170,8 @@ export function PupilStarShowcaseWall({ student }: PupilStarShowcaseWallProps) {
                     <img
                       src={safeImg}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       className="h-44 w-full object-cover bg-slate-100 border-b border-slate-200"
                     />
                   ) : (

@@ -288,6 +288,8 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                         <img
                           src={v.src}
                           alt={v.title}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-full object-cover"
                         />
                       </div>
@@ -343,6 +345,8 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                         <img
                           src={item.src}
                           alt={item.label}
+                          loading="lazy"
+                          decoding="async"
                           className="max-h-full max-w-full object-contain"
                         />
                       </div>
@@ -392,6 +396,8 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                             <img
                               src={tplSrc}
                               alt={link.label}
+                              loading="lazy"
+                              decoding="async"
                               className="h-full w-full object-contain"
                             />
                           </div>
@@ -451,6 +457,8 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                           <img
                             src={localSvg}
                             alt={icon.label}
+                            loading="lazy"
+                            decoding="async"
                             className="h-9 w-9 shrink-0 object-contain"
                           />
                         )}
@@ -513,6 +521,8 @@ export function BrandStudioModal({ open, onClose }: BrandStudioModalProps) {
                           <img
                             src={localSvg}
                             alt={`${unit.yearGroup} ${unit.title} curriculum blueprint`}
+                            loading="lazy"
+                            decoding="async"
                             className="h-full w-full object-contain"
                           />
                         </div>

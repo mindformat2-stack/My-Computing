@@ -139,33 +139,36 @@ export function SendPassportManagerPanel({
 
   const handleDelete = () => {
     if (!selectedStudent) return;
-    dataService.deleteSendPassport(selectedStudent.code);
+    dataService.deleteSendPassport(selectedStudent.code, actorName || 'Computing Specialist');
     setKeyAdjustmentNote('');
     setStrategies([]);
     flash(`Removed provision passport for ${selectedStudent.displayName}.`);
   };
 
-  const totalPassports = Object.keys(passports).length;
+  const totalPassports = useMemo(
+    () => activeStudents.filter((s) => Boolean(passports[s.code])).length,
+    [activeStudents, passports]
+  );
 
   return (
     <div className="space-y-4">
-      <section className="studio-card p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3.5">
+      <section className="studio-card p-5 space-y-4 dark:bg-slate-900 dark:border-slate-700">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3.5">
           <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-strand-systems">
+            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-strand-systems dark:text-blue-400">
               <HeartHandshake className="h-4 w-4" />
-              <span>Inclusion &amp; Classroom Provision · Staff Only</span>
+              <span>Inclusion &amp; Classroom Provision · Staff Governance</span>
             </div>
-            <h3 className="font-display text-lg font-extrabold text-ink-primary">
+            <h3 className="font-display text-lg font-extrabold text-ink-primary dark:text-slate-100">
               SEND / EAL Pupil Provision Passports
             </h3>
-            <p className="text-xs text-ink-secondary">
-              Record practical classroom adjustments once. Discreet staff-only cues automatically surface on the 25-PC Seating Map, Speed-Marking Workbench, and Supply Cover Packs.
+            <p className="text-xs text-ink-secondary dark:text-slate-300">
+              Record practical classroom adjustments once. Discreet scaffolding defaults auto-apply on pupil desks, Seating Map, Speed-Marking, Supply Cover Packs, and BSO / QNSA disaggregation.
             </p>
           </div>
-          <div className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-950">
-            <EyeOff className="h-4 w-4 shrink-0 text-amber-700" />
-            <span>Strictly Staff-Only · Never Visible to Pupils or Parents</span>
+          <div className="flex items-center gap-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 px-3 py-2 text-xs font-bold text-amber-950 dark:text-amber-200">
+            <EyeOff className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
+            <span>Clinical Notes Staff-Only · Only parent-safe classroom strategies may surface on Family View</span>
           </div>
         </div>
 
@@ -173,21 +176,23 @@ export function SendPassportManagerPanel({
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input aria-label="text input"
+            <input
+              aria-label="Search pupil name, code, or class"
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search pupil or code..."
-              className="h-9 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs font-medium text-ink-primary focus:border-strand-systems focus:outline-none"
+              className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-8 pr-3 text-xs font-medium text-ink-primary dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-strand-systems focus:outline-none"
             />
           </div>
           <PrismSelect
+            aria-label="Filter pupils by KS2 year group"
             value={yearFilter}
             onChange={(e) => {
               setYearFilter(e.target.value as 'ALL' | YearGroup);
               setClassFilter('ALL');
             }}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-ink-primary"
+            className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-semibold text-ink-primary dark:text-slate-100"
           >
             <option value="ALL">All KS2 Years</option>
             <option value="Year 3">Year 3</option>
@@ -196,9 +201,10 @@ export function SendPassportManagerPanel({
             <option value="Year 6">Year 6</option>
           </PrismSelect>
           <PrismSelect
+            aria-label="Filter pupils by class"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-ink-primary"
+            className="h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-semibold text-ink-primary dark:text-slate-100"
           >
             <option value="ALL">All Classes</option>
             {classList.map((c) => (
@@ -213,7 +219,7 @@ export function SendPassportManagerPanel({
             className={`h-9 rounded-xl border px-3 text-xs font-bold transition-colors ${
               onlyWithPassport
                 ? 'border-strand-systems bg-strand-systems text-white'
-                : 'border-slate-200 bg-canvas text-ink-primary hover:bg-white'
+                : 'border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800 text-ink-primary dark:text-slate-100 hover:bg-white dark:hover:bg-slate-700'
             }`}
           >
             Active Passports Only ({totalPassports})
@@ -221,8 +227,8 @@ export function SendPassportManagerPanel({
         </div>
 
         {statusMsg && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-900">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             <span>{statusMsg}</span>
           </div>
         )}
@@ -230,14 +236,14 @@ export function SendPassportManagerPanel({
         {/* Two-Column Directory + Editor */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Pupil List */}
-          <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-canvas/60 overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-white px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-600">
+          <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas/60 dark:bg-slate-900 overflow-hidden">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2 text-xs font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               <span>KS2 Pupils ({filteredStudents.length})</span>
               <span>Provision Status</span>
             </div>
-            <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-200/80">
+            <div className="max-h-[420px] overflow-y-auto divide-y divide-slate-200/80 dark:divide-slate-800">
               {filteredStudents.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-500">
+                <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                   No matching pupils found for the current filter.
                 </div>
               ) : (
@@ -252,13 +258,13 @@ export function SendPassportManagerPanel({
                       onClick={() => loadStudentForEdit(s.code)}
                       className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors ${
                         active
-                          ? 'bg-strand-systems-tint ring-1 ring-inset ring-strand-systems/25'
-                          : 'bg-white hover:bg-slate-50'
+                          ? 'bg-strand-systems-tint dark:bg-blue-950/60 ring-1 ring-inset ring-strand-systems/25 dark:ring-blue-500/40'
+                          : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800'
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-ink-primary truncate">{s.displayName}</p>
-                        <p className="font-mono text-xs text-slate-500">
+                        <p className="text-xs font-bold text-ink-primary dark:text-slate-100 truncate">{s.displayName}</p>
+                        <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
                           {s.className} · {s.code}
                         </p>
                       </div>
@@ -266,16 +272,16 @@ export function SendPassportManagerPanel({
                         <span
                           className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-xs font-extrabold ${
                             shortBadge === 'EAL'
-                              ? 'bg-sky-100 text-sky-900'
+                              ? 'bg-sky-100 dark:bg-sky-950 text-sky-900 dark:text-sky-200'
                               : shortBadge === 'EXT'
-                                ? 'bg-violet-100 text-violet-900'
-                                : 'bg-amber-100 text-amber-900'
+                                ? 'bg-violet-100 dark:bg-violet-950 text-violet-900 dark:text-violet-200'
+                                : 'bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200'
                           }`}
                         >
                           {shortBadge} · {pass.strategies.length}
                         </span>
                       ) : (
-                        <span className="text-xs font-semibold text-slate-400">Standard</span>
+                        <span className="text-xs font-semibold text-slate-400 dark:text-slate-500">Standard</span>
                       )}
                     </button>
                   );
@@ -285,25 +291,25 @@ export function SendPassportManagerPanel({
           </div>
 
           {/* Passport Editor */}
-          <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-4 space-y-4">
+          <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 p-4 space-y-4">
             {!selectedStudent ? (
               <div className="flex flex-col items-center justify-center py-14 text-center space-y-2">
-                <ShieldAlert className="h-8 w-8 text-slate-300" />
-                <p className="font-display text-sm font-bold text-ink-primary">
+                <ShieldAlert className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+                <p className="font-display text-sm font-bold text-ink-primary dark:text-slate-100">
                   Select a pupil to view or configure their Provision Passport
                 </p>
-                <p className="max-w-sm text-xs text-slate-500">
+                <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">
                   Focus on actionable computing lab strategies (e.g. front-row seating, reading tint, chunked checklists, bilingual vocabulary) rather than clinical diagnosis text.
                 </p>
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-3">
                   <div>
-                    <h4 className="font-display text-base font-extrabold text-ink-primary">
+                    <h4 className="font-display text-base font-extrabold text-ink-primary dark:text-slate-100">
                       {selectedStudent.displayName}
                     </h4>
-                    <p className="font-mono text-xs text-slate-500">
+                    <p className="font-mono text-xs text-slate-500 dark:text-slate-400">
                       Class {selectedStudent.className} · {selectedStudent.yearGroup} · {selectedStudent.code}
                     </p>
                   </div>
@@ -311,7 +317,7 @@ export function SendPassportManagerPanel({
                     <button
                       type="button"
                       onClick={handleDelete}
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-bold text-red-700 hover:bg-red-100"
+                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/60 px-2.5 py-1 text-xs font-bold text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Remove Passport
@@ -321,11 +327,11 @@ export function SendPassportManagerPanel({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <label className="space-y-1 text-xs">
-                    <span className="font-bold text-slate-700">Support Category</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-200">Support Category</span>
                     <PrismSelect
                       value={category}
                       onChange={(e) => setCategory(e.target.value as SendSupportCategory)}
-                      className="h-9 w-full rounded-xl border border-slate-200 bg-canvas px-2.5 text-xs font-semibold text-ink-primary"
+                      className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-2.5 text-xs font-semibold text-ink-primary dark:text-slate-100"
                     >
                       {SEND_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -335,7 +341,7 @@ export function SendPassportManagerPanel({
                     </PrismSelect>
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="font-bold text-slate-700">Preferred Lab Seat</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-200">Preferred Lab Seat</span>
                     <PrismSelect
                       value={preferredPcRow ?? 'any'}
                       onChange={(e) =>
@@ -343,7 +349,7 @@ export function SendPassportManagerPanel({
                           e.target.value as SendProvisionPassport['preferredPcRow']
                         )
                       }
-                      className="h-9 w-full rounded-xl border border-slate-200 bg-canvas px-2.5 text-xs font-semibold text-ink-primary"
+                      className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-2.5 text-xs font-semibold text-ink-primary dark:text-slate-100"
                     >
                       <option value="front">Front Row (PC 01–05)</option>
                       <option value="quiet-corner">Quiet Edge / Corner</option>
@@ -351,7 +357,7 @@ export function SendPassportManagerPanel({
                     </PrismSelect>
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="font-bold text-slate-700">Reading Tint Overlay</span>
+                    <span className="font-bold text-slate-700 dark:text-slate-200">Reading Tint Overlay</span>
                     <PrismSelect
                       value={readingOverlay ?? 'none'}
                       onChange={(e) =>
@@ -359,7 +365,7 @@ export function SendPassportManagerPanel({
                           e.target.value as SendProvisionPassport['readingOverlay']
                         )
                       }
-                      className="h-9 w-full rounded-xl border border-slate-200 bg-canvas px-2.5 text-xs font-semibold text-ink-primary"
+                      className="h-9 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 px-2.5 text-xs font-semibold text-ink-primary dark:text-slate-100"
                     >
                       <option value="none">Standard White</option>
                       <option value="cream">Warm Cream</option>
@@ -370,7 +376,7 @@ export function SendPassportManagerPanel({
                 </div>
 
                 <div className="space-y-2">
-                  <span className="text-xs font-bold text-slate-700">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
                     Active Computing Lab Strategies (Select all that apply)
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -384,8 +390,8 @@ export function SendPassportManagerPanel({
                           title={st.classroomTip}
                           className={`rounded-xl border px-2.5 py-2 text-left text-xs transition-colors ${
                             checked
-                              ? 'border-strand-systems bg-strand-systems-tint text-strand-systems-deep font-bold'
-                              : 'border-slate-200 bg-canvas/70 text-slate-700 hover:bg-white'
+                              ? 'border-strand-systems dark:border-blue-500 bg-strand-systems-tint dark:bg-blue-950/70 text-strand-systems-deep dark:text-blue-200 font-bold'
+                              : 'border-slate-200 dark:border-slate-700 bg-canvas/70 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
                           }`}
                         >
                           <div className="truncate">{st.label}</div>
@@ -396,8 +402,8 @@ export function SendPassportManagerPanel({
                 </div>
 
                 <label className="block space-y-1 text-xs">
-                  <span className="font-bold text-slate-700">
-                    Practical Classroom Adjustment Note (for Marking &amp; Cover Handover)
+                  <span className="font-bold text-slate-700 dark:text-slate-200">
+                    Practical Classroom Adjustment Note (Staff-Only · Marking &amp; Cover Handover)
                   </span>
                   <textarea
                     rows={3}
@@ -405,12 +411,12 @@ export function SendPassportManagerPanel({
                     value={keyAdjustmentNote}
                     onChange={(e) => setKeyAdjustmentNote(e.target.value)}
                     placeholder="e.g. Check understanding of step 1 verbally; responds best to visual block examples and calm praise."
-                    className="w-full rounded-xl border border-slate-200 bg-canvas p-2.5 text-xs text-ink-primary focus:border-strand-systems focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-900 p-2.5 text-xs text-ink-primary dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-strand-systems focus:bg-white dark:focus:bg-slate-900 focus:outline-none"
                   />
                 </label>
 
                 <div className="flex items-center justify-between pt-1">
-                  <span className="font-mono text-xs text-slate-500">
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
                     {passports[selectedStudent.code]?.reviewedAt
                       ? `Last reviewed ${passports[selectedStudent.code].reviewedAt.slice(0, 10)}`
                       : 'Not yet saved'}

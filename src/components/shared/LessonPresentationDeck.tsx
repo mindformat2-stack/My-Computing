@@ -854,6 +854,7 @@ export function LessonPresentationDeck({
                       src={mediaBundle.heroImage || PRESENTATION_COVER_IMG}
                       alt={mediaBundle.heroAlt}
                       referrerPolicy="no-referrer"
+                      decoding="async"
                       onError={() => setCoverImgFailed(true)}
                       className="absolute inset-0 h-full w-full object-cover opacity-95"
                     />
@@ -861,6 +862,7 @@ export function LessonPresentationDeck({
                     <img
                       src={PRESENTATION_COVER_IMG}
                       alt="Computing presentation studio illustration"
+                      decoding="async"
                       className="absolute inset-0 h-full w-full object-cover opacity-85"
                     />
                   )}

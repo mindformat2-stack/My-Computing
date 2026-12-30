@@ -656,7 +656,7 @@ export function VirtualClassroomTab({
               </div>
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Optional Custom Pupil Instruction</label>
-                <input aria-label="text input"
+                <input aria-label="Test the Crumble motor at 80% speed then tap Ready!"
                   type="text"
                   value={pushInstruction}
                   onChange={(e) => setPushInstruction(e.target.value)}
@@ -774,7 +774,7 @@ export function VirtualClassroomTab({
               ))}
 
               <div className="flex gap-2">
-                <input aria-label="text input"
+                <input aria-label="Add a live step to the board"
                   type="text"
                   value={newStepInput}
                   onChange={(e) => setNewStepInput(e.target.value)}
@@ -831,7 +831,7 @@ export function VirtualClassroomTab({
             </div>
 
             <div className="space-y-2.5 text-xs">
-              <input aria-label="text input"
+              <input aria-label="Type your live question"
                 type="text"
                 value={pollQuestion}
                 onChange={(e) => setPollQuestion(e.target.value)}
@@ -853,7 +853,7 @@ export function VirtualClassroomTab({
                     >
                       {String.fromCharCode(65 + idx)}
                     </button>
-                    <input aria-label="text input"
+                    <input aria-label="Answer option"
                       type="text"
                       value={opt}
                       onChange={(e) =>

@@ -669,7 +669,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   <option value="cover">Cover Teacher</option>
                   <option value="slt">SLT Observer</option>
                 </PrismSelect>
-                <input aria-label="text input"
+                <input aria-label="PIN"
                   type="text"
                   maxLength={6}
                   value={quickPinInput}
@@ -1115,7 +1115,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
           </div>
 
           <div className="flex gap-2">
-            <input aria-label="text input"
+            <input aria-label="Dedicated Google Drive Folder ID"
               type="text"
               value={folderIdInput}
               onChange={(e) => setFolderIdInput(e.target.value)}
@@ -1236,7 +1236,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                   </>
                 ) : (
                   <div className="space-y-2">
-                    <input aria-label="text input"
+                    <input aria-label="Item label"
                       type="text"
                       value={weekDraft.label}
                       onChange={(e) => setWeekDraft((d) => ({ ...d, label: e.target.value }))}
@@ -1256,7 +1256,7 @@ export function StaffAndGovernancePanel({ actorName, isAdmin }: StaffAndGovernan
                         className="studio-input py-1 px-1.5 text-xs"
                       />
                     </div>
-                    <input aria-label="text input"
+                    <input aria-label="Special event or note"
                       type="text"
                       value={weekDraft.specialEvent}
                       onChange={(e) => setWeekDraft((d) => ({ ...d, specialEvent: e.target.value }))}

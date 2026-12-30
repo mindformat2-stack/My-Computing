@@ -62,6 +62,44 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Super Agent Error Watchdog — verified-user create with strict bounds, admin-only read/update/delete
+    match /system_errors/{errorId} {
+      allow get: if isAdmin() && isValidId(errorId);
+      allow list: if isAdmin() && isSafeListLimitMax(50);
+      allow create: if isVerifiedUser()
+        && isValidId(errorId)
+        && incoming().size() == 7
+        && incoming().keys().hasAll(['message', 'stack', 'route', 'viewport', 'role', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['message', 'stack', 'route', 'viewport', 'role', 'status', 'createdAt'])
+        && incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 500
+        && incoming().stack is string && incoming().stack.size() <= 2000
+        && incoming().route is string && incoming().route.size() <= 200
+        && incoming().viewport is string && incoming().viewport.size() <= 40
+        && incoming().role is string && incoming().role in ['admin', 'teacher', 'slt', 'cover', 'pupil', 'parent', 'guest', 'unknown']
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(errorId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && incoming().status is string && incoming().status in ['open', 'triaged', 'resolved'];
+      allow delete: if isAdmin() && isValidId(errorId);
+    }
+
+    // Super Agent Watchdog Alerts — server-created, admin-only stream & mark-reviewed updates
+    match /admin_notifications/{notifId} {
+      allow get: if isAdmin() && isValidId(notifId);
+      allow list: if isAdmin() && isSafeListLimitMax(50);
+      allow create: if false;
+      allow update: if isAdmin()
+        && isValidId(notifId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'status', 'reviewedAt', 'reviewedBy'])
+        && (!('read' in incoming()) || incoming().read is bool)
+        && (!('status' in incoming()) || (incoming().status is string && incoming().status in ['open', 'unread', 'reviewed', 'resolved']))
+        && (!('reviewedBy' in incoming()) || (incoming().reviewedBy is string && incoming().reviewedBy.size() <= 120))
+        && (!('reviewedAt' in incoming()) || incoming().reviewedAt == request.time);
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
     // =========================================================================
     // GLOBAL HARDENED PRIMITIVES
     // =========================================================================
@@ -1729,19 +1767,20 @@ service cloud.firestore {
       // 14. Growth-Mindset Pupil Bug Journal Entries
       function isValidBugJournalEntry(d) {
         return d is map
-          && d.size() <= 14
+          && d.size() <= 15
           && d.keys().hasAll([
             'id', 'studentCode', 'unitId', 'lessonId', 'lessonTitle',
             'questionPrompt', 'options', 'correctIndex', 'explanation',
             'missedAt', 'ownerUid', 'createdAt', 'updatedAt'
           ])
           && d.keys().hasOnly([
-            'id', 'studentCode', 'unitId', 'lessonId', 'lessonTitle',
+            'id', 'studentCode', 'className', 'unitId', 'lessonId', 'lessonTitle',
             'questionPrompt', 'options', 'correctIndex', 'explanation',
             'missedAt', 'fixedAt', 'ownerUid', 'createdAt', 'updatedAt'
           ])
           && isValidId(d.id)
           && isValidStudentCode(d.studentCode)
+          && (!('className' in d) || d.className == null || (d.className is string && d.className.size() >= 1 && d.className.size() <= 24))
           && d.unitId is string && d.unitId.size() <= 128
           && d.lessonId is string && d.lessonId.size() <= 128
           && d.lessonTitle is string && d.lessonTitle.size() <= 160
@@ -1763,13 +1802,16 @@ service cloud.firestore {
       match /bugJournalEntries/{entryId} {
         allow get: if isValidId(entryId)
           && isSchoolOwner(schoolId)
-          && canAccessStudentByCode(schoolId, resource.data.studentCode);
-        allow list: if canListSchoolSubcollection(schoolId);
+          && (('className' in resource.data && resource.data.className is string)
+            ? canAccessClass(schoolId, resource.data.className)
+            : canAccessStudentByCode(schoolId, resource.data.studentCode));
+        allow list: if canListScopedClassSubcollectionMax(schoolId, 500);
         allow create: if isVerifiedUser()
           && isValidId(entryId)
           && isValidBugJournalEntry(incoming())
           && isClassroomStaff(schoolId)
           && canAccessStudentByCode(schoolId, incoming().studentCode)
+          && (!('className' in incoming()) || incoming().className == null || canAccessClass(schoolId, incoming().className))
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time;
         allow update: if isVerifiedUser()
@@ -1777,10 +1819,11 @@ service cloud.firestore {
           && isValidBugJournalEntry(incoming())
           && isClassroomStaff(schoolId)
           && canAccessStudentByCode(schoolId, existing().studentCode)
+          && (!('className' in incoming()) || incoming().className == null || canAccessClass(schoolId, incoming().className))
           && incoming().ownerUid == existing().ownerUid
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['fixedAt', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['fixedAt', 'className', 'updatedAt']);
         allow delete: if isValidId(entryId)
           && isActiveTeacherOrAdmin(schoolId)
           && canAccessStudentByCode(schoolId, existing().studentCode);

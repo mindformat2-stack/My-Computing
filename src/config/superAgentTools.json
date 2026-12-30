@@ -1,0 +1,177 @@
+{
+  "agent": {
+    "id": "my-computing-super-agent",
+    "name": "My Computing Super Agent",
+    "version": "1.0.0",
+    "locale": "en-GB",
+    "rtlSupport": true,
+    "curriculum": {
+      "framework": "English National Curriculum — Key Stage 2 Computing",
+      "yearGroups": ["Year 3", "Year 4", "Year 5", "Year 6"],
+      "ageRange": "7–11",
+      "strands": [
+        "Computer Science",
+        "Information Technology",
+        "Digital Literacy"
+      ],
+      "platforms": ["Scratch", "Microsoft 365", "Canva", "BBC micro:bit"]
+    },
+    "gradingStandards": {
+      "pupilSelfAssessment": {
+        "scale": "RAG",
+        "levels": [
+          { "code": "red", "label": "Red — Need Help" },
+          { "code": "amber", "label": "Amber — Getting There" },
+          { "code": "green", "label": "Green — Confident" }
+        ]
+      },
+      "teacherAttainment": {
+        "scale": "M/WD/P/C/D",
+        "levels": [
+          { "code": "M", "label": "Mastery" },
+          { "code": "WD", "label": "Working at Depth" },
+          { "code": "P", "label": "Proficient / Secure" },
+          { "code": "C", "label": "Consolidating" },
+          { "code": "D", "label": "Developing" }
+        ]
+      },
+      "effortScale": {
+        "min": 1,
+        "max": 5,
+        "description": "1 (Exceptional) to 5 (Requires Support) — school effort reporting standard"
+      }
+    },
+    "safeguarding": {
+      "logRawPupilChat": false,
+      "exposePupilPiiInConsole": false,
+      "progressiveHintsOnly": true,
+      "hintSteps": [
+        "Concept Clue",
+        "Where to Look",
+        "Debug Check"
+      ],
+      "redObjectiveFlagThresholdPct": 25
+    },
+    "specialistTeams": [
+      { "id": "pedagogy-rag", "label": "Pedagogy & RAG" },
+      { "id": "pupil-engagement", "label": "Pupil Engagement" },
+      { "id": "ui-symmetry-qa", "label": "UI Symmetry QA" },
+      { "id": "firebase-health", "label": "Firebase Health" },
+      { "id": "safeguarding-audit", "label": "Safeguarding Audit" },
+      { "id": "sims-csv-export", "label": "SIMS 7 CSV Export" },
+      { "id": "error-watchdog", "label": "Error Watchdog" },
+      { "id": "staff-cpd", "label": "Staff CPD" }
+    ]
+  },
+  "tools": [
+    {
+      "name": "getClassStatistics",
+      "description": "Returns KS2 class attainment, RAG distribution (Red/Amber/Green), M/WD/P/C/D counts, average Effort (1–5), and flags any learning objective where more than 25% of pupils selected Red.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "className": {
+            "type": "string",
+            "description": "Class identifier such as 3A, 4B, 5C, or 6A."
+          },
+          "yearGroup": {
+            "type": "string",
+            "enum": ["Year 3", "Year 4", "Year 5", "Year 6"],
+            "description": "Optional KS2 year group filter."
+          },
+          "unitId": {
+            "type": "string",
+            "description": "Optional Computing unit identifier."
+          },
+          "term": {
+            "type": "string",
+            "enum": ["Term 1", "Term 2", "Term 3"],
+            "description": "Academic term for grade aggregation."
+          },
+          "flagRedThresholdPct": {
+            "type": "number",
+            "default": 25,
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Percentage threshold at which Red objectives are flagged for re-teaching."
+          }
+        },
+        "required": ["className"]
+      }
+    },
+    {
+      "name": "previewBulkUpdate",
+      "description": "Runs a dry-run preview of a bulk teacher update (RAG reset, M/WD/P/C/D mastery grade override, Effort 1–5 update, or differentiation tier assignment) without mutating Firestore records until confirmed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "targetClass": {
+            "type": "string",
+            "description": "Class identifier scoped to the teacher's authorised classes."
+          },
+          "updateType": {
+            "type": "string",
+            "enum": ["rag_status", "mastery_grade", "effort_score", "differentiation_tier"],
+            "description": "Category of bulk change to simulate."
+          },
+          "objectiveId": {
+            "type": "string",
+            "description": "Optional learning objective ID when updating RAG statuses."
+          },
+          "proposedValue": {
+            "type": "string",
+            "description": "New value (e.g. green/amber/red, M/WD/P/C/D, 1–5, or Support/Core/Stretch)."
+          },
+          "dryRun": {
+            "type": "boolean",
+            "default": true,
+            "description": "Must remain true during preview stage; mutations require explicit teacher approval."
+          }
+        },
+        "required": ["targetClass", "updateType", "proposedValue"]
+      }
+    },
+    {
+      "name": "generateSimsCsv",
+      "description": "Builds a SIMS 7 compatible UTF-8 CSV export string containing AdmissionNumber,PupilName,Class,Unit,RAG,MasteryGrade,Effort with formula-injection protection.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "className": {
+            "type": "string",
+            "description": "Class identifier to export, or 'ALL' for authorised classes."
+          },
+          "unitId": {
+            "type": "string",
+            "description": "Optional Computing unit identifier to filter export rows."
+          },
+          "term": {
+            "type": "string",
+            "enum": ["Term 1", "Term 2", "Term 3"],
+            "description": "Academic term for the SIMS mark sheet."
+          },
+          "includeUtf8Bom": {
+            "type": "boolean",
+            "default": true,
+            "description": "Prefix with UTF-8 BOM for clean Excel and SIMS 7 import."
+          },
+          "columns": {
+            "type": "array",
+            "items": { "type": "string" },
+            "default": [
+              "AdmissionNumber",
+              "PupilName",
+              "Class",
+              "Unit",
+              "RAG",
+              "MasteryGrade",
+              "Effort"
+            ],
+            "description": "Canonical SIMS 7 CSV column ordering."
+          }
+        },
+        "required": ["className"]
+      }
+    }
+  ]
+}

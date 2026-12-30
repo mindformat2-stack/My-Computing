@@ -1342,7 +1342,7 @@ export function TeacherTimetableTab({
                 }`}
               >
                 <div className="sm:col-span-4">
-                  <input aria-label="text input"
+                  <input aria-label="Item label"
                     type="text"
                     disabled={!isAdmin}
                     value={p.label}

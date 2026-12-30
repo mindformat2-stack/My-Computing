@@ -576,7 +576,7 @@ export function VoiceNoteRecorder({
           />
 
           <div className="flex flex-wrap items-center gap-2">
-            <input aria-label="text input"
+            <input aria-label="Item label"
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}

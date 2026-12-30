@@ -1121,7 +1121,7 @@ export function TeacherPlanningTab({
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <label className="space-y-1 text-xs">
                         <span className="font-bold text-slate-700">Lesson Title</span>
-                        <input aria-label="text input"
+                        <input aria-label="Lesson Title"
                           type="text"
                           value={editTitle}
                           onChange={(e) => setEditTitle(e.target.value)}
@@ -1130,7 +1130,7 @@ export function TeacherPlanningTab({
                       </label>
                       <label className="space-y-1 text-xs">
                         <span className="font-bold text-slate-700">Learning Objective (WALT)</span>
-                        <input aria-label="text input"
+                        <input aria-label="Learning Objective (WALT)"
                           type="text"
                           value={editObjective}
                           onChange={(e) => setEditObjective(e.target.value)}
@@ -1149,7 +1149,7 @@ export function TeacherPlanningTab({
                             <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-strand-systems-tint text-xs font-extrabold text-strand-systems-deep">
                               {idx + 1}
                             </span>
-                            <input aria-label="text input"
+                            <input aria-label="Checklist item text"
                               type="text"
                               value={txt}
                               onChange={(e) => {

@@ -816,7 +816,7 @@ export function CurriculumTab() {
                 </div>
                 <div className="sm:col-span-1">
                   <label className="block text-xs font-semibold text-slate-600">Unit Title</label>
-                  <input aria-label="text input"
+                  <input aria-label="Unit Title"
                     type="text"
                     value={unitDraft.title}
                     onChange={(e) => setUnitDraft({ ...unitDraft, title: e.target.value })}
@@ -935,7 +935,7 @@ export function CurriculumTab() {
                 </div>
                 <div className="sm:col-span-3">
                   <label className="block text-xs font-semibold text-slate-600">Lesson Title</label>
-                  <input aria-label="text input"
+                  <input aria-label="Lesson Title"
                     type="text"
                     value={lessonDraft.title}
                     onChange={(e) => setLessonDraft({ ...lessonDraft, title: e.target.value })}
@@ -948,7 +948,7 @@ export function CurriculumTab() {
                 <label className="block text-xs font-semibold text-slate-600">
                   Learning Objective
                 </label>
-                <input aria-label="text input"
+                <input aria-label="Learning Objective"
                   type="text"
                   value={lessonDraft.learningObjective}
                   onChange={(e) =>
@@ -968,7 +968,7 @@ export function CurriculumTab() {
                     <span className="w-6 font-mono text-xs font-semibold text-slate-400">
                       0{idx + 1}
                     </span>
-                    <input aria-label="text input"
+                    <input aria-label="Item text"
                       type="text"
                       value={obj.text}
                       onChange={(e) => {
@@ -1096,7 +1096,7 @@ export function CurriculumTab() {
                         }
                         title="Mark as correct option"
                       />
-                      <input aria-label="text input"
+                      <input aria-label="Answer option"
                         type="text"
                         value={opt}
                         onChange={(e) => {
@@ -1242,7 +1242,7 @@ function QuizEditor({
               Remove
             </button>
           </div>
-          <input aria-label="text input"
+          <input aria-label="Question prompt"
             type="text"
             value={q.prompt}
             onChange={(e) => {
@@ -1265,7 +1265,7 @@ function QuizEditor({
                     onChange(next);
                   }}
                 />
-                <input aria-label="text input"
+                <input aria-label="Answer option"
                   type="text"
                   value={opt}
                   onChange={(e) => {
@@ -1393,7 +1393,7 @@ function BugEditor({
               Remove
             </button>
           </div>
-          <input aria-label="text input"
+          <input aria-label="Question prompt"
             type="text"
             value={b.prompt}
             onChange={(e) => {
@@ -1453,7 +1453,7 @@ function BugEditor({
                     onChange(next);
                   }}
                 />
-                <input aria-label="text input"
+                <input aria-label="Resource label or URL"
                   type="text"
                   value={r}
                   onChange={(e) => {

@@ -80,6 +80,9 @@ const BrandStudioModal = lazy(() =>
 const TeacherAgentDrawer = lazy(() =>
   import('./TeacherAgentDrawer').then((m) => ({ default: m.TeacherAgentDrawer }))
 );
+const TeacherSuperAgentDrawer = lazy(() =>
+  import('../TeacherSuperAgentDrawer').then((m) => ({ default: m.TeacherSuperAgentDrawer }))
+);
 const PupilCodesDirectoryModal = lazy(() =>
   import('./PupilCodesDirectoryModal').then((m) => ({ default: m.PupilCodesDirectoryModal }))
 );
@@ -567,6 +570,7 @@ export function TeacherCommandCentre({
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showAgentDrawer, setShowAgentDrawer] = useState(false);
+  const [showSuperAgentDrawer, setShowSuperAgentDrawer] = useState(false);
   const [mobileRailOpen, setMobileRailOpen] = useState(false);
 
   const uiLayout = useMemo(
@@ -608,6 +612,7 @@ export function TeacherCommandCentre({
     setShowCommandPalette(false);
     setShowShortcutsModal(false);
     setShowAgentDrawer(false);
+    setShowSuperAgentDrawer(false);
     setPupilProfileTarget(null);
   }, []);
 
@@ -642,6 +647,7 @@ export function TeacherCommandCentre({
     showCommandPalette ||
     showShortcutsModal ||
     showAgentDrawer ||
+    showSuperAgentDrawer ||
     Boolean(pupilProfileTarget);
 
   useEscapeKey(anyModalOpen, closeAllModals);
@@ -1157,6 +1163,20 @@ export function TeacherCommandCentre({
                         {combinedUnreadInbox}
                       </span>
                     )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      closeAllModals();
+                      setShowSuperAgentDrawer(true);
+                    }}
+                    className="studio-icon-btn studio-btn-sm min-h-[44px] sm:min-h-[36px] border border-strand-systems/40 bg-blue-50/90 dark:bg-blue-950/60 text-strand-systems-deep dark:text-blue-200 hover:border-strand-systems hover:bg-blue-100 dark:hover:bg-blue-900/70 shadow-xs whitespace-nowrap"
+                    title="My Computing Super Agent"
+                    aria-label="Open Super Agent"
+                  >
+                    <Sparkles className="h-4 w-4 shrink-0 text-strand-systems dark:text-blue-300" />
+                    <span className="hidden md:inline">Super Agent</span>
                   </button>
 
                   <button
@@ -1708,6 +1728,18 @@ export function TeacherCommandCentre({
           <TeacherAgentDrawer
             open={showAgentDrawer}
             onClose={() => setShowAgentDrawer(false)}
+            teacherName={activeTeacherName}
+            isAdmin={isAdmin}
+          />
+        </Suspense>
+      )}
+
+      {/* My Computing Super Agent Drawer (Command Console, Watchdog Alerts & 8-Team Launcher) */}
+      {showSuperAgentDrawer && (
+        <Suspense fallback={null}>
+          <TeacherSuperAgentDrawer
+            open={showSuperAgentDrawer}
+            onClose={() => setShowSuperAgentDrawer(false)}
             teacherName={activeTeacherName}
             isAdmin={isAdmin}
           />

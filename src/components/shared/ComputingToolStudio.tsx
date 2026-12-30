@@ -1264,7 +1264,7 @@ export function ComputingToolsFullAtlas({
         <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4">
           <div className="relative flex-1 min-w-[240px] max-w-md">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
-            <input aria-label="text input"
+            <input aria-label="Search query"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

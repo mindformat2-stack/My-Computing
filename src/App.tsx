@@ -4,7 +4,7 @@
  */
 
 import { MotionConfig } from 'motion/react';
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { LoginScreen } from './components/auth/LoginScreen';
 import { ErrorBoundary } from './components/shared/ErrorBoundary';
 import { HouseStyleLoader } from './components/shared/HouseStyleLoader';
@@ -17,6 +17,7 @@ import { useScrollToTop } from './hooks/useScrollToTop';
 import { dataService, useAfLSelector } from './services/dataService';
 import { useActivePupil } from './services/domain';
 import { initOfflineSyncQueueAutoFlush } from './services/storage/offlineSyncQueue';
+import { installErrorWatchdog } from './utils/superAgentClient';
 
 const loadPupilPortal = () =>
   import('./components/pupil/PupilPortal').then((m) => ({ default: m.PupilPortal }));
@@ -53,10 +54,17 @@ export default function App() {
     logout,
   } = useAppRouter();
 
+  const currentRoleRef = useRef<string>('guest');
+  currentRoleRef.current = route.kind === 'teacher' ? route.role : route.kind;
+
   useEffect(() => {
     initOfflineSyncQueueAutoFlush();
+    const uninstallWatchdog = installErrorWatchdog(() => currentRoleRef.current);
     // Preload PupilPortal bundle in the background so student code login opens instantaneously
     void loadPupilPortal().catch(() => {});
+    return () => {
+      uninstallWatchdog();
+    };
   }, []);
 
   const uiLayoutSettings = useAfLSelector((db) => db.settings.schedule.uiLayoutSettings);

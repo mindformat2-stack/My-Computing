@@ -1451,7 +1451,7 @@ export function TeacherPupilProfileModal({
 
                 {selectedUnit && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <input aria-label="text input"
+                    <input aria-label="Unit observation note"
                       type="text"
                       value={unitNoteDraft}
                       onChange={(e) => setUnitNoteDraft(e.target.value)}
@@ -1763,7 +1763,7 @@ export function TeacherPupilProfileModal({
                     </PrismSelect>
                   </div>
                   <div className="flex items-center gap-2">
-                    <input aria-label="text input"
+                    <input aria-label="Optional teacher tip for this pupil"
                       type="text"
                       value={aidNoteDraft}
                       onChange={(e) => setAidNoteDraft(e.target.value)}
@@ -1791,14 +1791,14 @@ export function TeacherPupilProfileModal({
                     <BookOpen className="h-4 w-4 text-emerald-700" />
                     Send WWW / EBI Lesson Feedback
                   </div>
-                  <input aria-label="text input"
+                  <input aria-label="WWW (What Went Well)"
                     type="text"
                     value={wwwDraft}
                     onChange={(e) => setWwwDraft(e.target.value)}
                     placeholder="WWW (What Went Well)…"
                     className="studio-input w-full py-1.5 text-xs"
                   />
-                  <input aria-label="text input"
+                  <input aria-label="EBI (Even Better If / Next Step)"
                     type="text"
                     value={ebiDraft}
                     onChange={(e) => setEbiDraft(e.target.value)}
@@ -1841,7 +1841,7 @@ export function TeacherPupilProfileModal({
                         </option>
                       ))}
                     </PrismSelect>
-                    <input aria-label="text input"
+                    <input aria-label="Short citation"
                       type="text"
                       value={badgeCitation}
                       onChange={(e) => setBadgeCitation(e.target.value)}
@@ -1878,7 +1878,7 @@ export function TeacherPupilProfileModal({
                         </option>
                       ))}
                     </PrismSelect>
-                    <input aria-label="text input"
+                    <input aria-label="Behaviour Comment"
                       type="text"
                       value={behaviourComment}
                       onChange={(e) => setBehaviourComment(e.target.value)}

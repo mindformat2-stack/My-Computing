@@ -212,7 +212,7 @@ export function SimulatorEvidenceBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <input aria-label="text input"
+        <input aria-label="What did you build or test in this simulator? (Auto-saves draft)"
           type="text"
           value={reflection}
           onChange={(e) => {

@@ -564,7 +564,7 @@ export function CyberSafetyEscapeRoom({ student }: { student: Student }) {
             Invent a <strong>pretend practice passphrase</strong> (never type a real password!) like{' '}
             <code className="rounded bg-slate-100 px-1 font-mono">Falcon#Doha2027!</code>:
           </p>
-          <input aria-label="text input"
+          <input aria-label="Try: Desert!Falcon88"
             type="text"
             value={testPassphrase}
             onChange={(e) => {
