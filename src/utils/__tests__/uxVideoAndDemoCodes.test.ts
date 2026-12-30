@@ -409,4 +409,268 @@ describe('Mobile Heatmap Cards, S301-S601 Demo Auth, Continuous Video Audio & In
       'Expected dir="ltr" scoped strictly to numeric percentage in AudioControlPill'
     );
   });
+
+  it('prevents real pupils from overwriting a teacher reply by spoofing message id on POST /api/pupil/messages', async () => {
+    const { app } = await createServerApp({
+      attachVite: false,
+      skipInitialHydration: true,
+    });
+    const server = await new Promise<import('node:http').Server>((resolvePromise) => {
+      const s = app.listen(0, '127.0.0.1', () => resolvePromise(s));
+    });
+
+    try {
+      const address = server.address();
+      assert.ok(address && typeof address === 'object');
+      const baseUrl = `http://127.0.0.1:${address.port}`;
+
+      // 1. Authenticate admin & seed enrolled test pupil
+      const adminPin = (process.env.TEACHER_PIN || '2361').trim();
+      const staffLoginResp = await fetch(`${baseUrl}/api/auth/verify-pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: adminPin, role: 'admin' }),
+      });
+      assert.equal(staffLoginResp.status, 200);
+      const staffCookie = (staffLoginResp.headers.get('set-cookie') ?? '').split(';')[0];
+
+      const seedResp = await fetch(`${baseUrl}/api/staff/roster`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+        body: JSON.stringify({
+          students: [
+            {
+              code: 'P2MSG01',
+              firstName: 'Layla',
+              lastName: 'Roster',
+              displayName: 'Layla Roster',
+              className: '4B',
+              yearGroup: 'Year 4',
+              active: true,
+            },
+          ],
+        }),
+      });
+      assert.equal(seedResp.status, 200);
+
+      // 2. Teacher posts a reply with a known message ID
+      const teacherReplyId = 'teacher_reply_immutable_01';
+      const replyResp = await fetch(`${baseUrl}/api/teacher/messages/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+        body: JSON.stringify({
+          id: teacherReplyId,
+          studentCode: 'P2MSG01',
+          text: 'Great debugging work today, Layla!',
+        }),
+      });
+      assert.equal(replyResp.status, 200);
+
+      // 3. Pupil logs in and attempts to overwrite the teacher reply using the same ID
+      const pupilLoginResp = await fetch(`${baseUrl}/api/pupil/verify-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'P2MSG01', deviceId: 'p2_msg_device_01' }),
+      });
+      assert.equal(pupilLoginResp.status, 200);
+      const pupilCookie = (pupilLoginResp.headers.get('set-cookie') ?? '').split(';')[0];
+
+      const spoofResp = await fetch(`${baseUrl}/api/pupil/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: pupilCookie },
+        body: JSON.stringify({
+          id: teacherReplyId,
+          studentCode: 'P2MSG01',
+          text: 'Attempted overwrite of teacher reply',
+        }),
+      });
+      assert.equal(spoofResp.status, 200);
+      const spoofJson = (await spoofResp.json()) as {
+        ok: boolean;
+        message: { id: string; sender: string; text: string };
+      };
+      assert.equal(spoofJson.ok, true);
+      assert.notEqual(
+        spoofJson.message.id,
+        teacherReplyId,
+        'Pupil message must receive a distinct server-generated ID instead of colliding with teacher reply ID'
+      );
+
+      // 4. Verify teacher reply remains completely intact in thread
+      const threadResp = await fetch(`${baseUrl}/api/pupil/messages?studentCode=P2MSG01`, {
+        headers: { Cookie: staffCookie },
+      });
+      assert.equal(threadResp.status, 200);
+      const threadJson = (await threadResp.json()) as {
+        ok: boolean;
+        messages: Array<{ id: string; sender: string; text: string }>;
+      };
+      const originalTeacherMsg = threadJson.messages.find((m) => m.id === teacherReplyId);
+      assert.ok(originalTeacherMsg, 'Original teacher reply must still exist');
+      assert.equal(originalTeacherMsg.sender, 'teacher');
+      assert.equal(originalTeacherMsg.text, 'Great debugging work today, Layla!');
+    } finally {
+      await new Promise<void>((resolvePromise) => server.close(() => resolvePromise()));
+    }
+  });
+
+  it('resolves Live Quiz Arena participant displayName and className strictly from the active server roster for real pupils', async () => {
+    const { app } = await createServerApp({
+      attachVite: false,
+      skipInitialHydration: true,
+    });
+    const server = await new Promise<import('node:http').Server>((resolvePromise) => {
+      const s = app.listen(0, '127.0.0.1', () => resolvePromise(s));
+    });
+
+    try {
+      const address = server.address();
+      assert.ok(address && typeof address === 'object');
+      const baseUrl = `http://127.0.0.1:${address.port}`;
+
+      // 1. Authenticate admin, seed enrolled pupil, and launch Live Quiz Arena
+      const adminPin = (process.env.TEACHER_PIN || '2361').trim();
+      const staffLoginResp = await fetch(`${baseUrl}/api/auth/verify-pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: adminPin, role: 'admin' }),
+      });
+      assert.equal(staffLoginResp.status, 200);
+      const staffCookie = (staffLoginResp.headers.get('set-cookie') ?? '').split(';')[0];
+
+      const seedResp = await fetch(`${baseUrl}/api/staff/roster`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+        body: JSON.stringify({
+          students: [
+            {
+              code: 'P2QUIZ01',
+              firstName: 'Omar',
+              lastName: 'Roster',
+              displayName: 'Omar Roster',
+              className: '5C',
+              yearGroup: 'Year 5',
+              active: true,
+            },
+          ],
+        }),
+      });
+      assert.equal(seedResp.status, 200);
+
+      const startResp = await fetch(`${baseUrl}/api/classroom/quiz-arena`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+        body: JSON.stringify({
+          action: 'start',
+          title: 'Year 5 Algorithms Quiz',
+          targetScope: '5C',
+          questions: [
+            {
+              id: 'q1',
+              prompt: 'What is a sequence?',
+              options: ['Ordered steps', 'Random noise'],
+              correctIndex: 0,
+            },
+          ],
+        }),
+      });
+      assert.equal(startResp.status, 200);
+      const startJson = (await startResp.json()) as {
+        ok: boolean;
+        arena: { arenaId: string };
+      };
+      const arenaId = startJson.arena.arenaId;
+
+      const launchResp = await fetch(`${baseUrl}/api/classroom/quiz-arena`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: staffCookie },
+        body: JSON.stringify({ action: 'launch-question' }),
+      });
+      assert.equal(launchResp.status, 200);
+
+      // 2. Real pupil logs in and submits quiz answer with spoofed studentName & className
+      const pupilLoginResp = await fetch(`${baseUrl}/api/pupil/verify-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: 'P2QUIZ01', deviceId: 'p2_quiz_device_01' }),
+      });
+      assert.equal(pupilLoginResp.status, 200);
+      const pupilCookie = (pupilLoginResp.headers.get('set-cookie') ?? '').split(';')[0];
+
+      const ansResp = await fetch(`${baseUrl}/api/classroom/quiz-answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: pupilCookie },
+        body: JSON.stringify({
+          arenaId,
+          questionIndex: 0,
+          studentCode: 'P2QUIZ01',
+          studentName: 'SPOOFED_LEADERBOARD_NAME',
+          className: '6Z',
+          optionIndex: 0,
+        }),
+      });
+      assert.equal(ansResp.status, 200);
+      const ansJson = (await ansResp.json()) as {
+        ok: boolean;
+        arena: {
+          leaderboard: Array<{ studentCode: string; studentName: string; className: string }>;
+        };
+      };
+      const entry = ansJson.arena.leaderboard.find((p) => p.studentCode === 'P2QUIZ01');
+      assert.ok(entry, 'Expected participant entry on quiz arena leaderboard');
+      assert.equal(entry.studentName, 'Omar Roster', 'Leaderboard must use active server roster displayName');
+      assert.equal(entry.className, '5C', 'Leaderboard must use active server roster className');
+    } finally {
+      await new Promise<void>((resolvePromise) => server.close(() => resolvePromise()));
+    }
+  });
+
+  it('syncs single-row toggleStudentActive to server roster, adds dark-mode deep strand overrides, and forwards pupil reducedMotion', () => {
+    const dataServiceSrc = readFileSync(
+      resolve(process.cwd(), 'src/services/dataService.ts'),
+      'utf8'
+    );
+    const toggleIdx = dataServiceSrc.indexOf('public toggleStudentActive(');
+    assert.ok(toggleIdx >= 0, 'Expected toggleStudentActive method in dataService.ts');
+    const toggleSlice = dataServiceSrc.slice(toggleIdx, toggleIdx + 650);
+    assert.ok(
+      toggleSlice.includes('apiClient.saveStaffRoster([st])'),
+      'toggleStudentActive must sync active state changes to serverPrivate/nisRoster'
+    );
+
+    const indexCss = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8');
+    for (const selector of [
+      "[data-color-mode='dark'] .bg-strand-systems-deep.text-white",
+      "[data-color-mode='dark'] .bg-strand-programming-deep.text-white",
+      "[data-color-mode='dark'] .bg-strand-media-deep.text-white",
+      "[data-color-mode='dark'] .bg-strand-data-deep.text-white",
+      "[data-color-mode='dark'] .bg-strand-systems-deep.text-white:hover:not(:disabled)",
+      "[data-color-mode='dark'] .bg-strand-programming-deep.text-white:hover:not(:disabled)",
+      "[data-color-mode='dark'] .bg-strand-media-deep.text-white:hover:not(:disabled)",
+      "[data-color-mode='dark'] .bg-strand-data-deep.text-white:hover:not(:disabled)",
+    ]) {
+      assert.ok(indexCss.includes(selector), `Expected dark-mode deep strand rule: ${selector}`);
+    }
+
+    const journeySrc = readFileSync(
+      resolve(process.cwd(), 'src/components/pupil/SequencedLessonJourney.tsx'),
+      'utf8'
+    );
+    assert.ok(
+      journeySrc.includes('reducedMotion={Boolean(student.profile?.accessibility?.reducedMotion)}'),
+      'Expected SequencedLessonJourney to forward pupil reducedMotion preference to LessonExplainerVideoPlayer'
+    );
+
+    const syncRoutesSrc = readFileSync(
+      resolve(process.cwd(), 'server/pupilSyncRoutes.ts'),
+      'utf8'
+    );
+    const markReadIdx = syncRoutesSrc.indexOf("'/api/teacher/messages/mark-read'");
+    assert.ok(markReadIdx >= 0);
+    const markReadSlice = syncRoutesSrc.slice(markReadIdx, markReadIdx + 500);
+    assert.ok(
+      markReadSlice.includes("staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher'"),
+      'Expected teacher/admin role guard on POST /api/teacher/messages/mark-read'
+    );
+  });
 });

@@ -208,7 +208,7 @@ export function UnifiedStudentsHubTab({
     <div className="space-y-4 min-w-0">
       {/* Clean Students Hub Header — 4 Simple Tabs */}
       <section className="house-card-blue bg-white p-4 sm:p-5 space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-strand-systems text-white">
               <Users className="h-5 w-5" />
@@ -223,28 +223,34 @@ export function UnifiedStudentsHubTab({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            className={`grid gap-3 w-full md:flex md:w-auto md:items-center shrink-0 ${
+              hasRealStudents ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+            }`}
+          >
             {hasRealStudents && (
               <button
                 type="button"
                 onClick={() => setShowDemoAccounts((v) => !v)}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
+                className={`inline-flex min-h-[42px] w-full md:w-auto md:min-w-[196px] items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                   showDemoAccounts
-                    ? 'border-amber-300 bg-amber-50 text-amber-950'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
-                {showDemoAccounts ? 'Showing Demo Accounts' : 'Hide 4 Demo Accounts'}
+                <span className="truncate">
+                  {showDemoAccounts ? 'Showing Demo Accounts' : 'Hide 4 Demo Accounts'}
+                </span>
               </button>
             )}
             <button
               type="button"
               onClick={() => void handleReloadRoster()}
               disabled={reloadingRoster}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-extrabold text-strand-systems-deep hover:bg-blue-100 disabled:opacity-60"
+              className="inline-flex min-h-[42px] w-full md:w-auto md:min-w-[196px] items-center justify-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-4 py-2 text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50 whitespace-nowrap disabled:opacity-60 transition-colors"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${reloadingRoster ? 'animate-spin' : ''}`} />
-              <span>{reloadingRoster ? 'Loading…' : 'Reload School Roster'}</span>
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${reloadingRoster ? 'animate-spin' : ''}`} />
+              <span className="truncate">{reloadingRoster ? 'Loading…' : 'Reload School Roster'}</span>
             </button>
           </div>
         </div>
@@ -255,9 +261,9 @@ export function UnifiedStudentsHubTab({
           </div>
         )}
 
-        {/* Modern: 1 clean flat segmented bar of 6 views | Classic: grouped 2-row tabs */}
+        {/* Modern: 1 clean flat segmented bar of 6 equal views | Classic: symmetrical equal-column tabs */}
         {isModern ? (
-          <div className="border-t border-slate-100 pt-3 overflow-x-auto">
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
             <PrismSegmentedTabs
               items={[
                 { id: 'roster', label: 'Class List', icon: Users },
@@ -278,146 +284,151 @@ export function UnifiedStudentsHubTab({
               layoutId="students-hub-modern-tabs"
               ariaLabel="Students hub sections"
               accent="cobalt"
+              fullWidth
             />
           </div>
         ) : (
-          <div
-            role="tablist"
-            aria-label="Students hub sections"
-            className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 border-t border-slate-100 pt-3"
-          >
-            {MAIN_GROUPS.map((group) => {
-              const Icon = group.icon;
-              const active = activeGroup === group.id;
-              return (
-                <button
-                  key={group.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setSubTab(group.defaultSub)}
-                  className={`inline-flex min-h-[42px] sm:min-h-[40px] items-center justify-center sm:justify-start gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition-all ${
-                    active
-                      ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
-                      : 'border-slate-200 bg-slate-50/80 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{group.label}</span>
-                </button>
-              );
-            })}
+          <div className="border-t border-slate-100 dark:border-slate-800 pt-3">
+            <div
+              role="tablist"
+              aria-label="Students hub sections"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/70 p-1"
+            >
+              {MAIN_GROUPS.map((group, idx) => {
+                const Icon = group.icon;
+                const active = activeGroup === group.id;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSubTab(group.defaultSub)}
+                    className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-all ${
+                      idx === MAIN_GROUPS.length - 1 ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
+                      active
+                        ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
+                        : 'border-transparent bg-transparent text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{group.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {/* Compact Inner Toggle when a group holds 2 views */}
+        {/* Symmetrical Secondary Action Pills when a group holds multiple views */}
         {activeGroup === 'class-list' && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 w-full">
             <button
               type="button"
               onClick={() => setSubTab('roster')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'roster'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <Users className="h-3.5 w-3.5" />
-              <span>Class Profiles</span>
+              <Users className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Class Profiles</span>
             </button>
             <button
               type="button"
               onClick={() => setSubTab('manage')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'manage'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <ArrowRightLeft className="h-3.5 w-3.5" />
-              <span>Add, Move &amp; Promote</span>
+              <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Add, Move &amp; Promote</span>
             </button>
             <button
               type="button"
               onClick={() => setSubTab('send')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'send'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <UserCheck className="h-3.5 w-3.5" />
-              <span>SEND / EAL Passports ({Object.keys(db.settings.schedule.sendPassports ?? {}).length})</span>
+              <UserCheck className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">SEND / EAL Passports ({Object.keys(db.settings.schedule.sendPassports ?? {}).length})</span>
             </button>
             <button
               type="button"
               onClick={() => setSubTab('transition')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'transition'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>Year 6 → 7 Passports</span>
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Year 6 → 7 Passports</span>
             </button>
           </div>
         )}
 
         {!isModern && activeGroup === 'codes-seating' && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
             <button
               type="button"
               onClick={() => setSubTab('codes')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'codes'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <KeyRound className="h-3.5 w-3.5" />
-              <span>Login Codes &amp; QR</span>
+              <KeyRound className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Login Codes &amp; QR</span>
             </button>
             <button
               type="button"
               onClick={() => setSubTab('seating')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'seating'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span>Lab Seating Plan</span>
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Lab Seating Plan</span>
             </button>
           </div>
         )}
 
         {activeGroup === 'behaviour-stars' && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
             <button
               type="button"
               onClick={() => setSubTab('behaviour')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'behaviour'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <MessageSquareHeart className="h-3.5 w-3.5" />
-              <span>Behaviour &amp; Praise</span>
+              <MessageSquareHeart className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Behaviour &amp; Praise</span>
             </button>
             <button
               type="button"
               onClick={() => setSubTab('stars')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold whitespace-nowrap transition-colors ${
                 subTab === 'stars'
-                  ? 'border-strand-systems-deep bg-blue-50 text-strand-systems-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
+                  ? 'border-strand-systems-deep bg-blue-50 dark:bg-blue-950/50 text-strand-systems-deep dark:text-blue-200 shadow-2xs'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-strand-systems/40'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Stars &amp; House Points</span>
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Stars &amp; House Points</span>
             </button>
           </div>
         )}

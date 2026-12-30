@@ -70,7 +70,11 @@ export function UnitTermSequenceManager() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Select year group to organise units">
+        <div
+          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full lg:w-auto lg:min-w-[380px] rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/70 p-1"
+          role="tablist"
+          aria-label="Select year group to organise units"
+        >
           {YEARS.map((yg) => {
             const active = selectedYear === yg;
             return (
@@ -80,13 +84,11 @@ export function UnitTermSequenceManager() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setSelectedYear(yg)}
-                className={
-                  active
-                    ? 'studio-tab-active text-xs px-3 py-1.5'
-                    : 'studio-tab-inactive text-xs px-3 py-1.5'
-                }
+                className={`${
+                  active ? 'studio-tab-active' : 'studio-tab-inactive'
+                } min-h-[42px] w-full px-4 py-2 text-xs whitespace-nowrap`}
               >
-                {yg}
+                <span className="truncate">{yg}</span>
               </button>
             );
           })}

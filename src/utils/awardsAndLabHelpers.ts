@@ -723,16 +723,16 @@ export function computePupilRewardPathway(
     },
     {
       id: 'path_aviary_keeper',
-      title: 'Step 5 · Class Aviary & Market Keeper',
-      subtitle: 'Hatch 3 Magical Birds or complete a fair Class Market trade',
+      title: 'Step 5 · Computing Studio & Creative Builder',
+      subtitle: 'Complete 3 Computing Check-Ins, reflections, or skill milestones',
       houseAccent: 'red',
       coinsReward: 150,
       gemsReward: 10,
       xpReward: 75,
-      certificateTitle: 'Class Aviary Collector Certificate',
+      certificateTitle: 'Computing Studio Builder Certificate',
       certificateCitation:
-        'For hatching magical companions through Computing accuracy and collaborating fairly in Class Market.',
-      current: Math.min(3, stats.birdsHatchedCount + stats.tradesCompleted),
+        'For building Computing mastery through lesson Check-Ins, reflections, and creative digital projects.',
+      current: Math.min(3, stats.gamesCompleted + stats.reflectionsCount + stats.levelledUpCount),
       target: 3,
     },
     {

@@ -86,7 +86,7 @@ export function PupilHelpHubView({
               Need a Hand? Everything You Need is Right Here!
             </h1>
             <p className="text-sm font-medium text-ink-secondary max-w-2xl">
-              Learn how to find your lessons, unlock games, earn Coins and Gems, hatch Magical Birds, print your certificates, and message {teacherName}.
+              Learn how to find your lessons, unlock Computing games, earn badges and House Points, print your certificates, and message {teacherName}.
             </p>
           </div>
 

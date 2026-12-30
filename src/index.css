@@ -453,33 +453,33 @@
   }
 
   .studio-btn-primary {
-    min-height: var(--studio-btn-h-md);
-    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-xl border border-[#1B3FA8] bg-[#2554D4] px-4 py-2 text-sm font-semibold text-white shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-all duration-150 hover:-translate-y-[1px] hover:bg-[#1D46B8] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
+    min-height: 42px;
+    @apply relative overflow-hidden inline-flex items-center justify-center gap-2 rounded-xl border border-[#1B3FA8] bg-[#2554D4] px-4 py-2 text-sm font-semibold text-white whitespace-nowrap shadow-[0_1px_2px_rgba(17,24,39,0.08)] transition-all duration-150 hover:-translate-y-[1px] hover:bg-[#1D46B8] hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .studio-btn-secondary {
-    min-height: var(--studio-btn-h-md);
+    min-height: 42px;
     border: 1px solid rgba(17, 24, 39, 0.18);
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#111827] shadow-[0_1px_1px_rgba(17,24,39,0.03)] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#2554D4] hover:bg-[#F7F6F2] hover:text-[#2554D4] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-[#111827] whitespace-nowrap shadow-[0_1px_1px_rgba(17,24,39,0.03)] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#2554D4] hover:bg-[#F7F6F2] hover:text-[#2554D4] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .studio-btn-accent {
-    min-height: var(--studio-btn-h-md);
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#2554D4]/30 bg-[#2554D4]/8 px-3.5 py-2 text-sm font-semibold text-[#2554D4] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#2554D4] hover:bg-[#2554D4]/14 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
+    min-height: 42px;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#2554D4]/30 bg-[#2554D4]/8 px-4 py-2 text-sm font-semibold text-[#2554D4] whitespace-nowrap transition-all duration-150 hover:-translate-y-[1px] hover:border-[#2554D4] hover:bg-[#2554D4]/14 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
   }
 
   .studio-btn-danger {
-    min-height: var(--studio-btn-h-md);
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/8 px-3.5 py-2 text-sm font-semibold text-[#B93820] transition-all duration-150 hover:-translate-y-[1px] hover:border-[#E04E32] hover:bg-[#E04E32]/15 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E32] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45;
+    min-height: 42px;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#E04E32]/40 bg-[#E04E32]/8 px-4 py-2 text-sm font-semibold text-[#B93820] whitespace-nowrap transition-all duration-150 hover:-translate-y-[1px] hover:border-[#E04E32] hover:bg-[#E04E32]/15 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04E32] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45;
   }
 
   .studio-tab-active {
-    @apply inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-[#1B3FA8] bg-[#2554D4] px-3 py-1.5 text-xs sm:text-sm font-semibold text-white transition-all duration-150 whitespace-nowrap overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-1;
+    @apply inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-[#1B3FA8] bg-[#2554D4] px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-all duration-150 whitespace-nowrap overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-1;
   }
 
   .studio-tab-inactive {
     border: 1px solid rgba(17, 24, 39, 0.14);
-    @apply inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs sm:text-sm font-medium text-[#475467] transition-all duration-150 hover:border-[#2554D4]/50 hover:bg-[#F7F6F2] hover:text-[#111827] whitespace-nowrap overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-1;
+    @apply inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-xs sm:text-sm font-medium text-[#475467] transition-all duration-150 hover:border-[#2554D4]/50 hover:bg-[#F7F6F2] hover:text-[#111827] whitespace-nowrap overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2554D4] focus-visible:ring-offset-1;
   }
 
   .studio-tab-active:disabled,
@@ -490,8 +490,9 @@
   }
 
   .studio-input {
+    min-height: 42px;
     border: 1px solid rgba(17, 24, 39, 0.2);
-    @apply rounded-xl bg-white px-3.5 py-2 text-base sm:text-sm font-medium text-[#111827] placeholder:text-[#667085] transition-all duration-150 hover:border-[#111827]/35 focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15;
+    @apply rounded-xl bg-white px-4 py-2 text-base sm:text-sm font-medium text-[#111827] placeholder:text-[#667085] transition-all duration-150 hover:border-[#111827]/35 focus:border-[#2554D4] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2554D4]/15;
   }
 
   .studio-input:disabled {
@@ -676,7 +677,52 @@
   background: linear-gradient(135deg, #111827 0%, #1a3da0 52%, #0b6650 100%);
 }
 
-/* Gamification & AAA Cinematic Hatch Micro-Animations (Compositor-only: transform & opacity) */
+/* Unit-Based House-Style Presentation Deck (Light Daylight Paper + Dark Mode Parity) */
+.unit-deck-header {
+  background: var(--deck-header-bg, #f8fafc);
+  border-bottom: 2px solid var(--deck-border, #e2e8f0);
+}
+
+.unit-deck-stage {
+  background: var(--deck-stage-bg, #ffffff);
+}
+
+.unit-deck-spotlight {
+  background: var(--deck-spotlight-bg, #f8fafc);
+  border-color: var(--deck-border, #cbd5e1);
+  color: var(--deck-ink, #1e293b);
+}
+
+.unit-deck-check {
+  background: var(--deck-spotlight-bg, #f8fafc);
+  border-color: var(--deck-border, #cbd5e1);
+}
+
+.unit-deck-bullet {
+  border-color: var(--deck-border, #e2e8f0);
+}
+
+.dark .unit-deck-header {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.96) 0%, rgba(30, 41, 59, 0.94) 100%);
+  border-bottom-color: rgba(148, 163, 184, 0.25);
+}
+
+.dark .unit-deck-stage {
+  background: linear-gradient(145deg, #0f172a 0%, #111c33 55%, #0f172a 100%);
+}
+
+.dark .unit-deck-spotlight,
+.dark .unit-deck-check {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(148, 163, 184, 0.3);
+  color: #f1f5f9;
+}
+
+.dark .unit-deck-bullet {
+  border-color: rgba(148, 163, 184, 0.26);
+}
+
+/* Gamification & Cinematic Reward Micro-Animations (Compositor-only: transform & opacity) */
 @keyframes eggWobbleSoft {
   0%, 100% { transform: rotate(0deg) scale(1); }
   20% { transform: rotate(-7deg) scale(1.04); }
@@ -774,7 +820,7 @@
   animation: legendaryAuraPulse 2.4s ease-in-out infinite;
 }
 
-/* Bird-Powered House-Style Profile Fancy Text, Button & Theme Effects */
+/* House-Style Profile Fancy Text, Button & Theme Effects */
 @keyframes houseTextShimmer {
   0% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
@@ -2306,6 +2352,30 @@ select:not(.no-glass):focus {
 }
 [data-color-mode='dark'] .bg-strand-media.text-white {
   background-color: #be123c;
+}
+[data-color-mode='dark'] .bg-strand-systems-deep.text-white {
+  background-color: #1d4ed8;
+}
+[data-color-mode='dark'] .bg-strand-programming-deep.text-white {
+  background-color: #065f46;
+}
+[data-color-mode='dark'] .bg-strand-media-deep.text-white {
+  background-color: #9f1239;
+}
+[data-color-mode='dark'] .bg-strand-data-deep.text-white {
+  background-color: #b45309;
+}
+[data-color-mode='dark'] .bg-strand-systems-deep.text-white:hover:not(:disabled) {
+  background-color: #1e40af;
+}
+[data-color-mode='dark'] .bg-strand-programming-deep.text-white:hover:not(:disabled) {
+  background-color: #064e3b;
+}
+[data-color-mode='dark'] .bg-strand-media-deep.text-white:hover:not(:disabled) {
+  background-color: #881337;
+}
+[data-color-mode='dark'] .bg-strand-data-deep.text-white:hover:not(:disabled) {
+  background-color: #92400e;
 }
 
 [data-color-mode='dark'] .studio-header,

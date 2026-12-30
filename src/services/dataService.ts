@@ -5035,6 +5035,9 @@ class AfLDataService {
     if (updated) {
       const st = updated as Student;
       void this.upsertDoc('students', st.code, { ...st }, { active: st.active });
+      if (typeof fetch === 'function') {
+        void apiClient.saveStaffRoster([st]).catch(() => null);
+      }
     }
   }
 
@@ -7827,8 +7830,8 @@ class AfLDataService {
       actorRole: 'teacher',
       actorName: db.settings.teacherProfile?.displayName || 'Teacher',
       category: 'teacher',
-      action: 'Updated rare bird unit limits',
-      detail: `Max ${safeSuper} Super Rare & ${safeLeg} Legendary per class per unit`,
+      action: 'Updated unit spotlight limits',
+      detail: `Updated class spotlight settings (${safeSuper} / ${safeLeg})`,
     };
     this.persistSchedule({
       ...db.settings.schedule,
@@ -7871,9 +7874,7 @@ class AfLDataService {
       actorName: db.settings.teacherProfile?.displayName || 'Teacher',
       className,
       category: 'birds',
-      action: tier
-        ? `Granted ${tier === 'legendary' ? 'Legendary' : 'Super Rare'} Golden Spark`
-        : 'Removed Golden Spark',
+      action: tier ? 'Awarded Computing Spotlight' : 'Removed Computing Spotlight',
       detail: student?.displayName ?? studentCode,
     };
 
@@ -7898,11 +7899,8 @@ class AfLDataService {
         targetId: student.code,
         studentCode: student.code,
         kind: 'announcement',
-        title:
-          tier === 'legendary'
-            ? 'You received a Legendary Golden Spark!'
-            : 'You received a Super Rare Golden Spark!',
-        body: 'You are one of a few lucky pupils in your class this unit! Open a Magical Egg or Mystery Golden Egg for a special chance to hatch a rare bird.',
+        title: 'You received a Computing Spotlight Award!',
+        body: 'Fantastic effort in Computing this unit! Keep practising your lesson skills and badges.',
       });
     }
   }

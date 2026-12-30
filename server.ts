@@ -1017,7 +1017,7 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     res.status(200).json({ ok: true, arena: snapshot });
   });
 
-  app.post('/api/classroom/quiz-answer', (req: Request, res: Response) => {
+  app.post('/api/classroom/quiz-answer', async (req: Request, res: Response) => {
     const staff = verifyStaffSessionCookie(req);
     const pupil = verifyPupilSessionCookie(req);
     if (!staff && !pupil) {
@@ -1038,8 +1038,6 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
     const questionIndex = Number(body.questionIndex);
     const bodyCode = String(body.studentCode ?? '').trim().slice(0, 32);
     const studentCode = pupil ? pupil.code : bodyCode;
-    const studentName = String(body.studentName ?? studentCode).trim().slice(0, 80);
-    const className = String(body.className ?? '').trim().slice(0, 24);
     const optionIndex = Number(body.optionIndex);
 
     if (
@@ -1066,6 +1064,23 @@ export async function createServerApp(options: CreateServerAppOptions = {}) {
       res.status(200).json({ ok: true, alreadyAnswered: true, arena: buildPublicQuizArenaSnapshot(activeQuizArena) });
       return;
     }
+
+    await ensureServerPrivateHydrated();
+    const roster = await getMergedServerRosterAsync();
+    const matchedStudent = roster.find((s) => s.active && s.code === studentCode);
+    if (!staff && !matchedStudent) {
+      res.status(403).json({
+        ok: false,
+        error: 'Student code is not recognised on the active school roster.',
+      });
+      return;
+    }
+    const studentName =
+      matchedStudent?.displayName ||
+      (staff ? String(body.studentName ?? '').trim().slice(0, 80) : '') ||
+      studentCode;
+    const className =
+      matchedStudent?.className || (staff ? String(body.className ?? '').trim().slice(0, 24) : '');
 
     activeQuizArena.answersByQuestion[questionIndex][studentCode] = optionIndex;
 

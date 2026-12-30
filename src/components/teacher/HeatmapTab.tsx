@@ -465,55 +465,57 @@ export function HeatmapTab({
     <div className="space-y-3">
       {/* Compact Unified Live Classroom Command Bar */}
       <div
-        className={`studio-card flex flex-wrap items-center justify-between gap-2.5 ${
-          projectorMode ? 'px-4 py-2.5 bg-white border-slate-300' : 'px-3.5 py-2.5'
+        className={`studio-card space-y-2.5 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3 ${
+          projectorMode ? 'px-4 py-3 bg-white border-slate-300' : 'p-3.5 sm:p-4'
         }`}
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <PrismSelect
-            id="heatmap-year-filter"
-            aria-label="Year Group"
-            value={selectedYear}
-            onChange={(e) => {
-              setIsFollowingTimetable(false);
-              setSelectedYear(e.target.value as 'All Years' | YearGroup);
-            }}
-            className="studio-input py-1 px-2.5 text-xs font-bold"
-          >
-            {YEAR_GROUPS.map((yg) => (
-              <option key={yg} value={yg}>
-                {yg}
-              </option>
-            ))}
-          </PrismSelect>
+        <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 w-full lg:w-auto min-w-0">
+          <div className="grid grid-cols-2 gap-2.5 w-full lg:w-auto">
+            <PrismSelect
+              id="heatmap-year-filter"
+              aria-label="Year Group"
+              value={selectedYear}
+              onChange={(e) => {
+                setIsFollowingTimetable(false);
+                setSelectedYear(e.target.value as 'All Years' | YearGroup);
+              }}
+              className="studio-input min-h-[42px] w-full lg:min-w-[148px] px-4 py-2 text-xs font-bold"
+            >
+              {YEAR_GROUPS.map((yg) => (
+                <option key={yg} value={yg}>
+                  {yg}
+                </option>
+              ))}
+            </PrismSelect>
 
-          <PrismSelect
-            id="heatmap-class-filter"
-            aria-label="Class"
-            value={selectedClass}
-            onChange={(e) => {
-              const nextClass = e.target.value;
-              setSelectedClass(nextClass);
-              setIsFollowingTimetable(nextClass === timetableState.timetableSuggestedClass);
-            }}
-            className="studio-input py-1 px-2.5 text-xs font-bold"
-          >
-            {availableClasses.map((c) => (
-              <option key={c.className} value={c.className}>
-                {c.className} ({c.yearGroup})
-              </option>
-            ))}
-          </PrismSelect>
+            <PrismSelect
+              id="heatmap-class-filter"
+              aria-label="Class"
+              value={selectedClass}
+              onChange={(e) => {
+                const nextClass = e.target.value;
+                setSelectedClass(nextClass);
+                setIsFollowingTimetable(nextClass === timetableState.timetableSuggestedClass);
+              }}
+              className="studio-input min-h-[42px] w-full lg:min-w-[168px] px-4 py-2 text-xs font-bold"
+            >
+              {availableClasses.map((c) => (
+                <option key={c.className} value={c.className}>
+                  {c.className} ({c.yearGroup})
+                </option>
+              ))}
+            </PrismSelect>
+          </div>
 
           {isScopedTeacher && (
-            <span className="inline-flex items-center rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 text-xs font-bold text-strand-systems-deep dark:text-blue-200">
-              Showing your assigned classes: {assignedClasses.join(', ')}
+            <span className="text-xs font-bold text-strand-systems-deep dark:text-blue-200 whitespace-nowrap">
+              Assigned: {assignedClasses.join(', ')}
             </span>
           )}
 
           {/* Synced Classroom Focus Light Bar */}
           <div
-            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-canvas p-0.5"
+            className="grid grid-cols-3 gap-1 w-full lg:w-auto rounded-xl border border-slate-200 dark:border-slate-700 bg-canvas dark:bg-slate-800 p-1"
             role="group"
             aria-label="Classroom Focus Light"
           >
@@ -547,26 +549,26 @@ export function HeatmapTab({
                   onClick={() =>
                     dataService.updateScheduleSettings({ classroomFocusLight: opt.id })
                   }
-                  className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
-                    isActive ? opt.active : 'text-slate-700 hover:bg-white'
+                  className={`inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap ${
+                    isActive ? opt.active : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700'
                   }`}
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${isActive ? 'bg-white' : opt.dot}`}
+                    className={`h-2 w-2 shrink-0 rounded-full ${isActive ? 'bg-white' : opt.dot}`}
                   />
-                  {opt.label}
+                  <span className="truncate">{opt.label}</span>
                 </button>
               );
             })}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 tabular-nums">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-center gap-2.5 w-full lg:w-auto text-xs text-slate-600 tabular-nums shrink-0">
           {/* Live Teacher Class Points Quick Awarder */}
           {selectedClass && (
-            <div className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50/70 px-2 py-1">
-              <Trophy className="h-3.5 w-3.5 text-strand-systems" />
-              <span className="font-mono text-xs font-extrabold text-strand-systems-deep tabular-nums pr-0.5">
+            <div className="inline-flex min-h-[42px] w-full lg:w-auto items-center justify-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/40 px-3.5 py-1.5">
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+              <span className="font-mono text-xs font-extrabold text-strand-systems-deep dark:text-blue-200 tabular-nums whitespace-nowrap">
                 {selectedClass}: {db.settings.schedule.classPointsByClass?.[selectedClass] ?? 0} pts
               </span>
               {[1, 2].map((pts) => (
@@ -585,7 +587,7 @@ export function HeatmapTab({
                     });
                     magicSoundFx.playSpellMatch(2);
                   }}
-                  className="rounded-md bg-strand-systems px-1.5 py-0.5 text-xs font-extrabold text-white hover:bg-strand-systems-deep transition-colors"
+                  className="inline-flex h-7 min-w-[30px] items-center justify-center rounded-lg bg-strand-systems px-2 text-xs font-extrabold text-white hover:bg-strand-systems-deep transition-colors"
                   title={`Award +${pts} Class ${pts === 1 ? 'Point' : 'Points'} to Class ${selectedClass}`}
                 >
                   +{pts}
@@ -598,10 +600,10 @@ export function HeatmapTab({
             <button
               type="button"
               onClick={() => setShowPairingDrawer(true)}
-              className="studio-btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
+              className="studio-btn-primary min-h-[42px] w-full lg:w-auto px-4 py-2 text-xs font-extrabold whitespace-nowrap"
             >
-              <Users className="h-3.5 w-3.5" />
-              Pairing
+              <Users className="h-3.5 w-3.5 shrink-0" />
+              <span>Pairing</span>
               {pairingPlan.mentorPairs.length > 0 && (
                 <span className="rounded-md bg-white/20 px-1.5 py-0.5 font-mono text-xs">
                   {pairingPlan.mentorPairs.length}
@@ -705,7 +707,7 @@ export function HeatmapTab({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:flex md:w-auto items-center gap-2.5 w-full shrink-0">
               {isViewingDifferentFromTimetable && timetableState.timetableSuggestedClass && (
                 <button
                   type="button"
@@ -719,11 +721,13 @@ export function HeatmapTab({
                     setSelectedClass(suggested);
                     setIsFollowingTimetable(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-700 active:scale-95 transition-all whitespace-nowrap"
+                  className="inline-flex min-h-[42px] w-full md:w-auto items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white shadow-2xs hover:bg-emerald-700 active:scale-95 transition-all whitespace-nowrap"
                 >
-                  <CalendarClock className="h-3.5 w-3.5" />
-                  Follow {liveSlot ? 'Live' : 'Timetable'} Class{' '}
-                  {timetableState.timetableSuggestedClass}
+                  <CalendarClock className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">
+                    Follow {liveSlot ? 'Live' : 'Timetable'} Class{' '}
+                    {timetableState.timetableSuggestedClass}
+                  </span>
                 </button>
               )}
 
@@ -731,10 +735,12 @@ export function HeatmapTab({
                 <button
                   type="button"
                   onClick={onOpenTimetable}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 active:scale-95 transition-all whitespace-nowrap"
+                  className="inline-flex min-h-[42px] w-full md:w-auto items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-95 transition-all whitespace-nowrap"
                 >
-                  <CalendarClock className="h-3.5 w-3.5 text-strand-systems" />
-                  {timetableState.hasTimetableSlots ? 'Timetable' : 'Set Timetable'}
+                  <CalendarClock className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
+                  <span className="truncate">
+                    {timetableState.hasTimetableSlots ? 'Timetable' : 'Set Timetable'}
+                  </span>
                 </button>
               )}
             </div>
@@ -1065,8 +1071,8 @@ export function HeatmapTab({
         /* ======================== LIVE TEACHER WORKSPACE (3-MODE SWITCHER) ======================== */
         <div className="space-y-4">
           {/* Clickable Section Buttons (Click a button to show its focused content cleanly) */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 shadow-2xs">
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 w-full sm:w-auto">
+          <div className="space-y-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 shadow-2xs">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full rounded-xl bg-slate-50/80 dark:bg-slate-800/60 p-1">
               {(
                 [
                   { id: 'grid' as const, label: 'AfL Grid' },
@@ -1082,27 +1088,31 @@ export function HeatmapTab({
                     })`,
                   },
                 ] as const
-              ).map((m) => {
+              ).map((m, idx) => {
                 const active = teacherViewMode === m.id;
                 return (
                   <button
                     key={m.id}
                     type="button"
                     onClick={() => setTeacherViewMode(m.id)}
-                    className={`min-h-[38px] rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition-all whitespace-nowrap ${
+                    className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-all whitespace-nowrap ${
+                      idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
                       active
                         ? 'bg-strand-systems text-white dark:bg-blue-600 dark:text-white shadow-xs'
-                        : 'bg-canvas dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
+                        : 'bg-transparent text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 hover:text-strand-systems-deep'
                     }`}
                   >
-                    {m.label}
+                    <span className="truncate">{m.label}</span>
                   </button>
                 );
               })}
             </div>
-            <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400">
-              {selectedClass} · {classAggregates.presentCount} present · {classAggregates.overallGreenPct}% Green
-            </span>
+            <div className="flex items-center justify-end px-1">
+              <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                {selectedClass} · {classAggregates.presentCount} present · {classAggregates.overallGreenPct}% Green
+              </span>
+            </div>
           </div>
 
           {activeUnit &&

@@ -47,30 +47,40 @@ export function PrismSegmentedTabs<T extends string>({
 }: PrismSegmentedTabsProps<T>) {
   const heightCls =
     size === 'sm'
-      ? 'min-h-[38px] sm:min-h-[36px] px-1.5 sm:px-3 text-xs'
-      : 'min-h-[42px] sm:min-h-[40px] px-1.5 sm:px-3.5 text-xs sm:text-[13px]';
+      ? 'min-h-[40px] px-3 py-2 text-xs'
+      : 'min-h-[42px] px-3 sm:px-4 py-2 text-xs sm:text-[13px]';
 
   const equalGridCols =
     fullWidth && items.length === 2
-      ? 'grid grid-cols-2 w-full'
+      ? 'grid grid-cols-2 gap-1.5 w-full'
       : fullWidth && items.length === 3
-        ? 'grid grid-cols-3 w-full'
+        ? 'grid grid-cols-1 sm:grid-cols-3 gap-1.5 w-full'
         : fullWidth && items.length === 4
-          ? 'grid grid-cols-4 w-full'
-          : fullWidth
-            ? 'flex w-full'
-            : 'inline-flex';
+          ? 'grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full'
+          : fullWidth && items.length === 5
+            ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full'
+            : fullWidth && items.length === 6
+              ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 w-full'
+              : fullWidth
+                ? 'grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full'
+                : 'inline-flex gap-1';
 
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
       data-custom-sfx="true"
-      className={`prism-segmented-track ${equalGridCols} items-center gap-0.5 sm:gap-1 rounded-2xl border border-white/85 dark:border-slate-700/80 bg-white/60 dark:bg-slate-900/70 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+      className={`prism-segmented-track ${equalGridCols} items-center rounded-2xl border border-white/85 dark:border-slate-700/80 bg-white/60 dark:bg-slate-900/70 p-1 backdrop-blur-xl shadow-[0_4px_16px_rgba(17,24,39,0.05),inset_0_1px_0_rgba(255,255,255,0.92)] max-w-full ${
+        fullWidth ? '' : 'overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+      } ${className}`}
     >
       {items.map((item, idx) => {
         const Icon = item.icon;
         const active = item.id === activeId;
+        const spanLastOddOnMobile =
+          fullWidth && items.length % 2 === 1 && items.length >= 5 && idx === items.length - 1
+            ? 'col-span-2 sm:col-span-1'
+            : '';
         return (
           <button
             key={item.id}
@@ -102,9 +112,9 @@ export function PrismSegmentedTabs<T extends string>({
                 onChange(item.id);
               }
             }}
-            className={`relative inline-flex min-w-0 shrink-0 items-center justify-center gap-1.5 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${heightCls} ${
+            className={`relative inline-flex min-w-0 shrink-0 items-center justify-center gap-2 rounded-xl font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${heightCls} ${
               fullWidth ? 'w-full' : ''
-            } ${
+            } ${spanLastOddOnMobile} ${
               active
                 ? accent === 'marigold'
                   ? 'text-slate-950'
@@ -122,9 +132,9 @@ export function PrismSegmentedTabs<T extends string>({
                 aria-hidden="true"
               />
             )}
-            <span className="relative z-10 inline-flex min-w-0 items-center justify-center gap-1 sm:gap-1.5">
-              {Icon && <Icon className="hidden sm:block h-3.5 w-3.5 shrink-0" />}
-              <span className="whitespace-nowrap">{item.label}</span>
+            <span className="relative z-10 inline-flex min-w-0 items-center justify-center gap-1.5 sm:gap-2">
+              {Icon && <Icon className="h-3.5 w-3.5 shrink-0" />}
+              <span className="truncate">{item.label}</span>
               {item.badge !== undefined && Number(item.badge) !== 0 && (
                 <span
                   className={`inline-flex h-4 min-w-[16px] shrink-0 items-center justify-center rounded-full px-1 font-mono text-xs font-black ${

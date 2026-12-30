@@ -439,22 +439,27 @@ export function AnalyticsRosterTab({
 
   return (
     <div className="space-y-5">
-      {/* Compact Collapsible RAG Charts Toggle (keeps Markbook above the fold!) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs no-print">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-          <TrendingUp className="h-4 w-4 text-strand-systems" />
-          <span>Markbook &amp; Class List — {selectedClass || 'All Classes'}</span>
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-600">
+      {/* Full-Width Collapsible RAG Charts Toggle Banner (keeps Markbook above the fold!) */}
+      <div className="space-y-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4 shadow-2xs no-print">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+          <div className="flex items-center gap-2 min-w-0">
+            <TrendingUp className="h-4 w-4 shrink-0 text-strand-systems" />
+            <span className="truncate">Markbook &amp; Class List — {selectedClass || 'All Classes'}</span>
+          </div>
+          <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
             {activeClassPupils.length} active
           </span>
         </div>
         <button
           type="button"
           onClick={() => setShowRagCharts((prev) => !prev)}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-300 bg-canvas px-3 py-1 text-xs font-bold text-slate-700 hover:border-strand-systems hover:text-strand-systems"
+          aria-expanded={showRagCharts}
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-canvas dark:bg-slate-800 px-4 py-2 text-xs font-extrabold text-slate-700 dark:text-slate-200 hover:border-strand-systems hover:text-strand-systems dark:hover:text-blue-300 whitespace-nowrap transition-colors"
         >
-          <TrendingUp className="h-3.5 w-3.5" />
-          <span>{showRagCharts ? 'Hide Year & Strand RAG Charts' : 'Show Year & Strand RAG Charts'}</span>
+          <TrendingUp className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate">
+            {showRagCharts ? 'Hide Year & Strand RAG Charts' : 'Show Year & Strand RAG Charts'}
+          </span>
         </button>
       </div>
 
@@ -475,14 +480,27 @@ export function AnalyticsRosterTab({
 
       {/* ======================== SECTION 1: UNIT & TERM ANALYTICS ======================== */}
       <section className="studio-card overflow-hidden no-print">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-3 border-b border-slate-200 dark:border-slate-700 p-4">
+          {isScopedTeacher && (
+            <p className="text-xs font-bold text-strand-systems-deep dark:text-blue-300">
+              Showing your assigned classes: {assignedClasses.join(', ')}
+            </p>
+          )}
+
+          {/* Symmetrical 2×2 (Mobile/Tablet) → 4-Column (Desktop) Markbook Filter Dropdowns */}
+          <div
+            className={`grid gap-2.5 lg:gap-3 w-full ${
+              availableUnitsForClass.length > 0
+                ? 'grid-cols-2 lg:grid-cols-4'
+                : 'grid-cols-1 sm:grid-cols-3'
+            }`}
+          >
             <PrismSelect
               id="perf-year"
               aria-label="Filter year group"
               value={selectedYear}
               onChange={(e) => setSelectedYear(e.target.value as 'All Years' | YearGroup)}
-              className="studio-input py-1.5 px-2.5 text-xs font-bold"
+              className="studio-input min-h-[42px] w-full px-4 py-2 text-xs font-bold"
             >
               {YEAR_OPTIONS.map((y) => (
                 <option key={y} value={y}>
@@ -496,7 +514,7 @@ export function AnalyticsRosterTab({
               aria-label="Filter class"
               value={selectedClass}
               onChange={(e) => setSelectedClass(e.target.value)}
-              className="studio-input py-1.5 px-2.5 text-xs font-bold"
+              className="studio-input min-h-[42px] w-full px-4 py-2 text-xs font-bold"
             >
               {availableClasses.map((c) => (
                 <option key={c.className} value={c.className}>
@@ -510,7 +528,7 @@ export function AnalyticsRosterTab({
               aria-label="Filter term"
               value={selectedTerm}
               onChange={(e) => setSelectedTerm(e.target.value)}
-              className="studio-input py-1.5 px-2.5 text-xs font-bold"
+              className="studio-input min-h-[42px] w-full px-4 py-2 text-xs font-bold"
             >
               {availableTerms.map((t) => (
                 <option key={t} value={t}>
@@ -525,7 +543,7 @@ export function AnalyticsRosterTab({
                 aria-label="Filter unit"
                 value={activeUnit?.id ?? ''}
                 onChange={(e) => setSelectedUnitId(e.target.value)}
-                className="studio-input py-1.5 px-2.5 text-xs font-bold max-w-[220px]"
+                className="studio-input min-h-[42px] w-full px-4 py-2 text-xs font-bold"
               >
                 {availableUnitsForClass.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -536,39 +554,37 @@ export function AnalyticsRosterTab({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {isScopedTeacher && (
-              <span className="inline-flex items-center rounded-full border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 text-xs font-bold text-strand-systems-deep dark:text-blue-200">
-                Showing your assigned classes: {assignedClasses.join(', ')}
-              </span>
-            )}
+          {/* Flush Symmetrical 3-Column Markbook Action Bar */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:gap-3 w-full">
             <button
               type="button"
               onClick={() => setTermGradingFocus((v) => !v)}
               aria-pressed={termGradingFocus}
-              className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                 termGradingFocus
-                  ? 'border-strand-systems bg-strand-systems text-white'
+                  ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
                   : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700'
               }`}
             >
-              {termGradingFocus ? 'Show L1–L6 Columns' : 'Term Grading Focus'}
+              <span className="truncate">
+                {termGradingFocus ? 'Show L1–L6 Columns' : 'Term Grading Focus'}
+              </span>
             </button>
             <button
               type="button"
               onClick={() => setShowPrintCards(true)}
-              className="studio-btn-secondary text-xs px-3 py-1.5 whitespace-nowrap"
+              className="studio-btn-secondary min-h-[42px] w-full px-4 py-2 text-xs font-extrabold whitespace-nowrap"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Code Cards
+              <Printer className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Code Cards</span>
             </button>
             <button
               type="button"
               onClick={handleExportMarkbookCsv}
-              className="studio-btn-primary text-xs px-3 py-1.5 whitespace-nowrap"
+              className="studio-btn-primary min-h-[42px] w-full px-4 py-2 text-xs font-extrabold whitespace-nowrap"
             >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
+              <Download className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">Export CSV</span>
             </button>
           </div>
         </div>

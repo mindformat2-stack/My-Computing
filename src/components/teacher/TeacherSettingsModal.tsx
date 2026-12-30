@@ -209,7 +209,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
       {/* Clickable Section Buttons: Click a button to view only that settings area */}
       <nav
         aria-label="Settings sections"
-        className="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-4 border-b border-slate-200 dark:border-slate-700"
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full pb-4 border-b border-slate-200 dark:border-slate-700"
       >
         {sectionButtons.map((sec) => {
           const Icon = sec.icon;
@@ -220,7 +220,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
               type="button"
               onClick={() => setActiveSection(sec.id)}
               aria-pressed={active}
-              className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-extrabold transition-all ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-all ${
                 active
                   ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white shadow-xs'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-strand-systems/40'
@@ -649,7 +649,7 @@ export function TeacherSettingsModal({ open, onClose }: TeacherSettingsModalProp
             </div>
             <p className="text-xs leading-relaxed text-ink-secondary">
               Downloads a full JSON archive automatically, promotes active Year 3→4, Year 4→5, and
-              Year 5→6 rosters (preserving badges &amp; birds), clears old seating plans, and
+              Year 5→6 rosters (preserving badges &amp; progress), clears old seating plans, and
               archives graduating Year 6 pupils.
             </p>
             {rolloverMsg && (

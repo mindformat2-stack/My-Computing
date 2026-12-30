@@ -279,7 +279,7 @@ export function buildBilingualParentFridgeCardHtml(
   const unit = ctx.unit;
   const firstName = getPupilFirstName(student);
   const gam = db.settings.schedule.pupilGamification?.[studentCode];
-  const topBird = gam?.hatchedBirds?.[0] ?? null;
+  const answeredCount = gam?.totalCorrectAnswers ?? 0;
   const latestBeh = (db.settings.schedule.behaviourRecords ?? [])
     .filter((b) => b.studentCode === studentCode)
     .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt))[0];
@@ -343,9 +343,9 @@ export function buildBilingualParentFridgeCardHtml(
           <div class="kpi-sub">${behMeta.isConcern ? 'Working with teacher support' : 'Positive Computing citizen'}</div>
         </div>
         <div class="kpi gold">
-          <div class="kpi-lbl">Qatar Aviary &amp; Streak · الإنجازات</div>
-          <div class="kpi-val">${gam?.hatchedBirds?.length ?? 0} Bird${(gam?.hatchedBirds?.length ?? 0) === 1 ? '' : 's'} · ${starterStreak}d Streak</div>
-          <div class="kpi-sub">${topBird ? `Companion: ${escapePrintHtml(topBird.name)}` : 'Ready to hatch first bird!'}</div>
+          <div class="kpi-lbl">Computing Progress &amp; Streak · الإنجازات</div>
+          <div class="kpi-val">${answeredCount} Answers · ${starterStreak}d Streak</div>
+          <div class="kpi-sub">${answeredCount > 0 ? 'Great Computing practice momentum!' : 'Ready to start this week’s lesson!'}</div>
         </div>
       </div>
 

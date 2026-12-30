@@ -774,6 +774,7 @@ export function SequencedLessonJourney({
                     lesson={lesson}
                     bundle={mediaBundle}
                     compact
+                    reducedMotion={Boolean(student.profile?.accessibility?.reducedMotion)}
                   />
                 </div>
               )}

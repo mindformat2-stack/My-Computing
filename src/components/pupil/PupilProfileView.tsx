@@ -118,7 +118,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
             <span className={equippedEffects.textEffect.cssClass}>{displayLabel}</span>
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Choose a Technology Character, unlock fancy House-Style themes &amp; effects with your Magical Birds, and set your term goal.
+            Choose a Technology Character, personalise your Computing House-Style profile theme and effects, and set your term goal.
           </p>
         </div>
 
@@ -137,7 +137,7 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start">
         {/* Left Column: Pupil Summary Card + Teacher Welcome Card */}
         <aside className="lg:col-span-4 space-y-5 min-w-0 lg:sticky lg:top-20">
-          {/* Pupil Identity Card with Equipped Bird-Powered Theme */}
+          {/* Pupil Identity Card with Equipped House-Style Theme */}
           <section
             className={`rounded-2xl overflow-hidden transition-all ${equippedEffects.theme.cssClass}`}
           >
@@ -158,8 +158,8 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
                 <Sparkles className="h-3 w-3 text-strand-data-deep" />
                 {draft.saduBannerSvg ? 'Woven Sadu Banner' : equippedEffects.theme.name}
               </span>
-              <span className="relative z-10 rounded-lg bg-black/45 px-2 py-0.5 font-mono text-xs font-bold text-white backdrop-blur-xs">
-                {gamification.hatchedBirds.length} Bird{gamification.hatchedBirds.length === 1 ? '' : 's'}
+              <span className="relative z-10 rounded-lg bg-black/50 px-2 py-0.5 font-mono text-xs font-bold text-white backdrop-blur-xs">
+                Lv {awardsProfile.rank.level} · {awardsProfile.xp} XP
               </span>
             </div>
 
@@ -430,20 +430,20 @@ export function PupilProfileView({ student, onOpenTrophies }: PupilProfileViewPr
             </div>
           </div>
 
-          {/* Bird-Powered House-Style Themes, Text & Button Effects Studio */}
+          {/* House-Style Profile Themes, Text & Button Effects Studio */}
           <div className="border-t border-slate-200/80 pt-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="inline-flex items-center gap-2 font-display text-base font-extrabold text-slate-900">
                   <Wand2 className="h-4 w-4 text-strand-systems" />
-                  <span>Bird-Powered Profile Upgrades ({unlockedCount}/{totalPerksCount} Unlocked)</span>
+                  <span>House-Style Profile Themes &amp; Effects ({unlockedCount}/{totalPerksCount} Unlocked)</span>
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Hatch Magical Birds and trade in your Class {liveStudent.className} Market to unlock fancy House-Style themes, shimmering name styles, and 3D buttons!
+                  Switch between our Computing strand themes anytime, and answer lesson questions to unlock animated name and button effects!
                 </p>
               </div>
               <span className="rounded-lg bg-amber-50 border border-strand-data/40 px-2.5 py-1 font-mono text-xs font-extrabold text-strand-data-deep">
-                {gamification.hatchedBirds.length} Birds · {gamification.tradesCompleted ?? 0} Swaps
+                {gamification.totalCorrectAnswers ?? 0} Questions · {awardsProfile.unlockedBadgeCount} Badges
               </span>
             </div>
 

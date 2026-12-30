@@ -1,5 +1,4 @@
 import {
-  ArrowLeftRight,
   CheckCircle2,
   Coins,
   Crown,
@@ -11,12 +10,9 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { MagicalBird } from '../../types/afl';
-import { RARITY_CONFIG } from '../../utils/magicalBirds';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import type { ProfilePerkDefinition } from '../../utils/profileUnlocks';
 import { CinematicVfxCanvas } from './CinematicVfxCanvas';
-import { ProceduralBirdSvg } from './ProceduralBirdSvg';
 
 export type CinematicRewardPayload =
   | {
@@ -29,16 +25,6 @@ export type CinematicRewardPayload =
       xp?: number;
       fragments?: number;
       accent?: 'gold' | 'emerald' | 'cobalt';
-    }
-  | {
-      kind: 'trade';
-      className: string;
-      partnerName: string;
-      gaveBird: MagicalBird;
-      receivedBird: MagicalBird;
-      bonusCoins: number;
-      bonusGems: number;
-      totalTrades: number;
     }
   | {
       kind: 'feature';
@@ -84,15 +70,11 @@ export function CinematicRewardModal({
   if (!payload) return null;
 
   const isFeature = payload.kind === 'feature';
-  const isTrade = payload.kind === 'trade';
   const isChest = payload.kind === 'chest';
 
-  const burstColours =
-    isFeature
-      ? ['#2554D4', '#E04E32', '#0F8B6D', '#D98A16', '#FDE047', '#FFFFFF']
-      : isTrade
-        ? ['#0F8B6D', '#2554D4', '#FBBF24', '#34D399', '#FFFFFF']
-        : ['#F59E0B', '#FDE047', '#2554D4', '#0F8B6D', '#FFFFFF'];
+  const burstColours = isFeature
+    ? ['#5B93F5', '#F46B53', '#45C4A0', '#F5A623', '#FDE047', '#FFFFFF']
+    : ['#F5A623', '#FDE047', '#5B93F5', '#45C4A0', '#FFFFFF'];
 
   return (
     <div
@@ -102,7 +84,7 @@ export function CinematicRewardModal({
       aria-label="Reward celebration"
       onClick={onClose}
     >
-      {/* Fullscreen Supernova Particle Engine */}
+      {/* Fullscreen Celebration Particle Engine */}
       <CinematicVfxCanvas
         mode="hatch-burst"
         burstNonce={burstTick}
@@ -118,10 +100,9 @@ export function CinematicRewardModal({
         <div
           className="god-rays-spin h-[680px] w-[680px] rounded-full opacity-45"
           style={{
-            background:
-              isFeature
-                ? 'conic-gradient(from 0deg, transparent 0deg, rgba(37,84,212,0.55) 20deg, transparent 45deg, rgba(217,138,22,0.55) 75deg, transparent 105deg, rgba(15,139,109,0.55) 145deg, transparent 180deg, rgba(224,78,50,0.5) 225deg, transparent 270deg, rgba(251,191,36,0.55) 315deg, transparent 360deg)'
-                : 'conic-gradient(from 0deg, transparent 0deg, rgba(251,191,36,0.55) 24deg, transparent 54deg, rgba(15,139,109,0.45) 95deg, transparent 135deg, rgba(37,84,212,0.5) 180deg, transparent 225deg, rgba(251,191,36,0.55) 275deg, transparent 360deg)',
+            background: isFeature
+              ? 'conic-gradient(from 0deg, transparent 0deg, rgba(91,147,245,0.55) 20deg, transparent 45deg, rgba(245,166,35,0.55) 75deg, transparent 105deg, rgba(69,196,160,0.55) 145deg, transparent 180deg, rgba(244,107,83,0.5) 225deg, transparent 270deg, rgba(251,191,36,0.55) 315deg, transparent 360deg)'
+              : 'conic-gradient(from 0deg, transparent 0deg, rgba(245,166,35,0.55) 24deg, transparent 54deg, rgba(69,196,160,0.45) 95deg, transparent 135deg, rgba(91,147,245,0.5) 180deg, transparent 225deg, rgba(245,166,35,0.55) 275deg, transparent 360deg)',
           }}
         />
       </div>
@@ -131,15 +112,9 @@ export function CinematicRewardModal({
         onClick={(e) => e.stopPropagation()}
         className={`relative z-20 w-full max-w-xl overflow-hidden rounded-3xl border-[3px] bg-white shadow-[0_28px_80px_rgba(0,0,0,0.65)] transition-all duration-300 ${
           revealed ? 'animate-hatch-hero opacity-100 scale-100' : 'opacity-0 scale-90'
-        } ${
-          isFeature
-            ? 'border-strand-data'
-            : isTrade
-              ? 'border-strand-programming'
-              : 'border-[#F59E0B]'
-        }`}
+        } ${isFeature ? 'border-strand-data' : 'border-amber-500'}`}
       >
-        {/* Four-House Crown Strip */}
+        {/* Four-Strand Crown Strip */}
         <div className="grid grid-cols-4 h-2.5 w-full" aria-hidden="true">
           <span className="bg-strand-systems" />
           <span className="bg-strand-media" />
@@ -164,10 +139,10 @@ export function CinematicRewardModal({
               <span>{payload.badgeLabel}</span>
             </div>
 
-            {/* Glowing Animated Chest Medallion */}
+            {/* Glowing Animated Reward Medallion */}
             <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
-              <div className="animate-legendary-aura absolute inset-0 rounded-full bg-gradient-to-tr from-strand-data/45 via-[#FDE047]/60 to-strand-programming/40 blur-lg" />
-              <div className="animate-bird-hop relative flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-[#FDE047] bg-gradient-to-br from-[#F59E0B] via-strand-data to-strand-data-deep text-white shadow-xl">
+              <div className="animate-legendary-aura absolute inset-0 rounded-full bg-gradient-to-tr from-strand-data/45 via-amber-200/60 to-strand-programming/40 blur-lg" />
+              <div className="animate-bird-hop relative flex h-24 w-24 items-center justify-center rounded-3xl border-4 border-amber-300 bg-gradient-to-br from-amber-500 via-strand-data to-strand-data-deep text-white shadow-xl">
                 <Gift className="h-12 w-12 drop-shadow" />
               </div>
             </div>
@@ -181,13 +156,13 @@ export function CinematicRewardModal({
               </p>
             </div>
 
-            {/* Loot Breakdown Grid */}
+            {/* Reward Breakdown Grid */}
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               {(payload.coins ?? 0) > 0 && (
                 <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-data bg-strand-data-tint px-4 py-2.5 shadow-xs">
                   <Coins className="h-5 w-5 text-strand-data-deep" />
                   <span className="font-mono text-lg font-black text-strand-data-deep">
-                    +{payload.coins} Coins
+                    +{payload.coins} Points
                   </span>
                 </div>
               )}
@@ -200,7 +175,7 @@ export function CinematicRewardModal({
                 </div>
               )}
               {(payload.xp ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-systems bg-[#DBEAFE] px-4 py-2.5 shadow-xs">
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-systems bg-blue-100 px-4 py-2.5 shadow-xs">
                   <Crown className="h-5 w-5 text-strand-systems" />
                   <span className="font-mono text-lg font-black text-strand-systems-deep">
                     +{payload.xp} XP
@@ -208,10 +183,10 @@ export function CinematicRewardModal({
                 </div>
               )}
               {(payload.fragments ?? 0) > 0 && (
-                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-media bg-[#FEE2E2] px-4 py-2.5 shadow-xs">
+                <div className="flex items-center gap-2 rounded-2xl border-2 border-strand-media bg-rose-100 px-4 py-2.5 shadow-xs">
                   <Sparkles className="h-5 w-5 text-strand-media" />
                   <span className="font-mono text-lg font-black text-strand-media-deep">
-                    +{payload.fragments} Egg Piece{(payload.fragments ?? 0) > 1 ? 's' : ''}
+                    +{payload.fragments} Bonus Star{(payload.fragments ?? 0) > 1 ? 's' : ''}
                   </span>
                 </div>
               )}
@@ -230,101 +205,7 @@ export function CinematicRewardModal({
           </div>
         )}
 
-        {/* ================= MODE 2: CLASS TRADE SUMMARY POPUP ================= */}
-        {isTrade && (
-          <div className="p-6 sm:p-7 space-y-5">
-            <div className="text-center space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-programming bg-strand-programming-tint px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-programming-deep">
-                <ArrowLeftRight className="h-3.5 w-3.5" />
-                <span>Class {payload.className} Trade Complete!</span>
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-primary">
-                Fair Swap Summary
-              </h2>
-              <p className="text-xs sm:text-sm font-medium text-ink-secondary">
-                You swapped birds with <strong>{payload.partnerName}</strong> in Class {payload.className}.
-              </p>
-            </div>
-
-            {/* Side-by-side Swap Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-3">
-              {/* You Gave */}
-              <div className="rounded-2xl border-2 border-slate-200 bg-canvas p-3.5 text-center space-y-2">
-                <span className="inline-block rounded-md bg-slate-200 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                  You Sent
-                </span>
-                <div className="flex justify-center">
-                  <ProceduralBirdSvg bird={payload.gaveBird} size={84} />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-sm font-extrabold text-ink-primary truncate">
-                    {payload.gaveBird.name}
-                  </p>
-                  <p className="text-xs font-bold text-ink-secondary">
-                    {RARITY_CONFIG[payload.gaveBird.rarity].label}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-strand-programming text-white shadow-md">
-                <ArrowLeftRight className="h-5 w-5" />
-              </div>
-
-              {/* You Received */}
-              <div className="rounded-2xl border-2 border-strand-programming bg-gradient-to-b from-emerald-50 to-white p-3.5 text-center space-y-2 shadow-sm">
-                <span className="inline-block rounded-md bg-strand-programming px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wider text-white">
-                  You Received!
-                </span>
-                <div className="flex justify-center animate-bird-hop">
-                  <ProceduralBirdSvg bird={payload.receivedBird} size={88} interactive3d />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-sm font-extrabold text-ink-primary truncate">
-                    {payload.receivedBird.name}
-                  </p>
-                  <span
-                    className={`inline-block rounded-md border px-2 py-0.5 text-xs font-extrabold ${
-                      RARITY_CONFIG[payload.receivedBird.rarity].bgClass
-                    } ${RARITY_CONFIG[payload.receivedBird.rarity].borderClass} ${
-                      RARITY_CONFIG[payload.receivedBird.rarity].textClass
-                    }`}
-                  >
-                    {RARITY_CONFIG[payload.receivedBird.rarity].label}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Fair Trade Bonus Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-strand-data/50 bg-strand-data-tint/60 px-4 py-3 text-xs font-extrabold text-strand-data-deep">
-              <span>Fair Trade Bonus Earned:</span>
-              <div className="flex items-center gap-3 font-mono">
-                <span className="inline-flex items-center gap-1">
-                  <Coins className="h-4 w-4 text-strand-data-deep" />+{payload.bonusCoins} Coins
-                </span>
-                <span className="inline-flex items-center gap-1 text-strand-programming-deep">
-                  <Gem className="h-4 w-4 text-strand-programming" />+{payload.bonusGems} Gem
-                </span>
-                <span className="text-strand-systems">
-                  Total Swaps: {payload.totalTrades}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex justify-center pt-1">
-              <button
-                type="button"
-                onClick={onClose}
-                className="aaa-bevel-btn aaa-btn-green w-full sm:w-auto px-8 py-3 text-sm"
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                <span>Keep My New Bird!</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ================= MODE 3: CINEMATIC NEW PROFILE FEATURE UNLOCK ================= */}
+        {/* ================= MODE 2: NEW PROFILE FEATURE UNLOCK ================= */}
         {isFeature && (
           <div className="p-6 sm:p-8 text-center space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full border-2 border-strand-systems bg-blue-50 px-4 py-1 text-xs font-extrabold uppercase tracking-wider text-strand-systems">
@@ -346,7 +227,7 @@ export function CinematicRewardModal({
                     ? 'House-Style Profile Theme'
                     : payload.perk.category === 'text'
                       ? 'Animated Name Effect'
-                      : 'Fancy 3D Button Style'}
+                      : 'House-Style Button Effect'}
                 </span>
               </div>
 

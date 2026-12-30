@@ -273,7 +273,7 @@ export function buildFridayParentDigest(params: {
     ...dinnerQuestions,
     ...arabicPlainBlock,
     '',
-    `Home Practice Tip: Pupils can sign in anytime at ${portalUrl} with their personal Computing code to review slides, practise the Word Wall, and earn Aviary rewards.`,
+    `Home Practice Tip: Pupils can sign in anytime at ${portalUrl} with their personal Computing code to review slides, practise the Word Wall, and earn Computing badges.`,
     '',
     'Warm regards,',
     educatorSignature,
@@ -382,7 +382,7 @@ export function printDigitalComputingPassports(params: {
     .map((student) => {
       const profile = computePupilAwardsProfile(db, student);
       const gam = db.settings.schedule.pupilGamification?.[student.code];
-      const birds = gam?.hatchedBirds ?? [];
+      const answeredQuestions = gam?.totalCorrectAnswers ?? 0;
       const earnedBadges = profile.badges.filter((b) => b.unlocked);
       const assessments = db.assessments.filter(
         (a) => a.studentCode === student.code && !a.absent
@@ -456,15 +456,12 @@ export function printDigitalComputingPassports(params: {
             </div>
 
             <div class="section-box">
-              <h2>3. Hatched Aviary Companions (${birds.length})</h2>
-              ${
-                birds.length > 0
-                  ? `<div class="chip-wrap">${birds
-                      .slice(0, 10)
-                      .map((b) => `<span class="chip bird-chip">${escapePrintHtml(b.name)} (${escapePrintHtml(b.rarity)})</span>`)
-                      .join('')}</div>`
-                  : `<p class="muted">Crack your Magical Egg through Computing lessons to hatch your first bird!</p>`
-              }
+              <h2>3. Computing Milestones &amp; Activity</h2>
+              <div class="chip-wrap">
+                <span class="chip badge-chip">XP: ${profile.xp}</span>
+                <span class="chip badge-chip">Questions Answered: ${answeredQuestions}</span>
+                <span class="chip badge-chip">Rank: Level ${profile.rank.level} (${escapePrintHtml(profile.rank.title)})</span>
+              </div>
             </div>
           </div>
 

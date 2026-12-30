@@ -114,19 +114,23 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter Computing strands">
+        <div
+          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/70 p-1"
+          role="tablist"
+          aria-label="Filter Computing strands"
+        >
           <button
             type="button"
             role="tab"
             aria-selected={activeStrand === 'all'}
             onClick={() => setActiveStrand('all')}
-            className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+            className={`col-span-2 sm:col-span-1 inline-flex min-h-[42px] w-full items-center justify-center rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
               activeStrand === 'all'
-                ? 'bg-ink-primary text-white'
-                : 'border border-slate-200 bg-canvas text-slate-700 hover:bg-slate-100'
+                ? 'bg-ink-primary text-white shadow-xs'
+                : 'border border-transparent bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
-            All 4 Strands
+            <span className="truncate">All 4 Strands</span>
           </button>
           {STRANDS.map((s) => (
             <button
@@ -135,13 +139,13 @@ export function VerticalProgressionSpine({ units, onSelectUnit }: VerticalProgre
               role="tab"
               aria-selected={activeStrand === s.key}
               onClick={() => setActiveStrand(s.key)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-extrabold transition-colors ${
+              className={`inline-flex min-h-[42px] w-full items-center justify-center rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                 activeStrand === s.key
-                  ? s.badgeClass
-                  : 'border border-slate-200 bg-canvas text-slate-700 hover:bg-slate-100'
+                  ? `${s.badgeClass} shadow-xs`
+                  : 'border border-transparent bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
-              {s.label.split(' ')[0]}
+              <span className="truncate">{s.label.split(' ')[0]}</span>
             </button>
           ))}
         </div>

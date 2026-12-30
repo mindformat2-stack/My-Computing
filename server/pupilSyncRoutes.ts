@@ -132,10 +132,28 @@ export function registerPupilSyncRoutes(
     return merged;
   }
 
-  function upsertDirectMessage(msg: ServerDirectMessage): ServerDirectMessage {
+  function upsertDirectMessage(
+    msg: ServerDirectMessage,
+    opts?: { enforceStudentOwnership?: boolean }
+  ): ServerDirectMessage {
     const idx = directMessages.findIndex((m) => m.id === msg.id);
     if (idx >= 0) {
       const prev = directMessages[idx];
+      if (
+        opts?.enforceStudentOwnership &&
+        (prev.studentCode !== msg.studentCode || prev.sender !== 'student')
+      ) {
+        const safeMsg: ServerDirectMessage = {
+          ...msg,
+          id: `msg_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`,
+        };
+        directMessages.unshift(safeMsg);
+        directMessages.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        if (directMessages.length > MAX_DIRECT_MESSAGES) {
+          directMessages.length = MAX_DIRECT_MESSAGES;
+        }
+        return safeMsg;
+      }
       directMessages[idx] = {
         ...prev,
         ...msg,
@@ -281,7 +299,6 @@ export function registerPupilSyncRoutes(
   app.post('/api/pupil/progress', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!deps.checkRateLimit(req, res)) return;
-    await deps.ensureServerPrivateHydrated();
 
     const body = (req.body ?? {}) as Record<string, unknown>;
     const safeCode = sanitizeText(body.studentCode, 24).toUpperCase();
@@ -306,6 +323,8 @@ export function registerPupilSyncRoutes(
       res.status(200).json({ ok: true, sandbox: true, deliveredToTeachers: 0 });
       return;
     }
+
+    await deps.ensureServerPrivateHydrated();
 
     const roster = await deps.getMergedServerRosterAsync();
     const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
@@ -409,7 +428,6 @@ export function registerPupilSyncRoutes(
   app.post('/api/pupil/messages', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     if (!deps.checkRateLimit(req, res)) return;
-    await deps.ensureServerPrivateHydrated();
 
     const body = (req.body ?? {}) as Record<string, unknown>;
     const safeCode = sanitizeText(body.studentCode, 24).toUpperCase();
@@ -435,6 +453,8 @@ export function registerPupilSyncRoutes(
       return;
     }
 
+    await deps.ensureServerPrivateHydrated();
+
     const roster = await deps.getMergedServerRosterAsync();
     const matchedStudent = roster.find((s) => s.active && s.code === safeCode);
     if (!staff && !matchedStudent) {
@@ -445,26 +465,35 @@ export function registerPupilSyncRoutes(
       return;
     }
     const rawId = sanitizeText(body.id, 80).replace(/[^a-zA-Z0-9_-]/g, '');
-    const id = rawId.length >= 6 ? rawId : `msg_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+    const existingById = rawId.length >= 6 ? directMessages.find((m) => m.id === rawId) : undefined;
+    const canReuseId =
+      rawId.length >= 6 &&
+      (!existingById ||
+        Boolean(staff) ||
+        (existingById.studentCode === safeCode && existingById.sender === 'student'));
+    const id = canReuseId ? rawId : `msg_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const lessonId = sanitizeText(body.lessonId, 80);
 
-    const record = upsertDirectMessage({
-      id,
-      studentCode: safeCode,
-      studentName:
-        matchedStudent?.displayName || (staff ? sanitizeText(body.studentName, 80) : '') || safeCode,
-      className:
-        matchedStudent?.className || (staff ? sanitizeText(body.className, 24) : '') || 'KS2',
-      ...(lessonId ? { lessonId } : {}),
-      sender: 'student',
-      text,
-      createdAt:
-        typeof body.createdAt === 'string' && body.createdAt.trim()
-          ? sanitizeText(body.createdAt, 40)
-          : new Date().toISOString(),
-      readByTeacher: false,
-      readByStudent: true,
-    });
+    const record = upsertDirectMessage(
+      {
+        id,
+        studentCode: safeCode,
+        studentName:
+          matchedStudent?.displayName || (staff ? sanitizeText(body.studentName, 80) : '') || safeCode,
+        className:
+          matchedStudent?.className || (staff ? sanitizeText(body.className, 24) : '') || 'KS2',
+        ...(lessonId ? { lessonId } : {}),
+        sender: 'student',
+        text,
+        createdAt:
+          typeof body.createdAt === 'string' && body.createdAt.trim()
+            ? sanitizeText(body.createdAt, 40)
+            : new Date().toISOString(),
+        readByTeacher: false,
+        readByStudent: true,
+      },
+      { enforceStudentOwnership: !staff }
+    );
 
     void persistMessagesBestEffort();
     deps.broadcastStaffSseEvent('pupil-message', record, record.className);
@@ -478,7 +507,6 @@ export function registerPupilSyncRoutes(
 
   app.get('/api/pupil/messages', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
-    await deps.ensureServerPrivateHydrated();
 
     const staff = deps.verifyStaffSessionCookie(req);
     const pupilCookie = deps.verifyPupilSessionCookie(req);
@@ -499,6 +527,8 @@ export function registerPupilSyncRoutes(
       res.status(200).json({ ok: true, sandbox: true, messages: [] });
       return;
     }
+
+    await deps.ensureServerPrivateHydrated();
 
     if (staff) {
       const allowedClasses = resolveAllowedClasses(staff);
@@ -620,6 +650,10 @@ export function registerPupilSyncRoutes(
     const staff = deps.verifyStaffSessionCookie(req);
     if (!staff) {
       res.status(401).json({ ok: false, error: 'Staff session required.' });
+      return;
+    }
+    if (staff.role !== 'super_admin' && staff.role !== 'admin' && staff.role !== 'teacher') {
+      res.status(403).json({ ok: false, error: 'Teacher or Admin session required.' });
       return;
     }
     await deps.ensureServerPrivateHydrated();

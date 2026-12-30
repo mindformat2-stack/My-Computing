@@ -1,20 +1,20 @@
 import {
+  BarChart3,
   CheckCircle2,
-  Cpu,
-  Database,
+  Code2,
   Film,
   Image as ImageIcon,
   Maximize2,
   Minimize2,
-  Palette,
+  Network,
   Pause,
   Play,
+  PlayCircle,
   RotateCcw,
   SkipBack,
   SkipForward,
   Sparkles,
   Subtitles,
-  Terminal,
   Volume2,
   VolumeX,
   Zap,
@@ -28,6 +28,7 @@ import type {
 import type { Lesson, Unit } from '../../types/afl';
 import { getPreferredBritishVoice } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
+import { resolveUnitStrandKey } from '../../utils/unitPresentationTheme';
 
 interface LessonExplainerVideoPlayerProps {
   unit: Unit;
@@ -43,17 +44,7 @@ interface LessonExplainerVideoPlayerProps {
 type StrandKind = 'systems' | 'programming' | 'data' | 'media';
 
 function resolveStrandKind(unit: Unit): StrandKind {
-  const s = `${unit.strand ?? ''} ${unit.title ?? ''}`.toLowerCase();
-  if (s.includes('program') || s.includes('code') || s.includes('scratch') || s.includes('algorith')) {
-    return 'programming';
-  }
-  if (s.includes('data') || s.includes('spreadsheet') || s.includes('database') || s.includes('branch')) {
-    return 'data';
-  }
-  if (s.includes('media') || s.includes('video') || s.includes('photo') || s.includes('audio') || s.includes('3d') || s.includes('vector') || s.includes('web')) {
-    return 'media';
-  }
-  return 'systems';
+  return resolveUnitStrandKey(unit);
 }
 
 const STRAND_VISUAL_META: Record<
@@ -64,40 +55,40 @@ const STRAND_VISUAL_META: Record<
     accentBadgeClass: string;
     progressClass: string;
     ringClass: string;
-    icon: typeof Cpu;
+    icon: typeof Network;
   }
 > = {
   systems: {
-    label: 'Systems & Networks',
+    label: 'Computer Systems & Networks',
     gradientClass: 'from-slate-950 via-blue-950/90 to-indigo-950/90',
     accentBadgeClass: 'bg-blue-500/25 text-blue-200 border-blue-400/40',
     progressClass: 'bg-blue-400',
     ringClass: 'ring-blue-400/40',
-    icon: Cpu,
+    icon: Network,
   },
   programming: {
-    label: 'Programming Studio',
-    gradientClass: 'from-slate-950 via-emerald-950/90 to-teal-950/90',
-    accentBadgeClass: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/40',
-    progressClass: 'bg-emerald-400',
-    ringClass: 'ring-emerald-400/40',
-    icon: Terminal,
+    label: 'Programming',
+    gradientClass: 'from-slate-950 via-teal-950/90 to-emerald-950/90',
+    accentBadgeClass: 'bg-teal-500/25 text-teal-200 border-teal-400/40',
+    progressClass: 'bg-teal-400',
+    ringClass: 'ring-teal-400/40',
+    icon: Code2,
   },
   data: {
-    label: 'Data & Insights',
+    label: 'Data & Information',
     gradientClass: 'from-slate-950 via-amber-950/85 to-slate-900',
     accentBadgeClass: 'bg-amber-400/25 text-amber-200 border-amber-300/40',
     progressClass: 'bg-amber-400',
     ringClass: 'ring-amber-300/40',
-    icon: Database,
+    icon: BarChart3,
   },
   media: {
-    label: 'Creative Media Lab',
+    label: 'Creating Media',
     gradientClass: 'from-slate-950 via-rose-950/85 to-slate-900',
     accentBadgeClass: 'bg-rose-500/25 text-rose-200 border-rose-400/40',
     progressClass: 'bg-rose-400',
     ringClass: 'ring-rose-400/40',
-    icon: Palette,
+    icon: PlayCircle,
   },
 };
 

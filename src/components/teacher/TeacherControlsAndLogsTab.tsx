@@ -5,7 +5,6 @@ import {
   CalendarClock,
   Check,
   CloudUpload,
-  Crown,
   Download,
   ExternalLink,
   FileCheck2,
@@ -25,7 +24,6 @@ import {
   Users,
   Volume2,
   VolumeX,
-  Wand2,
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -140,8 +138,8 @@ const CATEGORY_META: Record<
 > = {
   lesson: { label: 'Lesson', pillClass: 'bg-strand-systems-tint text-strand-systems-deep border-strand-systems/30' },
   game: { label: 'Game', pillClass: 'bg-strand-programming-tint text-strand-programming-deep border-strand-programming/30' },
-  birds: { label: 'Bird / Egg', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
-  market: { label: 'Market', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
+  birds: { label: 'Rewards', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
+  market: { label: 'Awards', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
   certificate: { label: 'Certificate', pillClass: 'bg-strand-data-tint text-strand-data-deep border-strand-data/30' },
   teacher: { label: 'Teacher', pillClass: 'bg-strand-media-tint text-strand-media-deep border-strand-media/30' },
   auth: { label: 'Sign-In', pillClass: 'bg-slate-100 text-slate-800 border-slate-200' },
@@ -314,56 +312,7 @@ export function TeacherControlsAndLogsTab({
       db.settings.schedule.teacherControls?.classOverrides?.[controlScope]
   );
 
-  // 3. Rare Bird Scarcity & Sparks state
-  const [sparkClass, setSparkClass] = useState<string>(allClasses[0] ?? '');
-  useEffect(() => {
-    if (allClasses.length > 0 && !allClasses.includes(sparkClass)) {
-      setSparkClass(allClasses[0]);
-    }
-  }, [allClasses, sparkClass]);
-
-  const sparkClassYear = useMemo<YearGroup>(() => {
-    const match = db.students.find((s) => s.active && s.className === sparkClass);
-    return match?.yearGroup ?? 'Year 3';
-  }, [db.students, sparkClass]);
-
-  const sparkUnits = useMemo(
-    () =>
-      db.units
-        .filter((u) => u.yearGroup === sparkClassYear && !u.isArchived)
-        .sort((a, b) => (a.unitNumber ?? 0) - (b.unitNumber ?? 0)),
-    [db.units, sparkClassYear]
-  );
-
-  const [selectedSparkUnitId, setSelectedSparkUnitId] = useState<string>('');
-  const effectiveSparkUnitId = sparkUnits.some((u) => u.id === selectedSparkUnitId)
-    ? selectedSparkUnitId
-    : sparkUnits[0]?.id ?? '';
-
-  const scarcityStatus = useMemo(
-    () => dataService.getUnitBirdScarcityStatus(effectiveSparkUnitId, sparkClass),
-    [db.settings.schedule.unitBirdScarcity, effectiveSparkUnitId, sparkClass]
-  );
-
-  const [maxSuperDraft, setMaxSuperDraft] = useState<number>(scarcityStatus.maxSuperRare);
-  const [maxLegendDraft, setMaxLegendDraft] = useState<number>(scarcityStatus.maxLegendary);
-  useEffect(() => {
-    setMaxSuperDraft(scarcityStatus.maxSuperRare);
-    setMaxLegendDraft(scarcityStatus.maxLegendary);
-  }, [scarcityStatus.maxSuperRare, scarcityStatus.maxLegendary]);
-
-  const [sparkSearch, setSparkSearch] = useState('');
-  const [sparkFeedback, setSparkFeedback] = useState<string | null>(null);
-
-  const classPupils = useMemo(() => {
-    const q = sparkSearch.trim().toLowerCase();
-    return getVisibleSchoolStudents(db.students)
-      .filter((s) => s.className === sparkClass)
-      .filter((s) => !q || s.displayName.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName));
-  }, [db.students, sparkClass, sparkSearch]);
-
-  // 4. Platform Activity Log state
+  // 3. Platform Activity Log state
   const [logCategory, setLogCategory] = useState<PlatformActivityCategory | 'all'>('all');
   const [logClassFilter, setLogClassFilter] = useState<string>('ALL');
   useEffect(() => {
@@ -397,10 +346,6 @@ export function TeacherControlsAndLogsTab({
     db.settings.schedule.forcedLessonsByYear ?? {}
   );
 
-  const activeSparkCount = Object.keys(
-    db.settings.schedule.unitBirdScarcity?.grantedSparksByUnitClass?.[scarcityStatus.unitKey] ?? {}
-  ).length;
-
   const handleApplyForceLesson = () => {
     if (!effectiveForceLessonId) return;
     const targetId = forceScope === 'class' ? forceClass : forceYear;
@@ -416,28 +361,6 @@ export function TeacherControlsAndLogsTab({
       `Forced Lesson ${lessonObj?.lessonNumber ?? ''}: "${lessonObj?.title ?? ''}" to ${targetId}.`
     );
     window.setTimeout(() => setForceFeedback(null), 3500);
-  };
-
-  const handleSaveScarcityLimits = () => {
-    dataService.updateUnitBirdScarcityLimits(maxSuperDraft, maxLegendDraft);
-    setSparkFeedback(
-      `Saved unit caps: max ${maxSuperDraft} Super Rare and ${maxLegendDraft} Legendary per class per unit.`
-    );
-    window.setTimeout(() => setSparkFeedback(null), 3200);
-  };
-
-  const handlePickLuckyPupils = () => {
-    if (!effectiveSparkUnitId) return;
-    const picked = dataService.pickLuckyPupilsForUnitSparks(effectiveSparkUnitId, sparkClass, 3);
-    if (picked.length === 0) {
-      setSparkFeedback('No eligible pupils left in this class for new Golden Sparks.');
-    } else {
-      const names = picked.map(
-        (p) => `${p.student.displayName} (${p.tier === 'legendary' ? 'Legendary' : 'Super Rare'})`
-      );
-      setSparkFeedback(`Awarded Golden Sparks to: ${names.join(', ')}!`);
-    }
-    window.setTimeout(() => setSparkFeedback(null), 4500);
   };
 
   const handleExportLogCsv = () => {
@@ -520,7 +443,7 @@ export function TeacherControlsAndLogsTab({
         {/* 4-Way Segmented Control Panel Navigation (Eliminates Long-Scroll Fatigue) */}
         <nav
           aria-label="Control Panel sections"
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 border-t border-slate-200"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/70 p-1"
         >
           {(
             [
@@ -556,10 +479,10 @@ export function TeacherControlsAndLogsTab({
                 key={sec.id}
                 type="button"
                 onClick={() => setActiveSection(sec.id)}
-                className={`min-h-[44px] flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-colors ${
+                className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                   active
                     ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white hover:border-strand-systems/40'
+                    : 'border-transparent bg-transparent text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                 }`}
               >
                 <span className="truncate">{sec.label}</span>
@@ -1571,202 +1494,6 @@ export function TeacherControlsAndLogsTab({
         </div>
       </section>
 
-      {/* SECTION 3: SCARCE UNIT-WIDE RARE & LEGENDARY BIRDS + GOLDEN SPARKS */}
-      <section className="house-card-yellow bg-white p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-          <div className="flex items-center gap-2.5">
-            <Crown className="h-5 w-5 text-strand-data-deep" />
-            <div>
-              <h2 className="font-display text-lg font-extrabold text-ink-primary">
-                3. Unit Rare &amp; Legendary Birds · Golden Sparks
-              </h2>
-              <p className="text-xs text-ink-secondary">
-                Keep Super Rare and Legendary birds genuinely scarce across the whole unit, and gift Golden Sparks to a few pupils per class to spice up trading!
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <PrismSelect
-              value={sparkClass}
-              onChange={(e) => setSparkClass(e.target.value)}
-              className="rounded-xl border-2 border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900"
-            >
-              {allClasses.map((c) => (
-                <option key={c} value={c}>
-                  Class {c}
-                </option>
-              ))}
-            </PrismSelect>
-            <PrismSelect
-              value={effectiveSparkUnitId}
-              onChange={(e) => setSelectedSparkUnitId(e.target.value)}
-              className="rounded-xl border-2 border-amber-300 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-900 max-w-[240px]"
-            >
-              {sparkUnits.map((u) => (
-                <option key={u.id} value={u.id}>
-                  Unit {u.unitNumber}: {u.title}
-                </option>
-              ))}
-            </PrismSelect>
-          </div>
-        </div>
-
-        {/* Unit Scarcity Caps + Lucky Draw */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-          <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
-              Class {sparkClass} · Remaining This Unit
-            </p>
-            <div className="flex items-center gap-4 text-sm font-extrabold">
-              <span className="text-strand-media-deep">
-                Super Rare: {scarcityStatus.superRareRemaining}/{scarcityStatus.maxSuperRare} left
-              </span>
-              <span className="text-amber-700">
-                Legendary: {scarcityStatus.legendaryRemaining}/{scarcityStatus.maxLegendary} left
-              </span>
-            </div>
-            <p className="text-xs text-amber-900/80">
-              Active Golden Sparks waiting to hatch: <strong>{activeSparkCount}</strong>
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2">
-            <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-              Global Per-Class Unit Caps
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="text-xs font-bold text-slate-700">
-                Super Rare:
-                <input aria-label="number input"
-                  type="number"
-                  min={0}
-                  max={10}
-                  value={maxSuperDraft}
-                  onChange={(e) => setMaxSuperDraft(Number(e.target.value))}
-                  className="ml-1.5 w-14 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-extrabold text-center"
-                />
-              </label>
-              <label className="text-xs font-bold text-slate-700">
-                Legendary:
-                <input aria-label="number input"
-                  type="number"
-                  min={0}
-                  max={5}
-                  value={maxLegendDraft}
-                  onChange={(e) => setMaxLegendDraft(Number(e.target.value))}
-                  className="ml-1.5 w-14 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-extrabold text-center"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={handleSaveScarcityLimits}
-                className="inline-flex items-center gap-1 rounded-lg bg-ink-primary px-2.5 py-1.5 text-xs font-extrabold text-white hover:bg-strand-systems"
-              >
-                <Check className="h-3.5 w-3.5" /> Save
-              </button>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-strand-data/40 bg-strand-data-tint p-4 flex flex-col justify-between gap-2">
-            <p className="text-xs font-bold text-strand-data-deep">
-              Spice up the unit! Secretly gift Golden Sparks to 3 random pupils in Class {sparkClass} (1 Legendary + 2 Super Rare).
-            </p>
-            <button
-              type="button"
-              onClick={handlePickLuckyPupils}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-strand-data px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-400"
-            >
-              <Wand2 className="h-4 w-4" />
-              Pick 3 Lucky Pupils
-            </button>
-          </div>
-        </div>
-
-        {sparkFeedback && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-950">
-            {sparkFeedback}
-          </div>
-        )}
-
-        {/* Per-Pupil Spark Manager */}
-        <div className="space-y-2.5">
-          <div className="relative max-w-xs">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input aria-label="text input"
-              type="text"
-              value={sparkSearch}
-              onChange={(e) => setSparkSearch(e.target.value)}
-              placeholder={`Search pupils in Class ${sparkClass}...`}
-              className="w-full rounded-xl border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs font-medium text-slate-900 focus:border-strand-data focus:outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 max-h-64 overflow-y-auto pr-1">
-            {classPupils.map((p) => {
-              const st = dataService.getUnitBirdScarcityStatus(
-                effectiveSparkUnitId,
-                sparkClass,
-                p.code
-              );
-              const spark = st.pupilSpark;
-              return (
-                <div
-                  key={p.code}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-extrabold text-slate-900 truncate">{p.displayName}</p>
-                    <p className="font-mono text-xs text-slate-500">{p.code}</p>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dataService.grantUnitBirdSpark(
-                          effectiveSparkUnitId,
-                          sparkClass,
-                          p.code,
-                          spark === 'super-rare' ? null : 'super-rare'
-                        )
-                      }
-                      className={`rounded-lg px-2 py-1 text-xs font-extrabold transition-colors ${
-                        spark === 'super-rare'
-                          ? 'bg-strand-media text-white'
-                          : 'border border-strand-media/40 bg-white text-strand-media-deep hover:bg-strand-media-tint'
-                      }`}
-                      title="Toggle Super Rare Golden Spark for this unit"
-                    >
-                      <Sparkles className="inline h-3 w-3 mr-0.5" />
-                      Super
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        dataService.grantUnitBirdSpark(
-                          effectiveSparkUnitId,
-                          sparkClass,
-                          p.code,
-                          spark === 'legendary' ? null : 'legendary'
-                        )
-                      }
-                      className={`rounded-lg px-2 py-1 text-xs font-extrabold transition-colors ${
-                        spark === 'legendary'
-                          ? 'bg-amber-600 text-white'
-                          : 'border border-amber-300 bg-white text-amber-800 hover:bg-amber-50'
-                      }`}
-                      title="Toggle Legendary Golden Spark for this unit"
-                    >
-                      <Crown className="inline h-3 w-3 mr-0.5" />
-                      Legend
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
         </div>
       )}
 

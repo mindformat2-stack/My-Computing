@@ -464,7 +464,11 @@ export function MasterBreakDutyRotaPanel({
 
         {/* Mobile Day-Tab Card View */}
         <div className="md:hidden space-y-3">
-          <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="Select weekday">
+          <div
+            className="grid grid-cols-5 gap-1.5 w-full rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/70 p-1"
+            role="tablist"
+            aria-label="Select weekday"
+          >
             {SCHOOL_WEEKDAYS.map((day) => {
               const active = mobileDay === day;
               return (
@@ -474,13 +478,13 @@ export function MasterBreakDutyRotaPanel({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setMobileDay(day)}
-                  className={`min-h-[36px] shrink-0 rounded-xl border px-3 text-xs font-extrabold transition-colors ${
+                  className={`inline-flex min-h-[42px] w-full items-center justify-center rounded-xl border px-2 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                     active
-                      ? 'border-strand-systems bg-strand-systems text-white'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-ink-primary'
+                      ? 'border-strand-systems bg-strand-systems text-white shadow-xs'
+                      : 'border-transparent bg-white dark:bg-slate-800 text-ink-primary hover:border-slate-200 dark:hover:border-slate-700'
                   }`}
                 >
-                  {day}
+                  <span className="truncate">{day}</span>
                 </button>
               );
             })}

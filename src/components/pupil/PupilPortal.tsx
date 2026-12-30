@@ -2177,7 +2177,7 @@ export function PupilPortal({
         {!accessibilityPrefs.calmFocusMode && (
           <nav
             aria-label="Quick student sections"
-            className="mb-3 grid grid-cols-2 sm:grid-cols-5 gap-2 no-print"
+            className="mb-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 w-full no-print"
           >
             {(
               [
@@ -2227,7 +2227,7 @@ export function PupilPortal({
                   iconBg: 'bg-amber-50 text-amber-800',
                 },
               ] as const
-            ).map((sec) => {
+            ).map((sec, idx) => {
               const Icon = sec.icon;
               return (
                 <button
@@ -2235,7 +2235,9 @@ export function PupilPortal({
                   type="button"
                   onClick={() => openSecondaryTab(sec.id)}
                   aria-pressed={sec.active}
-                  className={`flex min-h-[52px] items-center gap-2.5 rounded-2xl border-2 px-3 py-2 text-left transition-all active:scale-[0.97] ${
+                  className={`flex min-h-[54px] w-full items-center gap-2.5 rounded-2xl border-2 px-3.5 py-2 text-left transition-all active:scale-[0.97] ${
+                    idx === 4 ? 'col-span-2 sm:col-span-1' : ''
+                  } ${
                     sec.active
                       ? sec.activeCls
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/40'
@@ -2316,11 +2318,11 @@ export function PupilPortal({
               </div>
             </div>
           ) : (
-            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:px-2.5 shadow-2xs no-print">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-2xs no-print">
               <div
                 role="tablist"
                 aria-label="My Lesson sections"
-                className="grid grid-cols-3 gap-1 w-full sm:flex sm:w-auto sm:items-center"
+                className="grid grid-cols-3 gap-1.5 w-full sm:max-w-md"
               >
                 {(
                   [
@@ -2338,15 +2340,15 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[42px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-extrabold transition-colors ${
+                      className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-strand-systems text-white shadow-2xs'
-                          : 'text-slate-700 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-strand-systems-tint hover:text-strand-systems-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
                       <span className="sm:hidden truncate">{sub.label}</span>
-                      <span className="hidden sm:inline">{sub.fullLabel}</span>
+                      <span className="hidden sm:inline truncate">{sub.fullLabel}</span>
                     </button>
                   );
                 })}
@@ -2383,11 +2385,11 @@ export function PupilPortal({
               </span>
             </div>
           ) : (
-            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:px-2.5 shadow-2xs no-print">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-2xs no-print">
               <div
                 role="tablist"
                 aria-label="Play and Create sections"
-                className={`grid gap-1 w-full sm:flex sm:w-auto sm:items-center ${
+                className={`grid gap-1.5 w-full sm:max-w-lg ${
                   restrictToCurrentLesson ? 'grid-cols-2' : 'grid-cols-3'
                 }`}
               >
@@ -2409,15 +2411,15 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[42px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3 text-xs font-extrabold transition-colors ${
+                      className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-strand-programming text-white shadow-2xs'
-                          : 'text-slate-700 hover:bg-emerald-50 hover:text-strand-programming-deep'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-emerald-50 hover:text-strand-programming-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />
                       <span className="sm:hidden truncate">{sub.label}</span>
-                      <span className="hidden sm:inline">{sub.fullLabel}</span>
+                      <span className="hidden sm:inline truncate">{sub.fullLabel}</span>
                     </button>
                   );
                 })}
@@ -2455,11 +2457,11 @@ export function PupilPortal({
               </div>
             </div>
           ) : (
-            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 sm:px-2.5 shadow-2xs no-print">
+            <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-1.5 shadow-2xs no-print">
               <div
                 role="tablist"
                 aria-label="My Rewards sections"
-                className="grid grid-cols-2 gap-1 w-full sm:flex sm:w-auto sm:items-center"
+                className="grid grid-cols-2 gap-1.5 w-full sm:max-w-sm"
               >
                 {(
                   [
@@ -2476,10 +2478,10 @@ export function PupilPortal({
                       role="tab"
                       aria-selected={active}
                       onClick={() => openSecondaryTab(sub.id)}
-                      className={`inline-flex min-h-[42px] sm:min-h-[38px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-extrabold transition-colors ${
+                      className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-colors ${
                         active
                           ? 'bg-strand-data text-slate-950 shadow-2xs'
-                          : 'text-slate-700 hover:bg-strand-data-tint hover:text-strand-data-deep'
+                          : 'text-slate-700 dark:text-slate-200 hover:bg-strand-data-tint hover:text-strand-data-deep'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5 shrink-0" />

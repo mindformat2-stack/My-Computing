@@ -21,114 +21,126 @@ export interface ProfilePerkDefinition {
   isUnlocked: (g: PupilGamificationState) => boolean;
 }
 
-const hasRarity = (g: PupilGamificationState, rarities: string[]) =>
-  g.hatchedBirds.some((b) => rarities.includes(b.rarity));
+/**
+ * Maps any previously saved legacy theme IDs from localStorage or Firestore
+ * cleanly to our current Computing House-Style themes so switching or loading
+ * profiles never produces broken labels or runtime errors.
+ */
+const LEGACY_THEME_ID_MAP: Record<string, string> = {
+  theme_cobalt_spark: 'theme_networks_blue',
+  theme_vermilion_phoenix: 'theme_media_coral',
+  theme_emerald_canopy: 'theme_code_teal',
+  theme_marigold_royal: 'theme_data_amber',
+  theme_trader_aurora: 'theme_four_strand_prism',
+  theme_sovereign_prism: 'theme_four_strand_prism',
+};
+
+export function normaliseProfileThemeId(rawId?: string | null): string {
+  if (!rawId) return 'theme_classic';
+  return LEGACY_THEME_ID_MAP[rawId] ?? rawId;
+}
+
+const getAnsweredCount = (g: PupilGamificationState) =>
+  Math.max(0, Number(g.totalCorrectAnswers ?? 0));
+
+const getMilestonesCount = (g: PupilGamificationState) =>
+  Math.max(0, (g.claimedPathwayIds?.length ?? 0) + Object.keys(g.lessonStepsCompleted ?? {}).length);
 
 export const PROFILE_THEMES: ProfilePerkDefinition[] = [
   {
     id: 'theme_classic',
     category: 'theme',
-    name: 'Daylight Studio',
-    shortDesc: 'Crisp classic school house card.',
+    name: 'Default House Style',
+    shortDesc: 'Clean daylight canvas with Royal Blue & Gold trim.',
     detailedDesc:
-      'Your clean MyComputing House-Style profile card with warm paper tones and Cobalt trim.',
+      'Your classic MyComputing House-Style profile card with crisp light surfaces, Royal Blue structure, and subtle Gold accents.',
     unlockRuleLabel: 'Included for everyone',
     houseAccent: 'blue',
-    previewGradient: 'from-[#F7F6F2] via-white to-[#DBEAFE]',
-    cssClass: 'border-[#111827]/12 bg-white',
-    bannerClass: 'from-[#2554D4] via-[#1D4ED8] to-[#0F8B6D]',
-    avatarRingClass: 'ring-2 ring-[#2554D4]/30',
+    previewGradient: 'from-[#F7F6F2] via-[#5B93F5] to-[#F5A623]',
+    cssClass: 'border-2 border-[#2554D4]/20 bg-white shadow-xs',
+    bannerClass: 'from-[#2554D4] via-[#5B93F5] to-[#F5A623]',
+    avatarRingClass: 'ring-2 ring-[#2554D4]/35',
     isUnlocked: () => true,
   },
   {
-    id: 'theme_cobalt_spark',
+    id: 'theme_networks_blue',
     category: 'theme',
-    name: 'Edison Blue Circuit',
-    shortDesc: 'House Edison blue crest & glowing circuit trim.',
+    name: 'Networks Blue',
+    shortDesc: 'Soft Royal Blue theme for Systems & Networks.',
     detailedDesc:
-      'Gives your profile a bright House Edison Blue header, subtle royal glow, and an electric blue halo around your avatar.',
-    unlockRuleLabel: 'Own 1+ Magical Bird',
+      'Styles your profile card in our Computer Systems & Networks Soft Royal Blue (#5B93F5) palette with crisp network-inspired accents.',
+    unlockRuleLabel: 'Included for everyone',
     houseAccent: 'blue',
-    previewGradient: 'from-[#0057E7] via-[#3B82F6] to-[#DBEAFE]',
-    cssClass: 'border-2 border-[#0057E7] bg-gradient-to-b from-blue-50/70 via-white to-white shadow-[0_8px_24px_rgba(0,87,231,0.14)]',
-    bannerClass: 'from-[#1E3A8A] via-[#0057E7] to-[#0284C7]',
-    avatarRingClass: 'ring-4 ring-[#0057E7]/50 shadow-[0_0_16px_rgba(0,87,231,0.35)]',
-    isUnlocked: (g) => g.hatchedBirds.length >= 1,
+    previewGradient: 'from-[#2554D4] via-[#5B93F5] to-[#DBEAFE]',
+    cssClass:
+      'border-2 border-[#5B93F5] bg-gradient-to-b from-[#F4F8FF] via-white to-white shadow-[0_8px_24px_rgba(91,147,245,0.16)]',
+    bannerClass: 'from-[#1D4ED8] via-[#5B93F5] to-[#93C5FD]',
+    avatarRingClass: 'ring-4 ring-[#5B93F5]/55 shadow-[0_0_16px_rgba(91,147,245,0.32)]',
+    isUnlocked: () => true,
   },
   {
-    id: 'theme_emerald_canopy',
+    id: 'theme_media_coral',
     category: 'theme',
-    name: 'Wright Green Aviary',
-    shortDesc: 'Lush House Wright green banner & jade frame.',
+    name: 'Media Coral',
+    shortDesc: 'Coral Red studio theme for Creating Media.',
     detailedDesc:
-      'Transforms your profile into a vibrant House Wright Green sanctuary with gleaming emerald highlights and fresh meadow tones.',
-    unlockRuleLabel: 'Own 2+ Magical Birds',
-    houseAccent: 'green',
-    previewGradient: 'from-[#009E49] via-[#10B981] to-[#D1FAE5]',
-    cssClass: 'border-2 border-[#009E49] bg-gradient-to-b from-emerald-50/70 via-white to-white shadow-[0_8px_24px_rgba(0,158,73,0.15)]',
-    bannerClass: 'from-[#065F46] via-[#009E49] to-[#14B8A6]',
-    avatarRingClass: 'ring-4 ring-[#009E49]/55 shadow-[0_0_16px_rgba(0,158,73,0.35)]',
-    isUnlocked: (g) => g.hatchedBirds.length >= 2,
-  },
-  {
-    id: 'theme_marigold_royal',
-    category: 'theme',
-    name: 'Bell Gold Crown',
-    shortDesc: 'Gleaming House Bell yellow-gold prestige look.',
-    detailedDesc:
-      'Wraps your profile card in bright House Bell Yellow & gold accents, a royal golden crest bar, and a sunlit avatar halo.',
-    unlockRuleLabel: 'Own a Rare Bird (or 3+ Birds)',
-    houseAccent: 'yellow',
-    previewGradient: 'from-[#EAB308] via-[#FACC15] to-[#FEF9C3]',
-    cssClass: 'border-2 border-[#EAB308] bg-gradient-to-b from-yellow-50/80 via-white to-white shadow-[0_10px_28px_rgba(234,179,8,0.18)]',
-    bannerClass: 'from-[#CA8A04] via-[#EAB308] to-[#FACC15]',
-    avatarRingClass: 'ring-4 ring-[#FACC15]/80 shadow-[0_0_18px_rgba(234,179,8,0.45)]',
-    isUnlocked: (g) => g.hatchedBirds.length >= 3 || hasRarity(g, ['rare', 'super-rare', 'legendary']),
-  },
-  {
-    id: 'theme_trader_aurora',
-    category: 'theme',
-    name: 'Class Trader Spectrum',
-    shortDesc: 'Four-House colour aurora for active traders!',
-    detailedDesc:
-      'Celebrates your fair trading in your Class Market with an official 4-House Bell, Wright, Edison & Curie spectrum banner!',
-    unlockRuleLabel: 'Complete 1+ Class Bird Trade',
-    houseAccent: 'green',
-    previewGradient: 'from-[#0057E7] via-[#009E49] to-[#FACC15]',
-    cssClass: 'border-2 border-[#009E49] bg-gradient-to-br from-blue-50/50 via-white to-yellow-50/60 shadow-[0_10px_30px_rgba(0,87,231,0.16)]',
-    bannerClass: 'from-[#0057E7] via-[#009E49] to-[#FACC15]',
-    avatarRingClass: 'ring-4 ring-[#009E49] shadow-[0_0_20px_rgba(0,87,231,0.4)]',
-    isUnlocked: (g) => (g.tradesCompleted ?? 0) >= 1,
-  },
-  {
-    id: 'theme_vermilion_phoenix',
-    category: 'theme',
-    name: 'Curie Red Phoenix',
-    shortDesc: 'Bold House Curie crimson & gold champion frame.',
-    detailedDesc:
-      'A radiant House Curie Red and gold collector theme reserved for dedicated bird hatchers and savvy traders!',
-    unlockRuleLabel: 'Own a Super Rare Bird (or 4+ Birds)',
+      'Frames your profile card in our Creating Media Coral Red (#F46B53) palette with warm studio accents and crisp daylight contrast.',
+    unlockRuleLabel: 'Included for everyone',
     houseAccent: 'red',
-    previewGradient: 'from-[#D61C24] via-[#EF4444] to-[#FEF3C7]',
-    cssClass: 'border-2 border-[#D61C24] bg-gradient-to-b from-red-50/70 via-white to-amber-50/40 shadow-[0_12px_30px_rgba(214,28,36,0.2)]',
-    bannerClass: 'from-[#991B1B] via-[#D61C24] to-[#EAB308]',
-    avatarRingClass: 'ring-4 ring-[#D61C24] shadow-[0_0_22px_rgba(214,28,36,0.45)]',
-    isUnlocked: (g) => g.hatchedBirds.length >= 4 || hasRarity(g, ['super-rare', 'legendary']),
+    previewGradient: 'from-[#C83E26] via-[#F46B53] to-[#FFE6E0]',
+    cssClass:
+      'border-2 border-[#F46B53] bg-gradient-to-b from-[#FFF7F5] via-white to-white shadow-[0_8px_24px_rgba(244,107,83,0.16)]',
+    bannerClass: 'from-[#B8321C] via-[#F46B53] to-[#FCA595]',
+    avatarRingClass: 'ring-4 ring-[#F46B53]/55 shadow-[0_0_16px_rgba(244,107,83,0.32)]',
+    isUnlocked: () => true,
   },
   {
-    id: 'theme_sovereign_prism',
+    id: 'theme_code_teal',
     category: 'theme',
-    name: 'Sovereign Logic Prism',
-    shortDesc: 'Ultimate Four-House prestige crown theme!',
+    name: 'Code Teal',
+    shortDesc: 'Mint Teal studio theme for Programming.',
     detailedDesc:
-      'The rarest House-Style showcase in MyComputing — glowing four-strand borders, royal gold trim, and a legendary champion halo!',
-    unlockRuleLabel: 'Own a Legendary Bird (or 3+ Class Trades)',
+      'Styles your profile card in our Programming Mint Teal (#45C4A0) palette with clean coding highlights and balanced contrast.',
+    unlockRuleLabel: 'Included for everyone',
+    houseAccent: 'green',
+    previewGradient: 'from-[#0D7A5E] via-[#45C4A0] to-[#D8F3EA]',
+    cssClass:
+      'border-2 border-[#45C4A0] bg-gradient-to-b from-[#F2FCF9] via-white to-white shadow-[0_8px_24px_rgba(69,196,160,0.16)]',
+    bannerClass: 'from-[#0A6F55] via-[#45C4A0] to-[#86E2C8]',
+    avatarRingClass: 'ring-4 ring-[#45C4A0]/55 shadow-[0_0_16px_rgba(69,196,160,0.32)]',
+    isUnlocked: () => true,
+  },
+  {
+    id: 'theme_data_amber',
+    category: 'theme',
+    name: 'Data Amber',
+    shortDesc: 'Golden Amber theme for Data & Information.',
+    detailedDesc:
+      'Wraps your profile card in our Data & Information Golden Amber (#F5A623) palette with warm chart-inspired gold accents.',
+    unlockRuleLabel: 'Included for everyone',
     houseAccent: 'yellow',
-    previewGradient: 'from-[#2554D4] via-[#E04E32] to-[#D98A16]',
-    cssClass: 'border-[3px] border-[#D98A16] bg-gradient-to-br from-amber-50/80 via-white to-blue-50/70 shadow-[0_14px_36px_rgba(217,138,22,0.26)]',
-    bannerClass: 'from-[#2554D4] via-[#E04E32] to-[#D98A16]',
-    avatarRingClass: 'ring-4 ring-amber-400 shadow-[0_0_24px_rgba(245,158,11,0.65)]',
-    isUnlocked: (g) => (g.tradesCompleted ?? 0) >= 3 || hasRarity(g, ['legendary']),
+    previewGradient: 'from-[#B46908] via-[#F5A623] to-[#FFEDC8]',
+    cssClass:
+      'border-2 border-[#F5A623] bg-gradient-to-b from-[#FFFBF2] via-white to-white shadow-[0_8px_24px_rgba(245,166,35,0.18)]',
+    bannerClass: 'from-[#B46908] via-[#F5A623] to-[#FCD34D]',
+    avatarRingClass: 'ring-4 ring-[#F5A623]/70 shadow-[0_0_16px_rgba(245,166,35,0.38)]',
+    isUnlocked: () => true,
+  },
+  {
+    id: 'theme_four_strand_prism',
+    category: 'theme',
+    name: 'Four-Strand Spectrum',
+    shortDesc: 'All four Computing strand colours with Gold trim.',
+    detailedDesc:
+      'Celebrates your Computing mastery across Networks Blue, Media Coral, Code Teal, and Data Amber with a unified spectrum banner.',
+    unlockRuleLabel: 'Answer 10+ Lesson Questions',
+    houseAccent: 'yellow',
+    previewGradient: 'from-[#5B93F5] via-[#45C4A0] to-[#F5A623]',
+    cssClass:
+      'border-[3px] border-[#F5A623] bg-gradient-to-br from-[#F4F8FF] via-white to-[#FFFBF2] shadow-[0_12px_32px_rgba(37,84,212,0.16)]',
+    bannerClass: 'from-[#5B93F5] via-[#F46B53] to-[#F5A623]',
+    avatarRingClass: 'ring-4 ring-[#F5A623] shadow-[0_0_20px_rgba(245,166,35,0.5)]',
+    isUnlocked: (g) => getAnsweredCount(g) >= 10 || getMilestonesCount(g) >= 3,
   },
 ];
 
@@ -148,54 +160,54 @@ export const PROFILE_TEXT_EFFECTS: ProfilePerkDefinition[] = [
   {
     id: 'text_cobalt_wave',
     category: 'text',
-    name: 'Edison–Wright Shimmer',
-    shortDesc: 'Animated Blue-to-Green wave on your name!',
+    name: 'Networks–Code Shimmer',
+    shortDesc: 'Smooth Blue-to-Teal wave on your name.',
     detailedDesc:
-      'Makes your display name glide with a smooth, glowing House Edison Blue and Wright Green colour wave across your profile and greeting!',
-    unlockRuleLabel: 'Own 1+ Magical Bird',
+      'Adds a smooth Royal Blue and Mint Teal gradient sweep across your display name on your profile card.',
+    unlockRuleLabel: 'Answer 5+ Lesson Questions',
     houseAccent: 'blue',
-    previewGradient: 'from-[#0057E7] to-[#009E49]',
+    previewGradient: 'from-[#5B93F5] to-[#45C4A0]',
     cssClass: 'profile-text-cobalt-wave',
-    isUnlocked: (g) => g.hatchedBirds.length >= 1,
+    isUnlocked: (g) => getAnsweredCount(g) >= 5 || getMilestonesCount(g) >= 1,
   },
   {
     id: 'text_gold_foil',
     category: 'text',
-    name: 'Bell Gold Shimmer',
-    shortDesc: 'Gleaming metallic House Bell gold shine!',
+    name: 'Data Amber Shimmer',
+    shortDesc: 'Warm metallic Golden Amber shine.',
     detailedDesc:
-      'Turns your display name into shimmering golden foil inspired by House Bell honours!',
-    unlockRuleLabel: 'Own 2+ Birds or a Rare Bird',
+      'Gives your display name a crisp Golden Amber foil shimmer inspired by Data & Information honours.',
+    unlockRuleLabel: 'Answer 12+ Lesson Questions',
     houseAccent: 'yellow',
-    previewGradient: 'from-[#B45309] via-[#FACC15] to-[#CA8A04]',
+    previewGradient: 'from-[#B45309] via-[#F5A623] to-[#CA8A04]',
     cssClass: 'profile-text-gold-foil',
-    isUnlocked: (g) => g.hatchedBirds.length >= 2 || hasRarity(g, ['rare', 'super-rare', 'legendary']),
+    isUnlocked: (g) => getAnsweredCount(g) >= 12 || getMilestonesCount(g) >= 3,
   },
   {
     id: 'text_house_prism',
     category: 'text',
-    name: 'Four-House Prism Text',
-    shortDesc: 'Bell, Wright, Edison & Curie colours flowing through your name!',
+    name: 'Four-Strand Spectrum Text',
+    shortDesc: 'All four Computing strand colours flowing across your name.',
     detailedDesc:
-      'A dazzling animated sweep of Bell Yellow, Wright Green, Edison Blue, and Curie Red across your name — earned by trading birds with classmates!',
-    unlockRuleLabel: 'Complete 1+ Class Bird Trade',
+      'A bright animated sweep of Networks Blue, Media Coral, Code Teal, and Data Amber across your display name.',
+    unlockRuleLabel: 'Answer 20+ Lesson Questions',
     houseAccent: 'red',
-    previewGradient: 'from-[#0057E7] via-[#D61C24] to-[#009E49]',
+    previewGradient: 'from-[#5B93F5] via-[#F46B53] to-[#45C4A0]',
     cssClass: 'profile-text-house-prism',
-    isUnlocked: (g) => (g.tradesCompleted ?? 0) >= 1,
+    isUnlocked: (g) => getAnsweredCount(g) >= 20 || getMilestonesCount(g) >= 5,
   },
   {
     id: 'text_starlight_legend',
     category: 'text',
-    name: 'Starlight Champion Glow',
-    shortDesc: 'Radiant collector halo text effect!',
+    name: 'Computing Scholar Glow',
+    shortDesc: 'Radiant prism lettering for dedicated learners.',
     detailedDesc:
-      'Our rarest animated name style — luminous golden-prism lettering with a celebratory outer glow!',
-    unlockRuleLabel: 'Own a Super Rare or Legendary Bird',
+      'Our top Computing Scholar animated name style with luminous four-strand prism lettering.',
+    unlockRuleLabel: 'Answer 35+ Lesson Questions',
     houseAccent: 'yellow',
-    previewGradient: 'from-[#2554D4] via-[#F59E0B] to-[#E04E32]',
+    previewGradient: 'from-[#2554D4] via-[#F5A623] to-[#F46B53]',
     cssClass: 'profile-text-starlight-legend',
-    isUnlocked: (g) => hasRarity(g, ['super-rare', 'legendary']),
+    isUnlocked: (g) => getAnsweredCount(g) >= 35 || getMilestonesCount(g) >= 8,
   },
 ];
 
@@ -203,53 +215,53 @@ export const PROFILE_BUTTON_EFFECTS: ProfilePerkDefinition[] = [
   {
     id: 'btn_classic',
     category: 'button',
-    name: 'Edison Classic',
-    shortDesc: 'Standard House Edison blue button style.',
-    detailedDesc: 'Clean, modern House Edison Blue buttons across your profile.',
+    name: 'House Classic',
+    shortDesc: 'Standard Royal Blue House-Style buttons.',
+    detailedDesc: 'Clean, accessible Royal Blue buttons across your profile.',
     unlockRuleLabel: 'Included for everyone',
     houseAccent: 'blue',
-    previewGradient: 'from-[#0057E7] to-[#1D4ED8]',
+    previewGradient: 'from-[#2554D4] to-[#5B93F5]',
     cssClass: '',
     isUnlocked: () => true,
   },
   {
     id: 'btn_emerald_jewel',
     category: 'button',
-    name: 'Wright Green Jewel 3D',
-    shortDesc: 'Raised shiny House Wright green buttons!',
+    name: 'Code Teal 3D',
+    shortDesc: 'Raised tactile Code Teal buttons.',
     detailedDesc:
-      'Upgrades your profile action buttons into tactile jewel-bevelled House Wright Green buttons with a glossy top edge.',
-    unlockRuleLabel: 'Own 1+ Magical Bird',
+      'Upgrades your profile action buttons into bevelled Mint Teal Programming buttons with a crisp top highlight.',
+    unlockRuleLabel: 'Answer 5+ Lesson Questions',
     houseAccent: 'green',
-    previewGradient: 'from-[#10B981] to-[#009E49]',
+    previewGradient: 'from-[#45C4A0] to-[#0D7A5E]',
     cssClass: 'profile-btn-emerald-jewel',
-    isUnlocked: (g) => g.hatchedBirds.length >= 1,
+    isUnlocked: (g) => getAnsweredCount(g) >= 5 || getMilestonesCount(g) >= 1,
   },
   {
     id: 'btn_gold_crown',
     category: 'button',
-    name: 'Bell Gold Bevel',
-    shortDesc: 'Gleaming House Bell gold raised buttons!',
+    name: 'Data Amber Bevel',
+    shortDesc: 'Warm Golden Amber raised buttons.',
     detailedDesc:
-      'Gives your profile buttons a rich House Bell golden finish that gleams every time you hover or click!',
-    unlockRuleLabel: 'Complete 1+ Trade or Own a Rare Bird',
+      'Gives your profile buttons a Golden Amber finish inspired by our Data & Information strand.',
+    unlockRuleLabel: 'Answer 15+ Lesson Questions',
     houseAccent: 'yellow',
-    previewGradient: 'from-[#FDE047] to-[#CA8A04]',
+    previewGradient: 'from-[#FCD34D] to-[#F5A623]',
     cssClass: 'profile-btn-gold-crown',
-    isUnlocked: (g) => (g.tradesCompleted ?? 0) >= 1 || hasRarity(g, ['rare', 'super-rare', 'legendary']),
+    isUnlocked: (g) => getAnsweredCount(g) >= 15 || getMilestonesCount(g) >= 4,
   },
   {
     id: 'btn_prism_aura',
     category: 'button',
-    name: 'Edison–Wright Aura Pulse',
-    shortDesc: 'Animated Blue-Green glowing aura buttons!',
+    name: 'Networks–Code Pulse',
+    shortDesc: 'Animated Blue-Teal accent buttons.',
     detailedDesc:
-      'Your buttons shimmer smoothly between House Edison Blue and Wright Green with a gentle animated pulse halo!',
-    unlockRuleLabel: 'Own 3+ Birds or a Super Rare/Legendary Bird',
+      'Your buttons glow gently between Networks Blue and Code Teal as you explore your profile.',
+    unlockRuleLabel: 'Answer 25+ Lesson Questions',
     houseAccent: 'blue',
-    previewGradient: 'from-[#0057E7] via-[#009E49] to-[#0057E7]',
+    previewGradient: 'from-[#5B93F5] via-[#45C4A0] to-[#2554D4]',
     cssClass: 'profile-btn-prism-aura',
-    isUnlocked: (g) => g.hatchedBirds.length >= 3 || hasRarity(g, ['super-rare', 'legendary']),
+    isUnlocked: (g) => getAnsweredCount(g) >= 25 || getMilestonesCount(g) >= 6,
   },
 ];
 
@@ -268,7 +280,15 @@ export function getUnseenProfileUnlocks(
   profile?: StudentProfile | null
 ): ProfilePerkDefinition[] {
   const seen = new Set(profile?.seenUnlockIds ?? []);
-  const defaultIds = new Set(['theme_classic', 'text_classic', 'btn_classic']);
+  const defaultIds = new Set([
+    'theme_classic',
+    'theme_networks_blue',
+    'theme_media_coral',
+    'theme_code_teal',
+    'theme_data_amber',
+    'text_classic',
+    'btn_classic',
+  ]);
   return getUnlockedProfilePerks(g).filter(
     (p) => !defaultIds.has(p.id) && !seen.has(p.id)
   );
@@ -278,8 +298,9 @@ export function resolveEquippedProfileEffects(
   g: PupilGamificationState,
   profile?: StudentProfile | null
 ) {
+  const resolvedThemeId = normaliseProfileThemeId(profile?.profileThemeId);
   const theme =
-    PROFILE_THEMES.find((t) => t.id === profile?.profileThemeId && t.isUnlocked(g)) ??
+    PROFILE_THEMES.find((t) => t.id === resolvedThemeId && t.isUnlocked(g)) ??
     PROFILE_THEMES[0];
   const textEffect =
     PROFILE_TEXT_EFFECTS.find((t) => t.id === profile?.textEffectId && t.isUnlocked(g)) ??

@@ -516,7 +516,7 @@ export function PrismSelect({
         data-custom-sfx="true"
         onClick={() => (open ? closeMenu(true) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
-        className={`prism-select-trigger inline-flex items-center justify-between gap-2 text-left transition-all min-w-0 ${sanitizedClassName} ${
+        className={`prism-select-trigger inline-flex min-h-[42px] items-center justify-between gap-2 text-left whitespace-nowrap transition-all min-w-0 ${sanitizedClassName} ${
           open ? `ring-2 ring-strand-systems/25 border-strand-systems/60 shadow-[0_6px_22px_rgba(37,84,212,0.14)]` : ''
         } ${accentStyle.ring} disabled:opacity-50 disabled:cursor-not-allowed`}
       >

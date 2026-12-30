@@ -935,11 +935,11 @@ export function TeacherTodayDashboard({
                     : 'Launch today’s slides & resources or jump straight into live progress monitoring.'}
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2.5 w-full sm:flex sm:w-auto sm:items-center">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:gap-3 w-full">
                 <button
                   type="button"
                   onClick={() => onNavigateTab('heatmap')}
-                  className="studio-btn-primary min-h-[44px] w-full sm:w-auto justify-center px-3 sm:px-4 text-xs"
+                  className="studio-btn-primary min-h-[42px] w-full justify-center px-4 py-2 text-xs whitespace-nowrap"
                 >
                   <LayoutGrid className="h-4 w-4 shrink-0" />
                   <span className="truncate">Open Live Class</span>
@@ -948,7 +948,7 @@ export function TeacherTodayDashboard({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('resources')}
-                  className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3 sm:px-4 text-xs"
+                  className="studio-btn-secondary min-h-[42px] w-full justify-center px-4 py-2 text-xs whitespace-nowrap"
                 >
                   <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
                   <span className="truncate">Resources &amp; Slides</span>
@@ -1009,7 +1009,7 @@ export function TeacherTodayDashboard({
           {/* Clickable Interactive Section Switcher: Tap a section button to show its focused content */}
           <nav
             aria-label="Teacher Today sections"
-            className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3 w-full"
           >
             {(
               [
@@ -1141,11 +1141,11 @@ export function TeacherTodayDashboard({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 w-full sm:flex sm:w-auto sm:items-center shrink-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 lg:gap-3 w-full md:flex md:w-auto md:items-center shrink-0">
               <button
                 type="button"
                 onClick={() => onNavigateTab('resources')}
-                className="studio-btn-secondary min-h-[44px] w-full sm:w-auto justify-center px-3 sm:px-4 text-xs"
+                className="studio-btn-secondary min-h-[42px] w-full md:w-auto md:min-w-[172px] justify-center px-4 py-2 text-xs whitespace-nowrap"
               >
                 <BookOpen className="h-4 w-4 text-strand-systems shrink-0" />
                 <span className="truncate">Resources &amp; Slides</span>
@@ -1153,7 +1153,7 @@ export function TeacherTodayDashboard({
               <button
                 type="button"
                 onClick={() => onNavigateTab('heatmap')}
-                className="studio-btn-primary min-h-[44px] w-full sm:w-auto justify-center px-3 sm:px-4 text-xs"
+                className="studio-btn-primary min-h-[42px] w-full md:w-auto md:min-w-[172px] justify-center px-4 py-2 text-xs whitespace-nowrap"
               >
                 <LayoutGrid className="h-4 w-4 shrink-0" />
                 <span className="truncate">Live Class View</span>
@@ -1165,7 +1165,7 @@ export function TeacherTodayDashboard({
           {/* Clickable Interactive Section Switcher (Classic Mode) */}
           <nav
             aria-label="Teacher Today sections"
-            className="grid grid-cols-2 lg:grid-cols-4 gap-2"
+            className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 lg:gap-3 w-full"
           >
             {(
               [
@@ -1183,19 +1183,19 @@ export function TeacherTodayDashboard({
                   type="button"
                   onClick={() => setActiveTodaySection(sec.id)}
                   aria-pressed={active}
-                  className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-left text-xs font-extrabold transition-all ${
+                  className={`inline-flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl border-2 px-4 py-2 text-left text-xs font-extrabold whitespace-nowrap transition-all ${
                     active
                       ? 'border-strand-systems bg-strand-systems text-white dark:border-blue-500 dark:bg-blue-600 dark:text-white'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-ink-primary hover:border-strand-systems/50'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-2 truncate">
+                  <span className="inline-flex items-center gap-2 min-w-0">
                     <Icon className="h-4 w-4 shrink-0" />
                     <span className="truncate">{sec.label}</span>
                   </span>
                   {sec.badge > 0 && (
                     <span
-                      className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
+                      className={`inline-flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-xs font-extrabold ${
                         active
                           ? 'bg-white text-strand-systems-deep dark:text-blue-900'
                           : 'bg-strand-media dark:bg-rose-700 text-white'

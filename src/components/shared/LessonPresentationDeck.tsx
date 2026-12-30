@@ -1,9 +1,11 @@
 import {
   AlertTriangle,
+  BarChart3,
   BookOpen,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Code2,
   Compass,
   ExternalLink,
   Film,
@@ -12,6 +14,7 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  Network,
   PlayCircle,
   Presentation,
   RefreshCw,
@@ -20,7 +23,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import presentationCoverImg from '../../assets/images/presentation_studio_cover_1796897208248.jpg';
 import { resolveLessonMediaBundle } from '../../data/lessonMediaCatalog';
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll';
@@ -36,11 +39,82 @@ import type { Lesson, LessonResourceLink, Unit } from '../../types/afl';
 import { getLessonKeyWords, isQuizQuestion } from '../../utils/aflHelpers';
 import { magicSoundFx } from '../../utils/magicSoundFx';
 import { sanitiseTeacherProfile } from '../../utils/profileHelpers';
+import {
+  getLessonPresentationTheme,
+  type LessonPresentationTheme,
+} from '../../utils/unitPresentationTheme';
 import { VisualCodePreview } from '../pupil/VisualCodePreview';
 import { LessonExplainerVideoPlayer } from './LessonExplainerVideoPlayer';
 import { LessonVisualConceptBoard } from './LessonVisualConceptBoard';
 import { LessonPictureLightbox, SafeLessonMediaStrip } from './SafeLessonMediaStrip';
 import { SpeechButton } from './SpeechButton';
+
+/** Subtle geometric watermark matching the Unit's Computing strand icon with gentle per-lesson shift */
+function UnitStrandWatermark({ theme }: { theme: LessonPresentationTheme }) {
+  const { strand, variation } = theme;
+  const color = strand.iconHex;
+  const transformStyle = `translate(${variation.watermarkShiftX}px, ${variation.watermarkShiftY}px) rotate(${variation.watermarkRotateDeg}deg) scale(${variation.watermarkScale})`;
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+    >
+      <svg
+        viewBox="0 0 320 320"
+        fill="none"
+        className="absolute -right-8 -bottom-10 h-72 w-72 sm:h-96 sm:w-96 transition-transform duration-300"
+        style={{
+          opacity: variation.watermarkOpacity,
+          transform: transformStyle,
+        }}
+      >
+        {strand.iconGlyph === 'network' && (
+          <g stroke={color} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="80" y1="90" x2="168" y2="146" />
+            <line x1="168" y1="146" x2="252" y2="86" />
+            <line x1="168" y1="146" x2="112" y2="236" />
+            <line x1="168" y1="146" x2="244" y2="226" />
+            <line x1="80" y1="90" x2="112" y2="236" strokeDasharray="8 10" />
+            <circle cx="80" cy="90" r="18" fill={color} fillOpacity="0.22" />
+            <circle cx="168" cy="146" r="24" fill={color} fillOpacity="0.28" />
+            <circle cx="252" cy="86" r="16" fill={color} fillOpacity="0.22" />
+            <circle cx="112" cy="236" r="18" fill={color} fillOpacity="0.22" />
+            <circle cx="244" cy="226" r="20" fill={color} fillOpacity="0.22" />
+          </g>
+        )}
+        {strand.iconGlyph === 'play' && (
+          <g stroke={color} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="44" y="68" width="232" height="184" rx="28" fill={color} fillOpacity="0.1" />
+            <polygon points="134,116 214,160 134,204" fill={color} fillOpacity="0.28" />
+            <circle cx="82" cy="102" r="7" fill={color} />
+            <circle cx="106" cy="102" r="7" fill={color} />
+            <line x1="72" y1="224" x2="248" y2="224" strokeDasharray="10 10" />
+          </g>
+        )}
+        {strand.iconGlyph === 'code' && (
+          <g stroke={color} strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="118,96 58,160 118,224" />
+            <polyline points="202,96 262,160 202,224" />
+            <circle cx="160" cy="160" r="16" fill={color} fillOpacity="0.35" />
+            <circle cx="160" cy="84" r="6" fill={color} fillOpacity="0.45" />
+            <circle cx="160" cy="236" r="6" fill={color} fillOpacity="0.45" />
+          </g>
+        )}
+        {strand.iconGlyph === 'barchart' && (
+          <g stroke={color} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="50" y1="248" x2="274" y2="248" />
+            <rect x="68" y="176" width="38" height="72" rx="8" fill={color} fillOpacity="0.22" />
+            <rect x="122" y="132" width="38" height="116" rx="8" fill={color} fillOpacity="0.28" />
+            <rect x="176" y="88" width="38" height="160" rx="8" fill={color} fillOpacity="0.34" />
+            <rect x="230" y="114" width="38" height="134" rx="8" fill={color} fillOpacity="0.24" />
+            <polyline points="86,154 140,110 194,68 248,92" strokeDasharray="6 8" />
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
 
 const PRESENTATION_COVER_IMG = presentationCoverImg;
 
@@ -252,6 +326,10 @@ export function LessonPresentationDeck({
     () => buildBuiltInDeck(lesson, unit, weekLabel),
     [lesson, unit, weekLabel]
   );
+  const presentationTheme = useMemo(
+    () => getLessonPresentationTheme(unit, lesson),
+    [unit, lesson]
+  );
 
   const [viewMode, setViewMode] = useState<'slides' | 'video' | 'pictures'>('slides');
   const [videoStartChapter, setVideoStartChapter] = useState(0);
@@ -439,87 +517,117 @@ export function LessonPresentationDeck({
     }
   };
 
-  const themeAccent = (() => {
-    switch (currentSlide.theme) {
-      case 'hero':
-        return {
-          bar: 'bg-strand-systems-deep',
-          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
-          icon: Presentation,
-        };
-      case 'concept':
-        return {
-          bar: 'bg-strand-systems',
-          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
-          icon: Compass,
-        };
-      case 'steps':
-        return {
-          bar: 'bg-emerald-700',
-          badge: 'bg-emerald-100 text-emerald-950 border-emerald-300',
-          icon: BookOpen,
-        };
-      case 'example':
-        return {
-          bar: 'bg-strand-systems',
-          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
-          icon: Lightbulb,
-        };
-      case 'detective':
-        return {
-          bar: 'bg-amber-600',
-          badge: 'bg-amber-100 text-amber-950 border-amber-300',
-          icon: AlertTriangle,
-        };
-      default:
-        return {
-          bar: 'bg-strand-systems',
-          badge: 'bg-strand-systems-tint text-strand-systems-deep border-blue-300',
-          icon: Sparkles,
-        };
+  const StrandGlyphIcon = (() => {
+    switch (presentationTheme.strand.iconGlyph) {
+      case 'network':
+        return Network;
+      case 'play':
+        return PlayCircle;
+      case 'code':
+        return Code2;
+      case 'barchart':
+        return BarChart3;
     }
   })();
 
-  const ThemeIcon = themeAccent.icon;
+  const ThemeIcon = (() => {
+    switch (currentSlide.theme) {
+      case 'hero':
+        return StrandGlyphIcon;
+      case 'concept':
+        return Compass;
+      case 'steps':
+        return BookOpen;
+      case 'example':
+        return Lightbulb;
+      case 'detective':
+        return AlertTriangle;
+      default:
+        return Sparkles;
+    }
+  })();
+
+  const deckThemeStyle = {
+    '--deck-stage-bg': presentationTheme.stageBackgroundCss,
+    '--deck-header-bg': presentationTheme.headerBackgroundCss,
+    '--deck-spotlight-bg': presentationTheme.spotlightBackgroundCss,
+    '--deck-accent': presentationTheme.strand.iconHex,
+    '--deck-ink': presentationTheme.strand.inkDeepHex,
+    '--deck-solid': presentationTheme.strand.solidFillHex,
+    '--deck-solid-text': presentationTheme.strand.solidTextHex,
+    '--deck-border': presentationTheme.variation.borderHex,
+    '--deck-tint': presentationTheme.variation.tintHex,
+  } as CSSProperties;
 
   const deckContent = (
     <div
       ref={deckTopRef}
-      className={`studio-card lesson-frame-cobalt overflow-hidden bg-white scroll-mt-20 ${
+      style={deckThemeStyle}
+      data-unit-strand={presentationTheme.strand.key}
+      data-lesson-variation={presentationTheme.variation.variantIndex}
+      className={`studio-card overflow-hidden bg-white dark:bg-slate-900 scroll-mt-20 ${
         isFullscreen ? 'flex h-full w-full max-w-6xl flex-col shadow-2xl' : ''
       }`}
     >
+      {/* Unified Unit Strand + House Structural Top Accent Strip */}
+      <div
+        aria-hidden="true"
+        className="h-1.5 w-full"
+        style={{ background: presentationTheme.topRuleBackgroundCss }}
+      />
+
       {/* Top Presentation Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-slate-200 bg-slate-50 px-4 py-3 sm:px-6 no-print">
+      <div className="unit-deck-header flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 no-print">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-strand-systems-deep text-white shadow-xs">
-            <Presentation className="h-4.5 w-4.5" />
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-xs"
+            style={{
+              backgroundColor: presentationTheme.strand.solidFillHex,
+              color: presentationTheme.strand.solidTextHex,
+            }}
+          >
+            <StrandGlyphIcon className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-strand-systems-deep">
-              <span>Lesson Presentation Teaching Aid</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+              <span
+                className="font-extrabold"
+                style={{ color: presentationTheme.strand.inkDeepHex }}
+              >
+                {presentationTheme.strand.strandName}
+              </span>
               <span aria-hidden="true" className="text-slate-400">·</span>
-              <span className="font-mono text-slate-700 tabular-nums">
-                Slide {slideIdx + 1} / {slides.length}
+              <span className="font-mono text-slate-700 dark:text-slate-300 tabular-nums">
+                Lesson {lesson.lessonNumber} · Slide {slideIdx + 1} / {slides.length}
               </span>
             </div>
-            <p className="text-xs text-slate-600 truncate">{activeDeck.deckSubtitle}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+              {activeDeck.deckSubtitle}
+            </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Switch between Class Slides, Lesson Video, Pictures & AI Deck */}
-          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border-2 border-slate-300 bg-slate-100 p-0.5">
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 p-0.5">
             <button
               type="button"
               onClick={() => {
                 setViewMode('slides');
                 setDeckMode('builtin');
               }}
+              style={
+                viewMode === 'slides' && deckMode === 'builtin'
+                  ? {
+                      backgroundColor: presentationTheme.strand.solidFillHex,
+                      color: presentationTheme.strand.solidTextHex,
+                    }
+                  : undefined
+              }
               className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-colors whitespace-nowrap ${
                 viewMode === 'slides' && deckMode === 'builtin'
-                  ? 'bg-strand-systems text-white shadow-xs'
-                  : 'text-slate-700 hover:bg-white'
+                  ? 'shadow-xs'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >
               Class Slides
@@ -671,20 +779,25 @@ export function LessonPresentationDeck({
       )}
 
       {/* Slide Progress Hairline */}
-      <div className="h-1.5 w-full bg-slate-100">
+      <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800">
         <div
-          className={`h-full transition-all duration-200 ${themeAccent.bar}`}
-          style={{ width: `${Math.round(((slideIdx + 1) / slides.length) * 100)}%` }}
+          className="h-full transition-all duration-200"
+          style={{
+            width: `${Math.round(((slideIdx + 1) / slides.length) * 100)}%`,
+            backgroundColor: presentationTheme.strand.iconHex,
+          }}
         />
       </div>
 
       {/* ======================== MAIN 16:9 SLIDE STAGE ======================== */}
       <div
         ref={slideStageRef}
-        className={`relative flex-1 overflow-y-auto ${
+        className={`unit-deck-stage relative flex-1 overflow-y-auto ${
           compact && !isFullscreen ? 'p-5 sm:p-6' : 'p-6 sm:p-8'
-        } bg-gradient-to-br from-slate-50 via-white to-strand-systems-tint/40 dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 dark:text-slate-100`}
+        } dark:text-slate-100`}
       >
+        {/* Subtle Per-Lesson Geometric Strand Icon Watermark */}
+        {viewMode === 'slides' && <UnitStrandWatermark theme={presentationTheme} />}
         {viewMode === 'video' && (
           <div className="space-y-4">
             {mediaBundle.attachedVideos.length > 0 ? (
@@ -774,22 +887,27 @@ export function LessonPresentationDeck({
 
               {/* Standard Slide Header for Slides 2–6 */}
               {currentSlide.theme !== 'hero' && (
-                <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                <div className="relative z-10 mb-5 flex flex-wrap items-start justify-between gap-3">
                   <div className="space-y-2 max-w-3xl">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-strand-systems-deep">
+                    <div
+                      className="flex flex-wrap items-center gap-2 text-xs font-extrabold"
+                      style={{ color: presentationTheme.strand.inkDeepHex }}
+                    >
                       <ThemeIcon className="h-4 w-4 shrink-0" />
                       <span>{currentSlide.kicker}</span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span>{presentationTheme.strand.shortName}</span>
                       {deckMode === 'ai' && (
                         <>
                           <span aria-hidden="true" className="text-slate-300">·</span>
-                          <span className="text-strand-systems-deep">AI-Enhanced Teaching Aid</span>
+                          <span>AI-Enhanced Teaching Aid</span>
                         </>
                       )}
                     </div>
-                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                    <h2 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                       {currentSlide.headline}
                     </h2>
-                    <p className="text-sm sm:text-base leading-relaxed text-slate-700">
+                    <p className="text-sm sm:text-base leading-relaxed text-slate-700 dark:text-slate-200">
                       {currentSlide.leadText}
                     </p>
                   </div>
@@ -818,12 +936,12 @@ export function LessonPresentationDeck({
               )}
 
               {/* Slide Body Layout — Balanced top row + full-width interactive visual stage below */}
-              <div className="space-y-5">
+              <div className="relative z-10 space-y-5">
                 <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
                   {/* Main Bullet / Content Area */}
                   <div className="lg:col-span-7 flex flex-col justify-between space-y-3">
                     {currentSlide.theme === 'hero' && (
-                      <div className="text-xs font-bold text-slate-700">
+                      <div className="text-xs font-bold text-slate-700 dark:text-slate-200">
                         By the end of this lesson, you will be able to:
                       </div>
                     )}
@@ -832,10 +950,14 @@ export function LessonPresentationDeck({
                       {currentSlide.bullets.map((b, i) => (
                         <li
                           key={i}
-                          className="flex items-start gap-3 rounded-xl border-2 border-slate-200 bg-white px-4 py-3 text-sm sm:text-base text-slate-800 shadow-2xs"
+                          className="unit-deck-bullet flex items-start gap-3 rounded-xl border-2 bg-white/95 dark:bg-slate-900/90 px-4 py-3 text-sm sm:text-base text-slate-800 dark:text-slate-100 shadow-2xs"
                         >
                           <span
-                            className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-bold text-white ${themeAccent.bar}`}
+                            className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-extrabold"
+                            style={{
+                              backgroundColor: presentationTheme.strand.solidFillHex,
+                              color: presentationTheme.strand.solidTextHex,
+                            }}
                           >
                             {i + 1}
                           </span>
@@ -936,11 +1058,11 @@ export function LessonPresentationDeck({
                       </button>
                     )}
 
-                    <div className={`flex-1 flex flex-col justify-center rounded-2xl border-2 p-4 ${themeAccent.badge}`}>
-                      <div className="text-xs font-extrabold uppercase tracking-wide opacity-80">
+                    <div className="unit-deck-spotlight flex-1 flex flex-col justify-center rounded-2xl border-2 p-4">
+                      <div className="text-xs font-extrabold uppercase tracking-wide opacity-85">
                         {currentSlide.spotlightLabel}
                       </div>
-                      <p className="mt-1.5 text-sm font-medium leading-relaxed">
+                      <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-800 dark:text-slate-100">
                         {currentSlide.spotlightText}
                       </p>
                     </div>
@@ -1027,11 +1149,14 @@ export function LessonPresentationDeck({
 
                 {/* Interactive Slide Check Question on Slide 6 — Full Width */}
                 {currentSlide.checkQuestion && (
-                  <div className="w-full rounded-2xl border-2 border-blue-300 bg-strand-systems-tint/70 p-5 space-y-3.5">
-                    <div className="text-xs font-bold text-strand-systems-deep">
+                  <div className="unit-deck-check w-full rounded-2xl border-2 p-5 space-y-3.5">
+                    <div
+                      className="text-xs font-extrabold"
+                      style={{ color: presentationTheme.strand.inkDeepHex }}
+                    >
                       Interactive Slide Check — Tap Your Answer
                     </div>
-                    <p className="font-display text-base font-bold text-slate-900">
+                    <p className="font-display text-base font-bold text-slate-900 dark:text-white">
                       {currentSlide.checkQuestion.prompt}
                     </p>
                     <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1114,19 +1239,28 @@ export function LessonPresentationDeck({
           {slides.map((s, idx) => {
             const active = idx === slideIdx;
             return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => navigateToSlide(idx)}
-                title={`Slide ${idx + 1}: ${s.headline}`}
-                className={`h-8 min-w-[32px] rounded-lg border-2 px-2 font-mono text-xs font-bold transition-all ${
-                  active
-                    ? 'border-strand-systems-deep bg-strand-systems text-white shadow-xs'
-                    : 'border-slate-300 bg-white text-slate-700 hover:border-blue-500 hover:bg-strand-systems-tint'
-                }`}
-              >
-                {idx + 1}
-              </button>
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => navigateToSlide(idx)}
+                  title={`Slide ${idx + 1}: ${s.headline}`}
+                  style={
+                    active
+                      ? {
+                          backgroundColor: presentationTheme.strand.solidFillHex,
+                          borderColor: presentationTheme.strand.iconHex,
+                          color: presentationTheme.strand.solidTextHex,
+                        }
+                      : undefined
+                  }
+                  className={`h-8 min-w-[32px] rounded-lg border-2 px-2 font-mono text-xs font-bold transition-all ${
+                    active
+                      ? 'shadow-xs'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-slate-400'
+                  }`}
+                >
+                  {idx + 1}
+                </button>
             );
           })}
         </div>

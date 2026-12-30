@@ -1218,7 +1218,7 @@ export function TeacherCommandCentre({
             <div className={`border-t px-3 sm:px-6 py-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
               isModern ? 'border-slate-200/50 bg-white/60 backdrop-blur-md' : 'border-slate-100 bg-slate-50'
             }`}>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 w-full">
                 {activeWorkspace.tabs.length > 1 && (
                   isModern ? (
                     <PrismSegmentedTabs
@@ -1228,19 +1228,18 @@ export function TeacherCommandCentre({
                       layoutId={`teacher-ws-tabs-${activeWorkspace.id}`}
                       ariaLabel={`${activeWorkspace.label} sections`}
                       accent="cobalt"
-                      fullWidth={activeWorkspace.tabs.length <= 3}
-                      className={activeWorkspace.tabs.length <= 3 ? 'sm:w-auto sm:inline-flex' : ''}
+                      fullWidth
                     />
                   ) : (
                     <div
                       role="tablist"
                       aria-label={`${activeWorkspace.label} sections`}
-                      className={`grid gap-1.5 w-full sm:flex sm:w-auto sm:items-center ${
+                      className={`grid gap-1.5 w-full rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/70 p-1 ${
                         activeWorkspace.tabs.length === 2
                           ? 'grid-cols-2'
                           : activeWorkspace.tabs.length === 3
-                            ? 'grid-cols-3'
-                            : 'grid-cols-2 sm:flex'
+                            ? 'grid-cols-1 sm:grid-cols-3'
+                            : 'grid-cols-2 sm:grid-cols-4'
                       }`}
                     >
                       {activeWorkspace.tabs.map((tab, tabIdx) => {
@@ -1270,13 +1269,13 @@ export function TeacherCommandCentre({
                               }
                             }}
                             onClick={() => setActiveTab(tab.id)}
-                            className={`min-h-[40px] w-full sm:w-auto rounded-xl px-3 text-xs font-extrabold transition-colors whitespace-nowrap truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
+                            className={`inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-extrabold transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-strand-systems/40 ${
                               active
                                 ? 'bg-strand-systems text-white shadow-2xs'
-                                : 'border border-slate-200/80 bg-white text-slate-700 hover:text-ink-primary'
+                                : 'bg-transparent text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 hover:text-ink-primary'
                             }`}
                           >
-                            {tab.label}
+                            <span className="truncate">{tab.label}</span>
                           </button>
                         );
                       })}
@@ -1284,11 +1283,11 @@ export function TeacherCommandCentre({
                   )
                 )}
                 {activeWorkspace.id === 'ws-leadership-admin' && isAdmin && (
-                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:flex md:w-auto items-center gap-2.5 w-full shrink-0">
                     <button
                       type="button"
                       onClick={openSettingsModal}
-                      className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 sm:px-3 text-xs font-bold text-slate-700 hover:border-strand-systems truncate"
+                      className="inline-flex min-h-[42px] w-full md:w-auto md:min-w-[144px] items-center justify-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-strand-systems whitespace-nowrap transition-colors"
                     >
                       <Settings className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                       <span className="truncate">Staff &amp; PINs</span>
@@ -1299,7 +1298,7 @@ export function TeacherCommandCentre({
                         closeAllModals();
                         setShowAgentDrawer(true);
                       }}
-                      className="inline-flex min-h-[40px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-2.5 sm:px-3 text-xs font-bold text-strand-systems-deep hover:bg-blue-100 truncate"
+                      className="inline-flex min-h-[42px] w-full md:w-auto md:min-w-[144px] items-center justify-center gap-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/40 px-4 py-2 text-xs font-bold text-strand-systems-deep dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-900/50 whitespace-nowrap transition-colors"
                     >
                       <Bot className="h-3.5 w-3.5 shrink-0 text-strand-systems" />
                       <span className="truncate">Assistant</span>
